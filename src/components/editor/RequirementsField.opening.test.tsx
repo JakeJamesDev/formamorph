@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ADD_FIRST, EMPTY_INPUT, FieldHarness, sentences, writtenRows } from '@/test/requirementRows';
+import { ADD_FIRST, EMPTY_INPUT, FieldHarness, sentences, writtenRequirements } from '@/test/requirements';
 import { openingPickGroups } from '@/lib/testBench/openingPick';
-import type { Entity, GameLocation, TraitRequirementRow, WorldOverview } from '@/types';
+import type { Entity, GameLocation, Requirement, WorldOverview } from '@/types';
 
 const aki = { id: 'aki', name: 'Aki', openings: [{ id: 'a1', text: 'Hi.', kind: 'action' }, { id: 'a2', text: 'Run!', kind: 'action', name: 'chase' }] } as Entity;
 const dock = { id: 'dock', name: 'Dock', openings: [{ id: 'd1', text: 'Fog.', kind: 'narration' }] } as GameLocation;
@@ -10,11 +10,11 @@ const worldOverview = { openings: [{ id: 'w1', text: 'Dawn.', kind: 'action', na
 const groups = openingPickGroups({ traits: [], traitGroups: [], entities: [aki], locations: [dock], placeholders: [], stats: [], worldOverview });
 
 /** The field over the real clauses and options, with the world's Openings when it has any. */
-function Harness({ initial = [], withOpenings = true, openings = groups }: { initial?: TraitRequirementRow[]; withOpenings?: boolean; openings?: typeof groups }) {
+function Harness({ initial = [], withOpenings = true, openings = groups }: { initial?: Requirement[]; withOpenings?: boolean; openings?: typeof groups }) {
   return <FieldHarness input={{ ...EMPTY_INPUT, ...(withOpenings && { openings }) }} initial={initial} />;
 }
 
-const rows = writtenRows;
+const requirements = writtenRequirements;
 const WORLD = { ownerId: null, openingId: 'w1' };
 /** Opens the set token, whose popover holds the Openings list. */
 const openToken = () => fireEvent.click(screen.getByRole('button', { name: /^Opening:/ }));
@@ -23,7 +23,7 @@ const openList = () => {
   fireEvent.click(screen.getByRole('button', { name: /^Openings:/ }));
 };
 
-describe('an Opening Condition in the rows editor', () => {
+describe('an Opening Condition in the Requirements editor', () => {
   it('is offered only while the world has an Opening', async () => {
     const { unmount } = render(<Harness withOpenings={false} />);
     fireEvent.click(screen.getByRole('button', { name: ADD_FIRST }));
@@ -38,7 +38,7 @@ describe('an Opening Condition in the rows editor', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: ADD_FIRST }));
     fireEvent.click(await screen.findByRole('option', { name: /^Opening/ }));
-    expect(rows()).toEqual([{ all: [{ kind: 'opening', openings: [] }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'opening', openings: [] }] }]);
     expect(screen.getByRole('button', { name: 'Opening: pick an opening' })).toHaveAccessibleDescription('No opening is picked.');
   });
 
@@ -55,11 +55,11 @@ describe('an Opening Condition in the rows editor', () => {
     render(<Harness initial={[{ all: [{ kind: 'opening', openings: [WORLD] }] }]} />);
     openList();
     fireEvent.click(await screen.findByRole('option', { name: 'ambush' }));
-    expect(rows()).toEqual([{ all: [{ kind: 'opening', openings: [] }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'opening', openings: [] }] }]);
     expect(screen.getByRole('button', { name: 'Opening: pick an opening', hidden: true })).toHaveAttribute('data-broken');
     fireEvent.click(screen.getByRole('option', { name: 'ambush' }));
     fireEvent.click(screen.getByRole('option', { name: 'Dock · Opening 1' }));
-    expect(rows()).toEqual([{ all: [{ kind: 'opening', openings: [WORLD, { ownerId: null, openingId: 'd1', locationId: 'dock' }] }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'opening', openings: [WORLD, { ownerId: null, openingId: 'd1', locationId: 'dock' }] }] }]);
     // The modal list hides the rest of the page while it is open.
     expect(screen.getByRole('button', { name: 'Openings: ambush or Dock · Opening 1', hidden: true })).toBeInTheDocument();
   });
@@ -67,10 +67,10 @@ describe('an Opening Condition in the rows editor', () => {
   it('flips to Not and back, keeping its Openings', () => {
     render(<Harness initial={[{ all: [{ kind: 'opening', openings: [WORLD] }] }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Change to “is not”' }));
-    expect(rows()).toEqual([{ all: [{ kind: 'opening', openings: [WORLD], not: true }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'opening', openings: [WORLD], not: true }] }]);
     expect(sentences()).toEqual(['The opening is not ambush and…']);
     fireEvent.click(screen.getByRole('button', { name: 'Change to “is”' }));
-    expect(rows()[0].all[0]).not.toHaveProperty('not');
+    expect(requirements()[0].all[0]).not.toHaveProperty('not');
   });
 
   it('shows a deleted Opening as unresolved, and the next edit drops its key', async () => {
@@ -79,7 +79,7 @@ describe('an Opening Condition in the rows editor', () => {
     expect(screen.getByRole('button', { name: /^Opening:/ })).toHaveAccessibleDescription('A picked opening no longer exists.');
     openList();
     fireEvent.click(await screen.findByRole('option', { name: 'chase' }));
-    expect(rows()).toEqual([{ all: [{ kind: 'opening', openings: [WORLD, { ownerId: 'aki', openingId: 'a2' }] }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'opening', openings: [WORLD, { ownerId: 'aki', openingId: 'a2' }] }] }]);
     expect(screen.getByRole('button', { name: /^Opening:/, hidden: true })).not.toHaveAttribute('data-broken');
   });
 
@@ -89,9 +89,9 @@ describe('an Opening Condition in the rows editor', () => {
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
     expect(options[0]).toBe('Select All');
     fireEvent.click(screen.getByRole('option', { name: 'Select All' }));
-    expect(rows()[0].all[0]).toMatchObject({ openings: groups.flatMap((g) => g.options.map((o) => o.key)) });
+    expect(requirements()[0].all[0]).toMatchObject({ openings: groups.flatMap((g) => g.options.map((o) => o.key)) });
     fireEvent.click(screen.getByRole('option', { name: 'Select All' }));
-    expect(rows()[0].all[0]).toMatchObject({ openings: [] });
+    expect(requirements()[0].all[0]).toMatchObject({ openings: [] });
   });
 });
 
@@ -112,9 +112,9 @@ describe('an Opening Condition in a world with many Openings', () => {
     fireEvent.click(await screen.findByRole('option', { name: /^Mara/ }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Select All', ...many.openings!.map((_, i) => `Mara · Opening ${i + 1}`)]);
     fireEvent.click(screen.getByRole('option', { name: 'Select All' }));
-    expect(rows()[0].all[0]).toMatchObject({ openings: [WORLD, ...many.openings!.map((o) => ({ ownerId: 'many', openingId: o.id }))] });
+    expect(requirements()[0].all[0]).toMatchObject({ openings: [WORLD, ...many.openings!.map((o) => ({ ownerId: 'many', openingId: o.id }))] });
     fireEvent.click(screen.getByRole('option', { name: 'Select All' }));
-    expect(rows()[0].all[0]).toMatchObject({ openings: [WORLD] });
+    expect(requirements()[0].all[0]).toMatchObject({ openings: [WORLD] });
     fireEvent.click(screen.getByRole('option', { name: 'Select All' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mara' }));
     expect(screen.getByRole('option', { name: /^Mara/ })).toHaveTextContent('Mara6 of 6');

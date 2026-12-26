@@ -94,7 +94,7 @@ interface LibraryLinkingOptions {
   /** The world's placeholder folders, which say which shared placeholders are blueprints. */
   placeholderGroups: PlaceholderGroup[];
   locations: GameLocation[];
-  /** The world's own traits and groups, which an entity's owned trait requirements name or bind to. */
+  /** The world's own traits and groups, which an entity's owned trait Conditions name or bind to. */
   traits: Trait[];
   traitGroups: TraitGroup[];
   /** The world's stats and stat groups, which an entity's stat Links name or bind to. */

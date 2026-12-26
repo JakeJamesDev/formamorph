@@ -70,7 +70,7 @@ describe('runItemScripts', () => {
       };
     };
     const unequipLine = 'Unequipped Ring: requirement no longer holds';
-    /** A settle whose Ring requirement fails once `boxes` Gift Boxes exist. */
+    /** A settle whose Ring Requirements fail once `boxes` Gift Boxes exist. */
     const settleAt = (boxes: number): SettleInstances => (instances) =>
       (instances.filter((c) => c.item.kind === 'item' && c.item.itemId === 'i-box').length < boxes ? { instances, events: [], log: [] } : unequip(instances));
     const runWith = (settle: SettleInstances) => runItemScripts(

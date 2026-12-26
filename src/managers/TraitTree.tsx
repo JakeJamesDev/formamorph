@@ -34,7 +34,7 @@ const UNRESOLVED = 'text-destructive [[data-editor-row-selected]_&]:text-current
 /** A gated tree row's lock and Condition count, with the full rule as its tip. Red when a Condition points at
  *  nothing. */
 const gateMeta = (gate: GateState | undefined, placeholders: Parameters<typeof labelPlaceholders>[1]) => {
-  if (!gate?.rows.length) return {};
+  if (!gate?.requirements.length) return {};
   const conditions = gateConditions(gate);
   const unresolved = conditions.some((c) => c.unresolved);
   return {
@@ -253,7 +253,7 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
       const linkRow = tree.linkRows.get(node.id);
       const entity = tree.entityNodes.get(node.id);
       const gate = gateOfRow(node, linkRow);
-      const gateKey = gate?.rows.length
+      const gateKey = gate?.requirements.length
         ? `${gateConditions(gate).some((c) => c.unresolved)}|${gateLine(gate, { revealHidden: true })}`
         : '';
       return [

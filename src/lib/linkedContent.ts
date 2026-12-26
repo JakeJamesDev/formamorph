@@ -1,6 +1,6 @@
 import { adoptBookPlaceholders, adoptEntityPlaceholders } from '@/lib/placeholderHomes';
 import { comparableOwnedStats } from '@/lib/portableStats';
-import { adoptOwnedTraits, bindOwnedRules, comparableOwnedTraits, comparableRequirement, traitWorldOf, withNamedRules, type TraitWorld } from '@/lib/portableTraits';
+import { adoptOwnedTraits, bindOwnedRules, comparableOwnedTraits, comparableCondition, traitWorldOf, withNamedRules, type TraitWorld } from '@/lib/portableTraits';
 import { bindCarriedBlueprints } from '@/lib/blueprintTravel';
 import { followedLibraryId } from '@/lib/publishLinks';
 import { withEntityRules } from '@/lib/entityRules';
@@ -8,7 +8,7 @@ import { keepLostTargets } from '@/lib/keptTargets';
 import { galleryLinks } from '@/lib/entityImages';
 import { isMediaRef } from '@/lib/mediaList';
 import { comparableGallery, comparableSound, type MediaLookup } from '@/lib/libraryMedia';
-import { mapConditions } from '@/lib/requirementRows';
+import { mapConditions } from '@/lib/requirements';
 import { randomUUID } from '@/lib/uuid';
 import { carriedMembership, carriedRoutine, returnedPlaces, withCarriedRoutine, type RoutineFields } from '@/lib/entityPresence';
 import { withMembership, withoutMembership } from '@/lib/entityPlaces';
@@ -181,7 +181,7 @@ function authoredContent(raw: LinkableContent, reading: RuleReading, vrm?: VrmLo
   // A world file read before migration still holds data strings; the library copy holds images.
   if (!('entries' in item) && item.images) shed.images = media ? galleryLinks(item) : galleryLinks(item).filter((link) => !isMediaRef(link));
   if (!('entries' in item) && (item.traits || item.traitLinks || item.images || item.enabledWhen || item.stats)) Object.assign(shed, comparableOwnedTraits(item));
-  if (!('entries' in item) && item.statLinks) Object.assign(shed, comparableOwnedStats(withEntityRules(item, comparableRequirement(item))));
+  if (!('entries' in item) && item.statLinks) Object.assign(shed, comparableOwnedStats(withEntityRules(item, comparableCondition(item))));
   // A world copy picks a store id and its library item a library id; the two match when they show the same file.
   if (!('entries' in item) && vrm) shed.vrmPick = pickToken(item.vrmPick, vrm);
   // A world copy links Media Entries and its library item embeds files; the two match when they show the same files.
@@ -221,7 +221,7 @@ function routineMatches(copy: LinkableContent, source: LinkableContent, reading:
   // Each side's Requires compares as the Enabled gate does.
   const read = (entity: Entity): Entity => {
     const bound = boundRules(entity, reading);
-    const comparable = comparableRequirement(bound);
+    const comparable = comparableCondition(bound);
     return bound.routines
       ? { ...bound, routines: bound.routines.map((r) => (r.requires?.length ? { ...r, requires: mapConditions(r.requires, comparable) } : r)) }
       : bound;
@@ -231,7 +231,7 @@ function routineMatches(copy: LinkableContent, source: LinkableContent, reading:
 }
 
 /** Whether the copy still holds exactly what the source holds. Names alone prove nothing, so this reads
- *  the whole authored payload. `world` is the copy's: it binds each side's trait requirements, so an owner the
+ *  the whole authored payload. `world` is the copy's: it binds each side's trait Conditions, so an owner the
  *  world drops cannot make the two differ, and names it, since a world copy stores no names.
  *  `vrm` matches an Avatar pick across the world and library forms.
  *  `places` names the copy's world, so a routine compares as a fresh carry of the source would hold it (Q30).
@@ -286,7 +286,7 @@ function carriedConnections(copy: LinkableContent, sourceData: LinkableContent):
  * An entity with a kind takes the source's routine mapped through the copy's location connections, and stores no
  * place list (Q30). `places` names the world's locations for that mapping.
  *
- * `traitWorld` binds an entity's owned trait requirements to this world, as an add does. Without it they stay
+ * `traitWorld` binds an entity's owned trait Conditions to this world, as an add does. Without it they stay
  * as the source wrote them.
  */
 export function applyLibraryUpdate<T extends LinkableContent>(
@@ -438,7 +438,7 @@ function syncList<T extends LinkableContent>(
  * `placeholders` is the world's shared list, which the updated content resolves its references against;
  * `toAdd` is what the world gains for references no copy had a connection for. `unlinkedCopies` names each
  * let-go copy as this world holds it, entities first. The world's `traits` and `traitGroups`, when given, bind
- * an updated entity's owned trait requirements, and its `stats` and `statGroups` its stat Links. Its `items` and
+ * an updated entity's owned trait Conditions, and its `stats` and `statGroups` its stat Links. Its `items` and
  * `options` bind the Conditions that name one; its `placeholderGroups`, when given, bind its copies.
  */
 export function syncWorldContent(

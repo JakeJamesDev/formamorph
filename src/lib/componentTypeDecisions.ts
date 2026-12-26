@@ -18,6 +18,7 @@ export const ENTITY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [
   { hash: '74c63ae6cdf6b6f3', decision: 'additive', note: 'Regen row units: an own trait\'s stat row gains the optional `regenUnit`. The amount stays per hour, so an older reader plays the row the same.' },
   { hash: '038a3154f293e004', decision: 'format', format: 14, note: 'Skills: an entity gains the optional `skills` id list, which an older reader would drop.' },
   { hash: '842e3ffba54e5027', decision: 'format', format: 14, note: 'Grant Skill: an own trait\'s row or a Link override\'s may be of kind `skill`, which an older reader drops from a card.' },
+  { hash: '952fc5512f70f7db', decision: 'additive', note: 'Rename: a Gate holds `Requirement`s and a Requirement holds `Condition`s. Type names only; the stored keys and values are unchanged.' },
 ];
 
 export const DICTIONARY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [

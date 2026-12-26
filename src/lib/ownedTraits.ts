@@ -1,13 +1,13 @@
 // Traits an entity owns: pure edits of one entity's own trait tree, and the gate input that sees every owner.
 
 import { i18n } from '@/i18n/instance';
-import type { Entity, Trait, TraitGroup, TraitLink, TraitRequirement } from '@/types';
+import type { Entity, Trait, TraitGroup, TraitLink, Condition } from '@/types';
 import { randomUUID } from './uuid';
 import { removeGroupPromotingChildren } from './groupTree';
 import { newTrait } from './blankWorld';
 import type { GateInput, GateOwner } from './traitGates';
 import type { OpeningKey } from './drawnOpening';
-import { mapConditions } from './requirementRows';
+import { mapConditions } from './requirements';
 import { hasEntityRules, withEntityRules } from './entityRules';
 import { offeredWorldTraits, ownsTraits } from './traitTree';
 import { nodePlacement, placeableGroupIds, withEntityLists } from './ownerTree';
@@ -85,7 +85,7 @@ export function findOwnedItem(
 }
 
 /** A copy of the entity whose owned traits and groups have fresh ids, so the copy shares none with the
- *  source. Requirements that point inside the entity follow, its image rules and Enabled gate included; ones that
+ *  source. Conditions that point inside the entity follow, its image rules and Enabled gate included; ones that
  *  point out of it keep their target.
  *  `entityIds` maps each copied entity to its copy, so "playing as" the source becomes "playing as" the copy. */
 export function remintOwnedTraits(
@@ -98,17 +98,17 @@ export function remintOwnedTraits(
   // An Opening Condition on the source's own Openings follows them to the copy's.
   const remapOpening = (key: OpeningKey): OpeningKey => (key.ownerId !== null && entityIds.get(key.ownerId) === entity.id
     ? { ownerId: entity.id, openingId: openingIds.get(key.openingId) ?? key.openingId } : key);
-  const remapRequirement = (r: TraitRequirement): TraitRequirement =>
+  const remapCondition = (r: Condition): Condition =>
     (r.kind === 'time' || r.kind === 'weather' ? r
       : r.kind === 'opening' ? { ...r, openings: r.openings.map(remapOpening) }
         : { ...r, id: (r.kind === 'playingAs' ? entityIds.get(r.id) : ids.get(r.id)) ?? r.id });
   const reminted = withOwnedTraits(
-    withEntityRules(entity, remapRequirement),
+    withEntityRules(entity, remapCondition),
     traitsOf(entity).map((t) => ({
       ...t,
       id: remap(t.id)!,
       groupId: remap(t.groupId),
-      ...(t.requires ? { requires: mapConditions(t.requires, remapRequirement) } : {}),
+      ...(t.requires ? { requires: mapConditions(t.requires, remapCondition) } : {}),
     })),
     groupsOf(entity).map((g) => ({ ...g, id: remap(g.id)!, parentId: remap(g.parentId) ?? null })),
   );

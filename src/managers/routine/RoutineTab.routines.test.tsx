@@ -153,7 +153,7 @@ describe('the Routine list', () => {
     expect(screen.queryByRole('button', { name: /^Delete Routine/ })).toBeNull();
   });
 
-  it('writes the Requires rows of the shown Routine only', async () => {
+  it('writes the Requires of the shown Routine only', async () => {
     const bench = mount(mira([day, night]));
     await userEvent.click(routineButton('Night Life'));
     await userEvent.click(screen.getByRole('button', { name: /^Delete requirement:/ }));
@@ -186,7 +186,7 @@ describe('the empty-Routine warning', () => {
     await userEvent.click(routineButton('Night Life'));
     expect(screen.getByText(warning, { selector: 'p' })).toBeInTheDocument();
     expect(add()).not.toHaveAccessibleDescription();
-    expect(document.querySelector('[data-requirement-empty]')).toBeNull();
+    expect(document.querySelector('[data-requirements-empty]')).toBeNull();
   });
 
   it('shows on a Routine with no Starts while there are two, and clears once it has one', async () => {

@@ -2,29 +2,29 @@ import { useTranslation } from 'react-i18next';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DAYPARTS, daypartSet, isDaypart } from '@/lib/gameClock';
 import { DAYPART_LABELS as LABELS } from '@/lib/routineTime';
-import { notFlag } from '@/lib/requirementRows';
-import type { Daypart, TimeRequirement } from '@/types';
+import { notFlag } from '@/lib/requirements';
+import type { Daypart, TimeCondition } from '@/types';
 
 /**
  * The daypart multi-select a time Condition chip carries, in clock order. Every daypart can be off; an empty
- * Condition reads as unresolved. `accepts` says whether a replacement would repeat another Condition in the row.
+ * Condition reads as unresolved. `accepts` says whether a replacement would repeat another Condition in the Requirement.
  */
-export function TimeConditionControls({ requirement, accepts, onChange }: {
-  requirement: TimeRequirement;
-  accepts: (next: TimeRequirement) => boolean;
-  onChange: (next: TimeRequirement) => void;
+export function TimeConditionControls({ condition, accepts, onChange }: {
+  condition: TimeCondition;
+  accepts: (next: TimeCondition) => boolean;
+  onChange: (next: TimeCondition) => void;
 }) {
   const { t } = useTranslation('editor');
-  const on = daypartSet(requirement.dayparts);
-  const toggled = (part: Daypart): TimeRequirement =>
-    ({ kind: 'time', dayparts: daypartSet(on.includes(part) ? on.filter((d) => d !== part) : [...on, part]), ...notFlag(requirement.not) });
+  const on = daypartSet(condition.dayparts);
+  const toggled = (part: Daypart): TimeCondition =>
+    ({ kind: 'time', dayparts: daypartSet(on.includes(part) ? on.filter((d) => d !== part) : [...on, part]), ...notFlag(condition.not) });
   return (
     <ToggleGroup
       type="multiple"
       aria-label={t(($) => $.editor.timeConditionControls.label)}
       value={on}
       onValueChange={(v) => {
-        onChange({ kind: 'time', dayparts: daypartSet(v.filter(isDaypart)), ...notFlag(requirement.not) });
+        onChange({ kind: 'time', dayparts: daypartSet(v.filter(isDaypart)), ...notFlag(condition.not) });
       }}
       className="h-auto min-w-0 flex-wrap gap-y-0.5"
     >

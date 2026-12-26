@@ -19,7 +19,7 @@ import { gateStatsOf, heldGlobalTraits, startingTraitState, traitGateInput, type
 import { resolveOwners } from './owners';
 import type { SampleStart } from './entityPlaces';
 import { locationRuleStates } from './imageVisibility';
-import { NO_ACTIVE, settleDefaults, type GateActive, type GateInput, type GateStats, type RowState } from './traitGates';
+import { NO_ACTIVE, settleDefaults, type GateActive, type GateInput, type GateStats, type RequirementState } from './traitGates';
 
 /** The world as setup gates read it. Every key is required, so a caller cannot leave one out. */
 export interface SetupWorld {
@@ -74,10 +74,10 @@ export interface Setup {
   opening: OpeningKey | null;
 }
 
-/** The gate that keeps a new game out of a location: the location that carries it, which can be a parent, and its failed rows. */
+/** The gate that keeps a new game out of a location: the location that carries it, which can be a parent, and its failed Requirements. */
 export interface ClosedStart {
   locationId: string;
-  rows: RowState[];
+  requirements: RequirementState[];
 }
 
 /** The answers for one world and one setup. Absent `picks`, every scope holds its default picks. */
@@ -232,8 +232,8 @@ function answersFor(world: SetupWorld, setup: Setup): SetupGates {
       for (const id of chain) {
         const authored = byId.get(id)?.[key];
         if (!authored?.length) continue;
-        const rows = locationRuleStates(gate(picks), authored, 'ui');
-        if (!rows.some((row) => row.holds)) return { locationId: id, rows };
+        const requirements = locationRuleStates(gate(picks), authored, 'ui');
+        if (!requirements.some((requirement) => requirement.holds)) return { locationId: id, requirements };
       }
     }
     return null;

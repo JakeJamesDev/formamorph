@@ -123,7 +123,7 @@ describe('the on-demand script check', () => {
       ],
     });
 
-    it('reads the item as unequipped once the write breaks its requirement, and fires no item or switch run', async () => {
+    it('reads the item as unequipped once the write breaks its Requirements, and fires no item or switch run', async () => {
       expect(await checkScripts(world(
         'if (items.Sword.instances[0].equipped) throw new Error("equipped"); if (stats.Seen.value !== 0) throw new Error("fired " + stats.Seen.value);',
       ))).toEqual([]);

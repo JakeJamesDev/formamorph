@@ -6,7 +6,7 @@
 
 ADR-0006 lets the player travel anywhere from the List and the Map. Only the AI router follows the navigation rules. An author who wanted a barred room could say so only in prose, and the player could still click in.
 
-World Options added a Lock gate on locations: Requirement Rows that say when the player may enter. ADR-0006 named what extending travel rules to the player would need: every player travel surface gated by one computation, and its own UX for a locked destination.
+World Options added a Lock gate on locations: Requirements that say when the player may enter. ADR-0006 named what extending travel rules to the player would need: every player travel surface gated by one computation, and its own UX for a locked destination.
 
 ## Decision
 

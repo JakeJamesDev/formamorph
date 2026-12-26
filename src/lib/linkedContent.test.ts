@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Dictionary, Entity, TraitRequirement } from '@/types';
+import type { Dictionary, Entity, Condition } from '@/types';
 import { SELF_ENTITY, portableOwnedTraits } from './portableTraits';
 import {
   applyLibraryUpdate, contentMatchesSource, libraryOwned, libraryRevision,
@@ -122,18 +122,18 @@ describe('planWriteBack', () => {
   });
 
   describe('an owned copy with owned traits', () => {
-    const oath = (requires: TraitRequirement[]): Entity['traits'] => [{ id: 't-oath', name: 'Oath', modifiers: [], requires: requires.map((r) => ({ all: [r] })) }];
+    const oath = (requires: Condition[]): Entity['traits'] => [{ id: 't-oath', name: 'Oath', modifiers: [], requires: requires.map((r) => ({ all: [r] })) }];
     const item = { ...owned, data: person({ traits: oath([
       { kind: 'trait', id: 'w-paladin', name: 'Paladin' }, { kind: 'playingAs', id: SELF_ENTITY, name: 'Wren' },
     ]) }) };
     const home = { items: [], options: [], traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [] };
-    // The library form, as Save to Library writes it: the world's fields gone, outward requirements named.
+    // The library form, as Save to Library writes it: the world's fields gone, outward Conditions named.
     const libraryShape = <T extends Entity | Dictionary>(copy: T) =>
       ({ ...withoutWorldFields(copy), ...portableOwnedTraits(copy as Entity, home) }) as T;
-    const copyWith = (requires: TraitRequirement[]) =>
+    const copyWith = (requires: Condition[]) =>
       person({ link: { libraryId: 'lib-1', sourceRevision: 'r1' }, traits: oath(requires) });
 
-    it('writes nothing from the world it was saved from, where its requirements hold no names', () => {
+    it('writes nothing from the world it was saved from, where its Conditions hold no names', () => {
       const copy = copyWith([{ kind: 'trait', id: 'w-paladin' }, { kind: 'playingAs', id: 'ent-1' }]);
       expect(planWriteBack({ entities: [copy], dictionaries: [] }, [item], libraryShape)).toEqual([]);
     });
@@ -143,7 +143,7 @@ describe('planWriteBack', () => {
       expect(planWriteBack({ entities: [copy], dictionaries: [] }, [item], libraryShape)).toEqual([]);
     });
 
-    it('writes a copy whose requirement now names another target', () => {
+    it('writes a copy whose Condition now names another target', () => {
       const copy = copyWith([{ kind: 'trait', id: 'n-knight', name: 'Knight' }, { kind: 'playingAs', id: 'ent-1' }]);
       expect(planWriteBack({ entities: [copy], dictionaries: [] }, [item], libraryShape)).toHaveLength(1);
     });
@@ -362,7 +362,7 @@ describe('applyLibraryUpdate', () => {
 describe('syncWorldContent', () => {
   const source = { id: 'lib-1', name: 'Sedge Lore', revision: 'r2', owned: true, data: book({ name: 'Sedge Lore II' }) };
 
-  it("binds an updated entity's owned trait requirements to the world, and keeps its tree placement", () => {
+  it("binds an updated entity's owned trait Conditions to the world, and keeps its tree placement", () => {
     const data = person({
       traits: [{ id: 't-oath', name: 'Oath', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }] }],
     });

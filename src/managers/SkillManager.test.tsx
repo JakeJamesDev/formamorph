@@ -165,7 +165,7 @@ describe('the Skill panel', () => {
     expect(stored()).toStrictEqual(heal);
   });
 
-  it('reads a requirement with no owner as the Skill’s user', () => {
+  it('reads a Condition with no owner as the Skill’s user', () => {
     openSkill(drain, 'Use');
     expect(document.body.textContent).toContain("The user's Vigor is at least 5");
   });

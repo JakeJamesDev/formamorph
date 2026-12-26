@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import type { OptionRequirement, StatComparison, Trait, WorldOption, WorldOptionValues } from '@/types';
+import type { OptionCondition, StatComparison, Trait, WorldOption, WorldOptionValues } from '@/types';
 import {
-  NO_ACTIVE, complementary, deadRows, flipped, gateStates, gateOf, neverUnlockable, optionRequirement, requirementOptions, ruleStates, sameRequirement,
+  NO_ACTIVE, complementary, deadRequirements, flipped, gateStates, gateOf, neverUnlockable, optionCondition, conditionOptions, ruleStates, sameCondition,
   type GateInput,
 } from './traitGates';
 import { gateLine } from './traitGateLine';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
-import { conditionsOf } from './requirementRows';
+import { conditionsOf } from './requirements';
 import { activeTraits, settleTraits, type TraitRuntimeState, type TraitWorld } from './traitRuntime';
 import type { Entity } from '@/types';
 
@@ -19,9 +19,9 @@ const HEAT: WorldOption = { id: 'heat', name: 'Heat', type: 'number', shownToPla
 const SECRET: WorldOption = { id: 'secret', name: 'Secret Flag', type: 'boolean', shownToPlayer: false, midGame: false, default: false };
 const OPTIONS = [LENGTH, LIT, HEAT, SECRET];
 
-const choice = (valueId: string, not?: true): OptionRequirement => ({ kind: 'option', id: 'len', valueId, ...(not && { not }) });
-const lit = (not?: true): OptionRequirement => ({ kind: 'option', id: 'lit', ...(not && { not }) });
-const heat = (operator: StatComparison, value: number): OptionRequirement => ({ kind: 'option', id: 'heat', operator, value });
+const choice = (valueId: string, not?: true): OptionCondition => ({ kind: 'option', id: 'len', valueId, ...(not && { not }) });
+const lit = (not?: true): OptionCondition => ({ kind: 'option', id: 'lit', ...(not && { not }) });
+const heat = (operator: StatComparison, value: number): OptionCondition => ({ kind: 'option', id: 'heat', operator, value });
 const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 
 const input = (traits: Trait[], values?: WorldOptionValues, options: readonly WorldOption[] = OPTIONS): GateInput => ({
@@ -33,9 +33,9 @@ const input = (traits: Trait[], values?: WorldOptionValues, options: readonly Wo
   worldOptions: options,
   ...(values ? { optionValues: values } : {}),
 });
-const gateFor = (req: OptionRequirement, values?: WorldOptionValues, options?: readonly WorldOption[]) =>
-  gateOf(gateStates(input([T('a', { requires: [{ all: [req] }] })], values, options)), null, 'a')!;
-const unlocked = (req: OptionRequirement, values?: WorldOptionValues) => gateFor(req, values).unlocked;
+const gateFor = (condition: OptionCondition, values?: WorldOptionValues, options?: readonly WorldOption[]) =>
+  gateOf(gateStates(input([T('a', { requires: [{ all: [condition] }] })], values, options)), null, 'a')!;
+const unlocked = (condition: OptionCondition, values?: WorldOptionValues) => gateFor(condition, values).unlocked;
 
 describe('a World Option Condition', () => {
   it('on a choice holds while the Option holds its value, and Not flips it', () => {
@@ -74,18 +74,18 @@ describe('a World Option Condition', () => {
   it('never holds and reads unresolved when its Option, its value or its type is gone', () => {
     const missing = gateFor({ kind: 'option', id: 'nope', name: 'Old Switch' });
     expect(missing.unlocked).toBe(false);
-    expect(missing.rows[0].conditions[0]).toMatchObject({ unresolved: true, clause: 'Old Switch is on' });
+    expect(missing.requirements[0].conditions[0]).toMatchObject({ unresolved: true, clause: 'Old Switch is on' });
     const value = gateFor({ kind: 'option', id: 'len', valueId: 'gone', valueName: 'Medium', not: true });
     expect(value.unlocked).toBe(false);
-    expect(value.rows[0].conditions[0]).toMatchObject({ unresolved: true, clause: 'Reply Length is not Medium' });
+    expect(value.requirements[0].conditions[0]).toMatchObject({ unresolved: true, clause: 'Reply Length is not Medium' });
     // A choice Condition on an Option the author turned into a number.
     const retyped = gateFor(choice('short'), undefined, [{ ...HEAT, id: 'len' }]);
     expect(retyped.unlocked).toBe(false);
-    expect(retyped.rows[0].conditions[0].unresolved).toBe(true);
+    expect(retyped.requirements[0].conditions[0].unresolved).toBe(true);
   });
 
   it('reads as words', () => {
-    const text = (req: OptionRequirement) => gateFor(req).rows[0].conditions[0].clause;
+    const text = (condition: OptionCondition) => gateFor(condition).requirements[0].conditions[0].clause;
     expect(text(choice('short'))).toBe('Reply Length is Short');
     expect(text(choice('long', true))).toBe('Reply Length is not Long');
     expect(text(lit())).toBe('Lanterns Lit is on');
@@ -94,17 +94,17 @@ describe('a World Option Condition', () => {
   });
 
   it('compares by Option, value and comparison, and pairs with its complement', () => {
-    expect(sameRequirement(choice('short'), choice('short'))).toBe(true);
-    expect(sameRequirement(choice('short'), choice('long'))).toBe(false);
-    expect(sameRequirement(heat('>', 3), heat('>', 4))).toBe(false);
+    expect(sameCondition(choice('short'), choice('short'))).toBe(true);
+    expect(sameCondition(choice('short'), choice('long'))).toBe(false);
+    expect(sameCondition(heat('>', 3), heat('>', 4))).toBe(false);
     expect(complementary(choice('short'), choice('short', true))).toBe(true);
     expect(complementary(lit(), lit(true))).toBe(true);
     expect(complementary(heat('>', 3), heat('<=', 3))).toBe(true);
     expect(flipped(heat('>', 3))).toEqual(heat('<=', 3));
   });
 
-  it('marks a row dead when no value of one Option meets it', () => {
-    const dead = (...all: OptionRequirement[]) => deadRows(input([T('a', { requires: [{ all }] })])).length > 0;
+  it('marks a Requirement dead when no value of one Option meets it', () => {
+    const dead = (...all: OptionCondition[]) => deadRequirements(input([T('a', { requires: [{ all }] })])).length > 0;
     expect(dead(choice('short'), choice('long'))).toBe(true);
     expect(dead(choice('short'), choice('short', true))).toBe(true);
     expect(dead(lit(), lit(true))).toBe(true);
@@ -117,30 +117,30 @@ describe('a World Option Condition', () => {
   });
 
   it('is offered once per Option in the picker, starting on its default', () => {
-    const offered = requirementOptions(input([T('a')])).worldOptions!.map((o) => o.requirement);
+    const offered = conditionOptions(input([T('a')])).worldOptions!.map((o) => o.condition);
     expect(offered).toEqual([
       { kind: 'option', id: 'len', name: 'Reply Length', valueId: 'short', valueName: 'Short' },
       { kind: 'option', id: 'lit', name: 'Lanterns Lit' },
       { kind: 'option', id: 'heat', name: 'Heat', operator: '>=', value: 3 },
       { kind: 'option', id: 'secret', name: 'Secret Flag' },
     ]);
-    expect(optionRequirement(LIT)).toEqual(offered[1]);
+    expect(optionCondition(LIT)).toEqual(offered[1]);
   });
 
   it('never names a Preset: the picker leaves it out and a stored Condition on one never holds', () => {
     const start: WorldOption = { id: 'start', name: 'Start', type: 'preset', mode: 'snapshot', values: [{ id: 'hard', name: 'Hard', description: '', rows: [] }] };
     const withStart = [...OPTIONS, start];
-    const offered = requirementOptions(input([T('a')], undefined, withStart)).worldOptions!.map((o) => o.requirement.id);
+    const offered = conditionOptions(input([T('a')], undefined, withStart)).worldOptions!.map((o) => o.condition.id);
     expect(offered).toEqual(['len', 'lit', 'heat', 'secret']);
-    const onPreset: OptionRequirement = { kind: 'option', id: 'start', valueId: 'hard' };
+    const onPreset: OptionCondition = { kind: 'option', id: 'start', valueId: 'hard' };
     expect(gateFor(onPreset, { start: 'hard' }, withStart).unlocked).toBe(false);
     expect(gateFor({ ...onPreset, not: true }, { start: 'hard' }, withStart).unlocked).toBe(false);
   });
 });
 
 describe('the hidden-Option filter', () => {
-  const locked = (rows: OptionRequirement[][]) =>
-    gateOf(gateStates(input([T('a', { requires: rows.map((all) => ({ all })) })])), null, 'a');
+  const locked = (requirements: OptionCondition[][]) =>
+    gateOf(gateStates(input([T('a', { requires: requirements.map((all) => ({ all })) })])), null, 'a');
 
   it('leaves a hidden Option’s Condition out of the player’s line and keeps a shown one', () => {
     const gate = locked([[{ kind: 'option', id: 'secret' }, lit()]]);
@@ -173,7 +173,7 @@ describe('a settle after an Option changes (Q41)', () => {
 
 describe('an Option Condition on a character card', () => {
   it('travels with its stored names and comparison', () => {
-    const conditions: OptionRequirement[] = [
+    const conditions: OptionCondition[] = [
       { kind: 'option', id: 'len', name: 'Reply Length', valueId: 'long', valueName: 'Long', not: true },
       { kind: 'option', id: 'heat', name: 'Heat', operator: '<', value: 4 },
     ];

@@ -10,7 +10,7 @@ import { codeOnly } from './codeOnly';
 export interface WorldShape {
   /** Every object in the tree, with the key that holds it (an array item takes its array's key). */
   objects: Array<{ key: string; value: Record<string, unknown> }>;
-  /** Every Condition: the object items of a requirement row's `all` list. */
+  /** Every Condition: the object items of a Requirement's `all` list. */
   conditions: Record<string, unknown>[];
   /** Every script and stat-code text. */
   code: string[];

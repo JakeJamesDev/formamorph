@@ -36,5 +36,6 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: '9f2e1a9706956195', decision: 'format', format: 16, note: 'Grant Skill: an entity a save embeds may have a trait with a row of kind `skill`. The world signals cover it. The global traits and the applied trait rows a save copies leave it out.' },
   { hash: 'd6118128429801ad', decision: 'additive', note: 'Opening record: a save gains the optional `openingRecord`, the setup a new game opened with and the state and persona from before page one was sent. An older reader ignores it; absent reads as neither part.' },
   { hash: 'f353c00df7567fd0', decision: 'additive', note: 'Queued Skills: an Action List entry may be a `skill` use, which waits for Send while it has no `outcome`, and a sent list gains the optional `before` and `moves`; absent, a regenerate restores `after`.' },
+  { hash: 'a659df850c5a7758', decision: 'additive', note: 'Rename: a Gate holds `Requirement`s and a Requirement holds `Condition`s. Type names only; the stored keys and values are unchanged.' },
 ];
 /* eslint-enable no-restricted-syntax */

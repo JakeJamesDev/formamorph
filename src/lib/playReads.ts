@@ -143,7 +143,7 @@ export const gateLibraryOf = (
   addedCharacters(discoveredEntities),
 );
 
-/** The library entities, then the runtime characters, each gated by its own rows. */
+/** The library entities, then the runtime characters, each gated by its own Requirements. */
 export function gateOthersOf(library: Entity[], discoveredEntities: readonly DiscoveredEntity[]): Entity[] {
   const libraryIds = new Set(library.map((e) => e.id));
   return [...library, ...discoveredEntities.map((d) => d.entity).filter((e) => !libraryIds.has(e.id))];

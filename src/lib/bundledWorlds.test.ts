@@ -14,7 +14,7 @@ import { presenceOf } from './entityPlaces';
 import { startingLocationIds } from './locationGraph';
 import { PLAYER_START } from '@/lib/playerStart';
 import { bundledWorldIds, bundledWorldText } from '@/test/bundledWorldFiles';
-import type { Entity, GalleryImage, Script, Tool, Trait, TraitGroup, TraitRequirementRow, World } from '@/types';
+import type { Entity, GalleryImage, Script, Tool, Trait, TraitGroup, Requirement, World } from '@/types';
 import { startsOf, traversableOf } from '@/lib/entityKind';
 
 /** The shared suite over every bundled world, read as stored so the Test Bench pass sees the real images. */
@@ -90,8 +90,8 @@ const scriptCode = (world: World): string[] => [
 
 const hasVisibilityRule = (images: GalleryImage[]) => images.some((image) => (image.requires ?? []).length > 0);
 
-/** Every Requirement Row: trait gates, entity Enabled gates and image Visibility rules. */
-const requirementRows = (world: World): TraitRequirementRow[] => [
+/** Every Requirement: trait gates, entity Enabled gates and image Visibility rules. */
+const allRequirements = (world: World): Requirement[] => [
   ...ownersOf(world).flatMap((o) => o.traits.flatMap((t) => t.requires ?? [])),
   ...(world.entities ?? []).flatMap((e) => e.enabledWhen ?? []),
   ...[
@@ -117,7 +117,7 @@ const DETECT: Record<Feature, (world: World) => boolean> = {
   blueprints: (w) => [...(w.traitGroups ?? []), ...(w.statGroups ?? [])].some((g) => g.system === 'blueprints'),
   tools: (w) => (w.tools ?? []).some((t) => t.handler.kind === 'script' && t.handler.code.trim()),
   relationships: (w) => (w.entities ?? []).some((e) => (e.relationships ?? []).length > 0),
-  timeGates: (w) => requirementRows(w).some((row) => row.all.some((c) => c.kind === 'time')),
+  timeGates: (w) => allRequirements(w).some((requirement) => requirement.all.some((c) => c.kind === 'time')),
   scriptLore: (w) => scriptCode(w).some((code) => ENTRY_ENABLED_WRITE.test(code)),
   scriptExits: (w) => scriptCode(w).some((code) => /\blocation\.exits\b/.test(code)),
   visibilityRules: (w) => (w.locations ?? []).some((l) => hasVisibilityRule(locationImages(l, w.worldOverview.mediaList)))
@@ -138,7 +138,7 @@ describe.each(worlds)('the %s world', (id, raw) => {
 
   it('is stored in the current shape', () => {
     // Every load stamps the running version, moves galleries, the other image fields and sounds into the Media
-    // List, and moves stat toggles onto the stats' Enabled rows; the file is shipped, so it keeps its old shape
+    // List, and moves stat toggles onto the stats' Enabled Requirements; the file is shipped, so it keeps its old shape
     // (constraint: shipped files are never migrated on disk). Nothing else may differ.
     const { version: _loaded, ...loaded } = stored(world) as Record<string, unknown>;
     const moved = structuredClone(file);
@@ -220,7 +220,7 @@ describe('the expansion feature detectors', () => {
   // The pre-expansion Veilwood shows none of the expansion features, and a past revision never gains one.
   const before = worldAt(PRE_EXPANSION_SHA, 'veilwood');
   const base = () => migrateWorld(structuredClone(before));
-  const atNight: TraitRequirementRow[] = [{ all: [{ kind: 'time', dayparts: ['night', 'evening'] }] }];
+  const atNight: Requirement[] = [{ all: [{ kind: 'time', dayparts: ['night', 'evening'] }] }];
   const script = (code: string): Script => ({ id: 'script', timing: 'after', code });
   const tool = (handler: Tool['handler']): Tool =>
     ({ id: 'tool', name: 'mark', description: 'Marks it.', params: [], handler, emptyResult: '', offeredTo: ['narration'] });

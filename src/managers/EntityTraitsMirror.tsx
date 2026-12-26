@@ -13,7 +13,7 @@ import EntityTraitsEditor, { type EntityTraitStore } from './EntityTraitsEditor'
 /**
  * A trait store over one world entity: its own traits fill the tree's root, every write lands on it through
  * the world's entity edit, and its links read their originals from the world live. It stays on world: gates
- * read every owner, the requirement picker offers personas, and the pin rows read the world's rivals.
+ * read every owner, the Condition picker offers personas, and the pin rows read the world's rivals.
  */
 function useWorldEntityTraitStore(entity: Entity): EntityTraitStore {
   const world = useGameData();

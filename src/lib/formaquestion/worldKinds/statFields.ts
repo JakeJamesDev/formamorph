@@ -32,7 +32,7 @@ export const STAT_FIELDS: FieldTable<Stat, StatPanelTab> = {
     regenUnit: { in: 'regen' },
     hidden: flag('details', 'Hidden', (stat) => stat.hidden),
     description: text('details', 'Description', (stat) => stat.description),
-    enabledWhen: block('details', (stat, page) => `**Enabled:** ${page.conditions.rows(page.conditions.statHost(stat.id, page.entityHolding(stat)), stat.enabledWhen)}`),
+    enabledWhen: block('details', (stat, page) => `**Enabled:** ${page.conditions.requirements(page.conditions.statHost(stat.id, page.entityHolding(stat)), stat.enabledWhen)}`),
     noIncrease: limit("Don't Increase", (stat) => stat.noIncrease),
     noIncreaseMax: limit("Don't Increase Max", (stat) => stat.noIncreaseMax, true),
     noDecrease: limit("Don't Decrease", (stat) => stat.noDecrease),

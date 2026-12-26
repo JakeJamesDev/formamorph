@@ -4,7 +4,7 @@ import { parseDuration, parseTimedScript } from '@/lib/effects';
 import { grantsSkill } from '@/lib/grantRows';
 import { randomUUID } from '@/lib/uuid';
 import type {
-  EffectModifierRow, Entity, ItemEffectDuration, ModifierRow, Skill, SkillCost, SkillRemovePick, SkillRow, SkillStatRow, SkillTargetKind, SkillWhere, Trait, TraitLink, TraitRequirementRow, TraitRow,
+  EffectModifierRow, Entity, ItemEffectDuration, ModifierRow, Skill, SkillCost, SkillRemovePick, SkillRow, SkillStatRow, SkillTargetKind, SkillWhere, Trait, TraitLink, Requirement, TraitRow,
 } from '@/types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
@@ -60,9 +60,9 @@ const parseRow = (raw: unknown): SkillRow[] => {
 const parseCost = (raw: unknown): SkillCost | undefined =>
   (isRecord(raw) && typeof raw.statId === 'string' && isNumber(raw.amount) && raw.amount > 0 ? { statId: raw.statId, amount: raw.amount } : undefined);
 
-const parseRequires = (raw: unknown): TraitRequirementRow[] =>
-  // Conditions inside a row are read as they are, as an item's Equip Requirements are.
-  listOf(raw).filter((row): row is TraitRequirementRow & Record<string, unknown> => isRecord(row) && Array.isArray(row.all));
+const parseRequires = (raw: unknown): Requirement[] =>
+  // Conditions inside a Requirement are read as they are, as an item's Equip Requirements are.
+  listOf(raw).filter((row): row is Requirement & Record<string, unknown> => isRecord(row) && Array.isArray(row.all));
 
 /** The stored success chance: a percent under 100. Always hits stores nothing. */
 export const chanceField = (chance: unknown): Pick<Skill, 'successChance'> =>

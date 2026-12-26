@@ -259,7 +259,7 @@ export type TraitDropRefusal =
 export interface OwnedTraitDropOptions {
   /** Whether a world row dropped into an entity links it. Off, the row moves in as the entity's own item. */
   createLinks?: boolean;
-  /** The stats whose code may read a trait joining Blueprints. Absent, only requirements count as readers. */
+  /** The stats whose code may read a trait joining Blueprints. Absent, only Conditions count as readers. */
   codeWorld?: Pick<TraitReaderWorld, 'stats' | 'statGroups' | 'placeholders'>;
 }
 

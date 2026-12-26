@@ -1,6 +1,6 @@
 // Which image of each entity carries a Supporter mark: the Media List entry of its start picture.
 
-import type { Entity, GalleryLink, MediaList, TraitRequirementRow, World } from '@/types';
+import type { Entity, GalleryLink, MediaList, Requirement, World } from '@/types';
 import { galleryLinks, outsidePlayPicture } from './entityImages';
 import { entitiesInTreeOrder } from './entityGroupTree';
 import { startingGateStats } from './gateStats';
@@ -15,14 +15,14 @@ export interface MarkPick {
 }
 
 const holds = (input: GateInput, entityId: string, link: GalleryLink): boolean =>
-  !link.requires?.length || ruleStates(input, entityId, link.requires).some((row) => row.holds);
+  !link.requires?.length || ruleStates(input, entityId, link.requires).some((requirement) => requirement.holds);
 
 /**
  * The image entry an entity's start picture shows, or undefined when it draws nothing or is not a Media List link.
  * The start picture is the first slot that draws and whose rule holds; a Layered Image picks its base Layer's Variant.
  */
 function entityPick(entity: Entity, input: GateInput, media: MediaList | undefined): string | undefined {
-  const reads = { statesOf: (rows: TraitRequirementRow[]) => ruleStates(input, entity.id, rows) };
+  const reads = { statesOf: (requirements: Requirement[]) => ruleStates(input, entity.id, requirements) };
   for (const link of galleryLinks(entity)) {
     if (!outsidePlayPicture(link, media) || !holds(input, entity.id, link)) continue;
     const layered = drawableLayered(link, media);

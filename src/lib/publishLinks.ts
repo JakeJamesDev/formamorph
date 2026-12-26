@@ -42,7 +42,7 @@ export interface LinkedContentRow {
 export interface LinkedWorldContent {
   entities?: Entity[];
   dictionaries?: Dictionary[];
-  /** The slices a copy's trait requirements bind against when the world compares it to a library item. */
+  /** The slices a copy's trait Conditions bind against when the world compares it to a library item. */
   traits?: Trait[];
   traitGroups?: TraitGroup[];
   stats?: Stat[];

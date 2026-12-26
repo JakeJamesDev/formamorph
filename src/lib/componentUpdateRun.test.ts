@@ -127,7 +127,7 @@ describe('applyUpdate', () => {
     expect(await affectedCopies(source)).toEqual([]);
   });
 
-  it("binds the updated copy's owned trait requirements to the stored world", async () => {
+  it("binds the updated copy's owned trait Conditions to the stored world", async () => {
     await storeWorld('w-1', 'Sedge Landing', [copy({ libraryId: 'lib-1', sourceRevision: 'r1' })]);
     await WorldStorageService.updateWorldContent('w-1', (data) => ({ ...data, traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }] }));
     const [row] = await affectedCopies(source);

@@ -5,7 +5,7 @@ import { BreadcrumbPickerReference } from '@/components/design-system/Breadcrumb
 import { ItemIconPickerReference } from '@/components/design-system/ItemIconPickerReference';
 import { TravelHintPairReference } from '@/components/design-system/TravelHintPairReference';
 import { ConnectionFieldsReference } from '@/components/design-system/ConnectionFieldsReference';
-import { RequirementRowsReference } from '@/components/design-system/RequirementRowsReference';
+import { RequirementsReference } from '@/components/design-system/RequirementsReference';
 import { RoutineSentenceReference } from '@/components/design-system/RoutineSentenceReference';
 import { ModifierSentencesReference, QuietTrashButtonReference } from '@/components/design-system/ModifierSentencesReference';
 import { FormaquestionReference } from '@/components/design-system/FormaquestionReference';
@@ -537,10 +537,10 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     Component: ConnectionFieldsReference,
   },
   {
-    id: 'requirement-rows',
-    label: 'Requirement Rows',
+    id: 'requirements',
+    label: 'Requirements',
     description: 'Requirements read as sentences, with what an empty list means beside the add control',
-    Component: RequirementRowsReference,
+    Component: RequirementsReference,
   },
   {
     id: 'routine-sentences',

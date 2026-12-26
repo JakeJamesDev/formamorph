@@ -94,7 +94,7 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
     const rows = element('dl', 'grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 px-2.5 py-1.5');
     rows.setAttribute('aria-label', i18n.t(($) => $.game.promptEditor.codeCard.worldDetails));
     for (const row of card.rows) {
-      // A multi-line value, such as one Requirement Row per line, keeps its lines.
+      // A multi-line value, such as one Requirement per line, keeps its lines.
       rows.append(element('dt', 'text-muted-foreground', row.label), element('dd', 'min-w-0 whitespace-pre-line break-words text-popover-foreground', row.value));
     }
     root.append(rows);

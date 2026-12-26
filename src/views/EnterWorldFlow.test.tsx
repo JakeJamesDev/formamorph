@@ -1228,7 +1228,7 @@ describe('a UI Language change', () => {
     await WorldStorageService.storeWorld(record);
   });
 
-  it('shows a locked trait’s requirement in the new UI Language with no data change', async () => {
+  it('shows a locked trait’s Requirements in the new UI Language with no data change', async () => {
     renderEnterWorld({ onStartGame: vi.fn() });
     await enter();
     fireEvent.click(within(screen.getByRole('navigation', { name: 'World setup categories' })).getByRole('button', { name: /^Other traits/ }));

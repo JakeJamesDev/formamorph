@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ADD_FIRST, ADD_TO_ROW, FieldHarness, sentences, writtenRows, type FieldInput } from '@/test/requirementRows';
-import type { OptionRequirement, TraitRequirement, WorldOption } from '@/types';
+import { ADD_FIRST, ADD_TO_REQUIREMENT, FieldHarness, sentences, writtenRequirements, type FieldInput } from '@/test/requirements';
+import type { OptionCondition, Condition, WorldOption } from '@/types';
 
 const OPTIONS: WorldOption[] = [
   {
@@ -13,21 +13,21 @@ const OPTIONS: WorldOption[] = [
 ];
 const world: FieldInput = { global: { traits: [], groups: [] }, owners: [], entities: [], worldOptions: OPTIONS };
 
-const diff = (valueId: string, valueName: string, not?: true): OptionRequirement => ({ kind: 'option', id: 'diff', name: 'Difficulty', valueId, valueName, ...(not && { not }) });
-const perma = (not?: true): OptionRequirement => ({ kind: 'option', id: 'perma', name: 'Permadeath', ...(not && { not }) });
-const party = (operator: OptionRequirement['operator'], value: number): OptionRequirement => ({ kind: 'option', id: 'party', name: 'Party Size', operator, value });
+const diff = (valueId: string, valueName: string, not?: true): OptionCondition => ({ kind: 'option', id: 'diff', name: 'Difficulty', valueId, valueName, ...(not && { not }) });
+const perma = (not?: true): OptionCondition => ({ kind: 'option', id: 'perma', name: 'Permadeath', ...(not && { not }) });
+const party = (operator: OptionCondition['operator'], value: number): OptionCondition => ({ kind: 'option', id: 'party', name: 'Party Size', operator, value });
 
-const rows = writtenRows;
+const requirements = writtenRequirements;
 const token = (label: string) => screen.getByRole('button', { name: label, hidden: true });
 const optionNames = () => screen.getAllByRole('option').map((o) => o.textContent);
 const addOption = (name: string) => {
   fireEvent.click(screen.getByRole('button', { name: ADD_FIRST }));
   fireEvent.click(screen.getByRole('option', { name }));
 };
-const mount = (initial: { all: TraitRequirement[] }[] = [], onOpen = () => {}) =>
+const mount = (initial: { all: Condition[] }[] = [], onOpen = () => {}) =>
   render(<FieldHarness input={world} host={{ kind: 'world' }} initial={initial} onOpen={onOpen} />);
 
-describe('a World Option Condition in the rows editor', () => {
+describe('a World Option Condition in the Requirements editor', () => {
   it('reads a choice as "Difficulty is Easy", whose verb flips Not and whose value opens the value list', () => {
     mount();
     addOption('Difficulty');
@@ -35,9 +35,9 @@ describe('a World Option Condition in the rows editor', () => {
     fireEvent.click(token('Value: Easy'));
     expect(optionNames()).toEqual(['Easy', 'Hard']);
     fireEvent.click(screen.getByRole('option', { name: 'Hard' }));
-    expect(rows()[0].all[0]).toEqual(diff('hard', 'Hard'));
+    expect(requirements()[0].all[0]).toEqual(diff('hard', 'Hard'));
     fireEvent.click(token('Change to “is not”'));
-    expect(rows()[0].all[0]).toEqual(diff('hard', 'Hard', true));
+    expect(requirements()[0].all[0]).toEqual(diff('hard', 'Hard', true));
     expect(sentences()).toEqual(['Difficulty is not Hard and…']);
   });
 
@@ -46,10 +46,10 @@ describe('a World Option Condition in the rows editor', () => {
     addOption('Permadeath');
     expect(sentences()).toEqual(['Permadeath is on and…']);
     fireEvent.click(token('Change to “off”'));
-    expect(rows()[0].all[0]).toEqual(perma(true));
+    expect(requirements()[0].all[0]).toEqual(perma(true));
     expect(sentences()).toEqual(['Permadeath is off and…']);
     fireEvent.click(token('Change to “on”'));
-    expect(rows()[0].all[0]).toEqual(perma());
+    expect(requirements()[0].all[0]).toEqual(perma());
   });
 
   it('shows a broken on/off value as a red token with a warning and its reason', () => {
@@ -81,7 +81,7 @@ describe('a World Option Condition in the rows editor', () => {
     fireEvent.click(screen.getByRole('option', { name: 'at most' }));
     fireEvent.click(token('Value: 2'));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Value' }), { target: { value: '4' } });
-    expect(rows()[0].all[0]).toEqual(party('<=', 4));
+    expect(requirements()[0].all[0]).toEqual(party('<=', 4));
     expect(sentences()).toEqual(['Party Size is at most 4 and…']);
   });
 
@@ -89,7 +89,7 @@ describe('a World Option Condition in the rows editor', () => {
     mount([{ all: [party('>=', 2)] }]);
     fireEvent.click(token('Value: 2'));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Value' }), { target: { value: '2.5' } });
-    expect(rows()[0].all[0]).toEqual(party('>=', 2));
+    expect(requirements()[0].all[0]).toEqual(party('>=', 2));
   });
 
   it('swaps the Option for another, which starts on its own default value', () => {
@@ -97,7 +97,7 @@ describe('a World Option Condition in the rows editor', () => {
     fireEvent.click(token('Target: Difficulty'));
     expect(optionNames()).toEqual(['Difficulty', 'Permadeath', 'Party Size']);
     fireEvent.click(screen.getByRole('option', { name: 'Party Size' }));
-    expect(rows()[0].all[0]).toEqual({ kind: 'option', id: 'party', name: 'Party Size', operator: '>=', value: 2 });
+    expect(requirements()[0].all[0]).toEqual({ kind: 'option', id: 'party', name: 'Party Size', operator: '>=', value: 2 });
   });
 
   it('opens the Option from its target token', () => {
@@ -108,7 +108,7 @@ describe('a World Option Condition in the rows editor', () => {
     expect(onOpen).toHaveBeenCalledWith(perma());
   });
 
-  it('refuses an edit that would repeat another Condition in the row', () => {
+  it('refuses an edit that would repeat another Condition in the Requirement', () => {
     mount([{ all: [diff('easy', 'Easy'), diff('hard', 'Hard')] }]);
     fireEvent.click(screen.getAllByRole('button', { name: 'Value: Easy' })[0]);
     expect(screen.getByRole('option', { name: 'Hard' })).toHaveAttribute('aria-disabled', 'true');
@@ -121,12 +121,12 @@ describe('a World Option Condition in the rows editor', () => {
     mount([{ all: [party('>=', 2), party('>=', 3)] }]);
     fireEvent.click(token('Value: 3'));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Value' }), { target: { value: '2' } });
-    expect(rows()[0].all[1]).toEqual(party('>=', 3));
+    expect(requirements()[0].all[1]).toEqual(party('>=', 3));
   });
 
   it('disables an Option whose default Condition is already listed', () => {
     mount([{ all: [perma()] }]);
-    fireEvent.click(screen.getByRole('button', { name: ADD_TO_ROW }));
+    fireEvent.click(screen.getByRole('button', { name: ADD_TO_REQUIREMENT }));
     expect(screen.getByRole('option', { name: 'Permadeath' })).toHaveAttribute('aria-disabled', 'true');
   });
 });

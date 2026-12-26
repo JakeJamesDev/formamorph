@@ -8,7 +8,7 @@ import { useGameData } from '@/contexts/GameDataContext';
 import { formatMediaBytes, mediaParentKey, totalBytes, type MediaItem, type MediaParent } from '@/lib/mediaIndex';
 import { mediaParentSpec } from '@/lib/mediaParents';
 import ModelStorageService from '@/services/ModelStorageService';
-import type { Entity, Placeholder, TraitRequirementRow } from '@/types';
+import type { Entity, Placeholder, Requirement } from '@/types';
 import { EntityImageWidget } from './EntityFields';
 import { ImageGallery, ImageTags } from './ImageTagsField';
 import { LocationImageField } from './LocationImageField';
@@ -81,7 +81,7 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
   const editField = (field: string, value: unknown) => {
     if (entity) editEntity(entity.id, (e) => ({ ...e, [field]: value }));
   };
-  const setRule = (rows: TraitRequirementRow[]) => { if (item) setRules(item, rows); };
+  const setRule = (requirements: Requirement[]) => { if (item) setRules(item, requirements); };
   const entityHost = useEntityRuleHost(entity?.id);
   const hostKind = mediaParentSpec(parent.kind).ruleHost;
   const ruleHost = hostKind === 'location' ? LOCATION_RULE_HOST : hostKind === 'entity' ? entityHost : undefined;
@@ -139,7 +139,7 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
           </MediaFacts>
           {/* The gallery's slot owns Import, Choose and removal (Q45). */}
           <MediaActionRow item={item} placeholders={placeholders} />
-          {ruleHost && item.galleryIndex !== undefined && <ImageRuleEditor host={ruleHost} rows={item.rules ?? []} onChange={setRule} />}
+          {ruleHost && item.galleryIndex !== undefined && <ImageRuleEditor host={ruleHost} requirements={item.rules ?? []} onChange={setRule} />}
         </div>
       )}
     </div>

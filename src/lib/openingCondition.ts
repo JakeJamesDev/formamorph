@@ -1,5 +1,5 @@
 // The Opening Condition's keys and text. Light on imports, since the gate module reads it.
-import type { OpeningRequirement } from '@/types';
+import type { OpeningCondition } from '@/types';
 import type { OpeningKey } from './drawnOpening';
 import type { OpeningPickGroup } from './testBench/openingPick';
 import { formatList } from '@/i18n/formatLocale';
@@ -17,5 +17,5 @@ export const openingLabelMap = (groups: readonly OpeningPickGroup[]): ReadonlyMa
   new Map(groups.flatMap((g) => g.options.map((o) => [openingKeyId(o.key), o.label] as const)));
 
 /** The listed Openings in words: "ambush or World · Opening 2", a key `labels` lacks reading as `missing`. */
-export const openingNames = (req: OpeningRequirement, labels: ReadonlyMap<string, string>, missing: string, locale?: string): string =>
-  formatList(req.openings.map((key) => labels.get(openingKeyId(key)) ?? missing), 'disjunction', locale);
+export const openingNames = (condition: OpeningCondition, labels: ReadonlyMap<string, string>, missing: string, locale?: string): string =>
+  formatList(condition.openings.map((key) => labels.get(openingKeyId(key)) ?? missing), 'disjunction', locale);

@@ -1,7 +1,7 @@
 import { randomUUID } from "@/lib/uuid";
 import type {
   BodyRuntime, BodySourceOn, BodyTraitOn, World, SaveObject, Stat, StatGroup, GameState, Trait, TraitGroup, Entity, PlayerStat, Connection, ConnectionLeg, GameLocation, Placeholder, PlaceholderValue,
-  Opening, TraitRequirement, EntityStart, ScheduleRow, Traversable, SavedAppliedValues,
+  Opening, Condition, EntityStart, ScheduleRow, Traversable, SavedAppliedValues,
 } from '@/types';
 import { PLAYER_START } from '@/lib/playerStart';
 import { holdsStartList } from './customPersona';
@@ -464,9 +464,9 @@ function conditionWithOwnerKey(raw: unknown): unknown {
   return 'owner' in rest || bearer === undefined ? rest : { ...rest, owner: bearer };
 }
 
-/** One flat requirement wrapped in its own Requirement Row, with every Condition's owner under `owner`. A row
- *  passes through, and an empty row is dropped, since a row with no Condition cannot exist (Q6). */
-const wrapFlatRequirement = (entry: unknown): unknown[] => {
+/** One flat Condition wrapped in its own Requirement, with every Condition's owner under `owner`. A Requirement
+ *  passes through, and an empty Requirement is dropped, since a Requirement with no Condition cannot exist (Q6). */
+const wrapFlatCondition = (entry: unknown): unknown[] => {
   if (entry && typeof entry === 'object' && 'kind' in entry) return [{ all: [conditionWithOwnerKey(entry)] }];
   const all = entry && typeof entry === 'object' ? (entry as Record<string, unknown>).all : undefined;
   if (!Array.isArray(all)) return [entry];
@@ -475,14 +475,14 @@ const wrapFlatRequirement = (entry: unknown): unknown[] => {
   return owned.every((condition, i) => condition === all[i]) ? [entry] : [{ ...(entry as object), all: owned }];
 };
 
-/** A `requires` list in Requirement Rows; the same list when it already is. */
-const requirementsAsRows = (value: unknown): unknown => {
+/** A `requires` list in Requirements; the same list when it already is. */
+const conditionsAsRequirements = (value: unknown): unknown => {
   if (!Array.isArray(value)) return value;
-  const rows = value.flatMap(wrapFlatRequirement);
-  return rows.length === value.length && rows.every((row, i) => row === value[i]) ? value : rows;
+  const requirements = value.flatMap(wrapFlatCondition);
+  return requirements.length === value.length && requirements.every((requirement, i) => requirement === value[i]) ? value : requirements;
 };
 
-// ---- Global scope: requirement owners ----
+// ---- Global scope: Condition owners ----
 
 const isRecordLike = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -518,26 +518,26 @@ const linkWithOverrideSides = (field: string, fn: (side: unknown) => unknown) =>
 const linkWithMorphBindings = linkWithOverrideSides('morphBindings', migrateMorphBindingList);
 
 // eslint-disable-next-line i18next/no-literal-string -- field name
-const traitWithRows = (raw: unknown): unknown => withField(raw, 'requires', requirementsAsRows);
+const traitWithRequirements = (raw: unknown): unknown => withField(raw, 'requires', conditionsAsRequirements);
 
 // eslint-disable-next-line i18next/no-literal-string -- field name
-const linkWithRows = linkWithOverrideSides('requires', requirementsAsRows);
+const linkWithRequirements = linkWithOverrideSides('requires', conditionsAsRequirements);
 
-/** One entity with its owned traits and both sides of each link's `requires` override in Requirement Rows.
+/** One entity with its owned traits and both sides of each link's `requires` override in Requirements.
  *  Idempotent; the same entity when nothing changes. */
-export function migrateEntityRequirementRows<T>(entity: T): T {
+export function migrateEntityRequirements<T>(entity: T): T {
   // eslint-disable-next-line i18next/no-literal-string -- field names
-  return withField(withField(entity, 'traits', mapList(traitWithRows)), 'traitLinks', mapList(linkWithRows)) as T;
+  return withField(withField(entity, 'traits', mapList(traitWithRequirements)), 'traitLinks', mapList(linkWithRequirements)) as T;
 }
 
 /**
- * Turn the shipped flat `requires` list into Requirement Rows, one row per entry, on world traits and every
+ * Turn the shipped flat `requires` list into Requirements, one Requirement per entry, on world traits and every
  * entity, and store each Condition's `bearer` as `owner`. Not version-gated: 3.2.x worlds carry both under the
  * current version. Idempotent.
  */
-function migrateRequirementRows(world: Record<string, unknown>): void {
-  if (Array.isArray(world.traits)) world.traits = world.traits.map(traitWithRows);
-  if (Array.isArray(world.entities)) world.entities = world.entities.map(migrateEntityRequirementRows);
+function migrateRequirements(world: Record<string, unknown>): void {
+  if (Array.isArray(world.traits)) world.traits = world.traits.map(traitWithRequirements);
+  if (Array.isArray(world.entities)) world.entities = world.entities.map(migrateEntityRequirements);
 }
 
 /** One entity with its own stats' and its stat links' `morphBindings` as objects. The Library entity entry
@@ -554,7 +554,7 @@ function migrateWorldMorphBindings(world: Record<string, unknown>): void {
   if (Array.isArray(world.entities)) world.entities = mapList(migrateEntityMorphBindings)(world.entities);
 }
 
-/** The ids a requirement can name that no one owns (Q10). */
+/** The ids a Condition can name that no one owns (Q10). */
 interface GlobalItems {
   traits: ReadonlySet<string>;
   groups: ReadonlySet<string>;
@@ -608,17 +608,17 @@ const conditionWithoutGlobalOwner = (global: GlobalItems) => (raw: unknown): unk
 
 /** A Condition with its stored owner removed when it names a global item of `world`, read once for a whole
  *  entity binding into it. */
-export function withoutGlobalOwner<R extends TraitRequirement>(world: GlobalScopeWorld): (req: R) => R {
+export function withoutGlobalOwner<R extends Condition>(world: GlobalScopeWorld): (condition: R) => R {
   const strip = conditionWithoutGlobalOwner(globalItemsOf(world));
-  return (req) => strip(req) as R;
+  return (condition) => strip(condition) as R;
 }
 
-/** One Requirement Row with each of its Conditions read through {@link conditionWithoutGlobalOwner}. */
+/** One Requirement with each of its Conditions read through {@link conditionWithoutGlobalOwner}. */
 const rowWithoutGlobalOwners = (global: GlobalItems) => (raw: unknown): unknown =>
   // eslint-disable-next-line i18next/no-literal-string -- field name
   withField(raw, 'all', mapList(conditionWithoutGlobalOwner(global)));
 
-/** One trait or image with the owner stripped from its `requires` rows. */
+/** One trait or image with the owner stripped from its `requires` Requirements. */
 const ruledItemWithoutGlobalOwners = (global: GlobalItems) => (raw: unknown): unknown =>
   // eslint-disable-next-line i18next/no-literal-string -- field name
   withField(raw, 'requires', mapList(rowWithoutGlobalOwners(global)));
@@ -629,7 +629,7 @@ const linkWithoutGlobalOwners = (global: GlobalItems) =>
   linkWithOverrideSides('requires', mapList(rowWithoutGlobalOwners(global)));
 
 /**
- * Remove the stored owner from every requirement Condition that names a global item (Q19), on traits, links and
+ * Remove the stored owner from every Condition that names a global item (Q19), on traits, links and
  * entity gallery rules. Not version-gated: 3.2.x worlds carry owners under the current version. Idempotent.
  */
 function migrateGlobalScope(world: Record<string, unknown>): void {
@@ -945,7 +945,7 @@ export const WORLD_STEPS: readonly WorldStep[] = [
   { run: migratePlayerSetting, entity: NOT_ENTITY },
   { run: migrateAllowedPersonas, entity: NOT_ENTITY },
   { run: migrateExclusiveGroups, entity: NOT_ENTITY },
-  { run: migrateRequirementRows, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityRequirementRows } },
+  { run: migrateRequirements, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityRequirements } },
   { run: dropRootTraitLinks, entity: { kind: 'worldOnly', reason: 'reads the world Blueprints' } },
   { run: dropEntityStartLocations, entity: { kind: 'lone', record: 'entity', counterpart: dropEntityStartLocation } },
   { run: migrateEntityRoutines, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityRoutine, worldPart: 'reads the world locations and people fields' } },

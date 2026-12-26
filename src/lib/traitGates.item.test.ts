@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import type { Entity, ItemInstance, ItemRequirement, PersonaRef, Trait, TraitRequirement } from '@/types';
-import { gateOf, gateStates, requirementOptions, sameRequirement, settle, type GateInput, type GateStatSet } from './traitGates';
+import type { Entity, ItemInstance, ItemCondition, PersonaRef, Trait, Condition } from '@/types';
+import { gateOf, gateStates, conditionOptions, sameCondition, settle, type GateInput, type GateStatSet } from './traitGates';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
 import { itemRuleStates } from './imageVisibility';
 import { gateLine } from './traitGateLine';
-import { requirementTargets } from './requirementTargets';
+import { conditionTargets } from './conditionTargets';
 import { bindOwnedTraits, portableOwnedTraits, traitWorldOf } from './portableTraits';
 import { scoped, type OwnerId } from './scope';
 
 const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
-const ring = (status: ItemRequirement['status'] = 'owned', extra: Partial<ItemRequirement> = {}): ItemRequirement =>
+const ring = (status: ItemCondition['status'] = 'owned', extra: Partial<ItemCondition> = {}): ItemCondition =>
   ({ kind: 'item', id: 'ring', status, ...extra });
 const instance = (id: string, where: ItemInstance['where'], over: Partial<ItemInstance> = {}): ItemInstance =>
   ({ id, item: { kind: 'item', itemId: 'ring' }, where, quantity: 1, visibility: 'visible', ...over });
@@ -28,9 +28,9 @@ const input = (
   itemInstances,
   ...extra,
 });
-const gated = (...all: TraitRequirement[]) => T('Curse', { requires: [{ all }] });
-const unlocked = (req: TraitRequirement, instances: ItemInstance[], extra: Partial<GateInput> = {}, owner: OwnerId = null) =>
-  gateOf(gateStates(input([gated(req)], instances, extra)), owner, 'Curse')?.unlocked;
+const gated = (...all: Condition[]) => T('Curse', { requires: [{ all }] });
+const unlocked = (condition: Condition, instances: ItemInstance[], extra: Partial<GateInput> = {}, owner: OwnerId = null) =>
+  gateOf(gateStates(input([gated(condition)], instances, extra)), owner, 'Curse')?.unlocked;
 
 describe('item Conditions', () => {
   it('holds while the persona owns the item, carried or equipped, and not after it leaves', () => {
@@ -90,9 +90,9 @@ describe('item Conditions', () => {
 
   it('reads in the gate line and compares by status', () => {
     const state = gateOf(gateStates(input([gated(ring('equipped', { owner: { kind: 'entity', id: 'ash' } }))], [])), null, 'Curse');
-    expect(state?.rows[0].conditions[0]).toMatchObject({ clause: 'Ash has equipped Cursed Ring', unresolved: false, holds: false });
-    expect(sameRequirement(ring('owned'), ring('equipped'))).toBe(false);
-    expect(sameRequirement(ring('owned'), ring('owned'))).toBe(true);
+    expect(state?.requirements[0].conditions[0]).toMatchObject({ clause: 'Ash has equipped Cursed Ring', unresolved: false, holds: false });
+    expect(sameCondition(ring('owned'), ring('equipped'))).toBe(false);
+    expect(sameCondition(ring('owned'), ring('owned'))).toBe(true);
   });
 
   it("keeps a hidden Item Instance's item out of the player's gate line while the Condition still holds (Q63, Q115)", () => {
@@ -106,33 +106,33 @@ describe('item Conditions', () => {
 
   it('offers each item as owned, and as equipped when it fits a slot', () => {
     const gate = input([T('Curse')], []);
-    const { items } = requirementOptions(gate);
-    expect(items?.map((o) => [o.label, o.requirement.kind === 'item' && o.requirement.status])).toEqual([
+    const { items } = conditionOptions(gate);
+    expect(items?.map((o) => [o.label, o.condition.kind === 'item' && o.condition.status])).toEqual([
       ['Cursed Ring', 'owned'], ['Cursed Ring', 'equipped'], ['Cup', 'owned'],
     ]);
-    expect(requirementTargets(gate, { kind: 'world' }).owners.get('item:ring')).toEqual([undefined, { kind: 'you' }, { kind: 'entity', id: 'ash', name: 'Ash' }]);
+    expect(conditionTargets(gate, { kind: 'world' }).owners.get('item:ring')).toEqual([undefined, { kind: 'you' }, { kind: 'entity', id: 'ash', name: 'Ash' }]);
   });
 });
 
 describe('item Condition State and identity (Q22, Q45)', () => {
-  const lantern = (status: ItemRequirement['status'] = 'owned', extra: Partial<ItemRequirement> = {}): ItemRequirement =>
+  const lantern = (status: ItemCondition['status'] = 'owned', extra: Partial<ItemCondition> = {}): ItemCondition =>
     ({ kind: 'item', id: 'ring', status, ...extra });
   const held = (id: string, state: ItemInstance['state'], over: Partial<ItemInstance> = {}) => instance(id, { kind: 'you' }, { state, ...over });
 
   it('requires a State word on a matching instance, trimmed and in any case', () => {
-    const req = lantern('owned', { state: ' Lit ' });
-    expect(unlocked(req, [held('a', { state: 'lit' })])).toBe(true);
-    expect(unlocked(req, [held('a', { state: 'unlit' })])).toBe(false);
-    expect(unlocked(req, [held('a', undefined)])).toBe(false);
+    const condition = lantern('owned', { state: ' Lit ' });
+    expect(unlocked(condition, [held('a', { state: 'lit' })])).toBe(true);
+    expect(unlocked(condition, [held('a', { state: 'unlit' })])).toBe(false);
+    expect(unlocked(condition, [held('a', undefined)])).toBe(false);
     expect(unlocked(lantern('owned', { state: '  ' }), [held('a', undefined)])).toBe(true);
   });
 
   it('needs every check on the same instance', () => {
-    const req = lantern('equipped', { state: 'lit', identity: 'identified' });
+    const condition = lantern('equipped', { state: 'lit', identity: 'identified' });
     const equipped = { slotId: 'finger', order: 1 };
-    expect(unlocked(req, [held('a', { state: 'lit' }), held('b', undefined, { equipped })])).toBe(false);
-    expect(unlocked(req, [held('a', { state: 'lit', unidentified: true }, { equipped })])).toBe(false);
-    expect(unlocked(req, [held('a', { state: 'lit' }, { equipped })])).toBe(true);
+    expect(unlocked(condition, [held('a', { state: 'lit' }), held('b', undefined, { equipped })])).toBe(false);
+    expect(unlocked(condition, [held('a', { state: 'lit', unidentified: true }, { equipped })])).toBe(false);
+    expect(unlocked(condition, [held('a', { state: 'lit' }, { equipped })])).toBe(true);
   });
 
   it('requires identified or unidentified', () => {
@@ -152,13 +152,13 @@ describe('item Condition State and identity (Q22, Q45)', () => {
   });
 
   it('compares by State and identity', () => {
-    expect(sameRequirement(lantern('owned', { state: 'Lit' }), lantern('owned', { state: ' lit' }))).toBe(true);
-    expect(sameRequirement(lantern('owned', { state: 'lit' }), lantern('owned'))).toBe(false);
-    expect(sameRequirement(lantern('owned', { identity: 'identified' }), lantern('owned', { identity: 'unidentified' }))).toBe(false);
+    expect(sameCondition(lantern('owned', { state: 'Lit' }), lantern('owned', { state: ' lit' }))).toBe(true);
+    expect(sameCondition(lantern('owned', { state: 'lit' }), lantern('owned'))).toBe(false);
+    expect(sameCondition(lantern('owned', { identity: 'identified' }), lantern('owned', { identity: 'unidentified' }))).toBe(false);
   });
 
   it('reads the checks in parentheses after the name', () => {
-    const text = (req: ItemRequirement) => gateOf(gateStates(input([gated(req)], [])), null, 'Curse')?.rows[0].conditions[0].clause;
+    const text = (condition: ItemCondition) => gateOf(gateStates(input([gated(condition)], [])), null, 'Curse')?.requirements[0].conditions[0].clause;
     expect(text(lantern('owned', { state: 'lit' }))).toBe('the player owns Cursed Ring (lit)');
     expect(text(lantern('equipped', { identity: 'unidentified' }))).toBe('the player has equipped Cursed Ring (unidentified)');
     expect(text(lantern('owned', { state: 'lit', identity: 'unidentified', not: true }))).toBe("the player doesn't own Cursed Ring (lit, unidentified)");
@@ -167,7 +167,7 @@ describe('item Condition State and identity (Q22, Q45)', () => {
   describe('the unidentified face', () => {
     const masked = { reader: 'player' as const, worldItems: [{ id: 'ring', name: 'Cursed Ring', unidentifiedName: 'Plain Ring' }] };
     const text = (instances: ItemInstance[], extra: Partial<GateInput> = masked) =>
-      gateOf(gateStates(input([gated(ring())], instances, extra)), null, 'Curse')?.rows[0].conditions[0].clause;
+      gateOf(gateStates(input([gated(ring())], instances, extra)), null, 'Curse')?.requirements[0].conditions[0].clause;
 
     it('names the unidentified face while the owner holds no identified instance', () => {
       expect(text([])).toBe('you own Plain Ring');
@@ -187,26 +187,26 @@ describe('item Condition State and identity (Q22, Q45)', () => {
   });
 
   it('round-trips through a character card', () => {
-    const req = ring('owned', { state: 'lit', identity: 'identified' });
-    const entity = { id: 'ash', name: 'Ash', description: '', traits: [T('Cursed', { requires: [{ all: [req] }] })] } as Entity;
+    const condition = ring('owned', { state: 'lit', identity: 'identified' });
+    const entity = { id: 'ash', name: 'Ash', description: '', traits: [T('Cursed', { requires: [{ all: [condition] }] })] } as Entity;
     const home = traitWorldOf({ traits: [], entities: [], options: [], items: [{ id: 'ring', name: 'Cursed Ring' }] })!;
     const card = JSON.parse(JSON.stringify(buildEntityCardData(entity, [], {}, undefined, home)));
-    expect(parseEntityCardData(card).traits![0].requires![0].all[0]).toEqual({ ...req, name: 'Cursed Ring' });
+    expect(parseEntityCardData(card).traits![0].requires![0].all[0]).toEqual({ ...condition, name: 'Cursed Ring' });
   });
 });
 
 describe('item rules', () => {
-  const rows = [{ all: [ring() as TraitRequirement] }];
+  const requirements = [{ all: [ring() as Condition] }];
   const base = input([], [instance('a', { kind: 'entity', id: 'ash' })]);
 
   it('reads an owner-less Condition as the Item Instance\'s owner', () => {
-    expect(itemRuleStates(base, { where: { kind: 'entity', id: 'ash' } }, rows)[0].holds).toBe(true);
-    expect(itemRuleStates(base, { where: { kind: 'you' } }, rows)[0].holds).toBe(false);
+    expect(itemRuleStates(base, { where: { kind: 'entity', id: 'ash' } }, requirements)[0].holds).toBe(true);
+    expect(itemRuleStates(base, { where: { kind: 'you' } }, requirements)[0].holds).toBe(false);
   });
 
   it('never holds an owner-less Condition while the instance lies at a location, under Not too (Q91)', () => {
     const at = { where: { kind: 'location', id: 'cave' } } as const;
-    expect(itemRuleStates(base, at, rows)[0].holds).toBe(false);
+    expect(itemRuleStates(base, at, requirements)[0].holds).toBe(false);
     expect(itemRuleStates(base, at, [{ all: [ring('owned', { not: true })] }])[0].holds).toBe(false);
     // A named owner still reads.
     expect(itemRuleStates(base, at, [{ all: [ring('owned', { owner: { kind: 'entity', id: 'ash' } })] }])[0].holds).toBe(true);
@@ -214,7 +214,7 @@ describe('item rules', () => {
 
   it('offers one Item Owner page for stats, with no separate Global page', () => {
     const stats = scoped<GateStatSet>({ gold: { name: 'Gold', value: 1, min: 0, max: 9 } }, { ash: { grit: { name: 'Grit', value: 1, min: 0, max: 9 } } });
-    const { pages } = requirementTargets({ global: { traits: [], groups: [] }, owners: [], entities: [{ id: 'ash', name: 'Ash' }], stats }, { kind: 'item' });
+    const { pages } = conditionTargets({ global: { traits: [], groups: [] }, owners: [], entities: [{ id: 'ash', name: 'Ash' }], stats }, { kind: 'item' });
     expect(pages[0]).toMatchObject({ heading: 'Item Owner', own: true });
     expect(pages[0].options.map((o) => o.label).sort()).toEqual(['Gold', 'Grit']);
     expect(pages.some((p) => p.heading === 'Global')).toBe(false);
@@ -228,11 +228,11 @@ describe('entity files', () => {
   } as Entity;
 
   it('round-trips through a character card with its status, owner and Not', () => {
-    const req = ring('equipped', { owner: { kind: 'you' }, not: true });
-    const entity = { ...ash, traits: [T('Cursed', { requires: [{ all: [req] }] })] } as Entity;
+    const condition = ring('equipped', { owner: { kind: 'you' }, not: true });
+    const entity = { ...ash, traits: [T('Cursed', { requires: [{ all: [condition] }] })] } as Entity;
     const home = traitWorldOf({ traits: [], entities: [], options: [], items: [{ id: 'ring', name: 'Cursed Ring' }] })!;
     const card = JSON.parse(JSON.stringify(buildEntityCardData(entity, [], {}, undefined, home)));
-    expect(parseEntityCardData(card).traits![0].requires![0].all[0]).toEqual({ ...req, name: 'Cursed Ring' });
+    expect(parseEntityCardData(card).traits![0].requires![0].all[0]).toEqual({ ...condition, name: 'Cursed Ring' });
     const bad = JSON.parse(JSON.stringify(card).replace('"equipped"', '"worn"'));
     expect(parseEntityCardData(bad).traits![0].requires ?? []).toEqual([]);
   });

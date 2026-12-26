@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Entity, MediaEntry, MediaList, TraitRequirementRow } from '@/types';
+import type { Entity, MediaEntry, MediaList, Requirement } from '@/types';
 import { loadMediaHashes, loadMediaLookup, placeEntityMedia, withEmbeddedMedia } from './libraryMedia';
 import { contentMatchesSource, planWriteBack, type LibrarySource } from './linkedContent';
 import { diffContent, diffHasChanges } from './componentUpdates';
@@ -10,7 +10,7 @@ import { applyUpdate, type LiveWorld } from './componentUpdateRun';
 import { applyRepair } from './sourceChecks';
 import { resolveBundledLinks } from './worldBundle';
 
-const KNIGHT: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
+const KNIGHT: Requirement[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
 // "ABC" twice under different MIME labels: one file's bytes, two different strings.
 const ABC_PNG = 'data:image/png;base64,QUJD';
 const ABC_RAW = 'data:application/octet-stream;base64,QUJD';

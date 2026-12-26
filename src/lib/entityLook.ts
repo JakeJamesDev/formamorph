@@ -8,13 +8,13 @@ import { ruleStates, type GateInput } from './traitGates';
 
 /** Reads for entity `entityId` against `gateInput`, as Preview As reads them. */
 export const entityLookReads = (gateInput: GateInput, entityId: string): LayerReads => ({
-  statesOf: (rows) => ruleStates(gateInput, entityId, rows),
+  statesOf: (requirements) => ruleStates(gateInput, entityId, requirements),
 });
 
 /** Reads for entity `entityId` from a gate input built at the first rule read, so a rig without rules builds none. */
 export function lazyLookReads(build: () => GateInput, entityId: string): LayerReads {
   let input: GateInput | undefined;
-  return { statesOf: (rows) => ruleStates((input ??= build()), entityId, rows) };
+  return { statesOf: (requirements) => ruleStates((input ??= build()), entityId, requirements) };
 }
 
 /** Reads for `entity` from its own traits and starting stats, with no world. */

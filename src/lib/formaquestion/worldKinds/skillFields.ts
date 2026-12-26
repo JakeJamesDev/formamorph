@@ -86,7 +86,7 @@ export const SKILL_FIELDS: FieldTable<Skill, SkillPanelTab> = {
     target: fact('use', 'Target', (skill) => SKILL_TARGET_WORDS[skill.target]),
     where: fact('use', 'Where', (skill) => SKILL_WHERE_WORDS[skillWhere(skill)]),
     successChance: fact('use', 'Success Chance', (skill) => `${skillChance(skill)}%`),
-    requires: block('use', (skill, page) => `**Requirements:** ${page.conditions.rows({ kind: 'skill' }, skill.requires)}`),
+    requires: block('use', (skill, page) => `**Requirements:** ${page.conditions.requirements({ kind: 'skill' }, skill.requires)}`),
     rows: rows('results', (skill, page) => bullets(skill.rows.map((row) => variantText(SKILL_ROW_FIELDS, row, page))) ?? 'None'),
     scripts: block('scripts', (skill, page) => scriptsText(skill.scripts, page)),
     groupId: skip('The editor folder it sits in'),

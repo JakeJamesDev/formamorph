@@ -7,7 +7,7 @@ import type {
   EntityRoutine,
   EntityStart,
   ScheduleRow,
-  TraitRequirementRow,
+  Requirement,
   Traversable,
 } from "@/types";
 import { PLAYER_START } from "@/lib/playerStart";
@@ -51,8 +51,8 @@ export const firstRoutine = (starts: EntityStart[] = [], traversable?: Traversab
 export const newFirstRoutine = (starts: EntityStart[] = [], traversable?: Traversable): EntityRoutine =>
   ({ ...firstRoutine(starts, traversable), name: routineName(1) });
 
-/** Whether a Routine's Requires rows hold. */
-export type RoutineGate = (rows: readonly TraitRequirementRow[] | undefined) => boolean;
+/** Whether a Routine's Requires holds. */
+export type RoutineGate = (requirements: readonly Requirement[] | undefined) => boolean;
 
 /** Every gate holds: the pick with no playthrough state. */
 export const EVERY_GATE: RoutineGate = () => true;

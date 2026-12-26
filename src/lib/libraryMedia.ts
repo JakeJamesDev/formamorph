@@ -3,7 +3,7 @@
  * a world with a Media List holds ids. Placement runs on the way in, resolution on the way out, and the two
  * forms compare by hash token.
  */
-import type { GalleryLink, MediaAsset, MediaList, MediaRef, TraitRequirementRow } from '@/types';
+import type { GalleryLink, MediaAsset, MediaList, MediaRef, Requirement } from '@/types';
 import { galleryLinks, type ImageBearing } from '@/lib/entityImages';
 import { fileEntries, isMediaRef, layeredEntry, mediaHashes, mediaNameFromAsset, mediaToken, placeMedia, unhashedData, type MediaHashes } from '@/lib/mediaList';
 import { embedLayered, isEmbeddedLayered, placeLayered, portableGallery, sorted } from '@/lib/portableLayered';
@@ -110,7 +110,7 @@ function layeredToken(image: GalleryLink, media: MediaLookup): string | undefine
  *  compare (Q30). */
 export const comparableGallery = (
   images: readonly GalleryLink[], media: MediaLookup,
-): { media: string | undefined; requires?: TraitRequirementRow[] }[] =>
+): { media: string | undefined; requires?: Requirement[] }[] =>
   images.map((image) => ({
     media: layeredToken(image, media) ?? mediaToken(image, media.list, media.hashes),
     ...(image.requires?.length ? { requires: image.requires } : {}),

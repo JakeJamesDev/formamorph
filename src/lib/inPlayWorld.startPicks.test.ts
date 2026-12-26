@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { inPlayWorldAt, setupAt } from '@/test/setupWorld';
 import { scoped } from './scope';
-import type { Entity, GameLocation, Stat, Trait, TraitGroup, TraitRequirement } from '@/types';
+import type { Entity, GameLocation, Stat, Trait, TraitGroup, Condition } from '@/types';
 
 // Sadie owns a Sex pick that defaults to Female; each partner is on under one of her picks.
 const sex: TraitGroup = { id: 'sex', name: 'Sex', parentId: null };
 const female: Trait = { id: 'female', name: 'Female', modifiers: [], groupId: 'sex', isDefault: true };
 const futa: Trait = { id: 'futa', name: 'Futanari', modifiers: [], groupId: 'sex' };
 const field: GameLocation = { id: 'field', name: 'Sports Field' };
-const sadiePick = (id: string): TraitRequirement => ({ kind: 'trait', id, owner: { kind: 'entity', id: 'sadie' } });
+const sadiePick = (id: string): Condition => ({ kind: 'trait', id, owner: { kind: 'entity', id: 'sadie' } });
 const sadie: Entity = {
   id: 'sadie', name: 'Sadie', kind: 'unique', locations: ['field'],
   traitLinks: [{ id: 'sadie-sex', originalId: 'sex', originalName: 'Sex', kind: 'group', groupId: null, order: 0 }],

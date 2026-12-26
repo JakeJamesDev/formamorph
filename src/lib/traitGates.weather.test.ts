@@ -1,8 +1,8 @@
-import { rowClauses } from '@/test/ruleClauses';
+import { requirementClauses } from '@/test/ruleClauses';
 import { describe, it, expect } from 'vitest';
-import type { Entity, GalleryImage, ItemInstance, Trait, WeatherKind, WeatherRequirement, WorldWeather } from '@/types';
+import type { Entity, GalleryImage, ItemInstance, Trait, WeatherKind, WeatherCondition, WorldWeather } from '@/types';
 import {
-  NO_ACTIVE, complementary, deadRows, flipped, gateStates, gateOf, neverUnlockable, requirementOptions, ruleStates, sameRequirement, type GateInput,
+  NO_ACTIVE, complementary, deadRequirements, flipped, gateStates, gateOf, neverUnlockable, conditionOptions, ruleStates, sameCondition, type GateInput,
 } from './traitGates';
 import { shownWhileLine, gateLine } from './traitGateLine';
 import { settleTraits, activeTraits, traitGateInput, type TraitRuntimeState, type TraitWorld } from './traitRuntime';
@@ -10,10 +10,10 @@ import { editorGateInput } from './owners';
 import { visibleImages, visibleItemImage, visibleLocationImages } from './imageVisibility';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
 import { experiencedWeather, ALL_WEATHER_KINDS, weatherGate } from './weather';
-import { conditionsOf } from './requirementRows';
+import { conditionsOf } from './requirements';
 import { scoped } from './scope';
 
-const weather = (...kinds: WeatherKind[]): WeatherRequirement => ({ kind: 'weather', kinds });
+const weather = (...kinds: WeatherKind[]): WeatherCondition => ({ kind: 'weather', kinds });
 /** Every kind but `kinds`. */
 const others = (...kinds: WeatherKind[]) => ALL_WEATHER_KINDS.filter((k) => !kinds.includes(k));
 const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
@@ -26,8 +26,8 @@ const input = (traits: Trait[], at?: WeatherKind): GateInput => ({
   persona: { source: 'none' },
   ...(at ? { weather: at } : {}),
 });
-const unlocked = (req: WeatherRequirement, at?: WeatherKind) =>
-  gateOf(gateStates(input([T('a', { requires: [{ all: [req] }] })], at)), null, 'a')!.unlocked;
+const unlocked = (condition: WeatherCondition, at?: WeatherKind) =>
+  gateOf(gateStates(input([T('a', { requires: [{ all: [condition] }] })], at)), null, 'a')!.unlocked;
 
 describe('a weather Condition', () => {
   it.each(ALL_WEATHER_KINDS)('holds while the World Weather is %s, and for no other kind', (kind) => {
@@ -58,24 +58,24 @@ describe('a weather Condition', () => {
   });
 
   it('reads its kinds in words, in list order', () => {
-    const line = (...kinds: WeatherKind[]) => shownWhileLine(rowClauses(ruleStates(input([]), null, [{ all: [weather(...kinds)] }])));
+    const line = (...kinds: WeatherKind[]) => shownWhileLine(requirementClauses(ruleStates(input([]), null, [{ all: [weather(...kinds)] }])));
     expect(line('storm', 'rain')).toBe('Shown while the weather is Rain or Storm.');
     expect(line('brightSun')).toBe('Shown while the weather is Bright Sun.');
   });
 
   it('compares by its set, whatever the stored order', () => {
-    expect(sameRequirement(weather('storm', 'rain'), weather('rain', 'storm'))).toBe(true);
-    expect(sameRequirement(weather('rain'), weather('rain', 'snow'))).toBe(false);
-    expect(sameRequirement(weather('rain'), { kind: 'time', dayparts: ['night'] })).toBe(false);
+    expect(sameCondition(weather('storm', 'rain'), weather('rain', 'storm'))).toBe(true);
+    expect(sameCondition(weather('rain'), weather('rain', 'snow'))).toBe(false);
+    expect(sameCondition(weather('rain'), { kind: 'time', dayparts: ['night'] })).toBe(false);
     expect(complementary(weather('clear', 'rain'), weather(...others('clear', 'rain')))).toBe(true);
     expect(complementary(weather('clear', 'rain'), weather('snow', 'storm', 'brightSun'))).toBe(false);
     expect(flipped(weather('rain'))).toEqual({ ...weather('rain'), not: true });
     expect(flipped(flipped(weather('rain')))).toEqual(weather('rain'));
   });
 
-  it('kills a row whose two weather Conditions share no kind', () => {
+  it('kills a Requirement whose two weather Conditions share no kind', () => {
     const traits = [T('a', { requires: [{ all: [weather('rain'), weather('snow')] }] }), T('b', { requires: [{ all: [weather('rain'), weather('rain', 'snow')] }] })];
-    expect(deadRows(input(traits))).toEqual([{ ownerId: null, traitId: 'a', row: 0 }]);
+    expect(deadRequirements(input(traits))).toEqual([{ ownerId: null, traitId: 'a', requirement: 0 }]);
   });
 
   it('counts as reachable for the never-unlockable check, since a script or the pass can set any kind', () => {
@@ -84,7 +84,7 @@ describe('a weather Condition', () => {
 });
 
 describe('a negated weather Condition', () => {
-  const not = (...kinds: WeatherKind[]): WeatherRequirement => ({ ...weather(...kinds), not: true });
+  const not = (...kinds: WeatherKind[]): WeatherCondition => ({ ...weather(...kinds), not: true });
 
   it('holds under every kind outside its set, Clear included', () => {
     for (const at of ALL_WEATHER_KINDS) expect(unlocked(not('rain'), at)).toBe(at !== 'rain');
@@ -99,27 +99,27 @@ describe('a negated weather Condition', () => {
   });
 
   it('reads the negated form in the Shown while and gate lines', () => {
-    const line = (...kinds: WeatherKind[]) => shownWhileLine(rowClauses(ruleStates(input([]), null, [{ all: [not(...kinds)] }])));
+    const line = (...kinds: WeatherKind[]) => shownWhileLine(requirementClauses(ruleStates(input([]), null, [{ all: [not(...kinds)] }])));
     expect(line('rain', 'storm')).toBe('Shown while the weather is not Rain or Storm.');
     const gate = gateStates(input([T('a', { requires: [{ all: [not('rain')] }] })], 'rain'));
     expect(gateLine(gateOf(gate, null, 'a'))).toBe('Requires: the weather is not Rain.');
   });
 
   it('equals the other kinds listed plainly, and complements its plain form over every kind', () => {
-    expect(sameRequirement(not('rain'), weather(...others('rain')))).toBe(true);
-    expect(sameRequirement(not('rain'), weather('rain'))).toBe(false);
+    expect(sameCondition(not('rain'), weather(...others('rain')))).toBe(true);
+    expect(sameCondition(not('rain'), weather('rain'))).toBe(false);
     expect(complementary(weather('rain'), not('rain'))).toBe(true);
     expect(complementary(weather('clear', 'rain'), weather(...others('clear', 'rain')))).toBe(true);
     expect(complementary(weather('rain'), weather('snow'))).toBe(false);
   });
 
-  it('kills a row holding Rain and not Rain, and one holding not every kind', () => {
+  it('kills a Requirement holding Rain and not Rain, and one holding not every kind', () => {
     const traits = [
       T('a', { requires: [{ all: [weather('rain'), not('rain')] }] }),
       T('b', { requires: [{ all: [weather('rain'), not('snow')] }] }),
       T('c', { requires: [{ all: [not(...ALL_WEATHER_KINDS)] }] }),
     ];
-    expect(deadRows(input(traits))).toEqual([{ ownerId: null, traitId: 'a', row: 0 }, { ownerId: null, traitId: 'c', row: 0 }]);
+    expect(deadRequirements(input(traits))).toEqual([{ ownerId: null, traitId: 'a', requirement: 0 }, { ownerId: null, traitId: 'c', requirement: 0 }]);
   });
 
   it('is never unlockable only when it leaves no kind', () => {
@@ -171,11 +171,11 @@ describe('a weather Condition outside play', () => {
   });
 
   it('is offered, with the allowed kinds, only while the weather can change', () => {
-    const offered = requirementOptions(editor(on()));
+    const offered = conditionOptions(editor(on()));
     expect(offered.weatherKinds).toEqual(['clear', 'rain', 'snow']);
-    expect(offered.weather?.[0].requirement).toEqual(weather());
-    expect(requirementOptions(editor()).weather).toBeUndefined();
-    expect(requirementOptions(editor({ allowed: ['rain'] })).weather).toBeUndefined();
+    expect(offered.weather?.[0].condition).toEqual(weather());
+    expect(conditionOptions(editor()).weather).toBeUndefined();
+    expect(conditionOptions(editor({ allowed: ['rain'] })).weather).toBeUndefined();
   });
 });
 
@@ -249,9 +249,9 @@ describe('a weather Condition on a character card', () => {
   });
 
   it('keeps known kinds and drops a Condition left with none', () => {
-    const odd = { kind: 'weather', kinds: ['snow', 'sleet', 'snow'] } as unknown as WeatherRequirement;
+    const odd = { kind: 'weather', kinds: ['snow', 'sleet', 'snow'] } as unknown as WeatherCondition;
     expect(conditionsOf(throughCard(wren([{ all: [odd] }])).traits?.[0].requires)).toEqual([weather('snow')]);
-    const none = { kind: 'weather', kinds: ['sleet'] } as unknown as WeatherRequirement;
+    const none = { kind: 'weather', kinds: ['sleet'] } as unknown as WeatherCondition;
     expect(throughCard(wren([{ all: [none] }])).traits?.[0].requires).toBeUndefined();
   });
 });

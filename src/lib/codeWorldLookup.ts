@@ -58,7 +58,7 @@ export interface CodeTraitRecord {
   scope?: Extract<CodeItemScope, 'global'>;
   /** The entity that owns the trait. Absent for a global trait or one a Link brings. */
   entityId?: string;
-  /** Each Requirement Row's Conditions, in the gate rows' wording. */
+  /** Each Requirement's Conditions, in the gate Requirements' wording. */
   requires: readonly (readonly string[])[];
   /** Each stat change and stat switch, as "Stamina max +10" or "Fatigue off". */
   changes: readonly string[];
@@ -282,7 +282,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
   const traitRecord = (trait: Trait, entityId?: string): CodeTraitRecord => ({
     trait,
     ...(entityId ? { entityId } : {}),
-    requires: (trait.requires ?? []).map((row) => row.all.map((req) => clauseText(clausesOf(req, { host: entityId ? { kind: 'entity', id: entityId, name: named.get(entityId)?.name ?? '' } : { kind: 'world' } })))),
+    requires: (trait.requires ?? []).map((requirement) => requirement.all.map((condition) => clauseText(clausesOf(condition, { host: entityId ? { kind: 'entity', id: entityId, name: named.get(entityId)?.name ?? '' } : { kind: 'world' } })))),
     changes: changesOf(trait),
     // Entity owners only: global scope holds a Blueprint trait too, and is never an owner (Q8).
     owners: gateTrees(gate).flatMap((owner) => (owner.id !== null && owner.traits.some((held) => held.id === trait.id) ? [nameOf(owner.id)] : [])),

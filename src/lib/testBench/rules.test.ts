@@ -3,7 +3,7 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { traitRows } from '@/test/traitRows';
 import type {
   Daypart, Dictionary, DictionaryEntry, Entity, GameLocation, Placeholder, PlaceholderPin, Stat, Trait, TraitGroup, TraitLink,
-  GalleryImage, Item, MediaList, Opening, Script, Skill, StatGroup, StatRequirement, Tool, TraitRequirement, TraitRequirementRow, WorldOverview,
+  GalleryImage, Item, MediaList, Opening, Script, Skill, StatGroup, StatCondition, Tool, Condition, Requirement, WorldOverview,
 } from '@/types';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { IMAGE_CAPS } from '@/lib/imageOptim';
@@ -2616,14 +2616,14 @@ describe('trait group rules', () => {
 });
 
 describe('trait gate rules', () => {
-  const needs = (id: string, ...requires: TraitRequirement[]): TraitRequirement[] => [{ kind: 'trait', id }, ...requires];
-  // Each entry is a row of its own: any one opens the trait.
-  const gated = (id: string, requires: TraitRequirement[], over: Partial<Trait> = {}): Trait =>
+  const needs = (id: string, ...requires: Condition[]): Condition[] => [{ kind: 'trait', id }, ...requires];
+  // Each entry is a Requirement of its own: any one opens the trait.
+  const gated = (id: string, requires: Condition[], over: Partial<Trait> = {}): Trait =>
     trait({ id, name: id.toUpperCase(), requires: requires.map((r) => ({ all: [r] })), ...over });
-  const rowed = (id: string, requires: TraitRequirementRow[], over: Partial<Trait> = {}): Trait =>
+  const rowed = (id: string, requires: Requirement[], over: Partial<Trait> = {}): Trait =>
     trait({ id, name: id.toUpperCase(), requires, ...over });
-  const ref = (id: string): Extract<TraitRequirement, { kind: 'trait' }> => ({ kind: 'trait', id });
-  const not = (req: TraitRequirement): TraitRequirement => ({ ...req, not: true }) as TraitRequirement;
+  const ref = (id: string): Extract<Condition, { kind: 'trait' }> => ({ kind: 'trait', id });
+  const not = (condition: Condition): Condition => ({ ...condition, not: true }) as Condition;
   const ash: Entity = { ...resident, id: 'ash', name: 'Ash', persona: true };
   const gates = (traits: Trait[], over: Partial<RuleWorld> = {}) => base({ traits, ...over });
   const ids = (found: ReturnType<typeof runRules>) => found.map((f) => f.items.map((i) => i.id));
@@ -2643,7 +2643,7 @@ describe('trait gate rules', () => {
       expect(ids(only(w, rule))).toEqual([['a', 'b'], ['c', 'd']]);
     });
 
-    it('flags a trait whose only requirement is its own pick-one sibling', () => {
+    it('flags a trait whose only Condition is its own pick-one sibling', () => {
       const w = gates(
         [gated('a', needs('b'), { groupId: 'g' }), trait({ id: 'b', name: 'B', groupId: 'g' })],
         { traitGroups: [{ id: 'g', name: 'Stance', parentId: null, maxPicks: 1 }] },
@@ -2689,18 +2689,18 @@ describe('trait gate rules', () => {
         .toEqual([['trait-requirement-unresolved', ['t']]]);
     });
 
-    it('shows a loop hidden behind a deleted target once the author removes the dead requirement', () => {
-      const loop = (a: TraitRequirement[]) => gates([gated('a', a), gated('b', needs('a'))]);
+    it('shows a loop hidden behind a deleted target once the author removes the dead Condition', () => {
+      const loop = (a: Condition[]) => gates([gated('a', a), gated('b', needs('a'))]);
       expect(only(loop(needs('gone', { kind: 'trait', id: 'b' })), rule)).toEqual([]);
       expect(ids(only(loop(needs('b')), rule))).toEqual([['a', 'b']]);
     });
 
-    it('needs every Condition of a row, so one stuck Condition closes the row', () => {
-      const w = (more: TraitRequirementRow[]) => gates([
+    it('needs every Condition of a Requirement, so one stuck Condition closes the Requirement', () => {
+      const w = (more: Requirement[]) => gates([
         rowed('a', [{ all: [ref('b'), ref('c')] }, ...more]), gated('c', needs('a')), trait({ id: 'b', name: 'B' }), trait({ id: 'd', name: 'D' }),
       ]);
       expect(ids(only(w([]), rule))).toEqual([['a', 'c']]);
-      // A second row that holds opens the trait.
+      // A second Requirement that holds opens the trait.
       expect(only(w([{ all: [ref('d')] }]), rule)).toEqual([]);
     });
 
@@ -2762,7 +2762,7 @@ describe('trait gate rules', () => {
       expect(ids(found)).toEqual([['a', 'ward']]);
     });
 
-    it('still flags a loop through a row whose other row names a deleted target', () => {
+    it('still flags a loop through a Requirement whose other Requirement names a deleted target', () => {
       const w = gates([rowed('a', [{ all: [not(ref('b'))] }, { all: [{ kind: 'trait', id: 'gone', name: 'Tamed' }] }]), gated('b', needs('a'))]);
       expect(ids(only(w, rule))).toEqual([['a', 'b']]);
     });
@@ -2786,12 +2786,12 @@ describe('trait gate rules', () => {
     });
   });
 
-  describe('rows that never hold', () => {
+  describe('Requirements that never hold', () => {
     const rule = 'trait-requirement-row-never-holds';
     const paladin = trait({ id: 'paladin', name: 'Paladin', groupId: 'knights' });
     const traitGroups = [{ id: 'class', name: 'Class', parentId: null }, { id: 'knights', name: 'Knights', parentId: 'class' }];
 
-    it('flags a row that names a target both plain and Not', () => {
+    it('flags a Requirement that names a target both plain and Not', () => {
       const found = only(gates([rowed('a', [{ all: [ref('paladin'), not(ref('paladin'))] }]), paladin], { traitGroups }), rule);
       expect(ids(found)).toEqual([['a']]);
       expect(found[0].severity).toBe('warning');
@@ -2817,7 +2817,7 @@ describe('trait gate rules', () => {
       expect(found.map((f) => f.message)).toEqual(['“A” has a requirement that can never be met: “Paladin is active and the player doesn\'t have Paladin”']);
     });
 
-    it('passes the same pair under two owners, or split across two rows', () => {
+    it('passes the same pair under two owners, or split across two Requirements', () => {
       const ashPaladin = { ...ref('paladin'), owner: { kind: 'entity' as const, id: 'ash' }, not: true as const };
       const split = gates([rowed('a', [{ all: [ref('paladin')] }, { all: [not(ref('paladin'))] }]), paladin], { traitGroups });
       expect(only(split, rule)).toEqual([]);
@@ -2828,7 +2828,7 @@ describe('trait gate rules', () => {
     });
   });
 
-  describe('unresolved requirements', () => {
+  describe('unresolved Conditions', () => {
     const rule = 'trait-requirement-unresolved';
 
     it('names each deleted trait, group, and entity by its stored name', () => {
@@ -2847,7 +2847,7 @@ describe('trait gate rules', () => {
       ]);
     });
 
-    it('reports each dead Condition inside a row, and names the row it breaks', () => {
+    it('reports each dead Condition inside a Requirement, and names the Requirement it breaks', () => {
       const w = gates([trait({
         id: 'a', name: 'A',
         requires: [{ all: [{ kind: 'trait', id: 'b' }, { kind: 'trait', id: 'x', name: 'Tamed' }, { kind: 'group', id: 'y', name: 'Bond', not: true }] }],
@@ -2858,7 +2858,7 @@ describe('trait gate rules', () => {
       ]);
     });
 
-    it('reads a requirement with no stored name as its editor chip does', () => {
+    it('reads a Condition with no stored name as its editor chip does', () => {
       const w = gates([gated('a', [{ kind: 'trait', id: 'x' }]), gated('b', [{ kind: 'group', id: 'y' }]), gated('c', [{ kind: 'playingAs', id: 'z' }])]);
       expect(only(w, rule).map((f) => f.message)).toEqual([
         '“A” requires “a missing trait is active”, which this world no longer has',
@@ -2867,7 +2867,7 @@ describe('trait gate rules', () => {
       ]);
     });
 
-    it('lists only the dead requirements of a trait that has live ones too', () => {
+    it('lists only the dead Conditions of a trait that has live ones too', () => {
       const found = only(gates([gated('a', needs('b', { kind: 'trait', id: 'x', name: 'Tamed' })), trait({ id: 'b', name: 'B' })]), rule);
       expect(found[0].message).toBe('“A” requires “Tamed is active”, which this world no longer has');
     });
@@ -2880,27 +2880,27 @@ describe('trait gate rules', () => {
 
   describe('stat Conditions', () => {
     const rage = stat({ id: 'rage', name: 'Rage', min: 0, max: 100, starting: 50 });
-    const atLeast = (id: string, value: number, over: Partial<StatRequirement> = {}): StatRequirement =>
+    const atLeast = (id: string, value: number, over: Partial<StatCondition> = {}): StatCondition =>
       ({ kind: 'stat', id, operator: '>=', value, unit: 'raw', ...over });
-    const berserk = (req: StatRequirement, over: Partial<Trait> = {}) => gated('berserk', [req], over);
+    const berserk = (condition: StatCondition, over: Partial<Trait> = {}) => gated('berserk', [condition], over);
     const messages = (w: RuleWorld, rule: string) => only(w, rule).map((f) => f.message);
 
-    describe('unresolved requirements', () => {
+    describe('unresolved Conditions', () => {
       const rule = 'trait-requirement-unresolved';
 
       it('names a stat the world lacks, and passes the same Condition once the stat exists', () => {
-        const req = atLeast('rage', 80, { name: 'Rage' });
-        expect(messages(gates([berserk(req)]), rule)).toEqual([
+        const condition = atLeast('rage', 80, { name: 'Rage' });
+        expect(messages(gates([berserk(condition)]), rule)).toEqual([
           '“BERSERK” requires “Rage is at least 80”, which names a stat its owner doesn’t have',
         ]);
-        expect(runRules(gates([berserk(req)], { stats: [rage] }))).toEqual([]);
+        expect(runRules(gates([berserk(condition)], { stats: [rage] }))).toEqual([]);
       });
 
       it('reads a stat on another owner, and flags one that owner does not own', () => {
         const ashOwns = (stats: Stat[]): Entity => ({ ...resident, id: 'ash', name: 'Ash', stats });
-        const req = atLeast('hunger', 70, { name: 'Hunger', owner: { kind: 'entity', id: 'ash' } });
+        const condition = atLeast('hunger', 70, { name: 'Hunger', owner: { kind: 'entity', id: 'ash' } });
         const hunger = stat({ id: 'hunger', name: 'Hunger', starting: 10 });
-        expect(runRules(gates([berserk(req)], { entities: [resident, ashOwns([hunger])] }))).toEqual([]);
+        expect(runRules(gates([berserk(condition)], { entities: [resident, ashOwns([hunger])] }))).toEqual([]);
         const onAsh = atLeast('rage', 80, { name: 'Rage', owner: { kind: 'entity', id: 'ash' } });
         expect(messages(gates([berserk(onAsh)], { entities: [resident, ashOwns([])] }), rule))
           .toEqual(['“BERSERK” requires “Ash\'s Rage is at least 80”, which names a stat its owner doesn’t have']);
@@ -2994,7 +2994,7 @@ describe('trait gate rules', () => {
 
       it('reads the stat of the owner the Condition names, not another owner’s with the same id', () => {
         const effect = { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'rage', facet: 'regen' as const, amount: -5 }] };
-        const ash = (req: StatRequirement): Entity => ({ ...resident, id: 'ash', name: 'Ash', stats: [rage], traits: [berserk(req, effect)] });
+        const ash = (condition: StatCondition): Entity => ({ ...resident, id: 'ash', name: 'Ash', stats: [rage], traits: [berserk(condition, effect)] });
         const rule = 'trait-gate-reads-own-stat';
         // Ash's trait changes Ash's Rage; the Condition reads Bree's.
         expect(only(gates([], { entities: [resident, ash(atLeast('rage', 80, { owner: onBree })), bree({ stats: [rage] })] }), rule)).toEqual([]);
@@ -3004,7 +3004,7 @@ describe('trait gate rules', () => {
       it('reads the range of the owner the Condition names', () => {
         const flat = stat({ id: 'rage', name: 'Rage', min: 10, max: 10, starting: 10 });
         const rule = 'requirement-percent-zero-span';
-        const w = (owner?: StatRequirement['owner']) => gates([berserk(atLeast('rage', 50, { unit: 'percent', ...(owner ? { owner } : {}) }))], {
+        const w = (owner?: StatCondition['owner']) => gates([berserk(atLeast('rage', 50, { unit: 'percent', ...(owner ? { owner } : {}) }))], {
           stats: [rage], entities: [resident, bree({ stats: [flat] })],
         });
         expect(only(w(onBree), rule)).toHaveLength(1);
@@ -3099,7 +3099,7 @@ describe('trait gate rules', () => {
         expect(ids(only(gates(loop, { stats: [rage] }), 'trait-requirement-never-unlockable'))).toEqual([['a', 'c']]);
       });
 
-      it('still reports a row whose trait Conditions clash', () => {
+      it('still reports a Requirement whose trait Conditions clash', () => {
         const clash = rowed('a', [{ all: [atLeast('rage', 80), ref('b'), not(ref('b'))] }]);
         const w = gates([clash, trait({ id: 'b', name: 'B' })], { stats: [rage] });
         expect(only(w, 'trait-requirement-row-never-holds')).toHaveLength(1);
@@ -3109,25 +3109,25 @@ describe('trait gate rules', () => {
 
   const PICTURE = 'data:image/webp;base64,AAAA';
   const blueprints: StatGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };
-  const atLeastOne = (id: string, owner?: StatRequirement['owner']): StatRequirement =>
+  const atLeastOne = (id: string, owner?: StatCondition['owner']): StatCondition =>
     ({ kind: 'stat', id, name: 'Mana', operator: '>=', value: 1, unit: 'raw', ...(owner ? { owner } : {}) });
 
   describe('a missing target in an entity gate outside its traits', () => {
     const rule = 'entity-gate-missing-target';
     const calm = stat({ id: 'calm', name: 'Calm', min: 0, max: 5 });
-    const inGate: Record<string, (rows: TraitRequirementRow[]) => Partial<Entity>> = {
-      '“Ash”, Enabled': (rows) => ({ enabledWhen: rows }),
-      '“Ash”, Routine “Night”': (rows) => ({ routines: [{ id: 'r', name: 'Night', requires: rows, starts: [] }] }),
-      '“Ash”, stat “Calm”': (rows) => ({ stats: [{ ...calm, enabledWhen: rows }] }),
+    const inGate: Record<string, (requirements: Requirement[]) => Partial<Entity>> = {
+      '“Ash”, Enabled': (requirements) => ({ enabledWhen: requirements }),
+      '“Ash”, Routine “Night”': (requirements) => ({ routines: [{ id: 'r', name: 'Night', requires: requirements, starts: [] }] }),
+      '“Ash”, stat “Calm”': (requirements) => ({ stats: [{ ...calm, enabledWhen: requirements }] }),
     };
     const lamp: Item = { ...blankItem('Lamp'), id: 'lamp', name: 'Lamp' };
-    const hasLamp = (over: Partial<Extract<TraitRequirement, { kind: 'item' }>> = {}): TraitRequirement =>
+    const hasLamp = (over: Partial<Extract<Condition, { kind: 'item' }>> = {}): Condition =>
       ({ kind: 'item', id: 'lamp', status: 'owned', ...over });
     const holding = (over: Partial<Entity>, world: Partial<RuleWorld> = {}) =>
       gates([], { items: [lamp], entities: [resident, { ...resident, id: 'ash', name: 'Ash', ...over }], ...world });
 
     describe.each(Object.keys(inGate))('%s', (subject) => {
-      const all = (...reqs: TraitRequirement[]) => inGate[subject]([{ all: reqs }]);
+      const all = (...conditions: Condition[]) => inGate[subject]([{ all: conditions }]);
 
       it('fires for a blank item and a blank World Option', () => {
         const found = only(holding(all(hasLamp({ id: '', name: 'Lantern' }))), rule);
@@ -3140,7 +3140,7 @@ describe('trait gate rules', () => {
         expect(only(holding(all(hasLamp())), rule)).toEqual([]);
       });
 
-      it('names the row that can no longer hold, and reports only the lost Condition', () => {
+      it('names the Requirement that can no longer hold, and reports only the lost Condition', () => {
         const found = only(holding(all(hasLamp(), hasLamp({ id: '', name: 'Lantern' }))), rule);
         expect(found.map((f) => f.message)).toEqual([expect.stringMatching(/“Ash owns Lantern”, which this world no longer has, so “.*Lamp and .*Lantern” never holds$/)]);
       });
@@ -3183,17 +3183,17 @@ describe('trait gate rules', () => {
       const needsMana = { ...calm, groupId: 'bp', enabledWhen: [{ all: [atLeastOne('mana')] }] };
 
       it('ignores an override of a stat that left the linked group', () => {
-        const rows = [{ all: [hasLamp({ id: '', name: 'Lantern' })] }];
+        const requirements = [{ all: [hasLamp({ id: '', name: 'Lantern' })] }];
         const inner: StatGroup = { id: 'inner', name: 'Moods', parentId: 'bp' };
         const grouped = (groupId: string) => gates([], {
           stats: [{ ...calm, groupId }], statGroups: [blueprints, inner],
-          entities: [resident, ash({ statLinks: [{ ...link, originalId: 'inner', kind: 'group', originalName: 'Moods', overrides: { calm: { enabledWhen: { value: rows, blueprint: [] } } } }] })],
+          entities: [resident, ash({ statLinks: [{ ...link, originalId: 'inner', kind: 'group', originalName: 'Moods', overrides: { calm: { enabledWhen: { value: requirements, blueprint: [] } } } }] })],
         });
         expect(only(grouped('inner'), rule)).toHaveLength(1);
         expect(only(grouped('bp'), rule)).toEqual([]);
       });
 
-      it('reports a Blueprint requirement the entity can never meet, on the entity', () => {
+      it('reports a Blueprint Condition the entity can never meet, on the entity', () => {
         const found = only(w({ statLinks: [link] }, [needsMana, mana]), rule);
         expect(found.map((f) => f.message)).toEqual([expect.stringMatching(/^“Ash”, stat “Calm” requires “.*Mana.*”, which names a stat its owner doesn’t have$/)]);
         expect(ids(found)).toEqual([['ash']]);
@@ -3207,7 +3207,7 @@ describe('trait gate rules', () => {
         expect(only(lost, 'stat-gate-missing-target')).toHaveLength(2);
       });
 
-      it('judges only its own rows where it overrides them', () => {
+      it('judges only its own Requirements where it overrides them', () => {
         const overrides = { calm: { enabledWhen: { value: [], blueprint: needsMana.enabledWhen } } };
         expect(only(w({ statLinks: [{ ...link, overrides }] }, [needsMana, mana]), rule)).toEqual([]);
       });
@@ -3219,29 +3219,29 @@ describe('trait gate rules', () => {
     const smite: Skill = { id: 'smite', name: 'Smite', description: '', target: 'self', rows: [] };
     const pier: GameLocation = { id: 'pier', name: 'Pier', playerDescription: '', aiDescription: '' };
     const lamp: Item = { ...blankItem('Lamp'), id: 'lamp', name: 'Lamp' };
-    const has = (id: string): TraitRequirement => ({ kind: 'item', id, name: 'Lantern', status: 'owned' });
-    const hosts: { rule: string; subject: string; id: string; section: string; put: (rows: TraitRequirementRow[]) => Partial<RuleWorld> }[] = [
-      { rule: 'stat-gate-missing-target', subject: '“Calm”, Enabled', id: 'calm', section: 'stats', put: (rows) => ({ stats: [{ ...calm, enabledWhen: rows }] }) },
-      { rule: 'stat-gate-missing-target', subject: '“Calm”, Enabled', id: 'calm', section: 'stats', put: (rows) => ({ stats: [{ ...calm, groupId: 'bp', enabledWhen: rows }], statGroups: [blueprints] }) },
-      { rule: 'location-gate-missing-target', subject: '“Pier”, Enabled', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, enabledWhen: rows }] }) },
-      { rule: 'location-gate-missing-target', subject: '“Pier”, Unlocked', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, unlockedWhen: rows }] }) },
-      { rule: 'skill-requirement-missing-target', subject: '“Smite”', id: 'smite', section: 'skills', put: (rows) => ({ skills: [{ ...smite, requires: rows }] }) },
-      { rule: 'image-rule-missing-target', subject: '“Pier”, image 1', id: 'pier', section: 'locations', put: (rows) => ({ locations: [...base().locations, { ...pier, images: [{ data: PICTURE, requires: rows }] }] }) },
-      { rule: 'image-rule-missing-target', subject: '“Flask”, image 1', id: 'flask', section: 'items', put: (rows) => ({ items: [lamp, { ...blankItem('Flask'), id: 'flask', name: 'Flask', images: [{ data: PICTURE, requires: rows }] }] }) },
-      { rule: 'equip-requirement-missing-target', subject: 'Equipping “Flask”', id: 'flask', section: 'items', put: (rows) => ({ items: [lamp, { ...blankItem('Flask'), id: 'flask', name: 'Flask', equipRequires: rows }] }) },
-      { rule: 'image-rule-missing-target', subject: '“Map Background”, image 2', id: 'map:map:image:1', section: 'media', put: (rows) => ({ worldOverview: { ...base().worldOverview, mapBackground: { images: [{ data: PICTURE }, { data: PICTURE, requires: rows }], frame: { x: 0, y: 0, width: 8, height: 8 }, opacity: 1 } } }) },
+    const has = (id: string): Condition => ({ kind: 'item', id, name: 'Lantern', status: 'owned' });
+    const hosts: { rule: string; subject: string; id: string; section: string; put: (requirements: Requirement[]) => Partial<RuleWorld> }[] = [
+      { rule: 'stat-gate-missing-target', subject: '“Calm”, Enabled', id: 'calm', section: 'stats', put: (requirements) => ({ stats: [{ ...calm, enabledWhen: requirements }] }) },
+      { rule: 'stat-gate-missing-target', subject: '“Calm”, Enabled', id: 'calm', section: 'stats', put: (requirements) => ({ stats: [{ ...calm, groupId: 'bp', enabledWhen: requirements }], statGroups: [blueprints] }) },
+      { rule: 'location-gate-missing-target', subject: '“Pier”, Enabled', id: 'pier', section: 'locations', put: (requirements) => ({ locations: [...base().locations, { ...pier, enabledWhen: requirements }] }) },
+      { rule: 'location-gate-missing-target', subject: '“Pier”, Unlocked', id: 'pier', section: 'locations', put: (requirements) => ({ locations: [...base().locations, { ...pier, unlockedWhen: requirements }] }) },
+      { rule: 'skill-requirement-missing-target', subject: '“Smite”', id: 'smite', section: 'skills', put: (requirements) => ({ skills: [{ ...smite, requires: requirements }] }) },
+      { rule: 'image-rule-missing-target', subject: '“Pier”, image 1', id: 'pier', section: 'locations', put: (requirements) => ({ locations: [...base().locations, { ...pier, images: [{ data: PICTURE, requires: requirements }] }] }) },
+      { rule: 'image-rule-missing-target', subject: '“Flask”, image 1', id: 'flask', section: 'items', put: (requirements) => ({ items: [lamp, { ...blankItem('Flask'), id: 'flask', name: 'Flask', images: [{ data: PICTURE, requires: requirements }] }] }) },
+      { rule: 'equip-requirement-missing-target', subject: 'Equipping “Flask”', id: 'flask', section: 'items', put: (requirements) => ({ items: [lamp, { ...blankItem('Flask'), id: 'flask', name: 'Flask', equipRequires: requirements }] }) },
+      { rule: 'image-rule-missing-target', subject: '“Map Background”, image 2', id: 'map:map:image:1', section: 'media', put: (requirements) => ({ worldOverview: { ...base().worldOverview, mapBackground: { images: [{ data: PICTURE }, { data: PICTURE, requires: requirements }], frame: { x: 0, y: 0, width: 8, height: 8 }, opacity: 1 } } }) },
     ];
     const label = ['world stat', 'Blueprint stat', 'location Enabled', 'location Unlocked', 'Skill', 'location image', 'item image', 'item Equip Requirements', 'Map Background image'];
-    const rowsLost = (i: number, all: TraitRequirement[], over: Partial<RuleWorld> = {}) =>
+    const requirementsLost = (i: number, all: Condition[], over: Partial<RuleWorld> = {}) =>
       only(gates([], { items: [lamp], ...over, ...hosts[i].put([{ all }]) }), hosts[i].rule);
 
-    it.each(label.map((name, i) => [name, i] as const))('%s: fires for a lost target only, and names the row', (_name, i) => {
+    it.each(label.map((name, i) => [name, i] as const))('%s: fires for a lost target only, and names the Requirement', (_name, i) => {
       const { subject, id, section } = hosts[i];
-      expect(rowsLost(i, [has('lamp')])).toEqual([]);
-      const found = rowsLost(i, [has('')]);
+      expect(requirementsLost(i, [has('lamp')])).toEqual([]);
+      const found = requirementsLost(i, [has('')]);
       expect(found.map((f) => [f.severity, f.section, f.items.map((x) => x.id)])).toEqual([['error', section, [id]]]);
       expect(found[0].message).toMatch(new RegExp(`^${subject} requires “.*Lantern”, which this world no longer has$`));
-      expect(rowsLost(i, [has('lamp'), has('')]).map((f) => f.message)).toEqual([expect.stringMatching(/, so “.*” never holds$/)]);
+      expect(requirementsLost(i, [has('lamp'), has('')]).map((f) => f.message)).toEqual([expect.stringMatching(/, so “.*” never holds$/)]);
     });
 
     // Who holds the stat decides whether a Condition with no owner can read it.
@@ -3251,9 +3251,9 @@ describe('trait gate rules', () => {
       ['world stat', 0, 1], ['Blueprint stat', 1, 0], ['location Enabled', 2, 1], ['location Unlocked', 3, 1], ['Skill', 4, 0], ['location image', 5, 1], ['item image', 6, 0],
       ['item Equip Requirements', 7, 0], ['Map Background image', 8, 1],
     ] as const)('%s: a stat Condition with no owner', (_name, i, whenNoPersona) => {
-      expect(rowsLost(i, [atLeastOne('mana')], held(true))).toEqual([]);
-      expect(rowsLost(i, [atLeastOne('mana')], held(false))).toHaveLength(whenNoPersona);
-      expect(rowsLost(i, [atLeastOne('gone')], held(true)).map((f) => f.message)).toEqual([expect.stringContaining('names a stat its owner doesn’t have')]);
+      expect(requirementsLost(i, [atLeastOne('mana')], held(true))).toEqual([]);
+      expect(requirementsLost(i, [atLeastOne('mana')], held(false))).toHaveLength(whenNoPersona);
+      expect(requirementsLost(i, [atLeastOne('gone')], held(true)).map((f) => f.message)).toEqual([expect.stringContaining('names a stat its owner doesn’t have')]);
     });
 
     it('stays silent for a Blueprint stat that reads another one no entity links', () => {
@@ -3262,20 +3262,20 @@ describe('trait gate rules', () => {
     });
   });
 
-  describe('a requirement on Openings, time, weather or You, in every gate', () => {
+  describe('a Condition on Openings, time, weather or You, in every gate', () => {
     const opening = (id: string) => ({ id, name: id, text: 'The bell rings.', kind: 'narration' }) as Opening;
     const mediaList: MediaList = {
       body: { id: 'body', name: 'body', kind: 'image', data: 'data:image/webp;base64,AAAA' },
       hurt: { id: 'hurt', name: 'hurt', kind: 'image', data: 'data:image/webp;base64,BBBB' },
     };
-    type Put = (rows: TraitRequirementRow[]) => { traits?: Trait[]; ash?: Partial<Entity>; rig?: TraitRequirementRow[] };
+    type Put = (requirements: Requirement[]) => { traits?: Trait[]; ash?: Partial<Entity>; rig?: Requirement[] };
     const hosts: [name: string, rule: string, subject: string, put: Put][] = [
-      ['a trait', 'trait-requirement-unresolved', '“Oath”', (rows) => ({ traits: [trait({ id: 'oath', name: 'Oath', requires: rows })] })],
-      ['an entity', 'entity-gate-missing-target', '“Ash”, Enabled', (rows) => ({ ash: { enabledWhen: rows } })],
-      ['an image', 'image-rule-missing-target', '“Ash”, image 1', (rows) => ({ ash: { images: [{ data: 'data:image/webp;base64,AAAA', requires: rows }] } })],
-      ['a Layered Image', 'layered-rule-missing-target', '“Wick Rig · Face”, “hurt”', (rows) => ({ ash: { images: [{ mediaId: 'rig' }] }, rig: rows })],
+      ['a trait', 'trait-requirement-unresolved', '“Oath”', (requirements) => ({ traits: [trait({ id: 'oath', name: 'Oath', requires: requirements })] })],
+      ['an entity', 'entity-gate-missing-target', '“Ash”, Enabled', (requirements) => ({ ash: { enabledWhen: requirements } })],
+      ['an image', 'image-rule-missing-target', '“Ash”, image 1', (requirements) => ({ ash: { images: [{ data: 'data:image/webp;base64,AAAA', requires: requirements }] } })],
+      ['a Layered Image', 'layered-rule-missing-target', '“Wick Rig · Face”, “hurt”', (requirements) => ({ ash: { images: [{ mediaId: 'rig' }] }, rig: requirements })],
     ];
-    const build = (put: Put, all: TraitRequirement[], openings: Opening[] = [], mira: Partial<Entity> = {}) => {
+    const build = (put: Put, all: Condition[], openings: Opening[] = [], mira: Partial<Entity> = {}) => {
       const { traits = [], ash = {}, rig } = put([{ all }]);
       const layers = rig && [{ id: 'body', name: 'Body', variants: [{ mediaId: 'body' }] }, { id: 'face', name: 'Face', variants: [{ mediaId: 'hurt', requires: rig }] }];
       return gates(traits, {
@@ -3283,11 +3283,11 @@ describe('trait gate rules', () => {
         entities: [{ ...resident, ...mira }, { ...resident, id: 'ash', name: 'Ash', ...ash }],
       });
     };
-    const onOpening = (...openings: string[]): TraitRequirement => ({ kind: 'opening', openings: openings.map((openingId) => ({ ownerId: null, openingId })) });
-    const night: TraitRequirement = { kind: 'time', dayparts: ['night'] };
+    const onOpening = (...openings: string[]): Condition => ({ kind: 'opening', openings: openings.map((openingId) => ({ ownerId: null, openingId })) });
+    const night: Condition = { kind: 'time', dayparts: ['night'] };
 
     describe.each(hosts)('%s', (_name, rule, subject, put) => {
-      const found = (all: TraitRequirement[], openings?: Opening[], mira?: Partial<Entity>) => only(build(put, all, openings, mira), rule).map((f) => f.message);
+      const found = (all: Condition[], openings?: Opening[], mira?: Partial<Entity>) => only(build(put, all, openings, mira), rule).map((f) => f.message);
 
       it('reports a deleted Opening, the last one included', () => {
         expect(found([onOpening('ambush')], [opening('ambush')])).toEqual([]);
@@ -3295,19 +3295,19 @@ describe('trait gate rules', () => {
         expect(found([onOpening('ambush')])).toHaveLength(1);
       });
 
-      it('says a row never holds only when no Opening it names is left', () => {
+      it('says a Requirement never holds only when no Opening it names is left', () => {
         const held = [opening('dawn')];
         expect(found([onOpening('ambush'), night], held)).toEqual([expect.stringContaining('never holds')]);
-        for (const req of [onOpening('ambush', 'dawn'), { ...onOpening('ambush'), not: true } as TraitRequirement]) {
-          expect(found([req, night], held)).toEqual([expect.not.stringContaining('never holds')]);
+        for (const condition of [onOpening('ambush', 'dawn'), { ...onOpening('ambush'), not: true } as Condition]) {
+          expect(found([condition, night], held)).toEqual([expect.not.stringContaining('never holds')]);
         }
       });
 
-      it.each<[string, TraitRequirement]>([
+      it.each<[string, Condition]>([
         ['time of day', { kind: 'time', dayparts: [] }], ['weather', { kind: 'weather', kinds: [] }], ['Opening', { kind: 'opening', openings: [] }],
-      ])('says no %s is picked, not that the world lost it', (_kind, req) => {
-        expect(found([req])).toEqual([expect.stringMatching(/ requires “.*”, which has nothing picked$/)]);
-        expect(found([req])[0].startsWith(subject)).toBe(true);
+      ])('says no %s is picked, not that the world lost it', (_kind, condition) => {
+        expect(found([condition])).toEqual([expect.stringMatching(/ requires “.*”, which has nothing picked$/)]);
+        expect(found([condition])[0].startsWith(subject)).toBe(true);
       });
 
       it('reads You as every entity the player can play as', () => {
@@ -3321,12 +3321,12 @@ describe('trait gate rules', () => {
 
   describe('image Visibility rules', () => {
     const rage = stat({ id: 'rage', name: 'Rage', min: 0, max: 100, starting: 50 });
-    const atLeast = (id: string, value: number, over: Partial<StatRequirement> = {}): StatRequirement =>
+    const atLeast = (id: string, value: number, over: Partial<StatCondition> = {}): StatCondition =>
       ({ kind: 'stat', id, operator: '>=', value, unit: 'raw', ...over });
     const tamed = trait({ id: 'tamed', name: 'Tamed' });
-    const hasTamed: TraitRequirement = { kind: 'trait', id: 'tamed', name: 'Tamed' };
-    const image = (...rows: TraitRequirement[][]): GalleryImage =>
-      ({ data: 'data:image/webp;base64,AAAA', ...(rows.length ? { requires: rows.map((all) => ({ all })) } : {}) });
+    const hasTamed: Condition = { kind: 'trait', id: 'tamed', name: 'Tamed' };
+    const image = (...requirements: Condition[][]): GalleryImage =>
+      ({ data: 'data:image/webp;base64,AAAA', ...(requirements.length ? { requires: requirements.map((all) => ({ all })) } : {}) });
     // Ash owns Rage, so a Condition with no owner reads it.
     const owner = (images: GalleryImage[], over: Partial<Entity> = {}): Entity =>
       ({ ...resident, id: 'ash', name: 'Ash', stats: [rage], images, ...over });
@@ -3338,11 +3338,11 @@ describe('trait gate rules', () => {
       const rule = 'image-rule-missing-target';
 
       it.each([
-        ['a trait', { kind: 'trait', id: 'gone', name: 'Vowed' } as TraitRequirement, '“Ash has Vowed”, which this world no longer has'],
-        ['a group', { kind: 'group', id: 'gone', name: 'Class' } as TraitRequirement, '“Ash has a trait in Class”, which this world no longer has'],
+        ['a trait', { kind: 'trait', id: 'gone', name: 'Vowed' } as Condition, '“Ash has Vowed”, which this world no longer has'],
+        ['a group', { kind: 'group', id: 'gone', name: 'Class' } as Condition, '“Ash has a trait in Class”, which this world no longer has'],
         ['a stat', atLeast('gone', 80, { name: 'Fury' }), "“Ash's Fury is at least 80”, which names a stat its owner doesn’t have"],
-      ])('fires for %s, naming the entity and the image', (_, req, tail) => {
-        const found = only(pictured([image(), image([req])]), rule);
+      ])('fires for %s, naming the entity and the image', (_, condition, tail) => {
+        const found = only(pictured([image(), image([condition])]), rule);
         expect(found.map((f) => [f.severity, f.message])).toEqual([['error', `“Ash”, image 2 requires ${tail}`]]);
         expect(ids(found)).toEqual([['ash']]);
       });
@@ -3355,7 +3355,7 @@ describe('trait gate rules', () => {
       });
 
       it('covers a slot that links a Layered Image, and counts it in the numbers after it', () => {
-        const gone: TraitRequirement = { kind: 'trait', id: 'gone', name: 'Vowed' };
+        const gone: Condition = { kind: 'trait', id: 'gone', name: 'Vowed' };
         const rig = { id: 'rig', name: 'Wick Rig', kind: 'layered' as const, layers: [{ id: 'l', name: 'Body', variants: [{ mediaId: 'body' }] }] };
         const w = crowd([{ ...owner([]), images: [{ mediaId: 'rig', requires: [{ all: [gone] }] }, { mediaId: 'deleted', requires: [{ all: [gone] }] }, image([gone])] }], {
           worldOverview: { ...base().worldOverview, mediaList: { rig, body: { id: 'body', name: 'body', kind: 'image', data: 'data:image/webp;base64,BBBB' } } },
@@ -3369,7 +3369,7 @@ describe('trait gate rules', () => {
         expect(only(w, rule).flatMap((f) => f.items.map((i) => [i.id, i.section]))).toEqual([['ash', 'entities'], ['harbor', 'locations']]);
       });
 
-      it('names the row that can no longer hold when it has other Conditions', () => {
+      it('names the Requirement that can no longer hold when it has other Conditions', () => {
         const found = only(pictured([image([hasTamed, { kind: 'trait', id: 'gone', name: 'Vowed' }])]), rule);
         expect(found.map((f) => f.message)).toEqual(['“Ash”, image 1 requires “Ash has Vowed”, which this world no longer has, so “Tamed is active and Ash has Vowed” never holds']);
       });
@@ -3444,7 +3444,7 @@ describe('trait gate rules', () => {
         expect(only(pictured([image([hasTamed]), { data: 'data:image/webp;base64,AAAA', requires: [] }]), rule)).toEqual([]);
       });
 
-      it('stays silent when a row has no Conditions, since an empty row always holds', () => {
+      it('stays silent when a Requirement has no Conditions, since an empty Requirement always holds', () => {
         const always: GalleryImage = { data: 'data:image/webp;base64,AAAA', requires: [{ all: [] }] };
         expect(only(pictured([image([hasTamed]), always]), rule)).toEqual([]);
         expect(only(pictured([{ ...always, requires: [{ all: [hasTamed] }, { all: [] }] }]), rule)).toEqual([]);
@@ -3460,7 +3460,7 @@ describe('trait gate rules', () => {
         ['a stat', atLeast('rage', 80)],
         ['a stat as a percent', atLeast('rage', 50, { unit: 'percent' })],
       ])('stays silent when two images form X and not X on %s', (_, x) => {
-        const not = { ...x, not: true } as TraitRequirement;
+        const not = { ...x, not: true } as Condition;
         expect(only(pictured([image([x]), image([not])]), rule)).toEqual([]);
         expect(only(pictured([image([not]), image([hasTamed]), image([x])]), rule)).toEqual([]);
       });
@@ -3474,14 +3474,14 @@ describe('trait gate rules', () => {
         const high = atLeast('rage', 80, { operator: b });
         expect(only(pictured([image([low]), image([high])]), rule)).toEqual([]);
         // A Not folds into the operator: "not > 80" is "<= 80", so it pairs with "> 80", not with "<= 80".
-        const notLow = { ...low, not: true } as TraitRequirement;
+        const notLow = { ...low, not: true } as Condition;
         expect(only(pictured([image([notLow]), image([low])]), rule)).toEqual([]);
         expect(ids(only(pictured([image([notLow]), image([high])]), rule))).toEqual([['ash']]);
       });
 
       it('fires when a stat pair differs in value, unit or owner, or does not split the line', () => {
         const over = atLeast('rage', 80, { operator: '>' });
-        const pair = (second: Partial<StatRequirement>) => ids(only(pictured([image([over]), image([{ ...over, operator: '<=' as const, ...second }])]), rule));
+        const pair = (second: Partial<StatCondition>) => ids(only(pictured([image([over]), image([{ ...over, operator: '<=' as const, ...second }])]), rule));
         expect(pair({ value: 50 })).toEqual([['ash']]);
         expect(pair({ unit: 'percent' })).toEqual([['ash']]);
         expect(pair({ owner: { kind: 'you' } })).toEqual([['ash']]);
@@ -3491,26 +3491,26 @@ describe('trait gate rules', () => {
 
       it('fires when the opposing pair is not the same single Condition', () => {
         const x = atLeast('rage', 80);
-        const near = (over: Partial<StatRequirement>) => ids(only(pictured([image([x]), image([{ ...x, ...over, not: true }])]), rule));
+        const near = (over: Partial<StatCondition>) => ids(only(pictured([image([x]), image([{ ...x, ...over, not: true }])]), rule));
         expect(near({ value: 50 })).toEqual([['ash']]);
         expect(near({ operator: '>' })).toEqual([['ash']]);
         expect(near({ unit: 'percent' })).toEqual([['ash']]);
         expect(near({ owner: { kind: 'you' } })).toEqual([['ash']]);
-        // Two plain Conditions, or a Not that sits in a row with another Condition, cover nothing.
+        // Two plain Conditions, or a Not that sits in a Requirement with another Condition, cover nothing.
         expect(ids(only(pictured([image([x]), image([x])]), rule))).toEqual([['ash']]);
         expect(ids(only(pictured([image([hasTamed, x]), image([{ ...hasTamed, not: true }])]), rule))).toEqual([['ash']]);
         expect(ids(only(pictured([image([hasTamed], [x]), image([{ ...hasTamed, not: true }])]), rule))).toEqual([['ash']]);
       });
 
       it('fires when the pair names a target that is gone, since neither image can show', () => {
-        const gone: TraitRequirement = { kind: 'trait', id: 'gone', name: 'Vowed' };
+        const gone: Condition = { kind: 'trait', id: 'gone', name: 'Vowed' };
         expect(ids(only(pictured([image([gone]), image([{ ...gone, not: true }])]), rule))).toEqual([['ash']]);
       });
 
       describe('required one-pick groups', () => {
         const one = { minPicks: 1, maxPicks: 1 };
         const kind = (id: string, groupId: string) => trait({ id, name: id, groupId });
-        const has = (id: string): Extract<TraitRequirement, { kind: 'trait' }> => ({ kind: 'trait', id, name: id });
+        const has = (id: string): Extract<Condition, { kind: 'trait' }> => ({ kind: 'trait', id, name: id });
         const typeTraits = ['reptile', 'insect', 'giant'].map((id) => kind(id, 'type'));
         const lookTraits = ['masc', 'fem'].map((id) => kind(id, 'look'));
         const typed = (images: GalleryImage[], type: Partial<TraitGroup> = one, look: Partial<TraitGroup> = one) => crowd([owner(images, {
@@ -3524,9 +3524,9 @@ describe('trait gate rules', () => {
           expect(only(typed(perType), rule)).toEqual([]);
         });
 
-        it('stays silent when rows combine two groups and cover every pair', () => {
+        it('stays silent when Requirements combine two groups and cover every pair', () => {
           expect(only(typed(product), rule)).toEqual([]);
-          // One image may name two picks in two rows.
+          // One image may name two picks in two Requirements.
           expect(only(typed([image([has('reptile')], [has('insect')]), image([has('giant')])]), rule)).toEqual([]);
         });
 
@@ -3553,13 +3553,13 @@ describe('trait gate rules', () => {
         });
 
         it('fires when a Condition is a Not, names another owner, or is not a pick', () => {
-          const swap = (req: TraitRequirement) => typed([...perType.slice(0, 2), image([req])]);
+          const swap = (condition: Condition) => typed([...perType.slice(0, 2), image([condition])]);
           expect(ids(only(swap({ ...has('giant'), not: true }), rule))).toEqual([['ash']]);
           expect(ids(only(swap({ ...has('giant'), owner: { kind: 'you' as const } }), rule))).toEqual([['ash']]);
           expect(ids(only(swap({ kind: 'group', id: 'type', name: 'Type' }), rule))).toEqual([['ash']]);
         });
 
-        it('ignores a row with another Condition, which only adds showings', () => {
+        it('ignores a Requirement with another Condition, which only adds showings', () => {
           expect(only(typed([...perType, image([hasTamed])]), rule)).toEqual([]);
           expect(only(typed([...perType.slice(0, 2), image([has('giant'), hasTamed])]), rule)).toHaveLength(1);
         });
@@ -3594,7 +3594,7 @@ describe('trait gate rules', () => {
       });
 
       it('reads the range of the owner the Condition names', () => {
-        const onYou = { ...percent, owner: { kind: 'you' } } as StatRequirement;
+        const onYou = { ...percent, owner: { kind: 'you' } } as StatCondition;
         // Ash\'s Rage is flat; the player's Rage has a range.
         expect(only(flatAsh([image([onYou])]), rule)).toEqual([]);
         expect(only(flatAsh([image([percent])]), rule)).toHaveLength(1);
@@ -3606,7 +3606,7 @@ describe('trait gate rules', () => {
     const rule = 'trait-default-gated';
     const def = { isDefault: true };
 
-    it('flags a default whose requirement no default meets, and says what it requires', () => {
+    it('flags a default whose Condition no default meets, and says what it requires', () => {
       const w = gates([gated('a', needs('b'), def), trait({ id: 'b', name: 'B' })]);
       const found = only(w, rule);
       expect(ids(found)).toEqual([['a']]);
@@ -3635,7 +3635,7 @@ describe('trait gate rules', () => {
       expect(found[0].message).toBe('“A” is a default but starts unselected, because no starting default or persona choice meets “B is active” or “the player is Ash”');
     });
 
-    it('flags the later of two defaults that exclude each other, and reads its rows (Q16)', () => {
+    it('flags the later of two defaults that exclude each other, and reads its Requirements (Q16)', () => {
       const w = gates([rowed('a', [{ all: [not(ref('b'))] }], def), rowed('b', [{ all: [not(ref('a'))] }, { all: [ref('c'), ref('d')] }], def),
         trait({ id: 'c', name: 'C' }), trait({ id: 'd', name: 'D' })]);
       const found = only(w, rule);
@@ -3667,14 +3667,14 @@ describe('trait gate rules', () => {
     describe('reads what a new game starts with (Setup Gates Q1)', () => {
       const key = { items: [{ ...blankItem('key'), name: 'Key' }] };
       const holding = { ...key, placements: [{ id: 'p-key', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'key' } }] } as Partial<RuleWorld>;
-      const owns: TraitRequirement = { kind: 'item', id: 'key', status: 'owned' };
+      const owns: Condition = { kind: 'item', id: 'key', status: 'owned' };
       const overview = (over: Partial<WorldOverview>) => ({ worldOverview: { ...base().worldOverview, ...over } });
-      const flagged = (requires: TraitRequirement, over: Partial<RuleWorld>) => ids(only(gates([gated('a', [requires], def)], over), rule));
+      const flagged = (requires: Condition, over: Partial<RuleWorld>) => ids(only(gates([gated('a', [requires], def)], over), rule));
 
       it.each([
         ['a starting item', owns, holding, key],
-        ['the Default Time', { kind: 'time', dayparts: ['night'] } as TraitRequirement, overview({ defaultTime: 'night' }), {}],
-        ['the Default Weather', { kind: 'weather', kinds: ['rain'] } as TraitRequirement,
+        ['the Default Time', { kind: 'time', dayparts: ['night'] } as Condition, overview({ defaultTime: 'night' }), {}],
+        ['the Default Weather', { kind: 'weather', kinds: ['rain'] } as Condition,
           overview({ weather: { allowed: ['clear', 'rain'], defaultWeather: 'rain' } }), {}],
       ])('passes a default that %s opens, and flags one that it closes', (_name, requires, withIt, without) => {
         expect(flagged(requires, withIt)).toEqual([]);
@@ -3700,7 +3700,7 @@ describe('trait gate rules', () => {
 
     describe('stat Conditions read the stats a new game starts with (Q26, Q36)', () => {
       const luck = stat({ id: 'luck', name: 'Luck', min: 0, max: 10, starting: 0 });
-      const needsLuck = (value: number): TraitRequirement =>
+      const needsLuck = (value: number): Condition =>
         ({ kind: 'stat', id: 'luck', operator: '>=', value, unit: 'raw' });
       const blessed = trait({ id: 'blessed', name: 'Blessed', ...def, modifiers: [{ id: 'r0', kind: 'stat', statId: 'luck', facet: 'value', amount: 3 }] });
 
@@ -3760,7 +3760,7 @@ describe('trait gate rules', () => {
 });
 
 describe('trait link rules', () => {
-  const needs = (id: string): TraitRequirementRow[] => [{ all: [{ kind: 'trait', id }] }];
+  const needs = (id: string): Requirement[] => [{ all: [{ kind: 'trait', id }] }];
   const link = (id: string, originalId: string, kind: TraitLink['kind'], extra: Partial<TraitLink> = {}): TraitLink =>
     ({ id, originalId, kind, originalName: originalId, groupId: null, ...extra });
   // Root: Faithful. Blueprints: Smite (requires Faithful), and Classes holding Paladin and Wizard.
@@ -3786,15 +3786,15 @@ describe('trait link rules', () => {
   describe('never-unlockable per owner', () => {
     const rule = 'trait-requirement-never-unlockable';
 
-    it('names the owner and the requirement it can never meet, and opens the link', () => {
+    it('names the owner and the Condition it can never meet, and opens the link', () => {
       const found = only(linked([albus({ traitLinks: [link('l-smite', 'smite', 'trait')] })], blueprintFaithful), rule);
       expect(found.map((f) => f.message)).toEqual(['“Albus” links “Smite” but can never meet “Albus has Faithful”, so it never unlocks']);
       expect(opened(found)).toEqual([['l-smite']]);
       expect(found[0].items[0].section).toBe('traits');
     });
 
-    // Q10: a requirement naming a global item reads global scope from any trait.
-    it('reads a root requirement from global scope, so an entity that lacks it is not stuck', () => {
+    // Q10: a Condition naming a global item reads global scope from any trait.
+    it('reads a root Condition from global scope, so an entity that lacks it is not stuck', () => {
       expect(only(linked([albus({ traitLinks: [link('l-smite', 'smite', 'trait')] })]), rule)).toEqual([]);
     });
 
@@ -3819,15 +3819,15 @@ describe('trait link rules', () => {
       expect(opened(found)).toEqual([['vow']]);
     });
 
-    it('names an owned trait with its own row', () => {
+    it('names an owned trait with its own Requirement', () => {
       const vow = trait({ id: 'vow', name: 'Vow', requires: needs('faithful') });
       const found = only(linked([albus({ traits: [vow] })], blueprintFaithful), rule);
       expect(found.map((f) => f.message)).toEqual(['“Albus” has “Vow” but can never meet “Albus has Faithful”, so it never unlocks']);
       expect(opened(found)).toEqual([['vow']]);
     });
 
-    // Q6: a Persona's traits stay its own, so the root never meets its Blueprints requirement.
-    it('checks a Persona as if picked, and the root never meets its Blueprints requirement', () => {
+    // Q6: a Persona's traits stay its own, so the root never meets its Blueprints Condition.
+    it('checks a Persona as if picked, and the root never meets its Blueprints Condition', () => {
       const smite = { traitLinks: [link('l-smite', 'smite', 'trait')] };
       expect(opened(only(linked([albus({ ...smite, persona: true })], blueprintFaithful), rule))).toEqual([['l-smite']]);
       expect(only(linked([albus({ ...smite, persona: true, traitLinks: [...smite.traitLinks, link('l-faithful', 'faithful', 'trait')] })], blueprintFaithful), rule)).toEqual([]);
@@ -3843,7 +3843,7 @@ describe('trait link rules', () => {
       expect(opened(found)).toEqual([['l-smite']]);
     });
 
-    it('reads a root requirement on the Custom Persona entity from global scope (Q10)', () => {
+    it('reads a root Condition on the Custom Persona entity from global scope (Q10)', () => {
       expect(only(linked([newcomer({ traitLinks: [link('cp-smite', 'smite', 'trait')] })]), rule)).toEqual([]);
     });
 
@@ -3870,29 +3870,29 @@ describe('trait link rules', () => {
     });
   });
 
-  describe('rows and Not per owner', () => {
-    const notTrait = (id: string): TraitRequirement => ({ kind: 'trait', id, not: true });
-    /** A link to Smite that overrides its rows. */
-    const smiteRows = (value: TraitRequirementRow[], extra: Partial<TraitLink> = {}) =>
+  describe('Requirements and Not per owner', () => {
+    const notTrait = (id: string): Condition => ({ kind: 'trait', id, not: true });
+    /** A link to Smite that overrides its Requirements. */
+    const smiteRequirements = (value: Requirement[], extra: Partial<TraitLink> = {}) =>
       link('l-smite', 'smite', 'trait', { overrides: { smite: { requires: { value, blueprint: needs('faithful') } } }, ...extra });
     const run = (ruleId: string, entity: Entity, over: Partial<RuleWorld> = {}) => only(linked([entity], over), ruleId);
 
     it('flags a loop through a Not that a linked trait closes, and opens the link', () => {
       const oath = trait({ id: 'oath', name: 'Oath', requires: needs('smite') });
-      const found = run('trait-requirement-unstable', albus({ traits: [oath], traitLinks: [smiteRows([{ all: [notTrait('oath')] }])] }));
+      const found = run('trait-requirement-unstable', albus({ traits: [oath], traitLinks: [smiteRequirements([{ all: [notTrait('oath')] }])] }));
       expect(found.map((f) => f.message)).toEqual(['“Oath” on “Albus” and “Smite” on “Albus” can never settle, because their requirements loop through a Not']);
       expect(opened(found)).toEqual([['oath', 'l-smite']]);
-      // The original's own rows hold no loop, so the world raises nothing.
+      // The original's own Requirements hold no loop, so the world raises nothing.
       expect(only(linked([]), 'trait-requirement-unstable')).toEqual([]);
     });
 
-    it('flags a dead row a link override holds, and opens the link', () => {
-      const found = run('trait-requirement-row-never-holds', albus({ traitLinks: [smiteRows([{ all: [{ kind: 'trait', id: 'faithful' }, notTrait('faithful')] }])] }));
+    it('flags a dead Requirement a link override holds, and opens the link', () => {
+      const found = run('trait-requirement-row-never-holds', albus({ traitLinks: [smiteRequirements([{ all: [{ kind: 'trait', id: 'faithful' }, notTrait('faithful')] }])] }));
       expect(found.map((f) => f.message)).toEqual(['“Albus” links “Smite” with a requirement that can never be met: “Faithful is active and Faithful is not active”']);
       expect(opened(found)).toEqual([['l-smite']]);
     });
 
-    it('reports a dead row of the original once, not again on each link', () => {
+    it('reports a dead Requirement of the original once, not again on each link', () => {
       const dead = [{ all: [{ kind: 'trait' as const, id: 'faithful' }, notTrait('faithful')] }];
       const w = linked([albus({ traitLinks: [link('l-smite', 'smite', 'trait')] })], {
         traits: [faithful, ...blueprinted.map((t) => (t.id === 'smite' ? { ...t, requires: dead } : t))],
@@ -3902,7 +3902,7 @@ describe('trait link rules', () => {
 
     it('reports a dead Condition a link override adds on the link, naming the owner', () => {
       const tamed = { kind: 'trait' as const, id: 'gone', name: 'Tamed' };
-      const found = runRules(linked([albus({ traitLinks: [smiteRows([{ all: [tamed] }])] })])).filter((f) => f.section === 'traits');
+      const found = runRules(linked([albus({ traitLinks: [smiteRequirements([{ all: [tamed] }])] })])).filter((f) => f.section === 'traits');
       expect(found.map((f) => [f.ruleId, f.message])).toEqual([['trait-requirement-unresolved', '“Smite” on “Albus” requires “Albus has Tamed”, which this world no longer has']]);
       expect(opened(found)).toEqual([['l-smite']]);
     });
@@ -3919,11 +3919,11 @@ describe('trait link rules', () => {
       expect(opened(found)).toEqual([['smite']]);
     });
 
-    it('reports a dead Condition or row an override copies from its original once, on the original', () => {
+    it('reports a dead Condition or Requirement an override copies from its original once, on the original', () => {
       const tamed = { kind: 'trait' as const, id: 'gone', name: 'Tamed' };
-      const rows = [{ all: [tamed] }, { all: [{ kind: 'trait' as const, id: 'faithful' }, notTrait('faithful')] }];
-      const w = linked([albus({ traitLinks: [smiteRows([...rows, { all: [{ kind: 'trait', id: 'paladin' }] }])] })], {
-        traits: [faithful, ...blueprinted.map((t) => (t.id === 'smite' ? { ...t, requires: rows } : t))],
+      const requirements = [{ all: [tamed] }, { all: [{ kind: 'trait' as const, id: 'faithful' }, notTrait('faithful')] }];
+      const w = linked([albus({ traitLinks: [smiteRequirements([...requirements, { all: [{ kind: 'trait', id: 'paladin' }] }])] })], {
+        traits: [faithful, ...blueprinted.map((t) => (t.id === 'smite' ? { ...t, requires: requirements } : t))],
       });
       const found = runRules(w).filter((f) => f.section === 'traits');
       expect(found.map((f) => [f.ruleId, f.items.map((i) => i.id)])).toEqual([
@@ -3932,7 +3932,7 @@ describe('trait link rules', () => {
       ]);
     });
 
-    it('flags a row an unchanged link brings that only its owner’s tree closes', () => {
+    it('flags a Requirement an unchanged link brings that only its owner’s tree closes', () => {
       // Albus places Paladin in his own Order group, so "Paladin and not any Order" can't hold on him.
       const smite = blueprinted.map((t) => (t.id === 'smite'
         ? { ...t, requires: [{ all: [{ kind: 'trait' as const, id: 'paladin' }, { kind: 'group' as const, id: 'order', not: true as const }] }] } : t));
@@ -3945,16 +3945,16 @@ describe('trait link rules', () => {
       expect(opened(found)).toEqual([['l-smite']]);
     });
 
-    it('reads a link override’s rows when its owner can never meet them', () => {
+    it('reads a link override’s Requirements when its owner can never meet them', () => {
       const found = run('trait-requirement-never-unlockable', albus({
-        traitLinks: [smiteRows([{ all: [{ kind: 'trait', id: 'faithful' }, { kind: 'trait', id: 'wizard' }] }, { all: [{ kind: 'trait', id: 'paladin' }] }])],
+        traitLinks: [smiteRequirements([{ all: [{ kind: 'trait', id: 'faithful' }, { kind: 'trait', id: 'wizard' }] }, { all: [{ kind: 'trait', id: 'paladin' }] }])],
       }));
       expect(found.map((f) => f.message)).toEqual(['“Albus” links “Smite” but can never meet “Faithful is active” and “Albus has Wizard”, or “Albus has Paladin”, so it never unlocks']);
       expect(opened(found)).toEqual([['l-smite']]);
     });
 
     it('counts a link override’s Not as holding on its owner (Q15)', () => {
-      expect(run('trait-requirement-never-unlockable', albus({ traitLinks: [smiteRows([{ all: [notTrait('faithful')] }])] }))).toEqual([]);
+      expect(run('trait-requirement-never-unlockable', albus({ traitLinks: [smiteRequirements([{ all: [notTrait('faithful')] }])] }))).toEqual([]);
     });
 
     it('flags a linked default that an earlier linked default excludes on its owner (Q16)', () => {
@@ -3970,27 +3970,27 @@ describe('trait link rules', () => {
       expect(found.map((f) => f.message)).toEqual(['“Smite” is a default but starts unselected, because no starting default or persona choice meets “Faithful is not active”']);
     });
 
-    describe('default-gated reads the link’s rows', () => {
+    describe('default-gated reads the link’s Requirements', () => {
       const rule = 'trait-default-gated';
-      const wizard: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'wizard' }] }];
+      const wizard: Requirement[] = [{ all: [{ kind: 'trait', id: 'wizard' }] }];
       // Faithful and Smite are defaults; Wizard is not.
-      const defaults = (smiteRequires: TraitRequirementRow[]) => [
+      const defaults = (smiteRequires: Requirement[]) => [
         { ...faithful, isDefault: true },
         ...blueprinted.map((t) => (t.id === 'smite' ? { ...t, isDefault: true, requires: smiteRequires } : t)),
       ];
       const owning = (id: string, name: string, smite: TraitLink) =>
         albus({ id, name, traitLinks: [link(`${id}-faithful`, 'faithful', 'trait'), link(`${id}-wizard`, 'wizard', 'trait'), smite] });
-      const overrideTo = (id: string, value: TraitRequirementRow[]) =>
+      const overrideTo = (id: string, value: Requirement[]) =>
         link(id, 'smite', 'trait', { overrides: { smite: { requires: { value, blueprint: needs('faithful') } } } });
 
-      it('quotes the link’s rows, names the entity and opens the link when the override can’t be met', () => {
+      it('quotes the link’s Requirements, names the entity and opens the link when the override can’t be met', () => {
         const w = linked([owning('albus', 'Albus', overrideTo('l-smite', wizard))], { traits: defaults(needs('faithful')) });
         const found = only(w, rule);
         expect(found.map((f) => f.message)).toEqual(['“Smite” on “Albus” is a default but starts unselected, because no starting default or persona choice meets “Albus has Wizard”']);
         expect(opened(found)).toEqual([['l-smite']]);
       });
 
-      it('reads the original’s rows and opens the original for a link with no override', () => {
+      it('reads the original’s Requirements and opens the original for a link with no override', () => {
         const w = linked([owning('albus', 'Albus', link('l-smite', 'smite', 'trait'))], { traits: defaults(wizard) });
         const found = only(w, rule);
         expect(found.map((f) => f.message)).toEqual(['“Smite” is a default but starts unselected, because no starting default or persona choice meets “Wizard is active”']);
@@ -4012,7 +4012,7 @@ describe('trait link rules', () => {
         expect(only(w, rule)).toEqual([]);
       });
 
-      it('names only the link when the original’s own rows keep the default', () => {
+      it('names only the link when the original’s own Requirements keep the default', () => {
         const w = linked(
           [owning('albus', 'Albus', overrideTo('l-smite', wizard)), owning('bree', 'Bree', link('b-smite', 'smite', 'trait'))],
           { traits: defaults(needs('faithful')) },
@@ -5871,7 +5871,7 @@ const RULE_SCOPE: Record<string, 'simple' | 'advanced'> = {
   'trait-requirement-global-same-owner': 'simple',
   'trait-gate-reads-own-stat': 'simple',
   'requirement-percent-zero-span': 'simple',
-  // The same rows editor as a trait gate, mounted on the gallery thumbnail.
+  // The same Requirements editor as a trait gate, mounted on the gallery thumbnail.
   'entity-gate-missing-target': 'simple',
   'stat-gate-missing-target': 'advanced',
   'location-gate-missing-target': 'simple',

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { encodePlaceholderToken, resolvePlaceholders } from '@/lib/placeholders';
-import type { ChoiceWorldOption, Entity, GameLocation, Placeholder, Stat, Trait, TraitGroup, TraitRequirement } from '@/types';
+import type { ChoiceWorldOption, Entity, GameLocation, Placeholder, Stat, Trait, TraitGroup, Condition } from '@/types';
 import { phValueId, phValues } from '@/test/placeholderValues';
 import {
   buildLens, describeBrokenPin, lensActiveTraits, lensLocationOptions, lensNoneLabel, lensPersonaOptions, lensStatOverrides, lensWithPersona, resolveLensText,
@@ -556,7 +556,7 @@ describe('broken pin text', () => {
 });
 
 describe('stat gates under the lens', () => {
-  const gated = (...all: TraitRequirement[]): Stat =>
+  const gated = (...all: Condition[]): Stat =>
     ({ id: 's-gated', name: 'Gated', type: 'number', description: '', min: 0, max: 10, regen: 0, descriptors: [], enabledWhen: [{ all }] });
   const diff: ChoiceWorldOption = {
     id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy',
@@ -580,10 +580,10 @@ describe('stat gates under the lens', () => {
     expect(enabledUnder(w, { optionValues: { diff: 'hard' } })).toBe(true);
   });
 
-  it('holds a Condition the lens can’t answer, so a row of only an Opening Condition stays on', () => {
+  it('holds a Condition the lens can’t answer, so a Requirement of only an Opening Condition stays on', () => {
     const w = gatedWorld(gated({ kind: 'opening', openings: [{ ownerId: null, openingId: 'north' }] }));
     expect(enabledUnder(w)).toBe(true);
-    // Beside a Condition it answers, the row turns on that one alone.
+    // Beside a Condition it answers, the Requirement turns on that one alone.
     const both = gatedWorld(gated({ kind: 'opening', openings: [{ ownerId: null, openingId: 'north' }] }, { kind: 'trait', id: 't-keen' }));
     expect(enabledUnder(both)).toBe(false);
     expect(enabledUnder(both, { pickedTraitId: 't-keen' })).toBe(true);

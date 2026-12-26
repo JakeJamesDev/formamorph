@@ -14,7 +14,7 @@ import { removeLink } from '@/lib/traitLinks';
 import { duplicateTraitNode, entityRootTraitTree, linkRowRemovable, ownedTraitRows, type LinkRow } from '@/lib/traitTree';
 import { treeParentIds, type TreeCollapse } from '@/components/treeCollapse';
 import { randomUUID } from '@/lib/uuid';
-import type { TraitRequirement } from '@/types';
+import type { Condition } from '@/types';
 import type { TraitPanelTab } from '@/views/traitPanelTabs';
 import GroupManager from './GroupManager';
 import { LinkedFromLine, LinkedTraitManager, LinkFooter, LinkNotice, ThisLinkSection } from './TraitLinkPanel';
@@ -79,7 +79,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
     if (row) onSelect(row);
   };
   // "Playing as" the entity itself opens the entity where a host can; every other persona is outside.
-  const requirementOpens = (r: TraitRequirement) => (r.kind === 'playingAs'
+  const conditionOpens = (r: Condition) => (r.kind === 'playingAs'
     ? !!onOpenEntity && (r.id === owner.id || r.id === SELF_ENTITY)
     : r.kind !== 'time' && r.kind !== 'weather' && r.kind !== 'opening' && rowOf(r.id) !== null);
   const nameChips = <PlaceholderText text={owner.name} placeholders={placeholders} />;
@@ -148,7 +148,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
                 original={linkedTrait}
                 onOpenTrait={openHeld}
                 onOpenEntity={onOpenEntity}
-                requirementOpens={requirementOpens}
+                conditionOpens={conditionOpens}
                 tab={tab}
                 onTabChange={setTab}
                 onOpenEffects={onOpenEffects}
@@ -174,7 +174,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
           ownerLine={ownerLine}
           onOpenTrait={openHeld}
           onOpenEntity={onOpenEntity}
-          requirementOpens={requirementOpens}
+          conditionOpens={conditionOpens}
           tab={tab}
           onTabChange={setTab}
           onOpenEffects={onOpenEffects}

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ADD_FIRST, FieldHarness, sentences, writtenRows, type FieldInput } from '@/test/requirementRows';
+import { ADD_FIRST, FieldHarness, sentences, writtenRequirements, type FieldInput } from '@/test/requirements';
 import type { GateStat, GateStatSet } from '@/lib/traitGates';
 import { scoped } from '@/lib/scope';
-import type { StatRequirement } from '@/types';
+import type { StatCondition } from '@/types';
 
 const S = (name: string): GateStat => ({ name, value: 10, min: 0, max: 100 });
 const mira = { id: 'mira', name: 'Mira' };
@@ -14,10 +14,10 @@ const world: FieldInput = {
   stats: scoped<GateStatSet>({ gold: S('Gold') }, { mira: { courage: S('Courage') } }),
   blueprintStats: { courage: S('Courage'), lonely: S('Lonely') },
 };
-const courage: StatRequirement = { kind: 'stat', id: 'courage', operator: '>=', value: 50, unit: 'raw' };
-const named: StatRequirement = { ...courage, owner: { kind: 'entity', id: 'mira', name: 'Mira' } };
+const courage: StatCondition = { kind: 'stat', id: 'courage', operator: '>=', value: 50, unit: 'raw' };
+const named: StatCondition = { ...courage, owner: { kind: 'entity', id: 'mira', name: 'Mira' } };
 
-function Harness({ initial }: { initial: StatRequirement[] }) {
+function Harness({ initial }: { initial: StatCondition[] }) {
   return (
     <FieldHarness
       input={world} initial={initial.length ? [{ all: initial }] : []} options={{ personas: [] }} host={{ kind: 'blueprint' }}
@@ -32,7 +32,7 @@ describe('a Blueprint stat on a Blueprint’s own field', () => {
     fireEvent.click(screen.getByRole('button', { name: ADD_FIRST }));
     expect(screen.getByText('Blueprint Stats')).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('option', { name: /^Courage/ })[0]);
-    expect(writtenRows()[0].all[0]).toEqual(courage);
+    expect(writtenRequirements()[0].all[0]).toEqual(courage);
     expect(sentences()).toEqual(["This entity's Courage is at least 50 and…"]);
   });
 
@@ -42,7 +42,7 @@ describe('a Blueprint stat on a Blueprint’s own field', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Owner: Mira', hidden: true }));
     expect(optionNames()).toEqual(['This entity', 'Mira']);
     fireEvent.click(screen.getByRole('option', { name: 'This entity' }));
-    expect(writtenRows()[0].all[0]).toEqual(courage);
+    expect(writtenRequirements()[0].all[0]).toEqual(courage);
     expect(sentences()).toEqual(["This entity's Courage is at least 50 and…"]);
   });
 

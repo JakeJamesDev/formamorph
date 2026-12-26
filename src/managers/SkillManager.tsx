@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
-import { HostRuleRows, SKILL_RULE_HOST } from '@/components/editor/ImageRuleCog';
+import { HostRuleRequirements, SKILL_RULE_HOST } from '@/components/editor/ImageRuleCog';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { WorldInput, WorldTextarea } from '@/components/editor/WorldField';
 import { OptionSwitcher, ValueSlider } from '@/components/SettingsRows';
@@ -42,7 +42,7 @@ export const skillRequirementsInfo = (): string => i18n.t(($) => $.editor.skillM
 export const skillResultsInfo = (): string => i18n.t(($) => $.editor.skillManager.resultsInfo);
 /* eslint-enable react-refresh/only-export-components */
 
-const NO_ROWS: NonNullable<Skill['requires']> = [];
+const NO_REQUIREMENTS: NonNullable<Skill['requires']> = [];
 
 /** `skill` with the optional `field` replaced by `next`, which is empty when the field reads its default. */
 const withField = <K extends keyof Skill>(skill: Skill, field: K, next: Partial<Pick<Skill, K>>): Skill => {
@@ -116,12 +116,12 @@ const SkillUseFields = ({ skill, onChange }: { skill: Skill; onChange: (skill: S
         />
       </div>
       <div className="space-y-2">
-        <HostRuleRows
+        <HostRuleRequirements
           host={SKILL_RULE_HOST}
           label={t(($) => $.editor.skillManager.requirements)}
           info={skillRequirementsInfo()}
           emptyLabel={t(($) => $.editor.skillManager.alwaysUsable)}
-          rows={skill.requires ?? NO_ROWS}
+          requirements={skill.requires ?? NO_REQUIREMENTS}
           onChange={(requires) => onChange(withField(skill, 'requires', requires.length ? { requires } : {}))}
         />
       </div>

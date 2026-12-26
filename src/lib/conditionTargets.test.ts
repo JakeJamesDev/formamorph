@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Entity, RequirementOwner, Trait, TraitGroup } from '@/types';
+import type { Entity, ConditionOwner, Trait, TraitGroup } from '@/types';
 import { editorGateInput } from './owners';
-import { requirementTargets, targetKey } from './requirementTargets';
+import { conditionTargets, targetKey } from './conditionTargets';
 import { scoped } from './scope';
 import type { ClauseHost, GateEntity, GateInput, GateStat, GateStatSet } from './traitGates';
 
@@ -25,7 +25,7 @@ describe('requirementTargets: stats', () => {
   const ash: ClauseHost = { kind: 'entity', id: 'ash', name: 'Ash' };
 
   /** Each page as its heading, whether it is the host's own, its stats, and the owner a pick stores. */
-  const read = (host: ClauseHost, gate = input) => requirementTargets(gate, host).pages.map((p) => ({
+  const read = (host: ClauseHost, gate = input) => conditionTargets(gate, host).pages.map((p) => ({
     heading: p.heading, own: !!p.own, rows: p.options.map((o) => o.label), owner: p.owner ?? null,
   }));
   const persona = { heading: 'Persona', own: false, rows: ['Grit', 'Luck'], owner: { kind: 'you' } };
@@ -69,15 +69,15 @@ describe('requirementTargets: stats', () => {
   });
 
   it('adds each stat as ">= the middle of its span, in raw units"', () => {
-    const [global] = requirementTargets(input, world).pages;
-    expect(global.options.map((o) => o.requirement)).toEqual([
+    const [global] = conditionTargets(input, world).pages;
+    expect(global.options.map((o) => o.condition)).toEqual([
       { kind: 'stat', id: 'rage', operator: '>=', value: 50, unit: 'raw' },
       { kind: 'stat', id: 'gold', operator: '>=', value: 500, unit: 'raw' },
     ]);
   });
 
   it('lists nothing without stats', () => {
-    expect(requirementTargets({ ...input, stats: undefined }, world).pages).toEqual([]);
+    expect(conditionTargets({ ...input, stats: undefined }, world).pages).toEqual([]);
   });
 });
 
@@ -113,16 +113,16 @@ const hosts: Record<string, ClauseHost> = { mira: MIRA, wren: WREN, world: { kin
 
 /** The page headings that list `kind`, in order. */
 const headings = (host: ClauseHost, kind: string) =>
-  requirementTargets(editor, host).pages.filter((p) => p.options.some((o) => o.requirement.kind === kind)).map((p) => p.heading);
+  conditionTargets(editor, host).pages.filter((p) => p.options.some((o) => o.condition.kind === kind)).map((p) => p.heading);
 /** What a pick of `label` from page `heading` stores as its owner. */
 const pickOwner = (host: ClauseHost, heading: string, label: string) => {
-  const option = requirementTargets(editor, host).pages.find((p) => p.heading === heading)?.options.find((o) => o.label === label);
+  const option = conditionTargets(editor, host).pages.find((p) => p.heading === heading)?.options.find((o) => o.label === label);
   if (!option) return 'missing';
-  return 'owner' in option.requirement ? option.requirement.owner ?? null : null;
+  return 'owner' in option.condition ? option.condition.owner ?? null : null;
 };
 /** The owner choices of a target, as the owner list names them: `none` is the no-owner choice. */
 const choices = (host: ClauseHost, kind: string, id: string) =>
-  (requirementTargets(editor, host).owners.get(`${kind}:${id}`) ?? []).map((o?: RequirementOwner) => (!o ? 'none' : o.kind === 'you' ? 'you' : o.id));
+  (conditionTargets(editor, host).owners.get(`${kind}:${id}`) ?? []).map((o?: ConditionOwner) => (!o ? 'none' : o.kind === 'you' ? 'you' : o.id));
 
 describe('requirementTargets: one page list for traits, groups and stats', () => {
   it('gives the three kinds the same pages in the same order on an entity, a Global Trait and a Blueprint', () => {
@@ -137,11 +137,11 @@ describe('requirementTargets: one page list for traits, groups and stats', () =>
 
   it('names no menu page World', () => {
     for (const host of Object.values(hosts)) expect(headings(host, 'trait')).not.toContain('World');
-    expect(requirementTargets(editor, hosts.world).swapList.find((o) => o.label === 'Combat')?.breadcrumb).toEqual(['Global']);
+    expect(conditionTargets(editor, hosts.world).swapList.find((o) => o.label === 'Combat')?.breadcrumb).toEqual(['Global']);
   });
 
   it('marks only the host’s own page as its own', () => {
-    const own = (host: ClauseHost) => requirementTargets(editor, host).pages.filter((p) => p.own).map((p) => p.heading);
+    const own = (host: ClauseHost) => conditionTargets(editor, host).pages.filter((p) => p.own).map((p) => p.heading);
     expect([own(MIRA), own(hosts.world), own(hosts.blueprint)]).toEqual([['Mira'], ['Global'], ['Blueprints']]);
   });
 });

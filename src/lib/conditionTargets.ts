@@ -2,18 +2,18 @@
 // and who a Condition can name as its owner (Q39 to Q44).
 
 import {
-  globalItems, heldTargets, withRequirementOwner, type ClauseHost, type GateInput, type GateStatSet, type RequirementOption,
+  globalItems, heldTargets, withConditionOwner, type ClauseHost, type GateInput, type GateStatSet, type ConditionOption,
 } from './traitGates';
 import { canBePlayer } from './owners';
 import { partOf, type OwnerId } from './scope';
-import type { RequirementOwner, TraitRequirement } from '@/types';
+import type { ConditionOwner, Condition } from '@/types';
 import { i18n } from '@/i18n/instance';
 
 /** A target kind the add menu lists by owner page. */
 export type PagedKind = 'trait' | 'group' | 'stat';
 
 /** One page of the add menu: what a host can pick there, each target ready to add with the page's owner. */
-export interface RequirementPage {
+export interface ConditionPage {
   key: string;
   heading: string;
   /** The page's name in a section heading, such as "Blueprint" in "Blueprint Stats". */
@@ -21,31 +21,31 @@ export interface RequirementPage {
   /** The page the host reads with no owner; off-world, the one page shown. */
   own?: true;
   /** The owner a pick from this page stores; absent, none. */
-  owner?: RequirementOwner;
-  options: RequirementOption[];
+  owner?: ConditionOwner;
+  options: ConditionOption[];
 }
 
 /** The owner choices of one target; `undefined` is the no-owner choice. */
-export type OwnerChoices = readonly (RequirementOwner | undefined)[];
+export type OwnerChoices = readonly (ConditionOwner | undefined)[];
 
-export interface RequirementTargets {
+export interface ConditionTargets {
   /** The add menu's pages, in order. */
-  pages: RequirementPage[];
+  pages: ConditionPage[];
   /** Each trait and group once, in tree order. */
-  swapList: RequirementOption[];
+  swapList: ConditionOption[];
   /** Each target's owner choices, keyed by `targetKey`. */
   owners: ReadonlyMap<string, OwnerChoices>;
 }
 
-const keyOf = (kind: TraitRequirement['kind'] | 'stat' | 'item', id: string) => `${kind}:${id}`;
+const keyOf = (kind: Condition['kind'] | 'stat' | 'item', id: string) => `${kind}:${id}`;
 
-/** The key of a Condition's target in `RequirementTargets.owners`. */
-export const targetKey = (req: TraitRequirement): string => keyOf(req.kind, 'id' in req ? req.id ?? '' : '');
+/** The key of a Condition's target in `ConditionTargets.owners`. */
+export const targetKey = (condition: Condition): string => keyOf(condition.kind, 'id' in condition ? condition.id ?? '' : '');
 
-/** Whether the host's own reading of `req`'s target is valid, so it can stand with no owner (Q43). A target the
+/** Whether the host's own reading of `condition`'s target is valid, so it can stand with no owner (Q43). A target the
  *  model does not list, such as a persona, always can. */
-export const readsWithNoOwner = (targets: RequirementTargets, req: TraitRequirement): boolean =>
-  targets.owners.get(targetKey(req))?.includes(undefined) ?? true;
+export const readsWithNoOwner = (targets: ConditionTargets, condition: Condition): boolean =>
+  targets.owners.get(targetKey(condition))?.includes(undefined) ?? true;
 
 /** The Blueprints, which hold a target beside the world's own scope (null) and each entity. */
 const BLUEPRINTS = Symbol('blueprints');
@@ -53,7 +53,7 @@ type Holder = OwnerId | typeof BLUEPRINTS;
 
 interface Held {
   key: string;
-  option: RequirementOption;
+  option: ConditionOption;
 }
 
 type TargetInput = Omit<GateInput, 'active' | 'persona'>;
@@ -74,19 +74,19 @@ const entitiesOf = (input: TargetInput): { id: string; name: string }[] =>
  * entity. A location's rule opens on Persona, an item's on Item Owner and a Skill's on Skill User; none has its own
  * entity page.
  */
-export function requirementTargets(input: TargetInput, host: ClauseHost, traitId = ''): RequirementTargets {
+export function conditionTargets(input: TargetInput, host: ClauseHost, traitId = ''): ConditionTargets {
   const { byHolder: held, treeOrder } = holdings(input, traitId);
   const entities = entitiesOf(input);
   // Only a world entity carries the persona marks.
   const playable = input.entities.filter(canBePlayer).map((e) => e.id);
   const hostId = host.kind === 'entity' ? host.id : undefined;
 
-  const page = (key: 'global' | 'blueprints' | 'persona' | 'itemOwner' | 'skillUser' | `entity:${string}`, heading: string, holders: readonly Holder[], owner?: RequirementOwner, sectionName = heading): RequirementPage => ({
+  const page = (key: 'global' | 'blueprints' | 'persona' | 'itemOwner' | 'skillUser' | `entity:${string}`, heading: string, holders: readonly Holder[], owner?: ConditionOwner, sectionName = heading): ConditionPage => ({
     key, heading, sectionName, ...(owner && { owner }),
     options: firstOf(holders.flatMap((h) => held.get(h) ?? []), (h) => h.key)
-      .map((h) => ({ ...h.option, requirement: withRequirementOwner(h.option.requirement, owner) })),
+      .map((h) => ({ ...h.option, condition: withConditionOwner(h.option.condition, owner) })),
   });
-  const own = (p: RequirementPage): RequirementPage => ({ ...p, own: true });
+  const own = (p: ConditionPage): ConditionPage => ({ ...p, own: true });
   const personaHeading = i18n.t(($) => $.game.requirementTargets.persona);
   const global = page('global', i18n.t(($) => $.game.requirementTargets.global), [null]);
   const blueprints = page('blueprints', i18n.t(($) => $.game.requirementTargets.blueprints), [BLUEPRINTS], undefined, i18n.t(($) => $.game.requirementTargets.blueprint));
@@ -96,7 +96,7 @@ export function requirementTargets(input: TargetInput, host: ClauseHost, traitId
     .map((e) => page(`entity:${e.id}`, e.name, [e.id], { kind: 'entity', id: e.id, name: e.name }));
 
   // Each host's pages, and the scopes it reads with no owner besides the world's own (Q43, Q44).
-  const { list, reads } = ((): { list: RequirementPage[]; reads: (holder: Holder) => boolean } => {
+  const { list, reads } = ((): { list: ConditionPage[]; reads: (holder: Holder) => boolean } => {
     switch (host.kind) {
       case 'world': return { list: [own(global), blueprints, persona, ...others], reads: () => false };
       case 'blueprint': return { list: [own(blueprints), global, persona, ...others], reads: (h) => h === BLUEPRINTS };
@@ -120,17 +120,17 @@ export function requirementTargets(input: TargetInput, host: ClauseHost, traitId
     for (const h of heldList) holders.set(h.key, [...(holders.get(h.key) ?? []), holder]);
   }
   // The host itself is the no-owner choice, so it never shows again by name.
-  const selfNamed = (owner: RequirementOwner) => (owner.kind === 'you' ? host.kind === 'persona' : owner.id === hostId);
+  const selfNamed = (owner: ConditionOwner) => (owner.kind === 'you' ? host.kind === 'persona' : owner.id === hostId);
   const owners = new Map<string, OwnerChoices>();
   for (const [key, by] of holders) {
-    const named: RequirementOwner[] = [
+    const named: ConditionOwner[] = [
       ...(by.some((h) => typeof h === 'string' && playable.includes(h)) ? [{ kind: 'you' } as const] : []),
-      ...entities.filter((e) => by.includes(e.id)).map((e): RequirementOwner => ({ kind: 'entity', id: e.id, name: e.name })),
+      ...entities.filter((e) => by.includes(e.id)).map((e): ConditionOwner => ({ kind: 'entity', id: e.id, name: e.name })),
     ].filter((o) => !selfNamed(o));
     owners.set(key, [...(by.some((h) => h === null || reads(h)) ? [undefined] : []), ...named]);
   }
   // Anyone can own an item, so every world entity is a choice beside the player; items stay outside Q43.
-  const itemOwners: OwnerChoices = [undefined, { kind: 'you' }, ...input.entities.map((e): RequirementOwner => ({ kind: 'entity', id: e.id, name: e.name }))];
+  const itemOwners: OwnerChoices = [undefined, { kind: 'you' }, ...input.entities.map((e): ConditionOwner => ({ kind: 'entity', id: e.id, name: e.name }))];
   for (const item of input.worldItems ?? []) owners.set(keyOf('item', item.id), itemOwners);
 
   return { pages: list.filter((p) => p.options.length > 0), swapList: firstOf(treeOrder, (h) => h.key).map((h) => h.option), owners };
@@ -145,9 +145,9 @@ function holdings(input: TargetInput, traitId: string): { byHolder: Map<Holder, 
   const push = (holder: Holder, h: Held) => byHolder.set(holder, [...(byHolder.get(holder) ?? []), h]);
   // A world target outside the global set is a Blueprint one.
   const global = globalItems(input);
-  for (const { requirement, label, breadcrumb, scope } of heldTargets(input, traitId)) {
-    const isGlobal = (requirement.kind === 'trait' ? global.traits : global.groups).has(requirement.id);
-    const h: Held = { key: keyOf(requirement.kind, requirement.id), option: { requirement, label, breadcrumb } };
+  for (const { condition: held, label, breadcrumb, scope } of heldTargets(input, traitId)) {
+    const isGlobal = (held.kind === 'trait' ? global.traits : global.groups).has(held.id);
+    const h: Held = { key: keyOf(held.kind, held.id), option: { condition: held, label, breadcrumb } };
     push(scope === null && !isGlobal ? BLUEPRINTS : scope, h);
     treeOrder.push(h);
   }
@@ -158,8 +158,8 @@ function holdings(input: TargetInput, traitId: string): { byHolder: Map<Holder, 
   for (const [holder, set] of statSets) {
     for (const [id, stat] of Object.entries(set)) {
       if (stat.inert) continue;
-      const requirement: TraitRequirement = { kind: 'stat', id, operator: '>=', value: Math.round((stat.min + stat.max) / 2), unit: 'raw' };
-      push(holder, { key: keyOf('stat', id), option: { requirement, label: stat.name, breadcrumb: [] } });
+      const condition: Condition = { kind: 'stat', id, operator: '>=', value: Math.round((stat.min + stat.max) / 2), unit: 'raw' };
+      push(holder, { key: keyOf('stat', id), option: { condition, label: stat.name, breadcrumb: [] } });
     }
   }
   return { byHolder, treeOrder };

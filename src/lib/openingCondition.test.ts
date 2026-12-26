@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { openingFold, type OpeningFoldWorld } from './openingState';
-import { clauseText, conditionClauses, gateOf, gateStates, requirementOptions, ruleStates, type GateInput } from './traitGates';
+import { clauseText, conditionClauses, gateOf, gateStates, conditionOptions, ruleStates, type GateInput } from './traitGates';
 import { libraryGateInput } from './libraryGateInput';
 import { traitGateInput } from './traitRuntime';
 import { editorGateInput } from './owners';
@@ -8,7 +8,7 @@ import { liveOpeningKey, readOpeningKey, type OpeningKey } from './drawnOpening'
 import { openingPickGroups } from './testBench/openingPick';
 import { gateLine } from './traitGateLine';
 import { inPlayWorldAt } from '@/test/setupWorld';
-import type { Entity, GameLocation, Opening, OpeningRequirement, Trait, TraitRequirementRow, WorldOverview } from '@/types';
+import type { Entity, GameLocation, Opening, OpeningCondition, Trait, Requirement, WorldOverview } from '@/types';
 
 const ambush: Opening = { id: 'o1', text: 'Ambush!', kind: 'action', name: 'ambush' };
 const quiet: Opening = { id: 'o2', text: 'Quiet.', kind: 'action' };
@@ -17,9 +17,9 @@ const NO_PICKS = { traits: [], disabledTraitIds: [], ownedTraits: {}, stats: [] 
 const AMBUSH: OpeningKey = { ownerId: null, openingId: 'o1' };
 const QUIET: OpeningKey = { ownerId: null, openingId: 'o2' };
 
-const onOpening = (openings: OpeningKey[], not?: true): OpeningRequirement => ({ kind: 'opening', openings, ...(not && { not }) });
-const gated = (id: string, req: OpeningRequirement): Trait =>
-  ({ id, name: id, modifiers: [], playerToggle: true, requires: [{ all: [req] }] });
+const onOpening = (openings: OpeningKey[], not?: true): OpeningCondition => ({ kind: 'opening', openings, ...(not && { not }) });
+const gated = (id: string, condition: OpeningCondition): Trait =>
+  ({ id, name: id, modifiers: [], playerToggle: true, requires: [{ all: [condition] }] });
 
 const overview = { openings: [ambush, quiet] } as WorldOverview;
 const traits = [gated('route', onOpening([AMBUSH])), gated('notRoute', onOpening([AMBUSH], true))];
@@ -81,13 +81,13 @@ describe('the Opening Condition on later turns', () => {
 });
 
 describe('an image Visibility rule on the Opening', () => {
-  const rows: TraitRequirementRow[] = [{ all: [onOpening([AMBUSH])] }];
+  const requirements: Requirement[] = [{ all: [onOpening([AMBUSH])] }];
   const input = (opening: OpeningKey | null): GateInput =>
     traitGateInput(NO_PICKS, { traits: [], groups: [], entities: [], persona: { source: 'none' }, opening });
 
   it('shows under the drawn Opening and hides under another', () => {
-    expect(ruleStates(input(AMBUSH), null, rows)[0].holds).toBe(true);
-    expect(ruleStates(input(QUIET), null, rows)[0].holds).toBe(false);
+    expect(ruleStates(input(AMBUSH), null, requirements)[0].holds).toBe(true);
+    expect(ruleStates(input(QUIET), null, requirements)[0].holds).toBe(false);
   });
 });
 
@@ -105,7 +105,7 @@ describe('the Opening Condition outside play', () => {
 
   it('reads the picked names or derived labels, and a deleted key as unresolved', () => {
     const input = editorGateInput({ traits, traitGroups: [], entities: [aki], openings: groups });
-    const text = (req: OpeningRequirement) => clauseText(conditionClauses(input)(req));
+    const text = (condition: OpeningCondition) => clauseText(conditionClauses(input)(condition));
     expect(text(onOpening([AMBUSH, { ownerId: 'aki', openingId: 'a1' }]))).toBe('the opening is ambush or Aki · Opening 1');
     expect(text(onOpening([QUIET], true))).toBe('the opening is not World · Opening 2');
     const dead = ruleStates(input, null, [{ all: [onOpening([{ ownerId: null, openingId: 'gone' }])] }])[0].conditions[0];
@@ -115,7 +115,7 @@ describe('the Opening Condition outside play', () => {
   it('offers a library entity its own Openings, and reads none drawn there', () => {
     const route = gated('route', onOpening([{ ownerId: 'aki', openingId: 'a1' }]));
     const input = libraryGateInput({ ...aki, traits: [route] }, null);
-    expect(requirementOptions(input).openings?.map((g) => [g.label, g.options.map((o) => o.label)])).toEqual([['Aki', ['Aki · Opening 1']]]);
+    expect(conditionOptions(input).openings?.map((g) => [g.label, g.options.map((o) => o.label)])).toEqual([['Aki', ['Aki · Opening 1']]]);
     expect(gateOf(gateStates(input), 'aki', 'route')!.unlocked).toBe(false);
   });
 

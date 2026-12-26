@@ -39,7 +39,7 @@ export interface LiveWorld {
   placeholders: Placeholder[];
   /** The world's locations, which an updated routine maps into. */
   locations: GameLocation[];
-  /** The world's traits and groups, which an updated entity's owned trait requirements bind to. */
+  /** The world's traits and groups, which an updated entity's owned trait Conditions bind to. */
   traits?: Trait[];
   traitGroups?: TraitGroup[];
   /** The world's stats and stat groups, which an updated entity's stat Links bind to. */

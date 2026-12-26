@@ -138,7 +138,7 @@ export function openingFold(
   const library = inPlayLibrary(setupWorld, persona?.libraryEntity, persona?.characters ?? []);
   const startWorld = { ...world, entities, ...(picks.options ? { optionValues: picks.options } : {}) };
   const { daypart, weather } = startRead(drawn, world.worldOverview);
-  // The trait picks read the start as Enter World showed it: equipped, before any requirement check (Q51).
+  // The trait picks read the start as Enter World showed it: equipped, before any Requirements check (Q51).
   // A Drawn Opening replaces only the time, the weather and itself.
   const traitWorld: TraitWorld = {
     ...setupTraitWorld(
@@ -156,7 +156,7 @@ export function openingFold(
   const statEntities = statOwnerEntities({ world: entities, library });
   const opening = startingTraitState(authored, held, traitWorld, picks.owned, seedEntityStats(statEntities));
   let traitState = opening.state;
-  // A starting equip that fails its requirement stays carried; none logs, and no script fires (Q37, Q50).
+  // A starting equip that fails its Requirements stays carried; none logs, and no script fires (Q37, Q50).
   const settleWorld = { items: world.items ?? [], effects: world.effects, traits: traitWorld, persona: ref, entities, quietUnequips: true, quietGateSwitches: true };
   const itemInstances = seat(startingInstances(startWorld, ref, newId, equipRequirement({ traits: traitState, ledger: undefined }, settleWorld)), newId);
   const itemWorld = { ...settleWorld, bodies: { bodies: world.bodies, slots: world.slots, entities: [...entities, ...library] } };

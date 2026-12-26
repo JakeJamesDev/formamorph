@@ -3,7 +3,7 @@ import { evaluateGates, sameVerdicts, worldHasGates } from './inPlayGates';
 import { resolveInPlayWorld } from './inPlayWorld';
 import { scoped } from './scope';
 import type { GateInput, GateStatSet } from './traitGates';
-import type { Entity, EntityRoutine, ItemInstance, Trait, TraitGroup, TraitRequirement, WorldOption } from '@/types';
+import type { Entity, EntityRoutine, ItemInstance, Trait, TraitGroup, Condition, WorldOption } from '@/types';
 
 const T = (id: string): Trait => ({ id, name: id, modifiers: [] });
 const brave = T('brave');
@@ -29,14 +29,14 @@ const input = (over: Partial<GateInput> = {}): GateInput => ({
 });
 
 const start = (id: string) => ({ id: `${id}-s`, place: 'harbor', weight: 1, schedule: [] });
-const routine = (id: string, requires?: TraitRequirement[], starts = [start(id)]): EntityRoutine =>
+const routine = (id: string, requires?: Condition[], starts = [start(id)]): EntityRoutine =>
   ({ id, name: id, starts, ...(requires && { requires: [{ all: requires }] }) });
 const mira = (...routines: EntityRoutine[]): Entity => ({ id: 'mira', name: 'Mira', kind: 'unique', routines });
 const pickOf = (entity: Entity, over: Partial<GateInput> = {}) =>
   evaluateGates({ entities: [entity], locations: [], connections: [] }, { gate: input(over) }).routineIds.get(entity.id);
 
 describe('the Routine gate', () => {
-  it.each<[string, TraitRequirement, Partial<GateInput>, Partial<GateInput>]>([
+  it.each<[string, Condition, Partial<GateInput>, Partial<GateInput>]>([
     ['a trait', { kind: 'trait', id: 'watchful' }, { active: scoped(['watchful'], { mira: [] }) }, {}],
     ['a group', { kind: 'group', id: 'moods' }, {
       global: { traits: [{ ...watchful, groupId: 'moods' }], groups: [moods] }, active: scoped(['watchful'], { mira: [] }),
@@ -47,28 +47,28 @@ describe('the Routine gate', () => {
     ['the time', { kind: 'time', dayparts: ['morning'] }, {}, { daypart: 'night' }],
     ['playing as', { kind: 'playingAs', id: 'ash' }, { persona: { source: 'world', entityId: 'ash' } }, {}],
     ['a World Option', { kind: 'option', id: 'lit' }, { optionValues: { lit: true } }, { optionValues: { lit: false } }],
-  ])('picks the gated Routine on %s Condition while it holds, and the fallback while it fails', (_kind, req, holds, fails) => {
-    const entity = mira(routine('night', [req]), routine('day'));
+  ])('picks the gated Routine on %s Condition while it holds, and the fallback while it fails', (_kind, condition, holds, fails) => {
+    const entity = mira(routine('night', [condition]), routine('day'));
     expect(pickOf(entity, holds)).toBe('night');
     expect(pickOf(entity, fails)).toBe('day');
   });
 
   it('applies the first holding Routine in author order (Q9)', () => {
-    const morning: TraitRequirement = { kind: 'time', dayparts: ['morning'] };
+    const morning: Condition = { kind: 'time', dayparts: ['morning'] };
     expect(pickOf(mira(routine('a', [morning]), routine('b', [morning]), routine('c')))).toBe('a');
     expect(pickOf(mira(routine('b', [morning]), routine('a', [morning])))).toBe('b');
   });
 
   it('reads a blank owner as the entity itself (Q7)', () => {
     // Mira's own HP is 2 while the global HP is 5.
-    const atLeastFour: TraitRequirement = { kind: 'stat', id: 'hp', operator: '>=', value: 4, unit: 'raw' };
+    const atLeastFour: Condition = { kind: 'stat', id: 'hp', operator: '>=', value: 4, unit: 'raw' };
     const entity = mira(routine('strong', [atLeastFour]), routine('weak'));
     expect(pickOf(entity)).toBe('weak');
     expect(pickOf(entity, { stats: scoped({ hp: { name: 'HP', value: 0, min: 0, max: 10 } }, { mira: { hp: { name: 'HP', value: 6, min: 0, max: 10 } } }) })).toBe('strong');
   });
 
   it('picks none while no Routine holds (Q24), and skips a Routine with no Start (Q19)', () => {
-    const night: TraitRequirement = { kind: 'time', dayparts: ['night'] };
+    const night: Condition = { kind: 'time', dayparts: ['night'] };
     expect(pickOf(mira(routine('night', [night])))).toBeNull();
     expect(pickOf(mira(routine('empty', [{ kind: 'time', dayparts: ['morning'] }], []), routine('day')))).toBe('day');
   });

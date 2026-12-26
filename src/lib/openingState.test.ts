@@ -221,14 +221,14 @@ describe('openingFold — Equipped placements', () => {
     expect(fold.itemEffects.log).toEqual([]);
   });
 
-  it('refuses an equip whose requirement fails up front: carried, no log line (Q37)', () => {
+  it('refuses an equip whose Requirements fail up front: carried, no log line (Q37)', () => {
     const heavy = gear('heavy', 'hand', { equipRequires: [{ all: [{ kind: 'stat', id: 'gold', operator: '>=', value: 50, unit: 'raw' }] }] });
     const fold = openingFold({ ...kit, items: [heavy], placements: [place('p1', you, 'heavy')] });
     expect(instancesOf(fold, 'heavy')).toEqual([['you', null, 1]]);
     expect(fold.itemEffects.log).toEqual([]);
   });
 
-  it("unequips a starting item another one's effect leaves short of its requirement, with no log line (Q50)", () => {
+  it("unequips a starting item another one's effect leaves short of its Requirements, with no log line (Q50)", () => {
     // The sword needs Stock 4, which Albus has until the helm's While Equipped -2 applies.
     const helm = gear('helm', 'head', { modifiers: [{ id: 'r', kind: 'stat', statId: 'stock', facet: 'value', when: 'equipped', amount: -2 }] });
     const sword = gear('sword', 'hand', { equipRequires: [{ all: [{ kind: 'stat', id: 'stock', operator: '>=', value: 4, unit: 'raw' }] }] });

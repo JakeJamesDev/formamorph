@@ -380,7 +380,7 @@ src/lib/rehypeQuoteSpans.ts
 src/lib/remarkNoIndentedCode.ts
 src/lib/remarkSubSuper.ts
 src/lib/requestAnatomy.ts
-src/lib/requirementRows.ts
+src/lib/requirements.ts
 src/lib/resetTime.ts
 src/lib/resolveWorldNames.ts
 src/lib/responseBody.ts

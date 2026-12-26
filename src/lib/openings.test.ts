@@ -485,9 +485,9 @@ describe('the editor view', () => {
   const chances = (v: ReturnType<typeof view>) => v.groups.map((g) => [g.entity?.id ?? null, g.rows.map((r) => r.chance)]);
 
   it('lists location groups in the location tree’s order, a child under its parent', () => {
-    const withRow = (l: GameLocation) => ({ ...l, openings: [action(`${l.id}-row`)] });
+    const withRequirement = (l: GameLocation) => ({ ...l, openings: [action(`${l.id}-row`)] });
     const child = { ...loc('child'), parentId: 'parent' } as GameLocation;
-    const v = view({ locations: [loc('parent', true), loc('other'), child].map(withRow) });
+    const v = view({ locations: [loc('parent', true), loc('other'), child].map(withRequirement) });
     expect(v.groups.flatMap((g) => (g.location ? [g.location.id] : []))).toEqual(['parent', 'child', 'other']);
   });
 

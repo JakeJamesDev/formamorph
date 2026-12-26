@@ -741,13 +741,13 @@ describe('applyOwnedTraitDrop: what reads a trait moving into Blueprints', () =>
     expect(lonerIn(withTrait('loner', requires('brave')))?.kind).toBe('moved');
   });
 
-  it('refuses a group named by a requirement or holding a trait one names, naming the first hit', () => {
+  it('refuses a group named by a Condition or holding a trait one names, naming the first hit', () => {
     // Lone dropped on Wizard joins Classes with Loner.
     const loneIn = (w: typeof lists) => applyOwnedTraitDrop(w, [ash], ['lone'], 'lone', 'wizard', 0, 24);
     expect(refusal(loneIn(withTrait('brave', requires('lone', 'group'))))).toMatchObject({ name: 'Lone', reader: { trait: 'brave' } });
     expect(refusal(loneIn(withTrait('brave', requires('loner'))))).toMatchObject({ name: 'Loner', reader: { trait: 'brave' } });
     expect(loneIn(lists)?.kind).toBe('moved');
-    // A requirement that moves in along with what it names still reads it.
+    // A Condition that moves in along with what it names still reads it.
     const hermit = { ...trait('hermit', 'lone', 1), ...requires('loner') };
     expect(loneIn({ ...lists, traits: [...lists.traits, hermit] })?.kind).toBe('moved');
   });
@@ -777,7 +777,7 @@ describe('applyOwnedTraitDrop: what reads a trait moving into Blueprints', () =>
     expect(lonerIn(twin, [ash], { codeWorld: codeWorld(stat('mood', 'return traits.Loner;')) })?.kind).toBe('moved');
   });
 
-  it('refuses an entity trait its own entity\'s requirement or code reads, and moves one nothing reads', () => {
+  it('refuses an entity trait its own entity\'s Condition or code reads, and moves one nothing reads', () => {
     // Pack dropped on Wizard leaves Ash for Classes.
     const packIn = (ents: Entity[], opts: OwnedTraitDropOptions = {}) => applyOwnedTraitDrop(lists, ents, [], 'pack', 'wizard', 0, 24, opts);
     const gated = { ...ash, traits: ash.traits!.map((t) => (t.id === 'tamed' ? { ...t, ...requires('pack') } : t)) };

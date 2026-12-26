@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADD_FIRST, ADD_ROW, ADD_TO_ROW, FieldHarness, sentences, writtenRows, type FieldInput } from '@/test/requirementRows';
+import { ADD_FIRST, ADD_REQUIREMENT, ADD_TO_REQUIREMENT, FieldHarness, sentences, writtenRequirements, type FieldInput } from '@/test/requirements';
 import type { ClauseHost } from '@/lib/traitGates';
-import type { Trait, TraitRequirementRow } from '@/types';
+import type { Trait, Requirement } from '@/types';
 
 const T = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 
@@ -22,9 +22,9 @@ const ASH: ClauseHost = { kind: 'entity', id: 'ash', name: 'Ash' };
 const knight = { kind: 'trait', id: 'knight' } as const;
 const arms = { kind: 'group', id: 'arms' } as const;
 const albus = { kind: 'playingAs', id: 'albus' } as const;
-const threeKinds: TraitRequirementRow = { all: [knight, arms, albus] };
+const threeKinds: Requirement = { all: [knight, arms, albus] };
 
-const field = (initial: TraitRequirementRow[] = [], extra: Partial<Parameters<typeof FieldHarness>[0]> = {}) =>
+const field = (initial: Requirement[] = [], extra: Partial<Parameters<typeof FieldHarness>[0]> = {}) =>
   render(<FieldHarness input={input} host={ASH} initial={initial} {...extra} />);
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const optionNames = () => screen.getAllByRole('option').map((o) => o.textContent);
@@ -32,15 +32,15 @@ const optionNames = () => screen.getAllByRole('option').map((o) => o.textContent
 const onPage = (heading: string) => within(screen.getByRole('group', { name: heading }));
 
 describe('the empty label', () => {
-  it('describes the add control, leaves at the first row and returns when the last row goes', async () => {
+  it('describes the add control, leaves at the first Requirement and returns when the last Requirement goes', async () => {
     field([], { emptyLabel: 'Always on' });
-    const shown = () => document.querySelector('[data-requirement-empty]');
+    const shown = () => document.querySelector('[data-requirements-empty]');
     expect(button(ADD_FIRST)).toHaveAccessibleDescription('Always on');
 
     fireEvent.click(button(ADD_FIRST));
     fireEvent.click(await screen.findByRole('option', { name: /^Healer/ }));
     expect(shown()).toBeNull();
-    expect(screen.getByRole('button', { name: ADD_ROW, hidden: true })).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByRole('button', { name: ADD_REQUIREMENT, hidden: true })).not.toHaveAttribute('aria-describedby');
 
     await userEvent.keyboard('{Escape}');
     await userEvent.click(button(/^Delete requirement:/));
@@ -50,7 +50,7 @@ describe('the empty label', () => {
 
   it('shows nothing for a host with no words for it', () => {
     field();
-    expect(document.querySelector('[data-requirement-empty]')).toBeNull();
+    expect(document.querySelector('[data-requirements-empty]')).toBeNull();
     expect(button(ADD_FIRST)).not.toHaveAttribute('aria-describedby');
   });
 });
@@ -78,16 +78,16 @@ describe('the Requires field as sentences', () => {
     field([threeKinds]);
     const boxes = [...document.querySelectorAll('[data-clause]')];
     expect(boxes.map((b) => b.textContent?.trim())).toEqual(['Ash has Knight and', 'Ash has a trait in Arms and', 'the player is Albus and…']);
-    expect(boxes[2].querySelector(`[aria-label="${ADD_TO_ROW}"]`)).not.toBeNull();
+    expect(boxes[2].querySelector(`[aria-label="${ADD_TO_REQUIREMENT}"]`)).not.toBeNull();
   });
 
   it('flips Not on the verb and back', () => {
     field([{ all: [knight] }]);
     fireEvent.click(button("Change to “doesn't have”"));
-    expect(writtenRows()).toEqual([{ all: [{ ...knight, not: true }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [{ ...knight, not: true }] }]);
     expect(sentences()).toEqual(["Ash doesn't have Knight and…"]);
     fireEvent.click(button('Change to “has”'));
-    expect(writtenRows()).toEqual([{ all: [knight] }]);
+    expect(writtenRequirements()).toEqual([{ all: [knight] }]);
   });
 
   it('writes the owner picked in the owner token, and clears it with no owner', async () => {
@@ -98,7 +98,7 @@ describe('the Requires field as sentences', () => {
     expect(optionNames()).toEqual(['Ash', 'The player', 'Mira']);
     expect(screen.getByRole('option', { name: 'Ash' })).toHaveAttribute('aria-selected', 'true');
     await user.click(screen.getByRole('option', { name: 'Mira' }));
-    expect(writtenRows()).toEqual([{ all: [{ ...knight, owner: { kind: 'entity', id: 'mira', name: 'Mira' } }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [{ ...knight, owner: { kind: 'entity', id: 'mira', name: 'Mira' } }] }]);
     expect(sentences()).toEqual(['Mira has Knight and…']);
     await user.click(button('Owner: Mira'));
     expect(optionNames()).toEqual(['The player', 'Mira']);
@@ -108,7 +108,7 @@ describe('the Requires field as sentences', () => {
     await user.click(button('Owner: The player'));
     expect(optionNames()).toEqual(['Mira', 'The player']);
     await user.click(screen.getByRole('option', { name: 'Mira' }));
-    expect(writtenRows()).toEqual([{ all: [knight] }]);
+    expect(writtenRequirements()).toEqual([{ all: [knight] }]);
   });
 
   it('reads an owner token as plain text off-world', () => {
@@ -124,11 +124,11 @@ describe('the Requires field as sentences', () => {
     await user.click(button('Target: Knight'));
     expect(optionNames()).toEqual(['PaladinGlobal', 'HealerGlobal', 'KnightMira › Arms', 'SquireMira › Arms']);
     await user.click(screen.getByRole('option', { name: /^Squire/ }));
-    expect(writtenRows()).toEqual([{ all: [{ kind: 'trait', id: 'squire', owner: mira, not: true }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [{ kind: 'trait', id: 'squire', owner: mira, not: true }] }]);
     // Paladin is global, so it names no owner and the Mira owner goes.
     await user.click(button('Target: Squire'));
     await user.click(screen.getByRole('option', { name: /^Paladin/ }));
-    expect(writtenRows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', not: true }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', not: true }] }]);
   });
 
   it('lists only personas in a persona target, and Open calls the host', async () => {
@@ -148,21 +148,21 @@ describe('the Requires field as sentences', () => {
     expect(screen.queryByRole('button', { name: 'Open Albus' })).toBeNull();
   });
 
-  it('adds with "and…" to its row and with "or…" as a row, naming the entity that holds the target, with no owner page', async () => {
+  it('adds with "and…" to its Requirement and with "or…" as a Requirement, naming the entity that holds the target, with no owner page', async () => {
     const user = userEvent.setup();
     const mira = { kind: 'entity', id: 'mira', name: 'Mira' } as const;
     field();
     await user.click(button(ADD_FIRST));
     await user.click(onPage('Mira Traits').getByRole('option', { name: /^Knight/ }));
-    expect(writtenRows()).toEqual([{ all: [{ ...knight, owner: mira }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [{ ...knight, owner: mira }] }]);
     expect(sentences()).toEqual(['Mira has Knight and…']);
-    await user.click(button(ADD_TO_ROW));
+    await user.click(button(ADD_TO_REQUIREMENT));
     await user.click(onPage('Mira Groups').getByRole('option', { name: /^Arms/ }));
-    expect(writtenRows()).toEqual([{ all: [{ ...knight, owner: mira }, { ...arms, owner: mira }] }]);
-    await user.click(button(ADD_ROW));
+    expect(writtenRequirements()).toEqual([{ all: [{ ...knight, owner: mira }, { ...arms, owner: mira }] }]);
+    await user.click(button(ADD_REQUIREMENT));
     await user.click(onPage('Mira Traits').getByRole('option', { name: /^Squire/ }));
     expect(screen.queryByRole('button', { name: 'Back to targets' })).toBeNull();
-    expect(writtenRows()).toEqual([{ all: [{ ...knight, owner: mira }, { ...arms, owner: mira }] }, { all: [{ kind: 'trait', id: 'squire', owner: mira }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [{ ...knight, owner: mira }, { ...arms, owner: mira }] }, { all: [{ kind: 'trait', id: 'squire', owner: mira }] }]);
     expect(screen.getByText('or')).toBeInTheDocument();
   });
 
@@ -171,24 +171,24 @@ describe('the Requires field as sentences', () => {
     field();
     await user.click(button(ADD_FIRST));
     await user.click(screen.getByRole('option', { name: /^Paladin/ }));
-    expect(writtenRows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin' }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [{ kind: 'trait', id: 'paladin' }] }]);
   });
 
-  it('removes one Condition with ×, the row with its last one, and a whole row with its delete button', () => {
+  it('removes one Condition with ×, the Requirement with its last one, and a whole Requirement with its delete button', () => {
     field([{ all: [knight, arms] }, { all: [albus] }, { all: [{ kind: 'trait', id: 'paladin' }] }]);
     fireEvent.click(button('Remove Ash has Knight'));
-    expect(writtenRows()).toEqual([{ all: [arms] }, { all: [albus] }, { all: [{ kind: 'trait', id: 'paladin' }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [arms] }, { all: [albus] }, { all: [{ kind: 'trait', id: 'paladin' }] }]);
     fireEvent.click(button('Remove the player is Albus'));
-    expect(writtenRows()).toEqual([{ all: [arms] }, { all: [{ kind: 'trait', id: 'paladin' }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [arms] }, { all: [{ kind: 'trait', id: 'paladin' }] }]);
     fireEvent.click(button('Delete requirement: Ash has a trait in Arms'));
-    expect(writtenRows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin' }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [{ kind: 'trait', id: 'paladin' }] }]);
     fireEvent.click(button('Remove Paladin is active'));
-    expect(writtenRows()).toEqual([]);
+    expect(writtenRequirements()).toEqual([]);
     expect(button(ADD_FIRST)).toBeInTheDocument();
   });
 
   describe('the duplicate guard', () => {
-    it('disables a verb flip and a target that would repeat a Condition in the row', async () => {
+    it('disables a verb flip and a target that would repeat a Condition in the Requirement', async () => {
       const user = userEvent.setup();
       field([{ all: [knight, { ...knight, not: true }, { kind: 'trait', id: 'squire' }] }]);
       // Knight's flip would repeat its Not twin; Squire's flip is free.
@@ -200,7 +200,7 @@ describe('the Requires field as sentences', () => {
       expect(screen.getByRole('option', { name: /^Paladin/ })).not.toHaveAttribute('aria-disabled', 'true');
     });
 
-    it('disables an owner that would turn a one-Condition row into a copy of another row', async () => {
+    it('disables an owner that would turn a one-Condition Requirement into a copy of another Requirement', async () => {
       const user = userEvent.setup();
       const mira = { kind: 'entity', id: 'mira', name: 'Mira' } as const;
       field([{ all: [{ ...knight, owner: mira }] }, { all: [knight] }]);
@@ -209,10 +209,10 @@ describe('the Requires field as sentences', () => {
       expect(screen.getByRole('option', { name: 'The player' })).not.toHaveAttribute('aria-disabled', 'true');
     });
 
-    it('disables a picker row already in the row', async () => {
+    it('disables a picker row already in the Requirement', async () => {
       const user = userEvent.setup();
       field([{ all: [{ ...knight, owner: { kind: 'entity' as const, id: 'mira', name: 'Mira' } }] }]);
-      await user.click(button(ADD_TO_ROW));
+      await user.click(button(ADD_TO_REQUIREMENT));
       expect(onPage('Mira Traits').getByRole('option', { name: /^Knight/ })).toHaveAttribute('aria-disabled', 'true');
       // From Persona it names the player, a different Condition.
       expect(onPage('Persona Traits').getByRole('option', { name: /^Knight/ })).not.toHaveAttribute('aria-disabled', 'true');
@@ -233,7 +233,7 @@ describe('the Requires field as sentences', () => {
       expect(screen.queryByRole('button', { name: /^Owner:/ })).toBeNull();
       await user.click(button('Target: Knight'));
       await user.click(button('The player'));
-      expect(writtenRows()).toEqual([{ all: [{ ...knight, owner: { kind: 'you' } }] }]);
+      expect(writtenRequirements()).toEqual([{ all: [{ ...knight, owner: { kind: 'you' } }] }]);
       expect(sentences()).toEqual(['The player has Knight and…']);
     });
   });

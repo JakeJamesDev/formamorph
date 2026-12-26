@@ -7,7 +7,7 @@ import { buildEntityCardData } from '@/lib/entityFile';
 import { embedEntityCard } from '@/lib/entityCard';
 import { bytesToDataUrl } from '@/lib/imageOptim';
 import EntityStorageService from '@/services/EntityStorageService';
-import type { Entity, TraitRequirementRow } from '@/types';
+import type { Entity, Requirement } from '@/types';
 
 vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), warning: vi.fn(), update: vi.fn(), dismiss: vi.fn() }),
@@ -23,8 +23,8 @@ vi.mock('@/lib/imageOptimWorkerClient', () => ({
   encodeInWorker: vi.fn(async (url: string) => url),
 }));
 
-const hurt: TraitRequirementRow[] = [{ all: [{ kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' }] }];
-const knight: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 't-knight' }] }];
+const hurt: Requirement[] = [{ all: [{ kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' }] }];
+const knight: Requirement[] = [{ all: [{ kind: 'trait', id: 't-knight' }] }];
 const B = 'data:image/webp;base64,BBBB';
 
 // A minimal simple-lossy WebP container to embed into (framing only; the bitstream bytes are arbitrary).

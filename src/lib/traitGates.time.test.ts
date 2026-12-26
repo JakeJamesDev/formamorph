@@ -1,19 +1,19 @@
-import { rowClauses } from '@/test/ruleClauses';
+import { requirementClauses } from '@/test/ruleClauses';
 import { FIXED_FORMAT_LOCALE, setDeviceRegionForTests } from '@/i18n/formatLocale';
 import { describe, it, expect } from 'vitest';
-import type { Daypart, Entity, GalleryImage, TimeRequirement, Trait } from '@/types';
+import type { Daypart, Entity, GalleryImage, TimeCondition, Trait } from '@/types';
 import {
-  NO_ACTIVE, complementary, deadRows, gateStates, gateOf, neverUnlockable, ruleStates, sameRequirement, type GateInput,
+  NO_ACTIVE, complementary, deadRequirements, gateStates, gateOf, neverUnlockable, ruleStates, sameCondition, type GateInput,
 } from './traitGates';
 import { DAYPARTS, daypart, daypartAt, formatAbsolute, type WorldCalendar } from './gameClock';
 import { shownWhileLine, gateLine } from './traitGateLine';
 import { settleTraits, activeTraits, type TraitRuntimeState, type TraitWorld } from './traitRuntime';
 import { visibleImages } from './imageVisibility';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
-import { conditionsOf } from './requirementRows';
+import { conditionsOf } from './requirements';
 import { scoped } from './scope';
 
-const time = (...dayparts: Daypart[]): TimeRequirement => ({ kind: 'time', dayparts });
+const time = (...dayparts: Daypart[]): TimeCondition => ({ kind: 'time', dayparts });
 const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 
 const input = (traits: Trait[], at?: Daypart): GateInput => ({
@@ -24,8 +24,8 @@ const input = (traits: Trait[], at?: Daypart): GateInput => ({
   persona: { source: 'none' },
   ...(at ? { daypart: at } : {}),
 });
-const unlocked = (req: TimeRequirement, at?: Daypart) =>
-  gateOf(gateStates(input([T('a', { requires: [{ all: [req] }] })], at)), null, 'a')!.unlocked;
+const unlocked = (condition: TimeCondition, at?: Daypart) =>
+  gateOf(gateStates(input([T('a', { requires: [{ all: [condition] }] })], at)), null, 'a')!.unlocked;
 
 describe('a time Condition', () => {
   it('holds while the clock’s daypart is in its set, and only then', () => {
@@ -46,7 +46,7 @@ describe('a time Condition', () => {
   });
 
   it('reads its dayparts in words, each run from the daypart after a gap', () => {
-    const line = (...dayparts: Daypart[]) => shownWhileLine(rowClauses(ruleStates(input([]), null, [{ all: [time(...dayparts)] }])));
+    const line = (...dayparts: Daypart[]) => shownWhileLine(requirementClauses(ruleStates(input([]), null, [{ all: [time(...dayparts)] }])));
     expect(line('night', 'evening')).toBe('Shown while it is evening or night.');
     expect(line(...DAYPARTS)).toBe('Shown while it is night, dawn, morning, midday, afternoon, or evening.');
     expect(line('dawn', 'morning', 'midday')).toBe('Shown while it is dawn, morning, or midday.');
@@ -57,21 +57,21 @@ describe('a time Condition', () => {
 
   it('joins its dayparts in the region of the device, or in a locale the caller fixes', () => {
     setDeviceRegionForTests('en-GB');
-    const clause = (locale?: string) => rowClauses(ruleStates(input([]), null, [{ all: [time('dawn', 'morning', 'midday')] }], locale))[0][0];
+    const clause = (locale?: string) => requirementClauses(ruleStates(input([]), null, [{ all: [time('dawn', 'morning', 'midday')] }], locale))[0][0];
     expect(clause()).toBe('it is dawn, morning or midday');
     expect(clause(FIXED_FORMAT_LOCALE)).toBe('it is dawn, morning, or midday');
   });
 
   it('compares by its set, whatever the stored order', () => {
-    expect(sameRequirement(time('night', 'evening'), time('evening', 'night'))).toBe(true);
-    expect(sameRequirement(time('night'), time('night', 'dawn'))).toBe(false);
+    expect(sameCondition(time('night', 'evening'), time('evening', 'night'))).toBe(true);
+    expect(sameCondition(time('night'), time('night', 'dawn'))).toBe(false);
     expect(complementary(time('night', 'dawn', 'morning'), time('midday', 'afternoon', 'evening'))).toBe(true);
     expect(complementary(time('night'), time('midday'))).toBe(false);
   });
 
-  it('kills a row whose two time Conditions share no daypart', () => {
+  it('kills a Requirement whose two time Conditions share no daypart', () => {
     const traits = [T('a', { requires: [{ all: [time('night'), time('midday')] }] }), T('b', { requires: [{ all: [time('night'), time('night', 'dawn')] }] })];
-    expect(deadRows(input(traits))).toEqual([{ ownerId: null, traitId: 'a', row: 0 }]);
+    expect(deadRequirements(input(traits))).toEqual([{ ownerId: null, traitId: 'a', requirement: 0 }]);
   });
 
   it('counts as reachable for the never-unlockable check, since the clock reaches every daypart', () => {
@@ -80,7 +80,7 @@ describe('a time Condition', () => {
 });
 
 describe('a negated time Condition', () => {
-  const not = (...dayparts: Daypart[]): TimeRequirement => ({ ...time(...dayparts), not: true });
+  const not = (...dayparts: Daypart[]): TimeCondition => ({ ...time(...dayparts), not: true });
 
   it('holds at every daypart outside its set', () => {
     for (const at of DAYPARTS) expect(unlocked(not('night'), at)).toBe(at !== 'night');
@@ -95,25 +95,25 @@ describe('a negated time Condition', () => {
   });
 
   it('reads the negated form in the Shown while and gate lines', () => {
-    expect(shownWhileLine(rowClauses(ruleStates(input([]), null, [{ all: [not('evening', 'night')] }])))).toBe('Shown while it is not evening or night.');
+    expect(shownWhileLine(requirementClauses(ruleStates(input([]), null, [{ all: [not('evening', 'night')] }])))).toBe('Shown while it is not evening or night.');
     const gate = gateStates(input([T('a', { requires: [{ all: [not('night')] }] })], 'night'));
     expect(gateLine(gateOf(gate, null, 'a'))).toBe('Requires: it is not night.');
   });
 
   it('equals the other dayparts listed plainly, and complements its plain form', () => {
-    expect(sameRequirement(not('night'), time('dawn', 'morning', 'midday', 'afternoon', 'evening'))).toBe(true);
-    expect(sameRequirement(not('night'), time('night'))).toBe(false);
+    expect(sameCondition(not('night'), time('dawn', 'morning', 'midday', 'afternoon', 'evening'))).toBe(true);
+    expect(sameCondition(not('night'), time('night'))).toBe(false);
     expect(complementary(time('night'), not('night'))).toBe(true);
     expect(complementary(time('night'), not('dawn'))).toBe(false);
   });
 
-  it('kills a row holding night and not night, and one holding not every daypart', () => {
+  it('kills a Requirement holding night and not night, and one holding not every daypart', () => {
     const traits = [
       T('a', { requires: [{ all: [time('night'), not('night')] }] }),
       T('b', { requires: [{ all: [time('night'), not('dawn')] }] }),
       T('c', { requires: [{ all: [not(...DAYPARTS)] }] }),
     ];
-    expect(deadRows(input(traits))).toEqual([{ ownerId: null, traitId: 'a', row: 0 }, { ownerId: null, traitId: 'c', row: 0 }]);
+    expect(deadRequirements(input(traits))).toEqual([{ ownerId: null, traitId: 'a', requirement: 0 }, { ownerId: null, traitId: 'c', requirement: 0 }]);
   });
 
   it('is never unlockable only when it leaves no daypart', () => {
@@ -206,9 +206,9 @@ describe('a time Condition on a character card', () => {
   });
 
   it('keeps known dayparts in clock order and drops a Condition left with none', () => {
-    const odd = { kind: 'time', dayparts: ['evening', 'teatime', 'night', 'night'] } as unknown as TimeRequirement;
+    const odd = { kind: 'time', dayparts: ['evening', 'teatime', 'night', 'night'] } as unknown as TimeCondition;
     expect(conditionsOf(throughCard(wren([{ all: [odd] }])).traits?.[0].requires)).toEqual([time('night', 'evening')]);
-    const none = { kind: 'time', dayparts: ['teatime'] } as unknown as TimeRequirement;
+    const none = { kind: 'time', dayparts: ['teatime'] } as unknown as TimeCondition;
     expect(throughCard(wren([{ all: [none] }])).traits?.[0].requires).toBeUndefined();
   });
 });

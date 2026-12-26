@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkPreset, type PresetCheckWorld } from './presetCheck';
-import type { Entity, GameLocation, PresetRow, PresetWorldOption, Trait, TraitGroup, TraitRequirement, WorldOption, WorldOverview } from '@/types';
+import type { Entity, GameLocation, PresetRow, PresetWorldOption, Trait, TraitGroup, Condition, WorldOption, WorldOverview } from '@/types';
 
 const person = (id: string, extra: Partial<Entity> = {}): Entity =>
   ({ id, name: id, playerDescription: '', aiDescription: '', aiSummary: '', ...extra });
@@ -102,7 +102,7 @@ describe('checkPreset', () => {
   });
 
   it('reads Conditions on the time and weather the world starts in', () => {
-    const needs = (id: string, condition: TraitRequirement): Trait => ({ id, name: id, modifiers: [], requires: [{ all: [condition] }] });
+    const needs = (id: string, condition: Condition): Trait => ({ id, name: id, modifiers: [], requires: [{ all: [condition] }] });
     const world = {
       ...worldOf({ defaultTime: 'night', weather: { allowed: ['rain', 'snow'], defaultWeather: 'rain' } }),
       traits: [

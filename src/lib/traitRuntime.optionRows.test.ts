@@ -163,7 +163,7 @@ describe('An Option Condition on a stat’s Enabled gate', () => {
     expect(live(hunger, state, worldOf([difficulty()], { diff: 'easy' }))).toEqual({ hunger: false });
   });
 
-  it('hold only beside a trait Condition in the same row that holds too', () => {
+  it('hold only beside a trait Condition in the same Requirement that holds too', () => {
     const sated: Trait = { id: 'sated', name: 'Sated', modifiers: [] };
     const gated: Stat = { ...hunger, enabledWhen: [{ all: [{ kind: 'option', id: 'diff', valueId: 'hard' }, { kind: 'trait', id: 'sated', not: true }] }] };
     expect(live(gated, stateOf([playerStat(gated)], [sated]), worldOf([difficulty()], { diff: 'hard' }, [sated]))).toEqual({ hunger: false });

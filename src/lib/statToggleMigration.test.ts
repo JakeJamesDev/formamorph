@@ -9,7 +9,7 @@ import { resolveOwners } from './owners';
 import { scoped } from './scope';
 import { globalStatsOf } from './statLinks';
 import { detectWorldFormat } from './worldFormat';
-import type { PersonaRef, Stat, TraitRequirementRow, World } from '@/types';
+import type { PersonaRef, Stat, Requirement, World } from '@/types';
 
 const bundled = import.meta.glob<string>('../defaultworlds/*.json', { query: '?raw', import: 'default', eager: true });
 
@@ -35,7 +35,7 @@ function liveWith(world: World, statId: string, active: string[]): boolean {
   return statGateHolds({ ...gate, active: scoped(active, {}) }, null, statOf(world, statId).enabledWhen);
 }
 
-describe('migrateWorld: stat toggles become Enabled rows', () => {
+describe('migrateWorld: stat toggles become Enabled Requirements', () => {
   it('turns a default-off stat with "on" toggles into one row per toggle', () => {
     const world = migrated({ stats: [{ id: 'fury', name: 'Fury', enabled: false }], traits: [trait('a', [on('fury')]), trait('b', [on('fury')])] });
     expect(statOf(world, 'fury').enabledWhen).toEqual(rowsOf([has('a')], [has('b')]));
@@ -95,7 +95,7 @@ describe('migrateWorld: stat toggles become Enabled rows', () => {
     expect(JSON.stringify(world.options)).not.toMatch(/StatToggles|statToggles/);
   });
 
-  it('ANDs the new rows with an Enabled gate the stat already had', () => {
+  it('ANDs the new Requirements with an Enabled gate the stat already had', () => {
     const time = { kind: 'time', dayparts: ['night'] };
     const world = migrated({ stats: [{ id: 'fury', name: 'Fury', enabled: false, enabledWhen: rowsOf([time]) }], traits: [trait('a', [on('fury')]), trait('b', [on('fury')])] });
     expect(statOf(world, 'fury').enabledWhen).toEqual(rowsOf([time, has('a')], [time, has('b')]));
@@ -143,7 +143,7 @@ describe('migrateWorld: whose stat a toggle reaches', () => {
     ));
   });
 
-  it('turns a Link\'s `enabled` override into its own Enabled rows, its own trait\'s toggles included', () => {
+  it('turns a Link\'s `enabled` override into its own Enabled Requirements, its own trait\'s toggles included', () => {
     const world = migrated({
       stats: [{ id: 'bstat', name: 'B', groupId: 'sbp' }], statGroups: [bp],
       entities: [{
@@ -248,8 +248,8 @@ describe('every bundled world', () => {
     const world = migrateWorld(JSON.parse(bundled['../defaultworlds/rampage.json']));
     const gated = world.entities.flatMap((e) => (e.stats ?? []).filter((s: Stat) => s.enabledWhen?.length).map((s) => [s.name, s.enabledWhen] as const));
     expect(gated).toHaveLength(1);
-    const [name, rows] = gated[0];
+    const [name, requirements] = gated[0];
     expect(name).toBe('Berserk');
-    expect((rows as TraitRequirementRow[])[0].all).toMatchObject([{ kind: 'trait', name: 'Berserk State' }]);
+    expect((requirements as Requirement[])[0].all).toMatchObject([{ kind: 'trait', name: 'Berserk State' }]);
   });
 });

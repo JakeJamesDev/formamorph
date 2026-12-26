@@ -11,7 +11,7 @@ import { useMountedRef } from '@/lib/useMountedRef';
 import { galleryLinkData } from '@/lib/mediaList';
 import { storedCover } from '@/lib/mediaImages';
 import { withBackdropImage, withOutline } from '@/lib/bodyLayout';
-import type { GalleryLink, MediaAsset, TraitRequirementRow } from '@/types';
+import type { GalleryLink, MediaAsset, Requirement } from '@/types';
 
 /** What a media History Step does to its slot. */
 export type MediaStepVerb = 'add' | 'replace' | 'remove';
@@ -110,10 +110,10 @@ export function useMediaItemActions() {
     const id = item.parent.id;
     return step(label, () => editor.body(id, (b) => (link && data ? withBackdropImage(b, link, aspect ?? undefined) : withOutline(b, 'humanoid'))));
   }, [editor, step, worldOverview.mediaList, mounted]);
-  /** Sets a gallery image's Visibility rule rows, an ordinary edit with no step of its own. */
-  const setRules = useCallback((item: MediaItem, rows: TraitRequirementRow[]) => {
+  /** Sets a gallery image's Visibility rule Requirements, an ordinary edit with no step of its own. */
+  const setRules = useCallback((item: MediaItem, requirements: Requirement[]) => {
     const at = item.galleryIndex;
-    if (at !== undefined) mediaParentSpec(item.parent.kind).gallery?.write(editor, item.parent, (images) => withImageRule(images, at, rows));
+    if (at !== undefined) mediaParentSpec(item.parent.kind).gallery?.write(editor, item.parent, (images) => withImageRule(images, at, requirements));
   }, [editor]);
   return { replace, remove, setRules, writeSound, writeImageLink };
 }

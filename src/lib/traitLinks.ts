@@ -9,7 +9,7 @@ import {
 } from './blueprints';
 import { blueprintItemIds, blueprintsGroup, buildTraitTree, flattenTraitTree, groupsBelow, isBlueprintItem, isDescendantGroup } from './traitTree';
 import { rootCount, withOwnedTraits } from './ownedTraits';
-import { mapConditions } from './requirementRows';
+import { mapConditions } from './requirements';
 import { ancestors, parentLookup } from './ancestors';
 import { withEntityLists } from './ownerTree';
 

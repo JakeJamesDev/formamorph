@@ -5,9 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { TraitStoreContext, type TraitStore } from '@/contexts/TraitStoreContext';
 import { editorGateInput } from '@/lib/owners';
-import { ADD_FIRST, ADD_ROW, ADD_TO_ROW, sentences } from '@/test/requirementRows';
+import { ADD_FIRST, ADD_REQUIREMENT, ADD_TO_REQUIREMENT, sentences } from '@/test/requirements';
 import { TraitRequiresField } from './TraitRequiresField';
-import type { Entity, Trait, TraitGroup, TraitRequirement, TraitRequirementRow } from '@/types';
+import type { Entity, Trait, TraitGroup, Condition, Requirement } from '@/types';
 
 const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 // Root: Brave. Blueprints: Classes (Paladin, Wizard), Smite. Albus links Classes; Mira owns Squire.
@@ -28,11 +28,11 @@ const albus: Entity = {
 const mira: Entity = { id: 'mira', name: 'Mira', traits: [trait('squire', { name: 'Squire' })] };
 
 /** The field over a trait whose edits land, so a test reads the sentences the author would see next. */
-function Harness({ trait: initial, offWorld = false, onOpen = () => {}, onRows = () => {}, extra = { traits: [], traitGroups: [] }, miraExtra = [] }: {
+function Harness({ trait: initial, offWorld = false, onOpen = () => {}, onRequirements = () => {}, extra = { traits: [], traitGroups: [] }, miraExtra = [] }: {
   trait: Trait;
   offWorld?: boolean;
-  onOpen?: (r: TraitRequirement) => void;
-  onRows?: (rows: TraitRequirementRow[]) => void;
+  onOpen?: (r: Condition) => void;
+  onRequirements?: (requirements: Requirement[]) => void;
   extra?: { traits: Trait[]; traitGroups: TraitGroup[] };
   /** More traits of Mira's own. */
   miraExtra?: Trait[];
@@ -54,22 +54,22 @@ function Harness({ trait: initial, offWorld = false, onOpen = () => {}, onRows =
         <TraitRequiresField
           trait={current}
           onChange={(requires) => {
-            onRows(requires);
+            onRequirements(requires);
             setCurrent({ ...current, requires: requires.length ? requires : undefined });
           }}
           onOpen={onOpen}
         />
-        <output data-testid="rows">{JSON.stringify(current.requires ?? [])}</output>
+        <output data-testid="requirements">{JSON.stringify(current.requires ?? [])}</output>
       </TraitStoreContext.Provider>
     </TooltipProvider>
   );
 }
 
-/** Opens the picker that adds a row: "Add a requirement…" first, "or…" after. */
-const openPicker = () => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^(${ADD_FIRST}|${ADD_ROW})$`) }));
+/** Opens the picker that adds a Requirement: "Add a requirement…" first, "or…" after. */
+const openPicker = () => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^(${ADD_FIRST}|${ADD_REQUIREMENT})$`) }));
 const option = (name: RegExp) => screen.getByRole('option', { name });
 const button = (name: string) => screen.getByRole('button', { name });
-const rows = (): TraitRequirementRow[] => JSON.parse(screen.getByTestId('rows').textContent!);
+const requirements = (): Requirement[] => JSON.parse(screen.getByTestId('requirements').textContent!);
 const smite = (requires: Trait['requires']) => trait('smite', { name: 'Smite', groupId: 'blueprints', requires });
 const ALBUS = { kind: 'entity', id: 'albus', name: 'Albus' } as const;
 
@@ -81,7 +81,7 @@ describe('TraitRequiresField owners', () => {
     openPicker();
     fireEvent.click(await screen.findByRole('option', { name: /^Paladin.*Blueprints/ }));
     expect(screen.queryByRole('button', { name: 'Back to targets' })).toBeNull();
-    expect(rows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin' }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'trait', id: 'paladin' }] }]);
     expect(sentences()).toEqual(['This entity has Paladin and…']);
     await user.click(button('Owner: This entity'));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['This entity', 'The player', 'Albus']);
@@ -112,7 +112,7 @@ describe('TraitRequiresField owners', () => {
     await user.click(screen.getByRole('option', { name: /^Albus, / }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['PaladinClasses', 'WizardClasses']);
     await user.click(option(/^Paladin/));
-    expect(rows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', owner: ALBUS }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', owner: ALBUS }] }]);
     expect(sentences()).toEqual(['Albus has Paladin and…']);
   });
 
@@ -122,7 +122,7 @@ describe('TraitRequiresField owners', () => {
     render(<Harness trait={traits[0]} />);
     openPicker();
     await user.click(await screen.findByRole('option', { name: /^Squire/ }));
-    expect(rows()).toEqual([{ all: [{ kind: 'trait', id: 'squire', owner: { kind: 'entity', id: 'mira', name: 'Mira' } }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'trait', id: 'squire', owner: { kind: 'entity', id: 'mira', name: 'Mira' } }] }]);
     expect(sentences()).toEqual(['Mira has Squire and…']);
   });
 
@@ -139,7 +139,7 @@ describe('TraitRequiresField owners', () => {
     expect(button('No owner')).toHaveAttribute('aria-pressed', 'true');
     expect(button('Open Paladin')).toBeEnabled();
     await user.click(button('Albus'));
-    expect(rows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', owner: ALBUS }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', owner: ALBUS }] }]);
     expect(sentences()).toEqual(['Albus has Paladin and…']);
     expect(document.querySelector('[data-broken]')).toBeNull();
   });
@@ -153,7 +153,7 @@ describe('TraitRequiresField owners', () => {
     await user.click(await screen.findByRole('option', { name: /^Traits, / }));
     await user.click(screen.getByRole('option', { name: /^Persona, / }));
     await user.click(option(/^Paladin/));
-    expect(rows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', owner: { kind: 'you' } }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', owner: { kind: 'you' } }] }]);
     expect(sentences()).toEqual(['The player has Paladin and…']);
   });
 
@@ -170,14 +170,14 @@ describe('TraitRequiresField owners', () => {
     render(<Harness trait={smite([{ all: [{ kind: 'trait', id: 'paladin' }] }])} />);
     await user.click(button('Owner: This entity'));
     await user.click(option(/^Albus/));
-    expect(rows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', owner: ALBUS }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'trait', id: 'paladin', owner: ALBUS }] }]);
     expect(sentences()).toEqual(['Albus has Paladin and…']);
     await user.click(button('Owner: Albus'));
     await user.click(option(/^The player/));
     expect(sentences()).toEqual(['The player has Paladin and…']);
     await user.click(button('Owner: The player'));
     await user.click(option(/^This entity/));
-    expect(rows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin' }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'trait', id: 'paladin' }] }]);
   });
 
   it('opens a target whatever its owner', async () => {
@@ -189,11 +189,11 @@ describe('TraitRequiresField owners', () => {
     expect(onOpen).toHaveBeenCalledWith({ kind: 'trait', id: 'paladin', owner: { kind: 'you' } });
   });
 
-  it('disables an owner already listed in the row, and the target only once its no-owner form is', async () => {
+  it('disables an owner already listed in the Requirement, and the target only once its no-owner form is', async () => {
     const user = userEvent.setup();
-    const listed: TraitRequirement[] = [{ kind: 'trait', id: 'paladin', owner: { kind: 'you' } }];
+    const listed: Condition[] = [{ kind: 'trait', id: 'paladin', owner: { kind: 'you' } }];
     render(<Harness trait={smite([{ all: listed }])} />);
-    fireEvent.click(button(ADD_TO_ROW));
+    fireEvent.click(button(ADD_TO_REQUIREMENT));
     const paladin = await screen.findByRole('option', { name: /^Paladin.*Blueprints/ });
     expect(paladin).not.toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(paladin);
@@ -202,7 +202,7 @@ describe('TraitRequiresField owners', () => {
     expect(option(/^The player/)).toHaveAttribute('aria-disabled', 'true');
     expect(option(/^Albus/)).not.toHaveAttribute('aria-disabled', 'true');
     await user.keyboard('{Escape}');
-    fireEvent.click(button(ADD_TO_ROW));
+    fireEvent.click(button(ADD_TO_REQUIREMENT));
     expect(await screen.findByRole('option', { name: /^Paladin.*Blueprints/ })).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -232,15 +232,15 @@ describe('TraitRequiresField owners', () => {
     openPicker();
     fireEvent.click(await screen.findByRole('option', { name: /^Brave/ }));
     expect(button('Target: Brave')).toBeInTheDocument();
-    expect(rows()).toEqual([{ all: [{ kind: 'trait', id: 'brave' }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'trait', id: 'brave' }] }]);
     expect(screen.queryByRole('button', { name: /^Owner:/ })).toBeNull();
     expect(screen.queryByRole('listbox')).toBeNull();
-    fireEvent.click(button(ADD_TO_ROW));
+    fireEvent.click(button(ADD_TO_REQUIREMENT));
     const names = screen.getAllByRole('option').map((o) => o.textContent);
     // Each trait once: the host's own, the world's, and a Blueprint one; no Persona rows.
     expect(names.filter((n) => /^(Steady|Paladin|Brave)/.test(n ?? ''))).toEqual(['SteadyMira', 'BraveGlobal', 'PaladinBlueprints › Classes']);
     fireEvent.click(screen.getByRole('option', { name: /^Paladin/ }));
-    expect(rows()).toEqual([{ all: [{ kind: 'trait', id: 'brave' }, { kind: 'trait', id: 'paladin' }] }]);
+    expect(requirements()).toEqual([{ all: [{ kind: 'trait', id: 'brave' }, { kind: 'trait', id: 'paladin' }] }]);
     // Off-world no owner can be picked, so no target asks for one.
     expect(document.querySelector('[data-broken]')).toBeNull();
   });
@@ -284,15 +284,15 @@ describe('TraitRequiresField breadcrumbs', () => {
   });
 });
 
-describe('TraitRequiresField rows', () => {
-  const paladin: TraitRequirement = { kind: 'trait', id: 'paladin' };
-  const brave: TraitRequirement = { kind: 'trait', id: 'brave' };
-  const wizard: TraitRequirement = { kind: 'trait', id: 'wizard' };
+describe('TraitRequiresField Requirements', () => {
+  const paladin: Condition = { kind: 'trait', id: 'paladin' };
+  const brave: Condition = { kind: 'trait', id: 'brave' };
+  const wizard: Condition = { kind: 'trait', id: 'wizard' };
 
-  it('reads "Add a requirement…" with no rows, and no "and…"', () => {
+  it('reads "Add a requirement…" with no Requirements, and no "and…"', () => {
     render(<Harness trait={smite(undefined)} />);
     expect(button(ADD_FIRST)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: ADD_TO_ROW })).toBeNull();
+    expect(screen.queryByRole('button', { name: ADD_TO_REQUIREMENT })).toBeNull();
   });
 
   it.each([[undefined, 'Always available'], ['alwaysOn', 'Always on'], ['hidden', 'Always on']] as const)(
@@ -304,17 +304,17 @@ describe('TraitRequiresField rows', () => {
     },
   );
 
-  it('joins Conditions with "and" inside a row and rows with "or" between them', () => {
+  it('joins Conditions with "and" inside a Requirement and Requirements with "or" between them', () => {
     render(<Harness trait={smite([{ all: [paladin, brave] }, { all: [wizard] }])} />);
     expect(sentences()).toEqual(['This entity has Paladin and Brave is active and…', 'This entity has Wizard and…']);
     expect(screen.getAllByText('or')).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: ADD_TO_ROW })).toHaveLength(2);
-    expect(button(ADD_ROW)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: ADD_TO_REQUIREMENT })).toHaveLength(2);
+    expect(button(ADD_REQUIREMENT)).toBeInTheDocument();
   });
 
-  it('adds a Condition to its own row with "and…", and a new row with "or…"', async () => {
+  it('adds a Condition to its own Requirement with "and…", and a new Requirement with "or…"', async () => {
     render(<Harness trait={smite([{ all: [paladin] }, { all: [wizard] }])} />);
-    fireEvent.click(screen.getAllByRole('button', { name: ADD_TO_ROW })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: ADD_TO_REQUIREMENT })[1]);
     fireEvent.click(await screen.findByRole('option', { name: /^Brave/ }));
     expect(sentences()).toEqual(['This entity has Paladin and…', 'This entity has Wizard and Brave is active and…']);
 
@@ -323,14 +323,14 @@ describe('TraitRequiresField rows', () => {
     expect(sentences()).toEqual(['This entity has Paladin and…', 'This entity has Wizard and Brave is active and…', 'Brave is active and…']);
   });
 
-  it('disables a Condition already in the row "and…" adds to, but not one only in another row', async () => {
+  it('disables a Condition already in the Requirement "and…" adds to, but not one only in another Requirement', async () => {
     render(<Harness trait={smite([{ all: [paladin] }, { all: [wizard] }])} />);
-    fireEvent.click(screen.getAllByRole('button', { name: ADD_TO_ROW })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: ADD_TO_REQUIREMENT })[0]);
     expect(await screen.findByRole('option', { name: /^Paladin.*Blueprints/ })).toHaveAttribute('aria-disabled', 'true');
     expect(option(/^Wizard.*Blueprints/)).not.toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('removes a Condition from its row, and the row with its last one', () => {
+  it('removes a Condition from its Requirement, and the Requirement with its last one', () => {
     render(<Harness trait={smite([{ all: [paladin, brave] }, { all: [wizard] }])} />);
     fireEvent.click(button('Remove this entity has Wizard'));
     expect(sentences()).toEqual(['This entity has Paladin and Brave is active and…']);
@@ -340,13 +340,13 @@ describe('TraitRequiresField rows', () => {
     expect(sentences()).toEqual(['This entity has Paladin and…']);
   });
 
-  it('removes a whole row with its own control', () => {
+  it('removes a whole Requirement with its own control', () => {
     render(<Harness trait={smite([{ all: [paladin, brave] }, { all: [wizard] }])} />);
     fireEvent.click(button('Delete requirement: this entity has Paladin and Brave is active'));
     expect(sentences()).toEqual(['This entity has Wizard and…']);
   });
 
-  it('removes the last row and goes back to "Add a requirement…"', () => {
+  it('removes the last Requirement and goes back to "Add a requirement…"', () => {
     render(<Harness trait={smite([{ all: [paladin] }])} />);
     fireEvent.click(button('Delete requirement: this entity has Paladin'));
     expect(sentences()).toEqual([]);
@@ -355,23 +355,23 @@ describe('TraitRequiresField rows', () => {
 });
 
 describe('TraitRequiresField Not flip', () => {
-  const paladin: TraitRequirement = { kind: 'trait', id: 'paladin' };
-  const brave: TraitRequirement = { kind: 'trait', id: 'brave' };
+  const paladin: Condition = { kind: 'trait', id: 'paladin' };
+  const brave: Condition = { kind: 'trait', id: 'brave' };
 
   it('flips a Condition to Not on its verb, and stores the flag', () => {
-    const onRows = vi.fn();
-    render(<Harness trait={smite([{ all: [paladin, brave] }])} onRows={onRows} />);
+    const onRequirements = vi.fn();
+    render(<Harness trait={smite([{ all: [paladin, brave] }])} onRequirements={onRequirements} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Change to “doesn\'t have”' })[0]);
-    expect(onRows).toHaveBeenLastCalledWith([{ all: [{ ...paladin, not: true }, brave] }]);
+    expect(onRequirements).toHaveBeenLastCalledWith([{ all: [{ ...paladin, not: true }, brave] }]);
     expect(sentences()).toEqual(["This entity doesn't have Paladin and Brave is active and…"]);
     expect(button("Delete requirement: this entity doesn't have Paladin and Brave is active")).toBeInTheDocument();
   });
 
   it('flips a Not Condition back to plain', () => {
-    const onRows = vi.fn();
-    render(<Harness trait={smite([{ all: [{ ...paladin, not: true }] }])} onRows={onRows} />);
+    const onRequirements = vi.fn();
+    render(<Harness trait={smite([{ all: [{ ...paladin, not: true }] }])} onRequirements={onRequirements} />);
     fireEvent.click(button('Change to “has”'));
-    expect(onRows).toHaveBeenLastCalledWith([{ all: [paladin] }]);
+    expect(onRequirements).toHaveBeenLastCalledWith([{ all: [paladin] }]);
     expect(sentences()).toEqual(['This entity has Paladin and…']);
   });
 
@@ -379,10 +379,10 @@ describe('TraitRequiresField Not flip', () => {
     render(<Harness trait={smite([{ all: [{ ...paladin, owner: { kind: 'you' as const } }] }])} />);
     fireEvent.click(button("Change to “doesn't have”"));
     expect(sentences()).toEqual(["The player doesn't have Paladin and…"]);
-    expect(rows()).toEqual([{ all: [{ ...paladin, owner: { kind: 'you' }, not: true }] }]);
+    expect(requirements()).toEqual([{ all: [{ ...paladin, owner: { kind: 'you' }, not: true }] }]);
   });
 
-  it('disables a flip that would repeat a Condition in its row', () => {
+  it('disables a flip that would repeat a Condition in its Requirement', () => {
     render(<Harness trait={smite([{ all: [paladin, { ...paladin, not: true }, brave] }])} />);
     const paladinOff = button('Change to “doesn\'t have”');
     const braveOff = button('Change to “is not”');
@@ -391,7 +391,7 @@ describe('TraitRequiresField Not flip', () => {
     expect(braveOff).toBeEnabled();
   });
 
-  it('disables a flip that would turn a one-Condition row into a copy of another', () => {
+  it('disables a flip that would turn a one-Condition Requirement into a copy of another', () => {
     render(<Harness trait={smite([{ all: [{ ...paladin, not: true }] }, { all: [paladin] }, { all: [paladin, brave] }])} />);
     expect(button('Change to “has”')).toBeDisabled();
     const toOff = screen.getAllByRole('button', { name: 'Change to “doesn\'t have”' });
@@ -399,15 +399,15 @@ describe('TraitRequiresField Not flip', () => {
     expect(toOff[1]).toBeEnabled();
   });
 
-  it('adds a target already present as plain to another row, where it flips to Not', async () => {
+  it('adds a target already present as plain to another Requirement, where it flips to Not', async () => {
     render(<Harness trait={smite([{ all: [paladin] }, { all: [brave] }])} />);
-    fireEvent.click(screen.getAllByRole('button', { name: ADD_TO_ROW })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: ADD_TO_REQUIREMENT })[1]);
     fireEvent.click(await screen.findByRole('option', { name: /^Paladin.*Blueprints/ }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Change to “doesn\'t have”' })[1]);
     expect(sentences()).toEqual(['This entity has Paladin and…', "Brave is active and this entity doesn't have Paladin and…"]);
   });
 
-  it('lets a plain row join beside a Not row on the same target', async () => {
+  it('lets a plain Requirement join beside a Not Requirement on the same target', async () => {
     render(<Harness trait={smite([{ all: [{ ...paladin, not: true }] }])} />);
     openPicker();
     expect(await screen.findByRole('option', { name: /^Paladin.*Blueprints/ })).not.toHaveAttribute('aria-disabled', 'true');
@@ -417,17 +417,17 @@ describe('TraitRequiresField Not flip', () => {
 // Parked with the summary: its call in TraitRequiresField is commented out.
 describe.skip('TraitRequiresField summary', () => {
   const extra = { traits: [trait('mage', { name: 'Mage', groupId: null, order: 1 }), trait('rogue', { name: 'Rogue', groupId: null, order: 2 })], traitGroups: [] };
-  const on = (id: string): TraitRequirement => ({ kind: 'trait', id });
-  const off = (id: string): TraitRequirement => ({ kind: 'trait', id, not: true });
-  const smite = (...rows: TraitRequirement[][]) => trait('smite', { name: 'Smite', requires: rows.map((all) => ({ all })) });
-  const summary = () => [...document.querySelectorAll('[data-requirement-summary] :is(p, li)')].map((l) => l.textContent);
+  const on = (id: string): Condition => ({ kind: 'trait', id });
+  const off = (id: string): Condition => ({ kind: 'trait', id, not: true });
+  const smite = (...requirements: Condition[][]) => trait('smite', { name: 'Smite', requires: requirements.map((all) => ({ all })) });
+  const summary = () => [...document.querySelectorAll('[data-requirements-summary] :is(p, li)')].map((l) => l.textContent);
 
-  it('reads an empty Requirement as always available', () => {
+  it('reads an empty gate as always available', () => {
     render(<Harness trait={trait('smite', { name: 'Smite' })} />);
     expect(screen.getByText('Always available')).toBeInTheDocument();
   });
 
-  it('reads one row as Needs and Blocked By, with no option list', () => {
+  it('reads one Requirement as Needs and Blocked By, with no option list', () => {
     render(<Harness trait={smite([on('brave'), off('paladin'), off('wizard')])} extra={extra} />);
     expect(summary()).toEqual(['Needs: Brave', 'Blocked By: Paladin and Wizard']);
   });
@@ -437,22 +437,22 @@ describe.skip('TraitRequiresField summary', () => {
     expect(summary()).toEqual(['Needs: Brave, Paladin, and Wizard', 'Blocked By: Mage, Rogue, Squire']);
   });
 
-  it('factors a Not every row shares into Blocked By, last, under Needs One Of', () => {
+  it('factors a Not every Requirement shares into Blocked By, last, under Needs One Of', () => {
     render(<Harness trait={smite([on('brave'), off('paladin')], [on('wizard'), off('paladin')])} extra={extra} />);
     expect(summary()).toEqual(['Needs One Of:', 'Brave', 'Wizard', 'Blocked By: Paladin']);
   });
 
-  it('lists what each row adds under Plus One Of when the rows share a Need', () => {
+  it('lists what each Requirement adds under Plus One Of when the Requirements share a Need', () => {
     render(<Harness trait={smite([on('brave'), on('paladin')], [on('brave'), on('wizard'), off('mage'), off('rogue')], [on('brave'), off('paladin')])} extra={extra} />);
     expect(summary()).toEqual(['Needs: Brave', 'Plus One Of:', 'Paladin', 'Wizard, blocked by Mage and Rogue', 'blocked by Paladin']);
   });
 
-  it('keeps a Not in only some rows inside those rows', () => {
+  it('keeps a Not in only some Requirements inside those Requirements', () => {
     render(<Harness trait={smite([on('brave'), off('paladin')], [on('wizard'), off('mage')])} extra={extra} />);
     expect(summary()).toEqual(['Needs One Of:', 'Brave, blocked by Paladin', 'Wizard, blocked by Mage']);
   });
 
-  it('drops the options when one row is only the shared part, since that row already holds', () => {
+  it('drops the options when one Requirement is only the shared part, since that Requirement already holds', () => {
     render(<Harness trait={smite([on('brave')], [on('brave'), on('paladin')])} extra={extra} />);
     expect(summary()).toEqual(['Needs: Brave']);
   });

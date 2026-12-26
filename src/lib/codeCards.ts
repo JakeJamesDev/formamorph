@@ -277,7 +277,7 @@ function traitModeLabel(mode: TraitMode | 'optional'): string {
   }
 }
 
-/** One Requirement Row's line: a row after the first holds instead of the ones above it. */
+/** One Requirement's line: a Requirement after the first holds instead of the ones above it. */
 const requirementLine = (clauses: readonly string[], first: boolean): string => {
   const joined = formatList(clauses, 'conjunction');
   return first ? joined : i18n.t(($) => $.game.codeCards.requiresOr, { clauses: joined });
@@ -289,8 +289,8 @@ export function traitRows(record: CodeTraitRecord | CodeOwnersRecord): CodeCardR
   const { trait, requires, changes, owners, scope } = record;
   return [
     { label: i18n.t(($) => $.game.codeCards.rows.mode), value: traitModeLabel(trait.mode ?? 'optional') },
-    // One line per Requirement Row.
-    ...(requires.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.requires), value: requires.map((row, i) => requirementLine(row, i === 0)).join('\n') }] : []),
+    // One line per Requirement.
+    ...(requires.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.requires), value: requires.map((requirement, i) => requirementLine(requirement, i === 0)).join('\n') }] : []),
     ...(changes.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.changes), value: listText(changes) }] : []),
     // A global trait has no owner to list (Q8).
     ...(scope === 'global' ? [] : [ownersRow(owners)]),

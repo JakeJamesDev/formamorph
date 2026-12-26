@@ -4,7 +4,7 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld } from '@/test/harborWorld';
 import { oneRoutine } from '@/test/routines';
 import { person, type NewGameSetup } from './setups';
-import type { Entity, GameLocation, Trait, TraitRequirement, TraitRequirementRow, World, WorldOverview } from '@/types';
+import type { Entity, GameLocation, Trait, Condition, Requirement, World, WorldOverview } from '@/types';
 
 export interface GateRow extends Omit<NewGameSetup, 'randoms'> {
   expects: {
@@ -22,16 +22,16 @@ export interface GateRow extends Omit<NewGameSetup, 'randoms'> {
   };
 }
 
-const rows = (condition: TraitRequirement): TraitRequirementRow[] => [{ all: [condition] }];
-const owns = (id: string, not?: true) => rows({ kind: 'item', id, status: 'owned', ...(not && { not }) });
-const youOwn = (id: string, not?: true) => rows({ kind: 'item', id, status: 'owned', owner: { kind: 'you' }, ...(not && { not }) });
-const wears = (id: string) => rows({ kind: 'item', id, status: 'equipped' });
-const has = (id: string) => rows({ kind: 'trait', id });
-const playing = (id: string, not?: true) => rows({ kind: 'playingAs', id, ...(not && { not }) });
-const during = (daypart: 'night' | 'morning') => rows({ kind: 'time', dayparts: [daypart] });
+const requirements = (condition: Condition): Requirement[] => [{ all: [condition] }];
+const owns = (id: string, not?: true) => requirements({ kind: 'item', id, status: 'owned', ...(not && { not }) });
+const youOwn = (id: string, not?: true) => requirements({ kind: 'item', id, status: 'owned', owner: { kind: 'you' }, ...(not && { not }) });
+const wears = (id: string) => requirements({ kind: 'item', id, status: 'equipped' });
+const has = (id: string) => requirements({ kind: 'trait', id });
+const playing = (id: string, not?: true) => requirements({ kind: 'playingAs', id, ...(not && { not }) });
+const during = (daypart: 'night' | 'morning') => requirements({ kind: 'time', dayparts: [daypart] });
 
 const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...over });
-const byDefault = (id: string, requires?: TraitRequirementRow[]) => trait(id, { isDefault: true, ...(requires && { requires }) });
+const byDefault = (id: string, requires?: Requirement[]) => trait(id, { isDefault: true, ...(requires && { requires }) });
 const start = (id: string, over: Partial<GameLocation> = {}): GameLocation => ({ id, name: id, isStarting: true, ...over });
 const spot = (id: string, over: Partial<GameLocation> = {}): GameLocation => ({ id, name: id, ...over });
 /** A persona whose own Start is `place`. */
@@ -88,7 +88,7 @@ const packWorld = worldOf({
 const lanternStatWorld = (placements: unknown[]) => worldOf({
   locations: [start('harbor'), start('vault', { enabledWhen: has('seer') })],
   stats: [{ id: 'sight', name: 'Sight', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [], enabledWhen: owns('lantern') }],
-  traits: [byDefault('seer', rows({ kind: 'stat', id: 'sight', operator: '>=', value: 40, unit: 'raw' }))],
+  traits: [byDefault('seer', requirements({ kind: 'stat', id: 'sight', operator: '>=', value: 40, unit: 'raw' }))],
   items: [item('lantern')], placements,
 });
 
@@ -97,18 +97,18 @@ const mira = person('mira-lib', {
 });
 const guest = person('odette', {
   name: 'Odette', locations: [], knownIn: [],
-  traits: [byDefault('alert', rows({ kind: 'item', id: 'key', status: 'owned', owner: { kind: 'you' } }))],
+  traits: [byDefault('alert', requirements({ kind: 'item', id: 'key', status: 'owned', owner: { kind: 'you' } }))],
 });
 
 const packer = person('rook', {
-  name: 'Rook', locations: [], knownIn: [], traits: [byDefault('packed', rows({ kind: 'option', id: 'pack' }))],
+  name: 'Rook', locations: [], knownIn: [], traits: [byDefault('packed', requirements({ kind: 'option', id: 'pack' }))],
 });
 
 /** Strength starts at 5, the Cellar is the own start of the pick, and the library persona adds 5. */
 const cellarRow = (name: string, operator: '>=' | '<', preselects: string | null): GateRow => ({
   name,
   world: worldOf({
-    locations: [start('harbor'), start('hill'), spot('cellar', { enabledWhen: rows({ kind: 'stat', id: 'strength', operator, value: 8, unit: 'raw' }) })],
+    locations: [start('harbor'), start('hill'), spot('cellar', { enabledWhen: requirements({ kind: 'stat', id: 'strength', operator, value: 8, unit: 'raw' }) })],
     stats: [{ id: 'strength', name: 'Strength', type: 'number', description: '', min: 0, max: 100, value: 5, regen: 0, descriptors: [] }],
     entities: [{ ...starter('self', 'cellar'), persona: undefined, customPersona: true }],
   }),
@@ -158,7 +158,7 @@ export const GATE_ROWS: readonly GateRow[] = [
     name: 'defaultWeatherOpensTrait',
     world: worldOf({
       locations: [start('harbor'), start('vault', { enabledWhen: has('soaked') })],
-      traits: [byDefault('soaked', rows({ kind: 'weather', kinds: ['rain'] })), byDefault('dry', rows({ kind: 'weather', kinds: ['clear'] }))],
+      traits: [byDefault('soaked', requirements({ kind: 'weather', kinds: ['rain'] })), byDefault('dry', requirements({ kind: 'weather', kinds: ['clear'] }))],
     }, { weather: { allowed: ['clear', 'rain'], defaultWeather: 'rain' } }),
     picks: {},
     expects: { traits: ['soaked'], opens: ['harbor', 'vault'], cast: [] },

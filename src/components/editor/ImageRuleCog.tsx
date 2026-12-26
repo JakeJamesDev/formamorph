@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { Eye, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { RequirementRowsField } from '@/components/editor/RequirementRowsField';
+import { RequirementsField } from '@/components/editor/RequirementsField';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tip } from '@/components/ui/tooltip';
@@ -12,11 +12,11 @@ import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { RuleSourceContext, useRuleSource } from '@/contexts/RuleSourceContext';
 import { TraitStoreContext } from '@/contexts/TraitStoreContext';
 import { labelPlaceholders } from '@/lib/placementLetters';
-import { requirementTargets } from '@/lib/requirementTargets';
-import { clauseText, conditionClauses, requirementOptions, type ClauseHost, type GateInput } from '@/lib/traitGates';
+import { conditionTargets } from '@/lib/conditionTargets';
+import { clauseText, conditionClauses, conditionOptions, type ClauseHost, type GateInput } from '@/lib/traitGates';
 import { ruleText, shownWhileLine } from '@/lib/traitGateLine';
 import { cn } from '@/lib/utils';
-import type { TraitRequirementRow } from '@/types';
+import type { Requirement } from '@/types';
 
 /** Whose images a rule shows: an entity's, read from that entity; a location's, read from the played persona
  *  (Q48); or an item's, read from its Item Instance's owner. A Blueprint stat's gate reads the entity that holds it,
@@ -55,20 +55,20 @@ const clauseHostOf = (input: GateInput, host: RuleHost): ClauseHost => {
   return host.kind === 'item' ? ITEM_CLAUSE_HOST : PERSONA_CLAUSE_HOST;
 };
 
-/** Each row of an image rule on `host` as its Conditions' clauses, in the Requires field's words. */
-const hostRuleClauses = (input: GateInput, host: RuleHost, rows: readonly TraitRequirementRow[]): string[][] => {
+/** Each Requirement of an image rule on `host` as its Conditions' clauses, in the Requires field's words. */
+const hostRuleClauses = (input: GateInput, host: RuleHost, requirements: readonly Requirement[]): string[][] => {
   const clausesOf = conditionClauses(input, 'ui');
   const clauseHost = clauseHostOf(input, host);
-  return rows.map((row) => row.all.map((req) => clauseText(clausesOf(req, { host: clauseHost }))));
+  return requirements.map((requirement) => requirement.all.map((condition) => clauseText(clausesOf(condition, { host: clauseHost }))));
 };
 
-/** `rows` on `host` as "A and B, or C", placeholders labeled; null with no rows or nothing to read targets from. */
-export function useHostRuleText(host: RuleHost | undefined, rows: readonly TraitRequirementRow[]): string | null {
+/** `requirements` on `host` as "A and B, or C", placeholders labeled; null with no Requirements or nothing to read targets from. */
+export function useHostRuleText(host: RuleHost | undefined, requirements: readonly Requirement[]): string | null {
   const source = useRuleSource();
   return useMemo(() => {
-    if (!source || !host || !rows.length) return null;
-    return labelPlaceholders(ruleText(hostRuleClauses(source.gateInput, host, rows)), source.placeholders);
-  }, [source, host, rows]);
+    if (!source || !host || !requirements.length) return null;
+    return labelPlaceholders(ruleText(hostRuleClauses(source.gateInput, host, requirements)), source.placeholders);
+  }, [source, host, requirements]);
 }
 
 /** A rule target has nowhere to open in the gallery. */
@@ -87,17 +87,17 @@ export function useHasRuleSource(): boolean {
 // eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
 export const visibilityRuleInfo = (): string => i18n.t(($) => $.editor.imageRuleCog.visibilityRuleInfo);
 
-/** The Requirement Rows editor over one rule of `host`, such as an image's, with the host as the default owner. */
-export function HostRuleRows({ host, rows, onChange, label, info, labelAside, emptyLabel }: {
+/** The Requirements editor over one rule of `host`, such as an image's, with the host as the default owner. */
+export function HostRuleRequirements({ host, requirements, onChange, label, info, labelAside, emptyLabel }: {
   host: RuleHost;
-  rows: TraitRequirementRow[];
-  onChange: (rows: TraitRequirementRow[]) => void;
+  requirements: Requirement[];
+  onChange: (requirements: Requirement[]) => void;
   label?: string;
   /** The ⓘ body beside the label. */
   info?: string;
   /** Beside the label, such as a Link's Reset. */
   labelAside?: ReactNode;
-  /** What no rows means. */
+  /** What no Requirements means. */
   emptyLabel?: string;
 }) {
   const { t } = useTranslation('editor');
@@ -107,18 +107,18 @@ export function HostRuleRows({ host, rows, onChange, label, info, labelAside, em
     const clauseHost = clauseHostOf(source.gateInput, host);
     // No trait is the host, so nothing is left out of the targets.
     return {
-      targets: requirementTargets(source.gateInput, clauseHost), options: requirementOptions(source.gateInput),
+      targets: conditionTargets(source.gateInput, clauseHost), options: conditionOptions(source.gateInput),
       clausesOf: conditionClauses(source.gateInput, 'ui'), clauseHost,
     };
   }, [source, host]);
   if (!source || !read) return null;
   return (
-    <RequirementRowsField
+    <RequirementsField
       label={label ?? t(($) => $.editor.imageRuleCog.visibilityRule)}
       info={info}
       labelAside={labelAside}
       emptyLabel={emptyLabel}
-      rows={rows}
+      requirements={requirements}
       targets={read.targets}
       options={read.options}
       clausesOf={read.clausesOf}
@@ -135,22 +135,22 @@ export function HostRuleRows({ host, rows, onChange, label, info, labelAside, em
 /** One image's rule editor, as the cog's popover and the Media tab's image panel show it. */
 export function ImageRuleEditor(props: {
   host: RuleHost;
-  rows: TraitRequirementRow[];
-  onChange: (rows: TraitRequirementRow[]) => void;
+  requirements: Requirement[];
+  onChange: (requirements: Requirement[]) => void;
 }) {
   const { t } = useTranslation('editor');
   return (
-    <HostRuleRows {...props} info={visibilityRuleInfo()} emptyLabel={t(($) => $.editor.imageRuleCog.alwaysShows)} />
+    <HostRuleRequirements {...props} info={visibilityRuleInfo()} emptyLabel={t(($) => $.editor.imageRuleCog.alwaysShows)} />
   );
 }
 
 /** "Shown while …" under the framed thumbnail, read through the rule text helpers. It mounts only for an image
  *  that has a rule, so an entity with none never builds the gate input. */
-export function ImageRuleSummary({ host, rows, className }: { host: RuleHost; rows: TraitRequirementRow[]; className?: string }) {
+export function ImageRuleSummary({ host, requirements, className }: { host: RuleHost; requirements: Requirement[]; className?: string }) {
   const source = useRuleSource();
   const line = useMemo(
-    () => source && shownWhileLine(hostRuleClauses(source.gateInput, host, rows)),
-    [source, host, rows],
+    () => source && shownWhileLine(hostRuleClauses(source.gateInput, host, requirements)),
+    [source, host, requirements],
   );
   if (!source || !line) return null;
   const text = labelPlaceholders(line, source.placeholders);
@@ -161,14 +161,14 @@ export function ImageRuleSummary({ host, rows, className }: { host: RuleHost; ro
  * The framed picture's Visibility Rule, as an icon button over the frame's corner. Its tooltip and name carry the
  * rule's text, and its outline turns primary while a rule is set.
  */
-export function ImageRuleButton({ host, rows, onChange, className }: {
+export function ImageRuleButton({ host, requirements, onChange, className }: {
   host: RuleHost;
-  rows: TraitRequirementRow[];
-  onChange: (rows: TraitRequirementRow[]) => void;
+  requirements: Requirement[];
+  onChange: (requirements: Requirement[]) => void;
   className?: string;
 }) {
   const { t } = useTranslation('editor');
-  const text = useHostRuleText(host, rows);
+  const text = useHostRuleText(host, requirements);
   const tip = text
     ? t(($) => $.editor.imageRuleCog.tipShownWhile, { rule: text })
     : t(($) => $.editor.imageRuleCog.tipAlwaysShows);
@@ -189,7 +189,7 @@ export function ImageRuleButton({ host, rows, onChange, className }: {
       </Tip>
       <PopoverContent align="end" className="w-[28rem] max-w-[calc(100vw-2rem)] space-y-2">
         <ScrollArea className="max-h-[min(24rem,60dvh)]">
-          <ImageRuleEditor host={host} rows={rows} onChange={onChange} />
+          <ImageRuleEditor host={host} requirements={requirements} onChange={onChange} />
         </ScrollArea>
       </PopoverContent>
     </Popover>
@@ -197,14 +197,14 @@ export function ImageRuleButton({ host, rows, onChange, className }: {
 }
 
 /**
- * The cog on a gallery thumbnail. It opens the rows editor in a modal popover, so the wheel scrolls it inside
- * the entity editor's dialog. The popover mounts its rows only while open, so the gate input is built then.
+ * The cog on a gallery thumbnail. It opens the Requirements editor in a modal popover, so the wheel scrolls it inside
+ * the entity editor's dialog. The popover mounts its Requirements only while open, so the gate input is built then.
  * `className` places the cog; it shows on hover and focus, and stays while the popover is open.
  */
-export function ImageRuleCog({ host, rows, onChange, className }: {
+export function ImageRuleCog({ host, requirements, onChange, className }: {
   host: RuleHost;
-  rows: TraitRequirementRow[];
-  onChange: (rows: TraitRequirementRow[]) => void;
+  requirements: Requirement[];
+  onChange: (requirements: Requirement[]) => void;
   className?: string;
 }) {
   const { t } = useTranslation('editor');
@@ -228,7 +228,7 @@ export function ImageRuleCog({ host, rows, onChange, className }: {
       </Tip>
       <PopoverContent align="start" className="w-[28rem] max-w-[calc(100vw-2rem)] space-y-2">
         <ScrollArea className="max-h-[min(24rem,60dvh)]">
-          <ImageRuleEditor host={host} rows={rows} onChange={onChange} />
+          <ImageRuleEditor host={host} requirements={requirements} onChange={onChange} />
         </ScrollArea>
       </PopoverContent>
     </Popover>

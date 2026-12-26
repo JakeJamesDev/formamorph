@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveInPlayWorld } from './inPlayWorld';
 import { scoped } from './scope';
 import type { GateInput } from './traitGates';
-import type { Connection, Entity, GameLocation, Trait, TraitRequirement } from '@/types';
+import type { Connection, Entity, GameLocation, Trait, Condition } from '@/types';
 import { withFirstTraversable } from '@/lib/entityKind';
 import { oneRoutine } from '@/test/routines';
 
@@ -13,7 +13,7 @@ import { oneRoutine } from '@/test/routines';
  */
 
 const T = (id: string): Trait => ({ id, name: id, modifiers: [] });
-const night: TraitRequirement = { kind: 'time', dayparts: ['night'] };
+const night: Condition = { kind: 'time', dayparts: ['night'] };
 const closedAtDay = [{ all: [night] }];
 
 // Old Town holds the Square, which holds the Well. The Docks stand apart; a quay joins the Docks and the Square.

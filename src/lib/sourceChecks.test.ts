@@ -141,7 +141,7 @@ describe('applyRepair', () => {
     });
   });
 
-  it("binds a Replace's owned trait requirements to the world, and its self \"playing as\" to the copy", () => {
+  it("binds a Replace's owned trait Conditions to the world, and its self \"playing as\" to the copy", () => {
     const source: LibrarySource = { id: 'lib-c', name: 'Fen Warden', revision: 'R9', owned: true, sourceId: 'src-c' };
     const data: Entity = {
       id: 'other', name: 'Fen Warden',

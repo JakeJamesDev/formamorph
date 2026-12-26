@@ -1,7 +1,7 @@
 // Owners: who has which traits. Global scope holds the root traits no one owns; an owner is an entity whose
 // tree holds a trait, directly or through a link. This module is the one place that expands a link to its original's live subtree.
 
-import type { Daypart, Entity, PersonaRef, Trait, TraitGroup, TraitLink, TreePlacement, TraitRequirement, WorldWeather } from '@/types';
+import type { Daypart, Entity, PersonaRef, Trait, TraitGroup, TraitLink, TreePlacement, Condition, WorldWeather } from '@/types';
 import { weatherGate } from './weather';
 import { NO_ACTIVE, type GateInput, type GateOwner, type GateTree } from './traitGates';
 import { groupsBelow, offeredWorldTraits, ownsTraits } from './traitTree';
@@ -178,13 +178,13 @@ function entityOwner(world: OwnerWorld, entity: Entity, persona: PersonaRef | un
  */
 export function withoutSelfNamedGates(traits: readonly Trait[], playedId: string | null): Trait[] {
   if (playedId === null) return [...traits];
-  const selfNamed = (req: TraitRequirement) => req.kind !== 'playingAs' && req.owner?.kind === 'entity' && req.owner.id === playedId;
+  const selfNamed = (condition: Condition) => condition.kind !== 'playingAs' && condition.owner?.kind === 'entity' && condition.owner.id === playedId;
   return traits.flatMap((trait) => {
-    const rows = trait.requires ?? [];
-    if (rows.length === 0) return [trait];
-    const kept = rows.filter((row) => !row.all.some(selfNamed));
+    const requirements = trait.requires ?? [];
+    if (requirements.length === 0) return [trait];
+    const kept = requirements.filter((requirement) => !requirement.all.some(selfNamed));
     if (kept.length === 0) return [];
-    return [kept.length === rows.length ? trait : { ...trait, requires: kept }];
+    return [kept.length === requirements.length ? trait : { ...trait, requires: kept }];
   });
 }
 
@@ -207,7 +207,7 @@ const gateOwner = (b: Owner, parentGroupId: string | null): GateOwner =>
 /**
  * Every owner's effective tree for one persona, the cast, and the gate input over the present owners.
  * `library` holds the library entities the playthrough carries, the persona among them, with their
- * requirements already bound to the world. The Custom Persona entity is a played owner under None and a
+ * Conditions already bound to the world. The Custom Persona entity is a played owner under None and a
  * library persona, and absent under a world persona.
  */
 export function resolveOwners(

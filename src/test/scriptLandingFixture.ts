@@ -9,7 +9,7 @@ import { withPersonaEntry } from '@/lib/persona';
 import { silentPrompts } from '@/lib/scriptPrompts';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import { bodyFixture } from '@/test/bodyFixture';
-import type { Entity, Item, ItemInstance, PersonaRef, PlayerStat, Script, Slot, Trait, TraitRequirementRow, WorldOption } from '@/types';
+import type { Entity, Item, ItemInstance, PersonaRef, PlayerStat, Script, Slot, Trait, Requirement, WorldOption } from '@/types';
 
 export const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 1000, value: 0, regen: 0, descriptors: [],
@@ -22,7 +22,7 @@ export const rook: Entity = { id: 'rook', name: 'Rook', traits: [] };
 export const asMira: PersonaRef = { source: 'world', entityId: 'mira' };
 export const bold: Trait = { id: 'bold', name: 'Bold', modifiers: [] };
 
-const needs = (statId: string, value: number): TraitRequirementRow[] =>
+const needs = (statId: string, value: number): Requirement[] =>
   [{ all: [{ kind: 'stat', id: statId, operator: '>=', value, unit: 'raw' }] }];
 const hand: Slot = { id: 'hand', name: 'Hand' };
 export const humanoid = bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand' }] });

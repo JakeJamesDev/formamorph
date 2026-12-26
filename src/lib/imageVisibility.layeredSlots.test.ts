@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { itemRuleImageId, locationRuleImageId, visibleItemImage, visibleLocationImages } from './imageVisibility';
 import type { GateInput, GateStat, GateStatSet } from './traitGates';
 import { scoped } from './scope';
-import type { ItemInstance, LayeredMediaEntry, MediaLayer, MediaList, StatRequirement, TraitRequirementRow } from '@/types';
+import type { ItemInstance, LayeredMediaEntry, MediaLayer, MediaList, StatCondition, Requirement } from '@/types';
 import type { LayeredPicture } from './layeredImages';
 
 const health = (value: number): GateStat => ({ name: 'Health', value, min: 0, max: 100 });
-const below = (value: number): TraitRequirementRow[] =>
-  [{ all: [{ kind: 'stat', id: 'health', operator: '<', value, unit: 'raw' } satisfies StatRequirement] }];
+const below = (value: number): Requirement[] =>
+  [{ all: [{ kind: 'stat', id: 'health', operator: '<', value, unit: 'raw' } satisfies StatCondition] }];
 
 /** Ash is the played persona; Bram is another entity. Each has their own Health. */
 const input = (ash: number, bram = 90): GateInput => ({

@@ -1,5 +1,5 @@
 import { i18n } from '@/i18n/instance';
-import type { MediaList, TraitRequirementRow } from '@/types';
+import type { MediaList, Requirement } from '@/types';
 import { bodyLabel } from './bodies';
 import { galleryLink } from './entityImages';
 import { isMediaRef } from './mediaList';
@@ -13,8 +13,8 @@ export interface MediaUse {
   owner: MediaParent;
   field: MediaUseField;
   index?: number;
-  /** The link's Visibility rule rows (Q11). */
-  requires?: TraitRequirementRow[];
+  /** The link's Visibility rule Requirements (Q11). */
+  requires?: Requirement[];
 }
 
 const WORLD_OWNER: MediaParent = { kind: 'world', id: 'world', get name() { return i18n.t(($) => $.game.mediaUsage.world); } };

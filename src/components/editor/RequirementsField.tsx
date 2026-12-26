@@ -10,15 +10,15 @@ import {
 } from '@/components/ui/breadcrumb-picker';
 import { MUTED_SENTENCE_TOKEN_CLASS } from '@/components/ui/sentence-token';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
-import { RequirementClause, type ClauseContext } from '@/components/editor/RequirementClause';
+import { ConditionClause, type ClauseContext } from '@/components/editor/ConditionClause';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import {
-  clauseText, requirementOwnerKey, requirementOwnerOf, sameRequirement,
-  type ClauseHost, type ClausePart, type ClauseView, type RequirementOption, type RequirementOptions,
+  clauseText, conditionOwnerKey, conditionOwnerOf, sameCondition,
+  type ClauseHost, type ClausePart, type ClauseView, type ConditionOption, type ConditionOptions,
 } from '@/lib/traitGates';
 import { joinAnd } from '@/lib/requirementSummary';
-import type { PagedKind, RequirementPage, RequirementTargets } from '@/lib/requirementTargets';
-import type { Placeholder, TraitRequirement, TraitRequirementRow } from '@/types';
+import type { PagedKind, ConditionPage, ConditionTargets } from '@/lib/conditionTargets';
+import type { Placeholder, Condition, Requirement } from '@/types';
 import { HintInfo } from '@/components/SettingsRows';
 
 /** The add menu's categories over the owner pages. */
@@ -49,46 +49,46 @@ function pagedSection(t: TFunction<'editor'>, key: PagedKey, page: string): stri
 }
 
 /** The picker's one time row: a time Condition starts with no daypart, unresolved until one is on. */
-const timeOption = (label: string): RequirementOption => ({ requirement: { kind: 'time', dayparts: [] }, label, breadcrumb: [] });
+const timeOption = (label: string): ConditionOption => ({ condition: { kind: 'time', dayparts: [] }, label, breadcrumb: [] });
 
-/** Where the open picker adds: a row's index for **And**, or `new` for a row of its own. */
+/** Where the open picker adds: a Requirement's index for **And**, or `new` for a Requirement of its own. */
 type AddTarget = number | 'new';
 
 const itemStatuses: readonly ('owned' | 'equipped')[] = ['owned', 'equipped'];
 
 /**
- * The Requires field over plain data: each Requirement Row is one sentence of Conditions joined by "and", the
- * rows joined by "or" lines. Each Condition is one box of tokens with its × and its "and", so a box that does
- * not fit moves to the next line whole (Q22). "and…" adds a Condition to its row, "or…" adds a row, and
- * removing a row's last Condition removes the row. A new Condition starts with no owner (Q7).
+ * The Requires field over plain data: each Requirement is one sentence of Conditions joined by "and", the
+ * Requirements joined by "or" lines. Each Condition is one box of tokens with its × and its "and", so a box that does
+ * not fit moves to the next line whole (Q22). "and…" adds a Condition to its Requirement, "or…" adds a Requirement, and
+ * removing a Requirement's last Condition removes the Requirement. A new Condition starts with no owner (Q7).
  *
- * An edit never repeats another Condition in its row, nor turns a one-Condition row into a copy of another; a
- * list row or a flip that would is disabled. The same stat can sit in a row twice, once as a floor and once as
- * a ceiling. A row holds one time, one weather and one Opening Condition at most.
+ * An edit never repeats another Condition in its Requirement, nor turns a one-Condition Requirement into a copy of another; a
+ * list row or a flip that would is disabled. The same stat can sit in a Requirement twice, once as a floor and once as
+ * a ceiling. A Requirement holds one time, one weather and one Opening Condition at most.
  *
- * The host supplies what the rows read: `targets` the traits, groups and stats by page with their owners,
+ * The host supplies what the Requirements read: `targets` the traits, groups and stats by page with their owners,
  * `options` the other targets, `clausesOf` a Condition's clause parts and `clauseHost` the record a Condition
  * with no owner reads.
  */
-export function RequirementRowsField({
-  rows, targets, options, clausesOf, clauseHost, placeholders, offWorld = false, onChange, onOpen, opens = () => true, label, info, labelAside, emptyLabel,
+export function RequirementsField({
+  requirements, targets, options, clausesOf, clauseHost, placeholders, offWorld = false, onChange, onOpen, opens = () => true, label, info, labelAside, emptyLabel,
 }: {
-  rows: TraitRequirementRow[];
-  targets: RequirementTargets;
-  options: RequirementOptions;
-  clausesOf: (requirement: TraitRequirement, view?: ClauseView) => ClausePart[];
+  requirements: Requirement[];
+  targets: ConditionTargets;
+  options: ConditionOptions;
+  clausesOf: (condition: Condition, view?: ClauseView) => ClausePart[];
   clauseHost: ClauseHost;
   placeholders: readonly Placeholder[];
   offWorld?: boolean;
-  onChange: (rows: TraitRequirementRow[]) => void;
-  onOpen: (requirement: TraitRequirement) => void;
-  opens?: (requirement: TraitRequirement) => boolean;
-  /** The field's name, for a host whose rows are not a trait's requirement. */
+  onChange: (requirements: Requirement[]) => void;
+  onOpen: (condition: Condition) => void;
+  opens?: (condition: Condition) => boolean;
+  /** The field's name, for a host whose Requirements are not a trait's. */
   label?: string;
   /** The ⓘ body beside the label. */
   info?: string;
   labelAside?: ReactNode;
-  /** What no rows means, beside the add control while the list is empty. */
+  /** What no Requirements means, beside the add control while the list is empty. */
   emptyLabel?: string;
 }) {
   const { t } = useTranslation('editor');
@@ -96,50 +96,50 @@ export function RequirementRowsField({
   const [target, setTarget] = useState<AddTarget | null>(null);
   const labelId = useId();
   const emptyId = useId();
-  const empty = rows.length ? undefined : emptyLabel;
+  const empty = requirements.length ? undefined : emptyLabel;
 
-  // **And** never repeats a Condition in its row; a new row never repeats a one-chip row.
+  // **And** never repeats a Condition in its Requirement; a new Requirement never repeats a one-Condition Requirement.
   const taken = target === null ? []
-    : target === 'new' ? rows.filter((r) => r.all.length === 1).map((r) => r.all[0])
-    : rows[target]?.all ?? [];
-  const listed = (requirement: TraitRequirement) => taken.some((r) => sameRequirement(r, requirement));
-  const add = (requirement: TraitRequirement) => {
+    : target === 'new' ? requirements.filter((r) => r.all.length === 1).map((r) => r.all[0])
+    : requirements[target]?.all ?? [];
+  const listed = (condition: Condition) => taken.some((r) => sameCondition(r, condition));
+  const add = (condition: Condition) => {
     onChange(typeof target === 'number'
-      ? rows.map((row, i) => (i === target ? { all: [...row.all, requirement] } : row))
-      : [...rows, { all: [requirement] }]);
+      ? requirements.map((requirement, i) => (i === target ? { all: [...requirement.all, condition] } : requirement))
+      : [...requirements, { all: [condition] }]);
     setTarget(null);
   };
-  const removeCondition = (rowIndex: number, index: number) => onChange(rows.flatMap((row, i) => {
-    if (i !== rowIndex) return [row];
-    const all = row.all.filter((_, j) => j !== index);
+  const removeCondition = (requirementIndex: number, index: number) => onChange(requirements.flatMap((requirement, i) => {
+    if (i !== requirementIndex) return [requirement];
+    const all = requirement.all.filter((_, j) => j !== index);
     return all.length ? [{ all }] : [];
   }));
-  // A replacement never repeats another Condition in its row, nor turns a one-chip row into a copy of another.
-  const canReplace = (rowIndex: number, index: number, next: TraitRequirement) => {
-    const row = rows[rowIndex];
-    if (row.all.some((other, j) => j !== index && sameRequirement(other, next))) return false;
-    return row.all.length > 1 || !rows.some((r, k) => k !== rowIndex && r.all.length === 1 && sameRequirement(r.all[0], next));
+  // A replacement never repeats another Condition in its Requirement, nor turns a one-Condition Requirement into a copy of another.
+  const canReplace = (requirementIndex: number, index: number, next: Condition) => {
+    const requirement = requirements[requirementIndex];
+    if (requirement.all.some((other, j) => j !== index && sameCondition(other, next))) return false;
+    return requirement.all.length > 1 || !requirements.some((r, k) => k !== requirementIndex && r.all.length === 1 && sameCondition(r.all[0], next));
   };
-  const replaceCondition = (rowIndex: number, index: number, next: TraitRequirement) => onChange(rows.map((row, i) =>
-    (i === rowIndex ? { all: row.all.map((req, j) => (j === index ? next : req)) } : row)));
+  const replaceCondition = (requirementIndex: number, index: number, next: Condition) => onChange(requirements.map((requirement, i) =>
+    (i === requirementIndex ? { all: requirement.all.map((condition, j) => (j === index ? next : condition)) } : requirement)));
   // A pick adds at once, with the owner of its page.
-  const pick = (option: RequirementOption) => add(option.requirement);
+  const pick = (option: ConditionOption) => add(option.condition);
   /** Every way the row could be added is already listed, so the row has nothing left to add. */
-  const exhausted = (option: RequirementOption) => {
-    // One time Condition per row: its chip edits the dayparts.
-    if (option.requirement.kind === 'time') return taken.some((r) => r.kind === 'time');
-    if (option.requirement.kind === 'weather') return taken.some((r) => r.kind === 'weather');
-    if (option.requirement.kind === 'opening') return taken.some((r) => r.kind === 'opening');
-    return listed(option.requirement);
+  const exhausted = (option: ConditionOption) => {
+    // One time Condition per Requirement: its chip edits the dayparts.
+    if (option.condition.kind === 'time') return taken.some((r) => r.kind === 'time');
+    if (option.condition.kind === 'weather') return taken.some((r) => r.kind === 'weather');
+    if (option.condition.kind === 'opening') return taken.some((r) => r.kind === 'opening');
+    return listed(option.condition);
   };
 
   const renderText = (text: string) => <PlaceholderText text={text} placeholders={placeholders} />;
   const plainText = (text: string) => labelPlaceholders(text, placeholders);
-  const section = (heading: string, list: readonly RequirementOption[], tag = ''): BreadcrumbPickerSection<RequirementOption> => ({
+  const section = (heading: string, list: readonly ConditionOption[], tag = ''): BreadcrumbPickerSection<ConditionOption> => ({
     heading,
     rows: list.map((option) => ({
       // One target can sit on several pages.
-      key: `${tag}${option.requirement.kind}:${'id' in option.requirement ? option.requirement.id : ''}${option.requirement.kind === 'item' ? `:${option.requirement.status}` : ''}`,
+      key: `${tag}${option.condition.kind}:${'id' in option.condition ? option.condition.id : ''}${option.condition.kind === 'item' ? `:${option.condition.status}` : ''}`,
       value: option,
       name: option.label,
       breadcrumb: option.breadcrumb,
@@ -150,24 +150,24 @@ export function RequirementRowsField({
    *  the world the entity was opened from, once each and with no owner, and never the persona. */
   const rowsOf = (kind: PagedKind) => {
     const seen = new Set<string>();
-    return (p: RequirementPage): RequirementOption[] => {
-      const list = p.options.filter((o) => o.requirement.kind === kind);
+    return (p: ConditionPage): ConditionOption[] => {
+      const list = p.options.filter((o) => o.condition.kind === kind);
       if (!offWorld) return list;
       if (kind === 'stat') return p.own ? list : [];
       if (p.owner?.kind === 'you') return [];
-      return list.flatMap((o): RequirementOption[] => {
-        const id = 'id' in o.requirement ? o.requirement.id ?? '' : '';
+      return list.flatMap((o): ConditionOption[] => {
+        const id = 'id' in o.condition ? o.condition.id ?? '' : '';
         if (seen.has(id)) return [];
         seen.add(id);
-        return [{ ...o, requirement: { kind, id } }];
+        return [{ ...o, condition: { kind, id } }];
       });
     };
   };
   const shownItems = offWorld ? [] : options.items ?? [];
   const worldOptions = options.worldOptions ?? [];
-  const category = (key: PagedKey | 'items' | 'time' | 'weather' | 'opening' | 'worldOptions' | 'playingAs', heading: string, children: BreadcrumbPickerNode<RequirementOption>[]): BreadcrumbPickerNode<RequirementOption>[] =>
+  const category = (key: PagedKey | 'items' | 'time' | 'weather' | 'opening' | 'worldOptions' | 'playingAs', heading: string, children: BreadcrumbPickerNode<ConditionOption>[]): BreadcrumbPickerNode<ConditionOption>[] =>
     (children.length ? [{ kind: 'page', key, heading, children }] : []);
-  const paged = pagedCategories.flatMap(({ key, kind }) => category(key, pagedHeading(t, key), targets.pages.map(rowsOf(kind)).flatMap((list, i): BreadcrumbPickerNode<RequirementOption>[] => {
+  const paged = pagedCategories.flatMap(({ key, kind }) => category(key, pagedHeading(t, key), targets.pages.map(rowsOf(kind)).flatMap((list, i): BreadcrumbPickerNode<ConditionOption>[] => {
     const p = targets.pages[i];
     return list.length ? [{ kind: 'page', key: `${key}:${p.key}`, heading: p.heading, children: [{ kind: 'section', ...section(pagedSection(t, key, p.sectionName), list, `${p.key}:`) }] }] : [];
   })));
@@ -187,10 +187,10 @@ export function RequirementRowsField({
   const opening = t(($) => $.editor.requirementRowsField.categories.opening);
   const worldOptionsHeading = t(($) => $.editor.requirementRowsField.categories.worldOptions);
   const playingAs = t(($) => $.editor.requirementRowsField.categories.playingAs);
-  const tree: BreadcrumbPickerNode<RequirementOption>[] = [
+  const tree: BreadcrumbPickerNode<ConditionOption>[] = [
     ...paged,
     ...category('items', t(($) => $.editor.requirementRowsField.categories.items), itemStatuses.flatMap((status) => {
-      const list = shownItems.filter((o) => o.requirement.kind === 'item' && o.requirement.status === status);
+      const list = shownItems.filter((o) => o.condition.kind === 'item' && o.condition.status === status);
       const heading = status === 'owned' ? t(($) => $.editor.requirementRowsField.itemSections.owned) : t(($) => $.editor.requirementRowsField.itemSections.equipped);
       return list.length ? [{ kind: 'section' as const, ...section(heading, list) }] : [];
     })),
@@ -216,38 +216,38 @@ export function RequirementRowsField({
   );
 
   const ctx: ClauseContext = { options, targets, placeholders, offWorld, clausesOf, host: clauseHost, onOpen, opens };
-  const textOf = (requirement: TraitRequirement) => plainText(clauseText(clausesOf(requirement, { host: clauseHost })));
+  const textOf = (condition: Condition) => plainText(clauseText(clausesOf(condition, { host: clauseHost })));
 
   return (
     <div className="space-y-2" role="group" aria-labelledby={labelId}>
       <div className="flex items-center gap-2"><Label id={labelId}>{fieldLabel}</Label>{info && <HintInfo field={fieldLabel}>{info}</HintInfo>}{labelAside}</div>
-      {rows.length > 0 && (
+      {requirements.length > 0 && (
         <ul className="space-y-0.5">
-          {rows.map((row, i) => {
-            const rowText = row.all.map(textOf).reduce((first, next, k) => (k ? t(($) => $.editor.requirementRowsField.conditionAnd, { first, next }) : next), '');
+          {requirements.map((requirement, i) => {
+            const requirementText = requirement.all.map(textOf).reduce((first, next, k) => (k ? t(($) => $.editor.requirementRowsField.conditionAnd, { first, next }) : next), '');
             return (
-              // Rows have no ids; an index key remounts nothing that holds state.
+              // Requirements have no ids; an index key remounts nothing that holds state.
               <li key={i}>
                 {i > 0 && <div className="pl-1 text-label leading-7 text-muted-foreground">{t(($) => $.editor.requirementRowsField.or)}</div>}
-                <div data-requirement-row="" className="flex items-start gap-1 rounded px-1 py-0.5 text-label leading-7 hover:bg-muted/40">
+                <div data-requirement="" className="flex items-start gap-1 rounded px-1 py-0.5 text-label leading-7 hover:bg-muted/40">
                   <p className="min-w-0 flex-1">
-                    {row.all.map((requirement, j) => (
+                    {requirement.all.map((condition, j) => (
                       // One box per Condition: a box that does not fit moves to the next line whole, its "and" with it.
-                      <Fragment key={`${requirement.kind}:${'id' in requirement ? requirement.id : ''}:${requirementOwnerKey(requirementOwnerOf(requirement))}:${j}`}>
+                      <Fragment key={`${condition.kind}:${'id' in condition ? condition.id : ''}:${conditionOwnerKey(conditionOwnerOf(condition))}:${j}`}>
                       {j > 0 && ' '}
                       <span data-clause="" className="inline-block max-w-full align-top">
-                        <RequirementClause
-                          requirement={requirement} ctx={ctx} first={j === 0}
+                        <ConditionClause
+                          condition={condition} ctx={ctx} first={j === 0}
                           edit={{ replace: (next) => replaceCondition(i, j, next), accepts: (next) => canReplace(i, j, next) }}
                         />
                         <button
-                          type="button" aria-label={t(($) => $.editor.requirementRowsField.removeCondition, { condition: textOf(requirement) })}
+                          type="button" aria-label={t(($) => $.editor.requirementRowsField.removeCondition, { condition: textOf(condition) })}
                           className="ml-0.5 inline-flex rounded-full p-0.5 align-middle text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                           onClick={() => removeCondition(i, j)}
                         >
                           <X className="h-3 w-3" aria-hidden />
                         </button>
-                        {j < row.all.length - 1 ? <>{' '}{t(($) => $.editor.requirementRowsField.and)}</> : (
+                        {j < requirement.all.length - 1 ? <>{' '}{t(($) => $.editor.requirementRowsField.and)}</> : (
                           <>{' '}{picker(i, <button type="button" aria-label={t(($) => $.editor.requirementRowsField.addCondition)} className={MUTED_SENTENCE_TOKEN_CLASS}>{t(($) => $.editor.requirementRowsField.andMore)}</button>)}</>
                         )}
                       </span>
@@ -257,7 +257,7 @@ export function RequirementRowsField({
                   <Tip tip={t(($) => $.editor.requirementRowsField.deleteRequirement)}>
                     <Button
                       type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-                      aria-label={t(($) => $.editor.requirementRowsField.deleteRequirementNamed, { requirement: rowText })} onClick={() => onChange(rows.filter((_, k) => k !== i))}
+                      aria-label={t(($) => $.editor.requirementRowsField.deleteRequirementNamed, { requirement: requirementText })} onClick={() => onChange(requirements.filter((_, k) => k !== i))}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </Button>
@@ -271,13 +271,13 @@ export function RequirementRowsField({
       <div className="pl-1 text-label leading-7">
         {picker('new', (
           <button
-            type="button" aria-label={rows.length ? t(($) => $.editor.requirementRowsField.addAnotherWay) : undefined}
+            type="button" aria-label={requirements.length ? t(($) => $.editor.requirementRowsField.addAnotherWay) : undefined}
             aria-describedby={empty ? emptyId : undefined} className={MUTED_SENTENCE_TOKEN_CLASS}
           >
-            {rows.length ? t(($) => $.editor.requirementRowsField.orMore) : t(($) => $.editor.requirementRowsField.addRequirement)}
+            {requirements.length ? t(($) => $.editor.requirementRowsField.orMore) : t(($) => $.editor.requirementRowsField.addRequirement)}
           </button>
         ))}
-        {empty && <span id={emptyId} data-requirement-empty="" className="ml-2 text-muted-foreground">{empty}</span>}
+        {empty && <span id={emptyId} data-requirements-empty="" className="ml-2 text-muted-foreground">{empty}</span>}
       </div>
     </div>
   );

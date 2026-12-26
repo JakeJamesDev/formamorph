@@ -12,7 +12,7 @@ import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { ITEM_ICON_NONE } from '@/lib/itemIcons';
 import { INITIAL_SOURCE_TURN_ID } from '@/lib/runtimeCharacters';
 import { renderInGame, statFixture, type Gameplay, type PanelHarnessOptions, type TurnFixture } from '@/test/gamePanels';
-import type { Entity, ItemInstance, Skill, Stat, Trait, TraitRequirement, World } from '@/types';
+import type { Entity, ItemInstance, Skill, Stat, Trait, Condition, World } from '@/types';
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
@@ -69,7 +69,7 @@ interface Turn {
 
 interface Case {
   name: string;
-  rule: TraitRequirement[];
+  rule: Condition[];
   past: Turn;
   latest: Turn;
   /** Whether the ruled picture shows on the past page, then on the latest one. */
@@ -84,12 +84,12 @@ interface Case {
   statRow?: { ownerId: 'ash' | 'bo'; name: string };
 }
 
-const owns = (status: 'owned' | 'equipped' = 'owned'): TraitRequirement => ({ kind: 'item', id: 'key', status, owner: you });
-const ashHurt: TraitRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, owner: entityOwner('ash'), ...raw };
+const owns = (status: 'owned' | 'equipped' = 'owned'): Condition => ({ kind: 'item', id: 'key', status, owner: you });
+const ashHurt: Condition = { kind: 'stat', id: 'health', operator: '<', value: 20, owner: entityOwner('ash'), ...raw };
 const gatedHealth: Stat[] = [{ ...health, enabledWhen: WHEN_RAIN } as Stat];
 const gatedGrit = { ...grit, enabledWhen: WHEN_RAIN } as Stat;
-const boGrit: TraitRequirement = { kind: 'stat', id: 'grit', operator: '>', value: 50, owner: entityOwner('bo'), ...raw };
-const boOath: TraitRequirement = { kind: 'trait', id: 'oath', name: 'Oath', owner: entityOwner('bo') };
+const boGrit: Condition = { kind: 'stat', id: 'grit', operator: '>', value: 50, owner: entityOwner('bo'), ...raw };
+const boOath: Condition = { kind: 'trait', id: 'oath', name: 'Oath', owner: entityOwner('bo') };
 const libraryBo = bo({ locations: [] });
 /** Bo under a name that holds a placeholder, which reads "Captain Bo". */
 const captainBo = bo({ name: '{{ph:rank:world:p1}} Bo', placeholders: [{ id: 'rank', name: 'Rank', values: [{ id: 'v1', text: 'Captain' }] }] });
@@ -296,7 +296,7 @@ function onTab(options: PanelHarnessOptions, tab: 'traits' | 'stats', traits: Tr
 }
 
 /** A player trait gated by the case's rule; its lock line is the Traits tab's answer. */
-const probe = (rule: TraitRequirement[]): Trait => ({ id: 'probe', name: 'Probe', modifiers: [], playerToggle: true, requires: [{ all: rule }] });
+const probe = (rule: Condition[]): Trait => ({ id: 'probe', name: 'Probe', modifiers: [], playerToggle: true, requires: [{ all: rule }] });
 const lockLine = () => screen.queryByText(/^(Requires:|Unlocked by:|Locked$)/)?.textContent ?? '';
 
 const TRAITS_TAB: Reader = {
@@ -330,7 +330,7 @@ const STAT_ROWS: Reader = {
 
 /** The Custom Persona entity, which holds the player's Skills. */
 const PLAYER: Entity = { id: 'you', name: 'You', customPersona: true, skills: ['probe'] };
-const skill = (id: string, name: string, requires?: TraitRequirement): Skill => ({
+const skill = (id: string, name: string, requires?: Condition): Skill => ({
   id, name, description: '', target: 'self', rows: [], ...(requires && { requires: [{ all: [requires] }] }),
 });
 
@@ -424,9 +424,9 @@ describe('what follows or beats the ruled picture on a past page', () => {
 });
 
 describe('the Traits tab on a past page', () => {
-  const vow = (requires: TraitRequirement): Trait => ({ id: 'vow', name: 'Vow', modifiers: [], requires: [{ all: [requires] }] });
-  const vigorHigh: TraitRequirement = { kind: 'stat', id: 'vigor', operator: '>', value: 50, owner: you, ...raw };
-  const cyOath: TraitRequirement = { kind: 'trait', id: 'seal', name: 'Seal', owner: entityOwner('cy') };
+  const vow = (requires: Condition): Trait => ({ id: 'vow', name: 'Vow', modifiers: [], requires: [{ all: [requires] }] });
+  const vigorHigh: Condition = { kind: 'stat', id: 'vigor', operator: '>', value: 50, owner: you, ...raw };
+  const cyOath: Condition = { kind: 'trait', id: 'seal', name: 'Seal', owner: entityOwner('cy') };
   /** Page 1 of a playthrough whose characters hold their traits, with `id` picked. */
   const stageHeld = (row: Case, page: number, id: string, name: string, chosen: Record<string, string[]>) => {
     const options = withInScene(onTab(stageOf(row, page), 'traits'), id, name);
@@ -539,30 +539,30 @@ describe('the Skills list on a past page', () => {
   });
 
   // The editor stores no name on a Condition, so the words come from the character as they are today.
-  const unstored = (kind: 'trait' | 'group', id: string, not?: true): TraitRequirement => ({ kind, id, owner: entityOwner('bo'), ...(not && { not }) });
+  const unstored = (kind: 'trait' | 'group', id: string, not?: true): Condition => ({ kind, id, owner: entityOwner('bo'), ...(not && { not }) });
   const RANK = [{ id: 'rank', name: 'Rank', values: [{ id: 'v1', text: 'Captain' }] }];
 
   it.each([
-    { name: 'a trait', who: bo(), req: unstored('trait', 'oath'), tab: 'Requires: Bo has Oath.', reason: 'Requires: Bo has Oath.' },
-    { name: 'a trait they must not have', who: bo(), req: unstored('trait', 'oath', true), tab: "Requires: Bo doesn't have Oath.", reason: "Requires: Bo doesn't have Oath." },
+    { name: 'a trait', who: bo(), condition: unstored('trait', 'oath'), tab: 'Requires: Bo has Oath.', reason: 'Requires: Bo has Oath.' },
+    { name: 'a trait they must not have', who: bo(), condition: unstored('trait', 'oath', true), tab: "Requires: Bo doesn't have Oath.", reason: "Requires: Bo doesn't have Oath." },
     {
       name: 'a trait whose name holds a placeholder', who: bo({ placeholders: RANK, traits: [{ ...oath, name: '{{ph:rank:world:p1}} Oath' }] }),
-      req: unstored('trait', 'oath'), tab: 'Requires: Bo has Captain Oath.', reason: 'Requires: Bo has Captain Oath.',
+      condition: unstored('trait', 'oath'), tab: 'Requires: Bo has Captain Oath.', reason: 'Requires: Bo has Captain Oath.',
     },
     {
       name: 'a trait group', who: bo({ traits: [{ ...oath, groupId: 'vows' }], traitGroups: [{ id: 'vows', name: 'Vows', parentId: null }] } as Partial<Entity>),
-      req: unstored('group', 'vows'), tab: 'Requires: Bo has a trait in Vows.', reason: 'Requires: Bo has a trait in Vows.',
+      condition: unstored('group', 'vows'), tab: 'Requires: Bo has a trait in Vows.', reason: 'Requires: Bo has a trait in Vows.',
     },
-    { name: 'a stat', who: bo(), req: { ...boGrit, operator: '<' } as TraitRequirement, tab: "Requires: Bo's Grit is below 50.", reason: "Requires: Bo's Grit is below 50." },
-    { name: 'a Hidden trait, unnamed', who: bo({ traits: [{ ...oath, mode: 'hidden' }] }), req: unstored('trait', 'oath'), tab: 'Locked', reason: 'Requirements not met' },
-  ])('reads $name of a character off then and on today, and keeps the lock (D12)', ({ who, req, tab, reason }) => {
+    { name: 'a stat', who: bo(), condition: { ...boGrit, operator: '<' } as Condition, tab: "Requires: Bo's Grit is below 50.", reason: "Requires: Bo's Grit is below 50." },
+    { name: 'a Hidden trait, unnamed', who: bo({ traits: [{ ...oath, mode: 'hidden' }] }), condition: unstored('trait', 'oath'), tab: 'Locked', reason: 'Requirements not met' },
+  ])('reads $name of a character off then and on today, and keeps the lock (D12)', ({ who, condition, tab, reason }) => {
     // On page 2 the character is on without the trait, which is the wording to match.
-    const row: Case = { name: '', rule: [req], shows: [false, false], cast: [who], past: {}, latest: { weather: 'rain', oath: 'not' in req } };
+    const row: Case = { name: '', rule: [condition], shows: [false, false], cast: [who], past: {}, latest: { weather: 'rain', oath: 'not' in condition } };
     for (const page of [1, 2]) {
       TRAITS_TAB.show(stageOf(row, page), row);
       expect(lockLine()).toBe(tab);
       cleanup();
-      rightPanel(onSkills(stageOf(row, page), [skill('probe', 'Probe', req)]));
+      rightPanel(onSkills(stageOf(row, page), [skill('probe', 'Probe', condition)]));
       expect(skillLines('Your Skills')).toEqual([`Probe${reason}`]);
       cleanup();
     }
@@ -575,14 +575,14 @@ describe('the Skills list on a past page', () => {
   });
 
   it('names a persona who was off then on a playing-as lock line', () => {
-    const asBo: TraitRequirement = { kind: 'playingAs', id: 'bo' };
+    const asBo: Condition = { kind: 'playingAs', id: 'bo' };
     const row: Case = { name: '', rule: [asBo], shows: [false, false], cast: [{ ...captainBo, persona: true }], past: {}, latest: { weather: 'rain' } };
     TRAITS_TAB.show(stageOf(row, 1), row);
     expect(lockLine()).toContain('Captain Bo');
   });
 
   it('lets a character with no traits, off then, read themselves by name (D8)', () => {
-    const boKey: TraitRequirement = { kind: 'item', id: 'key', status: 'owned', owner: entityOwner('bo') };
+    const boKey: Condition = { kind: 'item', id: 'key', status: 'owned', owner: entityOwner('bo') };
     const held = instance('bo-key', 'key', entityOwner('bo'));
     const row: Case = {
       name: '', rule: [], shows: [true, true], cast: [bo({ traits: [], skills: ['own'] })],

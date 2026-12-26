@@ -3,7 +3,7 @@
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MediaList, MediaOverrides, Stat, StatRequirement } from '@/types';
+import type { MediaList, MediaOverrides, Stat, StatCondition } from '@/types';
 import { executeStatCode, type SandboxEntity, type SandboxItem, type StatCodeRunOptions } from './statCodeExecutor';
 import { sandboxMediaOf } from './sandboxMedia';
 import { withMediaWrites } from './mediaOverrides';
@@ -13,7 +13,7 @@ const health: Stat = {
   id: 'h', name: 'Health', type: 'number', description: '', min: 0, max: 100, value: 10, regen: 0, descriptors: [],
 };
 
-const low: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
+const low: StatCondition = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
 
 // Wren Rig: Body always shows Base; Hat shows Hood while the bearer's Health is below 20, else Cap.
 const list: MediaList = {

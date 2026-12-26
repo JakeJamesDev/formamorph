@@ -108,7 +108,7 @@ describe('SillyTavern JSON import', () => {
 });
 
 describe('Save to Library with owned traits', () => {
-  it('names outward requirements, keeps inward ids, and leaves the tree placement behind', async () => {
+  it('names outward Conditions, keeps inward ids, and leaves the tree placement behind', async () => {
     const ash: Entity = {
       id: 'ash', name: 'Ash', persona: true, traitPlacement: { groupId: 'g-cast', order: 1 },
       traits: [

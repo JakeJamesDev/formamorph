@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { RequirementOption } from '@/lib/traitGates';
-import type { StatRequirement } from '@/types';
-import { statSwapped } from './RequirementClause';
+import type { ConditionOption } from '@/lib/traitGates';
+import type { StatCondition } from '@/types';
+import { statSwapped } from './ConditionClause';
 
 const owner = { kind: 'entity' as const, id: 'mira', name: 'Mira' };
-const stat = (id: string, extra: Partial<StatRequirement> = {}): StatRequirement => ({ kind: 'stat', id, operator: '>=', value: 50, unit: 'raw', ...extra });
-const target = (req: StatRequirement): RequirementOption => ({ requirement: req, label: req.id, breadcrumb: [] });
+const stat = (id: string, extra: Partial<StatCondition> = {}): StatCondition => ({ kind: 'stat', id, operator: '>=', value: 50, unit: 'raw', ...extra });
+const target = (condition: StatCondition): ConditionOption => ({ condition, label: condition.id, breadcrumb: [] });
 
 describe('a stat target swap (Q34)', () => {
   it('keeps a % value, with the owner, comparison and Not', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Entity, PersonaRef, RequirementOwner, Trait, TraitGroup, TraitRequirement } from '@/types';
+import type { Entity, PersonaRef, ConditionOwner, Trait, TraitGroup, Condition } from '@/types';
 import { resolveOwners } from './owners';
 import { NO_ACTIVE, gateOf, gateStates, type GateInput, type GateStats } from './traitGates';
 import { scoped, type OwnerId } from './scope';
@@ -8,9 +8,9 @@ import { scoped, type OwnerId } from './scope';
 // too, and Wren is the Custom Persona entity. Every gated trait below names its target with Same Owner unless
 // the case says otherwise.
 const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
-const trait = (id: string, owner?: RequirementOwner): TraitRequirement =>
+const trait = (id: string, owner?: ConditionOwner): Condition =>
   ({ kind: 'trait', id, ...(owner ? { owner } : {}) });
-const needs = (...reqs: TraitRequirement[]) => [{ all: reqs }];
+const needs = (...conditions: Condition[]) => [{ all: conditions }];
 const link = (id: string, originalId: string) => ({ id, originalId, kind: 'trait' as const, originalName: originalId, groupId: null, order: 9 });
 
 const groups: TraitGroup[] = [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }];
@@ -38,7 +38,7 @@ function input(
 }
 const open = (gate: GateInput, ownerId: OwnerId, traitId: string) => gateOf(gateStates(gate), ownerId, traitId)?.unlocked;
 
-describe('a requirement naming a global item (Q10)', () => {
+describe('a Condition naming a global item (Q10)', () => {
   const oath = T('oath', { requires: needs(trait('brave')) });
 
   it.each([['None', NONE], ['a world persona', AS_ALBUS], ['a library persona', AS_LIB]] as const)(
@@ -63,7 +63,7 @@ describe('a requirement naming a global item (Q10)', () => {
     const stats = scoped({ rage: { name: 'Rage', value: 80, min: 0, max: 100 } });
     const gate = gateOf(gateStates(input({ mira: [oath] }, NONE, scoped(['brave']), stats)), 'mira', 'oath')!;
     expect(gate.unlocked).toBe(true);
-    expect(gate.rows[0].conditions.map((c) => c.unresolved)).toEqual([false, false]);
+    expect(gate.requirements[0].conditions.map((c) => c.unresolved)).toEqual([false, false]);
   });
 
   it('reads a global stat from an entity trait, and an entity\'s own stat of the same id first', () => {
@@ -85,7 +85,7 @@ describe('You (Q13)', () => {
   it('is unmet, not unresolved, with no played entity', () => {
     const gate = gateOf(gateStates(input({ mira: [squire] }, NONE, scoped([], { albus: ['paladin'], mira: ['paladin'] }))), 'mira', 'squire')!;
     expect(gate.unlocked).toBe(false);
-    expect(gate.rows[0].conditions[0]).toMatchObject({ clause: 'the player has paladin', holds: false, unresolved: false });
+    expect(gate.requirements[0].conditions[0]).toMatchObject({ clause: 'the player has paladin', holds: false, unresolved: false });
   });
 
   it('reads the Custom Persona entity under None', () => {

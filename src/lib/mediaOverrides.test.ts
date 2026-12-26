@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Entity, GameLocation, GenericStates, Item, LayeredMediaEntry, MediaList, StatRequirement } from '@/types';
+import type { Entity, GameLocation, GenericStates, Item, LayeredMediaEntry, MediaList, StatCondition } from '@/types';
 import { resolveLayered } from './layeredImages';
 import type { GateInput } from './traitGates';
 import { mediaOverrideReader, soundWithOverride, withMediaWrites, type MediaEntryWrite, type MediaWrite } from './mediaOverrides';
@@ -20,7 +20,7 @@ const input = (health: number): GateInput => ({
   stats: { global: {}, owners: { 'e-mira': { health: { name: 'Health', value: health, min: 0, max: 100 } } } },
   entities: [{ id: 'e-mira', name: 'Mira' }], persona: { source: 'none' },
 });
-const low: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
+const low: StatCondition = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
 const mira: Pick<Entity, 'id' | 'images'> = { id: 'e-mira', images: [{ mediaId: 'm-hurt', requires: [{ all: [low] }] }, { mediaId: 'm-calm' }] };
 
 const write = (owner: MediaEntryWrite['owner'], field: MediaEntryWrite['field'], mediaId: string | null): MediaWrite => ({ owner, field, mediaId });

@@ -535,7 +535,7 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
           if (slotsOf(out).every((id) => unitsLeft(id, without) >= (taken.includes(id) ? 1 : 0))) leaving.splice(leaving.indexOf(out), 1);
         }
         const swapped = leaving.reduce((next, out) => put(next, unequipped(out)), list);
-        // The requirement reads the slot after the swap-out, so an item leaving it never counts.
+        // The Requirements read the slot after the swap-out, so an item leaving it never counts.
         const refused = call.requirement?.(swapped.find((c) => c.id === instance.id) ?? instance, swapped);
         if (refused) return { kind: 'requirement', refusal: refused };
         list = swapped;

@@ -13,7 +13,7 @@ function Host({ initial }: { initial: Item }) {
   return <ItemRequirementsField item={item} apply={(patch) => setItem({ ...item, ...patch })} />;
 }
 
-it('says an item with no rows is always equippable, once its last row goes, with the detail in the ⓘ', async () => {
+it('says an item with no Requirements is always equippable, once its last Requirement goes, with the detail in the ⓘ', async () => {
   const lamp: Item = { ...blankItem('lamp', 'Lamp'), equipRequires: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] };
   renderPanelBench(panelWorld({}), 'simple', <Host initial={lamp} />);
   const field = await screen.findByRole('group', { name: 'Equip Requirements' });

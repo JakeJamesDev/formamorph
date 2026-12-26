@@ -35,7 +35,7 @@ import { GenerateImageButton } from '../components/GenerateImageButton';
 import type { ImageCap } from '../lib/imageOptim';
 import type { ImageSubjectKind } from '@/lib/imagePrompt';
 import { useEditorMode } from '@/lib/editorMode';
-import type { GalleryImage, Placeholder, TraitRequirementRow } from '@/types';
+import type { GalleryImage, Placeholder, Requirement } from '@/types';
 import { layeredTile, type GalleryMedia } from '@/lib/mediaGallery';
 import { EmbeddedImageBar, MediaChooseButton, MediaEntryBar } from './MediaPicker';
 import { EditLayersButton } from './LayeredImageEditor';
@@ -125,8 +125,8 @@ const FRAME_BUTTON = 'bg-background/80 backdrop-blur';
 /** One image's Visibility rule as the frame edits it. */
 interface SlotRule {
   host: RuleHost;
-  rows: TraitRequirementRow[];
-  onChange: (rows: TraitRequirementRow[]) => void;
+  requirements: Requirement[];
+  onChange: (requirements: Requirement[]) => void;
 }
 
 /** One picture in the strip. Click frames it; drag reorders it — position 0 is what stands in wherever a
@@ -313,11 +313,11 @@ export const ImageGallery = ({ tagsSlot }: { tagsSlot?: ReactNode }) => {
   }));
 
   /** Write one slot's Visibility rule; an emptied rule drops the field. */
-  const setRule = (index: number, requires: TraitRequirementRow[]) => onImagesChange(withImageRule(shownImages, index, requires));
+  const setRule = (index: number, requires: Requirement[]) => onImagesChange(withImageRule(shownImages, index, requires));
   const rulable = gallery && !!ruleHost;
   /** A filled slot's rule as the frame edits it; none for the open slot. */
   const slotRule = (i: number): SlotRule | undefined => (rulable && ruleSourced && ruleCog && shownImages[i]
-    ? { host: ruleHost, rows: shownImages[i].requires ?? [], onChange: (rows) => setRule(i, rows) }
+    ? { host: ruleHost, requirements: shownImages[i].requires ?? [], onChange: (requirements) => setRule(i, requirements) }
     : undefined);
   const tileRuled = (i: number) => rulable && ruleSourced && !!shownImages[i].requires?.length;
   // Only an entity's primary stands in outside play, where no rule reads.

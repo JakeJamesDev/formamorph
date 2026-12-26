@@ -76,7 +76,7 @@ const routineFields = (entity: Entity, index: number): RowTable<EntityRoutine> =
   id: ID,
   // A blank name reads as the Routine tab's default.
   name: ({ id, name }) => (id ? field('Routine', name.trim() || routineDefaultName(index + 1)) : undefined),
-  requires: ({ id, requires }, page) => (id ? `**Requires:** ${page.conditions.rows(entityHost(entity), requires)}` : undefined),
+  requires: ({ id, requires }, page) => (id ? `**Requires:** ${page.conditions.requirements(entityHost(entity), requires)}` : undefined),
   starts: ({ starts }, page) => startsBlock(entity, starts, page),
   traversable: ({ traversable = [] }, page) => {
     if (!isUnique(entity)) return undefined;
@@ -160,7 +160,7 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
     body: fact('items', 'Body', bodyPickName),
     skills: fact('skills', 'Skills', ({ skills }, page) => skills?.map(page.skillName).join(', ') || undefined),
     kind: word('presence', (entity) => (isUnique(entity) ? 'Unique' : isGeneric(entity) ? 'Generic' : undefined)),
-    enabledWhen: block('presence', (entity, page) => `**Enabled:** ${page.conditions.rows(entityHost(entity), entity.enabledWhen)}`),
+    enabledWhen: block('presence', (entity, page) => `**Enabled:** ${page.conditions.requirements(entityHost(entity), entity.enabledWhen)}`),
     // The table's entry for the field; the places themselves come from Entity Places.
     // eslint-disable-next-line formamorph/no-raw-entity-places
     locations: rows('presence', placesField),

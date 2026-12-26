@@ -5,10 +5,10 @@ import {
 } from './layeredEdit';
 import { DEFAULT_MASCOT_TRANSITION } from './formaquestion/mascotTransition';
 import { DEFAULT_LAYER_TRANSITION, OUTSIDE_PLAY, resolveLayered } from './layeredImages';
-import type { LayeredMediaEntry, MediaList, TraitRequirementRow } from '@/types';
+import type { LayeredMediaEntry, MediaList, Requirement } from '@/types';
 
 const image = (id: string) => ({ id, name: id, kind: 'image' as const, data: `data:${id}` });
-const RULE: TraitRequirementRow[] = [{ all: [{ kind: 'stat', id: 'health', operator: '<', value: 50, unit: 'raw' }] }];
+const RULE: Requirement[] = [{ all: [{ kind: 'stat', id: 'health', operator: '<', value: 50, unit: 'raw' }] }];
 
 const rig = (): LayeredMediaEntry => ({
   id: 'rig', name: 'Rig', kind: 'layered', layers: [
@@ -111,7 +111,7 @@ describe('Variant edits', () => {
     expect(variants(removeVariant(rig(), 'face', 0), 'face')).toEqual([{ mediaId: 'calm' }]);
   });
 
-  it('sets a Variant rule, and clears it with no rows', () => {
+  it('sets a Variant rule, and clears it with no Requirements', () => {
     expect(variants(setVariantRule(rig(), 'face', 1, RULE), 'face')[1]).toEqual({ mediaId: 'calm', requires: RULE });
     expect(variants(setVariantRule(rig(), 'face', 0, []), 'face')[0]).toEqual({ mediaId: 'hurt' });
   });

@@ -490,7 +490,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
             <StatEnabledField
               stat={{ id: stat.id, enabledWhen: editingStat.enabledWhen }}
               holder={holder}
-              onChange={(rows) => handleChange('enabledWhen', rows.length ? rows : undefined)}
+              onChange={(requirements) => handleChange('enabledWhen', requirements.length ? requirements : undefined)}
               labelAside={resetControl('enabledWhen', t(($) => $.editor.statManager.enabled))}
             />
           </div>

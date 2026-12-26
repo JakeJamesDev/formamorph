@@ -417,10 +417,10 @@ function VariantTile({ rig, layer, index, box, showing, selected, onSelect }: {
       </button>
       <ImageRuleCog
         host={rig.host}
-        rows={variant.requires ?? []}
-        onChange={(rows) => rig.write(
+        requirements={variant.requires ?? []}
+        onChange={(requirements) => rig.write(
           named !== undefined ? i18n.t(($) => $.editor.layeredImageParts.historyEditVisibilityRule, { name: named }) : i18n.t(($) => $.editor.layeredImageParts.historyEditVisibilityRuleUnnamed),
-          setVariantRule(rig.entry, layer.id, index, rows),
+          setVariantRule(rig.entry, layer.id, index, requirements),
         )}
         className="absolute right-0.5 top-0.5"
       />
@@ -524,7 +524,7 @@ export function VariantSummary({ rig, layer, index }: { rig: Rig; layer: MediaLa
       <div className={SUMMARY_ROW}>
         {!variant && <Hint className="truncate">{layer.variants.length ? t(($) => $.editor.layeredImageParts.firstVariantShows) : t(($) => $.editor.layeredImageParts.chooseOrImport)}</Hint>}
         {variant && (variant.requires?.length
-          ? <ImageRuleSummary host={rig.host} rows={variant.requires} className="truncate" />
+          ? <ImageRuleSummary host={rig.host} requirements={variant.requires} className="truncate" />
           : <Hint className="truncate">{t(($) => $.editor.layeredImageParts.alwaysShown)}</Hint>)}
       </div>
     </div>

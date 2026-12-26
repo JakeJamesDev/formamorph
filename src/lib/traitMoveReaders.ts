@@ -1,8 +1,8 @@
-// What reads a trait or trait group from outside Blueprints: the requirements that name it and the stat code that
+// What reads a trait or trait group from outside Blueprints: the Conditions that name it and the stat code that
 // reads it by name. A drag into Blueprints that would leave one of them reading nothing is refused (Q81, Q82).
 
 import { i18n } from '@/i18n/instance';
-import type { Entity, Placeholder, Stat, StatGroup, Trait, TraitGroup, TraitRequirementRow } from '@/types';
+import type { Entity, Placeholder, Stat, StatGroup, Trait, TraitGroup, Requirement } from '@/types';
 import { canBePlayer } from './owners';
 import { statCodeChains } from './statCodeRename';
 import { statCodeName } from './statCodeNames';
@@ -20,26 +20,26 @@ export interface TraitReaderWorld {
 
 /** What stops working when a trait or group joins Blueprints. */
 export type TraitReader =
-  /** A requirement of `trait` names it. An entity's trait reads as `Entity's Trait`. */
+  /** A Condition of `trait` names it. An entity's trait reads as `Entity's Trait`. */
   | { kind: 'requires'; trait: string }
   /** The code of `stat` reads it by name. */
   | { kind: 'readBy'; stat: string };
 
-/** The ids a requirement row names. */
-const namedIn = (rows: readonly TraitRequirementRow[] | undefined): string[] =>
-  (rows ?? []).flatMap((row) => row.all.flatMap((c) => (c.kind === 'trait' || c.kind === 'group' ? [c.id] : [])));
+/** The ids a Condition names. */
+const namedIn = (requirements: readonly Requirement[] | undefined): string[] =>
+  (requirements ?? []).flatMap((requirement) => requirement.all.flatMap((c) => (c.kind === 'trait' || c.kind === 'group' ? [c.id] : [])));
 
 /**
  * The first reader of a trait or group in `moved` as it joins Blueprints from owner `from` (null = the world): a
- * requirement held outside Blueprints, or stat code outside stat Blueprints that reads a moved trait by name.
+ * Condition held outside Blueprints, or stat code outside stat Blueprints that reads a moved trait by name.
  * `blueprintIds` are the world traits and groups already inside Blueprints. Readers that move along don't count,
- * and neither do the moved items' own requirements, which read their linkers' sets in Blueprints.
+ * and neither do the moved items' own Conditions, which read their linkers' sets in Blueprints.
  */
 export function traitReaderOutsideBlueprints(
   world: TraitReaderWorld, from: string | null, moved: ReadonlyMap<string, Trait | TraitGroup>, blueprintIds: ReadonlySet<string>,
 ): { name: string; reader: TraitReader } | null {
-  const hit = (rows: readonly TraitRequirementRow[] | undefined, reader: string) => {
-    const id = namedIn(rows).find((named) => moved.has(named));
+  const hit = (requirements: readonly Requirement[] | undefined, reader: string) => {
+    const id = namedIn(requirements).find((named) => moved.has(named));
     return id === undefined ? null : { name: moved.get(id)!.name, reader: { kind: 'requires' as const, trait: reader } };
   };
   const worldNames = new Map(world.traits.map((t) => [t.id, t.name]));

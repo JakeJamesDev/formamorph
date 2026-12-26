@@ -1,18 +1,18 @@
 // A world copy writes itself to its library item. A Condition whose target the copy's world lacks takes the
 // target the item stores for it, so the write never clears what other worlds still bind.
 
-import type { BlueprintOverride, Entity, TraitRequirement, TraitRequirementRow } from '@/types';
+import type { BlueprintOverride, Entity, Condition, Requirement } from '@/types';
 import { uniqueNamed, type Named } from './carriedBinding';
 import { galleryLinks } from './entityImages';
 import { comparableGallery, type MediaLookup } from './libraryMedia';
 import type { PortableLink } from './portableLinks';
 
-type Rows = TraitRequirementRow[];
+type Requirements = Requirement[];
 /** The fields that say what a Condition names, read alike across the kinds that name something. */
 type Targeted = { kind: string; id: string; name?: string; valueId?: string; valueName?: string; owner?: unknown };
 
-const targeted = (req: TraitRequirement): Targeted | null =>
-  (req.kind === 'time' || req.kind === 'weather' || req.kind === 'opening' ? null : req);
+const targeted = (condition: Condition): Targeted | null =>
+  (condition.kind === 'time' || condition.kind === 'weather' || condition.kind === 'opening' ? null : condition);
 
 /** Whether the Condition, in library form, lacks part of its target: a world names every target it holds. */
 const isLost = (r: Targeted): boolean => !r.id || !r.name || (r.valueId !== undefined && (!r.valueId || !r.valueName));
@@ -31,26 +31,26 @@ const askOf = ({ id: _id, name: _name, valueId: _v, valueName: _n, owner: _o, ..
 
 const only = <T,>(list: readonly T[]): T | undefined => (list.length === 1 ? list[0] : undefined);
 
-/** `rows` with each lost target taken from `stored`: from the same place when it asks the same, else from the one
+/** `requirements` with each lost target taken from `stored`: from the same place when it asks the same, else from the one
  *  Condition that fits. One that fits nothing, or two, stays lost. */
-function keptRows(rows: Rows, stored: Rows | undefined): Rows {
-  if (!stored?.length) return rows;
-  const all = stored.flatMap((row) => row.all.flatMap((req) => targeted(req) ?? []));
-  return rows.map((row, r) => ({
-    all: row.all.map((req, c) => {
-      const lost = targeted(req);
-      if (!lost || !isLost(lost)) return req;
+function keptRequirements(requirements: Requirements, stored: Requirements | undefined): Requirements {
+  if (!stored?.length) return requirements;
+  const all = stored.flatMap((requirement) => requirement.all.flatMap((condition) => targeted(condition) ?? []));
+  return requirements.map((requirement, r) => ({
+    all: requirement.all.map((condition, c) => {
+      const lost = targeted(condition);
+      if (!lost || !isLost(lost)) return condition;
       const fitting = all.filter((s) => canBe(lost, s));
       const asking = fitting.filter((s) => askOf(s) === askOf(lost));
       const there = stored[r]?.all[c] && targeted(stored[r].all[c]);
       const found = there && asking.includes(there) ? there : only(asking) ?? only(fitting);
-      if (!found) return req;
+      if (!found) return condition;
       const name = lost.name || found.name;
       const valueId = lost.valueId || found.valueId;
       const valueName = lost.valueName || found.valueName;
       return {
-        ...req, id: lost.id || found.id, ...(name && { name }), ...(valueId && { valueId }), ...(valueName && { valueName }),
-      } as TraitRequirement;
+        ...condition, id: lost.id || found.id, ...(name && { name }), ...(valueId && { valueId }), ...(valueName && { valueName }),
+      } as Condition;
     }),
   }));
 }
@@ -59,26 +59,26 @@ function keptRows(rows: Rows, stored: Rows | undefined): Rows {
 const twin = <T extends Named>(item: Named, stored: readonly T[]): T | undefined =>
   stored.find((s) => s.id === item.id) ?? uniqueNamed(stored, item.name) ?? undefined;
 
-/** Each item of `list` with the rows under `field` kept from its twin. */
-const keptList = <K extends string, T extends Named & Partial<Record<K, Rows>>>(list: T[], stored: readonly T[] | undefined, field: K): T[] =>
+/** Each item of `list` with the Requirements under `field` kept from its twin. */
+const keptList = <K extends string, T extends Named & Partial<Record<K, Requirements>>>(list: T[], stored: readonly T[] | undefined, field: K): T[] =>
   list.map((item) => {
-    const rows = item[field] as Rows | undefined;
-    return rows?.length ? { ...item, [field]: keptRows(rows, twin(item, stored ?? [])?.[field]) } : item;
+    const requirements = item[field] as Requirements | undefined;
+    return requirements?.length ? { ...item, [field]: keptRequirements(requirements, twin(item, stored ?? [])?.[field]) } : item;
   });
 
 /** Each link with both sides of its overrides of `field` kept from the same link's override of the same item. */
-const keptLinks = <K extends string, L extends PortableLink & { overrides?: Record<string, Partial<Record<K, BlueprintOverride<Rows>>>> }>(
+const keptLinks = <K extends string, L extends PortableLink & { overrides?: Record<string, Partial<Record<K, BlueprintOverride<Requirements>>>> }>(
   links: L[], stored: readonly L[] | undefined, field: K,
 ): L[] => links.map((link) => {
     const from = stored?.find((s) => s.id === link.id) ?? only((stored ?? []).filter((s) => s.kind === link.kind && s.originalName === link.originalName));
     if (!from?.overrides || !link.overrides) return link;
     const named = Object.keys(from.overrides).map((id): Named => ({ id, name: from.keyNames?.[id] ?? '' }));
     const overrides = Object.fromEntries(Object.entries(link.overrides).map(([id, fields]) => {
-      const rows = fields?.[field];
+      const requirements = fields?.[field];
       const key = id === link.originalId ? from.originalId : twin({ id, name: link.keyNames?.[id] ?? '' }, named)?.id;
       const held = key === undefined ? undefined : from.overrides?.[key]?.[field];
-      return [id, rows && held
-        ? { ...fields, [field]: { value: keptRows(rows.value, held.value), blueprint: keptRows(rows.blueprint, held.blueprint) } }
+      return [id, requirements && held
+        ? { ...fields, [field]: { value: keptRequirements(requirements.value, held.value), blueprint: keptRequirements(requirements.blueprint, held.blueprint) } }
         : fields];
     }));
     return { ...link, overrides };
@@ -96,7 +96,7 @@ function keptImages(content: Entity, stored: Entity, media: MediaLookup | undefi
   return links.map((link, i) => {
     if (!link.requires?.length || own[i] === undefined) return link;
     const at = theirs[i] === own[i] ? i : theirs.indexOf(own[i]);
-    return at < 0 ? link : { ...link, requires: keptRows(link.requires, from[at].requires) };
+    return at < 0 ? link : { ...link, requires: keptRequirements(link.requires, from[at].requires) };
   });
 }
 
@@ -107,7 +107,7 @@ export function keepLostTargets(content: Entity, stored: Entity, media?: MediaLo
     ...content,
     ...(content.traits && { traits: keptList(content.traits, stored.traits, 'requires') }),
     ...(content.traitLinks && { traitLinks: keptLinks(content.traitLinks, stored.traitLinks, 'requires') }),
-    ...(content.enabledWhen?.length && { enabledWhen: keptRows(content.enabledWhen, stored.enabledWhen) }),
+    ...(content.enabledWhen?.length && { enabledWhen: keptRequirements(content.enabledWhen, stored.enabledWhen) }),
     ...(content.routines && { routines: keptList(content.routines, stored.routines, 'requires') }),
     ...(content.stats && { stats: keptList(content.stats, stored.stats, 'enabledWhen') }),
     ...(content.statLinks && { statLinks: keptLinks(content.statLinks, stored.statLinks, 'enabledWhen') }),

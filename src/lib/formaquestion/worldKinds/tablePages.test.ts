@@ -4,7 +4,7 @@ import editorCatalog from '@/i18n/locales/en/editor.json';
 import { QUOTE_SWATCHES } from '@/lib/coref/speakerPalette';
 import { blankItem } from '@/lib/items';
 import type {
-  Connection, Dictionary, DictionaryEntry, Effect, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, TraitRequirementRow, WorldOption,
+  Connection, Dictionary, DictionaryEntry, Effect, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, Requirement, WorldOption,
   WorldOverview,
   EffectModifierRow, Item, Opening, Skill, Stat, TraitRow,
 } from '@/types';
@@ -22,7 +22,7 @@ import { isSkip } from './skips';
 import { TRAIT_FIELDS } from './traitFields';
 import type { WorldIndexInput } from './worldLists';
 
-const CONDITION: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
+const CONDITION: Requirement[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
 
 const RULED = [{ data: 'data:,p', requires: CONDITION }];
 

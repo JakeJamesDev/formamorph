@@ -79,7 +79,7 @@ describe('owned trait edits', () => {
 });
 
 describe('remintOwnedTraits', () => {
-  it('gives every owned trait and group a fresh id, keeping the tree and inward requirements', () => {
+  it('gives every owned trait and group a fresh id, keeping the tree and inward Conditions', () => {
     const source = ash({ traits: [...ash().traits!, trait('t-oath', { requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] })] });
     const copy = remintOwnedTraits(source);
     const ids = [...copy.traits!.map((t) => t.id), ...copy.traitGroups!.map((g) => g.id)];
@@ -88,17 +88,17 @@ describe('remintOwnedTraits', () => {
     const byName = (name: string) => copy.traits!.find((t) => t.name === name)!;
     expect(byName('Tamed').groupId).toBe(copy.traitGroups![0].id);
     expect(byName('Pack Leader').requires).toEqual([{ all: [{ kind: 'trait', id: byName('Tamed').id }] }]);
-    // A requirement pointing out of the entity keeps its target.
+    // A Condition pointing out of the entity keeps its target.
     expect(byName('t-oath').requires).toEqual([{ all: [{ kind: 'trait', id: 't-paladin' }] }]);
   });
 
-  it('remaps an inward group requirement too', () => {
+  it('remaps an inward group Condition too', () => {
     const source = ash({ traits: [trait('t-x', { requires: [{ all: [{ kind: 'group', id: 'g-bond' }] }] })] });
     const copy = remintOwnedTraits(source);
     expect(copy.traits![0].requires).toEqual([{ all: [{ kind: 'group', id: copy.traitGroups![0].id }] }]);
   });
 
-  it('points a "playing as" the source requirement at the copy, and leaves other personas alone', () => {
+  it('points a "playing as" the source Condition at the copy, and leaves other personas alone', () => {
     const source = ash({ traits: [trait('t-self', { requires: [{ all: [{ kind: 'playingAs', id: 'ash' }] }, { all: [{ kind: 'playingAs', id: 'aldric' }] }] })] });
     const copy = remintOwnedTraits({ ...source, id: 'ash-copy' }, new Map([['ash', 'ash-copy']]));
     expect(copy.traits![0].requires).toEqual([{ all: [{ kind: 'playingAs', id: 'ash-copy' }] }, { all: [{ kind: 'playingAs', id: 'aldric' }] }]);

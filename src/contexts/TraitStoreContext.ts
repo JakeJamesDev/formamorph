@@ -37,7 +37,7 @@ export interface TraitStore {
   bodies?: Body[];
   /** What the pin rows read rivals from. Null off-world. */
   pinWorld: PinEditorWorld | null;
-  /** Off-world: requirements point only inside the entity, so the picker offers no personas. */
+  /** Off-world: Conditions point only inside the entity, so the picker offers no personas. */
   offWorld?: boolean;
   /** The one entity whose own items fill the tree's root, its links among them. Absent when the root is the world. */
   entityRoot?: EntityRoot;

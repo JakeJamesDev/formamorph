@@ -2156,24 +2156,24 @@ Open `#dev?modal=designSystem&tab=connection-widget` for both values of the mark
 
 Open `#dev?modal=designSystem&tab=routine-sentences` to see it in the routine sentences.
 
-## Pattern: Requirement Rows
+## Pattern: Requirements
 
 **Purpose:** Edit when something applies, such as an entity's **Enabled** or a trait's **Requires**, as [sentences](#pattern-sentence-token).
 
 - 🏷️ **Label.** The field's name, then an optional **ⓘ**, then a control such as a link's **Reset**. The **ⓘ** is named for its field, such as *More about Unlocked*. There is no line under the label.
 - ➕ **Empty.** With no requirements, muted words after **Add a requirement…** say what that means, such as *Always on* or *Never locked*. They leave at the first requirement and return when the last one goes. The add control keeps its left edge.
 - 🪆 **Nested.** A location with no requirements inside one that has them reads *Follows* and the nearest such location's name.
-- ⚠️ **Warning.** A problem stays visible under the rows. Where the words would contradict it, only the warning shows.
+- ⚠️ **Warning.** A problem stays visible under the requirements. Where the words would contradict it, only the warning shows.
 - ♿ **Screen reader.** The words are the add control's description.
 
 | Need | Component |
 | --- | --- |
-| The rows | `RequirementRowsField` in [`RequirementRowsField.tsx`](../src/components/editor/RequirementRowsField.tsx) |
-| The rows on an image, gate or item | `HostRuleRows` in [`ImageRuleCog.tsx`](../src/components/editor/ImageRuleCog.tsx) |
+| The requirements | `RequirementsField` in [`RequirementsField.tsx`](../src/components/editor/RequirementsField.tsx) |
+| The requirements on an image, gate or item | `HostRuleRequirements` in [`ImageRuleCog.tsx`](../src/components/editor/ImageRuleCog.tsx) |
 | A gate with its warning | `HostGateField` in [`HostGateField.tsx`](../src/components/editor/HostGateField.tsx) |
-| Isolated reference | [`RequirementRowsReference.tsx`](../src/components/design-system/RequirementRowsReference.tsx) |
+| Isolated reference | [`RequirementsReference.tsx`](../src/components/design-system/RequirementsReference.tsx) |
 
-Open `#dev?modal=designSystem&tab=requirement-rows` for the field empty, nested, with rows and with an **ⓘ**, in local state.
+Open `#dev?modal=designSystem&tab=requirements` for the field empty, nested, filled and with an **ⓘ**, in local state.
 
 ## Pattern: Routine Sentences
 
@@ -2785,7 +2785,7 @@ Open `#dev?modal=designSystem&tab=chip-options` for the dialog on an **Entities*
 - 🔤 **Signature.** The kind in muted text in parentheses, then the path in the code font, then the type: `(stat) owner.stats.Health: Stat`. A global or Blueprint item names its scope with its kind: `(global stat) stats.Fatigue: Stat`, `(global trait)`, `(Blueprint stat)`, `(world placeholder)`. A method reads `roll(max): number`. A declared name has no type.
 - 🏷️ **Access badge.** A pill at the right of the signature, for a name a write can reach or not. **Read-Only** is muted. **Writable** and **Writable After This Run** use the code `string` color.
 - 📝 **Description.** Muted text, three lines at most. The **Open** link reaches the full text.
-- 🧾 **World Details.** A two-column list: the label in muted text, the value in the card's text color. A row at its default value is left out. A value can run over several lines, such as one Requirement Row per line. One **Owners** row lists who owns the item, **You** first; a global item or a world placeholder has none. A nested placeholder adds a **Parent Placeholder** row. The `self` card's **Stat** row names a global or Blueprint stat's scope: "Health (global stat)".
+- 🧾 **World Details.** A two-column list: the label in muted text, the value in the card's text color. A row at its default value is left out. A value can run over several lines, such as one requirement per line. One **Owners** row lists who owns the item, **You** first; a global item or a world placeholder has none. A nested placeholder adds a **Parent Placeholder** row. The `self` card's **Stat** row names a global or Blueprint stat's scope: "Health (global stat)".
 - 🎲 **Allowed Values.** The heading in muted text, then one line per value in the code font, with `×weight` after it. A weight-0 value shows at half strength. A list stops at 12 values, then reads "and N more" in the muted text.
 - 🪪 **Default.** A slot's start value, on one line with its label.
 - 🔗 **Links.** One row of text links at the bottom, in the `info` color: **Open**, **Find All Uses**, **Go to Line N** and **Read in the Guide**. A host that cannot act on a link leaves it out. The completion pane shows only **Read in the Guide**.
@@ -2971,7 +2971,7 @@ A chip that names what it picked and opens a list of owners' items to check, for
 - 🔴 **Starts empty.** A new chip has nothing checked. Any item, the last included, can be unchecked. An empty chip reads as unresolved, in red, until an item is checked again. The chip's ✕ removes the whole Condition, so the list has no Clear and no Close.
 - 🧩 **Component.** [`OpeningConditionControls.tsx`](../src/components/editor/OpeningConditionControls.tsx): `Popover` with `Command`, check rows in the `MultiSelect` style.
 
-Open `#dev?modal=worldEditor&tab=traits` on a world with Openings and add an **Opening** requirement.
+Open `#dev?modal=worldEditor&tab=traits` on a world with Openings and add an **Opening** condition.
 
 ## Pattern: Collapsing Segmented Control
 
@@ -3235,7 +3235,7 @@ Open `#dev?modal=designSystem&tab=entity-popup`, or `#dev?view=gameViewer&fixtur
 | --- | --- |
 | 🟢 **Used by nothing** | Deletes at once. No confirm. |
 | 🔗 **Hard-referenced** by picks, links or slot references | Opens a `ConfirmDialog` that counts the references (or names them), then clears them on confirm. |
-| 🔴 **Soft-referenced** by requirement rows, scripts or text chips | Deletes. The references stay, turn red, and the Test Bench reports them. |
+| 🔴 **Soft-referenced** by requirements, scripts or text chips | Deletes. The references stay, turn red, and the Test Bench reports them. |
 
 A record with both kinds follows the hard case. The confirm counts only the hard references.
 

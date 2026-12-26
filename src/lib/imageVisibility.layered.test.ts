@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { visibleImages } from './imageVisibility';
 import type { GateInput, GateStat, GateStatSet } from './traitGates';
 import { scoped } from './scope';
-import type { GalleryLink, LayeredMediaEntry, MediaLayer, MediaList, StatRequirement, TraitRequirementRow } from '@/types';
+import type { GalleryLink, LayeredMediaEntry, MediaLayer, MediaList, StatCondition, Requirement } from '@/types';
 import { DEFAULT_LAYER_TRANSITION, layeredSizeMismatches, outsidePlayLayered, type LayeredPicture } from './layeredImages';
 
 const health = (value: number): GateStat => ({ name: 'Health', value, min: 0, max: 100 });
-const below = (value: number): TraitRequirementRow[] =>
-  [{ all: [{ kind: 'stat', id: 'health', operator: '<', value, unit: 'raw' } satisfies StatRequirement] }];
+const below = (value: number): Requirement[] =>
+  [{ all: [{ kind: 'stat', id: 'health', operator: '<', value, unit: 'raw' } satisfies StatCondition] }];
 
 /** Ash and Bram, each with their own Health. */
 const input = (ash: number, bram = 90): GateInput => ({

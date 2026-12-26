@@ -167,7 +167,7 @@ export default tseslint.config(
         },
         {
           module: 'version',
-          names: ['WORLD_STEPS', 'migrateEntryKeys', 'migrateEntityRequirementRows', 'migrateEntityMorphBindings', 'dropEntityStartLocation', 'migrateEntityRoutine', 'migrateEntityStatFields', 'migrateEntityStatScripts'],
+          names: ['WORLD_STEPS', 'migrateEntryKeys', 'migrateEntityRequirements', 'migrateEntityMorphBindings', 'dropEntityStartLocation', 'migrateEntityRoutine', 'migrateEntityStatFields', 'migrateEntityStatScripts'],
           except: ['lib/version.ts'],
           reason: STEP_REASON,
         },

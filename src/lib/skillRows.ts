@@ -69,7 +69,7 @@ export function skillReasonText(refusal: SkillRefusal, user: SlotOwner, skill: S
 /** `skill` without its Conditions on a hidden stat: a user who lacks the stat would still read its name. */
 const nameable = (skill: Skill, { worldStat }: SkillRowOptions): Skill => (skill.requires ? {
   ...skill,
-  requires: skill.requires.map((row) => ({ ...row, all: row.all.filter((req) => req.kind !== 'stat' || !worldStat(req.id)?.hidden) })),
+  requires: skill.requires.map((requirement) => ({ ...requirement, all: requirement.all.filter((condition) => condition.kind !== 'stat' || !worldStat(condition.id)?.hidden) })),
 } : skill);
 
 /** `play` with the cost of each Skill in `waiting` taken from the stat `user` pays it from. */

@@ -220,7 +220,7 @@ Each stat is a number the game tracks. A stat in the top-level `stats` is global
 | `scripts` | | [Script](#scripts)[] | Code with this stat as `self`. See the [Scripts Guide](ScriptsGuide) |
 | `morphBindings` | | `{ name, by? }`[] | Avatar sliders this stat changes. From `min` to `max`, the stat adds 0 up to `by` to slider `name`. Absent `by` = 1. A negative `by` makes the slider smaller. The changes of several stats on one slider add up |
 | `colorBindings` | | `{ channel, color }`[] | Avatar colors this stat blends toward `color` (`#rrggbb`), in OKLab. `channel` is `skin`, `eye` or `hair`, once each. From `min` to `max`, the blend goes from 0 to the full target, and stops there. Several stats on one channel apply in stat-tree order. Avatars only |
-| `enabledWhen` | | [Requirement Row](#trait-requirements)[] | The **Enabled** rows: the stat is live while any row holds. Off, the player and the AI don't see it, and regen and code stop. A condition with no `owner` reads the stat's holder: the played persona for a world stat, else the entity that holds it. Absent or empty = always on |
+| `enabledWhen` | | [Requirement](#trait-requirements)[] | The **Enabled** requirements: the stat is live while any requirement holds. Off, the player and the AI don't see it, and regen and code stop. A condition with no `owner` reads the stat's holder: the played persona for a world stat, else the entity that holds it. Absent or empty = always on |
 | `hidden` | | Boolean | `true` hides the stat from the player. The AI still reads it, and regen and code still run |
 | `noIncrease` / `noDecrease` | | Boolean | The AI can't raise or lower the value |
 | `noIncreaseMax` / `noDecreaseMax` | | Boolean | The AI can't raise or lower the max |
@@ -321,7 +321,7 @@ A trait describes the player or an entity. The player picks traits before play. 
 | `isDefault` | | Boolean | The trait starts selected |
 | `playerToggle` | | Boolean | The player can switch the trait on and off during the game |
 | `mode` | | `"alwaysOn"` \| `"hidden"` | Absent = Optional: the player picks. `"alwaysOn"` is active while its requirements hold, and the player can't switch it. `"hidden"` acts as `"alwaysOn"`, and the player never sees it. Both ignore `isDefault` and `playerToggle` |
-| `requires` | | [Requirement row](#trait-requirements)[] | Any one row that holds makes the trait available. Absent or empty = always available |
+| `requires` | | [Requirement](#trait-requirements)[] | Any one requirement that holds makes the trait available. Absent or empty = always available |
 | `placeholderPins` | | [Pin](#placeholder-pins)[] | Placeholder values pinned while the trait is active |
 | `body` | | `{ "pick"? }` | The Body its owner takes while the trait is active. `pick` is a [Body pick](#slots-and-bodies) other than absent. No `pick` = the row sets no Body |
 | `morphPins` | | `{ "name", "value" }`[] | Avatar sliders held at `value` while the trait is active, in place of the player's own. Any number. Bound stats add on top. When two active traits set one slider, the one switched on last wins. A link can't override it |
@@ -332,7 +332,7 @@ See [World Editor: Traits](World-Editor-Traits) for how modes, requirements and 
 
 ### Trait Requirements
 
-`requires` is a list of rows. Each row is `{ "all": [ … ] }`: a list of requirements. A row holds when every requirement in it holds. A row is never empty.
+`requires` is a list of requirements. Each requirement is `{ "all": [ … ] }`: a list of conditions. A requirement holds when every condition in it holds. A requirement is never empty.
 
 ```json
 "requires": [
@@ -341,9 +341,9 @@ See [World Editor: Traits](World-Editor-Traits) for how modes, requirements and 
 ]
 ```
 
-> 🔁 Older files store `requires` as a flat list of requirements. The app reads each one as a row of its own.
+> 🔁 Older files store `requires` as a flat list of conditions. The app reads each one as a requirement of its own.
 
-Each requirement has a `kind`:
+Each condition has a `kind`:
 
 | `kind` | Other fields | Holds when |
 |---|---|---|
@@ -356,17 +356,17 @@ Each requirement has a `kind`:
 | `"weather"` | `kinds` | The world's weather is one of `kinds` |
 | `"opening"` | `openings` | The game started from one of `openings` |
 
-- `name` is optional. It holds the target's name, so a requirement still reads when the target is gone.
-- A `"stat"` requirement's `operator` is one of `">"`, `"<"`, `">="`, `"<="`, `"="` or `"≠"`. Its `unit` is `"raw"` for the stat's own units or `"percent"` for a share of the stat's min→max span. `{ "kind": "stat", "id": "health", "operator": "<", "value": 20, "unit": "percent" }` holds while Health is under 20% of its range.
-- `owner` is optional. It applies only to a trait, group, stat or item an entity owns. A requirement whose target is global (a root trait, a root group or a global stat) reads the global scope. The app drops any `owner` stored with it. Absent = the trait's own owner. `{ "kind": "you" }` checks the entity the player plays, and never holds when the player plays none. `{ "kind": "entity", "id": "<entity id>", "name": "…" }` checks that entity.
-- An `"item"` requirement's `state` and `identity` are optional. They narrow it to an instance with that State word (any case, ends trimmed) or that identity, `"identified"` or `"unidentified"`. On an item, a requirement with no `owner` reads the Item Instance's owner, and never holds while the instance lies at a location.
-- A `"time"` requirement's `dayparts` lists any of `"night"`, `"dawn"`, `"morning"`, `"midday"`, `"afternoon"` and `"evening"`. It has no `id` or `owner`. With `not`, it holds at every time outside `dayparts`. `{ "kind": "time", "dayparts": ["evening", "night"] }` holds from evening until dawn.
-- A `"weather"` requirement's `kinds` lists any of `"clear"`, `"rain"`, `"snow"`, `"storm"`, `"blizzard"`, `"hail"`, `"fog"`, `"sandstorm"`, `"ashfall"`, `"fallingLeaves"` and `"brightSun"`. It has no `id` or `owner`. With `not`, it holds in every weather outside `kinds`. It checks the world's weather, not what a Sheltered player feels. `{ "kind": "weather", "kinds": ["rain", "storm"] }` holds while it rains or storms.
-- An `"opening"` requirement's `openings` lists openings, each as `{ "ownerId": String | null, "openingId": String }`. `ownerId` is the owning entity's id, or `null` for the world's own openings. A location's opening is `{ "ownerId": null, "openingId": "…", "locationId": "<location id>" }`. It has no `id` or `owner`. With `not`, it also holds in a game that started with no opening. On a character file, `ownerId` is `"self"` for the character's own openings, and other openings are left out. A `"time"`, `"weather"` or `"opening"` requirement with an empty list never holds, with or without `not`.
-- `not` is optional. `true` flips the requirement: it holds while its target is off. `{ "kind": "trait", "id": "paladin", "not": true }` holds while the owner doesn't have Paladin.
-- A requirement whose target is gone never holds, with or without `not`.
+- `name` is optional. It holds the target's name, so a condition still reads when the target is gone.
+- A `"stat"` condition's `operator` is one of `">"`, `"<"`, `">="`, `"<="`, `"="` or `"≠"`. Its `unit` is `"raw"` for the stat's own units or `"percent"` for a share of the stat's min→max span. `{ "kind": "stat", "id": "health", "operator": "<", "value": 20, "unit": "percent" }` holds while Health is under 20% of its range.
+- `owner` is optional. It applies only to a trait, group, stat or item an entity owns. A condition whose target is global (a root trait, a root group or a global stat) reads the global scope. The app drops any `owner` stored with it. Absent = the trait's own owner. `{ "kind": "you" }` checks the entity the player plays, and never holds when the player plays none. `{ "kind": "entity", "id": "<entity id>", "name": "…" }` checks that entity.
+- An `"item"` condition's `state` and `identity` are optional. They narrow it to an instance with that State word (any case, ends trimmed) or that identity, `"identified"` or `"unidentified"`. On an item, a condition with no `owner` reads the Item Instance's owner, and never holds while the instance lies at a location.
+- A `"time"` condition's `dayparts` lists any of `"night"`, `"dawn"`, `"morning"`, `"midday"`, `"afternoon"` and `"evening"`. It has no `id` or `owner`. With `not`, it holds at every time outside `dayparts`. `{ "kind": "time", "dayparts": ["evening", "night"] }` holds from evening until dawn.
+- A `"weather"` condition's `kinds` lists any of `"clear"`, `"rain"`, `"snow"`, `"storm"`, `"blizzard"`, `"hail"`, `"fog"`, `"sandstorm"`, `"ashfall"`, `"fallingLeaves"` and `"brightSun"`. It has no `id` or `owner`. With `not`, it holds in every weather outside `kinds`. It checks the world's weather, not what a Sheltered player feels. `{ "kind": "weather", "kinds": ["rain", "storm"] }` holds while it rains or storms.
+- An `"opening"` condition's `openings` lists openings, each as `{ "ownerId": String | null, "openingId": String }`. `ownerId` is the owning entity's id, or `null` for the world's own openings. A location's opening is `{ "ownerId": null, "openingId": "…", "locationId": "<location id>" }`. It has no `id` or `owner`. With `not`, it also holds in a game that started with no opening. On a character file, `ownerId` is `"self"` for the character's own openings, and other openings are left out. A `"time"`, `"weather"` or `"opening"` condition with an empty list never holds, with or without `not`.
+- `not` is optional. `true` flips the condition: it holds while its target is off. `{ "kind": "trait", "id": "paladin", "not": true }` holds while the owner doesn't have Paladin.
+- A condition whose target is gone never holds, with or without `not`.
 
-> 🔁 Older files name the owner under `bearer`. The app reads it as `owner`, and new files write `owner` only. Apps from v3.1 and v3.2 don't read `owner`, so they misread these requirements until updated.
+> 🔁 Older files name the owner under `bearer`. The app reads it as `owner`, and new files write `owner` only. Apps from v3.1 and v3.2 don't read `owner`, so they misread these conditions until updated.
 
 ### Trait Groups
 
@@ -406,8 +406,8 @@ The world group with `system: "blueprints"`, and every group below it, holds Blu
 | `sheltered` | | `true` | The player feels no weather here. Child locations don't inherit it. Read only while the world allows a kind other than Clear. Absent = open to the weather |
 | `isStarting` | | Boolean | A new game can start here. One marked = every game starts there. Several = the player picks. None = any location. A played entity's Start places join the choices |
 | `parentId` | | String \| `null` | The parent location's `id`. Absent or `null` = the top level. List order is the order among siblings |
-| `enabledWhen` | | [Requirement Row](#trait-requirements)[] | The **Enabled** rows: the location and the locations inside it are in the game while any row holds. A condition with no `owner` reads the played persona. Absent or empty = always on |
-| `unlockedWhen` | | [Requirement Row](#trait-requirements)[] | The **Unlocked** rows: the player may travel into the location and the locations inside it while any row holds. A condition with no `owner` reads the played persona. Absent or empty = never locked |
+| `enabledWhen` | | [Requirement](#trait-requirements)[] | The **Enabled** requirements: the location and the locations inside it are in the game while any requirement holds. A condition with no `owner` reads the played persona. Absent or empty = always on |
+| `unlockedWhen` | | [Requirement](#trait-requirements)[] | The **Unlocked** requirements: the player may travel into the location and the locations inside it while any requirement holds. A condition with no `owner` reads the played persona. Absent or empty = never locked |
 | `lockedText` | | string | What the player reads on the location while it's locked, in place of what unlocks it. Placeholders fill in |
 | `canvasPosition` | | `{ "x", "y" }` | Editor-only. The location's place on the Locations canvas, relative to its parent. Absent = automatic |
 | `placeholderPins` | | [Pin](#placeholder-pins)[] | Placeholder values pinned while the player is here. A child location does not get its parent's pins |
@@ -455,7 +455,7 @@ A connection needs at least one leg. Both legs = two-way. A leg has one optional
 | `model` | | [MediaAsset](#media-fields) | A 3D model |
 | `vrmPick` | | [Avatar pick](#avatar-picks) | The entity's Avatar. Absent = none |
 | `locations` | | String[] | Only for the Persona-Only entity and the Custom Persona, which have no `kind`: the `id`s of the locations where the player can start as it. A Unique or a Generic entity has none; its `routines` say where it can be |
-| `enabledWhen` | | [Requirement Row](#trait-requirements)[] | The **Enabled** rows: the entity is in the game while any row holds. A condition with no `owner` reads the entity itself. Absent or empty = always on |
+| `enabledWhen` | | [Requirement](#trait-requirements)[] | The **Enabled** requirements: the entity is in the game while any requirement holds. A condition with no `owner` reads the entity itself. Absent or empty = always on |
 | `kind` | | `"unique"` \| `"generic"` | A Unique entity is one body in one place. A Generic entity runs every Start at once, one presence each. Absent for the Persona-Only entity, the Custom Persona and an entity with no locations |
 | `routines` | | [Routine](#routines)[] | Only with a `kind`: the entity's Routines, in priority order. At least one |
 | `knownIn` | | `"nowhere"` \| String[] | **Known In**: where the AI knows of the entity while it isn't present. `"nowhere"`, or location `id`s, each with every location below it. Absent = **Nearby** |
@@ -485,7 +485,7 @@ A Routine is one way an entity with a `kind` lives. An entity with one Routine a
 |---|---|---|
 | `id` | String | Unique within the entity |
 | `name` | String | The author's name, such as `"Routine 1"` |
-| `requires` | [Requirement Row](#trait-requirements)[] | When the Routine applies: while any row holds. A condition with no `owner` reads the entity itself. Absent or empty = always. This build stores it but doesn't read it yet; the first Routine always applies |
+| `requires` | [Requirement](#trait-requirements)[] | When the Routine applies: while any requirement holds. A condition with no `owner` reads the entity itself. Absent or empty = always. This build stores it but doesn't read it yet; the first Routine always applies |
 | `traversable` | `"anywhere"` \| String[] | Where a Unique entity may be led or called beyond its schedule: anywhere, or exact location `id`s. Absent = an empty list: its schedule places only. A Generic entity ignores it |
 | `starts` | [Start](#starts)[] | The Routine's beginnings, in author order. A Unique entity picks one by `weight` in each new game. A Generic entity runs all of them |
 
@@ -774,7 +774,7 @@ An item is a kind of object. During the game, a save holds Item Instances of it.
 | `bound` | | Boolean | `true` = the player can't drop or give its instances |
 | `slotRule` | | Object | The [slots](#slots-and-bodies) it equips into: `{ "mode": "either", "slotIds": ["<slot id>", …] }` takes one of them, the first free in this order. `"mode": "all"` takes all of them. Absent = not equippable |
 | `modifiers` | ✓ | Item row[] | What the item does to its owner. See below |
-| `equipRequires` | ✓ | [Requirement row](#trait-requirements)[] | Any one row that holds lets an owner equip it. Empty = any owner can |
+| `equipRequires` | ✓ | [Requirement](#trait-requirements)[] | Any one requirement that holds lets an owner equip it. Empty = any owner can |
 | `scripts` | | [Script](#scripts)[] | Code that runs on an event of one of its Item Instances. `timing` is `"gained"`, `"lost"`, `"equipped"`, `"unequipped"` or `"used"` |
 
 Each item row:
@@ -845,7 +845,7 @@ A Skill is a named action an entity can take. See [World Editor: Skills](World-E
 | `aiDescription` | | String | What the AI reads |
 | `cost` | | `{ "statId", "amount" }` | What a use takes from the user's stat. `amount` is above 0. Absent = free |
 | `cooldown` | | Number | Story hours before the same user can use it again. Absent = none |
-| `requires` | | [Requirement row](#trait-requirements)[] | Any one row that holds lets the user use it. A condition with no `owner` reads the user. Absent = always |
+| `requires` | | [Requirement](#trait-requirements)[] | Any one requirement that holds lets the user use it. A condition with no `owner` reads the user. Absent = always |
 | `target` | ✓ | `"self"` \| `"one"` \| `"allies"` \| `"enemies"` \| `"everyone"` | **The User**, **One Entity**, **All Allies**, **All Enemies** or **All Entities Here** |
 | `where` | | `"combat"` \| `"outOfCombat"` | When it can be used. Absent = both |
 | `successChance` | | Number | The chance to hit, in percent, from 0. Absent = always hits |
@@ -1056,7 +1056,7 @@ Each param has `name`, `type` (`"string"`, `"number"`, `"boolean"` or `"enum"`),
 | `mediaId` | | String | The `id` of an image in `mediaList`. A link to an `id` the list lacks reads as no image |
 | `data` | | Image | The picture itself, in a file written before the Media List or a library entity. Either `mediaId` or `data` is set |
 | `name` | | String | The picture's name, carried with `data` so a library or card round trip keeps it |
-| `requires` | | [Requirement rows](#trait-requirements) | The Visibility rule. Absent = always shown. On a location or the Map Background, a condition with no `owner` reads the played persona |
+| `requires` | | [Requirement](#trait-requirements)[] | The Visibility rule. Absent = always shown. On a location or the Map Background, a condition with no `owner` reads the played persona |
 | `weatherMask` | | String | Location images only: the `id` of a `"mask"` entry in `mediaList`, the image's [Weather Mask](World-Editor-Locations#weather-mask). It covers the whole picture, a Layered Image included. Absent, or an `id` the list lacks = no mask |
 
 **Image links** (`thumbnail`) are `{ "mediaId": "<id>" }`, or an [Image](#media-fields) string in a file written before the Media List. The app moves embedded pictures into the list on load.

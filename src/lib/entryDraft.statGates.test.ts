@@ -5,7 +5,7 @@ import { gateOf, gateStates, settle, switchTrait } from './traitGates';
 import { scoped, type OwnerId } from './scope';
 import { optionRows, traitRows } from '@/test/traitRows';
 import type {
-  ChoiceWorldOption, Daypart, Entity, GameLocation, PresetWorldOption, Stat, StatChange, StatRequirement, Trait, WeatherKind, WorldOptionValues,
+  ChoiceWorldOption, Daypart, Entity, GameLocation, PresetWorldOption, Stat, StatChange, StatCondition, Trait, WeatherKind, WorldOptionValues,
   WorldOverview,
 } from '@/types';
 
@@ -13,7 +13,7 @@ import type {
 
 const strength = (over: Partial<Stat> = {}): Stat =>
   ({ id: 'str', name: 'Strength', type: 'number', description: '', min: 0, max: 20, value: 4, regen: 0, descriptors: [], ...over });
-const needs = (value: number): StatRequirement => ({ kind: 'stat', id: 'str', operator: '>=', value, unit: 'raw' });
+const needs = (value: number): StatCondition => ({ kind: 'stat', id: 'str', operator: '>=', value, unit: 'raw' });
 const gives = (value: number, type: StatChange['type'] = 'starting'): StatChange => ({ statId: 'str', type, value });
 const T = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...over });
 const gated = (id: string, value: number, over: Partial<Trait> = {}) => T(id, { requires: [{ all: [needs(value)] }], ...over });

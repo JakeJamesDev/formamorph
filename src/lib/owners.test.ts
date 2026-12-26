@@ -283,7 +283,7 @@ describe('resolveOwners: global scope', () => {
   });
 });
 
-describe('resolveOwners: a requirement never names yourself', () => {
+describe('resolveOwners: a Condition never names yourself', () => {
   const albusPaladin = { kind: 'trait' as const, id: 'paladin', owner: { kind: 'entity' as const, id: 'albus' } };
   const brave = { kind: 'trait' as const, id: 'brave' };
   const squire = trait('squire', { name: 'Squire to Albus', groupId: null, order: 1, requires: [{ all: [albusPaladin] }] });
@@ -437,11 +437,11 @@ describe('resolveOwners: the gate input', () => {
     expect(r.gate.originals).toEqual({ traits: world().traits, groups: world().traitGroups });
   });
 
-  it('names a requirement’s target from the originals when no present owner holds it', () => {
+  it('names a Condition’s target from the originals when no present owner holds it', () => {
     // Smite sits under Blueprints and no owner links it under Albus, yet the gate still reads its name.
     const gated = { ...mira, traits: [trait('vow', { name: 'Vow', requires: [{ all: [{ kind: 'trait', id: 'smite', owner: { kind: 'you' } }] }] })] };
     const r = resolveOwners(world({ entities: [albus, gated] }), AS_ALBUS);
-    expect(gateOf(gateStates({ ...r.gate, active: NO_ACTIVE }), 'mira', 'vow')?.rows).toEqual([
+    expect(gateOf(gateStates({ ...r.gate, active: NO_ACTIVE }), 'mira', 'vow')?.requirements).toEqual([
       { holds: false, conditions: [{ clause: 'the player has Smite', holds: false, unresolved: false, hidden: false }] },
     ]);
   });
@@ -465,7 +465,7 @@ describe('editorGateInput', () => {
     expect(ids(input.owners[3].traits)).toEqual(['smite']);
     expect(input.active).toEqual(NO_ACTIVE);
     expect(input.persona).toEqual(NONE);
-    expect(gateOf(gateStates(input), null, 'smite')?.rows).toEqual([
+    expect(gateOf(gateStates(input), null, 'smite')?.requirements).toEqual([
       { holds: false, conditions: [{ clause: 'Paladin is active', holds: false, unresolved: false, hidden: false }] },
     ]);
   });

@@ -3,11 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Meta } from '@/components/ui/typography';
 import { TimeConditionControls } from '@/components/editor/TimeConditionControls';
 import { storedConditionText } from '@/lib/traitGates';
-import type { TimeRequirement } from '@/types';
+import type { TimeCondition } from '@/types';
 
 /** The segmented multi-select, through the time Condition chip's production controls, with local state. */
 export function SegmentedMultiSelectReference() {
-  const [requirement, setRequirement] = useState<TimeRequirement>({ kind: 'time', dayparts: ['evening', 'night'] });
+  const [condition, setCondition] = useState<TimeCondition>({ kind: 'time', dayparts: ['evening', 'night'] });
   return (
     <Card role="region" aria-labelledby="segmented-multi-select-title" className="min-w-0">
       <CardHeader>
@@ -15,8 +15,8 @@ export function SegmentedMultiSelectReference() {
         <CardDescription>Each segment turns on and off by itself. The last segment that’s on can’t be turned off.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
-        <TimeConditionControls requirement={requirement} accepts={() => true} onChange={setRequirement} />
-        <Meta>Reads: {storedConditionText(requirement)}</Meta>
+        <TimeConditionControls condition={condition} accepts={() => true} onChange={setCondition} />
+        <Meta>Reads: {storedConditionText(condition)}</Meta>
       </CardContent>
     </Card>
   );

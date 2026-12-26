@@ -2,20 +2,20 @@
 import { ITEM_WHEN_PROMPT_LABEL } from '@/lib/items';
 import { galleryLinks } from '@/lib/entityImages';
 import { broughtIds } from '@/lib/owners';
-import type { Entity, GalleryLink, ItemModifierRow, Trait, TraitModifierRow, TraitRequirementRow, TraitRow, EffectRow } from '@/types';
+import type { Entity, GalleryLink, ItemModifierRow, Trait, TraitModifierRow, Requirement, TraitRow, EffectRow } from '@/types';
 import { imageName } from './imageRules';
 import { actsOnce, spanWord } from './modifierText';
 import type { PageContext } from './pageContext';
 import { parenthetical } from './usedBy';
 
-type Rows = readonly TraitRequirementRow[] | undefined;
+type Requirements = readonly Requirement[] | undefined;
 
 /** One line per user of the trait, as the "Used by:" block lists them. */
 export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string[] {
   const { world } = page;
-  const namesTrait = (rows: Rows) => !!rows?.some((row) => row.all.some((condition) => condition.kind === 'trait' && condition.id === id));
+  const namesTrait = (requirements: Requirements) => !!requirements?.some((requirement) => requirement.all.some((condition) => condition.kind === 'trait' && condition.id === id));
   const users: string[] = [];
-  const condition = (user: string, rows: Rows, how: string) => { if (namesTrait(rows)) users.push(`${user} (${how})`); };
+  const condition = (user: string, requirements: Requirements, how: string) => { if (namesTrait(requirements)) users.push(`${user} (${how})`); };
   const images = (user: string, links: readonly GalleryLink[]) => links.forEach((link, index) =>
     condition(user, link.requires, `Visibility Rule of ${imageName(link, index, world.worldOverview?.mediaList)}`));
   const gives = <R extends TraitRow | ItemModifierRow | EffectRow>(rows: readonly R[] | undefined) =>

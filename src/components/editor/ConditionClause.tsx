@@ -8,46 +8,46 @@ import type { BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
 import { Meta } from '@/components/ui/typography';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { ComparisonToken, NumberValueToken } from '@/components/editor/NumberConditionTokens';
-import { readsWithNoOwner, targetKey, type RequirementTargets } from '@/lib/requirementTargets';
+import { readsWithNoOwner, targetKey, type ConditionTargets } from '@/lib/conditionTargets';
 import { TimeConditionControls } from '@/components/editor/TimeConditionControls';
 import { WeatherConditionControls } from '@/components/editor/WeatherConditionControls';
 import { OpeningConditionControls } from '@/components/editor/OpeningConditionControls';
 import { ItemConditionControls } from '@/components/editor/ItemConditionControls';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import {
-  flipped, requirementOwnerKey, requirementOwnerOf, withRequirementOwner,
-  type ClauseHost, type ClausePart, type ClauseView, type RequirementOption, type RequirementOptions,
+  flipped, conditionOwnerKey, conditionOwnerOf, withConditionOwner,
+  type ClauseHost, type ClausePart, type ClauseView, type ConditionOption, type ConditionOptions,
 } from '@/lib/traitGates';
 import { Tip } from '@/components/ui/tooltip';
-import type { OptionRequirement, Placeholder, RequirementOwner, StatRequirement, TraitRequirement } from '@/types';
+import type { OptionCondition, Placeholder, ConditionOwner, StatCondition, Condition } from '@/types';
 
 /** What every clause of one field reads: the host's targets and names, and where a target opens. */
 export interface ClauseContext {
   /** The traits, groups and stats by page, and each target's owner choices. */
-  targets: RequirementTargets;
-  options: RequirementOptions;
+  targets: ConditionTargets;
+  options: ConditionOptions;
   placeholders: readonly Placeholder[];
   offWorld: boolean;
-  clausesOf: (requirement: TraitRequirement, view?: ClauseView) => ClausePart[];
+  clausesOf: (condition: Condition, view?: ClauseView) => ClausePart[];
   host: ClauseHost;
-  onOpen: (requirement: TraitRequirement) => void;
-  opens: (requirement: TraitRequirement) => boolean;
+  onOpen: (condition: Condition) => void;
+  opens: (condition: Condition) => boolean;
 }
 
 /** An edit to one Condition in place. `accepts` refuses one that would repeat a Condition (the duplicate guard). */
 export interface ConditionEdit {
-  replace: (next: TraitRequirement) => void;
-  accepts: (next: TraitRequirement) => boolean;
+  replace: (next: Condition) => void;
+  accepts: (next: Condition) => boolean;
 }
 
-type ItemRequirement = Extract<TraitRequirement, { kind: 'item' }>;
-type Tokened = Extract<TraitRequirement, { kind: 'trait' | 'group' | 'playingAs' | 'item' | 'stat' }>;
+type ItemCondition = Extract<Condition, { kind: 'item' }>;
+type Tokened = Extract<Condition, { kind: 'trait' | 'group' | 'playingAs' | 'item' | 'stat' }>;
 
-type SetRequirement = Extract<TraitRequirement, { kind: 'time' | 'weather' | 'opening' }>;
-const isSet = (req: TraitRequirement): req is SetRequirement => req.kind === 'time' || req.kind === 'weather' || req.kind === 'opening';
+type SetCondition = Extract<Condition, { kind: 'time' | 'weather' | 'opening' }>;
+const isSet = (condition: Condition): condition is SetCondition => condition.kind === 'time' || condition.kind === 'weather' || condition.kind === 'opening';
 
 /** The set token's spoken label: its kind's name, then the set's text. */
-function setLabel(kind: SetRequirement['kind'], text: string): string {
+function setLabel(kind: SetCondition['kind'], text: string): string {
   switch (kind) {
     case 'time': return i18n.t(($) => $.editor.requirementClause.setLabel.time, { text });
     case 'weather': return i18n.t(($) => $.editor.requirementClause.setLabel.weather, { text });
@@ -60,14 +60,14 @@ const itemForms: readonly { status: 'owned' | 'equipped'; not: boolean }[] = [
   { status: 'owned', not: false }, { status: 'owned', not: true }, { status: 'equipped', not: false }, { status: 'equipped', not: true },
 ];
 
-/** `req` read in one of the item verb's four forms. */
-const inForm = (req: ItemRequirement, form: { status: 'owned' | 'equipped'; not: boolean }): ItemRequirement => {
-  const { not: _not, ...plain } = req;
+/** `condition` read in one of the item verb's four forms. */
+const inForm = (condition: ItemCondition, form: { status: 'owned' | 'equipped'; not: boolean }): ItemCondition => {
+  const { not: _not, ...plain } = condition;
   return form.not ? { ...plain, status: form.status, not: true } : { ...plain, status: form.status };
 };
 
 /** "This … needs an owner." for a target of `kind`. */
-function needsOwnerReason(kind: TraitRequirement['kind']): string {
+function needsOwnerReason(kind: Condition['kind']): string {
   switch (kind) {
     case 'trait': return i18n.t(($) => $.editor.requirementClause.needsOwner.trait);
     case 'group': return i18n.t(($) => $.editor.requirementClause.needsOwner.group);
@@ -82,7 +82,7 @@ function needsOwnerReason(kind: TraitRequirement['kind']): string {
 }
 
 /** "This … no longer exists." for a target of `kind`. */
-function goneReason(kind: TraitRequirement['kind']): string {
+function goneReason(kind: Condition['kind']): string {
   switch (kind) {
     case 'trait': return i18n.t(($) => $.editor.requirementClause.gone.trait);
     case 'group': return i18n.t(($) => $.editor.requirementClause.gone.group);
@@ -106,29 +106,29 @@ function optionValueReason(type: OptionValueType): string {
   }
 }
 
-/** Why `part` of `req` is broken, as its tooltip says it. `optionType` is a World Option's type now. */
-function brokenReason(req: TraitRequirement, part: ClausePart, optionType?: OptionValueType): string {
-  if (part.why === 'owner') return needsOwnerReason(req.kind);
+/** Why `part` of `condition` is broken, as its tooltip says it. `optionType` is a World Option's type now. */
+function brokenReason(condition: Condition, part: ClausePart, optionType?: OptionValueType): string {
+  if (part.why === 'owner') return needsOwnerReason(condition.kind);
   if (part.why === 'unlinked') return i18n.t(($) => $.editor.requirementClause.noEntityHasStat);
   if (part.role === 'subject') return i18n.t(($) => $.editor.requirementClause.ownerGone);
   if (part.role === 'value') return optionValueReason(optionType ?? 'choice');
   if (part.role === 'set') {
-    if (req.kind === 'time') return i18n.t(($) => $.editor.requirementClause.noTimePicked);
-    if (req.kind === 'weather') return i18n.t(($) => $.editor.requirementClause.noWeatherPicked);
-    if (req.kind === 'opening' && !req.openings.length) return i18n.t(($) => $.editor.requirementClause.noOpeningPicked);
+    if (condition.kind === 'time') return i18n.t(($) => $.editor.requirementClause.noTimePicked);
+    if (condition.kind === 'weather') return i18n.t(($) => $.editor.requirementClause.noWeatherPicked);
+    if (condition.kind === 'opening' && !condition.openings.length) return i18n.t(($) => $.editor.requirementClause.noOpeningPicked);
     return i18n.t(($) => $.editor.requirementClause.pickedOpeningGone);
   }
-  return goneReason(req.kind);
+  return goneReason(condition.kind);
 }
 
-const withoutOwner = (req: TraitRequirement): TraitRequirement => {
-  if (!('owner' in req)) return req;
-  const { owner: _owner, ...rest } = req;
-  // The rest of a union loses its discriminant link; `rest` keeps every field of `req`'s own kind.
-  return rest as TraitRequirement;
+const withoutOwner = (condition: Condition): Condition => {
+  if (!('owner' in condition)) return condition;
+  const { owner: _owner, ...rest } = condition;
+  // The rest of a union loses its discriminant link; `rest` keeps every field of `condition`'s own kind.
+  return rest as Condition;
 };
 
-const idOf = (req: TraitRequirement): string => ('id' in req ? req.id ?? '' : '');
+const idOf = (condition: Condition): string => ('id' in condition ? condition.id ?? '' : '');
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -137,95 +137,95 @@ const flippedText = (parts: readonly ClausePart[], other: readonly ClausePart[])
   other.find((p, i) => p.text.toLowerCase() !== parts[i]?.text.toLowerCase())?.text ?? '';
 
 /** The swap list's targets: those of the same kind (Q17), each once. */
-const peersOf = (req: Tokened, ctx: ClauseContext): readonly RequirementOption[] => {
-  if (req.kind === 'item') return (ctx.options.items ?? []).filter((o) => o.requirement.kind === 'item' && o.requirement.status === req.status);
-  if (req.kind === 'playingAs') return ctx.options.personas;
-  if (req.kind !== 'stat') return ctx.targets.swapList.filter((o) => o.requirement.kind === req.kind);
+const peersOf = (condition: Tokened, ctx: ClauseContext): readonly ConditionOption[] => {
+  if (condition.kind === 'item') return (ctx.options.items ?? []).filter((o) => o.condition.kind === 'item' && o.condition.status === condition.status);
+  if (condition.kind === 'playingAs') return ctx.options.personas;
+  if (condition.kind !== 'stat') return ctx.targets.swapList.filter((o) => o.condition.kind === condition.kind);
   // A stat swap keeps its owner (Q34), so its peers are the stats of the pages that store that owner.
-  const owner = requirementOwnerKey(requirementOwnerOf(req));
+  const owner = conditionOwnerKey(conditionOwnerOf(condition));
   const seen = new Set<string>();
-  return ctx.targets.pages.filter((p) => requirementOwnerKey(p.owner) === owner).flatMap((p) => p.options)
-    .filter((o) => o.requirement.kind === 'stat' && !seen.has(idOf(o.requirement)) && seen.add(idOf(o.requirement)));
+  return ctx.targets.pages.filter((p) => conditionOwnerKey(p.owner) === owner).flatMap((p) => p.options)
+    .filter((o) => o.condition.kind === 'stat' && !seen.has(idOf(o.condition)) && seen.add(idOf(o.condition)));
 };
 
 /** A stat swap keeps the owner, operator and Not. A % value stays, since it reads the same on any stat; a Raw value
  *  is the new stat's own default (Q34). This is the one place that decides which fields a stat swap carries. */
-export const statSwapped = (req: StatRequirement, option: RequirementOption): TraitRequirement => {
-  const next = option.requirement;
+export const statSwapped = (condition: StatCondition, option: ConditionOption): Condition => {
+  const next = option.condition;
   if (next.kind !== 'stat') return next;
-  const percent: Partial<Pick<StatRequirement, 'unit' | 'value'>> = req.unit === 'percent' ? { unit: req.unit, value: req.value } : {};
-  return { ...next, ...percent, ...(req.owner && { owner: req.owner }), operator: req.operator, ...(req.not && { not: true as const }) };
+  const percent: Partial<Pick<StatCondition, 'unit' | 'value'>> = condition.unit === 'percent' ? { unit: condition.unit, value: condition.value } : {};
+  return { ...next, ...percent, ...(condition.owner && { owner: condition.owner }), operator: condition.operator, ...(condition.not && { not: true as const }) };
 };
 
 /** One Condition as tokens: an owner list, a verb and a target swap list for a trait, a group, a persona or an item
  *  (an item verb lists four forms, and its checks open the State and identity controls); a flip and one set token for
  *  a time, weather or Opening; a stat or World Option has its own tokens. */
-export function RequirementClause({ requirement: req, edit, ctx, first }: {
-  requirement: TraitRequirement;
+export function ConditionClause({ condition, edit, ctx, first }: {
+  condition: Condition;
   edit: ConditionEdit;
   ctx: ClauseContext;
-  /** The clause opens its row's sentence. */
+  /** The clause opens its Requirement's sentence. */
   first: boolean;
 }) {
   const { t } = useTranslation('editor');
   const view: ClauseView = { host: ctx.host, sentenceStart: first };
   // A Condition with no owner on a target its host does not read alone needs an owner (Q45). Off-world none can be picked.
-  const needsOwner = !ctx.offWorld && !requirementOwnerOf(req) && !readsWithNoOwner(ctx.targets, req);
-  const parts = ctx.clausesOf(req, view).map((p) => (needsOwner && p.role === 'target' && !p.broken ? { ...p, broken: true as const, why: 'owner' as const } : p));
+  const needsOwner = !ctx.offWorld && !conditionOwnerOf(condition) && !readsWithNoOwner(ctx.targets, condition);
+  const parts = ctx.clausesOf(condition, view).map((p) => (needsOwner && p.role === 'target' && !p.broken ? { ...p, broken: true as const, why: 'owner' as const } : p));
   const text = (s: string) => <PlaceholderText text={s} placeholders={ctx.placeholders} />;
   const plain = (s: string) => labelPlaceholders(s, ctx.placeholders);
-  if (isSet(req)) return <SetClause requirement={req} parts={parts} edit={edit} ctx={ctx} view={view} />;
-  if (req.kind === 'option') return <OptionClause requirement={req} parts={parts} edit={edit} ctx={ctx} />;
+  if (isSet(condition)) return <SetClause condition={condition} parts={parts} edit={edit} ctx={ctx} view={view} />;
+  if (condition.kind === 'option') return <OptionClause condition={condition} parts={parts} edit={edit} ctx={ctx} />;
 
-  const peers = peersOf(req, ctx);
-  const choicesOf = (target: TraitRequirement) => ctx.targets.owners.get(targetKey(target)) ?? [];
-  const targetName = (option: RequirementOption) =>
-    ctx.clausesOf(option.requirement, { host: ctx.host }).find((p) => p.role === 'target')?.text ?? option.label;
+  const peers = peersOf(condition, ctx);
+  const choicesOf = (target: Condition) => ctx.targets.owners.get(targetKey(target)) ?? [];
+  const targetName = (option: ConditionOption) =>
+    ctx.clausesOf(option.condition, { host: ctx.host }).find((p) => p.role === 'target')?.text ?? option.label;
 
   // The owner choices: the target's, with the stored one first when the target no longer offers it.
-  const subjectOf = (lead: boolean) => ctx.clausesOf(withoutOwner(req), { host: ctx.host, sentenceStart: lead }).find((p) => p.role === 'subject')?.text;
+  const subjectOf = (lead: boolean) => ctx.clausesOf(withoutOwner(condition), { host: ctx.host, sentenceStart: lead }).find((p) => p.role === 'subject')?.text;
   const plainSubject = subjectOf(false);
   const leadSubject = subjectOf(true);
   // A fixed subject has a lead form; a name has none, and code capitalizes it.
   const noOwnerSubject = leadSubject !== plainSubject ? leadSubject : plainSubject && capital(plainSubject);
-  const ownerName = (o?: RequirementOwner) => {
+  const ownerName = (o?: ConditionOwner) => {
     if (!o) return noOwnerSubject || t(($) => $.editor.requirementClause.noOwner);
     return o.kind === 'you' ? t(($) => $.editor.requirementClause.thePlayer) : o.name ?? '';
   };
-  const currentOwner = requirementOwnerKey(requirementOwnerOf(req));
-  const choices = choicesOf(req);
-  const owners: { owner?: RequirementOwner; name: string }[] = (req.kind === 'playingAs' ? []
-    : choices.some((o) => requirementOwnerKey(o) === currentOwner) ? choices : [requirementOwnerOf(req), ...choices])
+  const currentOwner = conditionOwnerKey(conditionOwnerOf(condition));
+  const choices = choicesOf(condition);
+  const owners: { owner?: ConditionOwner; name: string }[] = (condition.kind === 'playingAs' ? []
+    : choices.some((o) => conditionOwnerKey(o) === currentOwner) ? choices : [conditionOwnerOf(condition), ...choices])
     .map((owner) => ({ owner, name: ownerName(owner) }));
   const ownerRows: BreadcrumbPickerRow<string>[] = owners.map((o) => {
-    const key = requirementOwnerKey(o.owner);
-    return { key, value: key, name: o.name, disabled: key !== currentOwner && !edit.accepts(withRequirementOwner(withoutOwner(req), o.owner)) };
+    const key = conditionOwnerKey(o.owner);
+    return { key, value: key, name: o.name, disabled: key !== currentOwner && !edit.accepts(withConditionOwner(withoutOwner(condition), o.owner)) };
   });
   const pickOwner = (key: string) => {
     if (key === currentOwner) return;
-    edit.replace(withRequirementOwner(withoutOwner(req), owners.find((o) => requirementOwnerKey(o.owner) === key)?.owner));
+    edit.replace(withConditionOwner(withoutOwner(condition), owners.find((o) => conditionOwnerKey(o.owner) === key)?.owner));
   };
   const picksOwner = !ctx.offWorld && owners.length > 1;
 
   // A swap keeps the owner when the new target allows it, else clears it.
-  const swapped = (option: RequirementOption): TraitRequirement => {
-    if (req.kind === 'stat') return statSwapped(req, option);
-    const owner = requirementOwnerOf(req);
-    const keeps = owner && choicesOf(option.requirement).some((o) => requirementOwnerKey(o) === requirementOwnerKey(owner));
-    const next = req.not ? { ...option.requirement, not: true as const } : option.requirement;
-    return withRequirementOwner(next, keeps ? owner : undefined);
+  const swapped = (option: ConditionOption): Condition => {
+    if (condition.kind === 'stat') return statSwapped(condition, option);
+    const owner = conditionOwnerOf(condition);
+    const keeps = owner && choicesOf(option.condition).some((o) => conditionOwnerKey(o) === conditionOwnerKey(owner));
+    const next = condition.not ? { ...option.condition, not: true as const } : option.condition;
+    return withConditionOwner(next, keeps ? owner : undefined);
   };
   const targetRows: BreadcrumbPickerRow<string>[] = peers.map((o) => ({
-    key: idOf(o.requirement), value: idOf(o.requirement), name: targetName(o), breadcrumb: o.breadcrumb,
-    disabled: idOf(o.requirement) !== req.id && !edit.accepts(swapped(o)),
+    key: idOf(o.condition), value: idOf(o.condition), name: targetName(o), breadcrumb: o.breadcrumb,
+    disabled: idOf(o.condition) !== condition.id && !edit.accepts(swapped(o)),
   }));
   const pickTarget = (id: string) => {
-    const option = peers.find((o) => idOf(o.requirement) === id);
-    if (option && id !== req.id) edit.replace(swapped(option));
+    const option = peers.find((o) => idOf(o.condition) === id);
+    if (option && id !== condition.id) edit.replace(swapped(option));
   };
 
   const ownerToken = (part: ClausePart) => {
-    const reason = part.broken ? brokenReason(req, part) : undefined;
+    const reason = part.broken ? brokenReason(condition, part) : undefined;
     if (!picksOwner) {
       if (!reason) return text(part.text);
       return (
@@ -244,9 +244,9 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
     );
   };
 
-  const itemVerbToken = (part: ClausePart, item: ItemRequirement) => {
+  const itemVerbToken = (part: ClausePart, item: ItemCondition) => {
     // "Has equipped" is offered only for an item that fits a slot; the form in use always stays listed.
-    const slotted = (ctx.options.items ?? []).some((o) => o.requirement.kind === 'item' && o.requirement.id === item.id && o.requirement.status === 'equipped');
+    const slotted = (ctx.options.items ?? []).some((o) => o.condition.kind === 'item' && o.condition.id === item.id && o.condition.status === 'equipped');
     return (
       <SentenceToken modal pickList label={t(($) => $.editor.requirementClause.verbLabel, { text: part.text })} editor={(close) => (
         <div className="space-y-1">
@@ -267,15 +267,15 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
     );
   };
 
-  const checksToken = (part: ClausePart, item: ItemRequirement) => (
+  const checksToken = (part: ClausePart, item: ItemCondition) => (
     <SentenceToken modal label={t(($) => $.editor.requirementClause.checksLabel, { text: part.text })} editor={
-      <div className="flex flex-wrap items-center gap-1.5"><ItemConditionControls requirement={item} accepts={edit.accepts} onChange={edit.replace} /></div>
+      <div className="flex flex-wrap items-center gap-1.5"><ItemConditionControls condition={item} accepts={edit.accepts} onChange={edit.replace} /></div>
     }>{part.text}</SentenceToken>
   );
 
   const verbToken = (part: ClausePart) => {
-    if (req.kind === 'item') return itemVerbToken(part, req);
-    const next = flipped(req);
+    if (condition.kind === 'item') return itemVerbToken(part, condition);
+    const next = flipped(condition);
     return (
       <SentenceFlipToken label={t(($) => $.editor.requirementClause.changeTo, { text: flippedText(parts, ctx.clausesOf(next, view)) })} disabled={!edit.accepts(next)} onFlip={() => edit.replace(next)}>
         {part.text}
@@ -284,12 +284,12 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
   };
 
   const targetToken = (part: ClausePart) => {
-    const reason = part.broken ? brokenReason(req, part) : undefined;
-    const subjectless = !parts.some((p) => p.role === 'subject') && req.kind !== 'playingAs';
+    const reason = part.broken ? brokenReason(condition, part) : undefined;
+    const subjectless = !parts.some((p) => p.role === 'subject') && condition.kind !== 'playingAs';
     return (
       <SentenceListToken
         modal label={t(($) => $.editor.requirementClause.targetLabel, { name: plain(part.text) })} search={t(($) => $.editor.requirementClause.search)} broken={reason}
-        rows={targetRows} value={req.id} onPick={pickTarget} renderText={text} plainText={plain}
+        rows={targetRows} value={condition.id} onPick={pickTarget} renderText={text} plainText={plain}
         header={(close) => (
           <>
             {subjectless && picksOwner && (
@@ -297,7 +297,7 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
               <div className="space-y-1 border-b p-1.5">
                 <Meta as="p" className="px-1">{t(($) => $.editor.requirementClause.owner)}</Meta>
                 {owners.map((o) => {
-                  const key = requirementOwnerKey(o.owner);
+                  const key = conditionOwnerKey(o.owner);
                   const row = ownerRows.find((r) => r.key === key);
                   return (
                     <Button
@@ -308,16 +308,16 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
                 })}
               </div>
             )}
-            {req.kind === 'item' && (
+            {condition.kind === 'item' && (
               <div className="flex flex-wrap items-center gap-1.5 border-b p-1.5">
-                <ItemConditionControls requirement={req} accepts={edit.accepts} onChange={edit.replace} />
+                <ItemConditionControls condition={condition} accepts={edit.accepts} onChange={edit.replace} />
               </div>
             )}
-            {ctx.opens(req) && (
+            {ctx.opens(condition) && (
               <div className="border-b p-1.5">
                 <Button
                   type="button" size="sm" variant="outline" className="h-7 w-full" disabled={!!reason && !part.why} aria-label={t(($) => $.editor.requirementClause.openNamed, { name: plain(part.text) })}
-                  onClick={() => { close(); ctx.onOpen(req); }}
+                  onClick={() => { close(); ctx.onOpen(condition); }}
                 >{t(($) => $.editor.requirementClause.open)}</Button>
               </div>
             )}
@@ -328,15 +328,15 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
   };
 
   const statTokens = (part: ClausePart): ReactNode => {
-    if (req.kind !== 'stat') return text(part.text);
+    if (condition.kind !== 'stat') return text(part.text);
     if (part.role === 'comparison') {
-      return <ComparisonToken word={part.text} operator={req.operator} accepts={(operator) => edit.accepts({ ...req, operator })} onPick={(operator) => edit.replace({ ...req, operator })} />;
+      return <ComparisonToken word={part.text} operator={condition.operator} accepts={(operator) => edit.accepts({ ...condition, operator })} onPick={(operator) => edit.replace({ ...condition, operator })} />;
     }
     return (
       <NumberValueToken
-        text={part.text} value={req.value} unit={req.unit}
-        accepts={(change) => edit.accepts({ ...req, ...change })}
-        onNumber={(value) => edit.replace({ ...req, value })} onUnit={(unit) => edit.replace({ ...req, unit })}
+        text={part.text} value={condition.value} unit={condition.unit}
+        accepts={(change) => edit.accepts({ ...condition, ...change })}
+        onNumber={(value) => edit.replace({ ...condition, value })} onUnit={(unit) => edit.replace({ ...condition, unit })}
       />
     );
   };
@@ -348,7 +348,7 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
         const token: ReactNode = part.role === 'subject' ? ownerToken(part)
           : part.role === 'verb' ? verbToken(part)
             : part.role === 'target' ? targetToken(part)
-              : part.role === 'checks' && req.kind === 'item' ? checksToken(part, req)
+              : part.role === 'checks' && condition.kind === 'item' ? checksToken(part, condition)
                 : part.role === 'comparison' || part.role === 'value' ? statTokens(part)
                   : text(part.text);
         // Parts have no ids; their order is fixed by kind.
@@ -359,8 +359,8 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
 }
 
 /** A time, weather or Opening Condition: a flip for its verb and one token over its set, whose popover holds the toggles. */
-function SetClause({ requirement: req, parts, edit, ctx, view }: {
-  requirement: SetRequirement;
+function SetClause({ condition, parts, edit, ctx, view }: {
+  condition: SetCondition;
   parts: readonly ClausePart[];
   edit: ConditionEdit;
   ctx: ClauseContext;
@@ -368,12 +368,12 @@ function SetClause({ requirement: req, parts, edit, ctx, view }: {
 }) {
   const { t } = useTranslation('editor');
   const plain = (s: string) => labelPlaceholders(s, ctx.placeholders);
-  const next = flipped(req);
+  const next = flipped(condition);
   const controls = (() => {
-    switch (req.kind) {
-      case 'time': return <TimeConditionControls requirement={req} accepts={edit.accepts} onChange={edit.replace} />;
-      case 'weather': return ctx.options.weatherKinds && <WeatherConditionControls requirement={req} kinds={ctx.options.weatherKinds} accepts={edit.accepts} onChange={edit.replace} />;
-      case 'opening': return ctx.options.openings && <OpeningConditionControls requirement={req} groups={ctx.options.openings} accepts={edit.accepts} onChange={edit.replace} />;
+    switch (condition.kind) {
+      case 'time': return <TimeConditionControls condition={condition} accepts={edit.accepts} onChange={edit.replace} />;
+      case 'weather': return ctx.options.weatherKinds && <WeatherConditionControls condition={condition} kinds={ctx.options.weatherKinds} accepts={edit.accepts} onChange={edit.replace} />;
+      case 'opening': return ctx.options.openings && <OpeningConditionControls condition={condition} groups={ctx.options.openings} accepts={edit.accepts} onChange={edit.replace} />;
     }
   })();
   return (
@@ -387,7 +387,7 @@ function SetClause({ requirement: req, parts, edit, ctx, view }: {
           </SentenceFlipToken>
         ) : part.role === 'set' ? (
           <SentenceToken
-            modal wide label={setLabel(req.kind, plain(part.text))} broken={part.broken ? brokenReason(req, part) : undefined}
+            modal wide label={setLabel(condition.kind, plain(part.text))} broken={part.broken ? brokenReason(condition, part) : undefined}
             editor={controls && <div className="flex flex-wrap items-center gap-1.5">{controls}</div>}
           >{text}</SentenceToken>
         ) : text;
@@ -399,8 +399,8 @@ function SetClause({ requirement: req, parts, edit, ctx, view }: {
 
 /** A World Option Condition as tokens: the Option swap list, a verb flip (choice), a comparison (number) and a value
  *  token: a value list, a number box, or an on/off flip. */
-function OptionClause({ requirement: req, parts, edit, ctx }: {
-  requirement: OptionRequirement;
+function OptionClause({ condition, parts, edit, ctx }: {
+  condition: OptionCondition;
   parts: readonly ClausePart[];
   edit: ConditionEdit;
   ctx: ClauseContext;
@@ -409,30 +409,30 @@ function OptionClause({ requirement: req, parts, edit, ctx }: {
   const text = (s: string) => <PlaceholderText text={s} placeholders={ctx.placeholders} />;
   const plain = (s: string) => labelPlaceholders(s, ctx.placeholders);
   const choices = ctx.options.worldOptions ?? [];
-  const worldOption = choices.find((o) => idOf(o.requirement) === req.id)?.worldOption;
-  const type = worldOption?.type ?? (req.operator !== undefined ? 'number' : req.valueId !== undefined ? 'choice' : 'boolean');
+  const worldOption = choices.find((o) => idOf(o.condition) === condition.id)?.worldOption;
+  const type = worldOption?.type ?? (condition.operator !== undefined ? 'number' : condition.valueId !== undefined ? 'choice' : 'boolean');
 
   const targetRows: BreadcrumbPickerRow<string>[] = choices.map((o) => ({
-    key: idOf(o.requirement), value: idOf(o.requirement), name: o.label,
-    disabled: idOf(o.requirement) !== req.id && !edit.accepts(o.requirement),
+    key: idOf(o.condition), value: idOf(o.condition), name: o.label,
+    disabled: idOf(o.condition) !== condition.id && !edit.accepts(o.condition),
   }));
   const pickTarget = (id: string) => {
-    const option = choices.find((o) => idOf(o.requirement) === id);
+    const option = choices.find((o) => idOf(o.condition) === id);
     // The new Option starts on its own default value.
-    if (option && id !== req.id) edit.replace(option.requirement);
+    if (option && id !== condition.id) edit.replace(option.condition);
   };
 
   const targetToken = (part: ClausePart) => {
-    const reason = part.broken ? brokenReason(req, part) : undefined;
+    const reason = part.broken ? brokenReason(condition, part) : undefined;
     return (
       <SentenceListToken
         modal label={t(($) => $.editor.requirementClause.targetLabel, { name: plain(part.text) })} search={t(($) => $.editor.requirementClause.search)} broken={reason}
-        rows={targetRows} value={req.id} onPick={pickTarget} renderText={text} plainText={plain}
-        header={(close) => ctx.opens(req) && (
+        rows={targetRows} value={condition.id} onPick={pickTarget} renderText={text} plainText={plain}
+        header={(close) => ctx.opens(condition) && (
           <div className="border-b p-1.5">
             <Button
               type="button" size="sm" variant="outline" className="h-7 w-full" disabled={!!reason && !part.why} aria-label={t(($) => $.editor.requirementClause.openNamed, { name: plain(part.text) })}
-              onClick={() => { close(); ctx.onOpen(req); }}
+              onClick={() => { close(); ctx.onOpen(condition); }}
             >{t(($) => $.editor.requirementClause.open)}</Button>
           </div>
         )}
@@ -441,42 +441,42 @@ function OptionClause({ requirement: req, parts, edit, ctx }: {
   };
 
   const valueToken = (part: ClausePart) => {
-    const reason = part.broken ? brokenReason(req, part, type === 'preset' ? undefined : type) : undefined;
+    const reason = part.broken ? brokenReason(condition, part, type === 'preset' ? undefined : type) : undefined;
     if (type === 'number') {
       return (
         <NumberValueToken
-          text={part.text} value={req.value ?? 0} broken={reason}
-          accepts={({ value }) => value !== undefined && Number.isInteger(value) && edit.accepts({ ...req, value })}
-          onNumber={(value) => edit.replace({ ...req, value })}
+          text={part.text} value={condition.value ?? 0} broken={reason}
+          accepts={({ value }) => value !== undefined && Number.isInteger(value) && edit.accepts({ ...condition, value })}
+          onNumber={(value) => edit.replace({ ...condition, value })}
         />
       );
     }
     if (type === 'boolean') {
-      const next = flipped(req);
+      const next = flipped(condition);
       return (
-        <SentenceFlipToken label={req.not ? t(($) => $.editor.requirementClause.changeToOn) : t(($) => $.editor.requirementClause.changeToOff)} disabled={!edit.accepts(next)} broken={reason} onFlip={() => edit.replace(next)}>
+        <SentenceFlipToken label={condition.not ? t(($) => $.editor.requirementClause.changeToOn) : t(($) => $.editor.requirementClause.changeToOff)} disabled={!edit.accepts(next)} broken={reason} onFlip={() => edit.replace(next)}>
           {part.text}
         </SentenceFlipToken>
       );
     }
     if (worldOption?.type !== 'choice') return text(part.text);
-    const pick = (valueId: string): OptionRequirement =>
-      ({ ...req, valueId, valueName: worldOption.values.find((v) => v.id === valueId)?.name ?? req.valueName });
+    const pick = (valueId: string): OptionCondition =>
+      ({ ...condition, valueId, valueName: worldOption.values.find((v) => v.id === valueId)?.name ?? condition.valueName });
     const rows: BreadcrumbPickerRow<string>[] = worldOption.values.map((v) => ({
-      key: v.id, value: v.id, name: v.name, disabled: v.id !== req.valueId && !edit.accepts(pick(v.id)),
+      key: v.id, value: v.id, name: v.name, disabled: v.id !== condition.valueId && !edit.accepts(pick(v.id)),
     }));
     return (
       <SentenceListToken
         modal label={t(($) => $.editor.requirementClause.valueLabel, { name: plain(part.text) })} search={t(($) => $.editor.requirementClause.searchValues)} broken={reason}
-        rows={rows} value={req.valueId} onPick={(id) => { if (id !== req.valueId) edit.replace(pick(id)); }} renderText={text} plainText={plain}
+        rows={rows} value={condition.valueId} onPick={(id) => { if (id !== condition.valueId) edit.replace(pick(id)); }} renderText={text} plainText={plain}
       >{text(part.text)}</SentenceListToken>
     );
   };
 
   const verbToken = (part: ClausePart) => {
-    const next = flipped(req);
+    const next = flipped(condition);
     return (
-      <SentenceFlipToken label={req.not ? t(($) => $.editor.requirementClause.changeToIs) : t(($) => $.editor.requirementClause.changeToIsNot)} disabled={!edit.accepts(next)} onFlip={() => edit.replace(next)}>
+      <SentenceFlipToken label={condition.not ? t(($) => $.editor.requirementClause.changeToIs) : t(($) => $.editor.requirementClause.changeToIsNot)} disabled={!edit.accepts(next)} onFlip={() => edit.replace(next)}>
         {part.text}
       </SentenceFlipToken>
     );
@@ -489,7 +489,7 @@ function OptionClause({ requirement: req, parts, edit, ctx }: {
         const token: ReactNode = part.role === 'target' ? targetToken(part)
           : part.role === 'verb' ? verbToken(part)
             : part.role === 'comparison'
-              ? <ComparisonToken word={part.text} operator={req.operator ?? '='} accepts={(operator) => edit.accepts({ ...req, operator })} onPick={(operator) => edit.replace({ ...req, operator })} />
+              ? <ComparisonToken word={part.text} operator={condition.operator ?? '='} accepts={(operator) => edit.accepts({ ...condition, operator })} onPick={(operator) => edit.replace({ ...condition, operator })} />
               : part.role === 'value' ? valueToken(part) : text(part.text);
         return <Fragment key={i}>{space}{token}</Fragment>;
       })}

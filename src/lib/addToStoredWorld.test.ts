@@ -92,7 +92,7 @@ describe('addCopyToStoredWorld', () => {
     expect(data.entities?.[0].link).toMatchObject({ libraryId: 'lib-1', sourceName: 'Wren', sourceRevision: 'r1' });
   });
 
-  it("binds the copy's owned trait requirements to the world, and a second copy's owned ids are its own", async () => {
+  it("binds the copy's owned trait Conditions to the world, and a second copy's owned ids are its own", async () => {
     await storeWorld({ traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] });
     const content: Entity = {
       id: 'lib-content', name: 'Ash',

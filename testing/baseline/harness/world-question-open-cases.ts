@@ -171,7 +171,7 @@ const effectRows = (id: string) => (world: World) => effectOf(world, id).modifie
 const hoursText = (duration: { kind: string; hours?: number } | undefined) => (duration?.hours === undefined ? `${duration?.kind}` : `${duration.hours} hours`);
 /** The names a trait's or an item's Conditions ask for. */
 const conditionNames = (rows: readonly { all: readonly { name?: string }[] }[] | undefined) => (rows ?? []).flatMap((row) => row.all.map((condition) => condition.name ?? '')).join('\n');
-/** The items with an equip requirement on a trait. */
+/** The items with Equip Requirements on a trait. */
 const itemsThatRequire = (id: string) => (world: World) => (world.items ?? [])
   .filter((item) => item.equipRequires.some((row) => row.all.some((condition) => condition.kind === 'trait' && condition.id === id))).map((one) => one.name).join('\n');
 /** The items and traits with a row that gives an effect. */

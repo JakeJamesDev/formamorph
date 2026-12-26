@@ -9,14 +9,14 @@ import { settleInventory, type InventorySettleResult, type InventorySettleState,
 import {
   effectLog, settleModifiers, skillNoStatLine, type EffectApplication, type EffectWrite, type InstantSource, type InstantWrite, type ModifierSettleState,
 } from '@/lib/modifierSettle';
-import { mapConditions } from '@/lib/requirementRows';
+import { mapConditions } from '@/lib/requirements';
 import { playedEntityIds } from '@/lib/scope';
 import { filledScriptsAt } from '@/lib/scripts';
 import { cooldownLeft, type SkillCooldownStart } from '@/lib/skillCooldowns';
 import { grantedSkillIds, type SkillGrantSources } from '@/lib/skillGrants';
 import { skillRoll } from '@/lib/skillRoll';
 import { skillChance, skillWhere } from '@/lib/skills';
-import { requirementOwnerOf, ruleStates, withRequirementOwner, type GateInput, type RowState } from '@/lib/traitGates';
+import { conditionOwnerOf, ruleStates, withConditionOwner, type GateInput, type RequirementState } from '@/lib/traitGates';
 import { entityStatTraitsInForce } from '@/lib/traitRuntime';
 import type { EntityStatValues, PersonaRef, Skill, SkillCooldowns, SkillRow } from '@/types';
 
@@ -139,19 +139,19 @@ export function targetsOf(user: SlotOwner, skill: Pick<Skill, 'target'>, chosen:
   }
 }
 
-/** Each Condition row of `skill` as `user` reads it. A Condition that names no owner reads the user. */
-export function skillConditionStates(user: SlotOwner, skill: Skill, play: SkillPlay): RowState[] {
+/** Each Requirement of `skill` as `user` reads it. A Condition that names no owner reads the user. */
+export function skillConditionStates(user: SlotOwner, skill: Skill, play: SkillPlay): RequirementState[] {
   if (!skill.requires?.length) return [];
   const owner = ownerIn(user, play);
   // The player's own Conditions read every played entity, as You does.
-  const rows = owner.kind === 'you'
-    ? mapConditions(skill.requires, (req) => (requirementOwnerOf(req) ? req : withRequirementOwner(req, YOU)))
+  const requirements = owner.kind === 'you'
+    ? mapConditions(skill.requires, (condition) => (conditionOwnerOf(condition) ? condition : withConditionOwner(condition, YOU)))
     : skill.requires;
-  return ruleStates(play.gates, holderIdOf(owner, play), rows, undefined, 'ui');
+  return ruleStates(play.gates, holderIdOf(owner, play), requirements, undefined, 'ui');
 }
 
 const conditionHolds = (user: SlotOwner, skill: Skill, play: SkillPlay): boolean =>
-  !skill.requires?.length || skillConditionStates(user, skill, play).some((row) => row.holds);
+  !skill.requires?.length || skillConditionStates(user, skill, play).some((requirement) => requirement.holds);
 
 /** The stat `user` pays `statId` from: the player's is a played entity's. `off` for a stat that is switched off. */
 export function skillCostStat(user: SlotOwner, statId: string, play: SkillPlay) {

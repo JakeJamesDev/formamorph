@@ -25,7 +25,7 @@ const mount = (over: Partial<GameLocation> = {}) => renderPanelBench(
 );
 
 describe("a location's Lock gate on the Presence tab", () => {
-  it('shows the Unlocked rows after Enabled in Simple mode (Q46)', async () => {
+  it('shows the Unlocked Requirements after Enabled in Simple mode (Q46)', async () => {
     mount({ unlockedWhen: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] });
     expect(await screen.findByText('Unlocked')).toBeInTheDocument();
     const [enabled, unlocked] = document.querySelectorAll('[data-host-gate]');
@@ -35,7 +35,7 @@ describe("a location's Lock gate on the Presence tab", () => {
     expect(unlocked.textContent).toMatch(/It is night/);
   });
 
-  it('says it is never locked with no rows, and keeps the detail behind a named ⓘ outside the group label', async () => {
+  it('says it is never locked with no Requirements, and keeps the detail behind a named ⓘ outside the group label', async () => {
     mount();
     await screen.findByText('Unlocked');
     const unlocked = screen.getByRole('group', { name: 'Unlocked' });
@@ -47,7 +47,7 @@ describe("a location's Lock gate on the Presence tab", () => {
     expect(await screen.findByText(/except into a location with its own lock/)).toBeInTheDocument();
   });
 
-  it('shows the Locked Text the location stores, after the Unlocked rows', async () => {
+  it('shows the Locked Text the location stores, after the Unlocked Requirements', async () => {
     mount({ lockedText: 'The gate is barred' });
     const label = await screen.findByText('Locked Text');
     const unlocked = document.querySelectorAll('[data-host-gate]')[1];
@@ -79,7 +79,7 @@ describe('Locked Text waits for a lock', () => {
     return field;
   };
   const settle = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 20); }));
-  const rows = (bench: ReturnType<typeof mount>, unlockedWhen: GameLocation['unlockedWhen']) => act(() => {
+  const requirements = (bench: ReturnType<typeof mount>, unlockedWhen: GameLocation['unlockedWhen']) => act(() => {
     bench.ctx().updateLocation({ ...bench.ctx().locations.find((l) => l.id === 'lane')!, unlockedWhen });
   });
   const fieldButton = (name: string) => within(document.querySelector<HTMLElement>('[data-find-field="Locked Text"]')!).getByRole('button', { name });
@@ -98,7 +98,7 @@ describe('Locked Text waits for a lock', () => {
     document.dispatchEvent(new Event('selectionchange'));
   });
 
-  it('is disabled with no rows and no text', async () => {
+  it('is disabled with no Requirements and no text', async () => {
     mount();
     await isOff();
     expect(fieldButton('Edit full screen')).toBeDisabled();
@@ -110,18 +110,18 @@ describe('Locked Text waits for a lock', () => {
     expect(stored?.lockedText).toBe('  \n ');
   });
 
-  it('is editable with a row', async () => {
+  it('is editable with a Requirement', async () => {
     mount({ unlockedWhen: NIGHT });
     await isOn();
     expect(fieldButton('Edit full screen')).toBeEnabled();
   });
 
-  it('is editable with text and no rows', async () => {
+  it('is editable with text and no Requirements', async () => {
     mount({ lockedText: 'The gate is barred' });
     await isOn();
   });
 
-  it('is editable with no rows inside a location that has one', async () => {
+  it('is editable with no Requirements inside a location that has one', async () => {
     renderPanelBench(panelWorld({
       locations: [
         { id: 'city', name: 'Sedge City', unlockedWhen: NIGHT },
@@ -227,25 +227,25 @@ describe('Locked Text waits for a lock', () => {
     await isOn();
   });
 
-  it('settles on undo and redo of the first and the last row, and keeps the text', async () => {
+  it('settles on undo and redo of the first and the last Requirement, and keeps the text', async () => {
     const bench = mount();
     await isOff();
-    rows(bench, NIGHT);
+    requirements(bench, NIGHT);
     await isOn();
     act(() => { bench.history().undo(); });
     await isOff();
     act(() => { bench.history().redo(); });
     await isOn();
-    rows(bench, undefined);
+    requirements(bench, undefined);
     await isOff();
     act(() => { bench.history().undo(); });
     await isOn();
   });
 
-  it('keeps the text when the last row goes', async () => {
+  it('keeps the text when the last Requirement goes', async () => {
     const bench = mount({ unlockedWhen: NIGHT, lockedText: 'The gate is barred' });
     await isOn();
-    rows(bench, undefined);
+    requirements(bench, undefined);
     await isOn();
     expect(stored?.lockedText).toBe('The gate is barred');
   });
@@ -274,7 +274,7 @@ describe('a location inside a gated one', () => {
     <Host />,
   );
 
-  it('follows the nearest location above with rows for that gate, each gate on its own', async () => {
+  it('follows the nearest location above with Requirements for that gate, each gate on its own', async () => {
     nested({ unlockedWhen: NIGHT }, {});
     await screen.findByText('Unlocked');
     expect(addIn('Enabled')).toHaveAccessibleDescription('Follows Sedge City');
@@ -293,7 +293,7 @@ describe('a location inside a gated one', () => {
     await waitFor(() => expect(addIn('Unlocked')).toHaveAccessibleDescription('Follows Unnamed Location'));
   });
 
-  it('drops the line while it has rows of its own', async () => {
+  it('drops the line while it has Requirements of its own', async () => {
     nested({}, {}, { unlockedWhen: NIGHT });
     await screen.findByText('Unlocked');
     expect(screen.getByRole('group', { name: 'Unlocked' }).textContent).not.toMatch(/Follows/);

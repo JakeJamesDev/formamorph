@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Entity, PortableLayered, Stat, TraitRequirementRow } from '@/types';
+import type { Entity, PortableLayered, Stat, Requirement } from '@/types';
 import { entityPicture } from './entityLook';
 import { isLayeredPicture } from './layeredImages';
 import { toLibraryItem } from './librarySources';
@@ -7,7 +7,7 @@ import { toLibraryItem } from './librarySources';
 const BODY = 'data:image/png;base64,Qk9EWQ==';
 const SMILE = 'data:image/png;base64,U01JTEU=';
 const FROWN = 'data:image/png;base64,RlJPV04=';
-const CHEERFUL: TraitRequirementRow[] = [{ all: [{ kind: 'stat', id: 'mood', operator: '>', value: 5, unit: 'raw' }] }];
+const CHEERFUL: Requirement[] = [{ all: [{ kind: 'stat', id: 'mood', operator: '>', value: 5, unit: 'raw' }] }];
 
 const rig: PortableLayered = {
   name: 'Face Rig',

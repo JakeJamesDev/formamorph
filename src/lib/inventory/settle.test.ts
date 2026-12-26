@@ -10,7 +10,7 @@ import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
 import { applyCodeTraitSwitches, seedStatBases, switchPlayerTrait, traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import type {
   Body, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemModifierRow, ItemTiming, ModifierLedger, PlayerStat, Slot, StatChange, Trait, TraitGroup,
-  TraitRequirementRow,
+  Requirement,
 } from '@/types';
 
 const stat = (id: string, value: number, max = 10): PlayerStat => ({ id, name: id[0].toUpperCase() + id.slice(1), value, min: 0, max } as PlayerStat);
@@ -18,7 +18,7 @@ let r = 0;
 const statRow = (statId: string, amount: number, when: ItemTiming = 'equipped'): ItemModifierRow =>
   ({ id: `s${r++}`, kind: 'stat', statId, facet: 'value', when, amount });
 const grant = (traitId: string, when: ItemTiming): ItemModifierRow => ({ id: `t${r++}`, kind: 'trait', traitId, when });
-const needs = (statId: string, value: number): TraitRequirementRow[] =>
+const needs = (statId: string, value: number): Requirement[] =>
   [{ all: [{ kind: 'stat', id: statId, operator: '>=', value, unit: 'raw' }] }];
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
   ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
@@ -235,7 +235,7 @@ describe('item trait grants', () => {
 });
 
 describe('equip requirements', () => {
-  it('refuses an equip whose requirement does not hold, with a diagnostic', () => {
+  it('refuses an equip whose Requirements do not hold, with a diagnostic', () => {
     let play = act(start([stat('strength', 4)]), [gain('strong')]);
     play = act(play, [equip(play, 'strong')]);
     expect(instanceOf(play, 'strong').equipped).toBeUndefined();
@@ -250,7 +250,7 @@ describe('equip requirements', () => {
     expect(play.skipped[0]).toMatch(/: Oathblade requires that your Strength is at least 5 and your Luck is at least 3, or your Luck is at least 9$/);
   });
 
-  it('closes an "and" row with a comma before "or" in the refusal', () => {
+  it('closes an "and" Requirement with a comma before "or" in the refusal', () => {
     let play = act(start([stat('strength', 1), stat('luck', 0)]), [gain('oath')]);
     play = act(play, [equip(play, 'oath')]);
     expect(play.skipped).toEqual(['Inventory (script) skipped equip: Oathblade requires that your Strength is at least 5 and your Luck is at least 3, or your Luck is at least 9']);
@@ -263,7 +263,7 @@ describe('equip requirements', () => {
     expect(play.skipped).toEqual(['Inventory (script) skipped equip: Trident requires that your Strength is at least 5, your Luck is at least 9, or your Strength is at least 9']);
   });
 
-  it('reads the requirement after the swap-out, so an item leaving the slot never counts', () => {
+  it('reads the Requirements after the swap-out, so an item leaving the slot never counts', () => {
     let play = act(start([stat('strength', 3)]), [gain('band'), gain('signet')]);
     play = act(play, [equip(play, 'band')]);
     play = act(play, [equip(play, 'signet')]);
@@ -290,7 +290,7 @@ describe('equip requirements', () => {
     expect(instanceOf(play, 'weak').equipped).toBeDefined();
   });
 
-  it('unequips an item whose requirement stops holding and reverses its effects', () => {
+  it('unequips an item whose Requirements stop holding and reverses its effects', () => {
     let play = act(start([stat('strength', 6)]), [gain('strong')]);
     play = act(play, [equip(play, 'strong')]);
     play = settle(withStat(play, 'strength', 4));

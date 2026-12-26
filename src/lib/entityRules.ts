@@ -1,19 +1,19 @@
-// An entity's own Requirement Rows outside its traits: its images' Visibility rules, its Enabled gate, its Routines'
+// An entity's own Requirements outside its traits: its images' Visibility rules, its Enabled gate, its Routines'
 // Requires, its own stats' Enabled gates, and the gates its links override.
 
-import type { BlueprintOverride, Entity, Stat, TraitRequirement, TraitRequirementRow } from '@/types';
+import type { BlueprintOverride, Entity, Stat, Condition, Requirement } from '@/types';
 import { hasImageRules, withImageRules, type ImageBearing } from './entityImages';
 import { hasEnabledGate } from './inPlayGates';
-import { mapConditions } from './requirementRows';
+import { mapConditions } from './requirements';
 
 type RuleBearing = ImageBearing & Pick<Entity, 'enabledWhen' | 'routines' | 'traitLinks' | 'statLinks'> & { stats?: Stat[] };
-type GateLink<K extends string> = { overrides?: Record<string, Partial<Record<K, BlueprintOverride<TraitRequirementRow[]>>>> };
+type GateLink<K extends string> = { overrides?: Record<string, Partial<Record<K, BlueprintOverride<Requirement[]>>>> };
 
 const hasLinkGate = <K extends string>(links: readonly GateLink<K>[] | undefined, field: K): boolean =>
   !!links?.some((link) => Object.values(link.overrides ?? {}).some((fields) => fields?.[field]));
 
 /** The links with `map` over the Conditions of both sides of each override of `field`. */
-const withLinkGates = <K extends string, L extends GateLink<K>>(links: L[], field: K, map: (req: TraitRequirement) => TraitRequirement): L[] =>
+const withLinkGates = <K extends string, L extends GateLink<K>>(links: L[], field: K, map: (condition: Condition) => Condition): L[] =>
   links.map((link) => (hasLinkGate([link], field)
     ? {
       ...link,
@@ -36,7 +36,7 @@ export const hasEntityRules = (entity: RuleBearing): boolean =>
 
 /** The entity with `map` over every Condition of its image rules, its Enabled gate, its Routines' Requires, its
  *  own stats' Enabled gates and the gates its links override; the same entity when it carries none. */
-export function withEntityRules<T extends RuleBearing>(entity: T, map: (req: TraitRequirement) => TraitRequirement): T {
+export function withEntityRules<T extends RuleBearing>(entity: T, map: (condition: Condition) => Condition): T {
   if (!hasEntityRules(entity)) return entity;
   const imaged = withImageRules(entity, map);
   const enabled = entity.enabledWhen?.length ? { ...imaged, enabledWhen: mapConditions(entity.enabledWhen, map) } : imaged;

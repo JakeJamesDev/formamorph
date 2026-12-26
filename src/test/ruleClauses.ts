@@ -1,4 +1,4 @@
-import type { RowState } from '@/lib/traitGates';
+import type { RequirementState } from '@/lib/traitGates';
 
-/** Each row's Condition clauses, as the "Shown while" line joins them. */
-export const rowClauses = (rows: readonly RowState[]): string[][] => rows.map((row) => row.conditions.map((c) => c.clause));
+/** Each Requirement's Condition clauses, as the "Shown while" line joins them. */
+export const requirementClauses = (requirements: readonly RequirementState[]): string[][] => requirements.map((requirement) => requirement.conditions.map((c) => c.clause));

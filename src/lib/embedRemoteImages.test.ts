@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { TraitRequirementRow, World } from '@/types';
+import type { Requirement, World } from '@/types';
 import { entityImages } from '@/lib/entityImages';
 
-const KNIGHT: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
+const KNIGHT: Requirement[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
 
 const fetchAsDataUrl = vi.fn();
 vi.mock('./imageSource', () => ({ fetchAsDataUrl: (...a: unknown[]) => fetchAsDataUrl(...a) }));

@@ -1,6 +1,6 @@
 /**
  * The inventory settle: item trait grants, item stat effects, trait gates, equip requirements and Bodies,
- * brought in line with the Item Instances together. An equipped Item Instance whose requirement stops holding, or
+ * brought in line with the Item Instances together. An equipped Item Instance whose Requirements stop holding, or
  * whose owner's Body no longer holds it, unequips and its effects reverse (Q12, Q48); the passes repeat to a
  * fixed point under a cap (Q66). Pure.
  */
@@ -16,7 +16,7 @@ import {
   entityStatTraitsInForce, setGrantedTraits, settleTraits, traitForceScope, traitGateInput, traitNameIn, traitSwitchLog,
   type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from '@/lib/traitRuntime';
-import type { RowState } from '@/lib/traitGates';
+import type { RequirementState } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
 import { FIXED_FORMAT_LOCALE, formatList } from '@/i18n/formatLocale';
 import {
@@ -83,7 +83,7 @@ export interface InventorySettleWorld {
   /** Who `you` was before a persona change, for the Body it had. Absent ⇒ `persona`. */
   previousPersona?: PersonaRef;
   cap?: number;
-  /** Keeps requirement unequips out of the log, as a new game does (Q50). */
+  /** Keeps unequips that Requirements force out of the log, as a new game does (Q50). */
   quietUnequips?: boolean;
   /** Keeps the gates' own trait switches out of the log, as a new game does: its log names the traits it ends with. */
   quietGateSwitches?: boolean;
@@ -106,7 +106,7 @@ export interface InventorySettleResult {
   /** The traits a gate cascade turned off, and their names as the banner reads them. */
   cascade: Trait[];
   cascadeNames: string[];
-  /** One When Unequipped event per Item Instance a failed requirement or a Body change unequipped. */
+  /** One When Unequipped event per Item Instance failed Requirements or a Body change unequipped. */
   events: ItemScriptEvent[];
   bodies: BodyRuntime;
   /** One line per owner whose Body in force changed, naming what that unequipped (Q41). Apart from `log`. */
@@ -341,9 +341,9 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     };
   };
 
-  /** Each row's state of `instance`'s equip requirement under `instances`, read without the effects of every Item
-   *  Instance of that item at that owner (Q49, Q122); null when it has no requirement. */
-  const requirementStates = (state: Omit<InventorySettleState, 'instances'>, instance: ItemInstance, instances: readonly ItemInstance[]): RowState[] | null => {
+  /** Each Requirement's state of `instance`'s Equip Requirements under `instances`, read without the effects of every Item
+   *  Instance of that item at that owner (Q49, Q122); null when it has no Requirements. */
+  const requirementStates = (state: Omit<InventorySettleState, 'instances'>, instance: ItemInstance, instances: readonly ItemInstance[]): RequirementState[] | null => {
     const item = itemOf(instance);
     if (!item?.equipRequires.length) return null;
     const own = (c: ItemInstance) => c.item.kind === 'item' && c.item.itemId === item.id && sameWhere(c.where, instance.where);
@@ -355,8 +355,8 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
   return { pass, requirementStates, remember, instanceName: instanceName, chainMoved };
 }
 
-/** The rows' text, as a refused equip names it: the lock line's joining, "A and B, or C", in the fixed locale. */
-const rowsText = (rows: readonly RowState[]): string => ruleText(rows.map((row) => row.conditions.map((c) => c.clause)), FIXED_FORMAT_LOCALE);
+/** The Requirements' text, as a refused equip names it: the lock line's joining, "A and B, or C", in the fixed locale. */
+const requirementsText = (requirements: readonly RequirementState[]): string => ruleText(requirements.map((requirement) => requirement.conditions.map((c) => c.clause)), FIXED_FORMAT_LOCALE);
 
 /** Every trait an entry can name, active or not: the acquired ones, the world's and each owner's tree. */
 function traitLookup(world: TraitWorld, acquired: readonly Trait[]): (on: BodyTraitOn) => Trait | undefined {
@@ -387,7 +387,7 @@ const unequipped = (instance: ItemInstance): ItemInstance => {
 
 /**
  * Brings grants, stat effects, trait gates and equipped items in line with `state.instances`. An equipped Item
- * Instance whose requirement fails unequips; the passes repeat until none does, or stop at the cap with a
+ * Instance whose Requirements fail unequips; the passes repeat until none does, or stop at the cap with a
  * diagnostic. Never changes its inputs.
  */
 export function settleInventory(state: InventorySettleState, world: InventorySettleWorld): InventorySettleResult {
@@ -438,8 +438,8 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
       : [];
     const failing = instances.filter((instance) => {
       if (!instance.equipped || misfits.includes(instance)) return false;
-      const rows = read.requirementStates(current, instance, instances);
-      return !!rows && !rows.some((row) => row.holds);
+      const requirements = read.requirementStates(current, instance, instances);
+      return !!requirements && !requirements.some((requirement) => requirement.holds);
     });
     // Another pass while a switched trait's rows would hold something else.
     const chainMoves = !failing.length && !misfits.length && read.chainMoved({ ...current, chained: done.chained }, instances);
@@ -516,14 +516,14 @@ function bodyChangeLog(change: BodyChange): string[] {
   });
 }
 
-/** Why `instance` cannot be equipped under `instances` (Q49), or null when its requirement holds. For the validator's
+/** Why `instance` cannot be equipped under `instances` (Q49), or null when its Requirements hold. For the validator's
  *  equip check. */
 export function equipRequirement(state: Omit<InventorySettleState, 'instances'>, world: InventorySettleWorld) {
   const read = reader(world, state.runtimeItems);
   return (instance: ItemInstance, instances: readonly ItemInstance[]): string | null => {
-    const rows = read.requirementStates(state, instance, instances);
-    if (!rows || rows.some((row) => row.holds)) return null;
-    return fixedEnglish(`${read.instanceName(instance, true)} requires that ${rowsText(rows)}`);
+    const requirements = read.requirementStates(state, instance, instances);
+    if (!requirements || requirements.some((requirement) => requirement.holds)) return null;
+    return fixedEnglish(`${read.instanceName(instance, true)} requires that ${requirementsText(requirements)}`);
   };
 }
 

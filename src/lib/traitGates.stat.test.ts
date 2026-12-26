@@ -1,19 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import type { PersonaRef, StatComparison, StatRequirement, Trait, TraitRequirement } from '@/types';
+import type { PersonaRef, StatComparison, StatCondition, Trait, Condition } from '@/types';
 import {
-  deadRows, gateOf, gateStates, neverUnlockable, sameRequirement, settle, settleDefaults, unstableCycles,
+  deadRequirements, gateOf, gateStates, neverUnlockable, sameCondition, settle, settleDefaults, unstableCycles,
   type GateInput, type GateOwner, type GateStat, type GateStatSet,
 } from './traitGates';
 import { scoped, type OwnerId } from './scope';
 import { gateLine } from './traitGateLine';
-import { summarizeRequirement } from './requirementSummary';
+import { summarizeRequirements } from './requirementSummary';
 
 const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
-const trait = (id: string, extra: Partial<TraitRequirement> = {}): TraitRequirement => ({ kind: 'trait', id, ...extra } as TraitRequirement);
-const stat = (id: string, operator: StatComparison, value: number, extra: Partial<StatRequirement> = {}): StatRequirement =>
+const trait = (id: string, extra: Partial<Condition> = {}): Condition => ({ kind: 'trait', id, ...extra } as Condition);
+const stat = (id: string, operator: StatComparison, value: number, extra: Partial<StatCondition> = {}): StatCondition =>
   ({ kind: 'stat', id, operator, value, unit: 'raw', ...extra });
 const S = (name: string, value: number, extra: Partial<GateStat> = {}): GateStat => ({ name, value, min: 0, max: 100, ...extra });
-const gated = (...all: TraitRequirement[]) => T('Berserk', { requires: [{ all }] });
+const gated = (...all: Condition[]) => T('Berserk', { requires: [{ all }] });
 
 const input = (
   traits: Trait[], stats: GateInput['stats'], active: string[] = [], extra: Partial<GateInput> = {},
@@ -29,7 +29,7 @@ const input = (
 
 const rage = (value: number, extra: Partial<GateStat> = {}) => scoped<GateStatSet>({ rage: S('Rage', value, extra) });
 const gate = (i: GateInput, id = 'Berserk', owner: OwnerId = null) => gateOf(gateStates(i), owner, id);
-const unlocked = (req: TraitRequirement, stats: GateInput['stats']) => gate(input([gated(req)], stats))?.unlocked;
+const unlocked = (condition: Condition, stats: GateInput['stats']) => gate(input([gated(condition)], stats))?.unlocked;
 
 describe('stat Conditions', () => {
   // Each operator just below, at and just above 80.
@@ -74,18 +74,18 @@ describe('stat Conditions', () => {
 
   it('never holds a missing stat, an inert stat or a missing owner, even under Not', () => {
     for (const not of [undefined, true] as const) {
-      const req = stat('rage', '<', 1000, not ? { not } : {});
-      expect(unlocked(req, scoped<GateStatSet>({}))).toBe(false);
-      expect(unlocked(req, undefined)).toBe(false);
-      expect(unlocked(req, rage(10, { inert: true }))).toBe(false);
-      expect(unlocked({ ...req, owner: { kind: 'entity' as const, id: 'gone', name: 'Ash' } }, scoped<GateStatSet>({}, { gone: { rage: S('Rage', 10) } }))).toBe(false);
+      const condition = stat('rage', '<', 1000, not ? { not } : {});
+      expect(unlocked(condition, scoped<GateStatSet>({}))).toBe(false);
+      expect(unlocked(condition, undefined)).toBe(false);
+      expect(unlocked(condition, rage(10, { inert: true }))).toBe(false);
+      expect(unlocked({ ...condition, owner: { kind: 'entity' as const, id: 'gone', name: 'Ash' } }, scoped<GateStatSet>({}, { gone: { rage: S('Rage', 10) } }))).toBe(false);
     }
   });
 
   it('reports an unresolved stat Condition by its stored name', () => {
     const state = gate(input([gated(stat('rage', '>=', 80, { name: 'Rage' }))], rage(90, { inert: true })));
-    expect(state?.rows[0].conditions[0]).toMatchObject({ clause: 'Rage is at least 80', unresolved: true });
-    expect(gate(input([gated(stat('fury', '>', 5, { name: 'Fury' }))], scoped<GateStatSet>({})))?.rows[0].conditions[0])
+    expect(state?.requirements[0].conditions[0]).toMatchObject({ clause: 'Rage is at least 80', unresolved: true });
+    expect(gate(input([gated(stat('fury', '>', 5, { name: 'Fury' }))], scoped<GateStatSet>({})))?.requirements[0].conditions[0])
       .toMatchObject({ clause: 'Fury is above 5', unresolved: true });
   });
 
@@ -97,15 +97,15 @@ describe('stat Conditions', () => {
     const owners = (traits: Trait[]) => ({ global: { traits, groups: [] }, owners: [ash, hero] });
 
     it('reads a named entity owner’s stat', () => {
-      const req = stat('hunger', '>', 70, { owner: { kind: 'entity', id: 'ash' } });
-      const i = input([gated(req)], stats, [], { ...owners([gated(req)]), entities });
+      const condition = stat('hunger', '>', 70, { owner: { kind: 'entity', id: 'ash' } });
+      const i = input([gated(condition)], stats, [], { ...owners([gated(condition)]), entities });
       expect(gate(i)?.unlocked).toBe(true);
-      expect(gate(i)?.rows[0].conditions[0].clause).toBe("Ash's Hunger is above 70");
+      expect(gate(i)?.requirements[0].conditions[0].clause).toBe("Ash's Hunger is above 70");
     });
 
     it('reads the played persona’s own stats through You', () => {
-      const req = stat('grit', '>=', 30, { owner: { kind: 'you' } });
-      const withPersona = (persona: PersonaRef) => input([gated(req)], stats, [], { ...owners([gated(req)]), entities, persona });
+      const condition = stat('grit', '>=', 30, { owner: { kind: 'you' } });
+      const withPersona = (persona: PersonaRef) => input([gated(condition)], stats, [], { ...owners([gated(condition)]), entities, persona });
       expect(gate(withPersona({ source: 'world', entityId: 'hero' }))?.unlocked).toBe(true);
       expect(gate(withPersona({ source: 'none' }))?.unlocked).toBe(false);
     });
@@ -124,7 +124,7 @@ describe('stat Conditions', () => {
       expect(gateLine(gate(i))).toBe('Requires: Rage is at least 80 and Rage is not below 20%.');
     });
 
-    it('leaves out a hidden or inert stat and drops a row left empty', () => {
+    it('leaves out a hidden or inert stat and drops a Requirement left empty', () => {
       const traits = [T('Berserk', { requires: [{ all: [stat('rage', '>=', 80)] }, { all: [stat('calm', '<', 5), trait('Knight')] }] }), T('Knight')];
       const stats = scoped<GateStatSet>({ rage: S('Rage', 10, { hidden: true }), calm: S('Calm', 50, { inert: true }) });
       expect(gateLine(gate(input(traits, stats)))).toBe('Requires: Knight is active.');
@@ -140,7 +140,7 @@ describe('stat Conditions as settle reads them', () => {
     expect(settleDefaults(input(traits, rage(70))).active.global).toEqual(['Knight']);
   });
 
-  it('settles a stat Condition beside trait Conditions in one row, growth and drop', () => {
+  it('settles a stat Condition beside trait Conditions in one Requirement, growth and drop', () => {
     const traits = [T('Knight'), T('Cursed'), gated(trait('Knight'), stat('rage', '>=', 80), trait('Cursed', { not: true }))];
     const active = (stats: GateInput['stats'], picks: string[]) => settle(input(traits, stats, picks)).active.global;
     expect(active(rage(90), ['Knight', 'Berserk'])).toEqual(['Knight', 'Berserk']);
@@ -175,16 +175,16 @@ describe('stat Conditions in the static analyses (Q20)', () => {
     expect(neverUnlockable(analyzed(traits))).toEqual([]);
   });
 
-  it('still reports a row whose trait Conditions conflict, beside a stat Condition', () => {
+  it('still reports a Requirement whose trait Conditions conflict, beside a stat Condition', () => {
     const traits = [T('Knight'), gated(stat('rage', '>=', 80), trait('Knight'), trait('Knight', { not: true }))];
-    expect(deadRows(analyzed(traits))).toEqual([{ ownerId: null, traitId: 'Berserk', row: 0 }]);
+    expect(deadRequirements(analyzed(traits))).toEqual([{ ownerId: null, traitId: 'Berserk', requirement: 0 }]);
     const loop = [T('A', { requires: [{ all: [stat('rage', '>', 1), trait('B')] }] }), T('B', { requires: [{ all: [trait('A')] }] })];
     expect(neverUnlockable(analyzed(loop))).toEqual([[{ ownerId: null, traitId: 'A' }, { ownerId: null, traitId: 'B' }]]);
   });
 
-  it('never reads two stat Conditions on one stat as a dead row or a loop', () => {
+  it('never reads two stat Conditions on one stat as a dead Requirement or a loop', () => {
     const traits = [gated(stat('rage', '>', 20), stat('rage', '>', 20, { not: true }), stat('rage', '<', 80))];
-    expect(deadRows(analyzed(traits))).toEqual([]);
+    expect(deadRequirements(analyzed(traits))).toEqual([]);
     expect(unstableCycles(analyzed(traits))).toEqual([]);
   });
 });
@@ -193,14 +193,14 @@ describe('stat Condition equality', () => {
   const between = [stat('rage', '>', 20), stat('rage', '<', 80)];
 
   it('keeps "Rage > 20 and Rage < 80" as two Conditions', () => {
-    expect(sameRequirement(between[0], between[1])).toBe(false);
-    expect(sameRequirement(between[0], stat('rage', '>', 30))).toBe(false);
-    expect(sameRequirement(between[0], stat('rage', '>', 20, { unit: 'percent' }))).toBe(false);
-    expect(sameRequirement(between[0], stat('rage', '>', 20, { name: 'Rage' }))).toBe(true);
+    expect(sameCondition(between[0], between[1])).toBe(false);
+    expect(sameCondition(between[0], stat('rage', '>', 30))).toBe(false);
+    expect(sameCondition(between[0], stat('rage', '>', 20, { unit: 'percent' }))).toBe(false);
+    expect(sameCondition(between[0], stat('rage', '>', 20, { name: 'Rage' }))).toBe(true);
   });
 
   it('factors only the exact same comparison into the summary', () => {
-    const summary = summarizeRequirement([{ all: [...between] }, { all: [stat('rage', '>', 20), stat('rage', '<', 50)] }]);
+    const summary = summarizeRequirements([{ all: [...between] }, { all: [stat('rage', '>', 20), stat('rage', '<', 50)] }]);
     expect(summary?.needs).toEqual([between[0]]);
     expect(summary?.options.map((o) => o.needs)).toEqual([[between[1]], [stat('rage', '<', 50)]]);
   });

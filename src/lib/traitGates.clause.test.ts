@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { PersonaRef, Trait, TraitRequirement, WorldOption } from '@/types';
+import type { PersonaRef, Trait, Condition, WorldOption } from '@/types';
 import { clauseText, conditionClauses, type ClauseHost, type ClauseView, type GateInput, type GateStatSet } from './traitGates';
 import { scoped } from './scope';
 
@@ -33,11 +33,11 @@ const MIRA: ClauseHost = { kind: 'entity', id: 'mira', name: 'Mira' };
 const ALBUS = { kind: 'entity', id: 'albus' } as const;
 const YOU = { kind: 'you' } as const;
 
-const author = (req: TraitRequirement, view: ClauseView = { host: MIRA }) => clauseText(conditionClauses(base)(req, view));
-const player = (req: TraitRequirement, view: ClauseView = { host: MIRA }, persona: PersonaRef = { source: 'world', entityId: 'albus' }) =>
-  clauseText(conditionClauses({ ...base, reader: 'player', persona })(req, view));
-const broken = (req: TraitRequirement, view: ClauseView = { host: MIRA }) =>
-  conditionClauses(base)(req, view).filter((p) => p.broken).map((p) => [p.role, p.text]);
+const author = (condition: Condition, view: ClauseView = { host: MIRA }) => clauseText(conditionClauses(base)(condition, view));
+const player = (condition: Condition, view: ClauseView = { host: MIRA }, persona: PersonaRef = { source: 'world', entityId: 'albus' }) =>
+  clauseText(conditionClauses({ ...base, reader: 'player', persona })(condition, view));
+const broken = (condition: Condition, view: ClauseView = { host: MIRA }) =>
+  conditionClauses(base)(condition, view).filter((p) => p.broken).map((p) => [p.role, p.text]);
 
 describe('the Condition clause, author view (Q20)', () => {
   it('reads a trait Condition, and its Not', () => {
@@ -58,7 +58,7 @@ describe('the Condition clause, author view (Q20)', () => {
   });
 
   it('reads a stat Condition in words, with Not before the comparison (Q12, Q19)', () => {
-    const health = (operator: '>' | '<' | '>=' | '<=' | '=' | '≠', not?: true): TraitRequirement =>
+    const health = (operator: '>' | '<' | '>=' | '<=' | '=' | '≠', not?: true): Condition =>
       ({ kind: 'stat', id: 'health', operator, value: 50, unit: 'percent', ...(not ? { not } : {}) });
     expect(author(health('>='))).toBe("Mira's Health is at least 50%");
     expect(author(health('>', true))).toBe("Mira's Health is not above 50%");
@@ -69,7 +69,7 @@ describe('the Condition clause, author view (Q20)', () => {
   });
 
   it('reads the four item verbs, with checks only when set (Q16, Q21)', () => {
-    const lantern = (status: 'owned' | 'equipped', not?: true): TraitRequirement => ({ kind: 'item', id: 'lantern', status, ...(not ? { not } : {}) });
+    const lantern = (status: 'owned' | 'equipped', not?: true): Condition => ({ kind: 'item', id: 'lantern', status, ...(not ? { not } : {}) });
     expect(author(lantern('owned'))).toBe('Mira owns Lantern');
     expect(author(lantern('owned', true))).toBe("Mira doesn't own Lantern");
     expect(author(lantern('equipped'))).toBe('Mira has equipped Lantern');

@@ -1,6 +1,6 @@
 // The pages that field tables render: the exact text of a filled stat and item, and the rules every table keeps.
 import { describe, expect, it } from 'vitest';
-import type { Item, ItemModifierRow, ItemWhenEmpty, Stat, TraitRequirementRow } from '@/types';
+import type { Item, ItemModifierRow, ItemWhenEmpty, Stat, Requirement } from '@/types';
 import { buildWorldIndex } from '../worldIndex';
 import { printedFields, type FieldTable } from './fieldTable';
 import { ITEM_FIELDS } from './itemFields';
@@ -8,7 +8,7 @@ import { isSkip } from './skips';
 import { STAT_FIELDS } from './statFields';
 import type { WorldIndexInput } from './worldLists';
 
-const CONDITION: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
+const CONDITION: Requirement[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
 
 // Every field is set, so a new field on the type fails typecheck here too.
 const STAT: Required<Stat> = {

@@ -7,7 +7,7 @@ import type { GateInput } from '@/lib/traitGates';
 import { settleInventory, type InventorySettleState, type InventorySettleWorld } from '@/lib/inventory/settle';
 import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import type { SlotOwner } from '@/lib/bodies';
-import type { Effect, EntityStatValues, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, SkillRow, Trait, TraitRequirement } from '@/types';
+import type { Effect, EntityStatValues, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, SkillRow, Trait, Condition } from '@/types';
 import { heldSkills, landSkillUse, resolveSkillUse, usableSkills, type SkillPlay, type SkillUse } from './skillUse';
 
 const YOU: SlotOwner = { kind: 'you' };
@@ -99,8 +99,8 @@ describe('the Skills a character holds', () => {
 });
 
 describe('why a Skill cannot be used', () => {
-  const requires = (...all: TraitRequirement[]) => [{ all }];
-  const manaAtLeast = (value: number, over: object = {}) => ({ kind: 'stat', id: 'mana', operator: '>=', value, unit: 'raw', ...over }) as TraitRequirement;
+  const requires = (...all: Condition[]) => [{ all }];
+  const manaAtLeast = (value: number, over: object = {}) => ({ kind: 'stat', id: 'mana', operator: '>=', value, unit: 'raw', ...over }) as Condition;
 
   it('refuses a Combat Skill for Where, and allows an Out of Combat one', () => {
     expect(refusalFor(skill({ where: 'combat' }), playOf())).toEqual({ reason: 'where' });

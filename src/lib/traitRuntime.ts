@@ -56,7 +56,7 @@ export interface TraitRuntimeState {
 }
 
 /** The authored world, for exclusive-group lookups and gates. Absent `entities` or `persona`, no "playing
- *  as" requirement holds. */
+ *  as" Condition holds. */
 export type TraitWorld = {
   traits: Trait[];
   groups: TraitGroup[];
@@ -969,7 +969,7 @@ function grantInput(states: OwnedTraitStates | undefined): Pick<GateInput, 'gran
 /** Every owner's gate on each of its traits, for one read of the state. */
 export const traitGates = (state: GateStatState, world: TraitWorld): GateStates => gateStates(traitGateInput(state, world));
 
-/** Whether the owner's requirements on a trait hold in `gates`. A trait with no gate state is open. */
+/** Whether the owner's Conditions on a trait hold in `gates`. A trait with no gate state is open. */
 export const traitUnlocked = (gates: GateStates, ownerId: OwnerId, traitId: string): boolean =>
   gateOf(gates, ownerId, traitId)?.unlocked !== false;
 

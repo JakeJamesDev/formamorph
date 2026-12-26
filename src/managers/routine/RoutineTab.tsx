@@ -354,9 +354,9 @@ function RoutineLevel({ entity, routine, level, book, commit, onChange, onShow, 
           {...fieldFrame('routines', routine.id, 'requires')}
         >
           <HostGateField
-            host={host} rows={routine.requires ?? []} label={t(($) => $.editor.routineTab.requires)} info={routineRequiresInfo()}
+            host={host} requirements={routine.requires ?? []} label={t(($) => $.editor.routineTab.requires)} info={routineRequiresInfo()}
             emptyLabel={empty ? undefined : t(($) => $.editor.routineTab.alwaysApplies)} warning={empty && emptyWarning()}
-            onChange={(rows) => commit(i18n.t(($) => $.editor.routineTab.history.changeRequires), withRoutineRequires(entity, routine.id, rows))}
+            onChange={(requirements) => commit(i18n.t(($) => $.editor.routineTab.history.changeRequires), withRoutineRequires(entity, routine.id, requirements))}
           />
         </div>
       )}

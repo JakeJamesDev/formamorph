@@ -7,7 +7,7 @@ import { i18n } from '@/i18n/instance';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
 import type { World } from '@/types';
 
-/** The gate marks on the Traits tree. What a requirement unlocks is the gate module's to test. */
+/** The gate marks on the Traits tree. What a Condition unlocks is the gate module's to test. */
 
 vi.mock('../services/WorldStorageService', () => ({
   default: {
@@ -61,7 +61,7 @@ describe('gate marks on the Traits tree', () => {
     expect(await screen.findByText('Requires: Paladin is active.')).toBeInTheDocument();
   });
 
-  it('tints a row red when a requirement points at nothing', () => {
+  it('tints a row red when a Condition points at nothing', () => {
     renderTraitsTab(WORLD, 'advanced');
     expect(within(treeRow('Guild Mark')).getByText('Guild Mark').closest('.text-destructive')).not.toBeNull();
     expect(within(treeRow('Plate Armor')).getByText('Plate Armor').closest('.text-destructive')).toBeNull();

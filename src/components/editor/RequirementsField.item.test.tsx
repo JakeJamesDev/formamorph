@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADD_FIRST, FieldHarness, sentences, writtenRows, type FieldInput } from '@/test/requirementRows';
-import type { TraitRequirementRow } from '@/types';
+import { ADD_FIRST, FieldHarness, sentences, writtenRequirements, type FieldInput } from '@/test/requirements';
+import type { Requirement } from '@/types';
 
 const input: FieldInput = {
   global: { traits: [], groups: [] },
@@ -15,13 +15,13 @@ const input: FieldInput = {
   ],
 };
 const MIRA = { kind: 'entity', id: 'mira', name: 'Mira' } as const;
-const lit: TraitRequirementRow = { all: [{ kind: 'item', id: 'lamp', status: 'owned', owner: MIRA, state: 'lit' }] };
+const lit: Requirement = { all: [{ kind: 'item', id: 'lamp', status: 'owned', owner: MIRA, state: 'lit' }] };
 
-const field = (initial: TraitRequirementRow[] = []) => render(<FieldHarness input={input} host={{ kind: 'entity', name: 'Ash' }} initial={initial} />);
+const field = (initial: Requirement[] = []) => render(<FieldHarness input={input} host={{ kind: 'entity', name: 'Ash' }} initial={initial} />);
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-const first = () => writtenRows()[0].all[0];
+const first = () => writtenRequirements()[0].all[0];
 
-describe('an item Condition in the rows editor', () => {
+describe('an item Condition in the Requirements editor', () => {
   it('reads as a sentence with its tokens found by label, with and without checks', () => {
     field([{ all: [{ kind: 'item', id: 'lamp', status: 'owned', owner: MIRA }] }, { all: [{ kind: 'item', id: 'lamp', status: 'owned', owner: MIRA, state: 'lit', identity: 'identified' }] }]);
     expect(sentences()).toEqual(['Mira owns Lantern and…', 'Mira owns Lantern (lit, identified) and…']);
@@ -37,7 +37,7 @@ describe('an item Condition in the rows editor', () => {
     await user.click(screen.getByRole('button', { name: ADD_FIRST }));
     await user.click(screen.getByRole('option', { name: /^Lantern/ }));
     expect(screen.queryByRole('button', { name: 'Back to targets' })).toBeNull();
-    expect(writtenRows()).toEqual([{ all: [{ kind: 'item', id: 'lamp', status: 'owned' }] }]);
+    expect(writtenRequirements()).toEqual([{ all: [{ kind: 'item', id: 'lamp', status: 'owned' }] }]);
     expect(sentences()).toEqual(['Ash owns Lantern and…']);
   });
 
@@ -115,7 +115,7 @@ describe('an item Condition in the rows editor', () => {
     expect(screen.getByRole('combobox', { name: 'Identity' })).toHaveTextContent('Any');
   });
 
-  it('refuses a verb that would repeat another Condition in the row', async () => {
+  it('refuses a verb that would repeat another Condition in the Requirement', async () => {
     const user = userEvent.setup();
     field([{ all: [
       { kind: 'item', id: 'ring', status: 'owned', owner: MIRA },

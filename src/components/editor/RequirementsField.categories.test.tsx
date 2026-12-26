@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADD_FIRST, FieldHarness, type FieldInput } from '@/test/requirementRows';
-import type { GateOwner, GateStat, GateStatSet, RequirementOption } from '@/lib/traitGates';
+import { ADD_FIRST, FieldHarness, type FieldInput } from '@/test/requirements';
+import type { GateOwner, GateStat, GateStatSet, ConditionOption } from '@/lib/traitGates';
 import { scoped } from '@/lib/scope';
 import type { Trait } from '@/types';
 
@@ -21,8 +21,8 @@ const input: FieldInput = {
 };
 const ASH = { kind: 'entity', id: 'ash', name: 'Ash' } as const;
 
-function Harness({ gate = input, offWorld = false, items }: { gate?: FieldInput; offWorld?: boolean; items?: RequirementOption[] }) {
-  const options = { personas: [{ requirement: { kind: 'playingAs' as const, id: 'mira' }, label: 'Mira', breadcrumb: ['Persona'] }], ...(items && { items }) };
+function Harness({ gate = input, offWorld = false, items }: { gate?: FieldInput; offWorld?: boolean; items?: ConditionOption[] }) {
+  const options = { personas: [{ condition: { kind: 'playingAs' as const, id: 'mira' }, label: 'Mira', breadcrumb: ['Persona'] }], ...(items && { items }) };
   return <FieldHarness input={gate} host={ASH} options={options} offWorld={offWorld} />;
 }
 
@@ -114,18 +114,18 @@ describe('the Requires picker categories', () => {
     await user.click(pageRow('Ash'));
     fireEvent.click(screen.getByRole('option', { name: /^Ash Trait 1/ }));
     expect(screen.queryByRole('button', { name: 'Back to targets' })).toBeNull();
-    expect(JSON.parse(screen.getByTestId('rows').textContent!)).toEqual([{ all: [{ kind: 'trait', id: 'a1' }] }]);
+    expect(JSON.parse(screen.getByTestId('requirements').textContent!)).toEqual([{ all: [{ kind: 'trait', id: 'a1' }] }]);
   });
 
   it('adds an item at once from a drilled page, with no owner page', async () => {
-    const lamp: RequirementOption = { requirement: { kind: 'item', id: 'lamp', status: 'owned' }, label: 'Lantern', breadcrumb: [] };
-    const rope: RequirementOption = { ...lamp, requirement: { kind: 'item', id: 'rope', status: 'owned' }, label: 'Rope' };
+    const lamp: ConditionOption = { condition: { kind: 'item', id: 'lamp', status: 'owned' }, label: 'Lantern', breadcrumb: [] };
+    const rope: ConditionOption = { ...lamp, condition: { kind: 'item', id: 'rope', status: 'owned' }, label: 'Rope' };
     render(<Harness items={[lamp, rope]} />);
     const user = await openPicker();
     await user.click(pageRow('Items'));
     fireEvent.click(screen.getByRole('option', { name: /^Lantern/ }));
     expect(screen.queryByRole('button', { name: 'Back to targets' })).toBeNull();
-    expect(JSON.parse(screen.getByTestId('rows').textContent!)).toEqual([{ all: [{ kind: 'item', id: 'lamp', status: 'owned' }] }]);
+    expect(JSON.parse(screen.getByTestId('requirements').textContent!)).toEqual([{ all: [{ kind: 'item', id: 'lamp', status: 'owned' }] }]);
   });
 
   it('keeps a small picker as today’s flat list', async () => {

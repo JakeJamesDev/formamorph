@@ -15,7 +15,7 @@ const nameOf = (link: GalleryLink, media: MediaList | undefined): string | undef
 export function imageRules(links: readonly GalleryLink[], host: ClauseHost, page: PageContext): string | undefined {
   const media = page.world.worldOverview?.mediaList;
   const ruled = links.flatMap((link, index) => (link.requires?.length
-    ? [`${imageName(link, index, media)}: ${page.conditions.rows(host, link.requires)}`]
+    ? [`${imageName(link, index, media)}: ${page.conditions.requirements(host, link.requires)}`]
     : []));
   const list = bullets(ruled);
   return list && `**Visibility Rules:**\n${list}`;

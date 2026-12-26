@@ -4,7 +4,7 @@
  */
 import { i18n } from '@/i18n/instance';
 import { formatNumber } from '@/i18n/formatLocale';
-import type { Body, Entity, GalleryImage, GalleryLink, GameLocation, LayeredMediaEntry, MediaList, TraitRequirementRow, World } from '@/types';
+import type { Body, Entity, GalleryImage, GalleryLink, GameLocation, LayeredMediaEntry, MediaList, Requirement, World } from '@/types';
 import { bodyLabel } from './bodies';
 import { entityImages, galleryLinks } from './entityImages';
 import { galleryView, locationLinks } from './mediaGallery';
@@ -52,8 +52,8 @@ export interface MediaItem {
   /** Images only. */
   budget?: ImageCap;
   overBudget: boolean;
-  /** A gallery image's Visibility rule rows. */
-  rules?: TraitRequirementRow[];
+  /** A gallery image's Visibility rule Requirements. */
+  rules?: Requirement[];
   galleryIndex?: number;
   /** Avatars only: the entities that pick it. */
   users?: MediaParent[];

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { renderRightPanel, statFixture, type Gameplay } from '@/test/gamePanels';
-import type { Daypart, EntityStatValues, TraitRequirementRow } from '@/types';
+import type { Daypart, EntityStatValues, Requirement } from '@/types';
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
@@ -9,9 +9,9 @@ vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 const PICTURE = 'data:image/png;base64,AAAA';
 const YARD = { id: 'yard', name: 'Gate Yard', isStarting: true };
 const ALL_DAY: Daypart[] = ['morning', 'afternoon', 'evening', 'night'];
-const atTimes = (dayparts: Daypart[]): TraitRequirementRow[] => [{ all: [{ kind: 'time', dayparts }] }];
+const atTimes = (dayparts: Daypart[]): Requirement[] => [{ all: [{ kind: 'time', dayparts }] }];
 const grim = { id: 't-grim', name: 'Grim', modifiers: [] };
-const isGrim: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 't-grim' }] }];
+const isGrim: Requirement[] = [{ all: [{ kind: 'trait', id: 't-grim' }] }];
 const section = () => screen.queryByTestId('entity-stats');
 
 describe('RightPanel — stat Enabled gates', () => {

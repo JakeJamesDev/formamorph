@@ -5,7 +5,7 @@ import { mapChipTexts } from '@/lib/chipFields';
 import { remapPlaceholderIds, remintPlaceholdersDeep } from '@/lib/placeholders';
 import { randomUUID } from '@/lib/uuid';
 import { isAlwaysOn } from '@/lib/traitEffects';
-import type { Item, ItemInstance, ItemRef, ItemTiming, ItemInstanceState, ItemModifierRow, ItemRequirement, ItemWhenEmpty, Placement, PlacementWhere, RuntimeItem, Slot, SlotRule, Trait } from '@/types';
+import type { Item, ItemInstance, ItemRef, ItemTiming, ItemInstanceState, ItemModifierRow, ItemCondition, ItemWhenEmpty, Placement, PlacementWhere, RuntimeItem, Slot, SlotRule, Trait } from '@/types';
 
 /** A new item with every list empty. With no name, the default name in the UI Language. */
 export const blankItem = (id: string, name?: string): Item =>
@@ -128,7 +128,7 @@ export const stateTextKey = (text: string | undefined): string => (stateWord(tex
 export const stateKey = (instance: Pick<ItemInstance, 'state'>): string => stateTextKey(instance.state?.state);
 
 /** An item condition's identity check from untrusted input, or undefined when it holds none. */
-export const itemIdentity = (value: unknown): ItemRequirement['identity'] =>
+export const itemIdentity = (value: unknown): ItemCondition['identity'] =>
   (value === 'identified' || value === 'unidentified' ? value : undefined);
 
 /** Whether two Item Instances have the same State for stacking. */

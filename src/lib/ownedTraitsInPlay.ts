@@ -56,7 +56,7 @@ export const laterDiscovered = (discovered: readonly DiscoveredEntity[]): Entity
   discovered.filter((d) => d.sourceTurnId !== INITIAL_SOURCE_TURN_ID).map((d) => d.entity);
 
 /** The library entities a playthrough holds, whose nodes sit last in the one tree: the library persona, then
- *  the added characters, with their owned trait requirements bound to the world. */
+ *  the added characters, with their owned trait Conditions bound to the world. */
 export const inPlayLibrary = (
   world: TraitWorld, libraryPersona: Entity | null | undefined, added: readonly Entity[] = [],
 ): Entity[] => [...(libraryPersona ? [libraryPersona] : []), ...added].map((e) => bindOwnedTraits(e, world));

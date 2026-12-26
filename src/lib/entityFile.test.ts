@@ -482,7 +482,7 @@ describe('a character card’s owned stats', () => {
   });
 });
 
-/** Owned traits on a character card: the card names what a requirement points at outside the entity. */
+/** Owned traits on a character card: the card names what a Condition points at outside the entity. */
 describe('a character card’s owned traits', () => {
   const tamer: Entity = {
     id: 'ash', name: 'Ash', persona: true,

@@ -209,14 +209,14 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
 
       <PanelTabContent value="presence">
         <LocationEnabledField
-          rows={editingLocation.enabledWhen ?? []}
+          requirements={editingLocation.enabledWhen ?? []}
           follows={followed(hasEnabledGate)}
-          onChange={(rows) => apply({ enabledWhen: rows.length ? rows : undefined })}
+          onChange={(requirements) => apply({ enabledWhen: requirements.length ? requirements : undefined })}
         />
         <LocationLockField
-          rows={editingLocation.unlockedWhen ?? []}
+          requirements={editingLocation.unlockedWhen ?? []}
           follows={lockFollows}
-          onChange={(rows) => apply({ unlockedWhen: rows.length ? rows : undefined })}
+          onChange={(requirements) => apply({ unlockedWhen: requirements.length ? requirements : undefined })}
         />
         <PlaceholderField
           label={t(($) => $.editor.locationManager.lockedText)}

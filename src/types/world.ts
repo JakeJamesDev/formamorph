@@ -110,10 +110,10 @@ export interface Stat {
   /** Avatar colors this stat blends toward a target, by its value's share of [min, authored max], capped at 1.
    *  One per channel. */
   colorBindings?: ColorBinding[];
-  /** The Enabled gate: on while any row holds; absent or empty = always on. Off, the stat is hidden from the player
+  /** The Enabled gate: on while any Requirement holds; absent or empty = always on. Off, the stat is hidden from the player
    *  and the AI, and its regen and code pause. A Condition with no owner reads the stat's holder: the player for a
    *  world stat, else the entity that holds it. */
-  enabledWhen?: TraitRequirementRow[];
+  enabledWhen?: Requirement[];
   /** `true` hides the stat from the player (panel, deltas, trait cards) while the AI still reads it and
    *  regen and code keep running. Absent = visible. */
   hidden?: boolean;
@@ -183,7 +183,7 @@ export interface StatLinkFields {
   scripts: Script[];
   morphBindings: MorphBinding[];
   colorBindings: ColorBinding[];
-  enabledWhen: TraitRequirementRow[];
+  enabledWhen: Requirement[];
   hidden: boolean;
   noIncrease: boolean;
   noIncreaseMax: boolean;
@@ -230,9 +230,9 @@ export interface BlueprintOverride<V> {
 /** A sparse override map over a blueprint's fields. An absent key reads the blueprint live. */
 export type BlueprintOverrides<T> = { [K in keyof T]?: BlueprintOverride<T[K]> };
 
-/** Whose active set a requirement reads: the played persona's, or a named entity's. `name` is the entity's
- *  name when it was stored, so an unresolved one still reads. Absent on a requirement = the same owner. */
-export type RequirementOwner =
+/** Whose active set a Condition reads: the played persona's, or a named entity's. `name` is the entity's
+ *  name when it was stored, so an unresolved one still reads. Absent on a Condition = the same owner. */
+export type ConditionOwner =
   | { kind: 'you' }
   | { kind: 'entity'; id: string; name?: string };
 
@@ -244,20 +244,20 @@ export type StatComparison = '>' | '<' | '>=' | '<=' | '=' | '≠';
  *  an unresolved one still reads. `not` flips it: the Condition holds while its target is off, or while a stat
  *  fails its comparison. A stat Condition's `value` is in the stat's own units under `raw`, or a share of its
  *  min→max span under `percent`. */
-export type TraitRequirement =
-  | { kind: 'trait'; id: string; name?: string; owner?: RequirementOwner; not?: true }
-  | { kind: 'group'; id: string; name?: string; owner?: RequirementOwner; not?: true }
+export type Condition =
+  | { kind: 'trait'; id: string; name?: string; owner?: ConditionOwner; not?: true }
+  | { kind: 'group'; id: string; name?: string; owner?: ConditionOwner; not?: true }
   | { kind: 'playingAs'; id: string; name?: string; not?: true }
-  | StatRequirement
-  | ItemRequirement
-  | TimeRequirement
-  | WeatherRequirement
-  | OpeningRequirement
-  | OptionRequirement;
+  | StatCondition
+  | ItemCondition
+  | TimeCondition
+  | WeatherCondition
+  | OpeningCondition
+  | OptionCondition;
 
 /** An Opening Condition: it holds while the Drawn Opening is one of `openings`, or is none of them under Not.
  *  With no Drawn Opening it holds only under Not. An empty list never holds, Not or not. It names no owner. */
-export interface OpeningRequirement {
+export interface OpeningCondition {
   kind: 'opening';
   openings: OpeningKey[];
   // Absent, so code that reads any Condition's target finds none here.
@@ -270,7 +270,7 @@ export interface OpeningRequirement {
 /** A World Option Condition. It names no owner. A choice Option holds `valueId`; a boolean holds on; Not flips
  *  either. A number compares by `operator` to `value` and takes no Not. Fields that do not fit the Option's
  *  type, or a missing Option or value, leave it unresolved. `name` and `valueName` are stored for display. */
-export interface OptionRequirement {
+export interface OptionCondition {
   kind: 'option';
   id: string;
   name?: string;
@@ -286,11 +286,11 @@ export interface OptionRequirement {
  *  was stored, so an unresolved one still reads. An owner-less one means the host's owner; on an item it is
  *  the Item Instance's owner, and never holds while the instance lies at a location. `state` and `identity` narrow it
  *  to an instance with that State word (trimmed, any case) or that identity (Q22). */
-export interface ItemRequirement {
+export interface ItemCondition {
   kind: 'item';
   id: string;
   name?: string;
-  owner?: RequirementOwner;
+  owner?: ConditionOwner;
   status: 'owned' | 'equipped';
   state?: string;
   identity?: 'identified' | 'unidentified';
@@ -302,7 +302,7 @@ export type Daypart = 'night' | 'dawn' | 'morning' | 'midday' | 'afternoon' | 'e
 
 /** A time Condition: it holds while the story clock's daypart is one of `dayparts`, or is none of them under
  *  Not. An empty list never holds, Not or not. It names no target and no owner. */
-export interface TimeRequirement {
+export interface TimeCondition {
   kind: 'time';
   dayparts: Daypart[];
   // Absent, so code that reads any Condition's target finds none here.
@@ -315,7 +315,7 @@ export interface TimeRequirement {
 /** A weather Condition: it holds while the World Weather is one of `kinds`, Clear included, or is none of them
  *  under Not. Not complements over every kind, never just the world's allowed ones. An empty list never holds,
  *  Not or not. It names no target and no owner, and reads the World Weather, not what a Sheltered player feels. */
-export interface WeatherRequirement {
+export interface WeatherCondition {
   kind: 'weather';
   kinds: WeatherKind[];
   // Absent, so code that reads any Condition's target finds none here.
@@ -325,21 +325,21 @@ export interface WeatherRequirement {
   not?: true;
 }
 
-/** A stat Condition: see {@link TraitRequirement}. */
-export interface StatRequirement {
+/** A stat Condition: see {@link Condition}. */
+export interface StatCondition {
   kind: 'stat';
   id: string;
   name?: string;
-  owner?: RequirementOwner;
+  owner?: ConditionOwner;
   operator: StatComparison;
   value: number;
   unit: ThresholdUnit;
   not?: true;
 }
 
-/** One Requirement Row: it holds when every Condition in it holds. Never empty. */
-export interface TraitRequirementRow {
-  all: TraitRequirement[];
+/** One Requirement: it holds when every Condition in it holds. Never empty. */
+export interface Requirement {
+  all: Condition[];
 }
 
 /** A folder grouping traits in the editor and the selection screen; nestable via `parentId`. */
@@ -398,7 +398,7 @@ export interface TraitLink {
 /** The fields a link may override on a trait its original brings. Name and descriptions stay the original's. */
 export interface TraitLinkFields {
   isDefault: boolean;
-  requires: TraitRequirementRow[];
+  requires: Requirement[];
   placeholderPins: PlaceholderPin[];
   playerToggle: boolean;
   modifiers: TraitRow[];
@@ -429,8 +429,8 @@ export interface Trait {
   playerToggle?: boolean;
   /** Placeholders held at a fixed value while this trait is active. */
   placeholderPins?: PlaceholderPin[];
-  /** Any one row that holds unlocks the trait. Absent or empty = always available. */
-  requires?: TraitRequirementRow[];
+  /** Any one Requirement that holds unlocks the trait. Absent or empty = always available. */
+  requires?: Requirement[];
   /** Absent = Optional. Automatic (stored `alwaysOn`) is active exactly while its gate holds, and the player never
    *  switches it. Hidden acts as Automatic. Both ignore `isDefault` and `playerToggle`. */
   mode?: TraitMode;
@@ -450,8 +450,8 @@ export interface GalleryImage {
   data: Base64Data;
   /** The Media Entry name it carries outside a world. */
   name?: string;
-  /** The Visibility rule: in play any one row that holds shows the image. Absent or empty = always shown. */
-  requires?: TraitRequirementRow[];
+  /** The Visibility rule: in play any one Requirement that holds shows the image. Absent or empty = always shown. */
+  requires?: Requirement[];
   /** A location slot's Weather Mask: the id of a Mask entry. Only location galleries carry it. Absent = no mask. */
   weatherMask?: string;
 }
@@ -459,7 +459,7 @@ export interface GalleryImage {
 /** One gallery picture that links a Media Entry. */
 export interface LinkedGalleryImage extends MediaRef {
   /** The Visibility rule, as on an embedded picture. */
-  requires?: TraitRequirementRow[];
+  requires?: Requirement[];
   /** As on an embedded picture. */
   weatherMask?: string;
 }
@@ -468,7 +468,7 @@ export interface LinkedGalleryImage extends MediaRef {
 export interface PortableLayerVariant {
   data: Base64Data;
   name?: string;
-  requires?: TraitRequirementRow[];
+  requires?: Requirement[];
 }
 
 /** One Layer as it travels outside a world: every Layer field, its Variants embedded. */
@@ -486,7 +486,7 @@ export interface PortableLayered {
 export interface EmbeddedLayeredImage {
   layered: PortableLayered;
   /** The Visibility rule, as on an embedded picture. */
-  requires?: TraitRequirementRow[];
+  requires?: Requirement[];
   /** As on an embedded picture. */
   weatherMask?: string;
 }
@@ -516,7 +516,7 @@ export interface MediaFileEntry {
 export interface LayerVariant {
   mediaId: string;
   /** The Visibility rule, as on a gallery picture. Absent or empty = always visible. */
-  requires?: TraitRequirementRow[];
+  requires?: Requirement[];
 }
 
 /** How a Layer draws over the Layers below it. Add is `plus-lighter`. */
@@ -610,8 +610,8 @@ export interface EntityRoutine {
   id: string;
   /** The author's name, such as "Routine 1". */
   name: string;
-  /** Holds while any row holds; absent or empty = always. A Condition with no owner reads the entity itself. */
-  requires?: TraitRequirementRow[];
+  /** Holds while any Requirement holds; absent or empty = always. A Condition with no owner reads the entity itself. */
+  requires?: Requirement[];
   /** A Unique entity's places beyond its schedule. Absent = an empty list. A Generic entity ignores it. */
   traversable?: Traversable;
   /** The beginnings, in author order. A Unique entity rolls one per playthrough; a Generic entity runs every one. */
@@ -676,9 +676,9 @@ export interface Entity {
   /** The membership of an entity with no kind: the ids of the locations it belongs to. An entity with a kind stores
    *  none; its routine is the only source of its places. Only `lib/entityPlaces` reads or writes it (ADR-0017). */
   locations?: string[];
-  /** The Enabled gate: on while any row holds; absent or empty = always on. A Condition with no owner reads the
+  /** The Enabled gate: on while any Requirement holds; absent or empty = always on. A Condition with no owner reads the
    *  entity itself. Off in play, the entity is hidden and inert. */
-  enabledWhen?: TraitRequirementRow[];
+  enabledWhen?: Requirement[];
   /** Absent for an entity with no locations, the persona and the played entity. */
   kind?: EntityKind;
   /** The Routines of an entity with a kind, in priority order; at least one. Absent for an entity with no kind. */
@@ -951,8 +951,8 @@ export interface Skill {
   cost?: SkillCost;
   /** Story hours before the same user can use it again. Absent = none. */
   cooldown?: number;
-  /** The Condition that makes it available. One with no owner reads the user. Absent = always. */
-  requires?: TraitRequirementRow[];
+  /** The Requirements that make it available. A Condition with no owner reads the user. Absent = always. */
+  requires?: Requirement[];
   target: SkillTargetKind;
   /** Absent = both. */
   where?: Exclude<SkillWhere, 'both'>;
@@ -1040,8 +1040,8 @@ export interface Item {
   slotRule?: SlotRule;
   /** What it changes on its owner, each row under its When. */
   modifiers: ItemModifierRow[];
-  /** Any one row that holds lets an owner equip it. Empty = always. */
-  equipRequires: TraitRequirementRow[];
+  /** Any one Requirement that holds lets an owner equip it. Empty = always. */
+  equipRequires: Requirement[];
   /** Runs on its Item Instances' events, only at the item timings. */
   scripts?: Script[];
   /** The Items tab folder it sits in; null or absent = top level. */
@@ -1156,12 +1156,12 @@ export interface GameLocation {
   /** Indoors: the player feels no weather here. Read only while the world allows a kind besides Clear, and inherited by no
    *  child location. Absent = open to the weather. */
   sheltered?: true;
-  /** The Enabled gate: on while any row holds; absent or empty = always on. A Condition with no owner reads the
+  /** The Enabled gate: on while any Requirement holds; absent or empty = always on. A Condition with no owner reads the
    *  played persona. Off in play, the location and its subtree are absent. */
-  enabledWhen?: TraitRequirementRow[];
-  /** The Lock gate: unlocked while any row holds; absent or empty = never locked. A Condition with no owner reads
+  enabledWhen?: Requirement[];
+  /** The Lock gate: unlocked while any Requirement holds; absent or empty = never locked. A Condition with no owner reads
    *  the played persona. Locked, it and its subtree bar the player's travel in; only a script moves them in. */
-  unlockedWhen?: TraitRequirementRow[];
+  unlockedWhen?: Requirement[];
   /** What the player reads on a locked location in place of its lock line. Placeholders resolve. */
   lockedText?: string;
   /** Where the author dragged this location on the Locations canvas — relative to its parent's box when
@@ -1398,7 +1398,7 @@ export interface MapFrame {
 
 /**
  * The world map art behind the location boxes. Every image fits inside the one frame at its own aspect
- * ratio. In play the Map shows the first visible image; authoring shows slot 0. An owner-less rule row reads
+ * ratio. In play the Map shows the first visible image; authoring shows slot 0. An owner-less rule Condition reads
  * the played persona, as on a location.
  */
 export interface MapBackground {

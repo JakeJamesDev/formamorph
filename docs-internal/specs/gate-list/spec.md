@@ -67,7 +67,7 @@ Q2, Q3 and Q5 extend the Entity Stats rulings Q80 and Q81, and replace the list 
 - **D10.** World traits, own traits and trait Links keep the World Doctor rules they have. A Condition on one also gets the Q7 report, unless a present rule reports that Condition or says that its trait can never unlock.
 - **D11.** The code that keeps a library item's lost targets pairs two versions of one character. It takes the Gates from the list and keeps its own way to pair them.
 - **D12.** Migrations of old files keep their own lists. They read old shapes, and a shipped migration does not change.
-- **D13.** The rename changes no stored key, no script name, no text in the app and no dev route.
+- **D13.** The rename changes no stored key, no script name, no text in the app and no dev route. One exception: the Design System showcase's tab `requirement-rows` becomes `requirements`, because only the Design System page names it.
 - **D14.** A duplicate's Condition that names the source as its owner names the copy, for traits and stats. A Condition on any other character keeps its target.
 - **D15.** Detach rewrites the ids of the traits and groups it copies in every Gate of that entity, and in every Condition elsewhere that names the entity as its owner. A Condition that several owners can read, such as a Skill's, keeps its target, because the others still need it. World Doctor gives no warning while one of them can still read it. That is a known limit. A detached stat keeps its id, so it needs no rewrite.
 
@@ -114,6 +114,7 @@ Q2, Q3 and Q5 extend the Entity Stats rulings Q80 and Q81, and replace the list 
 ### The rename
 
 - The type for one alternative becomes `Requirement`. The type for one check becomes `Condition`. The types for the kinds of check follow: Stat, Item, Time, Weather, Opening and World Option Condition. The owner type and the helpers follow too.
+- A bare "row" that means a Requirement changes too, in exported and local names, comments and test titles. So does a "requirement" or "req" that means a Condition. A row of a list, a table, a Pin or an effect stays, and so do the slot names in catalog texts.
 - About 150 files use the family. The landing has no change in behavior and touches no stored key (D13).
 - A name that means something else stays, such as an avatar license requirement.
 - Check for open ticket branches that edit these files right before the ticket starts. On 2026-12-25 there were none.
