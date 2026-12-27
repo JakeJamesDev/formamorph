@@ -24,6 +24,7 @@ function readFailure(): BackupFailure | null {
         message: stored.message,
         ...(stored.deleting === true && { deleting: true }),
         ...(typeof stored.skipped === 'number' && { skipped: stored.skipped }),
+        ...(typeof stored.interrupted === 'number' && { interrupted: stored.interrupted }),
       }
       : null;
   } catch {

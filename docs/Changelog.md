@@ -126,6 +126,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The log no longer names a hidden stat when an Effect changes it.** The stat still changes.
   - **Formaquestion now says “a deleted stat” where a World Editor row points at a stat you deleted.** Before, it read out a raw id. The same goes for traits, Effects, Skills, locations and bodies.
   - **Recenter on the Local Map stays correct when you move the map and then resize the panel.** Before, it could stay on with the map already centered.
+  - **The desktop and Android apps no longer start the same auto backup each time they reload after a crash.** Before, a crash during the backup could repeat until you turned auto backups off. The next try now waits an hour, and longer after each crash in a row. **Settings** > **Data** says when a backup didn't finish.
   - **Auto backups now keep your last good backup in more cases.** They try a failed startup check again after a minute, remember it if you close the app, and pass over a backup with a future date.
   - **Backup & Restore now says when the app can't read your library.** Before, it showed “Nothing to back up yet”.
   - **Restoring a backup now brings back only as many autosaves per world as Autosaves Kept allows.** Before, all of them came back, then the next autosave deleted the extra ones. Now the older ones show grayed out with the reason. To restore more, raise **Autosaves Kept** first.

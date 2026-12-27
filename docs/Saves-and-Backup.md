@@ -75,6 +75,7 @@ About the files:
 - An auto backup holds the same data as a backup you make, without the default worlds you haven't changed.
 - The app keeps your last 2 auto backups. To keep more, or to turn them off, change [**Auto Backups Kept**](Settings#backup).
 - If an auto backup fails, the app tells you once and keeps the files you have. **Settings** > **Data** shows the reason.
+- If the app closes or crashes during an auto backup, the next try waits an hour. Each time in a row doubles the wait, up to a day. **Settings** > **Data** says that the backup didn't finish.
 
 To get your data back, select **Restore** in the **Data** tab of **Settings**, then select an auto backup. See [How to Restore a Backup](#how-to-restore-a-backup). No auto backup starts while a restore runs.
 

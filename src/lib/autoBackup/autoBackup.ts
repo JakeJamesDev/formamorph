@@ -24,7 +24,12 @@ export interface BackupFailure {
   deleting?: boolean;
   /** The backup is written but left out this many rows the browser could not read. */
   skipped?: number;
+  /** The app closed or died before the backup ended, this many times in a row. */
+  interrupted?: number;
 }
+
+/** How long after `failure` the next backup may start. Each interruption in a row doubles the wait, up to a day. */
+const waitAfter = ({ interrupted = 1 }: BackupFailure): number => Math.min(MIN_GAP_MS * 2 ** (interrupted - 1), BACKUP_AGE_MS);
 
 /** An old backup that could not be deleted. */
 export class DeleteFailure extends Error {
@@ -170,7 +175,8 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     return result;
   };
   const report = (error: unknown) => {
-    const firstOfStreak = state.failure === null;
+    // An interruption raised no toast, so the failure after it is the first the player hears of.
+    const firstOfStreak = state.failure === null || state.failure.interrupted !== undefined;
     setFailure({
       at: now(),
       message: textOf(error),
@@ -250,7 +256,10 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
   const writtenSince = (): Unsaved | null => unsaved;
   const newestOwnTime = () => newestBy(state.backups ?? [], now())?.time ?? Number.NEGATIVE_INFINITY;
   // The stored failure's time keeps a failed attempt in the hour across a restart.
-  const capEnd = () => Math.max(lastAttempt, state.failure?.at ?? Number.NEGATIVE_INFINITY, newestOwnTime()) + MIN_GAP_MS;
+  const capEnd = () => Math.max(
+    Math.max(lastAttempt, newestOwnTime()) + MIN_GAP_MS,
+    state.failure ? state.failure.at + waitAfter(state.failure) : Number.NEGATIVE_INFINITY,
+  );
   const quietEnd = (span: Unsaved) => Math.min(span.last + QUIET_MS, span.first + MAX_WAIT_MS);
 
   /** Arm the one timer for the next scheduled backup or the retry of the startup check. The startup pass goes first, so nothing runs before it ends. */
@@ -373,8 +382,18 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     throw error;
   });
 
+  /** The failure is stored before the backup starts, because an app that dies during it can store nothing. */
   const backUp = async (installId: string, keep: number) => {
     const at = now();
+    failures.write({ at, message: '', interrupted: (state.failure?.interrupted ?? 0) + 1 });
+    try {
+      await writeAndRotate(installId, keep, at);
+    } finally {
+      failures.write(state.failure);
+    }
+  };
+
+  const writeAndRotate = async (installId: string, keep: number, at: number) => {
     const name = backupName(installId, at);
     lastAttempt = at;
     if (sinceLoss) setUnstored({ sinceLoss: [...sinceLoss, name] });
@@ -443,6 +462,15 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     if (!newest || now() - newest.time > BACKUP_AGE_MS) await backUp(installId, keep);
   };
 
+  /** The startup backup. One that was interrupted a short time ago waits for its turn, or an app it kills would never stay open. */
+  const backUpAtStart = async (keep: number) => {
+    const { failure } = state;
+    const since = failure?.interrupted ? now() - failure.at : Number.NEGATIVE_INFINITY;
+    if (!failure || since < 0 || since >= waitAfter(failure) || newestOwnTime() >= failure.at) return backUpIfDue(keep);
+    // The schedule makes it once the wait ends.
+    unsaved ??= { first: failure.at, last: failure.at };
+  };
+
   let started: Promise<void> | null = null;
 
   return {
@@ -450,7 +478,7 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     start: (keep: number): Promise<void> => {
       if (!started) kept = keep;
       return started ??= (keep > 0
-        ? reported(async () => { if (await firstCheck()) await backUpIfDue(keep); })
+        ? reported(async () => { if (await firstCheck()) await backUpAtStart(keep); })
         // Off reports no failure. The pass still reads the folder, which Settings shows, and still holds.
         : inTurn(async () => { await firstCheck(); }, () => {})
       ).then(() => {

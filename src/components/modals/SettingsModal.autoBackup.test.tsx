@@ -151,6 +151,13 @@ describe('Auto Backups Kept in Settings', () => {
     expect(await screen.findByText(shown)).toBeInTheDocument();
   });
 
+  it('says that the app closed before the last backup ended', async () => {
+    localStorage.setItem('FORMAMORPH_autoBackupFailure', JSON.stringify({ at: Date.now(), message: '', interrupted: 1 }));
+    withBackups(1);
+    render(app(true));
+    expect(await screen.findByText(/^Auto backup on .* didn't finish because the app closed$/)).toBeInTheDocument();
+  });
+
   it('toasts a failed startup backup once, and not again after a restart', async () => {
     const denied = () => {
       withBackups(1);

@@ -15,6 +15,7 @@ function failureLine(t: TFunction<'settings'>, failure: BackupFailure): string {
   const date = formatTime(failure.at);
   if (failure.deleting) return t(($) => $.settings.autoBackup.failedDelete, { date });
   if (failure.skipped) return t(($) => $.settings.autoBackup.failedSkipped, { date, count: failure.skipped });
+  if (failure.interrupted) return t(($) => $.settings.autoBackup.failedInterrupted, { date });
   switch (backupFailureKind(failure.message)) {
     case 'diskFull': return t(($) => $.settings.autoBackup.failedDiskFull, { date });
     case 'noAccess': return t(($) => $.settings.autoBackup.failedNoAccess, { date });

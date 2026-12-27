@@ -614,6 +614,7 @@
     "failedDiskFull": "Auto backup failed on {{date}}: the disk is full",
     "failedNoAccess": "Auto backup failed on {{date}}: the app can't save to this folder",
     "failedDelete": "An old auto backup couldn't be deleted on {{date}}",
+    "failedInterrupted": "Auto backup on {{date}} didn't finish because the app closed",
     "failedSkipped_one": "Auto backup on {{date}} left out {{count, number}} item it couldn't read",
     "failedSkipped_other": "Auto backup on {{date}} left out {{count, number}} items it couldn't read"
   },
