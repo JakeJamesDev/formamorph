@@ -17,7 +17,7 @@ describe('backing up Avatars', () => {
       items: {
         worlds: [], saves: [], entities: [], dictionaries: [],
         avatars: [{ id: 'a1', label: 'Marsh Coat' }, { id: 'a2', label: 'Reed Hood' }],
-        statTemplates: [],
+        statTemplates: [], mascots: [],
       },
       unreadable: 0,
     });

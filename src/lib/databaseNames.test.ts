@@ -26,7 +26,8 @@ describe('the database names', () => {
       dictionaries: { kind: 'indexedDB', backupKey: 'dictionaries', mergeKey: 'dictionaries', db: 'dictionariesDB', store: 'dictionaries' },
       avatars: { kind: 'indexedDB', backupKey: 'avatars', mergeKey: 'avatars', db: 'FORMAMORPH_MODELS_DB', store: 'models' },
       statTemplates: { kind: 'indexedDB', backupKey: 'statTemplates', mergeKey: 'statTemplates', db: 'statTemplatesDB', store: 'templates' },
-      mascotImages: { kind: 'indexedDB', mergeKey: 'mascotImages', db: 'FORMAMORPH_MASCOT_DB', store: 'images' },
+      mascots: { kind: 'localStorage', backupKey: 'mascots', mergeKey: 'mascots', key: 'FORMAMORPH_helpSettings' },
+      mascotImages: { kind: 'indexedDB', backupKey: 'mascotImages', mergeKey: 'mascotImages', db: 'FORMAMORPH_MASCOT_DB', store: 'images' },
     } satisfies typeof PLAYER_STORES;
     expect(PLAYER_STORES).toEqual(declared);
   });

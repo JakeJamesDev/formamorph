@@ -22,7 +22,7 @@ import WorldStorageService, { type StoredWorldRecord } from '@/services/WorldSto
 
 const SEED = [{ id: 'rampage', defaultName: 'Rampage' }];
 const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
-const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false, statTemplates: false };
+const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false, statTemplates: false, mascots: false };
 /** The bundle after an app update changed this world. */
 const updatedBundle = { ...bundledWorlds, hashOf: async () => 'NEXT-VERSION' };
 
@@ -68,7 +68,7 @@ const autoBackup = async (): Promise<Blob> => {
   await writeAutoBackup(EXPORTED_AT, new WritableStream<Uint8Array>({ write: (chunk) => { chunks.push(chunk); } }));
   return new Blob(chunks as BlobPart[]);
 };
-const manualBackup = async (): Promise<Blob> => (await buildBackupInWorker({ worlds: new Set(['rampage']) }, EXPORTED_AT)).file!;
+const manualBackup = async (): Promise<Blob> => (await buildBackupInWorker({ worlds: new Set(['rampage']) }, EXPORTED_AT, [])).file!;
 /** The `.json` file 3.9.0 saves: whole records, and no Avatars category. */
 const releasedBackup = async (): Promise<Blob> => new Blob([JSON.stringify({
   formamorphBackup: 1, appVersion: '3.9.0', exportedAt: EXPORTED_AT,

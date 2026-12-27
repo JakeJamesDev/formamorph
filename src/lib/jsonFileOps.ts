@@ -10,6 +10,7 @@ import { indexBackup } from './backupIndex';
 import { backupFileError, isBackupFile } from './backupFileKind';
 import { restoreBackup, type RestoreRequest } from './backupRestore';
 import { buildBackup, probeAutoBackup, writeAutoBackup, type BackupSelection } from './backupWrite';
+import type { MascotPreset } from './formaquestion/mascotPresets';
 
 export type JsonFileOp =
   | { op: 'serialize'; value: unknown; space?: number; mime?: string }
@@ -17,8 +18,8 @@ export type JsonFileOp =
   | { op: 'parseWorld'; file: Blob }
   | { op: 'measure'; value: unknown }
   | { op: 'publishBody'; payload: PublishPayload; contestEventId: string | null }
-  | { op: 'buildBackup'; selection: BackupSelection; exportedAt: string }
-  | { op: 'writeAutoBackup'; exportedAt: string; sink: WritableStream<Uint8Array>; leaveOut: readonly string[] }
+  | { op: 'buildBackup'; selection: BackupSelection; exportedAt: string; mascots: readonly MascotPreset[] }
+  | { op: 'writeAutoBackup'; exportedAt: string; sink: WritableStream<Uint8Array>; leaveOut: readonly string[]; mascots: readonly MascotPreset[] }
   | { op: 'probeAutoBackup' }
   | { op: 'indexBackup'; file: Blob }
   | { op: 'restoreBackup'; request: RestoreRequest };
@@ -40,9 +41,9 @@ export function runJsonFileOp(request: JsonFileOp, onProgress?: (progress: unkno
     case 'publishBody':
       return buildPublishBody(request.payload, request.contestEventId);
     case 'buildBackup':
-      return buildBackup(request.selection, request.exportedAt);
+      return buildBackup(request.selection, request.exportedAt, request.mascots);
     case 'writeAutoBackup':
-      return writeAutoBackup(request.exportedAt, request.sink, request.leaveOut);
+      return writeAutoBackup(request.exportedAt, request.sink, request.leaveOut, request.mascots);
     case 'probeAutoBackup':
       return probeAutoBackup();
     case 'indexBackup':

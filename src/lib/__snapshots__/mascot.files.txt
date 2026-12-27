@@ -185,6 +185,8 @@ src/lib/fontTuning.ts
 src/lib/formaquestion/intents.ts
 src/lib/formaquestion/mascot.ts
 src/lib/formaquestion/mascotCard.ts
+src/lib/formaquestion/mascotPresets.ts
+src/lib/formaquestion/mascotRigEdits.ts
 src/lib/formaquestion/mascotTransition.ts
 src/lib/formaquestion/worldKinds/skips.ts
 src/lib/gameActions/outsideActions.ts

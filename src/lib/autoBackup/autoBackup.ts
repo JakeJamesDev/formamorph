@@ -79,8 +79,8 @@ export interface AutoBackupPorts {
   target: BackupTarget;
   /**
    * Write the library to `sink`, stamped with `exportedAt`. `wrote` is false when there is nothing to back up, and
-   * when the build stopped at a damaged Avatar, whose id is then the result's `stoppedAt`. A build given that id in
-   * `leaveOut` counts the Avatar as skipped and goes past it.
+   * when the build stopped at a damaged Avatar or Mascot image, whose id is then the result's `stoppedAt`. A build
+   * given that id in `leaveOut` counts it as skipped and goes past it.
    */
   build: (exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[]) => Promise<{ wrote: boolean; skipped: number; stoppedAt?: string }>;
   /**
@@ -382,7 +382,7 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     const covered = unsaved;
     unsaved = null;
     let skipped = 0;
-    /** The damaged Avatars found so far. Each one costs another build, which leaves it out. */
+    /** The damaged Avatars and Mascot images found so far. Each one costs another build, which leaves it out. */
     const leaveOut: string[] = [];
     let wrote: boolean;
     try {

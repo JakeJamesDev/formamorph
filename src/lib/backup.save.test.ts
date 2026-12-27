@@ -27,7 +27,7 @@ describe('saveBackup', () => {
 
     await saveBackup(selection);
 
-    expect(mocks.buildBackupInWorker).toHaveBeenCalledWith(selection, '2026-10-02T09:30:00.000Z');
+    expect(mocks.buildBackupInWorker).toHaveBeenCalledWith(selection, '2026-10-02T09:30:00.000Z', []);
     expect(mocks.downloadBlob).toHaveBeenCalledWith(file, 'formamorph-backup-2026-10-02.json.gz');
   });
 

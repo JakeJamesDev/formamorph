@@ -246,6 +246,16 @@ function parseLayers(stored: unknown[]): MascotLayer[] {
   });
 }
 
+/**
+ * The mascot image store ids a stored rig references, as {@link parseMascotRig} would read them. It never reads
+ * the default rig, so a worker can call it with no catalog loaded.
+ */
+export function storedRigImageIds(stored: unknown): string[] {
+  if (!isRecord(stored)) return [];
+  const refs = [parseImageRef(stored.base), ...(Array.isArray(stored.layers) ? parseLayers(stored.layers) : []).flatMap((row) => row.images)];
+  return [...new Set(refs.flatMap((ref) => (ref?.kind === 'stored' ? [ref.id] : [])))];
+}
+
 const isSlot = (value: unknown): value is string | null => value === null || isId(value);
 
 function parsePick(stored: unknown): MascotPick {

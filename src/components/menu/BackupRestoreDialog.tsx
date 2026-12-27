@@ -278,7 +278,7 @@ export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { o
 }
 
 /**
- * Backup & Restore. Backup picks the worlds, saves, entities, dictionaries, Avatars and Code Templates to save to a file. Restore
+ * Backup & Restore. Backup picks the worlds, saves, entities, dictionaries, Avatars, Code Templates and Mascots to save to a file. Restore
  * reads a picked file or an auto backup, then picks what to bring back; each group's Overwrite existing governs
  * its stored items. `autosavesKept` is the Autosaves Kept setting: autosaves past it show disabled. `devSource` replaces the platform's auto backups with canned ones, and `devSide` the library.
  */

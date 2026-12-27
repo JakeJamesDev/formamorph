@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultMascotRig, type MascotImageRef, type MascotRig } from './mascot';
 import {
   DEFAULT_MASCOT_ID, EMPTY_MASCOT_PRESET_STORE, activeMascotRig, addMascotPreset, deleteMascotPreset, duplicateMascotPreset, isDefaultMascot,
-  parseMascotPresetStore, putDownloadedMascot, renameMascotPreset, saveMascotRig, selectMascotPreset, uniqueMascotName, unreferencedMascotImages, type MascotPreset, type MascotPresetStore,
+  parseMascotPresetStore, putMascotPreset, renameMascotPreset, saveMascotRig, selectMascotPreset, uniqueMascotName, unreferencedMascotImages, type MascotPreset, type MascotPresetStore,
 } from './mascotPresets';
 
 const stored = (id: string): MascotImageRef => ({ kind: 'stored', id });
@@ -90,11 +90,11 @@ describe('a mascot that follows a listing', () => {
 
   it('is replaced in place by a download, which adds a new one and never changes the selection', () => {
     const store = storeOf({ id: 'own', name: 'Own', rig: rigWith('a') }, followed);
-    const refreshed = putDownloadedMascot(store, { ...followed, rig: rigWith('z') });
+    const refreshed = putMascotPreset(store, { ...followed, rig: rigWith('z') });
     expect(refreshed.mascots.map((mascot) => mascot.id)).toEqual(['own', 'dl']);
     expect(refreshed.mascots[1].rig).toEqual(rigWith('z'));
     expect(refreshed.activeId).toBe('own');
-    const added = putDownloadedMascot(refreshed, { id: 'new', name: 'New', rig: rigWith('n') });
+    const added = putMascotPreset(refreshed, { id: 'new', name: 'New', rig: rigWith('n') });
     expect(added.mascots.map((mascot) => mascot.id)).toEqual(['own', 'dl', 'new']);
     expect(added.activeId).toBe('own');
   });

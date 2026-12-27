@@ -3,13 +3,14 @@ import { i18n } from '@/i18n/instance';
 import type { BackupSide, BackupStart } from '@/components/menu/BackupRestoreDialog';
 import type { BackupListing } from './backup';
 
-const NONE: BackupListing['items'] = { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [], statTemplates: [] };
+const NONE: BackupListing['items'] = { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [], statTemplates: [], mascots: [] };
 const SOME: BackupListing['items'] = {
   ...NONE,
   worlds: [{ id: 'dev-harbor', label: 'Harbor Town' }, { id: 'dev-fen', label: 'Sedge Landing' }],
   saves: [{ id: 'dev-save', label: 'Turn 12', breadcrumb: ['Harbor Town'] }],
   entities: [{ id: 'dev-mara', label: 'Mara' }, { id: 'dev-heron', label: 'Heron' }],
   statTemplates: [{ id: 'dev-template', label: 'Drain Hunger' }],
+  mascots: [{ id: 'dev-mascot', label: 'Captain Reed' }],
 };
 
 const side = (items: BackupListing['items'], unreadable: number, save: BackupSide['save']): BackupSide =>

@@ -1,7 +1,7 @@
 # 💾 Saves and Backup
 <!-- keywords: cloud sync, stored locally, uploaded to server, data safety, persistence, keep my stuff -->
 
-A save keeps one game's progress. A backup keeps your worlds, saves, library entities, library dictionaries, Avatars and Code Templates in one file. Formamorph keeps all of it on your device. It sends an item to a server only when you publish it.
+A save keeps one game's progress. A backup keeps your worlds, saves, library entities, library dictionaries, Avatars, Code Templates and Mascots in one file. Formamorph keeps all of it on your device. It sends an item to a server only when you publish it.
 
 > To start a new game instead, see [Starting a Game](Starting-a-Game).
 
@@ -228,7 +228,7 @@ A stored world can get damaged on disk. Formamorph hides it, and your other worl
 
 The **Back Up** and **Restore** buttons in the **Data** tab of **Settings** open it on the main menu. It opens over **Settings**. **Cancel** closes it.
 
-**Back Up** lists what you have in up to six groups: **Worlds**, **Saves**, **Entities**, **Dictionaries**, **Avatars** and **Code Templates**. A group shows only when it has items. Each group has a checkbox that selects all of its items, and a count of the items you selected. **Save backup** is off when nothing is selected.
+**Back Up** lists what you have in up to seven groups: **Worlds**, **Saves**, **Entities**, **Dictionaries**, **Avatars**, **Code Templates** and **Mascots**. A group shows only when it has items. Each group has a checkbox that selects all of its items, and a count of the items you selected. **Save backup** is off when nothing is selected.
 
 If the app can't read some of your items, for example because a file on your device is damaged, a red line counts them above the list. They aren't in the list, and the backup leaves them out. The app still saves everything else.
 
@@ -241,7 +241,7 @@ Below the list, you see the backup folder. After you reinstall the Android app, 
 | Control | What it does |
 |---|---|
 | **exists** tag | Marks an item that is already on this device. A default world you haven't changed gets no tag when the backup holds a copy you changed or downloaded, and the restore replaces it. |
-| **Overwrite existing** | Replaces the group's existing items. Shows only in a group with **exists** items. When it is clear, the restore skips those items. |
+| **Overwrite existing** | Replaces the group's existing items. Shows only in a group with **exists** items. When it is clear, the restore skips those items. A Mascot it skips still gets back any image that is missing on this device. |
 | **World images**, **Entity images** | Choose **Keep as-is**, **Optimize** or **Downscale** for the images the restore writes |
 | **Restore** | Writes the selected items, then reloads the app |
 
@@ -259,6 +259,7 @@ A backup is one `.json.gz` file: JSON text, compressed with gzip. Formamorph rea
 | Library dictionaries | Copies of linked images, and other caches |
 | Avatars you added, with their files | The order of the **Load Game** list |
 | Code Templates you saved | Code Templates that come with the app |
+| [Mascots](Formaquestion-Mascot) you made or downloaded, with their images | Morphie, Supporter Mascots and the other Formaquestion settings |
 
 A backup is larger with Avatars in it, because each one adds its whole file. To move one Avatar alone, see [How to Export an Avatar](Avatars#how-to-export-an-avatar).
 
@@ -283,7 +284,7 @@ On Windows and Linux, copy the whole folder to move your data to a new place.
 <!-- keywords: everything gone, empty library, lost everything, wiped, reinstalled, newest auto backup, offer, startup, deleted avatars came back -->
 <!-- route: restoreOffer -->
 
-In the desktop app and the Android app, **Restore Your Data?** opens at startup if your worlds, saves, library items and Code Templates are gone and there is an auto backup in the folder. It shows the date and size of the newest one.
+In the desktop app and the Android app, **Restore Your Data?** opens at startup if your worlds, saves, library items and Code Templates are gone and there is an auto backup in the folder. It shows the date and size of the newest one. Mascots don't count: it opens even if you still have some.
 
 - **Restore Backup** opens that backup in [the Backup & Restore dialog](#the-backup--restore-dialog), so you can choose what to restore. If the file is damaged, you get the list of your auto backups instead.
 - **Not Now** closes it. It opens again the next time you start the app, until you have something in your library.

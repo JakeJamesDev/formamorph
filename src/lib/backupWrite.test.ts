@@ -63,7 +63,7 @@ describe('writeBackup', () => {
     expect(end).toEqual({ closed: true, aborted: undefined });
     expect(text()).toBe(JSON.stringify({
       formamorphBackup: 1, appVersion: __APP_VERSION__, exportedAt: EXPORTED_AT,
-      data: { worlds: [], saves: [save], entities: [mara, wren], dictionaries: [], avatars: [], statTemplates: [] },
+      data: { worlds: [], saves: [save], entities: [mara, wren], dictionaries: [], avatars: [], statTemplates: [], mascots: [], mascotImages: [] },
     }));
   });
 

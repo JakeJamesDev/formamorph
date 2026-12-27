@@ -322,7 +322,7 @@ If you start a game with the card open, the card closes and the model stays on. 
 
 ### Backup
 
-**Backup & Restore** saves your worlds, saves, library entities, library dictionaries, Avatars and Code Templates to a file, or restores them from one. Select **Back Up** or **Restore** to open [the dialog](Saves-and-Backup#the-backup--restore-dialog) over **Settings**. **Restore** asks for the backup first: an auto backup from a list, or a file. The web version asks for a file. The row shows only on the main menu, because a restore reloads the app. See [How to Make a Backup](Saves-and-Backup#how-to-make-a-backup).
+**Backup & Restore** saves your worlds, saves, library entities, library dictionaries, Avatars, Code Templates and Mascots to a file, or restores them from one. Select **Back Up** or **Restore** to open [the dialog](Saves-and-Backup#the-backup--restore-dialog) over **Settings**. **Restore** asks for the backup first: an auto backup from a list, or a file. The web version asks for a file. The row shows only on the main menu, because a restore reloads the app. See [How to Make a Backup](Saves-and-Backup#how-to-make-a-backup).
 
 **Auto Backups Kept** shows in the desktop app and the Android app, on the main menu and in a game. It sets how many auto backups to keep, from **Off** to 7. The default is 2. A new auto backup replaces the oldest one. See [Auto Backups](Saves-and-Backup#auto-backups).
 

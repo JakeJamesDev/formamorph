@@ -6,7 +6,7 @@
 
 To open it, select the **More Actions** icon button (⋮) in the Formaquestion title bar, then **Settings**. The window closes while the settings are open and opens again when you close them. It has five tabs: **General**, **Endpoint**, **Prompts**, **Tools** and **Mascot**.
 
-This device keeps each setting. The settings are not in a backup or an export.
+This device keeps each setting. A [backup](Saves-and-Backup#what-a-backup-holds) holds the Mascots you made or downloaded. The other settings are not in a backup or an export.
 
 
 ## How to Use a Different AI for Help

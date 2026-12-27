@@ -1,6 +1,6 @@
 /**
- * Full-library backup bundle: export every world, save, library entity, library dictionary, the player's own
- * Avatars and their Code Templates into one self-contained `.json.gz`, and restore it later. Images are already base64-embedded
+ * Full-library backup bundle: export every world, save, library entity, library dictionary, and the player's own
+ * Avatars, Code Templates and Mascots into one self-contained `.json.gz`, and restore it later. Images are already base64-embedded
  * in these records, so the bundle is offline-safe and portable across origins — the fix for itch/web
  * users whose origin-scoped IndexedDB is orphaned when a hosted build updates.
  *
@@ -14,6 +14,8 @@ import { downloadBlob } from '@/lib/downloadBlob';
 import { buildBackupInWorker, indexBackupInWorker, restoreBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { STORE_NAME, getAllSaveRecords, initDB } from '@/components/modals/dbUtils';
 import { supporterCopyBlock, type SupporterCopyTarget } from '@/lib/supporterCopy';
+import { currentCustomMascots, storeMascots } from '@/components/formaquestion/useHelpSettings';
+import { readCustomMascot } from '@/lib/formaquestion/mascotPresets';
 import { i18n } from '@/i18n/instance';
 import type { SaveRecord } from '@/types';
 import {
@@ -22,10 +24,12 @@ import {
   itemLabel,
   itemBreadcrumb,
   perCategory,
+  readBackupRecord,
   type BackupCategory,
   type BackupEntry,
   type BackupIndex,
   type IdRecord,
+  type LibraryCategory,
 } from '@/lib/backupIndex';
 import {
   STORE_TARGETS, applyBackup, optimizes, type CategoryPlan, type RestoreCounts, type RestoreRequest, type StoreTarget,
@@ -47,6 +51,7 @@ export function categoryLabel(category: BackupCategory): string {
     case 'dictionaries': return i18n.t(($) => $.game.backup.categories.dictionaries);
     case 'avatars': return i18n.t(($) => $.game.backup.categories.avatars);
     case 'statTemplates': return i18n.t(($) => $.game.backup.categories.statTemplates);
+    case 'mascots': return i18n.t(($) => $.game.backup.categories.mascots);
   }
 }
 
@@ -60,7 +65,7 @@ async function readStore(target: StoreTarget): Promise<IdRecord[]> {
 }
 
 /** Read one category's records (saves route through the dbUtils helper that owns their v2 schema). */
-async function readCategory(category: BackupCategory): Promise<IdRecord[]> {
+async function readCategory(category: LibraryCategory): Promise<IdRecord[]> {
   return category === 'saves'
     ? ((await getAllSaveRecords()) as unknown as IdRecord[])
     : readStore(STORE_TARGETS[category]);
@@ -83,12 +88,14 @@ async function listCategory(category: BackupCategory): Promise<CategoryListing> 
       db.close();
     }
   }
+  // An unreadable image is known only when a build reads it. A Mascot has the id and name a list row needs.
+  if (category === 'mascots') return { records: currentCustomMascots() as unknown as IdRecord[], unreadable: 0 };
   const records = await readCategory(category);
   return { records, unreadable: await unreadableIn(category, records) };
 }
 
 /** How many of a category's stored rows are not in `listed` because the browser can't read them. */
-async function unreadableIn(category: Exclude<BackupCategory, 'worlds'>, listed: IdRecord[]): Promise<number> {
+async function unreadableIn(category: Exclude<LibraryCategory, 'worlds'>, listed: IdRecord[]): Promise<number> {
   const have = new Set(listed.map((r) => r.id));
   const count = async (db: IDBDatabase, store: string) => {
     const keys = (await promisifyRequest(db.transaction([store], 'readonly').objectStore(store).getAllKeys())) as string[];
@@ -197,9 +204,23 @@ export async function analyzeBackup(index: BackupIndex, autosavesKept: number): 
   );
 }
 
-/** Restore the ticked records in the JSON file worker. `onProgress(done)` counts optimized images. */
-export const restoreBackup = (request: RestoreRequest, onProgress?: (done: number) => void): Promise<RestoreCounts> =>
-  restoreBackupInWorker(request, onProgress);
+/** Put the planned Mascots into the Mascot list. Throws when storage refuses the list. */
+async function restoreMascotList({ index, plans, overwrite }: RestoreRequest): Promise<void> {
+  const plan = plans.find(({ category }) => category === 'mascots');
+  if (!plan) return;
+  const records = await Promise.all([...plan.fresh, ...(overwrite.mascots ? plan.conflicts : [])].map((entry) => readBackupRecord(index, entry)));
+  storeMascots(records.map(readCustomMascot).filter((mascot) => mascot !== null));
+}
+
+/**
+ * Restore the ticked records: everything in the JSON file worker but the Mascot list, which only the page can
+ * write. The list comes last, so a listed Mascot has its images. `onProgress(done)` counts optimized images.
+ */
+export async function restoreBackup(request: RestoreRequest, onProgress?: (done: number) => void): Promise<RestoreCounts> {
+  const counts = await restoreBackupInWorker(request, onProgress);
+  await restoreMascotList(request);
+  return counts;
+}
 
 /**
  * Save the selected records to a gzip backup file named for today. A plain download rather than the File
@@ -211,7 +232,7 @@ export const restoreBackup = (request: RestoreRequest, onProgress?: (done: numbe
  */
 export async function saveBackup(selection: BackupSelection): Promise<number> {
   const exportedAt = new Date().toISOString();
-  const { file, leftOut } = await buildBackupInWorker(selection, exportedAt);
+  const { file, leftOut } = await buildBackupInWorker(selection, exportedAt, currentCustomMascots());
   if (!file) throw new Error(i18n.t(($) => $.game.backup.nothingRead));
   // Not awaited: Android's picker can stay open for as long as the player likes.
   void downloadBlob(file, `formamorph-backup-${exportedAt.slice(0, 10)}.json.gz`).then((saved) => {

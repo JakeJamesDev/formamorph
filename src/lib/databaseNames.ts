@@ -16,5 +16,5 @@ export const CACHE_DATABASES = {
 /* eslint-enable no-restricted-syntax */
 
 export type DatabaseName =
-  | (typeof PLAYER_STORES)[keyof typeof PLAYER_STORES]['db']
+  | Extract<(typeof PLAYER_STORES)[keyof typeof PLAYER_STORES], { kind: 'indexedDB' }>['db']
   | (typeof CACHE_DATABASES)[keyof typeof CACHE_DATABASES];

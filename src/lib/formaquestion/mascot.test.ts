@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  composeInitialWith, composeMascot, defaultMascotRig, MASCOT_ASSET_NAMES, mascotPickWarnings, parseMascotRig,
+  composeInitialWith, composeMascot, defaultMascotRig, MASCOT_ASSET_NAMES, mascotPickWarnings, parseMascotRig, storedRigImageIds,
   type MascotImageRef, type MascotLayer, type MascotLayerKind, type MascotRig,
 } from './mascot';
 import { bundledMascotFiles, mascotAssetUrl } from './mascotAssets';
@@ -173,6 +173,17 @@ describe('parseMascotRig', () => {
     const layers = value.layers as unknown[];
     value.layers = [...layers.slice(0, 2), bad, ...layers.slice(2)];
     expect(parseMascotRig(value).layers).toEqual(rig().layers);
+  });
+
+  it('names the stored images of the layers it keeps, once each, and none for a value that is no rig', () => {
+    const image = (id: string) => ({ kind: 'stored', id });
+    const layer = (id: unknown, ...images: unknown[]) => ({ id, name: 'X', kind: 'state', enabled: true, images });
+    const value = {
+      ...stored(), base: image('body'),
+      layers: [layer('a', image('hat'), image('body'), { kind: 'bundled', name: 'blush' }), layer('', image('dropped')), layer('b', image('coat'))],
+    };
+    expect(storedRigImageIds(value)).toEqual(['body', 'hat', 'coat']);
+    expect(storedRigImageIds('rig')).toEqual([]);
   });
 
   it('keeps an empty layer list', () => {

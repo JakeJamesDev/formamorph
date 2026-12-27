@@ -45,6 +45,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The desktop app's first launch now helps you choose an AI model, then play now or wait for it.** Setup shows the model that fits your GPU and its download. Choose **Later** to start on the Demo AI instead.
     - **A card on the main menu tells existing players once that the Semantic Model downloads, with a Turn Off button.** The model helps the AI recall earlier events and lore. Turn Off also turns off the settings that use it. The card doesn't show if you already have the model.
     - **The app now counts the setup steps new players reach, as anonymous daily totals.** Each step counts once per device, with no address, Install id or account. The privacy policy lists every step that counts, the Semantic Model card included.
+  - **Backups:**
+    - **Backups now keep the Mascots you made or downloaded, with their images.** Manual and auto backups hold them, and you choose which ones to restore. Supporter Mascots are not in a backup.
   - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch picks one at random, then each replay shows the next.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.

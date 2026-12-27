@@ -3612,7 +3612,8 @@
       "entities": "Entities",
       "dictionaries": "Dictionaries",
       "avatars": "Avatars",
-      "statTemplates": "Code Templates"
+      "statTemplates": "Code Templates",
+      "mascots": "Mascots"
     }
   },
   "imageSource": {

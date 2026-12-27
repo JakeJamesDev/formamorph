@@ -11,7 +11,7 @@ vi.mock('@/lib/jsonFileWorkerUtils', async () => {
     indexBackupInWorker: (file: Blob) => runJsonFileOp({ op: 'indexBackup', file }),
     restoreBackupInWorker: (request: RestoreRequest, onProgress?: (done: number) => void) =>
       runJsonFileOp({ op: 'restoreBackup', request }, onProgress as (p: unknown) => void),
-    buildBackupInWorker: (selection: BackupSelection, exportedAt: string) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt }),
+    buildBackupInWorker: (selection: BackupSelection, exportedAt: string, mascots: readonly MascotPreset[]) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt, mascots }),
   };
 });
 import {
@@ -24,6 +24,7 @@ import { promisifyRequest, transactionDone } from '@/lib/idb';
 import { buildBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { gunzip } from '@/lib/gzip';
 import { STORE_TARGETS, type StoreTarget } from '@/lib/backupRestore';
+import type { MascotPreset } from '@/lib/formaquestion/mascotPresets';
 import {
   WORLD_LIBRARY_DB, WORLD_META_STORE, WORLD_STORE, worldMetaOf, type WorldMetaRecord,
 } from '@/lib/worldLibrary';
@@ -37,7 +38,7 @@ import ModelStorageService, { type StoredModelRecord } from '@/services/ModelSto
 
 const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
 /** The file a backup of `selection` saves. */
-const buildFile = async (selection: BackupSelection) => (await buildBackupInWorker(selection, EXPORTED_AT)).file!;
+const buildFile = async (selection: BackupSelection) => (await buildBackupInWorker(selection, EXPORTED_AT, [])).file!;
 /** What a built file holds, read without the code under test's own index. */
 const buildBundle = async (selection: BackupSelection): Promise<BackupBundle> =>
   JSON.parse(await (await gunzip((await buildFile(selection)).stream(), '')).text()) as BackupBundle;
@@ -366,6 +367,8 @@ describe('backup round trip (IndexedDB)', () => {
         dictionaries: [],
         avatars: [],
         statTemplates: [],
+        mascots: [],
+        mascotImages: [],
       },
     };
     const whole = new Blob([JSON.stringify(bundle)]);
@@ -543,7 +546,7 @@ describe('Avatars in a backup (IndexedDB)', () => {
     await seedAvatars([avatar('cut', 'Torn Coat', bytesOf(2_000_003)), avatar('good', 'Marsh Coat', bytes)]);
     await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Sedge Landing' }]);
     const readAgain = loseFile([2_000_003], 1);
-    const { file, leftOut } = await buildBackupInWorker({ worlds: new Set(['w1']), avatars: new Set(['cut', 'good']) }, EXPORTED_AT);
+    const { file, leftOut } = await buildBackupInWorker({ worlds: new Set(['w1']), avatars: new Set(['cut', 'good']) }, EXPORTED_AT, []);
     readAgain();
     await wipe('FORMAMORPH_MODELS_DB', 'models');
     await wipe('worldsDB', 'worlds');

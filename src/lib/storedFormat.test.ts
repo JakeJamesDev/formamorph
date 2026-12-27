@@ -28,7 +28,7 @@ vi.mock('@/lib/jsonFileWorkerUtils', async () => {
   return {
     indexBackupInWorker: (file: Blob) => runJsonFileOp({ op: 'indexBackup', file }),
     restoreBackupInWorker: (request: RestoreRequest) => runJsonFileOp({ op: 'restoreBackup', request }),
-    buildBackupInWorker: (selection: BackupSelection, exportedAt: string) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt }),
+    buildBackupInWorker: (selection: BackupSelection, exportedAt: string, mascots: readonly MascotPreset[]) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt, mascots }),
   };
 });
 
@@ -42,6 +42,7 @@ import { detectEntityFormat, detectDictionaryFormat } from '@/lib/componentForma
 import { detectSaveFormat } from '@/lib/saveFormat';
 import { analyzeBackup, readBackupIndex, restoreBackup, type BackupCategory, type BackupSelection, type RestoreRequest } from '@/lib/backup';
 import { STORE_TARGETS } from '@/lib/backupRestore';
+import type { MascotPreset } from '@/lib/formaquestion/mascotPresets';
 import { buildBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { promisifyRequest, transactionDone } from '@/lib/idb';
 import { WORLD_META_STORE, WORLD_STORE } from '@/lib/worldLibrary';
@@ -51,7 +52,7 @@ import { MERGE_KEYS } from '@/lib/profileMerge/keys';
 import type { ProfileMergeBridge } from '@/lib/profileMerge/bridge';
 import type { Dictionary, Entity, SaveRecord } from '@/types';
 
-const ALL = { worlds: true, saves: true, entities: true, dictionaries: true, avatars: true, statTemplates: true };
+const ALL = { worlds: true, saves: true, entities: true, dictionaries: true, avatars: true, statTemplates: true, mascots: true };
 
 const worldData = () => ({ worldOverview: { name: 'Sedge Landing' }, stats: [], locations: [], entities: [], traits: [], statUpdates: [] });
 const saveRecord = (id: string) => ({
@@ -62,7 +63,7 @@ const saveRecord = (id: string) => ({
 /** One kind's app write, raw stored record, its format and detector answer, store wipe, and the lock this app reads. */
 interface Kind {
   kind: ContentKind;
-  category: BackupCategory;
+  category: Exclude<BackupCategory, 'mascots'>;
   id: string;
   write: () => Promise<void>;
   stored: () => Promise<Record<string, unknown>>;
@@ -150,7 +151,7 @@ async function writtenByNewerApp(kind: Kind): Promise<Record<string, unknown>> {
 
 /** Back up `kind`'s stored record, empty its store, and restore the backup. */
 async function restoreOf(kind: Kind): Promise<void> {
-  const { file } = await buildBackupInWorker({ [kind.category]: new Set([kind.id]) }, '2026-12-20T00:00:00.000Z');
+  const { file } = await buildBackupInWorker({ [kind.category]: new Set([kind.id]) }, '2026-12-20T00:00:00.000Z', []);
   await kind.wipe();
   const index = await readBackupIndex(file!);
   await restoreBackup({ index, plans: await analyzeBackup(index, 1), overwrite: ALL, modes: {}, webpSupported: false });

@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_HELP_SETTINGS, helpSettingsCodec, helpSettingsOf, type HelpSettings, type HelpSettingsChange } from '@/lib/formaquestion/helpSettings';
+import { customMascots, putMascotPreset, type MascotPreset } from '@/lib/formaquestion/mascotPresets';
+import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
+import { PLAYER_STORES } from '../../../electron/playerStores.cjs';
 
-const STORAGE_KEY = 'FORMAMORPH_helpSettings';
+const STORAGE_KEY = PLAYER_STORES.mascots.key;
 
 /** The settings last read, with the stored text they came from. */
 let held: { raw: string | null; value: HelpSettings } = { raw: null, value: DEFAULT_HELP_SETTINGS };
@@ -36,22 +39,48 @@ function snapshot(): HelpSettings {
   return value;
 }
 
+/** Writes the settings to storage. Throws when storage refuses them, and `held` stays as it was. */
+function store(value: HelpSettings) {
+  const raw = helpSettingsCodec.serialize(value);
+  localStorage.setItem(STORAGE_KEY, raw);
+  held = { raw, value };
+  unstored = false;
+}
+
+/** Tells every user of the hook of the change from `before`, and the auto backup when it changed a custom Mascot. */
+function announce(before: HelpSettings) {
+  for (const listener of listeners) listener();
+  const [was, now] = [before, held.value].map((settings) => customMascots(settings.mascotPresets));
+  if (was.length !== now.length || was.some((mascot, at) => mascot !== now[at])) raiseLibraryWrite();
+}
+
 /** Applies a change for every user of the hook. Only a change writes to storage. */
 function change(next: HelpSettingsChange) {
   const before = snapshot();
   const value = helpSettingsOf(next, before);
   try {
-    const raw = helpSettingsCodec.serialize(value);
-    localStorage.setItem(STORAGE_KEY, raw);
-    held = { raw, value };
-    unstored = false;
+    store(value);
   } catch {
     // Blocked storage: the change holds while a user of the hook is mounted.
     held = { raw: held.raw, value };
     unstored = true;
   }
-  for (const listener of listeners) listener();
+  announce(before);
 }
+
+/**
+ * Puts Mascots into the Mascot list by id, over the ones it holds. The active Mascot and every other setting
+ * stay. Throws, with nothing changed, when storage refuses the list.
+ */
+export function storeMascots(mascots: readonly MascotPreset[]): void {
+  if (!mascots.length) return;
+  const before = snapshot();
+  store(helpSettingsOf({ mascotPresets: mascots.reduce(putMascotPreset, before.mascotPresets) }, before));
+  announce(before);
+}
+
+/** The player's own Mascots as they are now. */
+export const currentCustomMascots = (): readonly MascotPreset[] => customMascots(snapshot().mascotPresets);
 
 /** Tells `listener` of each change, also one that another tab made. */
 export function subscribeHelpSettings(listener: () => void): () => void {

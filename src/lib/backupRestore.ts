@@ -3,7 +3,8 @@
  * worker runs the whole restore: read, optimize, and write each record in turn.
  */
 import type { SaveRecord } from '@/types';
-import { openDatabase, transactionDone } from './idb';
+import { base64Chunks } from './blobBase64';
+import { getReadable, openDatabase, transactionDone } from './idb';
 import type { DatabaseName } from './databaseNames';
 import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 import { writeSaveRecord } from '@/components/modals/dbUtils';
@@ -11,12 +12,14 @@ import { raiseLibraryWrite } from './libraryWriteSignal';
 import { WORLD_LIBRARY_DB, WORLD_STORE, isUneditedDefault, openWorldLibrary, putWorldRecords, readWorldMeta } from './worldLibrary';
 import {
   RECORD_IMAGES,
+  readBackupMascotImage,
   readBackupRecord,
   recordData,
   type BackupCategory,
   type BackupEntry,
   type BackupIndex,
   type IdRecord,
+  type LibraryCategory,
 } from './backupIndex';
 import type { ImageCodec, OptimizeMode } from './imageOptimCore';
 import { encodeImageDataUrl, measureImageDataUrl } from './imageEncode';
@@ -42,14 +45,17 @@ const plainTarget = ({ db, store }: { db: DatabaseName; store: string }): StoreT
   },
 });
 
-/** Each id-keyed store (saves are handled via dbUtils, which owns the v2 schema). */
-export const STORE_TARGETS: Record<Exclude<BackupCategory, 'saves'>, StoreTarget> = {
+/** Each id-keyed store of a category (saves are handled via dbUtils, which owns the v2 schema). */
+export const STORE_TARGETS: Record<Exclude<LibraryCategory, 'saves'>, StoreTarget> = {
   worlds: { db: WORLD_LIBRARY_DB, store: WORLD_STORE, open: () => openWorldLibrary(), write: putWorldRecords },
   entities: plainTarget(PLAYER_STORES.entities),
   dictionaries: plainTarget(PLAYER_STORES.dictionaries),
   avatars: plainTarget(PLAYER_STORES.avatars),
   statTemplates: plainTarget(PLAYER_STORES.statTemplates),
 };
+
+/** The store of the images that Mascots reference. */
+export const MASCOT_IMAGES: StoreTarget = plainTarget(PLAYER_STORES.mascotImages);
 
 async function writeStore(target: StoreTarget, records: IdRecord[]): Promise<void> {
   if (!records.length) return;
@@ -62,12 +68,43 @@ async function writeStore(target: StoreTarget, records: IdRecord[]): Promise<voi
 }
 
 /** Write records for one category back into its store (saves route through the dbUtils helper). */
-async function restoreCategory(category: BackupCategory, records: IdRecord[]): Promise<void> {
+async function restoreCategory(category: LibraryCategory, records: IdRecord[]): Promise<void> {
   if (category === 'saves') {
     for (const rec of records) await writeSaveRecord(rec as unknown as SaveRecord);
     return;
   }
   await writeStore(STORE_TARGETS[category], records);
+}
+
+/** Whether this device holds a Mascot image that a backup could read to its end. A row can outlive its file. */
+async function holdsMascotImage(db: IDBDatabase, id: string): Promise<boolean> {
+  const row = (await getReadable(db, MASCOT_IMAGES.store, id)) as { blob?: Blob } | null | undefined;
+  if (!row?.blob) return false;
+  const chunks = base64Chunks(row.blob);
+  try {
+    while (!(await chunks.next()).done);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Write each image that `mascots` reference, that the backup holds, and that this device lacks or can't read. */
+async function restoreMascotImages(index: BackupIndex, mascots: BackupEntry[], onWrite: () => void): Promise<void> {
+  const wanted = new Set(mascots.flatMap(({ imageIds = [] }) => imageIds));
+  const held = index.data.mascotImages.filter(({ id }) => wanted.has(id));
+  if (!held.length) return;
+  const db = await MASCOT_IMAGES.open();
+  try {
+    for (const { file, ...entry } of held) {
+      if (!file || await holdsMascotImage(db, entry.id)) continue;
+      const image = await readBackupMascotImage(index, { ...entry, file });
+      onWrite();
+      await MASCOT_IMAGES.write(db, [image]);
+    }
+  } finally {
+    db.close();
+  }
 }
 
 /** Whether a world is stored now that is not an unchanged default. */
@@ -95,7 +132,8 @@ export type RestoreCounts = Record<BackupCategory, { added: number; overwritten:
  * overwrite. Each record is read, passed through `transform`, and written before the next is read, so
  * only one is held at a time. The player can change a default world after the plan was made, so
  * a `fresh` world with their content is checked again before its write. Returns per-category counts of what
- * was written vs. skipped.
+ * was written vs. skipped. A Mascot's images are written here, for a skipped Mascot too, but the Mascot list is
+ * the page's to write: this thread can't reach it.
  */
 export async function applyBackup(
   index: BackupIndex,
@@ -109,7 +147,8 @@ export async function applyBackup(
     for (const plan of plans) {
       const conflictsToWrite = overwrite[plan.category] ? plan.conflicts : [];
       let lateConflicts = 0;
-      for (const entry of [...plan.fresh, ...conflictsToWrite]) {
+      if (plan.category === 'mascots') await restoreMascotImages(index, [...plan.fresh, ...plan.conflicts], () => { wrote = true; });
+      else for (const entry of [...plan.fresh, ...conflictsToWrite]) {
         const record = await transform(plan.category, await readBackupRecord(index, entry));
         if (entry.playerContent && !overwrite[plan.category] && await storedWorldBlocks(entry.id)) {
           lateConflicts++;

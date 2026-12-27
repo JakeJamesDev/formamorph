@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { refuseReads } from '@/test/idbRefusal';
 import { loseFile } from '@/test/loseFile';
 import type { BackupSelection } from '@/lib/backupWrite';
+import type { MascotPreset } from '@/lib/formaquestion/mascotPresets';
 
 const download = vi.hoisted(() => ({ downloadBlob: vi.fn(async (_file: Blob, _name: string) => true) }));
 vi.mock('@/lib/downloadBlob', () => download);
@@ -13,7 +14,7 @@ vi.mock('@/lib/downloadBlob', () => download);
 vi.mock('@/lib/jsonFileWorkerUtils', async () => {
   const { runJsonFileOp } = await import('@/lib/jsonFileOps');
   return {
-    buildBackupInWorker: (selection: BackupSelection, exportedAt: string) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt }),
+    buildBackupInWorker: (selection: BackupSelection, exportedAt: string, mascots: readonly MascotPreset[]) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt, mascots }),
   };
 });
 const toasts = vi.hoisted(() => ({ toastError: vi.fn() }));

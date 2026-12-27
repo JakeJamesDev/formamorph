@@ -18,7 +18,7 @@ describe('backing up with a Supporter Copy in the library', () => {
     backup.listBackupItems.mockResolvedValue({
       items: {
         worlds: [{ id: 'plain', label: 'Plain Fen' }, { id: 'copy', label: 'Supporter Fen', blocked: REASON }],
-        saves: [], entities: [], dictionaries: [], avatars: [], statTemplates: [],
+        saves: [], entities: [], dictionaries: [], avatars: [], statTemplates: [], mascots: [],
       },
       unreadable: 0,
     });

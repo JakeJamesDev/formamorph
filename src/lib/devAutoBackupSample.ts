@@ -19,6 +19,9 @@ const autosave = (turn: number) => ({
   currentState: { worldName: 'Harbor Town', timestamp: new Date(NEWEST - DAY + turn * 60_000).toISOString() },
 });
 
+/** A PNG of one clear pixel, as base64. */
+const DEV_PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 async function* sampleBundle() {
   yield JSON.stringify({
     formamorphBackup: 1,
@@ -32,6 +35,8 @@ async function* sampleBundle() {
       dictionaries: [],
       avatars: [],
       statTemplates: [{ id: 'dev-template', name: 'Drain Hunger', description: '', code: 'return 1;', kind: 'script', timings: ['after'] }],
+      mascots: [{ id: 'dev-mascot', name: 'Captain Reed', rig: { base: { kind: 'stored', id: 'dev-mascot-base' }, layers: [] } }],
+      mascotImages: [{ id: 'dev-mascot-base', type: 'image/png', file: DEV_PIXEL }],
     },
   });
 }
