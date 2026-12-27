@@ -98,6 +98,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Moving a placeholder into or out of Blueprints is now refused when it would break a chip or pin.** Items, Travel Hints, stat groups and World Options now count, and the notice names them.
     - **Find and Replace now puts placeholder chips in Image Tags, placeholder values, and regex entry names and values.** Every Unique chip shows its letter. In the character editor, a drag keeps a placeholder shared when an Opening or Stranger Name uses it.
     - **A read-only field in the World Editor no longer takes a chip from the palette.** An example is the Name of a linked trait.
+    - **Every option in a pin's Kind of source list now shows its name.** Before, all but Placeholder Value were blank.
   - **Welcome Intro:**
     - **The welcome intro now spells Formamorph in the logo's colors, matched to your Theme Color.** Graphite shows the logo's own violet to rose. Monochrome shows grays, and every other theme shifts the colors to its own.
     - **The typing cursor in the welcome intro now disappears once “Welcome To…” is typed.** Before, it kept blinking until the intro ended.
