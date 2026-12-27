@@ -31,6 +31,7 @@ async function* sampleBundle() {
       entities: [{ id: 'dev-mara', name: 'Mara', data: {} }, { id: 'dev-heron', name: 'Heron', data: {} }],
       dictionaries: [],
       avatars: [],
+      statTemplates: [{ id: 'dev-template', name: 'Drain Hunger', description: '', code: 'return 1;', kind: 'script', timings: ['after'] }],
     },
   });
 }

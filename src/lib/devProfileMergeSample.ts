@@ -15,7 +15,7 @@ const unstamped = (key: MergeKey, label: string, add: number, keep: number): Cat
 });
 
 const PLANS: CategoryPlan[] = [
-  unstamped(MERGE_KEYS.statTemplates, 'Stat Templates', 2, 1),
+  unstamped(MERGE_KEYS.statTemplates, 'Code Templates', 2, 1),
   plan(MERGE_KEYS.dictionaries, 'Dictionaries', 2, 0, 1),
   plan(MERGE_KEYS.entities, 'Entities', 5, 1, 3),
   unstamped(MERGE_KEYS.mascotImages, 'Mascot Images', 1, 2),
@@ -51,7 +51,7 @@ export function devProfileMergeView(step: string | undefined): ProfileMergeView 
       step: 'result',
       results: [
         { key: MERGE_KEYS.settings, label: 'Settings and Sign-In', added: 14, replaced: 0, kept: 31, skipped: [] },
-        { key: MERGE_KEYS.statTemplates, label: 'Stat Templates', added: 2, replaced: 0, kept: 1, skipped: [] },
+        { key: MERGE_KEYS.statTemplates, label: 'Code Templates', added: 2, replaced: 0, kept: 1, skipped: [] },
         { key: MERGE_KEYS.dictionaries, label: 'Dictionaries', added: 2, replaced: 0, kept: 1, skipped: [] },
         { key: MERGE_KEYS.entities, label: 'Entities', added: 5, replaced: 1, kept: 3, skipped: [] },
         { key: MERGE_KEYS.mascotImages, label: 'Mascot Images', added: 1, replaced: 0, kept: 2, skipped: [] },

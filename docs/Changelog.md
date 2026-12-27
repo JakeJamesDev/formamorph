@@ -49,6 +49,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.
   - **The World Editor now refuses a trait or stat drag that would break any requirement on it.** This covers moves into Blueprints and between owners, and requirements on traits, stats, entities, locations, items, Skills and images.
+  - **Backups now keep your Code Templates.** Manual and auto backups hold them, and you choose which ones to restore.
 - **🛠️ Developer tooling**
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.

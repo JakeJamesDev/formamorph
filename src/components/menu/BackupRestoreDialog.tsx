@@ -37,6 +37,7 @@ import {
   optimizes,
   BACKUP_CATEGORIES,
   categoryLabel,
+  perCategory,
   type BackupCategory,
   type BackupIndex,
   type BackupItem,
@@ -128,14 +129,8 @@ interface Group {
 }
 
 type SelState = Record<BackupCategory, Set<string>>;
-const emptySel = (): SelState => ({ worlds: new Set(), saves: new Set(), entities: new Set(), dictionaries: new Set(), avatars: new Set() });
-const emptyFlags = (): Record<BackupCategory, boolean> => ({
-  worlds: false,
-  saves: false,
-  entities: false,
-  dictionaries: false,
-  avatars: false,
-});
+const emptySel = (): SelState => perCategory(() => new Set<string>());
+const emptyFlags = (): Record<BackupCategory, boolean> => perCategory(() => false);
 
 /** Grouped checklist: each category is a header with a (tri-state) select-all toggle over its child items;
  *  restore groups also expose an "Overwrite existing" toggle that governs their conflicting items. */
@@ -283,7 +278,7 @@ export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { o
 }
 
 /**
- * Backup & Restore. Backup picks the worlds, saves, entities, dictionaries and Avatars to save to a file. Restore
+ * Backup & Restore. Backup picks the worlds, saves, entities, dictionaries, Avatars and Code Templates to save to a file. Restore
  * reads a picked file or an auto backup, then picks what to bring back; each group's Overwrite existing governs
  * its stored items. `autosavesKept` is the Autosaves Kept setting: autosaves past it show disabled. `devSource` replaces the platform's auto backups with canned ones, and `devSide` the library.
  */

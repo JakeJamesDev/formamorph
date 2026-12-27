@@ -16,6 +16,6 @@ export const PLAYER_STORES: {
   readonly entities: BackedUpStore<'entitiesDB', 'entities', 'entities'>;
   readonly dictionaries: BackedUpStore<'dictionariesDB', 'dictionaries', 'dictionaries'>;
   readonly avatars: BackedUpStore<'FORMAMORPH_MODELS_DB', 'models', 'avatars'>;
-  readonly statTemplates: IndexedDbStore<'statTemplatesDB', 'templates', 'statTemplates'>;
+  readonly statTemplates: BackedUpStore<'statTemplatesDB', 'templates', 'statTemplates'>;
   readonly mascotImages: IndexedDbStore<'FORMAMORPH_MASCOT_DB', 'images', 'mascotImages'>;
 };

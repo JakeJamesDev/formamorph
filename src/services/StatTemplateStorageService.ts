@@ -10,6 +10,7 @@ import { cachedConnection, promisifyRequest } from '@/lib/idb';
 import { randomUUID } from '@/lib/uuid';
 import { isBuiltInTemplate, readTemplate, type CodeTemplate } from '@/lib/statCodeTemplates';
 import { APP_VERSION } from '@/lib/version';
+import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import { assertReadable } from '@/lib/contentFormat';
 import { isSmallKindFile, smallKindStamp } from '@/lib/smallKindFormat';
 import { i18n } from '@/i18n/instance';
@@ -53,6 +54,7 @@ export async function saveUserTemplate(template: CodeTemplate): Promise<CodeTemp
   const db = await connect();
   const store = db.transaction([STORE_NAME], 'readwrite').objectStore(STORE_NAME);
   await promisifyRequest(store.put(stored));
+  raiseLibraryWrite();
   return stored;
 }
 
@@ -60,6 +62,7 @@ export async function deleteUserTemplate(id: string): Promise<void> {
   const db = await connect();
   const store = db.transaction([STORE_NAME], 'readwrite').objectStore(STORE_NAME);
   await promisifyRequest(store.delete(id));
+  raiseLibraryWrite();
 }
 
 /** Wrap templates in the shareable pack shape. */

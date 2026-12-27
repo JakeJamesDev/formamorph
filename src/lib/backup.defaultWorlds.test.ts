@@ -22,7 +22,7 @@ import WorldStorageService, { type StoredWorldRecord } from '@/services/WorldSto
 
 const SEED = [{ id: 'rampage', defaultName: 'Rampage' }];
 const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
-const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false };
+const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false, statTemplates: false };
 /** The bundle after an app update changed this world. */
 const updatedBundle = { ...bundledWorlds, hashOf: async () => 'NEXT-VERSION' };
 

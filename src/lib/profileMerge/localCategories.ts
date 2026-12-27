@@ -1,6 +1,6 @@
 /**
- * The merge categories for Avatars, Stat Templates and Mascot Images. Avatars follow newer wins by library
- * revision; stat templates and Mascot images have no stamps and copy only what the folder lacks.
+ * The merge categories for Avatars, Code Templates and Mascot Images. Avatars follow newer wins by library
+ * revision; Code Templates and Mascot images have no stamps and copy only what the folder lacks.
  */
 import { i18n } from '@/i18n/instance';
 import { libraryRevision } from '@/lib/linkedContent';

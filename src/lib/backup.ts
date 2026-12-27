@@ -1,6 +1,6 @@
 /**
- * Full-library backup bundle: export every world, save, library entity, library dictionary, and the player's
- * own Avatars into one self-contained `.json.gz`, and restore it later. Images are already base64-embedded
+ * Full-library backup bundle: export every world, save, library entity, library dictionary, the player's own
+ * Avatars and their Code Templates into one self-contained `.json.gz`, and restore it later. Images are already base64-embedded
  * in these records, so the bundle is offline-safe and portable across origins — the fix for itch/web
  * users whose origin-scoped IndexedDB is orphaned when a hosted build updates.
  *
@@ -21,6 +21,7 @@ import {
   backupFileProblem,
   itemLabel,
   itemBreadcrumb,
+  perCategory,
   type BackupCategory,
   type BackupEntry,
   type BackupIndex,
@@ -34,7 +35,7 @@ import { backupAction, isBundledRecord, type BackupBundle, type BackupSelection 
 
 // Re-exported so importers keep one `@/lib/backup` path; the worker-safe parts live in `backupIndex`,
 // `backupRestore` and `backupWrite`.
-export { BACKUP_CATEGORIES, itemLabel, applyBackup, optimizes };
+export { BACKUP_CATEGORIES, itemLabel, perCategory, applyBackup, optimizes };
 export type { BackupCategory, BackupEntry, BackupIndex, IdRecord, CategoryPlan, RestoreCounts, RestoreRequest, BackupBundle, BackupSelection };
 
 /** A category's name in the backup dialog. */
@@ -45,6 +46,7 @@ export function categoryLabel(category: BackupCategory): string {
     case 'entities': return i18n.t(($) => $.game.backup.categories.entities);
     case 'dictionaries': return i18n.t(($) => $.game.backup.categories.dictionaries);
     case 'avatars': return i18n.t(($) => $.game.backup.categories.avatars);
+    case 'statTemplates': return i18n.t(($) => $.game.backup.categories.statTemplates);
   }
 }
 
@@ -125,7 +127,7 @@ export interface BackupListing {
 /** List every item a backup can hold (id + display label), grouped by category, plus the blocked ones. */
 export async function listBackupItems(): Promise<BackupListing> {
   let unreadable = 0;
-  const out = { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } as Record<BackupCategory, BackupItem[]>;
+  const out = perCategory((): BackupItem[] => []);
   await Promise.all(
     BACKUP_CATEGORIES.map(async (category) => {
       const found = await listCategory(category);

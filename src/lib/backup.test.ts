@@ -16,9 +16,10 @@ vi.mock('@/lib/jsonFileWorkerUtils', async () => {
 });
 import {
   readBackupIndex, splitByConflict, BACKUP_CATEGORIES, itemLabel,
-  listBackupItems, analyzeBackup, applyBackup, restoreBackup,
+  listBackupItems, analyzeBackup, applyBackup, restoreBackup, perCategory,
   type BackupBundle, type BackupIndex, type BackupSelection, type RestoreRequest,
 } from '@/lib/backup';
+import { writeAutoBackup } from '@/lib/backupWrite';
 import { promisifyRequest, transactionDone } from '@/lib/idb';
 import { buildBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { gunzip } from '@/lib/gzip';
@@ -51,7 +52,7 @@ const limitedBlob = (blob: Blob, max: number): Blob =>
     text: () => (blob.size > max ? Promise.reject(new RangeError('Invalid string length')) : blob.text()),
   }) as unknown as Blob;
 
-const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false };
+const NO_OVERWRITE = perCategory(() => false);
 
 describe('splitByConflict', () => {
   it('separates fresh ids from ones already present', () => {
@@ -189,6 +190,7 @@ const STORES: [string, string][] = [
   ['entitiesDB', 'entities'],
   ['dictionariesDB', 'dictionaries'],
   ['FORMAMORPH_MODELS_DB', 'models'],
+  ['statTemplatesDB', 'templates'],
 ];
 
 const worldsIndex = (worlds: { id: string; name: string }[]): Promise<BackupIndex> =>
@@ -363,6 +365,7 @@ describe('backup round trip (IndexedDB)', () => {
         entities: [],
         dictionaries: [],
         avatars: [],
+        statTemplates: [],
       },
     };
     const whole = new Blob([JSON.stringify(bundle)]);
@@ -607,5 +610,69 @@ describe('Avatars in a backup (IndexedDB)', () => {
     });
     expect(index.data.avatars.map((r) => r.id)).toEqual(['broken']);
     await expect(restoreAll(index)).rejects.toThrow(/damaged or incomplete/);
+  });
+});
+
+describe('Code Templates in a backup (IndexedDB)', () => {
+  beforeEach(async () => {
+    for (const [db, store] of STORES) await wipe(db, store);
+  });
+
+  const template = { id: 't1', name: 'Drain Hunger', description: 'Each turn', code: 'return 1;', kind: 'script', timings: ['after'] };
+  // A kind this build does not know, as a newer build would write it.
+  const newer = { id: 't2', name: 'Later', description: '', code: 'x', kind: 'sceneScript', timings: ['dawn'], extra: 1 };
+  const seedTemplates = (rows: (typeof template)[]) => seed('statTemplatesDB', 'templates', rows);
+  const storedTemplates = () => readAll('statTemplatesDB', 'templates');
+
+  it('brings back every template after a wipe, one of a newer format included', async () => {
+    await seedTemplates([template, newer]);
+    const { items } = await listBackupItems();
+    expect(items.statTemplates.map((item) => item.label)).toEqual(['Drain Hunger', 'Later']);
+    const file = await buildFile({ statTemplates: new Set(items.statTemplates.map((item) => item.id)) });
+    await wipe('statTemplatesDB', 'templates');
+
+    const index = await readBackupIndex(file);
+    const result = await applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE);
+
+    expect(result.statTemplates).toEqual({ added: 2, overwritten: 0, skipped: 0 });
+    expect(await storedTemplates()).toEqual([template, newer]);
+  });
+
+  it('brings back every template from an auto backup', async () => {
+    await seedTemplates([template]);
+    const chunks: Uint8Array[] = [];
+    await writeAutoBackup(EXPORTED_AT, new WritableStream<Uint8Array>({ write: (chunk) => { chunks.push(chunk); } }));
+    await wipe('statTemplatesDB', 'templates');
+
+    const index = await readBackupIndex(new Blob(chunks as BlobPart[]));
+    await applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE);
+
+    expect(await storedTemplates()).toEqual([template]);
+  });
+
+  it('skips a template that exists here, and replaces it with Overwrite Existing', async () => {
+    await seedTemplates([template]);
+    const file = await buildFile({ statTemplates: new Set(['t1']) });
+    await seedTemplates([{ ...template, code: 'return 2;' }]);
+    const index = await readBackupIndex(file);
+    const plans = await analyzeBackup(index, 1);
+
+    const skipped = await applyBackup(index, plans, NO_OVERWRITE);
+    expect(skipped.statTemplates).toEqual({ added: 0, overwritten: 0, skipped: 1 });
+    expect(await storedTemplates()).toEqual([{ ...template, code: 'return 2;' }]);
+
+    await applyBackup(index, plans, { ...NO_OVERWRITE, statTemplates: true });
+    expect(await storedTemplates()).toEqual([template]);
+  });
+
+  it('restores a file from before the group, and leaves the templates alone', async () => {
+    await seedTemplates([template]);
+    const index = await indexOf({ formamorphBackup: 1, data: { worlds: [], saves: [], entities: [{ id: 'e1', name: 'Mara' }], dictionaries: [], avatars: [] } });
+    expect(index.data.statTemplates).toEqual([]);
+
+    const result = await applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE);
+
+    expect(result.entities.added).toBe(1);
+    expect(await storedTemplates()).toEqual([template]);
   });
 });

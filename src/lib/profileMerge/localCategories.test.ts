@@ -123,11 +123,11 @@ describe('Avatars', () => {
   });
 });
 
-describe('stat templates and Mascot images fill only what the folder lacks', () => {
+describe('Code Templates and Mascot images fill only what the folder lacks', () => {
   // The AppData summaries carry newer stamps on purpose: a stamped rule would replace the folder's copy.
   const stamped = (id: string): SourceSummary => ({ id, size: 5, name: id, editedAt: NEW, createdAt: NEW });
 
-  it('keeps a stat template the folder holds and copies a missing one', async () => {
+  it('keeps a Code Template the folder holds and copies a missing one', async () => {
     const mine = await saveUserTemplate({
       id: 'tpl-mine', name: 'Mine', description: '', code: 'return 1;', kind: 'script', timings: ['after'],
     });

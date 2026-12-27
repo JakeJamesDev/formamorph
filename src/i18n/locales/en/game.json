@@ -3067,7 +3067,7 @@
     "entities": "Entities",
     "dictionaries": "Dictionaries",
     "avatars": "Avatars",
-    "statTemplates": "Stat Templates",
+    "statTemplates": "Code Templates",
     "mascotImages": "Mascot Images",
     "imageNumbered": "Image {{number, number}}",
     "localModels": "Local Models",
@@ -3077,7 +3077,7 @@
     "extraModelFolder": "Extra Model Folder",
     "searchSubfolders": "Search Subfolders",
     "fileMissing": "Its file is missing",
-    "notStatTemplate": "It isn’t a stat template",
+    "notStatTemplate": "It isn’t a Code Template",
     "noLongerHolds": "The other copy no longer holds it",
     "stoppedAnswering": "The other copy stopped answering ({{reason}})"
   },
@@ -3611,7 +3611,8 @@
       "saves": "Saves",
       "entities": "Entities",
       "dictionaries": "Dictionaries",
-      "avatars": "Avatars"
+      "avatars": "Avatars",
+      "statTemplates": "Code Templates"
     }
   },
   "imageSource": {

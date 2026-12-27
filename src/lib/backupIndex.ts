@@ -48,8 +48,13 @@ export const BACKUP_CATEGORIES = [
   PLAYER_STORES.entities.backupKey,
   PLAYER_STORES.dictionaries.backupKey,
   PLAYER_STORES.avatars.backupKey,
+  PLAYER_STORES.statTemplates.backupKey,
 ] as const;
 export type BackupCategory = (typeof BACKUP_CATEGORIES)[number];
+
+/** A value of its own for each category. */
+export const perCategory = <T>(make: () => T): Record<BackupCategory, T> =>
+  Object.fromEntries(BACKUP_CATEGORIES.map((category) => [category, make()])) as Record<BackupCategory, T>;
 
 /** Any stored record carrying a string `id` primary key (every store uses `keyPath: 'id'`). */
 export interface IdRecord {
@@ -184,7 +189,7 @@ export async function indexBackup(picked: Blob): Promise<BackupIndex> {
   const appVersion = await header('appVersion');
   const exportedAt = await header('exportedAt');
 
-  const data: Record<BackupCategory, BackupEntry[]> = { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] };
+  const data = perCategory((): BackupEntry[] => []);
   for (const span of spans.records) {
     const { category } = span;
     const cut = category === 'avatars' ? span.file : undefined;

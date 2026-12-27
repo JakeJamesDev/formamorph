@@ -9,7 +9,7 @@ const PLAYER_STORES = {
   entities: { kind: 'indexedDB', backupKey: 'entities', mergeKey: 'entities', db: 'entitiesDB', store: 'entities' },
   dictionaries: { kind: 'indexedDB', backupKey: 'dictionaries', mergeKey: 'dictionaries', db: 'dictionariesDB', store: 'dictionaries' },
   avatars: { kind: 'indexedDB', backupKey: 'avatars', mergeKey: 'avatars', db: 'FORMAMORPH_MODELS_DB', store: 'models' },
-  statTemplates: { kind: 'indexedDB', mergeKey: 'statTemplates', db: 'statTemplatesDB', store: 'templates' },
+  statTemplates: { kind: 'indexedDB', backupKey: 'statTemplates', mergeKey: 'statTemplates', db: 'statTemplatesDB', store: 'templates' },
   mascotImages: { kind: 'indexedDB', mergeKey: 'mascotImages', db: 'FORMAMORPH_MASCOT_DB', store: 'images' },
 };
 /* eslint-enable no-restricted-syntax */

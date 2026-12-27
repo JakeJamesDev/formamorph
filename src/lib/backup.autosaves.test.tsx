@@ -37,7 +37,7 @@ const save = (id: string, day: number, extra: Partial<SaveRecord> = {}): SaveRec
 }) as unknown as SaveRecord;
 const auto = (id: string, day: number) => save(id, day, { isAutosave: true });
 
-const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false };
+const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false, statTemplates: false };
 
 /** Restore everything a backup of `saves` offers while Autosaves Kept is `kept`; returns the plan for its saves. */
 async function restore(saves: SaveRecord[], kept: number) {

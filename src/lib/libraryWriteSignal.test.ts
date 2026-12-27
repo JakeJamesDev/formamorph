@@ -10,7 +10,7 @@ import { analyzeBackup, applyBackup, readBackupIndex } from '@/lib/backup';
 import { LIBRARY_WRITE_CHANNEL, onLibraryWrite, raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import { applyMerge, type CategoryPlan } from '@/lib/profileMerge/engine';
 
-const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false };
+const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false, statTemplates: false };
 const entitiesIndex = (entities: { id: string; name: string }[]) =>
   readBackupIndex(new Blob([JSON.stringify({ formamorphBackup: 1, data: { entities } })]));
 

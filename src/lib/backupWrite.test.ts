@@ -20,7 +20,7 @@ import type { SaveRecord } from '@/types';
 
 const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
 
-async function seedStore(category: 'entities' | 'avatars', records: { id: string; [key: string]: unknown }[]) {
+async function seedStore(category: 'entities' | 'avatars' | 'statTemplates', records: { id: string; [key: string]: unknown }[]) {
   const target = STORE_TARGETS[category];
   const db = await target.open();
   const clear = db.transaction([target.store], 'readwrite');
@@ -63,7 +63,7 @@ describe('writeBackup', () => {
     expect(end).toEqual({ closed: true, aborted: undefined });
     expect(text()).toBe(JSON.stringify({
       formamorphBackup: 1, appVersion: __APP_VERSION__, exportedAt: EXPORTED_AT,
-      data: { worlds: [], saves: [save], entities: [mara, wren], dictionaries: [], avatars: [] },
+      data: { worlds: [], saves: [save], entities: [mara, wren], dictionaries: [], avatars: [], statTemplates: [] },
     }));
   });
 
@@ -323,6 +323,19 @@ describe('writeAutoBackup', () => {
     await clear(await initDB(), [STORE_NAME]);
     await seedWorlds([]);
     await seedStore('avatars', []);
+    await seedStore('statTemplates', []);
+  });
+
+  it('counts a Code Template as content of the player’s, and writes it', async () => {
+    const template = { id: 't1', name: 'Drain Hunger', code: 'return 1;' };
+    await seedStore('statTemplates', [template]);
+    expect(await libraryIsEmpty()).toBe(false);
+    expect(await probeAutoBackup()).toEqual({ hasContent: true, skipped: 0, wiped: false });
+    const { sink, text } = collector();
+
+    expect(await writeAutoBackup(EXPORTED_AT, sink)).toEqual({ wrote: true, skipped: 0 });
+
+    expect((JSON.parse(text()) as { data: { statTemplates: unknown[] } }).data.statTemplates).toEqual([template]);
   });
 
   it('holds the whole library except bundled worlds the player has not changed', async () => {

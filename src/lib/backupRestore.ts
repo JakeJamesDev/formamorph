@@ -48,6 +48,7 @@ export const STORE_TARGETS: Record<Exclude<BackupCategory, 'saves'>, StoreTarget
   entities: plainTarget(PLAYER_STORES.entities),
   dictionaries: plainTarget(PLAYER_STORES.dictionaries),
   avatars: plainTarget(PLAYER_STORES.avatars),
+  statTemplates: plainTarget(PLAYER_STORES.statTemplates),
 };
 
 async function writeStore(target: StoreTarget, records: IdRecord[]): Promise<void> {
