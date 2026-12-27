@@ -1,6 +1,7 @@
 # Spec: World Arrival
 
 Status: ready-for-agent
+Spec session: world-arrival — spec
 
 ## Problem Statement
 
