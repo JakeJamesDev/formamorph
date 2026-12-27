@@ -486,6 +486,10 @@ _Avoid_: category (the dialogs' rows), database, local storage
 An **entity** or dictionary from outside that reaches the player's library: a download, an imported file, or an item a downloaded world requires. One set of rules matches it to the item the library already holds and decides whether it is new, the same, a replacement, or in conflict with the player's own changes. An **Avatar**, a preset and a Mascot do not arrive this way.
 _Avoid_: import (files only), download (listings only), install (an **Install** is a copy of the app's storage)
 
+**World Arrival**:
+An **entity** or dictionary that reaches a world: from the library, from a file, or from the older copy of a world that an update replaces. One set of rules places its **Avatar**, images and sound in the world's stores. From the library or a file, it also binds its **Blueprints** and placeholders, and removes the chips its text can't hold. A copy the player keeps through a world update keeps its text as it is, and brings the **Blueprints**, **Skills** and **Body** it uses. A cast addition in Enter World does not arrive this way: it stays in the save.
+_Avoid_: add, import (each names one path), placement (a **Placement** is a starting item)
+
 **Listing Changelog**:
 The author-maintained update history on a published listing (any kind) — a date-sorted list of **Changelog Entries**, newest first. Listing metadata, not world content: it never travels with downloads or exports, and editing it never marks the listing as updated.
 _Avoid_: changelog (unqualified — that's the app's own changelog), version history
