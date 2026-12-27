@@ -1,13 +1,17 @@
+// @vitest-environment jsdom
 // Must load before the storage singleton, whose first use opens IndexedDB.
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addCopyToStoredWorld, storedWorldReferences } from './addToStoredWorld';
+import ModelStorageService from '@/services/ModelStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
 import type { LibrarySource } from './linkedContent';
 import type { ConnectionPlan } from './worldReferences';
+import { seedAvatar } from '@/test/worldArrivalKinds';
 import type { Dictionary, Entity, GameLocation, Placeholder, PlaceholderGroup, Trait, WorldOverview } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
+afterEach(() => vi.restoreAllMocks());
 
 const source: LibrarySource = { id: 'lib-1', name: 'Wren', revision: 'r1', owned: true };
 
@@ -232,5 +236,70 @@ describe('a copy that brings openings', () => {
     const after = await storedWorld();
     expect(after.worldOverview).toEqual(before);
     expect(after.entities?.[0].openings?.[0].text).toBe('Marn hails you from the jetty.');
+  });
+});
+
+describe('a copy that brings files', () => {
+  beforeEach(async () => {
+    for (const id of await WorldStorageService.getWorldIds()) await WorldStorageService.deleteWorld(id);
+    await storeWorld();
+    await WorldStorageService.updateWorldContent('w-1', (data) => ({ ...data, worldOverview: { name: 'Sedge Landing', mediaList: {} } }));
+  });
+
+  it('places the library Avatar in the world Avatar store', async () => {
+    const { id } = await seedAvatar('Heron');
+
+    await addCopyToStoredWorld('w-1', { id: 'c', name: 'Wren', vrmPick: { kind: 'library', id } }, source, empty);
+    const data = await storedWorld();
+
+    const [storeId] = Object.keys(data.worldOverview?.vrmStore ?? {});
+    expect(data.entities?.[0].vrmPick).toEqual({ kind: 'world', id: storeId });
+  });
+
+  it('places images and sound in the Media List', async () => {
+    await addCopyToStoredWorld('w-1', {
+      id: 'c', name: 'Wren',
+      images: [{ data: 'data:image/png;base64,QUJD' }],
+      sound: { data: 'data:audio/ogg;base64,WFla', type: 'audio/ogg', name: 'Call.ogg', size: 3 },
+    }, source, empty);
+    const data = await storedWorld();
+    const list = data.worldOverview?.mediaList ?? {};
+
+    const entity = data.entities![0];
+    expect(entity.images?.map((img) => ('mediaId' in img ? list[img.mediaId]?.kind : 'embedded'))).toEqual(['image']);
+    expect(entity.sound && 'mediaId' in entity.sound ? list[entity.sound.mediaId]?.name : 'embedded').toBe('Call');
+  });
+
+  it('gives a world with no Media List no partial one', async () => {
+    await WorldStorageService.updateWorldContent('w-1', (data) => ({ ...data, worldOverview: { name: 'Sedge Landing' } }));
+
+    await addCopyToStoredWorld('w-1', { id: 'c', name: 'Wren', images: [{ data: 'data:image/png;base64,QUJD' }] }, source, empty);
+    const data = await storedWorld();
+
+    expect(data.worldOverview).toEqual({ name: 'Sedge Landing' });
+    expect(data.entities?.[0].images).toEqual([{ data: 'data:image/png;base64,QUJD' }]);
+  });
+
+  it('leaves the world as it was when a read fails', async () => {
+    const before = await storedWorld();
+    vi.spyOn(ModelStorageService, 'getModelHashes').mockRejectedValueOnce(new Error('unreadable'));
+
+    await expect(addCopyToStoredWorld('w-1', { id: 'c', name: 'Wren', vrmPick: { kind: 'library', id: 'any' } }, source, empty))
+      .rejects.toThrow('unreadable');
+
+    expect(await storedWorld()).toEqual(before);
+  });
+
+  it('keeps an edit made to the world while the files are read', async () => {
+    const { id } = await seedAvatar('Crane');
+    const hashes = ModelStorageService.getModelHashes.bind(ModelStorageService);
+    vi.spyOn(ModelStorageService, 'getModelHashes').mockImplementationOnce(async () => {
+      await WorldStorageService.updateWorldContent('w-1', (data) => ({ ...data, entities: [{ id: 'new', name: 'Ash' }] }));
+      return hashes();
+    });
+
+    await addCopyToStoredWorld('w-1', { id: 'c', name: 'Wren', vrmPick: { kind: 'library', id } }, source, empty);
+
+    expect((await storedWorld()).entities?.map((e) => e.name)).toEqual(['Ash', 'Wren']);
   });
 });

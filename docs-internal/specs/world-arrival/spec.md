@@ -61,7 +61,7 @@ Derived while writing this spec. Each follows from a ruling above or from a fact
 From the adversarial review of 2026-12-27. The user confirmed each one.
 
 - **D7 No Body pick means the Default.** An entity with no Body pick stays on the Default, so it takes the new version's Default. Only a Body that the entity picks, or that a carried row sets, is carried.
-- **D8 A declined update stays declined.** Keep Mine on an entity the player did not edit records only the revision they declined. The next world update then finds nothing to ask about and writes the author's version over it. The review must list such a copy, and start it on Keep Mine. For world updates, this replaces the `linked-world-content` rule that a kept revision returns only when the source changes. Check for Updates keeps that rule.
+- **D8 A declined update stays declined.** Keep Mine on an entity the player did not edit records only the revision they declined. The next world update then finds nothing to ask about and writes the author's version over it. The review must list such a copy, and start it on Keep Mine. For world updates, this replaces the `linked-world-content` rule that a kept revision returns only when the source changes. Check for Updates keeps that rule. The library can still hold the copy's own revision when the player declines, because the library item has the player's edits or the source could not be installed. The decline is then recorded as a reviewed revision equal to the copy's own revision. No new field is needed.
 - **D9 Autosave can save the repair.** Autosave is on by default and saves about 30 seconds after the last change. It treats the repair like a library sync. A world that was never saved by hand, and a bundled world nobody edited, still wait for a save by hand.
 
 ## User Stories
@@ -159,7 +159,7 @@ They are separate because a stored world is changed inside one database transact
 - If the new version has no Blueprints folder of that kind, the previous one is added. If it has one with another id, that one is used. A world has at most one of each.
 - Carried parts go at the end of their list. The first Body is the Default, so a carried Body must never be first (D5).
 - A carried part keeps its name, even when the new version has another part with that name. Only Media List names are made unique, because the list requires it.
-- The kept copy takes the place of the copy with the same id. If there is none, it takes the place of a copy that follows the same listing. If the world no longer requires the listing, it can take the place of the unlinked copy with the same name. Otherwise it is added. Two kept copies never take one place.
+- The kept copy takes the place of the copy with the same id. If there is none, it takes the place of a copy that follows the same listing. If the world no longer requires the listing, it can take the place of the unlinked copy with the same name. Otherwise it is added. Two kept copies never take one place. All id matches are made first, for every kept copy. A match by listing or by name never takes an item whose id belongs to another item in the previous world, because that place is the other item's.
 
 **The repair** runs when the World Editor opens a world, next to library sync but not inside it. It runs when nothing is linked, and when the library items can't be read. It runs once for each world loaded from storage, so Reload after a save in another tab runs it again. Exit Without Saving does not. It places every library Avatar pick this device can read and is allowed to use in this world. If a read fails, the world stays as it was, and the next opening tries again. It never marks a copy as a Local Replacement. A repaired world counts as changed. The normal World Editor save and exit rules then apply, Autosave included (D9).
 
@@ -167,9 +167,9 @@ They are separate because a stored world is changed inside one database transact
 
 - **World Editor linking:** Add, Import and library sync call the module, then write the parts that changed. Each one reads the world again after Load, never the world as it was when Load began. Library sync does not mark a copy as a Local Replacement.
 - **Check for Updates:** the open-world branch and the stored-world branch both call the module. Keep Mine and Unlink there only change the link record, so they are not arrivals. A review can hold two copies of one item in the open world. Each row works on the world as the row before it left it, not on the last rendered world.
-- **Main Menu file import:** Load runs once for each world, before its transaction. A world that fails is reported by name, and the others continue, as today.
+- **Main Menu file import:** Load runs once for each world, before its transaction. A world that fails is reported by name, and the others continue, as today. One import shows one chip notice, after the last world and the last Connect step (story 24). Its count is the sum over the worlds that took the copy.
 - **World Doctor Replace:** calls the module with an Update. Remove and Unlink stay as they are.
-- **World update:** brings a copy of the previous world to its current form first, as a load does, because a stored world can hold an older shape. It then calls the module with one Keep for each protected copy. Each listed copy has its own row and its own answer, also when two copies follow one listing. A copy whose player declined a revision is always listed, and starts on Keep Mine (D8).
+- **World update:** brings a copy of the previous world to its current form first, as a load does, because a stored world can hold an older shape. It then calls the module with one Keep for each protected copy. Each listed copy has its own row and its own answer, also when two copies follow one listing. A copy whose player declined a revision is always listed, and starts on Keep Mine (D8). When a source can't be installed, every listed copy of it is kept. A copy that is not listed holds nothing of the player's, so it takes the new version, as today. Only an answer of Keep Mine records a decline. A copy that is kept because its source failed, after the player chose Update, records none. When one listing has several rows, each row shows the copy's own name in this world.
 
 The placement steps that the callers hold today are deleted. The helper functions that place one file or bind one Blueprint stay, and the module uses them. Play-only code that binds a stored Persona keeps its own use of them.
 
@@ -254,6 +254,8 @@ Probes on 2026-12-27 reproduced 1, 3, 5 and 6, and 4 for Replace and library syn
 - A carried trait or Skill can change a Global Stat that the new version no longer has. That row does nothing.
 - An entity that was unlinked is independent. A later update that replaces the world does not keep it, and the review does not list it.
 - A trait or stat the author moved out of Blueprints is no longer a Blueprint. A kept entity that links it loses the Link.
+- A copy that never had a library item has no revision, so Keep Mine records no decline when its source fails again. The next world update lists it and starts on Update.
+- Two copies of one listing with the same name have rows that look the same. They are in the world's order.
 - A kept entity that links a Blueprint group gets the author's new version of the group. A trait the author removed from the group is gone for it too.
 
 ## Further Notes
