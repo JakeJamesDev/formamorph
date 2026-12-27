@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import profileMerge from './profileMerge.cjs';
 
-const { MARKER_FILE, mergeSource, readMarker, writeMarker } = profileMerge;
+const { MARKER_FILE, SOURCE_STORES, mergeSource, readMarker, writeMarker } = profileMerge;
 
 let root;
 let source;
@@ -29,6 +29,15 @@ const offer = (over = {}) => mergeSource({
   targetDir: target,
   fsApi: fs,
   ...over,
+});
+
+describe('the stores the desktop reader opens', () => {
+  it('lists each merged Player Store under its merge key', () => {
+    expect(Object.keys(SOURCE_STORES).sort()).toEqual(
+      ['avatars', 'dictionaries', 'entities', 'mascotImages', 'saves', 'statTemplates', 'worlds'],
+    );
+    expect(SOURCE_STORES.saves).toEqual({ db: 'FORMAMORPH_DB', store: 'saveRecords' });
+  });
 });
 
 describe('merge offer detection', () => {

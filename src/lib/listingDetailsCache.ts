@@ -8,8 +8,9 @@
 import { cachedConnection, clearStore, promisifyRequest, pruneLeastRecent, transactionDone } from './idb';
 import { currentReader } from '@/lib/currentReader';
 import type { ListingDetails } from '@/services/WorldStorageService';
+import { CACHE_DATABASES } from './databaseNames';
 
-const DB_NAME = 'FORMAMORPH_LISTING_DETAILS_DB';
+const DB_NAME = CACHE_DATABASES.listingDetails;
 // eslint-disable-next-line no-restricted-syntax -- IndexedDB store name, not text
 const STORE_NAME = 'details';
 const DB_VERSION = 1;

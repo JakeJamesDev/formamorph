@@ -4,6 +4,8 @@
  */
 import type { SaveRecord } from '@/types';
 import { openDatabase, transactionDone } from './idb';
+import type { DatabaseName } from './databaseNames';
+import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 import { writeSaveRecord } from '@/components/modals/dbUtils';
 import { raiseLibraryWrite } from './libraryWriteSignal';
 import { WORLD_LIBRARY_DB, WORLD_STORE, isUneditedDefault, openWorldLibrary, putWorldRecords, readWorldMeta } from './worldLibrary';
@@ -21,14 +23,14 @@ import { encodeImageDataUrl, measureImageDataUrl } from './imageEncode';
 
 /** One id-keyed backup store: where it lives, how to open its database, and how to write records into it. */
 export interface StoreTarget {
-  db: string;
+  db: DatabaseName;
   store: string;
   open(): Promise<IDBDatabase>;
   write(db: IDBDatabase, records: IdRecord[]): Promise<void>;
 }
 
 /** A store whose database holds that one store at version 1. */
-const plainTarget = (db: string, store: string): StoreTarget => ({
+const plainTarget = ({ db, store }: { db: DatabaseName; store: string }): StoreTarget => ({
   db,
   store,
   // eslint-disable-next-line i18next/no-literal-string -- an IndexedDB key path
@@ -41,14 +43,12 @@ const plainTarget = (db: string, store: string): StoreTarget => ({
 });
 
 /** Each id-keyed store (saves are handled via dbUtils, which owns the v2 schema). */
-/* eslint-disable no-restricted-syntax -- IndexedDB database and store names */
 export const STORE_TARGETS: Record<Exclude<BackupCategory, 'saves'>, StoreTarget> = {
   worlds: { db: WORLD_LIBRARY_DB, store: WORLD_STORE, open: () => openWorldLibrary(), write: putWorldRecords },
-  entities: plainTarget('entitiesDB', 'entities'),
-  dictionaries: plainTarget('dictionariesDB', 'dictionaries'),
-  avatars: plainTarget('FORMAMORPH_MODELS_DB', 'models'),
+  entities: plainTarget(PLAYER_STORES.entities),
+  dictionaries: plainTarget(PLAYER_STORES.dictionaries),
+  avatars: plainTarget(PLAYER_STORES.avatars),
 };
-/* eslint-enable no-restricted-syntax */
 
 async function writeStore(target: StoreTarget, records: IdRecord[]): Promise<void> {
   if (!records.length) return;

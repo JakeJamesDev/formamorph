@@ -11,6 +11,7 @@ import { elementIconImportRule } from './eslint/eslint.element-icon-import.js'
 import { fieldCaptionPropRule } from './eslint/eslint.field-caption-prop.js'
 import { literalGuardConfig } from './eslint/eslint.literal-guard.js'
 import { moduleBoundaryRule } from './eslint/eslint.module-boundary.js'
+import { noDirectIdbOpenRule } from './eslint/eslint.no-direct-idb-open.js'
 import { noNativeScrollerRule } from './eslint/eslint.no-native-scroller.js'
 import { noNativeTitleRule } from './eslint/eslint.no-native-title.js'
 import { noPinnedCommitRule } from './eslint/eslint.no-pinned-commit.js'
@@ -26,6 +27,7 @@ const formamorph = {
     'element-icon-import': elementIconImportRule,
     'field-caption-prop': fieldCaptionPropRule,
     'module-boundary': moduleBoundaryRule,
+    'no-direct-idb-open': noDirectIdbOpenRule,
     'no-native-scroller': noNativeScrollerRule,
     'no-native-title': noNativeTitleRule,
     'no-pinned-commit': noPinnedCommitRule,
@@ -202,6 +204,13 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // The helper, the world library's own open, and the desktop reader's page code.
+    files: ['src/**/*.{ts,tsx}', 'site/**/*.{ts,tsx}', 'electron/**/*.{js,cjs,mjs}'],
+    ignores: ['**/*.test.{ts,tsx,mjs}', 'src/test/**', 'src/lib/idb.ts', 'src/lib/worldLibrary.ts', 'electron/profileMergeSource.cjs'],
+    plugins: { formamorph },
+    rules: { 'formamorph/no-direct-idb-open': 'error' },
   },
   {
     files: ['src/views/GameViewer.tsx', 'src/components/game/**/*.{ts,tsx}'],

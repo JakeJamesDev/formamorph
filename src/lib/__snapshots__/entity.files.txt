@@ -129,6 +129,7 @@ src/lib/currency/payment.ts
 src/lib/currency/price.ts
 src/lib/currency/storyPrice.ts
 src/lib/customPersona.ts
+src/lib/databaseNames.ts
 src/lib/defaultAvatar.ts
 src/lib/defaultWorlds.ts
 src/lib/devRouter.ts

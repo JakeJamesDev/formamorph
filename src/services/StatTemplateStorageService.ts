@@ -13,11 +13,11 @@ import { APP_VERSION } from '@/lib/version';
 import { assertReadable } from '@/lib/contentFormat';
 import { isSmallKindFile, smallKindStamp } from '@/lib/smallKindFormat';
 import { i18n } from '@/i18n/instance';
+import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 
-const DB_NAME = 'statTemplatesDB';
+const DB_NAME = PLAYER_STORES.statTemplates.db;
 const DB_VERSION = 1;
-// eslint-disable-next-line no-restricted-syntax -- an IndexedDB store name
-const STORE_NAME = 'templates';
+const STORE_NAME = PLAYER_STORES.statTemplates.store;
 
 /**
  * The shared-pack file. `format` is the file's own shape, which import checks; `appVersion` is the build that

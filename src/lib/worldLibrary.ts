@@ -15,12 +15,12 @@ import { getAllReadable, isReadable, promisifyRequest, readOrNull, transactionDo
 import { announceWorldSaved } from './worldChangeSignal';
 import { noteDataLoss } from './storageDataLoss';
 import { READABLE_FORMATS, gateContent } from './contentFormat';
+import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 
-export const WORLD_LIBRARY_DB = 'worldsDB';
+export const WORLD_LIBRARY_DB = PLAYER_STORES.worlds.db;
 /** Version 3 derives every metadata row again, through the format gate. */
 export const WORLD_LIBRARY_VERSION = 3;
-// eslint-disable-next-line no-restricted-syntax -- IndexedDB store name
-export const WORLD_STORE = 'worlds';
+export const WORLD_STORE = PLAYER_STORES.worlds.store;
 export const WORLD_META_STORE = 'worldMeta';
 
 /** One library copy held inside a world, as the linked-content surfaces list it. */

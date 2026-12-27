@@ -13,9 +13,9 @@ import { libraryIsEmpty } from '@/lib/backupWrite';
 import { LibraryStore, type StoredRecord } from './LibraryStore';
 import type { AvatarThumbnailSource, LibrarySupporterCopyMarker, ModelMetadata, VrmData, VrmLicense } from '@/types';
 import { i18n } from '@/i18n/instance';
+import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 
-// eslint-disable-next-line no-restricted-syntax -- an IndexedDB store name
-const MODELS_STORE = 'models';
+const MODELS_STORE = PLAYER_STORES.avatars.store;
 
 /** A locally-stored VRM plus its library timestamps. Local-only, like `StoredEntityRecord`. */
 export type StoredModelRecord = StoredRecord<VrmData>;
@@ -102,7 +102,7 @@ const toMetadata = (record: StoredModelRecord): ModelMetadata => ({
  */
 class ModelStorageService {
   private readonly store = new LibraryStore<VrmData, ModelMetadata>({
-    dbName: 'FORMAMORPH_MODELS_DB',
+    dbName: PLAYER_STORES.avatars.db,
     storeName: MODELS_STORE,
     // eslint-disable-next-line i18next/no-literal-string -- the display noun of developer error messages
     noun: 'Model',

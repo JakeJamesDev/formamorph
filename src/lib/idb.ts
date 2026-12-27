@@ -2,6 +2,7 @@
  * Tiny shared helpers over the callback-based IndexedDB API: open a database (creating any missing
  * object stores), cache a connection, prune by recency, and settle requests and transactions as promises.
  */
+import type { DatabaseName } from './databaseNames';
 import { atCaller } from './callerStack';
 import { noteDataLoss } from './storageDataLoss';
 
@@ -15,7 +16,7 @@ export interface StoreSpec {
  * DB), creating any missing stores in `onupgradeneeded`. Rejects with the open request's error.
  */
 export function openDatabase(
-  name: string,
+  name: DatabaseName,
   version: number | undefined,
   stores: StoreSpec[],
 ): Promise<IDBDatabase> {
@@ -42,7 +43,7 @@ export function openDatabase(
  * clears the cache, so the next call reopens instead of replaying a dead handle.
  */
 export function cachedConnection(
-  name: string,
+  name: DatabaseName,
   version: number | undefined,
   stores: StoreSpec[],
 ): CachedConnection {

@@ -6,8 +6,9 @@
  * refresh by replacing the whole set (which also reconciles new/updated/removed worlds + counts).
  */
 import { cachedConnection, clearStore, promisifyRequest, transactionDone } from './idb';
+import { CACHE_DATABASES } from './databaseNames';
 
-const DB_NAME = 'FORMAMORPH_CATALOG_DB';
+const DB_NAME = CACHE_DATABASES.catalog;
 /* eslint-disable no-restricted-syntax -- IndexedDB store and key names */
 const STORE_NAME = 'worlds';
 const META_STORE = 'meta';

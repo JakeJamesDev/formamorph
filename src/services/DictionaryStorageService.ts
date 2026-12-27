@@ -6,6 +6,7 @@ import { carriedPlaceholders } from '@/lib/placeholderHomes';
 import { describePlaceholders } from '@/lib/placeholders';
 import { dictionaryPlacementLetters, EMPTY_LETTERS, labelPlaceholders } from '@/lib/placementLetters';
 import type { Dictionary, DictionaryMetadata } from '@/types';
+import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 
 /** A locally-stored dictionary ("book") plus its library timestamps, and (via `StoredRecord`) the
  *  community-link fields so a dictionary can be published to and downloaded from the community server. */
@@ -15,9 +16,8 @@ export type StoredDictionaryRecord = StoredRecord<Dictionary>;
  *  in `LibraryStore`; this names the operations in dictionary terms. Default-exported as one shared instance. */
 class DictionaryStorageService {
   private readonly store = new LibraryStore<Dictionary, DictionaryMetadata>({
-    dbName: 'dictionariesDB',
-    // eslint-disable-next-line i18next/no-literal-string -- an IndexedDB store name
-    storeName: 'dictionaries',
+    dbName: PLAYER_STORES.dictionaries.db,
+    storeName: PLAYER_STORES.dictionaries.store,
     // eslint-disable-next-line i18next/no-literal-string -- the display noun of developer error messages
     noun: 'Dictionary',
     stamp: (data) => withStoredFormat('dictionary', data),

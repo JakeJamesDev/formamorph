@@ -7,8 +7,9 @@
  */
 import { cachedConnection, clearStore, promisifyRequest, pruneLeastRecent, transactionDone } from './idb';
 import { parseServerDate } from './serverDate';
+import { CACHE_DATABASES } from './databaseNames';
 
-const DB_NAME = 'FORMAMORPH_THUMBS_DB';
+const DB_NAME = CACHE_DATABASES.thumbnails;
 // eslint-disable-next-line no-restricted-syntax -- an IndexedDB store name
 const STORE_NAME = 'thumbnails';
 const DB_VERSION = 1;

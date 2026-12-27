@@ -3,6 +3,7 @@
 const path = require('node:path');
 const { LOCATIONS_FILE } = require('./profileMergeModelFolder.cjs');
 const { samePath } = require('./samePath.cjs');
+const { PLAYER_STORES } = require('./playerStores.cjs');
 
 /** The marker file in the AppData profile: `done` lists the merged categories, `declined` ends every offer. */
 const MARKER_FILE = 'formamorph-merge.json';
@@ -12,17 +13,9 @@ const MARKER_FILE = 'formamorph-merge.json';
 const MERGED_STORES = ['IndexedDB', 'Local Storage', 'models'];
 
 /** The AppData IndexedDB stores the renderer may read, by merge category. */
-const SOURCE_STORES = {
-  /* eslint-disable no-restricted-syntax -- IndexedDB database and store names */
-  worlds: { db: 'worldsDB', store: 'worlds' },
-  saves: { db: 'FORMAMORPH_DB', store: 'saveRecords' },
-  entities: { db: 'entitiesDB', store: 'entities' },
-  dictionaries: { db: 'dictionariesDB', store: 'dictionaries' },
-  avatars: { db: 'FORMAMORPH_MODELS_DB', store: 'models' },
-  statTemplates: { db: 'statTemplatesDB', store: 'templates' },
-  mascotImages: { db: 'FORMAMORPH_MASCOT_DB', store: 'images' },
-  /* eslint-enable no-restricted-syntax */
-};
+const SOURCE_STORES = Object.fromEntries(Object.values(PLAYER_STORES)
+  .filter(({ kind }) => kind === 'indexedDB')
+  .map(({ mergeKey, db, store }) => [mergeKey, { db, store }]));
 
 /** The marker, or null when none is written. An unreadable marker reads as declined. */
 function readMarker(sourceDir, fsApi) {

@@ -4,6 +4,7 @@
  */
 import type { SupporterTier } from '@/types';
 import { cachedConnection, promisifyRequest, transactionDone, writeAfterRead } from '@/lib/idb';
+import { CACHE_DATABASES, type DatabaseName } from '../databaseNames';
 
 /** A listing the account may install, as the entitlement route lists it. */
 export interface SupporterItemRef {
@@ -34,7 +35,7 @@ export interface ItemRecord extends SupporterItemRef {
 }
 
 /* eslint-disable no-restricted-syntax -- IndexedDB names */
-const DB_NAME = 'FormamorphSupporterContent';
+const DB_NAME = CACHE_DATABASES.supporterContent;
 const ITEMS = 'items';
 const META = 'meta';
 /* eslint-enable no-restricted-syntax */
@@ -43,7 +44,7 @@ const CHECK_KEY = 'lastGoodCheck';
 export const itemKey = (id: string, revision: number) => `${id}@${revision}`;
 
 /** The records of one database, on one connection opened at first use. */
-export function createSupporterCache(name = DB_NAME) {
+export function createSupporterCache(name: DatabaseName = DB_NAME) {
   const connect = cachedConnection(name, 1, [
     // eslint-disable-next-line i18next/no-literal-string -- an IndexedDB key path
     { name: ITEMS, keyPath: 'key' },

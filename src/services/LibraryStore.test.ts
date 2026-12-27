@@ -2,6 +2,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { LibraryRecordNotFoundError, LibraryStore, type StoredRecord } from './LibraryStore';
+import { testDbName } from '@/test/testDbName';
 import { failWritesOnQuota } from '@/test/quotaAbort';
 import { refuseReads } from '@/test/idbRefusal';
 import { forceCloseDatabase } from 'fake-indexeddb';
@@ -23,7 +24,7 @@ interface Meta {
 let dbSeq = 0;
 const makeStore = (isValid?: (data: Payload) => boolean) =>
   new LibraryStore<Payload, Meta>({
-    dbName: `testDB-${++dbSeq}`,
+    dbName: testDbName(`testDB-${++dbSeq}`),
     storeName: 'things',
     noun: 'Widget',
     isValid,
@@ -97,7 +98,7 @@ describe('an unreadable record', () => {
   });
 
   it('leaves the other records listed when one reads back as null', async () => {
-    const dbName = `testDB-${++dbSeq}`;
+    const dbName = testDbName(`testDB-${++dbSeq}`);
     const raw = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(dbName, 1);
       // Out-of-line keys are the one way to store a value that reads back as null.

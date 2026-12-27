@@ -10,6 +10,7 @@ import { BackupShapeError, BackupSyntaxError, FILE_KEY, scanBackupSpans, type Sp
 import { countWorldImages } from './mediaIndex';
 import { embeddedImageFiles } from './entityImages';
 import { fixedEnglish } from './fixedEnglish';
+import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 import { coverData } from './mediaImages';
 import { holdsPlayerContent, type WorldMetaRecord } from './worldLibrary';
 import { applyEntityImagesOptimize, applyWorldOptimize, type ImageCodec, type OptimizeMode } from './imageOptimCore';
@@ -40,10 +41,14 @@ export function backupFileProblem(err: unknown): BackupFileProblem | null {
   return (Object.keys(problemNames) as BackupFileProblem[]).find((problem) => problemNames[problem] === name) ?? null;
 }
 
-/* eslint-disable no-restricted-syntax -- the category ids, which define their union */
 /** The category keys, in a stable display order. */
-export const BACKUP_CATEGORIES = ['worlds', 'saves', 'entities', 'dictionaries', 'avatars'] as const;
-/* eslint-enable no-restricted-syntax */
+export const BACKUP_CATEGORIES = [
+  PLAYER_STORES.worlds.backupKey,
+  PLAYER_STORES.saves.backupKey,
+  PLAYER_STORES.entities.backupKey,
+  PLAYER_STORES.dictionaries.backupKey,
+  PLAYER_STORES.avatars.backupKey,
+] as const;
 export type BackupCategory = (typeof BACKUP_CATEGORIES)[number];
 
 /** Any stored record carrying a string `id` primary key (every store uses `keyPath: 'id'`). */

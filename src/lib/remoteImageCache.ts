@@ -12,8 +12,9 @@
  */
 import { atCaller } from './callerStack';
 import { cachedConnection, promisifyRequest } from './idb';
+import { CACHE_DATABASES } from './databaseNames';
 
-const DB_NAME = 'FORMAMORPH_REMOTE_IMAGES_DB';
+const DB_NAME = CACHE_DATABASES.remoteImages;
 const STORE_NAME = 'images'; // eslint-disable-line no-restricted-syntax -- a store name, not text
 const DB_VERSION = 1;
 const MAX_BYTES = 100_000_000;

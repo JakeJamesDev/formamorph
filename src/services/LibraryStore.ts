@@ -3,6 +3,7 @@ import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import { libraryRevision } from '@/lib/linkedContent';
 import { isHiddenCopy } from '@/lib/supporterCopyVisibility';
 import type { CommunityLink, LibraryDetails, LibrarySupporterCopyMarker } from '@/types';
+import type { DatabaseName } from '@/lib/databaseNames';
 
 /**
  * The wrapper shape every local library record shares: identity and library timestamps around an opaque
@@ -64,7 +65,7 @@ export class LibraryRecordNotFoundError extends Error {
 
 /** How one library type specializes the shared store: where it lives, how it reads, and how it validates. */
 export interface LibraryStoreOptions<T, M> {
-  dbName: string;
+  dbName: DatabaseName;
   storeName: string;
   /**
    * Capitalized display noun for error messages, e.g. `Dictionary`. Lowercased where the message reads
@@ -88,7 +89,7 @@ export interface LibraryStoreOptions<T, M> {
  * (`sourceId`, `dirty`, and the download stamps) and layers community-server and default-seeding logic on top.
  */
 export class LibraryStore<T, M> {
-  readonly dbName: string;
+  readonly dbName: DatabaseName;
   readonly storeName: string;
   private readonly connect: CachedConnection;
   private readonly noun: string;

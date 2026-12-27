@@ -4,10 +4,10 @@
  */
 import { cachedConnection, clearStore, promisifyRequest } from '@/lib/idb';
 import { randomUUID } from '@/lib/uuid';
+import { PLAYER_STORES } from '../../../electron/playerStores.cjs';
 
-const DB_NAME = 'FORMAMORPH_MASCOT_DB';
-// eslint-disable-next-line no-restricted-syntax -- database store names
-const STORE_NAME = 'images';
+const DB_NAME = PLAYER_STORES.mascotImages.db;
+const STORE_NAME = PLAYER_STORES.mascotImages.store;
 const DB_VERSION = 1;
 
 interface MascotImageRecord {

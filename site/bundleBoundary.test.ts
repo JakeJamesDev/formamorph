@@ -464,6 +464,8 @@ const OUTSIDE_ALLOWED = [
   'electron/formatLocaleRule.cjs',
   // The lazy community route reaches it through the settings context.
   'electron/engineDevice.cjs',
+  // The lazy community route reaches it through the library storage services.
+  'electron/playerStores.cjs',
 ];
 
 /** The shared CommonJS the catalog start reads: the pick, the generated test language and the format rule. */

@@ -7,6 +7,7 @@ import config from '../eslint.config.js';
 import { MAPPED_ICONS, elementIconImportRule } from './eslint.element-icon-import.js';
 import { fieldCaptionPropRule } from './eslint.field-caption-prop.js';
 import { moduleBoundaryRule } from './eslint.module-boundary.js';
+import { noDirectIdbOpenRule } from './eslint.no-direct-idb-open.js';
 import { noNativeScrollerRule } from './eslint.no-native-scroller.js';
 import { noRawEntityListRule } from './eslint.no-raw-entity-list.js';
 import { noRawEntityPlacesRule } from './eslint.no-raw-entity-places.js';
@@ -66,6 +67,21 @@ tester.run('no-native-scroller', noNativeScrollerRule, {
       code: `<div className="overflow-auto" />\n// scroll-guard: allow horizontal`,
       errors: errors('nativeScroller'),
     },
+  ],
+});
+
+tester.run('no-direct-idb-open', noDirectIdbOpenRule, {
+  valid: [
+    `indexedDB.databases();`,
+    `indexedDB.deleteDatabase('a');`,
+    `store.open('a');`,
+    `openDatabase('a', 1, []);`,
+  ],
+  invalid: [
+    { code: `indexedDB.open('a', 1);`, errors: errors('directOpen') },
+    { code: `window.indexedDB.open('a');`, errors: errors('directOpen') },
+    { code: `indexedDB['open']('a');`, errors: errors('directOpen') },
+    { code: `const open = indexedDB.open.bind(indexedDB);`, errors: errors('directOpen') },
   ],
 });
 
@@ -269,6 +285,10 @@ const lint = (code: string, filename: string, typed = false) =>
 describe('the lint config reports each scanned problem where the scan looked', () => {
   // Each row holds one reinstated bug, a file its scan read, and a file just outside the scan.
   it.each([
+    ['direct database open', `export const a = indexedDB.open('a');\n`, 'src/lib/a.ts', 'src/lib/idb.ts', 'formamorph/no-direct-idb-open'],
+    ['direct database open in the shell', `indexedDB.open('a');\n`, 'electron/a.cjs', 'electron/profileMergeSource.cjs', 'formamorph/no-direct-idb-open'],
+    ['direct database open beside the world library', `export const a = indexedDB.open('a');\n`, 'src/lib/a.ts', 'src/lib/worldLibrary.ts', 'formamorph/no-direct-idb-open'],
+    ['direct database open beside a test', `export const a = indexedDB.open('a');\n`, 'src/lib/a.ts', 'src/lib/a.test.ts', 'formamorph/no-direct-idb-open'],
     ['native scroller', `export const A = 'overflow-y-auto';\n`, 'src/lib/a.ts', 'site/a.ts', 'formamorph/no-native-scroller'],
     ['element icon', `import { Users } from 'lucide-react';\nexport { Users };\n`, 'src/views/A.tsx', 'src/views/A.test.tsx', 'formamorph/element-icon-import'],
     ['executor import', `export { executeStatCode } from './statCodeExecutor';\n`, 'src/lib/a.ts', 'src/lib/sandboxSnapshot.ts', 'formamorph/module-boundary'],
