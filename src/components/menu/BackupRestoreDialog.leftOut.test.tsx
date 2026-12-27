@@ -56,7 +56,7 @@ async function seed(library: { worlds?: string[]; saves?: string[]; avatars?: st
 }
 
 const openBackup = () =>
-  render(<TooltipProvider><BackupRestoreDialog open autosavesKept={1} start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
+  render(<TooltipProvider><BackupRestoreDialog open autosaveEnabled autosavesKept={1} start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
 const saveButton = () => screen.getByRole('button', { name: 'Save backup' });
 
 let restoreReads = () => {};

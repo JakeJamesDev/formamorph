@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { MAX_AUTOSAVE_SLOTS } from '@/lib/autosave';
 import { BackupRestoreDialog } from './BackupRestoreDialog';
 
 const backup = vi.hoisted(() => ({ readBackupIndex: vi.fn(), analyzeBackup: vi.fn(), restoreBackup: vi.fn() }));
@@ -14,21 +15,33 @@ const entry = (id: string, label: string) => ({ id, label, images: 0, start: 0, 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('restoring a backup with autosaves past Autosaves Kept', () => {
-  it('lists each one disabled with the reason, and never restores it', async () => {
+  const overLimitRow = async (autosaveEnabled: boolean, autosavesKept: number) => {
     backup.readBackupIndex.mockResolvedValue({});
     backup.analyzeBackup.mockResolvedValue([
       { category: 'saves', fresh: [entry('new', 'Autosave · Turn 9')], conflicts: [], overLimit: [entry('old', 'Autosave · Turn 8')] },
     ]);
     render(
       <TooltipProvider>
-        <BackupRestoreDialog open autosavesKept={3} start={{ kind: 'restore', file: new File([], 'b.json') }} onOpenChange={() => {}} />
+        <BackupRestoreDialog open autosaveEnabled={autosaveEnabled} autosavesKept={autosavesKept} start={{ kind: 'restore', file: new File([], 'b.json') }} onOpenChange={() => {}} />
       </TooltipProvider>,
     );
 
-    const row = (await screen.findByText('Autosave · Turn 8')).closest('label')!;
+    return (await screen.findByText('Autosave · Turn 8')).closest('label')!;
+  };
+
+  it.each([
+    ['how to restore it', true, 3, 'This world keeps only its newest autosaves. To restore this one, raise "Autosaves Kept" in Settings, then open the backup again.'],
+    ['to turn on Autosave first while Settings hides Autosaves Kept', false, 3, 'This world keeps only its newest autosaves. To restore this one, turn on "Autosave" in Settings and raise "Autosaves Kept", then open the backup again.'],
+    ['no advice at the highest setting', true, MAX_AUTOSAVE_SLOTS, 'This world keeps only its newest autosaves.'],
+    ['no advice at the highest setting with Autosave off', false, MAX_AUTOSAVE_SLOTS, 'This world keeps only its newest autosaves.'],
+  ])('gives the reason and %s', async (_, enabled, kept, reason) => {
+    expect(await overLimitRow(enabled, kept)).toHaveAttribute('aria-description', reason);
+  });
+
+  it('lists each one disabled, and never restores it', async () => {
+    const row = await overLimitRow(true, 3);
     expect(backup.analyzeBackup).toHaveBeenCalledWith({}, 3);
     expect(row.querySelector('button')).toBeDisabled();
-    expect(row).toHaveAttribute('aria-description', expect.stringContaining('Autosaves Kept'));
     expect(screen.getByText('(1/1)')).toBeInTheDocument();
 
     // Clearing the group and selecting it again never picks the disabled one up.

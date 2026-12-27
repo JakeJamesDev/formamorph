@@ -1,5 +1,5 @@
 /**
- * The merge categories for Avatars and Code Templates,. Avatars follow newer wins by
+ * The merge categories for Avatars and Code Templates. Avatars follow newer wins by
  * library revision; Code Templates have no stamps and copy only what the folder lacks.
  */
 import { i18n } from '@/i18n/instance';

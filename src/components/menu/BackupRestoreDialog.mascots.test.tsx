@@ -19,7 +19,7 @@ describe('restoring Mascots', () => {
       formamorphBackup: 1,
       data: { mascots: [mascot('m1', 'Captain Reed'), mascot('m2', 'Marsh')], mascotImages: [{ id: 'body', type: 'image/png', file: 'AAAA' }] },
     })], 'b.json');
-    render(<TooltipProvider><BackupRestoreDialog open autosavesKept={1} start={{ kind: 'restore', file }} onOpenChange={() => {}} /></TooltipProvider>);
+    render(<TooltipProvider><BackupRestoreDialog open autosaveEnabled autosavesKept={1} start={{ kind: 'restore', file }} onOpenChange={() => {}} /></TooltipProvider>);
 
     expect((await screen.findByText('Mascots')).closest('label')).toHaveTextContent('(2/2)');
     expect(screen.getAllByRole('checkbox')).toHaveLength(3);

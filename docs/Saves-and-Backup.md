@@ -109,7 +109,7 @@ The name of a backup file ends in `.json.gz`, or in `.json` if an older version 
 
 Restore adds to what you have. It never erases an item that is not in the backup.
 
-Each world gets back only its newest autosaves, up to [**Autosaves Kept**](Settings#saves). Autosaves you already have count too. The older ones show grayed out, and you can't select them. To restore more, raise **Autosaves Kept**, then open the backup again.
+Each world gets back only its newest autosaves, up to [**Autosaves Kept**](Settings#saves). Autosaves you already have count too. The older ones show grayed out, and you can't select them. To restore more, turn on **Autosave** if it's off, raise **Autosaves Kept**, then open the backup again.
 
 ## How to Update the Desktop App
 <!-- keywords: new version, upgrade, latest, download, patch, install, mac, windows, out of date, outdated, auto updater, newer release, dmg, pc client, linux -->
@@ -284,7 +284,7 @@ On Windows and Linux, copy the whole folder to move your data to a new place.
 <!-- keywords: everything gone, empty library, lost everything, wiped, reinstalled, newest auto backup, offer, startup, deleted avatars came back -->
 <!-- route: restoreOffer -->
 
-In the desktop app and the Android app, **Restore Your Data?** opens at startup if your worlds, saves, library items and Code Templates are gone and there is an auto backup in the folder. It shows the date and size of the newest one. Mascots don't count: it opens even if you still have some.
+In the desktop and Android apps, **Restore Your Data?** opens at startup when your data is gone. Your worlds, saves, library items and Code Templates must all be gone, and the folder must hold an auto backup. The dialog shows the date and size of the newest one. Mascots don't count: it opens even if you still have some.
 
 - **Restore Backup** opens that backup in [the Backup & Restore dialog](#the-backup--restore-dialog), so you can choose what to restore. If the file is damaged, you get the list of your auto backups instead.
 - **Not Now** closes it. It opens again the next time you start the app, until you have something in your library.

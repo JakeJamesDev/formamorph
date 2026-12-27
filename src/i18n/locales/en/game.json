@@ -2468,6 +2468,8 @@
     "overwriteExisting": "Overwrite existing",
     "exists": "exists",
     "autosaveOverLimit": "This world keeps only its newest autosaves. To restore this one, raise \"Autosaves Kept\" in Settings, then open the backup again.",
+    "autosaveOverLimitTurnOn": "This world keeps only its newest autosaves. To restore this one, turn on \"Autosave\" in Settings and raise \"Autosaves Kept\", then open the backup again.",
+    "autosaveOverLimitAtMax": "This world keeps only its newest autosaves.",
     "readFailed": "Failed to read the backup",
     "backupFailed": "Backup failed: {{message}}",
     "restoreFailed": "Restore failed: {{message}}",

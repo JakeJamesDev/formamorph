@@ -45,7 +45,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const open = (start: BackupStart) => {
   const onOpenChange = vi.fn();
-  render(<TooltipProvider><BackupRestoreDialog open autosavesKept={1} start={start} onOpenChange={onOpenChange} /></TooltipProvider>);
+  render(<TooltipProvider><BackupRestoreDialog open autosaveEnabled autosavesKept={1} start={start} onOpenChange={onOpenChange} /></TooltipProvider>);
   return onOpenChange;
 };
 const rows = () => screen.getAllByRole('button').map((button) => button.textContent ?? '').filter((text) => text.includes('2026'));

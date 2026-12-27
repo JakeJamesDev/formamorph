@@ -11,6 +11,7 @@ import { parseBackupName } from '../../../electron/backupName.cjs';
 import { CompactSelectionRow } from '@/components/ui/compact-selection-row';
 import { formatDate } from '@/i18n/formatLocale';
 import { formatModelSize } from '@/lib/localModels';
+import { MAX_AUTOSAVE_SLOTS } from '@/lib/autosave';
 import { filesFrom } from '@/lib/importFiles';
 import { toastError } from '@/lib/linkToast';
 import { Archive } from 'lucide-react';
@@ -45,6 +46,7 @@ import {
   type CategoryPlan,
   type RestoreOffer,
 } from '@/lib/backup';
+import type { AutosaveSettings } from './ProfileMergeDialog';
 import type { OptimizeMode } from '@/lib/imageOptim';
 import { supportsWebp } from '@/lib/imageOptimWorkerClient';
 import { withOptimizeProgress } from '@/lib/optimizeProgress';
@@ -280,13 +282,12 @@ export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { o
 /**
  * Backup & Restore. Backup picks the worlds, saves, entities, dictionaries, Avatars, Code Templates and Mascots to save to a file. Restore
  * reads a picked file or an auto backup, then picks what to bring back; each group's Overwrite existing governs
- * its stored items. `autosavesKept` is the Autosaves Kept setting: autosaves past it show disabled. `devSource` replaces the platform's auto backups with canned ones, and `devSide` the library.
+ * its stored items. Autosaves past `autosavesKept` show disabled, with the way to bring them back. `devSource` replaces the platform's auto backups with canned ones, and `devSide` the library.
  */
-export function BackupRestoreDialog({ open, start, onOpenChange, autosavesKept, devSource = null, devSide = null }: {
+export function BackupRestoreDialog({ open, start, onOpenChange, autosaveEnabled, autosavesKept, devSource = null, devSide = null }: AutosaveSettings & {
   open: boolean;
   start: BackupStart;
   onOpenChange: (o: boolean) => void;
-  autosavesKept: number;
   devSource?: RestoreSource | null;
   devSide?: BackupSide | null;
 }) {
@@ -372,6 +373,11 @@ export function BackupRestoreDialog({ open, start, onOpenChange, autosavesKept, 
   const unreadable = listed?.unreadable ?? 0;
   const exportCount = BACKUP_CATEGORIES.reduce((n, c) => n + exportSel[c].size, 0);
 
+  // Settings shows Autosaves Kept only while Autosave is on.
+  const overLimitReason = () => {
+    if (autosavesKept >= MAX_AUTOSAVE_SLOTS) return t(($) => $.game.backupRestore.autosaveOverLimitAtMax);
+    return autosaveEnabled ? t(($) => $.game.backupRestore.autosaveOverLimit) : t(($) => $.game.backupRestore.autosaveOverLimitTurnOn);
+  };
   const restoreGroups: Group[] = (plans ?? [])
     .filter((p) => p.fresh.length + p.conflicts.length + p.overLimit.length > 0)
     .map((p) => ({
@@ -379,7 +385,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange, autosavesKept, 
       rows: [
         ...p.fresh.map((r) => ({ id: r.id, label: r.label, breadcrumb: r.breadcrumb })),
         ...p.conflicts.map((r) => ({ id: r.id, label: r.label, breadcrumb: r.breadcrumb, exists: true })),
-        ...p.overLimit.map((r) => ({ id: r.id, label: r.label, breadcrumb: r.breadcrumb, blocked: t(($) => $.game.backupRestore.autosaveOverLimit) })),
+        ...p.overLimit.map((r) => ({ id: r.id, label: r.label, breadcrumb: r.breadcrumb, blocked: overLimitReason() })),
       ],
     }));
   const restoreCount = BACKUP_CATEGORIES.reduce((n, c) => n + restoreSel[c].size, 0);
