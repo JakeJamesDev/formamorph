@@ -4,7 +4,7 @@ import {
   type HeldSource, type ProtectedCopy, type WorldUpdateRow,
 } from './worldUpdateReview';
 import type { DependencyRow } from './worldDependencies';
-import type { Dictionary, Entity, Placeholder, World } from '@/types';
+import type { Dictionary, Entity, MediaFileEntry, Placeholder, World, WorldOverview, WorldVrm } from '@/types';
 
 /** A required source the server still resolves, as a dependency row. */
 const dependency = (id: string, name: string, updatedAt: string): DependencyRow => ({
@@ -296,6 +296,81 @@ describe('keepInstalledCopies', () => {
 
     expect(next.entities[0].groupId).toBeUndefined();
     expect(next.entities[0].locations).toEqual(['loc-kept']);
+  });
+
+  describe('the media a kept copy shows', () => {
+    const image = (id: string, name: string, data = `data:image/png;base64,${id}`): MediaFileEntry => ({ id, name, kind: 'image', data });
+    const avatar = (name: string, data: string): WorldVrm => ({ name, file: { data, type: 'model/vrm', name: `${name}.vrm`, size: 1 } });
+    const holding = (over: Partial<WorldOverview>) => ({ worldOverview: { name: 'Sedge Landing', ...over } as WorldOverview });
+
+    it.each(['keep', 'unlink'] as const)('brings its images, sound and Avatar into a new world that lacks them, on %s', (action) => {
+      const kept: Entity = {
+        ...mine, images: [{ mediaId: 'm-face' }], sound: { mediaId: 'm-hum' }, vrmPick: { kind: 'world', id: 'v-mine' },
+      };
+      const hum: MediaFileEntry = { id: 'm-hum', name: 'hum', kind: 'sound', data: 'data:audio/ogg;base64,hum' };
+      const previous = {
+        entities: [kept],
+        ...holding({ mediaList: { 'm-face': image('m-face', 'face'), 'm-hum': hum, 'm-other': image('m-other', 'other') }, vrmStore: { 'v-mine': avatar('Mine', 'mine') } }),
+      };
+      const author = image('m-author', 'portrait');
+
+      const next = keepInstalledCopies(worldWith({ entities: [theirs], ...holding({ mediaList: { 'm-author': author } }) }), previous, protect(action));
+
+      expect(next.entities[0]).toMatchObject({ images: kept.images, sound: kept.sound, vrmPick: kept.vrmPick });
+      expect(next.worldOverview.mediaList).toEqual({ 'm-author': author, 'm-face': image('m-face', 'face'), 'm-hum': hum });
+      expect(next.worldOverview.vrmStore).toEqual({ 'v-mine': avatar('Mine', 'mine') });
+    });
+
+    it('brings a Layered Image with every Variant it draws', () => {
+      const rig = { id: 'm-rig', name: 'rig', kind: 'layered' as const, layers: [{ id: 'l1', name: 'Coat', variants: [{ mediaId: 'm-red' }, { mediaId: 'm-blue' }] }] };
+      const mediaList = { 'm-rig': rig, 'm-red': image('m-red', 'red'), 'm-blue': image('m-blue', 'blue') };
+
+      const next = keepInstalledCopies(
+        worldWith({ entities: [theirs] }), { entities: [{ ...mine, images: [{ mediaId: 'm-rig' }] }], ...holding({ mediaList }) }, protect('keep'),
+      );
+
+      expect(next.worldOverview.mediaList).toEqual(mediaList);
+    });
+
+    it('renames a carried image whose name the new world gives to another, and leaves an entry both hold alone', () => {
+      const next = keepInstalledCopies(
+        worldWith({ entities: [theirs], ...holding({ mediaList: { 'm-author': image('m-author', 'Face'), 'm-both': image('m-both', 'coat', 'data:image/png;base64,full') } }) }),
+        {
+          entities: [{ ...mine, images: [{ mediaId: 'm-face' }, { mediaId: 'm-both' }] }],
+          ...holding({ mediaList: { 'm-face': image('m-face', 'face'), 'm-both': image('m-both', 'coat', 'data:image/webp;base64,small') } }),
+        },
+        protect('keep'),
+      );
+
+      expect(next.worldOverview.mediaList).toEqual({
+        'm-author': image('m-author', 'Face'), 'm-both': image('m-both', 'coat', 'data:image/png;base64,full'),
+        'm-face': { ...image('m-face', 'face'), name: 'face (2)' },
+      });
+    });
+
+    it('keeps the player’s Avatar beside the author’s when both sit under one id', () => {
+      const previous = { entities: [{ ...mine, vrmPick: { kind: 'world' as const, id: 'v' } }], ...holding({ vrmStore: { v: avatar('Warden', 'mine') } }) };
+
+      const next = keepInstalledCopies(
+        worldWith({ entities: [theirs], ...holding({ vrmStore: { v: avatar('Warden', 'theirs') } }) }), previous, protect('keep'),
+      );
+
+      const pick = next.entities[0].vrmPick as { kind: 'world'; id: string };
+      expect(pick.id).not.toBe('v');
+      expect(next.worldOverview.vrmStore?.[pick.id].file.data).toBe('mine');
+      expect(next.worldOverview.vrmStore?.v.file.data).toBe('theirs');
+    });
+
+    it('changes no store when the new world already holds what the kept copy shows', () => {
+      const both = holding({ mediaList: { 'm-face': image('m-face', 'face') }, vrmStore: { v: avatar('Warden', 'same') } });
+      const incoming = worldWith({ entities: [theirs], ...both });
+
+      const next = keepInstalledCopies(
+        incoming, { entities: [{ ...mine, images: [{ mediaId: 'm-face' }], vrmPick: { kind: 'world', id: 'v' } }], ...both }, protect('keep'),
+      );
+
+      expect(next.worldOverview).toBe(incoming.worldOverview);
+    });
   });
 
   it('protects a book the same way, in the dictionary list', () => {

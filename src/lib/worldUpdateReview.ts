@@ -17,8 +17,13 @@ import { unlink, type LinkableContent } from '@/lib/linkedContent';
 import { allPlaceholders, sharedPlaceholdersUsed } from '@/lib/placeholderHomes';
 import { componentKind, type DependencyRow, type InstalledSource } from '@/lib/worldDependencies';
 import type { LibraryKind } from '@/lib/librarySources';
-import type { ContentLink, Dictionary, Entity, EntityGroup, GameLocation, Placeholder } from '@/types';
+import { galleryLinks } from '@/lib/entityImages';
 import { namedPlacesOf, withMembership } from '@/lib/entityPlaces';
+import { isMediaRef, uniqueMediaName } from '@/lib/mediaList';
+import { addWorldVrm, withVrmPick } from '@/lib/worldVrmStore';
+import type {
+  ContentLink, Dictionary, Entity, EntityGroup, GameLocation, MediaList, Placeholder, WorldOverview, WorldVrm, WorldVrmStore,
+} from '@/types';
 
 /** What one row of the review is about. */
 export type WorldUpdateRowKind =
@@ -68,6 +73,7 @@ export interface WorldContentSlices {
   placeholders?: Placeholder[];
   entityGroups?: EntityGroup[];
   locations?: GameLocation[];
+  worldOverview?: WorldOverview;
 }
 
 /** Every copy in one world, with the library each came from. */
@@ -240,12 +246,44 @@ export function protectedCopies(
   });
 }
 
+/** The list with the entries `entity` links that only `held` has, a Layered Image's Variants included. An id both
+ *  lists hold is one picture, re-encoded at most, so the list's own entry stands. */
+function withLinkedMedia(entity: Entity, list: MediaList | undefined, held: MediaList | undefined): MediaList | undefined {
+  let next = list;
+  const carry = (id: string) => {
+    const entry = held?.[id];
+    if (!entry || next?.[id]) return;
+    next = { ...next, [id]: { ...entry, name: uniqueMediaName(entry.name, next) } };
+    if (entry.kind === 'layered') entry.layers.forEach((layer) => layer.variants.forEach((variant) => carry(variant.mediaId)));
+  };
+  [...galleryLinks(entity), entity.sound].forEach((link) => { if (isMediaRef(link)) carry(link.mediaId); });
+  return next;
+}
+
+const sameVrm = (a: WorldVrm, b: WorldVrm): boolean => (a.hash && b.hash ? a.hash === b.hash : a.file.data === b.file.data);
+
+/** The store with the Avatar `entity` picks from `held`. Replace swaps an Avatar's file under its id, so an id that
+ *  holds another file in `store` keeps it, and the entity's file takes a fresh id. */
+function withPickedAvatar(
+  entity: Entity, store: WorldVrmStore | undefined, held: WorldVrmStore | undefined,
+): { entity: Entity; store: WorldVrmStore | undefined } {
+  const id = entity.vrmPick?.kind === 'world' ? entity.vrmPick.id : undefined;
+  const avatar = id === undefined ? undefined : held?.[id];
+  if (id === undefined || !avatar) return { entity, store };
+  const there = store?.[id];
+  if (!there) return { entity, store: { ...store, [id]: avatar } };
+  if (sameVrm(there, avatar)) return { entity, store };
+  const added = addWorldVrm(store, avatar.name, avatar.file, avatar.hash);
+  return { entity: withVrmPick(entity, { kind: 'world', id: added.id }), store: added.store };
+}
+
 /**
  * The author's new world with every protected copy standing in for the version it publishes.
  *
  * The player's copy goes in whole — its own id, its own placeholders, its own content — because what the
  * review promised is that it survives unchanged. A shared placeholder its chips or pins reach that the new world
- * lacks is carried across under the same id, so those chips still resolve. A copy the author removed from
+ * lacks is carried across under the same id, so those chips still resolve, and so are the images, sound and Avatar
+ * it shows. A copy the author removed from
  * the world outright is put back rather than dropped: the row said the content is kept.
  *
  * @param incoming - The world content the update downloaded
@@ -267,6 +305,9 @@ export function keepInstalledCopies<T extends WorldContentSlices>(
   const dictionaries = [...(incoming.dictionaries ?? [])];
   const shared = [...(incoming.placeholders ?? [])];
   const sharedIds = new Set(shared.map((placeholder) => placeholder.id));
+  const overview = incoming.worldOverview;
+  let mediaList = overview?.mediaList;
+  let vrmStore = overview?.vrmStore;
 
   for (const chosen of protect) {
     const prior = priorCopies.find(({ item }) => item.link?.sourceId === chosen.sourceId);
@@ -281,7 +322,12 @@ export function keepInstalledCopies<T extends WorldContentSlices>(
     }
 
     if ('entries' in kept) placeCopy(dictionaries, chosen, kept);
-    else placeCopy(entities, chosen, kept);
+    else {
+      mediaList = withLinkedMedia(kept, mediaList, previous.worldOverview?.mediaList);
+      const picked = withPickedAvatar(kept, vrmStore, previous.worldOverview?.vrmStore);
+      vrmStore = picked.store;
+      placeCopy(entities, chosen, picked.entity);
+    }
   }
 
   return {
@@ -289,5 +335,8 @@ export function keepInstalledCopies<T extends WorldContentSlices>(
     entities,
     dictionaries,
     ...(shared.length ? { placeholders: shared } : {}),
+    ...(overview && (mediaList !== overview.mediaList || vrmStore !== overview.vrmStore) ? {
+      worldOverview: { ...overview, ...(mediaList && { mediaList }), ...(vrmStore && { vrmStore }) },
+    } : {}),
   };
 }
