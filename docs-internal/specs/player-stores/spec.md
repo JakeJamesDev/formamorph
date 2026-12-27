@@ -1,6 +1,7 @@
 # Spec: Player Stores
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-27. Tickets 01–06 done; last landing e04f6aa56. Review: spec text corrected; 2 gaps deferred to the backlog. Gates green on 2026-12-27: full lint, and full test after a rerun of 2 files that no ticket here touched.
 Spec session: player-stores — spec
 
 ## Problem Statement
@@ -107,6 +108,7 @@ The user settled these on 2026-12-26.
 - Order is newest first. A missing time is oldest. On a tie, the device's copy comes first.
 - The result is fixed when the restore list opens or the merge is planned. Clearing a checkbox frees no place.
 - A save that Load Game later moves to another world follows that world's limit.
+- The restore's tooltip follows the merge line's cases: it also says to turn on Autosave while Autosave is off, and gives the reason only at the highest **Autosaves Kept**.
 
 ### Merge
 
@@ -119,6 +121,7 @@ The user settled these on 2026-12-26.
 - A Mascot counts as new when the folder lacks it, or when the folder lacks one of its images and AppData has that image. The copy then writes only what is missing. A Mascot the folder already has keeps its folder version. An image in the folder that cannot be read to its end counts as lacking, as in a restore.
 - The settings category can copy the whole help settings first. Each Mascot copy therefore reads the Mascot list again and checks by id.
 - A `mascotImages` key in an old marker has no effect.
+- The desktop reader sends a file it cannot read as null. The merge then skips that Avatar or Mascot with a reason and goes on.
 
 ### Mascots are two halves
 
@@ -141,7 +144,7 @@ The user settled these on 2026-12-26.
 ### Default world marks
 
 - The app marks a default world that the player deleted, so that it does not come back. A restore or a merge can store that world again and leave the mark.
-- When default worlds load, the app reads the marks first and the stored ids second. It then clears the mark of each default world that is stored. The order matters: a world deleted between the two reads must keep its mark.
+- When default worlds load, the app reads the marks first and the stored ids second. It then clears the mark of each default world that is stored. It reads the marks again after the ids, so a world with no mark that is deleted during the reads is not stored again. A world that is both stored and marked can lose its mark in that gap; the backlog has it. The order matters: a world deleted between the two reads must keep its mark.
 - The restore and the merge need no code of their own. Players who already have the fault are fixed on the next start.
 
 ### Backup file
@@ -201,9 +204,8 @@ This is data-loss code. Each guard is proven by putting its bug back, and covera
 - If `localStorage` is lost and IndexedDB survives, the Mascot list is empty and no backup is held. New backups without Mascots can then rotate out the good ones. This is inferred from the code, not run.
 - After a full wipe, **Autosaves Kept** is back at its default of 1, so more restored autosaves are over the limit. The player can cancel, raise the setting and open the backup again.
 - The newest autosave does not always hold everything before it across the merge: the two copies can be separate playthroughs of one world. Q12's count is the answer to that.
-- Open gap, for the triage at the end: the restore's tooltip for an autosave over the limit gives the advice to raise **Autosaves Kept** in both cases where the player cannot follow it, which are Autosave off and the highest value.
-- Open gap, for the triage at the end: a Mascot whose image has no stored row at all. A manual backup reports the image as missing, but an auto backup reports nothing and reads as full. An Avatar with no file already works this way.
-- A restore that replaces a Mascot leaves the old version's images in storage.
+- A restore that replaces a Mascot leaves the old version's images in storage, because an unsaved edit or another Mascot can use them.
+- An image with no stored row at all counts as missing, not as unreadable. A manual backup reports it. An auto backup does not, so it reads as full. An Avatar with no file already works this way. The gap is in the backlog.
 
 **Checked during the review**
 

@@ -99,6 +99,8 @@ One line per gap:
 
 ### Not sorted yet
 
+- 2026-12-27 · player-stores · Default world marks; Q11 · A default world that is stored and marked as deleted can come back when the player deletes it while startup is still reading the library (`loadDefaultWorlds` in `src/services/WorldStorageService.ts`): the delete adds no new mark, and the old one is then cleared. It needs a second tab or a slow read. Read from the source, not run.
+- 2026-12-27 · player-stores · user story 15; Mascots are two halves · An auto backup does not report a Mascot image whose stored row is gone, so it reads as full and can rotate out an older backup that holds the image (`skipped` counts only `unreadable` in `src/lib/backupWrite.ts`). An Avatar with no file works the same way. Read from the source, not run.
 - 2026-12-26 · test-timing · The hook · The FormamorphServer and StandAndFight gates never name a new test file that has no solo check, because only formamorph's test gate writes `newTestFiles` in its note. A new file that first runs in a full suite there goes unnoticed.
 - 2026-12-26 · gate-list · D9 · A move check treats a Media List Layered Image that only the Map Background uses as unused, so a move that breaks its rule goes through (`rigSubjects` in `src/lib/gates.ts`). It needs imported or hand-edited data.
 - 2026-12-25 · viewed-gates · D11 · A location's lock line resolves its chips with the world's pins, so it can differ from the Traits tab when a character's own Pin sets the name (`src/lib/inPlayWorld.ts`). Read from the source, not run.

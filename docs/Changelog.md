@@ -46,12 +46,12 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A card on the main menu tells existing players once that the Semantic Model downloads, with a Turn Off button.** The model helps the AI recall earlier events and lore. Turn Off also turns off the settings that use it. The card doesn't show if you already have the model.
     - **The app now counts the setup steps new players reach, as anonymous daily totals.** Each step counts once per device, with no address, Install id or account. The privacy policy lists every step that counts, the Semantic Model card included.
   - **Backups:**
+    - **Backups now keep your Code Templates.** Manual and auto backups hold them, and you choose which ones to restore.
     - **Backups now keep the Mascots you made or downloaded, with their images.** Manual and auto backups hold them, and you choose which ones to restore. Supporter Mascots are not in a backup.
   - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch is random, then each replay shows the next. The book needs a graphics card.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.
   - **The World Editor now refuses a trait or stat drag that would break any requirement on it.** This covers moves into Blueprints and between owners, and requirements on traits, stats, entities, locations, items, Skills and images.
-  - **Backups now keep your Code Templates.** Manual and auto backups hold them, and you choose which ones to restore.
 - **🛠️ Developer tooling**
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
