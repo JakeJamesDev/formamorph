@@ -6,8 +6,8 @@ import type { IntroPace } from './introScene';
  */
 export const INTRO_KINDS = ['shapeshifter', 'quill', 'popupBook'] as const;
 export type IntroKind = (typeof INTRO_KINDS)[number];
-/** The blobs need no graphics card, so they stand in where the others cannot draw. */
-export type AnyIntro = IntroKind | 'blobs';
+/** Plays in place of the pop-up book, which needs a graphics card. It is the one due after the book. */
+export const BOOK_STAND_IN: IntroKind = 'shapeshifter';
 
 /** Set once the first-run welcome intro has played, so it never auto-plays again on this device. */
 export const INTRO_SEEN_KEY = 'FORMAMORPH_introSeen';
@@ -22,12 +22,16 @@ export function pickIntro(): IntroKind {
 }
 
 /** Records the intro that really played, so the next one differs. */
-export function recordIntro(kind: AnyIntro): void {
+export function recordIntro(kind: IntroKind): void {
   try { localStorage.setItem(INTRO_LAST_KEY, kind); } catch { /* private mode — the next pick is random */ }
 }
 
-/** The dev router's `#dev?modal=intro`: `tab` names the kind, and `subtab=replay` plays the short one. */
-export const introOfRoute = ({ tab, subtab }: { tab?: string; subtab?: string }): { kind?: AnyIntro; pace: IntroPace } => ({
-  kind: [...INTRO_KINDS, 'blobs' as const].find((kind) => kind === tab),
+/**
+ * The dev router's `#dev?modal=intro`: `tab` names the kind, `subtab=replay` plays the short one, and `fixture=noCard`
+ * plays it as on a device without a graphics card.
+ */
+export const introOfRoute = ({ tab, subtab, fixture }: { tab?: string; subtab?: string; fixture?: string }): { kind?: IntroKind; pace: IntroPace; noCard: boolean } => ({
+  kind: INTRO_KINDS.find((kind) => kind === tab),
+  noCard: fixture === 'noCard',
   pace: subtab === 'replay' ? 'snap' : 'cine',
 });

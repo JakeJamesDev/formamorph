@@ -47,7 +47,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The app now counts the setup steps new players reach, as anonymous daily totals.** Each step counts once per device, with no address, Install id or account. The privacy policy lists every step that counts, the Semantic Model card included.
   - **Backups:**
     - **Backups now keep the Mascots you made or downloaded, with their images.** Manual and auto backups hold them, and you choose which ones to restore. Supporter Mascots are not in a backup.
-  - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch picks one at random, then each replay shows the next.
+  - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch is random, then each replay shows the next. The book needs a graphics card.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.
   - **The World Editor now refuses a trait or stat drag that would break any requirement on it.** This covers moves into Blueprints and between owners, and requirements on traits, stats, entities, locations, items, Skills and images.

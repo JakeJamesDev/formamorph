@@ -53,9 +53,9 @@ export function makeTexture(gl: WebGL2RenderingContext): WebGLTexture {
   return texture;
 }
 
-/** Sizes a canvas for the screen, and returns its pixels per CSS pixel. */
-export function fitCanvas(canvas: HTMLCanvasElement, width: number, height: number): number {
-  const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (width * height)));
+/** Sizes a canvas for the screen, up to `most` pixels, and returns its pixels per CSS pixel. */
+export function fitCanvas(canvas: HTMLCanvasElement, width: number, height: number, most = MAX_PIXELS): number {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(most / (width * height)));
   canvas.width = Math.max(1, Math.round(width * ratio));
   canvas.height = Math.max(1, Math.round(height * ratio));
   return ratio;

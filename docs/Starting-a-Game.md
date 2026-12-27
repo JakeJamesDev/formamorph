@@ -230,7 +230,7 @@ On your first game on the Demo AI, a short line at the top of the story tells yo
 <!-- keywords: splash screen, logo, startup, title sequence, boot screen, see it again -->
 <!-- route: intro -->
 
-The first time you open Formamorph, a short animation spells out the name, then opens on the main menu. There are three. In one, a drop of color turns into a castle, a fox, and a hero, then bursts into the name. In another, a quill writes the name. In the third, the pages of a pop-up book turn from a forest into a sea, then into the name. To see the next one, select the **©** line at the bottom of the main menu. Its tooltip reads **Replay intro**.
+The first time you open Formamorph, a short animation spells out the name, then opens on the main menu. There are three. In one, a drop of color turns into a castle, a fox, and a hero, then bursts into the name. In another, a quill writes the name. In the third, the pages of a pop-up book turn from a forest into a sea, then into the name. The pop-up book needs a graphics card. Without one, the drop of color plays in its place. To see the next one, select the **©** line at the bottom of the main menu. Its tooltip reads **Replay intro**.
 
 ## The First Step
 <!-- keywords: first time, new player, welcome, play emberwatch, browse worlds, start fast, one click, what do i do first, semantic model checkbox, download at start, choose your ai, choose a model, set up ai, first launch, later -->

@@ -106,12 +106,12 @@ function AppViews() {
     setIntroPace(null);
     try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch { /* private mode — just don't persist */ }
   };
-  // DEV: `#dev?modal=intro` plays the welcome intro in one jump: `tab` names the kind, `subtab=replay` the short one.
+  // DEV: `#dev?modal=intro` plays the welcome intro in one jump: `tab` names the kind, `subtab=replay` the short one, `fixture=noCard` the drawing without WebGL.
   const devIntro = import.meta.env.DEV && devRoute?.modal === 'intro' ? introOfRoute(devRoute) : null;
-  const devIntroPace = devIntro?.pace, devIntroKind = devIntro?.kind;
+  const devIntroPace = devIntro?.pace, devIntroKind = devIntro?.kind, devNoCard = devIntro?.noCard;
   useEffect(() => {
     if (devIntroPace) setIntroPace(devIntroPace);
-  }, [devIntroPace, devIntroKind]);
+  }, [devIntroPace, devIntroKind, devNoCard]);
 
   // Ask the browser to keep our IndexedDB (worlds, saves, library) exempt from eviction. Hosted/web builds
   // — notably the itch app's HTML wrapper — can otherwise clear non-persisted storage. Best-effort: the
@@ -255,7 +255,7 @@ function AppViews() {
       )}
       {currentView === 'mainMenu' && introPace && (
         <SurfaceLayer id="intro">
-          <IntroSequence pace={introPace} kind={devIntroKind} ready={libraryReady} onComplete={handleIntroDone} />
+          <IntroSequence pace={introPace} kind={devIntroKind} noCard={devNoCard} ready={libraryReady} onComplete={handleIntroDone} />
         </SurfaceLayer>
       )}
       {currentView === 'gameViewer' && (

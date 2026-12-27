@@ -35,7 +35,7 @@ export type DevPaneModal = (typeof DEV_PANE_MODALS)[number];
 /** Modals the router can open via `#dev?modal=…`. `settings` opens from MainMenu or GameViewer; `menu`,
  *  `worldEditor` and `community` open from MainMenu; `entity`/`export` are in game (GameViewer).
  *  `worldEditor` is an in-place modal on MainMenu (not a top-level view). `intro` plays the first-run
- *  welcome overlay on MainMenu; `tab=shapeshifter|quill|popupBook|blobs` names the intro, and `subtab=replay` plays its short version. `firstRun` opens the step that follows it, on MainMenu, even for a device
+ *  welcome overlay on MainMenu; `tab=shapeshifter|quill|popupBook` names the intro, `subtab=replay` plays its short version, and `fixture=noCard` plays it as without a graphics card. `firstRun` opens the step that follows it, on MainMenu, even for a device
  *  that has seen it; `tab=model|wait|world` opens one of the desktop's three steps on any build, with `fixture=downloading|paused|loading|downloadFailed|loadFailed|ready` for its download and `subtab=demoAI|wait` for the choice. `localModel` is intentionally absent — it lives inside
  *  Settings→LocalModelPanel, reached via `modal=settings` + its tab, not its own name. `avatar` opens
  *  MainMenu's Avatar Customization step directly (a MainMenu sub-state, like `worldEditor`).

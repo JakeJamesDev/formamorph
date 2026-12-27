@@ -1,9 +1,12 @@
 import { along, clamp01, easeIn, easeOut, lerp, smooth, span } from '../easing';
 import { createInkColors, type InkColors } from '../color';
+import { openStage, pen } from '../flatStage';
 import { addCanvas, type IntroLayers, type IntroPace, type IntroScene } from '../introScene';
 import { BOTTLE_MIDDLE, BOTTLE_RADIUS, bottleMouth, drawBottle, type BottlePose } from './drawBottle';
 import { drawQuill, type QuillPose } from './drawQuill';
-import { InkStage, type PageMoment } from './inkStage';
+import { FlatInkStage } from './flatInkStage';
+import { GlInkStage } from './glInkStage';
+import type { InkStage, PageMoment } from './inkStage';
 import { letterFormamorph } from './lettering';
 
 // The story's own seconds. Each pace plays them at its own speed.
@@ -126,27 +129,14 @@ function pageAt(t: number, [hx, hy]: [number, number], foot: Point): PageMoment 
  * A quill writes "Formamorph" and underlines it, then clips the ink bottle on its way out. The spill floods the
  * page around the word, "morph" drinks it, the bottle rolls off, and the page opens on the menu.
  *
- * Every frame is a function of time alone. Throws when the device cannot draw it. `onLost` runs when the device
- * drops the graphics context.
+ * Every frame is a function of time alone. `flat` draws it without the graphics card, as does a device that has none.
+ * Throws when the device cannot draw it. `onLost` runs when the device drops the graphics context.
  */
-export function createQuillScene(layers: IntroLayers, pace: IntroPace, onLost: () => void): IntroScene {
+export function createQuillScene(layers: IntroLayers, pace: IntroPace, onLost: () => void, flat = false): IntroScene {
   const { kicker, kickerText, caret, welcome } = layers;
-  const inkCanvas = addCanvas(layers.under), propsCanvas = addCanvas(layers.over);
+  const { canvas: inkCanvas, stage } = openStage<InkStage>(layers.under, flat, (on) => new GlInkStage(on, word), (on) => new FlatInkStage(on, word));
+  const propsCanvas = addCanvas(layers.over), props = pen(propsCanvas);
   let disposed = false;
-  const dispose = () => {
-    disposed = true;
-    inkCanvas.remove();
-    propsCanvas.remove();
-  };
-  const props = propsCanvas.getContext('2d');
-  let stage: InkStage;
-  try {
-    if (!props) throw new Error('No 2D canvas');
-    stage = new InkStage(inkCanvas, word);
-  } catch (error) {
-    dispose();
-    throw error;
-  }
   inkCanvas.addEventListener('webglcontextlost', () => { if (!disposed) onLost(); });
 
   const inkColors = createInkColors();
@@ -198,7 +188,9 @@ export function createQuillScene(layers: IntroLayers, pace: IntroPace, onLost: (
     },
 
     dispose() {
-      dispose();
+      disposed = true;
+      inkCanvas.remove();
+      propsCanvas.remove();
       stage.dispose();
     },
   };

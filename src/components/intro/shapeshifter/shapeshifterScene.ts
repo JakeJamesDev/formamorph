@@ -1,31 +1,27 @@
 import { INTRO_FONT_BASE64, INTRO_FONT_FAMILY } from '@/lib/introFont';
 import { createInkColors } from '../color';
 import { smooth, span } from '../easing';
-import { addCanvas, type IntroLayers, type IntroPace, type IntroScene } from '../introScene';
+import { openStage } from '../flatStage';
+import type { IntroLayers, IntroPace, IntroScene } from '../introScene';
 import { choreograph, PLANS } from './choreography';
-import { LiquidStage } from './liquidStage';
+import { FlatLiquidStage } from './flatLiquidStage';
+import { GlLiquidStage } from './glLiquidStage';
+import type { LiquidStage } from './liquidStage';
 import { measureShapes } from './shapes';
 
 /**
  * A living drop tries on a castle, a fox and a hero. The hero bursts, its pieces pull together as "Formamorph", and
  * the jelly name bursts over the menu. A replay goes straight to the hero.
  *
- * Every frame is a function of time alone. Rejects when the device cannot draw it. `onLost` runs when the device
- * drops the graphics context.
+ * Every frame is a function of time alone. `flat` draws it without the graphics card, as does a device that has none.
+ * Rejects when the device cannot draw it. `onLost` runs when the device drops the graphics context.
  */
-export async function createShapeshifterScene(layers: IntroLayers, pace: IntroPace, onLost: () => void): Promise<IntroScene> {
+export async function createShapeshifterScene(layers: IntroLayers, pace: IntroPace, onLost: () => void, flat = false): Promise<IntroScene> {
   const { kicker, kickerText, caret, welcome } = layers;
   document.fonts.add(await new FontFace(INTRO_FONT_FAMILY, `url(data:font/woff2;base64,${INTRO_FONT_BASE64})`, { weight: '700' }).load());
-  const canvas = addCanvas(layers.under);
-  let stage: LiquidStage, moves: ReturnType<typeof choreograph>;
-  try {
-    const shapes = measureShapes();
-    stage = new LiquidStage(canvas, shapes);
-    moves = choreograph(stage, shapes);
-  } catch (error) {
-    canvas.remove();
-    throw error;
-  }
+  const shapes = measureShapes();
+  const { canvas, stage } = openStage<LiquidStage>(layers.under, flat, (on) => new GlLiquidStage(on, shapes), (on) => new FlatLiquidStage(on, shapes));
+  const moves = choreograph(stage, shapes);
   let disposed = false;
   canvas.addEventListener('webglcontextlost', () => { if (!disposed) onLost(); });
 

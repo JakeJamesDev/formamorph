@@ -3,12 +3,11 @@ import { i18n } from '@/i18n/instance';
 import { useEffect, useRef, useState } from 'react';
 import { useBackStop } from '@/hooks/useBackStop';
 import IndeterminateProgress from '@/components/ui/indeterminate-progress';
-import { createBlobScene } from './intro/blobScene';
 import { createColorReader } from './intro/introColors';
-import { pickIntro, recordIntro, type AnyIntro, type IntroKind } from './intro/introPick';
+import { BOOK_STAND_IN, pickIntro, recordIntro, type IntroKind } from './intro/introPick';
 import { NEVER_OPAQUE, type IntroColors, type IntroLayers, type IntroPace, type IntroScene } from './intro/introScene';
 
-type MakeScene = (layers: IntroLayers, pace: IntroPace, onLost: () => void) => IntroScene | Promise<IntroScene>;
+type MakeScene = (layers: IntroLayers, pace: IntroPace, onLost: () => void, flat: boolean) => IntroScene | Promise<IntroScene>;
 /** The intros that take turns. Each loads on demand. */
 const SCENES: Record<IntroKind, () => Promise<MakeScene>> = {
   shapeshifter: async () => (await import('./intro/shapeshifter/shapeshifterScene')).createShapeshifterScene,
@@ -16,8 +15,10 @@ const SCENES: Record<IntroKind, () => Promise<MakeScene>> = {
   popupBook: async () => (await import('./intro/popupBook/popupBookScene')).createPopupBookScene,
 };
 
-/** The longest the intro waits for `ready`, and for its scene to load. */
+/** The longest the intro waits for `ready`. */
 const HOLD_MAX_MS = 4000;
+/** The longest it waits for its scene. After that, the menu opens without an intro. */
+const SCENE_MAX_MS = 8000;
 /** How long the hold lasts before the waiting bar shows, so a fast machine never sees it. */
 const WAIT_HINT_MS = 600;
 /** How long the finished word stays with reduced motion. */
@@ -29,7 +30,8 @@ const STILL_MS: Record<IntroPace, number> = { cine: 1600, snap: 900 };
  * turn into it. All follow the live app theme.
  *
  * This overlay owns what they share: the hold until the worlds load, the "Welcome To…" line, the backdrop, the colors
- * and the end. When the scene can't load or draw, gooey blobs pour into the logo instead.
+ * and the end. Without a graphics card, the first two draw themselves another way, and the book gives its turn to the
+ * drop. When no scene can load or draw, the menu opens at once.
  *
  * Cinematic on first run (with the "Welcome To…" kicker); snappy + kicker-less on easter-egg replay. Honors
  * reduced-motion (static final frame). Not skippable — both passes are short enough not to warrant it.
@@ -39,13 +41,16 @@ export function IntroSequence({
   pace = 'cine',
   ready = true,
   kind,
+  noCard = false,
   onComplete,
 }: {
   pace?: IntroPace;
   /** False while boot work the intro should not overlap is still running. */
   ready?: boolean;
   /** Plays this intro in place of the next one due. */
-  kind?: AnyIntro;
+  kind?: IntroKind;
+  /** Plays as on a device without a graphics card. */
+  noCard?: boolean;
   onComplete: () => void;
 }) {
   const { t } = useTranslation('game');
@@ -95,7 +100,7 @@ export function IntroSequence({
     let start = 0, rafId = 0, stillTimer = 0;
     let W = 0, H = 0;
     let scene: IntroScene | null = null;
-    let playingKind: AnyIntro = kind ?? pickIntro();
+    let playingKind: IntroKind = kind ?? pickIntro();
 
     const finish = () => {
       if (finished || cancelled) return;
@@ -131,35 +136,31 @@ export function IntroSequence({
     };
 
     // ---------- scene ----------
-    /** Takes a scene once it is made. Every throw on the way there lands in the caller's catch. */
-    const adopt = (made: IntroScene) => {
-      if (cancelled) { made.dispose(); return; }
-      scene = made;
-      made.resize(W, H);
-    };
-    const loadBlobs = () => {
-      scene?.dispose();
-      scene = null;
-      playingKind = 'blobs';
-      createBlobScene(layers, pace).then(adopt).catch(finish);
-    };
-    const loadScene = async (wanted: IntroKind) => {
-      const gaveUp = () => cancelled || playingKind !== wanted;
+    /** Loads a scene. `flat` keeps it off the graphics card, which the book cannot do without. */
+    const loadScene = async (wanted: IntroKind, flat: boolean) => {
+      const loading = playingKind = flat && wanted === 'popupBook' ? BOOK_STAND_IN : wanted;
+      let failed = false;
+      /** Before the start, tries once more without the graphics card. After that, opens the menu. */
+      const fail = () => {
+        if (failed || cancelled || finished) return;
+        failed = true;
+        scene?.dispose();
+        scene = null;
+        if (flat || playing) finish();
+        else void loadScene(loading, true);
+      };
       try {
-        const make = await SCENES[wanted]();
-        if (gaveUp()) return;
-        const made = await make(layers, pace, () => {
-          if (playing) finish();
-          else if (!gaveUp()) loadBlobs();
-        });
-        if (gaveUp()) made.dispose();
-        else adopt(made);
+        const make = await SCENES[loading]();
+        if (cancelled || finished) return;
+        const made = await make(layers, pace, fail, flat);
+        if (cancelled || finished || failed) { made.dispose(); return; }
+        scene = made;
+        made.resize(W, H);
       } catch {
-        if (!gaveUp()) loadBlobs();
+        fail();
       }
     };
-    if (playingKind === 'blobs') loadBlobs();
-    else void loadScene(playingKind);
+    void loadScene(playingKind, noCard);
 
     // ---------- play ----------
     const draw = (now: number) => {
@@ -196,7 +197,7 @@ export function IntroSequence({
       const held = now - heldSince;
       if (held >= WAIT_HINT_MS) wait.style.opacity = '1';
       if (scene && (reduce || readyRef.current || held >= HOLD_MAX_MS)) { play(scene); return; }
-      if (!scene && held >= HOLD_MAX_MS && playingKind !== 'blobs') loadBlobs();
+      if (held >= SCENE_MAX_MS) { finish(); return; }
       rafId = requestAnimationFrame(hold);
     };
     measure();
@@ -217,7 +218,7 @@ export function IntroSequence({
       root.classList.add('bg-background');
       backdrop.hidden = false;
     };
-  }, [pace, kind]);
+  }, [pace, kind, noCard]);
 
   return (
     <div

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { INTRO_KINDS, pickIntro, recordIntro } from './introPick';
+import { BOOK_STAND_IN, INTRO_KINDS, pickIntro, recordIntro } from './introPick';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
@@ -31,9 +31,14 @@ describe('which welcome intro plays', () => {
     }
   });
 
-  it('picks any one after the blobs stood in', () => {
-    recordIntro('blobs');
-    expect(drawn()).toEqual([...INTRO_KINDS]);
+  it('takes turns between the other two on a device where the book cannot play', () => {
+    const played = Array.from({ length: 4 }, () => {
+      const due = pickIntro(), shown = due === 'popupBook' ? BOOK_STAND_IN : due;
+      recordIntro(shown);
+      return shown;
+    });
+    expect(new Set(played).size).toBe(2);
+    expect(played.slice(2)).toEqual(played.slice(0, 2));
   });
 
   it('still picks one when the browser blocks storage', () => {
