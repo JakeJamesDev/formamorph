@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildWorldUpdateReview, defaultWorldUpdateAction, keepInstalledCopies, protectedCopies,
-  type HeldSource, type ProtectedCopy, type WorldUpdateRow,
+  worldUpdateRowKey, type HeldSource, type ProtectedCopy, type WorldUpdateRow,
 } from './worldUpdateReview';
-import type { DependencyRow } from './worldDependencies';
+import { linkInstalledSources, type DependencyRow, type InstalledSource } from './worldDependencies';
+import { needsReview, type UpdateAction } from './componentUpdates';
 import type { Dictionary, Entity, MediaFileEntry, Placeholder, World, WorldOverview, WorldVrm } from '@/types';
 
 /** A required source the server still resolves, as a dependency row. */
@@ -64,13 +65,21 @@ describe('buildWorldUpdateReview', () => {
     expect(row(rows, 'src-a')?.rowKind).toBe('changed');
   });
 
-  it('says nothing about a revision the player already answered for', () => {
-    const world = {
-      entities: [entity('e1', 'Marsh Warden', {
-        libraryId: 'lib-a', sourceId: 'src-a', sourceRevision: 'R1', reviewedRevision: 'R2',
-      })],
-    };
-    const rows = buildWorldUpdateReview(world, [dependency('src-a', 'Marsh Warden', T1)], [held('src-a', 'R2', T1)]);
+  const declined = {
+    entities: [entity('e1', 'Marsh Warden', {
+      libraryId: 'lib-a', sourceId: 'src-a', sourceRevision: 'R1', reviewedRevision: 'R2',
+    })],
+  };
+
+  it('lists a declined revision the write would still install, starting on Keep Mine', () => {
+    const rows = buildWorldUpdateReview(declined, [dependency('src-a', 'Marsh Warden', T1)], [held('src-a', 'R2', T1)]);
+
+    expect(row(rows, 'src-a')).toMatchObject({ rowKind: 'changed', state: 'linked', declined: true });
+    expect(defaultWorldUpdateAction(row(rows, 'src-a')!)).toBe('keep');
+  });
+
+  it('says nothing about a declined revision once the library holds the copy’s own again', () => {
+    const rows = buildWorldUpdateReview(declined, [dependency('src-a', 'Marsh Warden', T1)], [held('src-a', 'R1', T1)]);
 
     expect(rows).toEqual([]);
   });
@@ -111,32 +120,32 @@ describe('buildWorldUpdateReview', () => {
 
 describe('protectedCopies', () => {
   const changed = (state: 'linked' | 'local-replacement'): WorldUpdateRow =>
-    ({ sourceId: 'src-a', name: 'Marsh Warden', rowKind: 'changed', library: 'entity', state });
+    ({ sourceId: 'src-a', itemId: 'e1', name: 'Marsh Warden', rowKind: 'changed', library: 'entity', state });
   const dropped: WorldUpdateRow =
-    { sourceId: 'src-d', name: 'Fen Dialect', rowKind: 'dropped', library: 'dictionary', state: 'linked' };
+    { sourceId: 'src-d', itemId: 'd1', name: 'Fen Dialect', rowKind: 'dropped', library: 'dictionary', state: 'linked' };
   const landed = { sourceId: 'src-a', libraryId: 'lib-a', name: 'Marsh Warden', revision: 'R2' };
 
   it('protects nothing for a row the player updated and the run installed', () => {
-    expect(protectedCopies([changed('linked')], { 'src-a': 'update' }, [landed])).toEqual([]);
+    expect(protectedCopies([changed('linked')], { e1: 'update' }, [landed])).toEqual([]);
   });
 
   it('protects a row whose source would not install, whatever the player chose', () => {
     // The author's version is not there to take, so the copy keeps what it has and the failure is reported.
-    expect(protectedCopies([changed('linked')], { 'src-a': 'update' }, []))
-      .toEqual([{ sourceId: 'src-a', action: 'keep' }]);
+    expect(protectedCopies([changed('linked')], { e1: 'update' }, []))
+      .toEqual([{ itemId: 'e1', sourceId: 'src-a', action: 'keep' }]);
   });
 
   it('carries the library item into a Keep Mine, so the copy still follows it', () => {
     expect(protectedCopies([changed('local-replacement')], {}, [landed]))
-      .toEqual([{ sourceId: 'src-a', action: 'keep', installed: landed }]);
+      .toEqual([{ itemId: 'e1', sourceId: 'src-a', action: 'keep', installed: landed }]);
   });
 
   it('marks a dropped requirement embedded, and no other row', () => {
-    const held = protectedCopies([changed('linked'), dropped], { 'src-a': 'keep' }, [landed]);
+    const held = protectedCopies([changed('linked'), dropped], { e1: 'keep' }, [landed]);
 
     expect(held).toEqual([
-      { sourceId: 'src-a', action: 'keep', installed: landed },
-      { sourceId: 'src-d', action: 'unlink', embedded: true },
+      { itemId: 'e1', sourceId: 'src-a', action: 'keep', installed: landed },
+      { itemId: 'd1', sourceId: 'src-d', action: 'unlink', embedded: true },
     ]);
   });
 });
@@ -164,10 +173,10 @@ describe('keepInstalledCopies', () => {
   } as Entity;
 
   const protect = (action: ProtectedCopy['action'], installed?: ProtectedCopy['installed']): ProtectedCopy[] =>
-    [{ sourceId: 'src-a', action, ...(installed ? { installed } : {}) }];
+    [{ itemId: 'e-mine', sourceId: 'src-a', action, ...(installed ? { installed } : {}) }];
 
   /** What a dropped requirement protects: the author may have embedded their copy with no record. */
-  const protectDropped = (): ProtectedCopy[] => [{ sourceId: 'src-a', action: 'unlink', embedded: true }];
+  const protectDropped = (): ProtectedCopy[] => [{ itemId: 'e-mine', sourceId: 'src-a', action: 'unlink', embedded: true }];
 
   it('keeps the player content over the author version and records the revision they declined', () => {
     const next = keepInstalledCopies(
@@ -240,7 +249,7 @@ describe('keepInstalledCopies', () => {
     } as Entity;
     // `keep` with no `embedded`: the row is a changed requirement, not a dropped one.
     const next = keepInstalledCopies(
-      worldWith({ entities: [namesake] }), { entities: [mine] }, [{ sourceId: 'src-a', action: 'keep' }],
+      worldWith({ entities: [namesake] }), { entities: [mine] }, [{ itemId: 'e-mine', sourceId: 'src-a', action: 'keep' }],
     );
 
     expect(next.entities).toHaveLength(2);
@@ -383,9 +392,152 @@ describe('keepInstalledCopies', () => {
 
     const next = keepInstalledCopies(
       worldWith({ dictionaries: [authored] }), { dictionaries: [book] },
-      [{ sourceId: 'src-b', action: 'keep' }],
+      [{ itemId: 'd-mine', sourceId: 'src-b', action: 'keep' }],
     );
 
     expect(next.dictionaries[0].description).toBe('My notes.');
+  });
+});
+
+describe('later world updates', () => {
+  const stored = { libraryId: 'lib-a', sourceId: 'src-a', sourceRevision: 'R1', sourceName: 'Marsh Warden' };
+  const installed: InstalledSource = { sourceId: 'src-a', libraryId: 'lib-a', name: 'Marsh Warden', revision: 'R2' };
+  const required = [dependency('src-a', 'Marsh Warden', T1)];
+  /** The library holds the revision the last update installed, and the listing has not moved since. */
+  const library = [held('src-a', 'R2', T1)];
+  const copy = (id: string, text: string, link: Entity['link'] = stored): Entity =>
+    ({ ...entity(id, 'Marsh Warden', link), aiDescription: text }) as Entity;
+  const authors = (id = 'e-author') => copy(id, 'Author', { sourceId: 'src-a' });
+
+  /** One update as the coordinator runs it: review, answer, then write. */
+  const update = (
+    previous: World, incoming: World, answers: Record<string, UpdateAction> = {},
+    sources: InstalledSource[] = [installed],
+  ) => {
+    const rows = buildWorldUpdateReview(previous, required, library);
+    return keepInstalledCopies(
+      linkInstalledSources(incoming, sources), previous, protectedCopies(rows, answers, sources),
+    );
+  };
+  const texts = (world: World) => world.entities.map((item) => [item.id, item.aiDescription]);
+
+  it('keeps a copy nobody edited through a second update that changes only the world', () => {
+    const first = update(
+      worldWith({ entities: [copy('e-mine', 'Mine', { ...stored, localReplacement: false })] }),
+      worldWith({ entities: [authors()] }), { 'e-mine': 'keep' },
+    );
+
+    expect(first.entities[0].link).toMatchObject({ reviewedRevision: 'R2', sourceRevision: 'R1' });
+    const rows = buildWorldUpdateReview(first, required, library);
+    expect(rows).toMatchObject([{ itemId: 'e-mine', rowKind: 'changed', state: 'linked' }]);
+    expect(defaultWorldUpdateAction(rows[0])).toBe('keep');
+    expect(texts(update(first, worldWith({ entities: [authors()] })))).toEqual([['e-mine', 'Mine']]);
+  });
+
+  it('takes the author version on Update, and stops listing the copy for that revision', () => {
+    const declined = worldWith({ entities: [copy('e-mine', 'Mine', { ...stored, reviewedRevision: 'R2' })] });
+
+    const next = update(declined, worldWith({ entities: [authors()] }), { 'e-mine': 'update' });
+
+    expect(texts(next)).toEqual([['e-author', 'Author']]);
+    expect(buildWorldUpdateReview(next, required, library)).toEqual([]);
+  });
+
+  it('gives two copies of one listing two rows and two answers', () => {
+    const edited = { ...stored, localReplacement: true };
+    const previous = worldWith({ entities: [copy('a', 'First', edited), copy('b', 'Second', edited)] });
+    const rows = buildWorldUpdateReview(previous, required, library);
+
+    expect(rows.map(worldUpdateRowKey)).toEqual(['a', 'b']);
+    expect(texts(update(previous, worldWith({ entities: [authors()] }))))
+      .toEqual([['a', 'First'], ['b', 'Second']]);
+    expect(texts(update(previous, worldWith({ entities: [authors('a')] }), { a: 'update' })))
+      .toEqual([['a', 'Author'], ['b', 'Second']]);
+  });
+
+  it.each([['a', 'b'], ['b', 'a']])('places by id before listing, with %s listed first', (one, two) => {
+    const previous = { entities: [copy(one, `text-${one}`), copy(two, `text-${two}`)] };
+    const protect: ProtectedCopy[] = [one, two].map((itemId) => ({ itemId, sourceId: 'src-a', action: 'keep' }));
+
+    const next = keepInstalledCopies(worldWith({ entities: [authors('b')] }), previous, protect);
+
+    expect(texts(next).sort()).toEqual([['a', 'text-a'], ['b', 'text-b']]);
+  });
+
+  it('leaves the author version with the copy the player updated, and adds the kept one', () => {
+    const previous = { entities: [copy('a', 'First'), copy('b', 'Second')] };
+
+    const next = keepInstalledCopies(
+      worldWith({ entities: [authors('b')] }), previous, [{ itemId: 'a', sourceId: 'src-a', action: 'keep' }],
+    );
+
+    expect(texts(next)).toEqual([['b', 'Author'], ['a', 'First']]);
+  });
+
+  it('never takes by name an item that is another item in the previous world', () => {
+    const namesake = { ...entity('e-own', 'Marsh Warden'), aiDescription: 'Independent' } as Entity;
+
+    const next = keepInstalledCopies(
+      worldWith({ entities: [namesake] }), { entities: [copy('e-mine', 'Mine'), namesake] },
+      [{ itemId: 'e-mine', sourceId: 'src-a', action: 'unlink', embedded: true }],
+    );
+
+    expect(texts(next)).toEqual([['e-own', 'Independent'], ['e-mine', 'Mine']]);
+  });
+
+  it('keeps holding a Keep Mine that left the library item as it was', () => {
+    // The player's edits are in the library item and the copy is synced to it, so Keep Mine installs R1 again.
+    const unchanged: InstalledSource = { ...installed, revision: 'R1' };
+    const previous = worldWith({ entities: [copy('e-mine', 'Mine')] });
+    const first = keepInstalledCopies(
+      linkInstalledSources(worldWith({ entities: [authors()] }), [unchanged]), previous,
+      protectedCopies(
+        buildWorldUpdateReview(previous, [dependency('src-a', 'Marsh Warden', T2)], [held('src-a', 'R1', T1)]),
+        { 'e-mine': 'keep' }, [unchanged],
+      ),
+    );
+
+    const rows = buildWorldUpdateReview(first, required, [held('src-a', 'R1', T1)]);
+    expect(rows).toMatchObject([{ itemId: 'e-mine', declined: true }]);
+    expect(defaultWorldUpdateAction(rows[0])).toBe('keep');
+    expect(needsReview(first.entities[0].link, 'R1')).toBe(false);
+  });
+
+  it.each([
+    ['keep', 'R1'],
+    ['update', undefined],
+  ] as const)('records a decline on %s only when the source would not install', (answer, mark) => {
+    const previous = worldWith({ entities: [copy('e-mine', 'Mine')] });
+
+    const next = keepInstalledCopies(
+      worldWith({ entities: [authors()] }), previous,
+      protectedCopies(
+        buildWorldUpdateReview(previous, [dependency('src-a', 'Marsh Warden', T2)], [held('src-a', 'R1', T1)]),
+        { 'e-mine': answer }, [],
+      ),
+    );
+
+    expect(texts(next)).toEqual([['e-mine', 'Mine']]);
+    expect(next.entities[0].link?.reviewedRevision).toBe(mark);
+  });
+
+  it('titles the rows of one listing with each copy’s own name', () => {
+    const edited = { ...stored, localReplacement: true };
+    const named = (id: string, name: string): Entity => ({ ...copy(id, id, edited), name });
+
+    const rows = buildWorldUpdateReview(
+      worldWith({ entities: [named('a', 'Reed Warden'), named('b', ' ')] }), required, library,
+    );
+
+    expect(rows.map((item) => item.name)).toEqual(['Reed Warden', 'Marsh Warden']);
+  });
+
+  it('protects every listed copy of a source the update could not install', () => {
+    const edited = { ...stored, localReplacement: true };
+    const previous = worldWith({ entities: [copy('a', 'First', edited), copy('b', 'Second', edited)] });
+
+    const next = update(previous, worldWith({ entities: [authors('a')] }), { a: 'update', b: 'update' }, []);
+
+    expect(texts(next)).toEqual([['a', 'First'], ['b', 'Second']]);
   });
 });

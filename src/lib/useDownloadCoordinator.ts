@@ -578,7 +578,7 @@ export function useDownloadCoordinator(
     setWorldUpdateReview({ world, localId, localName, rows, previous });
   };
 
-  /** Run the update the player confirmed. `actions` is keyed by listing, as the review's rows are. */
+  /** Run the update the player confirmed. `actions` is keyed by row. */
   const applyWorldUpdate = (actions: Record<string, UpdateAction>) => {
     const review = worldUpdateReview;
     if (!review) return;

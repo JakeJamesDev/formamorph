@@ -1660,8 +1660,9 @@ export interface ContentLink {
   sourceId?: string;
   /** The source revision this copy holds — what an update compares against. */
   sourceRevision?: string;
-  /** The last revision the player reviewed, so a revision they kept does not return to review until the
-   *  source changes again. Absent until something has been reviewed. */
+  /** The last revision the player reviewed, so Check for Updates stays silent about it until the source
+   *  changes again. A world update lists the copy again; equal to `sourceRevision`, it records a Keep Mine
+   *  there that left the copy's own revision in the library. Absent until something has been reviewed. */
   reviewedRevision?: string;
   /** The copy has been edited away from its source but still tracks it. */
   localReplacement?: boolean;

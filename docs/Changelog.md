@@ -144,6 +144,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **A deleted default world gets updates again after a restore or a data merge brings it back.** The fix applies the next time you start the app.
   - **On desktop, merging your old profile now brings each Mascot with its images.** Before, only the images came over. If you merged earlier, the dialog opens once more for Mascots.
   - **A Main Menu import now adds an entity's Avatar, images, and sound to each world.** One message counts the chips removed from all the worlds.
+  - **Keep Mine on an entity or dictionary now holds through later world updates.** Before, a second update could replace it without asking. Two copies of one item also get their own answers.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.

@@ -156,11 +156,13 @@ An entity's routine comes from the library item too: its **Starts**, their sched
 Choosing an action changes nothing until **Apply Updates**. **Cancel** applies none of it. If one world fails, it keeps the content it had and offers **Retry**. Every other world keeps its result.
 
 > [!NOTE]
-> **Keep Mine remembers the revision you answered for.** That revision does not come back. The next revision of the library item asks again.
+> **Keep Mine remembers the revision you answered for.** **Check for Updates** does not ask about that revision again. The next revision of the library item asks again.
 
 ### Update This World
 
 Choosing **Update an existing copy** on a community world opens **Update This World** before anything is written. It lists the linked copies the update would change, each with the same actions. A local replacement starts on **Keep Mine**, so the update keeps your edits. When there is nothing to review, the world updates with no review.
+
+A copy you kept with **Keep Mine** can be listed again in a later world update. This happens when your library item is gone or differs from the copy. It also happens when your library item didn't change as you chose **Keep Mine**. The row starts on **Keep Mine**. Choose **Update** to take the author's version.
 
 | Section | What is in it | What Apply Updates does |
 |---|---|---|

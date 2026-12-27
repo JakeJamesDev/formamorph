@@ -559,9 +559,11 @@ Within one kind, the source lower in its own list wins. Each row names the other
 
 Choosing an action changes nothing until **Apply Updates**. **Cancel** applies none of it. If one world fails, it keeps the content it had and offers **Retry**.
 
-**Keep Mine remembers the revision you answered for.** That revision doesn't come back. The next revision asks again.
+**Keep Mine remembers the revision you answered for.** **Check for Updates** doesn't ask about that revision again. The next revision asks again.
 
 **Update This World** opens when you choose **Update an existing copy** for a community world. It lists the linked copies the update would change, with the same four actions. A local replacement starts on **Keep Mine**, so the update keeps your edits.
+
+A copy you kept with **Keep Mine** can be listed again in a later world update. This happens when your library item is gone or differs from the copy. It also happens when your library item didn't change as you chose **Keep Mine**. The row starts on **Keep Mine**. Choose **Update** to take the author's version.
 
 - **New Required Content** lists sources the author now requires. Each one downloads and links when you apply.
 - **No Longer Required** lists copies the author stopped requiring. Each one stays in your world as an independent copy.`,

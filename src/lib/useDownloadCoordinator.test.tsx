@@ -572,7 +572,7 @@ describe('useDownloadCoordinator', () => {
       const { result } = renderHook(() => useHarness([existing]));
       await openReview(result);
 
-      await act(async () => { result.current.coord.applyWorldUpdate({ 'dep-1': 'update' }); });
+      await act(async () => { result.current.coord.applyWorldUpdate({ 'e-mine': 'update' }); });
 
       await waitFor(() => expect(storeWorld).toHaveBeenCalled());
       expect(guideIn(storedWorld()).aiDescription).toBe('The guide the author rewrote.');
@@ -615,7 +615,7 @@ describe('useDownloadCoordinator', () => {
       const { result } = renderHook(() => useHarness([existing]));
       await openReview(result);
 
-      await act(async () => { result.current.coord.applyWorldUpdate({ 'dep-1': 'update' }); });
+      await act(async () => { result.current.coord.applyWorldUpdate({ 'e-mine': 'update' }); });
 
       await waitFor(() => expect(result.current.coord.pendingDownload).not.toBeNull());
       // The world is updated and the other component with it; only the guide is outstanding.

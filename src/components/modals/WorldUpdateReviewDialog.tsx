@@ -13,7 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { KIND_LABELS } from '@/lib/catalogKinds';
 import { actionChoices, type UpdateAction } from '@/lib/componentUpdates';
 import { contentLinkLabel } from '@/lib/contentLink';
-import { defaultWorldUpdateAction, type WorldUpdateRow, type WorldUpdateRowKind } from '@/lib/worldUpdateReview';
+import {
+  defaultWorldUpdateAction, worldUpdateRowKey, type WorldUpdateRow, type WorldUpdateRowKind,
+} from '@/lib/worldUpdateReview';
 import type { WorldUpdateReview } from '@/lib/useDownloadCoordinator';
 
 /** The groups of rows, in the order they are drawn. */
@@ -104,7 +106,7 @@ export interface WorldUpdateReviewDialogProps {
   open: boolean;
   /** The review to draw. Held through the close animation, so it outlives `open`. */
   review: WorldUpdateReview | null;
-  /** Run the update with these actions, keyed by listing. */
+  /** Run the update with these actions, keyed as `worldUpdateRowKey` names the rows. */
   onApply: (actions: Record<string, UpdateAction>) => void;
   onCancel: () => void;
 }
@@ -122,7 +124,7 @@ export function WorldUpdateReviewDialog({ open, review, onApply, onCancel }: Wor
 
   // Each review starts on the defaults its rows imply.
   useEffect(() => {
-    setActions(Object.fromEntries((review?.rows ?? []).map((row) => [row.sourceId, defaultWorldUpdateAction(row)])));
+    setActions(Object.fromEntries((review?.rows ?? []).map((row) => [worldUpdateRowKey(row), defaultWorldUpdateAction(row)])));
   }, [review]);
 
   const groups = useMemo(
@@ -153,10 +155,10 @@ export function WorldUpdateReviewDialog({ open, review, onApply, onCancel }: Wor
                 <ul className="space-y-2">
                   {group.rows.map((row) => (
                     <ComponentRow
-                      key={row.sourceId}
+                      key={worldUpdateRowKey(row)}
                       row={row}
-                      action={actions[row.sourceId] ?? defaultWorldUpdateAction(row)}
-                      onChoose={(next) => setActions((held) => ({ ...held, [row.sourceId]: next }))}
+                      action={actions[worldUpdateRowKey(row)] ?? defaultWorldUpdateAction(row)}
+                      onChoose={(next) => setActions((held) => ({ ...held, [worldUpdateRowKey(row)]: next }))}
                     />
                   ))}
                 </ul>
