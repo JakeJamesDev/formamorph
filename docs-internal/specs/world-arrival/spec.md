@@ -129,7 +129,7 @@ They are separate because a stored world is changed inside one database transact
 
 **What does not change:**
 
-- An Update keeps the fields a world owns on its copy, such as its folder, places and Skill list (`skills` R25).
+- An Update keeps the fields a world owns on its copy, such as its folder, places, Skill list (`skills` R25) and Body pick (`bodies-and-equipment` Q62).
 - Skill ids travel raw, and an unknown id does nothing (`skills` R20).
 - Files go only into a world that has a Media List (`shared-media-list` Q26). A stored world without one gets its list the next time it loads.
 - Blueprint chips stay in copy values and in the entity's own trait text (`blueprints` Q73, Q78, Q85).

@@ -179,6 +179,11 @@ describe('planWriteBack', () => {
     expect(planWriteBack({ entities: [copy], dictionaries: [] }, [owned], shape)).toEqual([]);
   });
 
+  it('writes nothing for an owned copy whose only change is the Body its world gave it', () => {
+    const copy = person({ body: { kind: 'body', id: 'b-wolf' }, link: { libraryId: 'lib-1', sourceRevision: 'r1' } });
+    expect(planWriteBack({ entities: [copy], dictionaries: [] }, [owned], shape)).toEqual([]);
+  });
+
   it('plans dictionaries the same way', () => {
     const source = { id: 'lib-3', name: 'Sedge Lore', revision: 'r1', owned: true, data: book() };
     const copy = book({ entries: [{ id: 'own', name: 'Sedge', key: ['sedge'], value: 'Rushes.' }], link: { libraryId: 'lib-3', sourceRevision: 'r1' } });
@@ -388,6 +393,29 @@ describe('syncWorldContent', () => {
     expect(healer).toMatchObject({ name: 'Wren the Elder', skills: ['sk-heal'] });
     expect(plain.name).toBe('Wren the Elder');
     expect(plain).not.toHaveProperty('skills');
+  });
+
+  it.each<[string, Entity['body']]>([
+    ['holds none', undefined],
+    ['still holds the Body of another world', { kind: 'body', id: 'other-world-body' }],
+    ['still holds None', { kind: 'none' }],
+  ])('keeps the Body a world gave its copy when the library item %s', (_case, body) => {
+    const data = person({ name: 'Wren the Elder', ...(body && { body }) });
+    const elder = { id: 'lib-1', name: 'Wren the Elder', revision: 'r2', owned: true, data };
+    const link = { libraryId: 'lib-1', sourceRevision: 'r1' };
+    const world = {
+      items: [], options: [], locations: [], placeholders: [], dictionaries: [],
+      entities: [
+        person({ id: 'wolf', body: { kind: 'body', id: 'b-wolf' }, link }),
+        person({ id: 'ghost', body: { kind: 'none' }, link }),
+        person({ id: 'plain', link }),
+      ],
+    };
+    const [wolf, ghost, plain] = syncWorldContent(world, [elder]).entities;
+    expect(wolf).toMatchObject({ name: 'Wren the Elder', body: { kind: 'body', id: 'b-wolf' } });
+    expect(ghost).toMatchObject({ name: 'Wren the Elder', body: { kind: 'none' } });
+    expect(plain.name).toBe('Wren the Elder');
+    expect(plain).not.toHaveProperty('body');
   });
 
   it('updates a linked copy of an owned source whose revision moved on', () => {

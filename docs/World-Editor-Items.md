@@ -328,6 +328,9 @@ An entity picks its Body at the top of its **Items** tab:
 
 The **Custom Persona** entity's Body is also the player's when they pick **None** or a library persona.
 
+- 📚 An entity you save to your library leaves its Body in the world. Pick a Body again in each world you add it to.
+- 🔗 Updating a linked entity from your library doesn't change its Body in the world.
+
 ### Deleting a slot or a Body
 
 A slot or Body nothing uses deletes at once. One in use asks first, and says what changes:
