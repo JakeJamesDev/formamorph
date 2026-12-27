@@ -116,7 +116,7 @@ The user settled these on 2026-12-26.
 - The line with that count sits under the category list, apart from the Saves row. The result step does not repeat it. The line says how many autosaves stay behind, why, and what to do before the merge: **Not Now**, a higher **Autosaves Kept**, a restart. After a merge, these autosaves are not offered again.
 - Settings hides **Autosaves Kept** while Autosave is off. The line then also says to turn on Autosave.
 - At the highest **Autosaves Kept** the line gives the count and the reason only, also while Autosave is off.
-- A Mascot counts as new when the folder lacks it, or when the folder lacks one of its images and AppData has that image. The copy then writes only what is missing. A Mascot the folder already has keeps its folder version.
+- A Mascot counts as new when the folder lacks it, or when the folder lacks one of its images and AppData has that image. The copy then writes only what is missing. A Mascot the folder already has keeps its folder version. An image in the folder that cannot be read to its end counts as lacking, as in a restore.
 - The settings category can copy the whole help settings first. Each Mascot copy therefore reads the Mascot list again and checks by id.
 - A `mascotImages` key in an old marker has no effect.
 
@@ -128,7 +128,7 @@ The user settled these on 2026-12-26.
 - Images are written first, then the list. The list write reads the current list, adds or replaces by id, and throws when storage refuses it. The help settings' normal write hides that error today.
 - In a restore, the list write runs on the page, inside the step whose failure keeps the held backup. In a merge, a refused write skips that Mascot with a reason.
 - A restore and a merge never change the active Mascot of a device that already has help settings.
-- The backup and the merge skip every Mascot that was installed from Supporter content. A backup never holds a Supporter image file.
+- The backup and the merge skip every Mascot that was installed from Supporter content. A backup never holds a Supporter image file. In the merge this covers the Mascots row only. When the settings category copies the whole help settings, their Supporter entries come along without images, and the Supporter Mascot sync drops or rebuilds them.
 
 ### Backup builds and signals
 
@@ -202,6 +202,7 @@ This is data-loss code. Each guard is proven by putting its bug back, and covera
 - After a full wipe, **Autosaves Kept** is back at its default of 1, so more restored autosaves are over the limit. The player can cancel, raise the setting and open the backup again.
 - The newest autosave does not always hold everything before it across the merge: the two copies can be separate playthroughs of one world. Q12's count is the answer to that.
 - Open gap, for the triage at the end: the restore's tooltip for an autosave over the limit gives the advice to raise **Autosaves Kept** in both cases where the player cannot follow it, which are Autosave off and the highest value.
+- Open gap, for the triage at the end: a Mascot whose image has no stored row at all. A manual backup reports the image as missing, but an auto backup reports nothing and reads as full. An Avatar with no file already works this way.
 - A restore that replaces a Mascot leaves the old version's images in storage.
 
 **Checked during the review**

@@ -4,8 +4,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteSaveRecord, getAllSaveRecords, putSaveRecord } from '@/components/modals/dbUtils';
 import type { ProfileMergeBridge } from '@/lib/profileMerge/bridge';
-import { appDataSaves, autosaveOf } from '@/test/appDataSaves';
+import { appDataSaves, autosaveOf, saveOf } from '@/test/appDataSaves';
+import { currentCustomMascots } from '@/components/formaquestion/useHelpSettings';
+import { DEFAULT_HELP_SETTINGS, helpSettingsCodec } from '@/lib/formaquestion/helpSettings';
+import { defaultMascotRig } from '@/lib/formaquestion/mascot';
+import type { MascotPreset } from '@/lib/formaquestion/mascotPresets';
 import type { SaveRecord } from '@/types';
+import { PLAYER_STORES } from '../../../electron/playerStores.cjs';
 import { ProfileMergeHost } from './ProfileMergeHost';
 
 /** Start the app beside an AppData profile that holds `saves`. */
@@ -21,6 +26,7 @@ const storedIds = async () => (await getAllSaveRecords()).map((save) => save.id)
 
 beforeEach(async () => {
   for (const { id } of await getAllSaveRecords()) await deleteSaveRecord(id);
+  localStorage.clear();
 });
 afterEach(() => { delete window.formamorphDesktop; });
 
@@ -52,5 +58,35 @@ describe('ProfileMergeHost', () => {
     await waitFor(() => expect(mark).toHaveBeenCalledWith('done', expect.arrayContaining(['saves'])));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await storedIds()).toEqual(['here']);
+  });
+
+  /** A marker from before the Mascots category, which names the images-only one. */
+  const EARLIER = ['settings', 'modelFolder', 'statTemplates', 'dictionaries', 'entities', 'worlds', 'saves', 'mascotImages', 'avatars', 'models'];
+
+  /** Start a merged player beside an AppData profile with a save and, when given, a Mascot in its help settings. */
+  function startMerged(mascots: MascotPreset[]) {
+    const mark = vi.fn<ProfileMergeBridge['mark']>(async () => true);
+    const settings = { [PLAYER_STORES.mascots.key]: helpSettingsCodec.serialize({ ...DEFAULT_HELP_SETTINGS, mascotPresets: { activeId: 'default', mascots } }) };
+    const bridge = appDataSaves([saveOf('unmerged', 1)], { mark, offer: async () => ({ merged: EARLIER }), settings: async () => settings });
+    window.formamorphDesktop = { profileMerge: bridge } as unknown as typeof window.formamorphDesktop;
+    render(<ProfileMergeHost onMerged={() => {}} held={false} autosaveEnabled autosavesKept={1} />);
+    return mark;
+  }
+
+  it('offers a player who already merged the Mascots row alone', async () => {
+    const mark = startMerged([{ id: 'reed', name: 'Captain Reed', rig: defaultMascotRig() }]);
+    expect(await screen.findByText('Mascots')).toBeTruthy();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+    await screen.findByText('Merge Finished');
+    expect(mark).toHaveBeenCalledWith('done', ['mascots']);
+    expect(currentCustomMascots().map((mascot) => mascot.id)).toEqual(['reed']);
+    expect(await storedIds()).toEqual([]);
+  });
+
+  it('shows that player no dialog and marks Mascots done when there is none to bring', async () => {
+    const mark = startMerged([]);
+    await waitFor(() => expect(mark).toHaveBeenCalledWith('done', ['mascots']));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

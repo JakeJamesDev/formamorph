@@ -6,6 +6,10 @@ import { MergeHalt, reasonOf, type MergeItem } from './engine';
 import type { ProfileMergeBridge, SourceSummary } from './bridge';
 import { reviveBlobs } from './blobWire';
 import type { MergeKey } from './keys';
+import type { PLAYER_STORES } from '../../../electron/playerStores.cjs';
+
+/** A key the desktop reader serves: a category's, or the Mascot images, which have no category. */
+type ReadKey = MergeKey | typeof PLAYER_STORES.mascotImages.mergeKey;
 
 export const textOr = (value: unknown, fallback: string) => (typeof value === 'string' && value ? value : fallback);
 
@@ -26,7 +30,7 @@ export const sourceItems = async (
   }));
 
 /** One AppData record with its Blobs restored. A reader failure halts the run; a missing record skips the item. */
-export async function readRecord(bridge: ProfileMergeBridge, key: MergeKey, id: string): Promise<IdRecord> {
+export async function readRecord(bridge: ProfileMergeBridge, key: ReadKey, id: string): Promise<IdRecord> {
   let record: unknown;
   try {
     record = await bridge.record(key, id);

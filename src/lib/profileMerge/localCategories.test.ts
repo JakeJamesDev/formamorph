@@ -4,7 +4,6 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect } from 'vitest';
 import modelStorageService from '@/services/ModelStorageService';
 import { listUserTemplates, saveUserTemplate } from '@/services/StatTemplateStorageService';
-import { getMascotImage, listMascotImageIds, putMascotImage } from '@/lib/formaquestion/mascotImageStore';
 import { LEGACY_DEFAULT_AVATAR_ID } from '@/lib/defaultAvatar';
 import { applyMerge, planMerge, snapshotsOf, type CategoryPlan } from './engine';
 import { localStoreCategories } from './localCategories';
@@ -32,7 +31,7 @@ function fakeBridge(stores: Record<string, { summary: SourceSummary; record: unk
   };
 }
 
-/** Plan and apply the three categories against the in-memory AppData profile. */
+/** Plan and apply Code Templates and Avatars against the in-memory AppData profile. */
 async function merge(bridge: ProfileMergeBridge) {
   const categories = localStoreCategories(bridge);
   const { source, target } = await snapshotsOf(categories);
@@ -123,7 +122,7 @@ describe('Avatars', () => {
   });
 });
 
-describe('Code Templates and Mascot images fill only what the folder lacks', () => {
+describe('Code Templates fill only what the folder lacks', () => {
   // The AppData summaries carry newer stamps on purpose: a stamped rule would replace the folder's copy.
   const stamped = (id: string): SourceSummary => ({ id, size: 5, name: id, editedAt: NEW, createdAt: NEW });
 
@@ -145,25 +144,5 @@ describe('Code Templates and Mascot images fill only what the folder lacks', () 
     const held = await listUserTemplates();
     expect(held.find((t) => t.id === mine.id)!.code).toBe('return 1;');
     expect(held.find((t) => t.id === 'tpl-fresh')!.code).toBe('return 2;');
-  });
-
-  it('keeps a Mascot image the folder holds and copies a missing one with its bytes', async () => {
-    await putMascotImage('img-mine', new Blob(['mine'], { type: 'image/png' }));
-    const row = (id: string, bytes: string) => ({
-      summary: stamped(id), record: { id, blob: wireBlob(bytes, 'image/webp') },
-    });
-    const bridge = fakeBridge({ mascotImages: [row('img-mine', 'theirs-overwrite'), row('img-fresh', 'fresh!')] });
-
-    const { plans } = await merge(bridge);
-    const plan = planOf(plans, 'mascotImages');
-    expect(ids(plan.add)).toEqual(['img-fresh']);
-    expect(ids(plan.keep)).toEqual(['img-mine']);
-    expect(plan.replace).toEqual([]);
-
-    expect((await getMascotImage('img-mine'))!.size).toBe(4);
-    const fresh = (await getMascotImage('img-fresh'))!;
-    expect(fresh.size).toBe(6);
-    expect(fresh.type).toBe('image/webp');
-    expect(await listMascotImageIds()).toEqual(expect.arrayContaining(['img-mine', 'img-fresh']));
   });
 });

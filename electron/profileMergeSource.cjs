@@ -87,7 +87,9 @@ async function pageRecord({ db: dbName, store, id }) {
   }
   const encode = async (value) => {
     if (value instanceof Blob) {
-      const bytes = new Uint8Array(await value.arrayBuffer());
+      let bytes;
+      // A row can outlive its file. That field crosses as null, so the merge skips the item and goes on.
+      try { bytes = new Uint8Array(await value.arrayBuffer()); } catch { return null; }
       let binary = '';
       for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
       return { __blob: true, type: value.type, base64: btoa(binary) };

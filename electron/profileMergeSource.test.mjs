@@ -1,6 +1,6 @@
 // Node's Blob survives fake-indexeddb's clone; the dom project's does not.
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import source from './profileMergeSource.cjs';
 import profileMerge from './profileMerge.cjs';
 
@@ -78,6 +78,15 @@ describe('AppData reader', () => {
     const record = await pageRecord({ ...SOURCE_STORES.mascotImages, id: 'img' });
     expect(record.blob).toMatchObject({ __blob: true, type: 'image/png' });
     expect(atob(record.blob.base64)).toBe('png');
+  });
+
+  it('sends a file it cannot read as null, so the run goes on', async () => {
+    const gone = vi.spyOn(Blob.prototype, 'arrayBuffer').mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+    try {
+      expect(await pageRecord({ ...SOURCE_STORES.mascotImages, id: 'img' })).toEqual({ id: 'img', blob: null });
+    } finally {
+      gone.mockRestore();
+    }
   });
 
   it('answers null for an id or a database the profile lacks', async () => {

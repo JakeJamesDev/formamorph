@@ -138,6 +138,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Duplicated entities now read their own traits and stats, and Detach keeps requirements working.** Before, a copy's requirements could check the original's traits, and Detach could remove an entity from play.
   - **On desktop, merging your old profile now keeps autosaves as autosaves, up to Autosaves Kept per world.** Before, each one became an ordinary save. The merge offer says how many won't be merged. To merge more, select **Not Now** and raise **Autosaves Kept** first.
   - **A deleted default world gets updates again after a restore or a data merge brings it back.** The fix applies the next time you start the app.
+  - **On desktop, merging your old profile now brings each Mascot with its images.** Before, only the images came over. If you merged earlier, the dialog opens once more for Mascots.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.

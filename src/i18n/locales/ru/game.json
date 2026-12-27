@@ -3152,8 +3152,6 @@
     "dictionaries": "Словари",
     "avatars": "Аватары",
     "statTemplates": "Шаблоны параметров",
-    "mascotImages": "Изображения маскота",
-    "imageNumbered": "Изображение {{number, number}}",
     "localModels": "Локальные модели",
     "settings": "Настройки и вход",
     "modelFolder": "Папка моделей",

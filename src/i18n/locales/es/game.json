@@ -3100,8 +3100,6 @@
     "dictionaries": "Diccionarios",
     "avatars": "Avatares",
     "statTemplates": "Plantillas de estadísticas",
-    "mascotImages": "Imágenes de la mascota",
-    "imageNumbered": "Imagen {{number, number}}",
     "localModels": "Modelos locales",
     "settings": "Configuración e inicio de sesión",
     "modelFolder": "Carpeta de modelos",

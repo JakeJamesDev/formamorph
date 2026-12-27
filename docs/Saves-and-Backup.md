@@ -309,7 +309,19 @@ On Windows, starting the `Formamorph.exe` inside the `app` folder keeps your dat
 | **Not Now** | Closes the dialog. It opens again the next time you start Formamorph. |
 | **Don't Merge** | Closes the dialog for good. |
 
-The merge covers worlds, saves, entities, dictionaries, Avatars, Code Templates, Mascot images, settings, sign-in, your model folder choice and local models. For an Avatar both copies hold, the newer one stays. Code Templates, Mascot images, settings and the model folder choice carry no age, so the merge adds only the ones you lack. Local models move into your model folder last, since they're the largest.
+The merge covers:
+
+- Worlds, saves, entities and dictionaries
+- Avatars and Code Templates
+- Mascots you made or downloaded, with their images
+- Settings, sign-in and your model folder choice
+- Local models
+
+For an Avatar both copies hold, the newer one stays. Code Templates, Mascots, settings and the model folder choice carry no age, so the merge adds only the ones you lack. Local models move into your model folder last, since they're the largest.
+
+A Mascot you already have keeps your version and gets back any image it lacks. The dialog counts that Mascot as **new**. Your active Mascot doesn't change.
+
+If you merged in an earlier version, the dialog opens once more with only **Mascots**, when there is one to bring.
 
 Merged autosaves stay autosaves. The merge counts each world's autosaves in both copies together. It brings over only those among the newest, up to [**Autosaves Kept**](Settings#saves). It doesn't delete any autosave. Under the list, the dialog says how many won't be merged. To merge more:
 

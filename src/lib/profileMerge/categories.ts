@@ -21,6 +21,7 @@ import { modelFolderCategory, settingsCategory } from './settings';
 import { readRecord, sourceItems, textOr } from './sourceRead';
 import { localStoreCategories } from './localCategories';
 import { modelsCategory } from './modelsCategory';
+import { mascotsCategory } from './mascotsCategory';
 import { MERGE_KEYS } from './keys';
 
 type LibraryKey = typeof MERGE_KEYS.worlds | typeof MERGE_KEYS.entities | typeof MERGE_KEYS.dictionaries;
@@ -153,6 +154,7 @@ export function mergeCategories(bridge: ProfileMergeBridge, autosavesKept: numbe
     libraryCategory(bridge, MERGE_KEYS.entities),
     libraryCategory(bridge, MERGE_KEYS.worlds),
     savesCategory(bridge, autosavesKept),
+    mascotsCategory(bridge),
     ...localStoreCategories(bridge),
     modelsCategory(bridge),
   ];

@@ -36,9 +36,9 @@ describe('ProfileMergeDialog', () => {
     expect(screen.getAllByRole('progressbar')).toHaveLength(8);
   });
 
-  it.each(['offer', 'run'])('lists Avatars, Code Templates and Mascot Images in the %s state', (step) => {
+  it.each(['offer', 'run'])('lists Avatars, Code Templates and Mascots in the %s state', (step) => {
     render(<ProfileMergeDialog {...AUTOSAVE} view={devProfileMergeView(step)} {...handlers()} />);
-    for (const label of ['Avatars', 'Code Templates', 'Mascot Images']) expect(screen.getByText(label)).toBeTruthy();
+    for (const label of ['Avatars', 'Code Templates', 'Mascots']) expect(screen.getByText(label)).toBeTruthy();
   });
 
   describe('autosaves that stay behind', () => {

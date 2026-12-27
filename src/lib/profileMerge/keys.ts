@@ -8,7 +8,7 @@ export const MERGE_KEYS = {
   statTemplates: PLAYER_STORES.statTemplates.mergeKey,
   dictionaries: PLAYER_STORES.dictionaries.mergeKey,
   entities: PLAYER_STORES.entities.mergeKey,
-  mascotImages: PLAYER_STORES.mascotImages.mergeKey,
+  mascots: PLAYER_STORES.mascots.mergeKey,
   avatars: PLAYER_STORES.avatars.mergeKey,
   worlds: PLAYER_STORES.worlds.mergeKey,
   saves: PLAYER_STORES.saves.mergeKey,

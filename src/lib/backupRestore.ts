@@ -77,7 +77,7 @@ async function restoreCategory(category: LibraryCategory, records: IdRecord[]): 
 }
 
 /** Whether this device holds a Mascot image that a backup could read to its end. A row can outlive its file. */
-async function holdsMascotImage(db: IDBDatabase, id: string): Promise<boolean> {
+export async function holdsMascotImage(db: IDBDatabase, id: string): Promise<boolean> {
   const row = (await getReadable(db, MASCOT_IMAGES.store, id)) as { blob?: Blob } | null | undefined;
   if (!row?.blob) return false;
   const chunks = base64Chunks(row.blob);
