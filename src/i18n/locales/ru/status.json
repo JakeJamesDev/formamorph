@@ -12980,14 +12980,6 @@
       "state": "draft",
       "hash": "2ec942684bce233c"
     },
-    "blueprintChips.removedByImport": {
-      "state": "draft",
-      "hash": "984c018336dd306b"
-    },
-    "blueprintChips.removedByImportOne": {
-      "state": "draft",
-      "hash": "451b890f6dc1df26"
-    },
     "blueprintChips.removedByPaste": {
       "state": "draft",
       "hash": "8a59fcafd7ece1d9"
@@ -12995,6 +12987,14 @@
     "blueprintChips.removedByPasteOne": {
       "state": "draft",
       "hash": "0cd2d10c033c506d"
+    },
+    "blueprintChips.removedFromNewContent": {
+      "state": "draft",
+      "hash": "93e7c9df10ece848"
+    },
+    "blueprintChips.removedFromNewContentOne": {
+      "state": "draft",
+      "hash": "4a7d4e0bf22ba9c3"
     },
     "bodies.unnamedBody": {
       "state": "draft",

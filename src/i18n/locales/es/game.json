@@ -3715,8 +3715,10 @@
   "blueprintChips": {
     "removedByPasteOne": "Los chips de plantilla solo van en el texto de rasgos del mundo y en los valores de plantilla y de copia. Al pegar se perdió uno.",
     "removedByPaste": "Los chips de plantilla solo van en el texto de rasgos del mundo y en los valores de plantilla y de copia. Al pegar se perdieron {{lost, number}}.",
-    "removedByImportOne": "Los chips de plantilla solo van en el texto de rasgos del mundo y en los valores de plantilla y de copia. Al importar se perdió uno.",
-    "removedByImport": "Los chips de plantilla solo van en el texto de rasgos del mundo y en los valores de plantilla y de copia. Al importar se perdieron {{lost, number}}."
+    "removedFromNewContentOne": "Formamorph quitó un chip de plantilla del contenido nuevo. Los chips de plantilla solo funcionan en el texto de rasgos del mundo y en los valores de plantilla y de copia.",
+    "removedFromNewContent_one": "Formamorph quitó {{count, number}} chip de plantilla del contenido nuevo. Los chips de plantilla solo funcionan en el texto de rasgos del mundo y en los valores de plantilla y de copia.",
+    "removedFromNewContent_many": "Formamorph quitó {{count, number}} de chips de plantilla del contenido nuevo. Los chips de plantilla solo funcionan en el texto de rasgos del mundo y en los valores de plantilla y de copia.",
+    "removedFromNewContent_other": "Formamorph quitó {{count, number}} chips de plantilla del contenido nuevo. Los chips de plantilla solo funcionan en el texto de rasgos del mundo y en los valores de plantilla y de copia."
   },
   "localModels": {
     "tiers": {

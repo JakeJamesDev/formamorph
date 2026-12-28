@@ -296,7 +296,9 @@ When an entity joins a world, each copy binds to a blueprint by id, then by uniq
 
 A blueprint chip reads the owner's own copy. It shows the Blueprint icon. Write one *Paladin* description with a *Class Garb* chip, and each Paladin's text reads that Paladin's garb.
 
-Blueprint chips work in the text of an original trait, and in the values of a blueprint or a copy. Every other field refuses them, because a blueprint chip needs an owner. The refusal covers typing, paste, the palette strip, find and replace, and import.
+Blueprint chips work in the text of an original trait, and in the values of a blueprint or a copy. Every other field refuses them, because a blueprint chip needs an owner. The refusal covers typing, paste, the palette strip, and find and replace.
+
+Content from your library or a file can hold a blueprint chip in one of those fields. Formamorph removes the chip when the content is added, updated or replaced. A notice says how many it removed.
 
 - **An original's Preview reads the blueprint's own values.** You see sensible text without picking an owner.
 - **The Test Bench can read the chip for a real owner.** Use it to check each owner's text.

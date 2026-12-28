@@ -24,7 +24,7 @@ To link an independent copy to an item you already have, open the copy's menu. S
 4. For each world, pick **Update**, **Use Author's**, **Keep Mine** or **Unlink**.
 5. Select **Apply Updates**.
 
-A linked copy of your own item also updates the next time you open its world.
+A linked copy of your own item also updates the next time you open its world. If you edit the copy before its update finishes loading, the copy keeps your edit.
 
 ## How to Publish Linked Content
 <!-- keywords: required, dependencies, include, share, upload, entities with world, bundle together, prerequisites, ship characters along, pack lorebooks in, hidden from store, refused retry, requirements list -->
@@ -152,6 +152,8 @@ If a world is behind it, **Update Available** lists one row per world, with the 
 **View Changes** shows each changed field twice, under **This world** and **Library**. For an imported file, the file's name replaces **Library**. A dictionary's changed, added, and removed entries are grouped. Unchanged content is in a collapsed section.
 
 An entity's routine comes from the library item too: its **Starts**, their schedule rows, and **Can Also Go**. Each place moves to the location you connected it to in this world. A place with no connection here is left out. An update replaces routine edits you made in the world, so **View Changes** lists **Starts** and **Can Also Go** with this world's location names.
+
+An update removes [blueprint chips](World-Editor-Placeholders#blueprint-chips) from text that can't take them. A notice then says how many it removed.
 
 Choosing an action changes nothing until **Apply Updates**. **Cancel** applies none of it. If one world fails, it keeps the content it had and offers **Retry**. Every other world keeps its result.
 
@@ -301,7 +303,7 @@ Each copy with a missing source gets its own repair, with one **Apply** per copy
 
 | Repair | Result |
 |---|---|
-| **Replace from Library** | The copy follows a different library item. |
+| **Replace from Library** | The copy follows a different library item. It takes that item's content, Avatar, images and sound. |
 | **Unlink and Keep Content** | The copy becomes an independent copy with its content untouched. |
 | **Remove from World** | The copy is deleted from this world. |
 

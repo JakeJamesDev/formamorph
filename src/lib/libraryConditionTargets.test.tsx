@@ -6,7 +6,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import EntityStorageService from '@/services/EntityStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
 import { addCopyToStoredWorld } from './addToStoredWorld';
-import { affectedCopies, applyUpdate, type LiveWorld } from './componentUpdateRun';
+import { affectedCopies, applyUpdate } from './componentUpdateRun';
 import { contentMatchesSource, linkToSource, type LibrarySource } from './linkedContent';
 import { saveCopyToLibrary, toLibraryItem } from './librarySources';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
@@ -15,6 +15,7 @@ import { adoptOwnedTraits, traitWorldOf } from './portableTraits';
 import { remintOwnedTraits } from './ownedTraits';
 import { conditionsOf } from './requirements';
 import { useLibraryLinking } from './useLibraryLinking';
+import { openWorld } from '@/test/arrivedUpdate';
 import type { Entity, Item, Stat, Condition, WorldOption } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
@@ -165,17 +166,13 @@ describe('the item and Option a library entity\'s Conditions name', () => {
 
   it('stay when Check for Updates writes to the open world', async () => {
     const source = await inLibrary(gated(PICKED, { aiDescription: 'Revised.' }));
-    const written: Entity[] = [];
-    const live: LiveWorld = {
-      id: 'w-home', name: 'Sedge Landing', ...HOME, traits: [], traitGroups: [],
-      entities: [gated(PICKED, { link: { libraryId: source.id, sourceRevision: 'older' } })],
-      dictionaries: [], placeholders: [], locations: [],
-      writeItem: (item) => { written.push(item as Entity); }, addPlaceholder: vi.fn(),
-    };
+    const live = openWorld('w-home', 'Sedge Landing', {
+      ...HOME, entities: [gated(PICKED, { link: { libraryId: source.id, sourceRevision: 'older' } })],
+    });
     const [row] = await affectedCopies(source, [live]);
     await applyUpdate(row, 'update', source, source.data!, [live]);
 
-    expect(targetsIn(written[0])).toEqual(HOME_TARGETS);
+    expect(targetsIn(live.read().entities![0])).toEqual(HOME_TARGETS);
   });
 });
 

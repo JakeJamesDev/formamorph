@@ -1,18 +1,14 @@
-import { adoptBookPlaceholders, adoptEntityPlaceholders } from '@/lib/placeholderHomes';
 import { comparableOwnedStats } from '@/lib/portableStats';
-import { adoptOwnedTraits, bindOwnedRules, comparableOwnedTraits, comparableCondition, traitWorldOf, withNamedRules, type TraitWorld } from '@/lib/portableTraits';
-import { bindCarriedBlueprints } from '@/lib/blueprintTravel';
+import { bindOwnedRules, comparableOwnedTraits, comparableCondition, withNamedRules, type TraitWorld } from '@/lib/portableTraits';
 import { followedLibraryId } from '@/lib/publishLinks';
 import { mapGates } from '@/lib/gates';
 import { keepLostTargets } from '@/lib/keptTargets';
 import { galleryLinks } from '@/lib/entityImages';
 import { isMediaRef } from '@/lib/mediaList';
 import { comparableGallery, comparableSound, type MediaLookup } from '@/lib/libraryMedia';
-import { randomUUID } from '@/lib/uuid';
-import { carriedMembership, carriedRoutine, returnedPlaces, withCarriedRoutine, type RoutineFields } from '@/lib/entityPresence';
-import { withMembership, withoutMembership } from '@/lib/entityPlaces';
+import { carriedRoutine, returnedPlaces, type RoutineFields } from '@/lib/entityPresence';
 import { pickToken, type VrmLookup } from '@/lib/vrmPickMatch';
-import type { CommunityLink, ContentLink, Dictionary, Entity, EntityKind, EntityStart, GalleryLink, GameLocation, MediaAsset, MediaRef, Placeholder, PlaceholderGroup } from '@/types';
+import type { CommunityLink, ContentLink, Dictionary, Entity, EntityKind, EntityStart, GalleryLink, GameLocation, MediaAsset, MediaRef } from '@/types';
 
 /** An entity or a dictionary — the two kinds of content a world copy can follow a source for. */
 export type LinkableContent = Entity | Dictionary;
@@ -249,89 +245,10 @@ function sameContent(
 
 /** The world-owned fields an update keeps from the copy. The placeholder lists and the carried blueprints are
  *  absent: the source writes them, and the bind and adopt passes turn its ids into this world's. */
-const KEPT_ON_UPDATE = WORLD_OWNED_FIELDS
+export const KEPT_ON_UPDATE: readonly string[] = WORLD_OWNED_FIELDS
   .filter((field) => field !== 'placeholders' && field !== 'sharedPlaceholders' && field !== 'blueprints');
 
-/**
- * The connections an update carries over untouched: the ones the adopt pass does not settle, which is
- * every location the copy connected. A key the source no longer names goes, so a reference it dropped
- * stops being reported as a connection to something missing.
- */
-function carriedConnections(copy: LinkableContent, sourceData: LinkableContent): Record<string, string> {
-  const held = copy.link?.connections ?? {};
-  const named = new Set([
-    ...(sourceData.sharedPlaceholders ?? []).map((p) => p.id),
-    ...((sourceData as Entity).locationRefs ?? []).map((ref) => ref.id),
-  ]);
-  return Object.fromEntries(Object.entries(held).filter(([key]) => named.has(key)));
-}
-
-/**
- * The copy rewritten to the source's current content. The world keeps its own id, folder, order and
- * location membership, Skills and Body; everything the author writes comes from the source.
- *
- * The source's chips name the source's own placeholders, so the pass re-adopts them: the item's own
- * placeholders are minted fresh here, and every world-owned reference resolves through the connections the
- * copy stored. A reference the source has since renamed stays connected, because a connection is keyed by
- * the source's id and never by a name. A reference the source has newly introduced has no connection yet
- * and joins the world as a placeholder of its own, which Save Connections can then re-aim.
- *
- * A book's entries take the copy's own ids in order, so the entry open in the editor is still the entry
- * open in the editor after the update.
- *
- * An entity with a kind takes the source's routine mapped through the copy's location connections, and stores no
- * place list (Q30). `places` names the world's locations for that mapping.
- *
- * `traitWorld` binds an entity's owned trait Conditions to this world, as an add does. Without it they stay
- * as the source wrote them.
- */
-export function applyLibraryUpdate<T extends LinkableContent>(
-  copy: T, sourceData: T, source: LibrarySource, worldShared: readonly Placeholder[], places: RoutinePlaces,
-  traitWorld?: TraitWorld,
-): { item: T; toAdd: Placeholder[] } {
-  const kept: Record<string, unknown> = {};
-  const held: Record<string, unknown> = { ...copy };
-  for (const field of KEPT_ON_UPDATE) {
-    if (field in held) kept[field] = held[field];
-  }
-  // The source's location references, Skills and Body are its own world's; the copy's own here stand.
-  const { locationRefs: _theirs, skills: _theirSkills, body: _theirBody, ...content } = sourceData as T & { locationRefs?: unknown; skills?: unknown; body?: unknown };
-  let incoming = { ...content, ...kept } as T;
-  if (!('entries' in sourceData) && !('entries' in copy)) {
-    const connections = places.connections ?? copy.link?.connections ?? {};
-    if (sourceData.kind) {
-      incoming = withoutMembership(withCarriedRoutine(incoming as Entity, sourceData, connections, places.known, sourceData.kind)) as T;
-    } else if (copy.kind) {
-      // A copy losing its kind takes the source's membership, carried as a first add would (Q33).
-      incoming = withMembership(incoming as Entity, carriedMembership(sourceData, connections, places.known)) as T;
-    }
-  }
-  const resolved = 'entries' in incoming
-    ? adoptBookPlaceholders(incoming as Dictionary, worldShared, copy.link?.connections)
-    : adoptEntityPlaceholders(
-      traitWorld?.blueprints
-        ? bindCarriedBlueprints(incoming as Entity, { blueprints: traitWorld.blueprints, placeholders: worldShared }).entity
-        : incoming as Entity,
-      worldShared, copy.link?.connections,
-    );
-  const adopted = 'book' in resolved ? resolved.book
-    : traitWorld ? adoptOwnedTraits(resolved.entity, traitWorld) : resolved.entity;
-  const connections = { ...carriedConnections(copy, sourceData), ...resolved.connections };
-  const link: ContentLink = {
-    ...linkToSource(source),
-    ...(Object.keys(connections).length ? { connections } : {}),
-  };
-  const next = { ...adopted, link } as T;
-  if ('entries' in next && Array.isArray(next.entries)) {
-    const heldIds = ('entries' in copy && Array.isArray(copy.entries) ? copy.entries : []).map((e) => e.id);
-    (next as Dictionary).entries = (next as Dictionary).entries.map((entry, index) => ({
-      ...entry, id: heldIds[index] ?? randomUUID(),
-    }));
-  }
-  return { item: next, toAdd: resolved.toAdd };
-}
-
-/** The content of one world, as the synchronization pass reads and returns it. */
+/** The content of one world, as the write-back reads it. */
 export interface WorldContent {
   entities: Entity[];
   dictionaries: Dictionary[];
@@ -379,83 +296,4 @@ export function planWriteBack(
     const back = returnedPlaces(content, source.data, places.connections ?? {}, places.known);
     return [{ copy, source, content: back.item, ...(Object.keys(back.connections).length && { connections: back.connections }) }];
   });
-}
-
-/** A copy the sync pass let go of, as the world holds it. */
-export interface UnlinkedCopy {
-  id: string;
-  name: string;
-}
-
-function syncList<T extends LinkableContent>(
-  items: T[], sources: Map<string, LibrarySource>, shared: Placeholder[], places: RoutinePlaces, traitWorld?: TraitWorld,
-): { items: T[]; updated: number; unlinked: number; unlinkedCopies: UnlinkedCopy[]; toAdd: Placeholder[] } {
-  let updated = 0;
-  const unlinkedCopies: UnlinkedCopy[] = [];
-  const toAdd: Placeholder[] = [];
-  const next = items.map((item) => {
-    const link = item.link;
-    const libraryId = followedLibraryId(item);
-    if (!libraryId || !link) return item;
-    // The lookup covered every library id the world names, so an id it did not answer is an item the
-    // player deleted. This is where that reaches the copies, which is why no scan runs at deletion time.
-    if (!sources.has(libraryId)) {
-      unlinkedCopies.push({ id: item.id, name: item.name });
-      return dropLibraryLink(item);
-    }
-    if (link.localReplacement) return item;
-    const source = sources.get(libraryId);
-    // Another author's source is only ever pulled through Check for Updates, which the player drives.
-    if (!source?.owned || !source.data) return item;
-    if (source.revision === link.sourceRevision) return item;
-    updated += 1;
-    // Each copy resolves against the world plus whatever the copies before it already brought in, so two
-    // copies expecting the same new reference land on one placeholder rather than two.
-    const applied = applyLibraryUpdate(item, source.data as T, source, [...shared, ...toAdd], places, traitWorld);
-    toAdd.push(...applied.toAdd);
-    return applied.item;
-  });
-  const unlinked = unlinkedCopies.length;
-  return { items: updated || unlinked ? next : items, updated, unlinked, unlinkedCopies, toAdd };
-}
-
-/**
- * Bring a world's linked copies up to date with the library items their author owns, and let go of the
- * items that are gone. Saving a library item is what moves its revision on; this is where that reaches the
- * worlds holding a copy of it.
- *
- * A local replacement is never updated and a copy of somebody else's item is never updated, but both let
- * go of an item that is gone. A world with nothing to change gets its own arrays back so opening it stays
- * clean.
- *
- * `sources` must be the answer to looking up every library id the world's copies name: an id it does not
- * carry reads as an item the player deleted, and its copies become independent copies.
- *
- * `placeholders` is the world's shared list, which the updated content resolves its references against;
- * `toAdd` is what the world gains for references no copy had a connection for. `unlinkedCopies` names each
- * let-go copy as this world holds it, entities first. The world's `traits` and `traitGroups`, when given, bind
- * an updated entity's owned trait Conditions, and its `stats` and `statGroups` its stat Links. Its `items` and
- * `options` bind the Conditions that name one; its `placeholderGroups`, when given, bind its copies.
- */
-export function syncWorldContent(
-  world: WorldContent & {
-    locations: readonly Pick<GameLocation, 'id'>[]; placeholders: Placeholder[]; placeholderGroups?: PlaceholderGroup[]; traits?: TraitWorld['traits']; traitGroups?: TraitWorld['traitGroups'];
-    stats?: TraitWorld['stats']; statGroups?: TraitWorld['statGroups'];
-    items: TraitWorld['items']; options: TraitWorld['options'];
-  },
-  sources: LibrarySource[],
-): WorldContent & { updated: number; unlinked: number; unlinkedCopies: UnlinkedCopy[]; toAdd: Placeholder[] } {
-  const byId = new Map(sources.map((source) => [source.id, source]));
-  const traitWorld = traitWorldOf(world);
-  const places = routinePlacesOf(world.locations);
-  const entities = syncList(world.entities, byId, world.placeholders, places, traitWorld);
-  const dictionaries = syncList(world.dictionaries, byId, [...world.placeholders, ...entities.toAdd], places);
-  return {
-    entities: entities.items,
-    dictionaries: dictionaries.items,
-    updated: entities.updated + dictionaries.updated,
-    unlinked: entities.unlinked + dictionaries.unlinked,
-    unlinkedCopies: [...entities.unlinkedCopies, ...dictionaries.unlinkedCopies],
-    toAdd: [...entities.toAdd, ...dictionaries.toAdd],
-  };
 }

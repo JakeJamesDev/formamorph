@@ -46,9 +46,10 @@ import { checkMaskAspects, maskAspectSources } from './maskAspects';
 import { useImageFacts } from '@/lib/imageFacts';
 import { useSourceChecks } from './useSourceChecks';
 import { applyRepair, type MissingSource, type RepairAction, type ReplacementPick } from '@/lib/sourceChecks';
-import { loadMediaHashes } from '@/lib/libraryMedia';
+import { toastReadError } from '@/lib/arrivalReadNotice';
+import { applyArrivals, loadArrivals } from '@/lib/worldArrival';
+import { blueprintChipsRemovedNotice } from '@/lib/blueprintChips';
 import { useMountedRef } from '@/lib/useMountedRef';
-import { toastError } from '@/lib/linkToast';
 
 /** What the Bench needs from the view — the editor's own knowledge, nothing Bench-owned. */
 export interface TestBenchWiring {
@@ -422,14 +423,15 @@ export function useTestBench({
     setReplaceSource(null);
     if (!copyId) return;
     try {
-      const list = getWorldData().worldOverview?.mediaList;
-      const hashes = list && !('entries' in pick.data) ? await loadMediaHashes([pick.data], list) : undefined;
+      const reads = await loadArrivals([pick.data], getWorldData().worldOverview);
       if (!mounted.current) return;
-      // The world as it stands after the hashing, so an edit made meanwhile is kept.
+      // The world as it stands after the reads, so an edit made meanwhile is kept.
       const before = latestWorld.current();
-      writeFixedWorld(before, applyRepair(before, copyId, 'replace', pick, hashes));
+      const { world, chipsRemoved } = applyArrivals(before, [{ kind: 'update', copyId, item: pick.data, source: pick.source }], reads);
+      writeFixedWorld(before, world);
+      if (chipsRemoved) toast.info(blueprintChipsRemovedNotice(chipsRemoved, 'arrival'));
     } catch (error) {
-      toastError(error, i18n.t(($) => $.editor.bench.replacementImagesUnreadable));
+      toastReadError(error, i18n.t(($) => $.editor.bench.replacementImagesUnreadable));
     }
   }, [replaceSource, getWorldData, writeFixedWorld, mounted]);
   const applyBenchFix = useCallback((ruleId: string) => {

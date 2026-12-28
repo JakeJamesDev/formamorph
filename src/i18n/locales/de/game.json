@@ -3654,8 +3654,9 @@
   "blueprintChips": {
     "removedByPasteOne": "Vorlagen-Chips gehören nur in Eigenschaftstexte der Welt sowie in Vorlagen- und Kopiewerte. Beim Einfügen ist einer verloren gegangen.",
     "removedByPaste": "Vorlagen-Chips gehören nur in Eigenschaftstexte der Welt sowie in Vorlagen- und Kopiewerte. Beim Einfügen sind {{lost, number}} verloren gegangen.",
-    "removedByImportOne": "Vorlagen-Chips gehören nur in Eigenschaftstexte der Welt sowie in Vorlagen- und Kopiewerte. Beim Import ist einer verloren gegangen.",
-    "removedByImport": "Vorlagen-Chips gehören nur in Eigenschaftstexte der Welt sowie in Vorlagen- und Kopiewerte. Beim Import sind {{lost, number}} verloren gegangen."
+    "removedFromNewContentOne": "Formamorph hat einen Vorlagen-Chip aus dem neuen Inhalt entfernt. Vorlagen-Chips funktionieren nur in Eigenschaftstexten der Welt sowie in Vorlagen- und Kopiewerten.",
+    "removedFromNewContent_one": "Formamorph hat {{count, number}} Vorlagen-Chip aus dem neuen Inhalt entfernt. Vorlagen-Chips funktionieren nur in Eigenschaftstexten der Welt sowie in Vorlagen- und Kopiewerten.",
+    "removedFromNewContent_other": "Formamorph hat {{count, number}} Vorlagen-Chips aus dem neuen Inhalt entfernt. Vorlagen-Chips funktionieren nur in Eigenschaftstexten der Welt sowie in Vorlagen- und Kopiewerten."
   },
   "localModels": {
     "tiers": {

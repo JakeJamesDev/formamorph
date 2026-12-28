@@ -5,27 +5,14 @@ import { linkToSource } from '@/lib/linkedContent';
 import { blueprintIds } from '@/lib/placeholderBlueprints';
 import { adoptBookPlaceholders } from '@/lib/placeholderHomes';
 import { adoptOwnedTraits } from '@/lib/portableTraits';
-import type { ContentLink, Dictionary, Entity, Placeholder } from '@/types';
-import { bindPlaceholders, placeFiles } from './placement';
-import type { AddArrival, ArrivalReads, ArrivalStores, ArrivalWorld, Arrived } from './types';
+import type { ContentLink, Dictionary, Entity } from '@/types';
+import { bindPlaceholders, placeFiles, traitWorldIn, withPlaceholders, withStores } from './placement';
+import type { AddArrival, ArrivalReads, ArrivalWorld, Arrived } from './types';
 
 /** The copy carrying its link, and what its references resolved to, so a later update resolves to the same things. */
 function linked<T extends { link?: ContentLink }>(copy: T, link: ContentLink | undefined, connections: Record<string, string>): T {
   if (!link) return copy;
   return { ...copy, link: Object.keys(connections).length ? { ...link, connections } : link };
-}
-
-const withPlaceholders = (world: ArrivalWorld, toAdd: Placeholder[]) =>
-  (toAdd.length ? { placeholders: [...(world.placeholders ?? []), ...toAdd] } : {});
-
-/** The overview with each store that changed; nothing when neither did. */
-function withStores(world: ArrivalWorld, next: ArrivalStores) {
-  const stores = world.worldOverview;
-  const changed = {
-    ...(next.vrmStore !== stores?.vrmStore && { vrmStore: next.vrmStore }),
-    ...(next.mediaList !== stores?.mediaList && { mediaList: next.mediaList }),
-  };
-  return Object.keys(changed).length ? { worldOverview: { ...stores, ...changed } } : {};
 }
 
 /** `world` with one new copy at the end of its list, and whatever the copy needs beside it. */
@@ -51,18 +38,14 @@ export function applyAdd<W extends ArrivalWorld>(world: W, { item, source, answe
   const { locationRefs = [], ...rest } = bound.entity;
   // A membership the world cannot place is dropped rather than left pointing at a location it has not got.
   const used = carryMap(locationRefs, answers.locations, new Set([...heldIds, ...newLocations.map((l) => l.id)]));
-  const entities = world.entities ?? [];
-  const entity = adoptOwnedTraits(placedIn(rest as Entity, used), {
-    traits: world.traits ?? [], traitGroups: world.traitGroups ?? [], entities,
-    stats: world.stats ?? [], statGroups: world.statGroups ?? [], items: world.items ?? [], options: world.options ?? [],
-  });
+  const entity = adoptOwnedTraits(placedIn(rest as Entity, used), traitWorldIn(world));
   return {
     world: {
       ...world,
       ...places,
       ...withPlaceholders(world, bound.toAdd),
       ...withStores(world, files),
-      entities: [...entities, linked(entity, link, { ...bound.connections, ...used })],
+      entities: [...(world.entities ?? []), linked(entity, link, { ...bound.connections, ...used })],
     },
     chipsRemoved: bound.chipsRemoved,
   };

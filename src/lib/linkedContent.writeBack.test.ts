@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { ContentLocationRef, Entity, EntityStart, GameLocation, ScheduleRow } from '@/types';
 import { carryMap, placedIn } from './entityPresence';
 import {
-  applyLibraryUpdate, contentMatchesSource, planWriteBack, routinePlacesOf, sameRoutine, type LibrarySource,
+  contentMatchesSource, planWriteBack, routinePlacesOf, sameRoutine, type LibrarySource,
 } from './linkedContent';
 import { toLibraryItem } from './librarySources';
 import { unresolvedReferences } from './worldReferences';
 import { startsOf, applyingRoutine, withFirstStarts, withFirstRoutine, withFirstTraversable } from '@/lib/entityKind';
+import { updatedCopy } from '@/test/arrivedUpdate';
 import { oneRoutine, withoutTraversable } from '@/test/routines';
 
 const stay = (id: string, place: string): ScheduleRow => ({ id, time: 'allDay', action: { kind: 'stay', place } });
@@ -64,7 +65,7 @@ function writeBack(copy: Entity, world: World, library = LIBRARY) {
   return { item, written };
 }
 
-const update = (copy: Entity, item: Entity, world: World) => applyLibraryUpdate(copy, item, source(item, 'r2'), [], placesOf(world)).item;
+const update = (copy: Entity, item: Entity, world: World) => updatedCopy(copy, item, source(item, 'r2'), { locations: world.locations }).item;
 
 /** World B's copy with a row added at the Garden, which B never connected to the library item. */
 function editedInB(): Entity {

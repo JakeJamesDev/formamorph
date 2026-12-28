@@ -6,8 +6,8 @@ import { diffContent, diffHasChanges } from './componentUpdates';
 import { toLibraryItem } from './librarySources';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
 import { entityPublishPayload } from './publishPayload';
-import { applyUpdate, type LiveWorld } from './componentUpdateRun';
-import { applyRepair } from './sourceChecks';
+import { openWorld } from '@/test/arrivedUpdate';
+import { applyUpdate } from './componentUpdateRun';
 import { resolveBundledLinks } from './worldBundle';
 
 const KNIGHT: Requirement[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
@@ -15,7 +15,6 @@ const KNIGHT: Requirement[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
 const ABC_PNG = 'data:image/png;base64,QUJD';
 const ABC_RAW = 'data:application/octet-stream;base64,QUJD';
 const XYZ_PNG = 'data:image/png;base64,WFla';
-const QRS_PNG = 'data:image/png;base64,UVJT';
 
 const entry = (id: string, name: string, data: string, hash?: string): MediaEntry =>
   ({ id, name, kind: 'image', data, ...(hash ? { hash } : {}) });
@@ -116,33 +115,13 @@ describe('library updates into a world', () => {
 
   it('adds a changed portrait to the list and relinks the copy (Check for Updates)', async () => {
     const list = await portraitList();
-    let written: Entity | undefined;
-    let nextList: MediaList | undefined;
-    const world: LiveWorld = {
-      items: [], options: [],
-      id: 'world-1', name: 'Sedge', entities: [wren({ images: [{ mediaId: 'm-abc' }], link: { libraryId: 'lib-1', sourceRevision: 'r1' } })],
-      dictionaries: [], placeholders: [], locations: [],
-      getMediaList: () => list, setMediaList: (next) => { nextList = next; },
-      writeItem: (item) => { written = item as Entity; }, addPlaceholder: () => {},
-    };
+    const world = openWorld('world-1', 'Sedge', { entities: [wren({ images: [{ mediaId: 'm-abc' }], link: { libraryId: 'lib-1', sourceRevision: 'r1' } })], worldOverview: { mediaList: list } });
     await applyUpdate(row, 'update', source, wren({ id: 'lib-1', images: [{ data: XYZ_PNG, name: 'Wounded' }] }), [world]);
-    const id = ids(written!)[0]!;
+    const id = ids(world.read().entities![0])[0]!;
     expect(id).not.toBe('m-abc');
-    expect(nextList![id]).toMatchObject({ name: 'Wounded', data: XYZ_PNG });
+    expect(world.read().worldOverview!.mediaList![id]).toMatchObject({ name: 'Wounded', data: XYZ_PNG });
     // The old entry stays: an entry nothing links is kept (Q7).
-    expect(nextList!['m-abc']).toBeDefined();
-  });
-
-  it('places a replacement picked for a missing source (Replace Source)', async () => {
-    const list = await portraitList();
-    const world = {
-      entities: [wren({ images: [{ mediaId: 'm-abc' }], link: { sourceId: 'gone' } })], dictionaries: [], worldOverview: { mediaList: list },
-    };
-    const data = wren({ id: 'lib-1', images: [{ data: ABC_RAW }, { data: QRS_PNG }] });
-    const next = applyRepair(world, 'w1', 'replace', { source, data }, await loadMediaHashes([data], list));
-    const [first, second] = ids(next.entities[0]);
-    expect(first).toBe('m-abc');
-    expect(next.worldOverview?.mediaList?.[second!]).toMatchObject({ name: 'Wren 1', data: QRS_PNG });
+    expect(world.read().worldOverview!.mediaList!['m-abc']).toBeDefined();
   });
 });
 
@@ -208,18 +187,10 @@ describe('entity sounds across the boundary', () => {
 
   it('adds a changed sound to the list on Check for Updates', async () => {
     const list = await soundEntry();
-    let written: Entity | undefined;
-    let nextList: MediaList | undefined;
     const row = { worldId: 'world-1', worldName: 'Sedge', itemId: 'w1', itemName: 'Wren', kind: 'entity' as const, state: 'linked' as const };
-    const world: LiveWorld = {
-      items: [], options: [],
-      id: 'world-1', name: 'Sedge', entities: [wren({ sound: { mediaId: 'm-growl' }, link: { libraryId: 'lib-1', sourceRevision: 'r1' } })],
-      dictionaries: [], placeholders: [], locations: [],
-      getMediaList: () => list, setMediaList: (next) => { nextList = next; },
-      writeItem: (item) => { written = item as Entity; }, addPlaceholder: () => {},
-    };
+    const world = openWorld('world-1', 'Sedge', { entities: [wren({ sound: { mediaId: 'm-growl' }, link: { libraryId: 'lib-1', sourceRevision: 'r1' } })], worldOverview: { mediaList: list } });
     await applyUpdate(row, 'update', { id: 'lib-1', name: 'Wren', revision: 'r2', owned: true }, wren({ id: 'lib-1', sound: { data: HISS, type: 'audio/ogg', name: 'Hiss' } }), [world]);
-    const id = soundId(written!)!;
-    expect(nextList![id]).toMatchObject({ name: 'Hiss', kind: 'sound', data: HISS });
+    const id = soundId(world.read().entities![0])!;
+    expect(world.read().worldOverview!.mediaList![id]).toMatchObject({ name: 'Hiss', kind: 'sound', data: HISS });
   });
 });

@@ -9,13 +9,14 @@ import { embedEntityCard } from './entityCard';
 import { buildEntityCardData, importCharacterFile, parseEntityCardData } from './entityFile';
 import { saveCopyToLibrary } from './librarySources';
 import { encodePlaceholderToken } from './placeholders';
-import { applyLibraryUpdate, routinePlacesOf, type LibrarySource } from './linkedContent';
-import { traitWorldOf, type TraitWorld } from './portableTraits';
+import type { LibrarySource } from './linkedContent';
+import type { TraitWorld } from './portableTraits';
 import { libraryPersonaIn } from './gameActions/crossWorldLoad';
 import EntityStorageService from '@/services/EntityStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
 import { mergeCardIntoHeld } from './arrivalContent';
 import { unresolvedReferences } from './worldReferences';
+import { updatedCopy } from '@/test/arrivedUpdate';
 import { albus, albusWith, BLUEPRINT_GROUP, garb, pinsOf, platePin, trustStats } from '@/test/pinnedBlueprintFixture';
 import type { Entity, Placeholder, PlaceholderGroup, PlaceholderValue, Stat, StatGroup, Trait, TraitGroup } from '@/types';
 
@@ -260,7 +261,7 @@ describe('a library update', () => {
   it('binds the source revision’s copies to the world holding the linked copy', async () => {
     const data = await carriers[2][1](mira);
     const linked: Entity = { id: 'mira-here', name: 'Mira', link: { libraryId: 'lib-1', sourceRevision: 'r0' } };
-    const { item } = applyLibraryUpdate(linked, data, { ...source, data }, elsewhere.placeholders, routinePlacesOf([]), traitWorldOf({ ...elsewhere, items: [], options: [] }));
+    const { item } = updatedCopy(linked, data, { ...source, data }, elsewhere);
     expect(item).not.toHaveProperty('blueprints');
     expect(item.placeholders!.map((p) => p.blueprintId)).toEqual(['n-garb', 'n-crest']);
   });
@@ -464,9 +465,7 @@ describe('a Blueprint that only a band Pin names', () => {
 
   it.each([['drops the Pin', [], []], ['moves the Pin to the world’s Blueprint', [otherGarb], [bound]]])('%s on a library update', async (_how, world, pins) => {
     const sourceData = await inLibrary();
-    const { item, toAdd } = applyLibraryUpdate(
-      { id: 'held', name: 'Albus' } as Entity, sourceData, source, world, routinePlacesOf([]), origin(...world),
-    );
+    const { item, toAdd } = updatedCopy({ id: 'held', name: 'Albus' } as Entity, sourceData, source, stored(world));
     expect(pinsOf(item)).toEqual(pins);
     expect(toAdd).toEqual([]);
   });
@@ -493,7 +492,7 @@ describe('a Blueprint that only a band Pin names', () => {
   it('binds its Pin on a library update', async () => {
     const data = await inLibrary();
     const linked: Entity = { id: 'albus-here', name: 'Albus', link: { libraryId: 'lib-1', sourceRevision: 'r0' } };
-    const { item } = applyLibraryUpdate(linked, data, { ...source, data }, [otherGarb], routinePlacesOf([]), traitWorldOf({ ...stored([otherGarb]), items: [], options: [] }));
+    const { item } = updatedCopy(linked, data, { ...source, data }, stored([otherGarb]));
     expect(pinsOf(item)).toEqual([bound]);
     expect(item).not.toHaveProperty('blueprints');
   });

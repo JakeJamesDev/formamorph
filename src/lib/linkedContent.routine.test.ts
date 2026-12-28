@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Entity, EntityStart, ScheduleRow } from '@/types';
+import type { Entity, EntityStart, GameLocation, ScheduleRow } from '@/types';
 import { diffContent } from './componentUpdates';
 import { carryMap, placedIn, withCarriedRoutine } from './entityPresence';
 import {
-  applyLibraryUpdate, contentMatchesSource, offeredRoutine, planWriteBack, routinePlacesOf, sameRoutine, type LibrarySource,
+  contentMatchesSource, offeredRoutine, planWriteBack, routinePlacesOf, sameRoutine, type LibrarySource,
 } from './linkedContent';
 import { startsOf, applyingRoutine, withFirstStarts, withFirstTraversable, withFirstRoutine } from '@/lib/entityKind';
+import { updatedCopy } from '@/test/arrivedUpdate';
 import { oneRoutine, withoutTraversable } from '@/test/routines';
 
 // The source's world names its places src-*; the copy's world calls them pier and tavern and has no cellar.
@@ -30,7 +31,7 @@ const carried = (source: Entity): Entity => {
   return { ...placedIn(rest as Entity, map), id: 'copy', link: { libraryId: 'lib-1', sourceRevision: 'r1', connections: map } };
 };
 
-const update = (copy: Entity, source: Entity) => applyLibraryUpdate(copy, source, SOURCE, [], PLACES).item;
+const update = (copy: Entity, source: Entity) => updatedCopy(copy, source, SOURCE, { locations: LOCATIONS as GameLocation[] }).item;
 
 describe('a library update of an entity with a kind', () => {
   it("moves a row to the copy's mapped place, replacing the copy's own routine edit", () => {

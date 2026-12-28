@@ -7,8 +7,7 @@ import { promisifyRequest } from '@/lib/idb';
 import { blobHash } from '@/lib/blobHash';
 import { blobToDataUrl } from '@/lib/imageSource';
 import { makeVrm1 } from '@/test/glbFixture';
-import { embedLibraryPicks, loadVrmLookup, toLibraryPick, withLibraryPick } from './libraryVrm';
-import { pickToken } from './vrmPickMatch';
+import { toLibraryPick, withLibraryPick } from './libraryVrm';
 import type { Entity, MediaAsset, WorldVrm } from '@/types';
 
 /**
@@ -83,35 +82,6 @@ describe('toLibraryPick', () => {
     const next = await withLibraryPick(entity, store);
     expect(next).toMatchObject({ id: 'e1', name: 'Wren' });
     expect(next.vrmPick?.kind).toBe('library');
-  });
-});
-
-describe('embedLibraryPicks', () => {
-  it('embeds the library file, so the world entry matches its library record by hash', async () => {
-    const file = vrmFile('Heron');
-    const record = await addModel(file);
-    const entity = { id: 'e1', name: 'Wren', vrmPick: { kind: 'library', id: record.id } } as Entity;
-
-    const placed = await embedLibraryPicks([entity], undefined);
-    const [id, entry] = Object.entries(placed.store ?? {})[0];
-
-    expect(placed.entities[0].vrmPick).toEqual({ kind: 'world', id });
-    expect(entry.name).toBe('Heron');
-    expect(entry.hash).toBe(await blobHash(file));
-    const lookup = await loadVrmLookup(placed.store);
-    expect(pickToken({ kind: 'world', id }, lookup)).toBe(pickToken({ kind: 'library', id: record.id }, lookup));
-  });
-
-  it('reuses a store entry that carries no hash when its file is the same', async () => {
-    const file = vrmFile('Heron');
-    const record = await addModel(file);
-    const store: Record<string, WorldVrm> = { 'legacy-player-avatar': { name: 'Player', file: await asset(file) } };
-    const entity = { id: 'e1', name: 'Wren', vrmPick: { kind: 'library', id: record.id } } as Entity;
-
-    const placed = await embedLibraryPicks([entity], store);
-
-    expect(placed.store).toBe(store);
-    expect(placed.entities[0].vrmPick).toEqual({ kind: 'world', id: 'legacy-player-avatar' });
   });
 });
 

@@ -3693,8 +3693,9 @@
   "blueprintChips": {
     "removedByPasteOne": "Blueprint chips go only in world trait text and in blueprint and copy values. This paste lost one.",
     "removedByPaste": "Blueprint chips go only in world trait text and in blueprint and copy values. This paste lost {{lost, number}}.",
-    "removedByImportOne": "Blueprint chips go only in world trait text and in blueprint and copy values. This import lost one.",
-    "removedByImport": "Blueprint chips go only in world trait text and in blueprint and copy values. This import lost {{lost, number}}."
+    "removedFromNewContentOne": "Formamorph removed one blueprint chip from the new content. Blueprint chips work only in world trait text and in blueprint and copy values.",
+    "removedFromNewContent_one": "Formamorph removed {{count, number}} blueprint chip from the new content. Blueprint chips work only in world trait text and in blueprint and copy values.",
+    "removedFromNewContent_other": "Formamorph removed {{count, number}} blueprint chips from the new content. Blueprint chips work only in world trait text and in blueprint and copy values."
   },
   "localModels": {
     "tiers": {

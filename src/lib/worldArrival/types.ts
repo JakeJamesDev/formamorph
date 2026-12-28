@@ -62,7 +62,17 @@ export interface KeepArrival extends ProtectedCopy {
   previous: ArrivalWorld;
 }
 
-export type WorldArrival = AddArrival | KeepArrival;
+/** The library item's current content for a copy the world already holds. */
+export interface UpdateArrival {
+  kind: 'update';
+  /** The copy's id in the world. A world without it stays as it is. */
+  copyId: string;
+  item: LinkableContent;
+  /** The library item the copy follows afterwards. */
+  source: LibrarySource;
+}
+
+export type WorldArrival = AddArrival | UpdateArrival | KeepArrival;
 
 /** What Load read for the arriving items. */
 export interface ArrivalReads {
@@ -73,7 +83,7 @@ export interface ArrivalReads {
 }
 
 export interface Arrived<W extends ArrivalWorld> {
-  /** Add appends to the world's lists and changes no existing row. */
+  /** Add appends to the world's lists and changes no existing row. Update also rewrites its own copy's row. */
   world: W;
   /** Blueprint chips removed from the arriving text. */
   chipsRemoved: number;

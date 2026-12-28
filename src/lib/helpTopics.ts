@@ -559,6 +559,8 @@ Within one kind, the source lower in its own list wins. Each row names the other
 
 Choosing an action changes nothing until **Apply Updates**. **Cancel** applies none of it. If one world fails, it keeps the content it had and offers **Retry**.
 
+An update removes blueprint chips from text that can't take them. A notice then says how many it removed.
+
 **Keep Mine remembers the revision you answered for.** **Check for Updates** doesn't ask about that revision again. The next revision asks again.
 
 **Update This World** opens when you choose **Update an existing copy** for a community world. It lists the linked copies the update would change, with the same four actions. A local replacement starts on **Keep Mine**, so the update keeps your edits.
@@ -628,7 +630,7 @@ Each copy with a missing source gets its own repair and its own **Apply**.
 
 | | |
 |---|---|
-| **Replace from Library** | The copy follows a different library item. |
+| **Replace from Library** | The copy follows a different library item and takes its content, Avatar, images and sound. |
 | **Unlink and Keep Content** | The copy becomes an independent copy. |
 | **Remove from World** | The copy is deleted from this world. |
 

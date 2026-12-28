@@ -29,7 +29,7 @@ import { isEmptyImportReport, type ImportReport } from '@/lib/importReport';
 import type { LiveWorld } from '@/lib/componentUpdateRun';
 import { useComponentUpdates } from '@/lib/useComponentUpdates';
 import {
-  contentMatchesSource, linkToSource, routinePlacesOf, syncWorldContent, unlink,
+  contentMatchesSource, linkToSource, routinePlacesOf, unlink,
   type LibrarySource, type LinkableContent,
 } from '@/lib/linkedContent';
 import {
@@ -48,11 +48,11 @@ import { blueprintChipsRemovedNotice } from '@/lib/blueprintChips';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { NEXT_ASK_MS } from '@/lib/useLibraryDownload';
 import { openWorldBlock } from '@/lib/supporterCopy';
-import { embedLibraryPicks, loadVrmLookup } from '@/lib/libraryVrm';
-import { libraryPickIds } from '@/lib/vrmPickMatch';
-import { applyArrivals, ArrivalReadError, loadArrivals, type ArrivalReads } from '@/lib/worldArrival';
-import { loadMediaHashes, loadMediaLookup, placeEntityMedia } from '@/lib/libraryMedia';
-import type { MediaHashes } from '@/lib/mediaList';
+import { loadVrmLookup } from '@/lib/libraryVrm';
+import { toastReadError } from '@/lib/arrivalReadNotice';
+import { applyArrivals, loadArrivals, type ArrivalReads, type ArrivalWorld } from '@/lib/worldArrival';
+import { applyLibrarySync, planLibrarySync, recordBaselines, type SyncBaselines } from '@/lib/librarySync';
+import { loadMediaLookup } from '@/lib/libraryMedia';
 import type {
   Daypart, Dictionary, Entity, GameLocation, Item, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup, SupporterCopyMarker, Trait, TraitGroup,
   WorldOption, WorldVrmStore, WorldWeather,
@@ -152,6 +152,17 @@ interface FileImport {
 const arrivingContent = (arrival: Exclude<Arrival, { verdict: 'locked' }>): LinkableContent =>
   (arrival.verdict === 'same' ? arrival.heldContent : arrival.content);
 
+/** `value` as the last write left it, until a render brings a new one. */
+function useLiveValue<T>(value: T) {
+  const live = useRef(value);
+  const rendered = useRef(value);
+  if (rendered.current !== value) {
+    rendered.current = value;
+    live.current = value;
+  }
+  return live;
+}
+
 /** A world's own copy of library content, under fresh ids. */
 function worldCopy(content: LinkableContent, source: LibrarySource): LinkableContent {
   const link = linkToSource(source);
@@ -219,54 +230,59 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
   const askTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(askTimer.current), []);
 
-  // The store as the last write left it: a review or an add writes it several times before the world re-renders.
-  const liveStore = useRef(options.vrmStore);
-  const renderedStore = useRef(options.vrmStore);
-  if (renderedStore.current !== options.vrmStore) {
-    renderedStore.current = options.vrmStore;
-    liveStore.current = options.vrmStore;
-  }
-  const setVrmStore = useCallback((store: WorldVrmStore | undefined) => {
-    liveStore.current = store;
-    latest.current.setVrmStore(store);
-  }, []);
-  // The Media List the same way: placements chain before the world re-renders.
-  const liveMedia = useRef(options.mediaList);
-  const renderedMedia = useRef(options.mediaList);
-  if (renderedMedia.current !== options.mediaList) {
-    renderedMedia.current = options.mediaList;
-    liveMedia.current = options.mediaList;
-  }
-  const setMediaList = useCallback((list: MediaList | undefined) => {
-    liveMedia.current = list;
-    latest.current.setMediaList(list);
-  }, []);
+  // The world as the last write left it: a review or an add writes several times before the world re-renders.
+  const liveEntities = useLiveValue(options.entities);
+  const liveDictionaries = useLiveValue(options.dictionaries);
+  const livePlaceholders = useLiveValue(options.worldPlaceholders);
+  const liveStore = useLiveValue(options.vrmStore);
+  const liveMedia = useLiveValue(options.mediaList);
+
+  /** The edited world as an arrival reads it. */
+  const arrivalWorld = useCallback(() => {
+    const current = latest.current;
+    return {
+      entities: liveEntities.current, dictionaries: liveDictionaries.current, placeholders: livePlaceholders.current,
+      placeholderGroups: current.placeholderGroups, locations: current.locations, traits: current.traits,
+      traitGroups: current.traitGroups, stats: current.stats, statGroups: current.statGroups, items: current.items,
+      options: current.worldOptions, worldOverview: { vrmStore: liveStore.current, mediaList: liveMedia.current },
+    };
+  }, [liveDictionaries, liveEntities, liveMedia, livePlaceholders, liveStore]);
+
+  /** Write the new shared placeholders and the stores an arrival left behind. */
+  const writeBeside = useCallback((next: ArrivalWorld) => {
+    const current = latest.current;
+    const placeholders = next.placeholders ?? [];
+    placeholders.slice(livePlaceholders.current.length).forEach(current.addPlaceholder);
+    livePlaceholders.current = placeholders;
+    const { vrmStore, mediaList } = next.worldOverview ?? {};
+    if (vrmStore !== liveStore.current) {
+      liveStore.current = vrmStore;
+      current.setVrmStore(vrmStore);
+    }
+    if (mediaList !== liveMedia.current) {
+      liveMedia.current = mediaList;
+      current.setMediaList(mediaList);
+    }
+  }, [liveMedia, livePlaceholders, liveStore]);
+
+  /** Write what an update changed. The whole list goes back, so no copy becomes a Local Replacement. */
+  const writeUpdated = useCallback((next: ArrivalWorld) => {
+    const current = latest.current;
+    const { entities = [], dictionaries = [] } = next;
+    if (entities !== liveEntities.current) {
+      liveEntities.current = entities;
+      current.setEntities(entities);
+    }
+    if (dictionaries !== liveDictionaries.current) {
+      liveDictionaries.current = dictionaries;
+      current.setDictionaries(dictionaries);
+    }
+    writeBeside(next);
+  }, [liveDictionaries, liveEntities, writeBeside]);
 
   // The editor's own world, so an update review reads and writes its copy in memory rather than reaching
   // for what the last world save left in storage.
-  const live: LiveWorld = {
-    id: options.worldId,
-    name: options.worldName,
-    entities: options.entities,
-    dictionaries: options.dictionaries,
-    placeholders: options.worldPlaceholders,
-    locations: options.locations,
-    placeholderGroups: options.placeholderGroups,
-    traits: options.traits,
-    traitGroups: options.traitGroups,
-    stats: options.stats,
-    statGroups: options.statGroups,
-    items: options.items,
-    options: options.worldOptions,
-    getVrmStore: () => liveStore.current,
-    setVrmStore,
-    getMediaList: () => liveMedia.current,
-    setMediaList,
-    writeItem: (item) => (kindOf(item) === 'dictionary'
-      ? updateDictionary(item as Dictionary)
-      : updateEntity(item as Entity)),
-    addPlaceholder: (placeholder) => latest.current.addPlaceholder(placeholder),
-  };
+  const live: LiveWorld = { id: options.worldId, name: options.worldName, read: arrivalWorld, write: writeUpdated };
   const { checkForUpdates, updateDialog } = useComponentUpdates([live]);
 
   /**
@@ -274,11 +290,11 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
    * the items that are gone. Each outcome is announced once per pass.
    */
   const announcedUnlinks = useRef(new Set<string>());
+  const syncBaselines = useRef<SyncBaselines>(new Map());
   const syncFromLibrary = useCallback(async () => {
     const current = latest.current;
-    const linkedIds = [...current.entities, ...current.dictionaries]
-      .map((item) => item.link?.libraryId)
-      .filter((id): id is string => !!id);
+    const before = arrivalWorld();
+    const linkedIds = [...before.entities, ...before.dictionaries].flatMap((item) => followedLibraryId(item) ?? []);
     if (!linkedIds.length) return;
     // The lookup is what says an item is gone, so a lookup that failed says nothing and nothing is let go
     // of. Without this, one unreadable library would unlink every copy in the world. Ownership reaches the
@@ -292,59 +308,30 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
       return;
     }
     current.setOwnedLibraryIds(sources.filter((source) => source.owned).map((source) => source.id));
-    const next = syncWorldContent({
-      entities: current.entities, dictionaries: current.dictionaries, locations: current.locations, placeholders: current.worldPlaceholders,
-      placeholderGroups: current.placeholderGroups, traits: current.traits, traitGroups: current.traitGroups,
-      stats: current.stats, statGroups: current.statGroups, items: current.items, options: current.worldOptions,
-    }, sources);
-    if (!next.updated && !next.unlinked) return;
-    // An updated copy brings its item's library Avatar, which the world embeds in its own store.
-    let entities = next.entities;
-    // An updated copy's images join the world's Media List; copies the pass left alone are not touched. Hashed
-    // before anything is written, so a failed read leaves the world as it was.
-    const changed = liveMedia.current ? entities.filter((entity, i) => entity !== current.entities[i]) : [];
-    let hashes: MediaHashes | null = null;
-    if (changed.length) {
-      hashes = await loadMediaHashes(changed, liveMedia.current).catch((error: unknown) => {
-        toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadUpdatedImages));
-        return null;
-      });
-      if (!hashes || !mounted.current) return;
+    const byId = new Map(sources.map((source) => [source.id, source]));
+    const lookedUp = new Map(linkedIds.map((id) => [id, byId.get(id) ?? null]));
+    const plan = planLibrarySync(before, lookedUp);
+    if (!plan.updates.length && !plan.unlinked.length) return;
+    recordBaselines(syncBaselines.current, before, plan.updates);
+    let reads: ArrivalReads;
+    try {
+      reads = await loadArrivals(plan.updates.map((update) => update.item), before.worldOverview);
+    } catch (error) {
+      toastReadError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadUpdatedImages));
+      return;
     }
-    if (libraryPickIds(entities).length) {
-      const store = liveStore.current;
-      const embedded = await embedLibraryPicks(entities, store).catch((error: unknown) => {
-        toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadAvatarLibrary));
-        return null;
-      });
-      if (!embedded || !mounted.current) return;
-      if (embedded.store !== store) setVrmStore(embedded.store);
-      entities = embedded.entities;
-    }
-    if (hashes) {
-      const before = liveMedia.current;
-      let list: MediaList | undefined = before;
-      entities = entities.map((entity, i) => {
-        if (entity === current.entities[i]) return entity;
-        const placed = placeEntityMedia(entity, list, hashes);
-        list = placed.list;
-        return placed.entity;
-      });
-      if (list !== before) setMediaList(list);
-    }
-    if (entities !== current.entities) current.setEntities(entities);
-    if (next.dictionaries !== current.dictionaries) current.setDictionaries(next.dictionaries);
-    // A reference the source has newly introduced arrives as a placeholder of its own; Save Connections is
-    // where the author points it at one they already have.
-    next.toAdd.forEach(current.addPlaceholder);
+    if (!mounted.current) return;
+    const next = applyLibrarySync(arrivalWorld(), lookedUp, plan.updates, syncBaselines.current, reads);
+    writeUpdated(next.world);
     if (next.updated) {
       toast.info(next.updated === 1
         ? i18n.t(($) => $.game.useLibraryLinking.updatedOneCopy)
         : i18n.t(($) => $.game.useLibraryLinking.updatedCopies, { count: next.updated }));
     }
+    if (next.chipsRemoved) toast.info(blueprintChipsRemovedNotice(next.chipsRemoved, 'arrival'));
     // The world now differs from its saved copy, so the author is told what changed it. Once per copy:
     // Exit Without Saving restores the link, and the pass lets go of it again on the way out.
-    const fresh = next.unlinkedCopies.filter((copy) => !announcedUnlinks.current.has(copy.id));
+    const fresh = next.unlinked.filter((copy) => !announcedUnlinks.current.has(copy.id));
     fresh.forEach((copy) => announcedUnlinks.current.add(copy.id));
     if (fresh.length) {
       const name = describePlaceholders(fresh[0].name, current.placeholders);
@@ -353,7 +340,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
         : i18n.t(($) => $.game.useLibraryLinking.nowIndependentUnnamed);
       toast.info(fresh.length === 1 ? one : i18n.t(($) => $.game.useLibraryLinking.copiesIndependent, { count: fresh.length }));
     }
-  }, [mounted, setMediaList, setVrmStore]);
+  }, [arrivalWorld, mounted, writeUpdated]);
 
   // Which library items this world follows, as a value an effect can watch. Keyed on the set rather than
   // run once on mount: the world may still be loading when the editor mounts, and a copy linked later
@@ -402,22 +389,11 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     } catch (error) {
       toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotSave));
     }
-  }, [applyLink, locations, placeholders]);
+  }, [applyLink, liveMedia, liveStore, locations, placeholders]);
 
   /** A copy added from the picker with its link kept is pending until the world saves. */
   const notePendingLink = useCallback((libraryId: string) => {
     setPendingIds((prev) => (prev.includes(libraryId) ? prev : [...prev, libraryId]));
-  }, []);
-
-  /** The edited world as an arrival reads it, with the stores as the last write left them. */
-  const arrivalWorld = useCallback(() => {
-    const current = latest.current;
-    return {
-      entities: current.entities, dictionaries: current.dictionaries, placeholders: current.worldPlaceholders,
-      placeholderGroups: current.placeholderGroups, locations: current.locations, traits: current.traits,
-      traitGroups: current.traitGroups, stats: current.stats, statGroups: current.statGroups, items: current.items,
-      options: current.worldOptions, worldOverview: { vrmStore: liveStore.current, mediaList: liveMedia.current },
-    };
   }, []);
 
   /** Put every waiting copy into the world, each resolving its references through `plan`. */
@@ -428,13 +404,12 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     world.locations.slice(before.locations.length).forEach(current.addLocation);
     world.entities.slice(before.entities.length).forEach(current.addEntityToWorld);
     world.dictionaries.slice(before.dictionaries.length).forEach(current.addBookToWorld);
-    world.placeholders.slice(before.placeholders.length).forEach(current.addPlaceholder);
-    const { vrmStore, mediaList } = world.worldOverview;
-    if (vrmStore !== before.worldOverview.vrmStore) setVrmStore(vrmStore);
-    if (mediaList !== before.worldOverview.mediaList) setMediaList(mediaList);
+    liveEntities.current = world.entities;
+    liveDictionaries.current = world.dictionaries;
+    writeBeside(world);
     pending.forEach(({ source }) => { if (source) notePendingLink(source.id); });
-    if (chipsRemoved) toast.info(blueprintChipsRemovedNotice(chipsRemoved, 'import'));
-  }, [arrivalWorld, notePendingLink, setMediaList, setVrmStore]);
+    if (chipsRemoved) toast.info(blueprintChipsRemovedNotice(chipsRemoved, 'arrival'));
+  }, [arrivalWorld, liveDictionaries, liveEntities, notePendingLink, writeBeside]);
 
   /** The references the world does not answer yet. Keyed by the source's own id, so two copies share a row. */
   const connectionRows = useCallback((items: LinkableContent[]): ReferenceRow[] => {
@@ -466,10 +441,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     try {
       reads = await loadArrivals(arriving.map((entry) => entry.item), arrivalWorld().worldOverview);
     } catch (error) {
-      const media = error instanceof ArrivalReadError && error.part === 'media';
-      toastError(error instanceof ArrivalReadError ? error.cause : error, media
-        ? i18n.t(($) => $.game.useLibraryLinking.couldNotReadImagesToAdd)
-        : i18n.t(($) => $.game.useLibraryLinking.couldNotReadAvatarLibrary));
+      toastReadError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadImagesToAdd));
       return false;
     }
     if (!mounted.current) return false;
@@ -623,7 +595,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     ]);
     if (!mounted.current) return;
     applyLink(item, pick.source, !contentMatchesSource(item, pick.data, traitWorld, vrm, routinePlacesOf(latest.current.locations), media));
-  }, [applyLink, linkPickerFor, mounted, traitWorld]);
+  }, [applyLink, linkPickerFor, liveMedia, liveStore, mounted, traitWorld]);
 
   /**
    * Everything the selected item's split button needs, for the state that item is in.

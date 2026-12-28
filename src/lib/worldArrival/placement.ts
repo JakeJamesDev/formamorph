@@ -6,8 +6,9 @@ import { bindCarriedBlueprints, blueprintBindWorld } from '@/lib/blueprintTravel
 import { placeEntityMedia } from '@/lib/libraryMedia';
 import { blueprintIds } from '@/lib/placeholderBlueprints';
 import { adoptEntityPlaceholders } from '@/lib/placeholderHomes';
+import type { TraitWorld } from '@/lib/portableTraits';
 import { placeLibraryPicks } from '@/lib/vrmPickMatch';
-import type { Entity } from '@/types';
+import type { Entity, Placeholder } from '@/types';
 import type { ArrivalReads, ArrivalStores, ArrivalWorld } from './types';
 
 /** The entity with its Avatar and files in the stores. A store with nothing new keeps its identity. */
@@ -32,3 +33,22 @@ export function bindPlaceholders(entity: Entity, world: ArrivalWorld, answers: R
     chipsRemoved: bound.dropped + scrubbed.dropped,
   };
 }
+
+export const withPlaceholders = (world: ArrivalWorld, toAdd: Placeholder[]) =>
+  (toAdd.length ? { placeholders: [...(world.placeholders ?? []), ...toAdd] } : {});
+
+/** The overview with each store that changed; nothing when neither did. */
+export function withStores(world: ArrivalWorld, next: ArrivalStores) {
+  const stores = world.worldOverview;
+  const changed = {
+    ...(next.vrmStore !== stores?.vrmStore && { vrmStore: next.vrmStore }),
+    ...(next.mediaList !== stores?.mediaList && { mediaList: next.mediaList }),
+  };
+  return Object.keys(changed).length ? { worldOverview: { ...stores, ...changed } } : {};
+}
+
+/** What an entity's owned traits and stats bind to. */
+export const traitWorldIn = (world: ArrivalWorld): TraitWorld => ({
+  traits: world.traits ?? [], traitGroups: world.traitGroups ?? [], entities: world.entities ?? [],
+  stats: world.stats ?? [], statGroups: world.statGroups ?? [], items: world.items ?? [], options: world.options ?? [],
+});

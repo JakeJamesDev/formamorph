@@ -1254,14 +1254,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const devUpdateWorlds: LiveWorld[] | undefined = devUpdates?.rows.map((row) => ({
     id: row.worldId,
     name: row.worldName,
-    entities: [],
-    dictionaries: [devUpdates.copies[row.itemId] as Dictionary],
-    placeholders: [],
-    locations: [],
-    items: [],
-    options: [],
-    writeItem: () => {},
-    addPlaceholder: () => {},
+    read: () => ({ dictionaries: [devUpdates.copies[row.itemId] as Dictionary] }),
+    write: () => {},
   }));
 
   // A world in a folder can take the folder's preset. The details popup names it, because the dropdown

@@ -95,7 +95,7 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
     for (;;) {
       const next = queue.current.shift();
       if (!next || !held) {
-        if (chipsRemoved.current) toast.info(blueprintChipsRemovedNotice(chipsRemoved.current, 'import'));
+        if (chipsRemoved.current) toast.info(blueprintChipsRemovedNotice(chipsRemoved.current, 'arrival'));
         chipsRemoved.current = 0;
         placing.current = null;
         setConnect(null);
