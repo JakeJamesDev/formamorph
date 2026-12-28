@@ -110,7 +110,7 @@ describe('SettingsContext: a preset linked to a listing', () => {
     seed();
     const { result } = renderHook(() => useSettings(), { wrapper });
     let copy = '';
-    act(() => { copy = result.current.addPreset('Linked (copy)'); });
+    act(() => { copy = result.current.duplicatePreset('Linked (copy)'); });
 
     const preset = storedPreset(copy)!;
     expect(preset.values.systemPrompt).toBe('A');

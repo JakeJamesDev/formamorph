@@ -4,6 +4,7 @@ import {
   SHARE_KIND, SHARE_CODE_PREFIX,
 } from './promptPresetShare';
 import type { PromptValues } from './promptPresets';
+import { COMPLETE_PRESET } from '@/test/completePreset';
 
 const APP = '2.1.0';
 const values = { systemPrompt: 'You are the narrator — vivid, tight.', choicesPrompt: 'List "quoted" options.' } as unknown as PromptValues;
@@ -42,6 +43,13 @@ describe('share round-trip', () => {
 });
 
 describe('buildSharedPreset', () => {
+  it('shares exactly these fields of a preset', () => {
+    const { formamorphKind: _k, format: _f, appVersion: _v, ...fields } = buildSharedPreset(COMPLETE_PRESET as Parameters<typeof buildSharedPreset>[0], APP);
+    expect(Object.keys(fields)).toEqual([
+      'name', 'style', 'values', 'samplers', 'reasoning', 'reasoningBudget', 'maxOutput', 'attachments', 'verbatim', 'overview', 'enabledTools',
+    ]);
+  });
+
   it('omits empty tuning maps', () => {
     const s = buildSharedPreset({ name: 'Text Only', style: 'markdown', values, samplers: {}, reasoning: {}, reasoningBudget: {}, verbatim: {} }, APP);
     expect(s.samplers).toBeUndefined();

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PROMPT_TEXT_DEFAULTS } from '@/components/game/GamePrompts';
 import { buildStyledValues } from './sectionStyle';
 import { parsePromptTemplate, renderPromptTemplate, renderPromptTemplateRuns } from './promptTemplate';
-import { PROMPT_TEXT_KEYS, BUILTIN_PRESETS, activeValues, addPreset, presetStoreCodec } from './promptPresets';
+import { PROMPT_TEXT_KEYS, BUILTIN_PRESETS, activeValues, addFullPreset, presetStoreCodec } from './promptPresets';
 import { splitToken } from './promptVariables';
 import { SAMPLE_PREVIEW_VALUES, derivedPreviewValues } from './previewValuePool';
 import { runsTile } from './requestAnatomy';
@@ -64,7 +64,7 @@ describe('built-in Header adoption', () => {
     it(`${style}: copies, stores and shares every native Header without rewriting legacy custom text`, () => {
       const builtins = Object.fromEntries(BUILTIN_PRESETS.map(p => [p.id, buildStyledValues(PROMPT_TEXT_DEFAULTS, p.style)]));
       const values = buildStyledValues(PROMPT_TEXT_DEFAULTS, style);
-      const store = addPreset({ activeId: 'default', presets: [] }, 'copy', 'Copy', values, style);
+      const store = addFullPreset({ activeId: 'default', presets: [] }, 'copy', { name: 'Copy', values, style });
       const restored = presetStoreCodec.parse(presetStoreCodec.serialize(store));
       expect(activeValues(restored, builtins)).toEqual(values);
       const custom = '## Ordinary\n<NOTES|pre="\n## Affix\n">\n<parent><PERSONA|name.xml|header="player character"></parent>';

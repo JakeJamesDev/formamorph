@@ -168,7 +168,7 @@ For the player:
 - Clearing a row also drops the value a switched-off row remembers.
 - A row that follows another prompt, such as a missing Endpoint row, is not shown and is not cleared.
 - Clearing Tuning marks a linked preset as edited. Clearing only endpoints does not, because routing is local. This applies to both Resets.
-- The edited mark compares the shared fields only, and it reads them from the table. An absent map equals an empty map.
+- The edited mark compares the shared fields only, and it reads them from the table. An absent map equals an empty map, and an absent Overview equals one with no content. A stored Tool switch differs from an absent one, as today. The mark never clears itself when the player undoes an edit.
 - In Formaquestion, each row's switch is view state. A switch that is on counts as a change, also at the default value, as in Settings. The footer Reset reads the switches. After a Reset the switches must show off without a remount by the player.
 
 ### Copy and docs
@@ -184,7 +184,7 @@ For the player:
 
 ## Testing Decisions
 
-- A good test calls the action a player takes and reads what the store holds or what the app sends. It never reads the table.
+- A good test calls the action a player takes and reads what the store holds or what the app sends. It never reads the table. The one exception is a type guard: an incomplete table that must fail the typecheck. It checks no behavior.
 - **Settings context tests** are the main seam. They run the real settings provider over local storage. Prior art: the context tests for downloads, endpoint routing, shared Tools, pins and the community link. They cover:
   - a duplicate with every field set equals its original, apart from id, name and link;
   - a duplicate resolves each prompt to the same endpoint as its original;

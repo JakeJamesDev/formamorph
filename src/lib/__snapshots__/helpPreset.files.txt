@@ -451,6 +451,7 @@ src/lib/positionPlay.ts
 src/lib/preludeDiet.ts
 src/lib/presence.ts
 src/lib/presetCheck.ts
+src/lib/presetFields.ts
 src/lib/previewTint.ts
 src/lib/probeBackoff.ts
 src/lib/probeMemo.ts

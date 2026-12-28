@@ -19,7 +19,9 @@ The built-in presets are read-only. To change a prompt, make your own preset fir
 3. Type a name in the **New Preset** dialog.
 4. Select **Save**.
 
-The new preset is a copy of the preset that was active. It is now the active preset. To copy a preset in one step, select the **Duplicate** button next to the **Preset** list. A read-only notice has **Duplicate & Edit** for the same step. The copy is named "*preset name* (copy)".
+The new preset starts from **Default**, whichever preset was active. It is now the active preset.
+
+To copy a preset in one step, select the **Duplicate** button next to the **Preset** list. A read-only notice has **Duplicate & Edit** for the same step. The copy is named "*preset name* (copy)". It keeps everything in the original, including each prompt's **Endpoint**. A copy of a downloaded preset gets no updates from Community Creations.
 
 ## How to Edit a Prompt
 <!-- keywords: change, rewrite, customize, system, instructions, tweak, modify, writing style, tone, longer responses, ai behavior, rules, restore shipped text, preview result, second person, narrator personality -->

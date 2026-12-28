@@ -248,7 +248,7 @@ For a world you already have with no update, the details window's button reads *
 
 When the world has linked content, **Update This World** opens next. See [Update This World](LinkedContent#update-this-world).
 
-For an entity, a dictionary or a prompt preset you edited, the app asks first. Downloading again replaces your copy, and your changes are lost.
+For an entity, a dictionary or a prompt preset you edited, the app asks first. Downloading again replaces your copy, and your changes are lost. A prompt preset keeps the **Endpoint** of each prompt.
 
 ## Likes
 <!-- keywords: upvote, favorite, thumbs up, rate a world, star rating, vote for entry, take back my vote, number shows a dash, kudos -->

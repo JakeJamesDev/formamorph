@@ -77,6 +77,21 @@ describe('Settings → Prompts: preset header', () => {
     expect(storedStore().presets.some((p) => p.id === 'mine')).toBe(false);
   });
 
+  it('selects the preset that an import overwrote', async () => {
+    seed('mine');
+    const store = storedStore();
+    localStorage.setItem(PROMPTS_KEY, presetStoreCodec.serialize({ ...store, presets: [...store.presets, { ...store.presets[0], id: 'other', name: 'Other' }] }));
+    openPrompts();
+    await openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Import' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Import Preset' });
+    const file = { formamorphKind: 'prompt', format: 1, appVersion: '0.0.0', name: 'Other', style: 'markdown', values: {} };
+    fireEvent.change(within(dialog).getByPlaceholderText('FMPRESET1:…'), { target: { value: JSON.stringify(file) } });
+    fireEvent.click(within(dialog).getByRole('checkbox'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Overwrite' }));
+    await waitFor(() => expect(storedStore().activeId).toBe('other'));
+  });
+
   it('confirms Reset before it resets the prompts', async () => {
     seed('mine');
     openPrompts();

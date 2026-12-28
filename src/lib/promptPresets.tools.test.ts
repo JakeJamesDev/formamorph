@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Tool } from '@/types';
 import {
   activeEnabledTools, setToolEnabled, dropToolEverywhere, saveUserTool, deleteUserTool, userToolsCodec,
-  addPreset, presetStoreCodec, activeBuiltinId, setBuiltinToolEnabled, dropToolFromBuiltins, builtinToolSwitchesCodec,
+  duplicatePreset, presetStoreCodec, activeBuiltinId, setBuiltinToolEnabled, dropToolFromBuiltins, builtinToolSwitchesCodec,
   BUILTIN_PRESETS, type BuiltinToolSwitches, type PromptPresetStore, type PromptValues,
 } from './promptPresets';
 import { TOOL_CATALOG } from './tools/toolCatalog';
@@ -143,13 +143,13 @@ describe('a built-in preset', () => {
   });
 
   it('hands a copy its shipped map, so a duplicate of Experimental keeps get_entity on', () => {
-    const copy = addPreset(builtIn, 'c1', 'Copy', values, 'markdown', undefined, activeEnabledTools(builtIn, {}));
+    const copy = duplicatePreset(builtIn, 'c1', 'Copy', { default: values }, {});
     expect(unflipped(copy)).toEqual({ get_entity: true });
   });
 
   it('hands a copy its current switches, flipped and default alike', () => {
     const switches = flip({}, builtIn, 't1', true);
-    const copy = addPreset(builtIn, 'c1', 'Copy', values, 'markdown', undefined, activeEnabledTools(builtIn, switches));
+    const copy = duplicatePreset(builtIn, 'c1', 'Copy', { default: values }, switches);
     expect(unflipped(copy)).toEqual({ get_entity: true, t1: true });
   });
 });
@@ -157,13 +157,13 @@ describe('a built-in preset', () => {
 describe('copying a user preset', () => {
   it('carries its enabled map as its own copy', () => {
     const s = setToolEnabled(twoPresets(), 't1', true);
-    const copy = addPreset(s, 'c1', 'Copy', values, 'markdown', undefined, unflipped(s));
+    const copy = duplicatePreset(s, 'c1', 'Copy', { default: values }, {});
     expect(unflipped(copy)).toEqual({ t1: true });
     expect(onAt(setToolEnabled(copy, 't1', false), 'u1')).toEqual({ t1: true });
   });
 
   it('adds no map when the source switches nothing on', () => {
-    const copy = addPreset(twoPresets(), 'c1', 'Copy', values, 'markdown', undefined, unflipped(twoPresets()));
+    const copy = duplicatePreset(twoPresets(), 'c1', 'Copy', { default: values }, {});
     expect(copy.presets[2]).toEqual({ id: 'c1', name: 'Copy', values, style: 'markdown' });
   });
 });

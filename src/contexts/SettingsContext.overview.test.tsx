@@ -59,7 +59,7 @@ describe('SettingsContext: preset Overview', () => {
     const { result } = renderHook(() => useSettings(), { wrapper });
     act(() => result.current.setPresetOverview({ description: 'For small models', models: ['Cydonia-24B'] }));
     let instanceId = '';
-    act(() => { instanceId = result.current.addPreset('Mine (copy)'); });
+    act(() => { instanceId = result.current.duplicatePreset('Mine (copy)'); });
     expect(result.current.activePresetId).toBe(instanceId);
     expect(result.current.presetOverview).toMatchObject({ description: 'For small models', models: ['Cydonia-24B'] });
   });
@@ -68,7 +68,7 @@ describe('SettingsContext: preset Overview', () => {
     seed('mine');
     const { result } = renderHook(() => useSettings(), { wrapper });
     let instanceId = '';
-    act(() => { instanceId = result.current.addPreset('Mine (copy)'); });
+    act(() => { instanceId = result.current.duplicatePreset('Mine (copy)'); });
     expect(stored().presets.find((p) => p.id === instanceId)).not.toHaveProperty('overview');
   });
 });

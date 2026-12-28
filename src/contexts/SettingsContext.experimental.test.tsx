@@ -55,7 +55,7 @@ describe('Experimental built-in prompt', () => {
   it('copies Experimental into an editable preset without changing either built-in', () => {
     const { result } = renderHook(() => useSettings(), { wrapper });
     act(() => result.current.selectPreset('experimental'));
-    act(() => { result.current.addPreset('My experiment'); });
+    act(() => { result.current.duplicatePreset('My experiment'); });
     expect(result.current.activePresetIsBuiltIn).toBe(false);
     expect(result.current.systemPrompt).toBe(experimental.systemPrompt);
     act(() => result.current.setSystemPrompt('My revised narration'));

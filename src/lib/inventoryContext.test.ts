@@ -4,7 +4,7 @@ import type { Currency, Item, ItemInstance, ItemInstanceWhere, Placement, Player
 import { chipValues } from './chipValues/chipValues';
 import type { ChipScene } from './chipValues/chipScene';
 import { sampleChipScene, sampleWorld } from './chipValues/sampleScene';
-import { activeValues, addPreset } from './promptPresets';
+import { activeValues, addFullPreset } from './promptPresets';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
 
 const item = (id: string, name: string, text: Partial<Item> = {}): Item => ({
@@ -258,7 +258,7 @@ describe('the Inventory chip in the narration prompt', () => {
   });
 
   it("leaves a user preset's narration prompt as its author stored it", () => {
-    const stored = addPreset({ activeId: 'default', presets: [] }, 'mine', 'Mine', { ...PROMPT_TEXT_DEFAULTS, systemPrompt: withoutChip }, 'markdown');
+    const stored = addFullPreset({ activeId: 'default', presets: [] }, 'mine', { name: 'Mine', values: { ...PROMPT_TEXT_DEFAULTS, systemPrompt: withoutChip }, style: 'markdown' });
     expect(activeValues(stored, { default: PROMPT_TEXT_DEFAULTS }).systemPrompt).toBe(withoutChip);
   });
 });

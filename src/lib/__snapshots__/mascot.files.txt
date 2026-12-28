@@ -355,6 +355,7 @@ src/lib/positionEngine.ts
 src/lib/positionPlay.ts
 src/lib/preludeDiet.ts
 src/lib/presence.ts
+src/lib/presetFields.ts
 src/lib/previewTint.ts
 src/lib/probeBackoff.ts
 src/lib/probeMemo.ts
