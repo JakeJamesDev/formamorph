@@ -2578,7 +2578,7 @@ An endpoint preset has no Import or Export, because the file would carry an API 
 | Badge | `EndpointReachabilityBadge` and `EndpointReachabilityView` in [`EndpointReachabilityBadge.tsx`](../src/components/modals/EndpointReachabilityBadge.tsx) |
 | Probes | [`useEndpointReachable.ts`](../src/lib/useEndpointReachable.ts), [`probe.ts`](../src/lib/imageGen/probe.ts) |
 | Reset and Compare | `PromptResetCompare` in [`PromptResetCompare.tsx`](../src/components/prompt/PromptResetCompare.tsx), its words in [`promptResetCompareCopy.ts`](../src/components/prompt/promptResetCompareCopy.ts) |
-| Options Reset | `PromptOptionsReset` in [`PromptOptionsReset.tsx`](../src/components/prompt/PromptOptionsReset.tsx), its enabled state from [`promptOptionRows.ts`](../src/lib/promptOptionRows.ts) |
+| Options Reset | `PromptOptionsReset` in [`PromptOptionsReset.tsx`](../src/components/prompt/PromptOptionsReset.tsx), its enabled state from [`promptOptionRows.ts`](../src/lib/promptOptionRows.ts), or from the row boxes in Formaquestion Settings |
 | The Reset button and confirm of both | `PromptResetButton` in [`PromptResetButton.tsx`](../src/components/prompt/PromptResetButton.tsx) |
 | Compare dialog | `PromptCompareDialog` in [`PromptCompareDialog.tsx`](../src/components/prompt/PromptCompareDialog.tsx) |
 | Production hosts of the header | [`SettingsModal.tsx`](../src/components/modals/SettingsModal.tsx), [`FormaquestionPromptsTab.tsx`](../src/components/formaquestion/FormaquestionPromptsTab.tsx), [`FormaquestionMascotTab.tsx`](../src/components/formaquestion/FormaquestionMascotTab.tsx), [`TextEndpointEditor.tsx`](../src/components/modals/TextEndpointEditor.tsx) |
