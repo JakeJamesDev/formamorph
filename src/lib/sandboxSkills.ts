@@ -1,5 +1,6 @@
 /** What each holder's `skills` reads in the sandbox: the Skills it holds, granted ones too, with the full use check. Pure. */
 import { daypartAt } from './gameClock';
+import { atTurnEnd } from './gateWorld';
 import { cooldownLeft } from './skillCooldowns';
 import { skillPlayOf } from './skillPlay';
 import { entityOwner, holderIdOf, usableSkills, YOU, type SkillPlay } from './skillUse';
@@ -14,7 +15,7 @@ function playOf(state: SandboxState, skills: NonNullable<SandboxState['skills']>
   const { entities = [], library = [], discovered = [] } = state.ownerTraits;
   const holders = new Map([...entities, ...library, ...discovered].map((entity) => [entity.id, entity]));
   const instances = state.itemInstances ?? [];
-  const gateWorld: TraitWorld = { ...world, itemInstances: [...instances], daypart: daypartAt(skills.now, state.clock.calendar) };
+  const gateWorld = atTurnEnd(world, { daypart: daypartAt(skills.now, state.clock.calendar) });
   return skillPlayOf({
     skills: skills.authored, persona: world.persona ?? { source: 'none' }, entities: [...holders.values()], present: [],
     entityStats: traits.entityStats ?? {}, cooldowns: skills.cooldowns, now: skills.now, traits, gateWorld,

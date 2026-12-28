@@ -132,6 +132,8 @@ export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: Scri
   };
   const { state: landed, dropped } = landSwitchRun(start, ran, latest, world);
   writeTraitState(step, reads.recordOwned, landed);
+  // Options apply before any settle reads them.
+  step.set('worldOptionValues', (prev) => withOptionWrites(prev, result.optionWrites));
   // An item run hands its inventory writes back apart, so only a switch run still holds any.
   const inventory = result.worldWrites?.inventory;
   const baseWrites = baseWritesOf(result.worldWrites);
@@ -141,7 +143,6 @@ export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: Scri
   step.set('codePins', (prev) => withPinWrites(prev, result.pinWrites));
   step.set('loreToggles', (prev) => withLoreWrites(prev, result.loreWrites));
   step.set('mediaOverrides', (prev) => withMediaWrites(prev, result.mediaWrites));
-  step.set('worldOptionValues', (prev) => withOptionWrites(prev, result.optionWrites));
   ranTraits?.log.forEach((line, i) => {
     const trait = ranTraits.logTraits?.[i];
     if (!trait || !dropped.has(trait)) port.log(line);

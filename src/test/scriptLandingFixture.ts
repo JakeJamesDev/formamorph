@@ -102,7 +102,7 @@ export function livePlaythrough(stats: PlayerStat[], instances: readonly ItemIns
 export function fixtureLandReads(state: PlayState, over: { items?: Item[]; effects?: AuthoredData['effects']; traits?: Trait[] } = {}): LandReads {
   const worldItems = over.items ?? items;
   const bodies = { items: worldItems, slots: [hand], bodies: [humanoid, serpent], entities: [] };
-  const gatedWorld = () => traitWorld(state.itemInstances, over.traits, worldItems);
+  const gatedWorld = () => ({ ...traitWorld(state.itemInstances, over.traits, worldItems), optionValues: state.worldOptionValues });
   const settleWorldOf = (world: TraitWorld) => ({ items: worldItems, effects: over.effects, traits: world, bodies });
   const traitState = () => traitStateFrom(state, state.globalStats, state.globalTraits);
   const liveItems = () => liveItemsOf(state);

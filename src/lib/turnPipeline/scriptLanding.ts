@@ -13,6 +13,7 @@ import {
 import { entityCodeTurns, withOwnerCodeResults, type statOwnerEntities } from '@/lib/entityStats';
 import { readsTurnStart, type RunTiming } from '@/lib/statCodeTiming';
 import { savedTraits } from '@/lib/statCodeTraits';
+import { atTurnEnd, pendingLossOf } from '@/lib/gateWorld';
 import { gateStatsOf, traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import { activeStatEnabled, refreshChosenTraits, refreshSavedStats } from '@/lib/traitEffects';
 import { appliedStatDeltas, applyRegen, sumDeltas } from '@/lib/statChanges';
@@ -355,19 +356,29 @@ export interface ScriptAssembly {
 /** A run's inventory step over the Item Instances it started `from`; `written` reads what the run has left so far. */
 export function scriptInventoryStep(
   at: InventoryReads, from: readonly ItemInstance[], written: (so: StatCodeTurnResult) => TurnCodeState | null, replay?: QuietReplay,
+  statsOf?: (so: StatCodeTurnResult) => Pick<TraitRuntimeState, 'stats' | 'entityStats'>,
 ): Pick<InventoryStep, 'apply' | 'settle'> {
-  const chainTraits = (so: StatCodeTurnResult) => codeStateOver(written(so) ?? replay?.base ?? null, at.liveTraits(), at.traits);
+  // Gates read the chain's own stats, which hold the run's asks and regen.
+  const chainTraits = (so: StatCodeTurnResult) => ({
+    ...codeStateOver(written(so) ?? replay?.base ?? null, at.liveTraits(), at.traits), ...statsOf?.(so),
+  });
   const held = () => replay?.items ?? at.liveItems();
+  const turnEnd = (gate: TraitWorld) => {
+    const { daypart, weather } = at.gatedWorld();
+    return atTurnEnd(gate, { daypart, weather });
+  };
   return {
-    apply: (instances, ops, so) => applyScriptOps(at, instances, ops, so && chainTraits(so), replay, so && baseWritesOf(so.worldWrites)),
+    apply: (instances, ops, so, gate) => applyScriptOps(
+      at, instances, ops, so && chainTraits(so), replay, so && baseWritesOf(so.worldWrites), turnEnd(gate),
+    ),
     // Each write's automatic unequips fire one level below it, settled over what the runs so far left. The
     // chain's Body writes count, and the commit writes their log line.
-    settle: (instances, itemUses, so) => {
+    settle: (instances, itemUses, so, gate) => {
       const { bodies: heldBodies, effects, modifierCopies: copies } = held();
       return settleInventory({
         instances, runtimeItems: at.liveRuntimeItems(), previous: from, traits: chainTraits(so), ledger: effects, modifiers: copies, itemUses, now: at.effectTime() ?? at.gameTime,
         bodies: { ...heldBodies, base: { ...heldBodies.base, ...baseWritesOf(so.worldWrites) } },
-      }, at.settleWorldOf(worldHolding(at.gatedWorld(), replay?.items, replay?.optionValues)));
+      }, at.settleWorldOf(turnEnd(gate)));
     },
   };
 }
@@ -442,28 +453,35 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     : null;
   const here = read.location;
   const { owners, ownerTurns } = splitOwnerTurns(ownerRows);
+  const pendingLoss = starving ? pendingLossOf(
+    starving.owner === null ? { [starving.statId]: starving.loss } : undefined,
+    starving.owner === null ? undefined : { [starving.owner]: { [starving.statId]: starving.loss } },
+    { stats, owners },
+  ) : undefined;
+  // The Gate World every Script's gates read, which the chain moves after each one.
+  const gateWorld: TraitWorld = { ...runWorld, itemInstances: itemsNow.instances, ...(pendingLoss && { pendingLoss }) };
   const scriptWeather = { current: read.weather, allowed: allowedWeatherKinds(world.weather) };
   const generics = read.generics && shownGenerics({ generics: read.generics, hides: read.places.hides ?? {} });
-  /** The media a run reads, its rules over `gates`. */
-  const mediaOver = (gates: Omit<PinState, 'codePins'>, overrides: MediaOverrides | undefined) => sandboxMediaOf({
+  /** The media a run reads, its rules over `gate` and what the run holds. */
+  const mediaOver = (gate: TraitWorld, holding: Omit<PinState, 'codePins'>, overrides: MediaOverrides | undefined) => sandboxMediaOf({
     list: world.mediaList, overrides, entities: world.entities.world,
     personaId: personaEntityId(read.persona),
-    locations: world.locations, items: world.items ?? [], itemInstances: itemsNow.instances, music: world.music, generics,
+    locations: world.locations, items: world.items ?? [], itemInstances: gate.itemInstances ?? [], music: world.music, generics,
     gate: () => traitGateInput(
       {
-        traits: [...gates.acquired], disabledTraitIds: [...gates.disabledTraitIds], ownedTraits: gates.ownedTraits, stats: [...gates.stats],
-        entityStats: { ...entityBase, ...Object.fromEntries(Object.entries(gates.entityStats ?? {}).map(([id, list]) => [id, [...list]])) },
+        traits: [...holding.acquired], disabledTraitIds: [...holding.disabledTraitIds], ownedTraits: holding.ownedTraits, stats: [...holding.stats],
+        entityStats: { ...entityBase, ...Object.fromEntries(Object.entries(holding.entityStats ?? {}).map(([id, list]) => [id, [...list]])) },
       },
-      { ...runWorld, ...(gates.optionValues && { optionValues: gates.optionValues }), itemInstances: itemsNow.instances },
+      gate,
     ),
   });
   const state: SandboxState = {
     stats, enabled, clock,
     gateStats: gateStatsOf({
       traits: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, stats, entityStats: entityBase,
-    }, runWorld),
+    }, gateWorld),
     ownerTraits: {
-      ...held, world: runWorld, entities: world.entities.world, library: read.libraryIn(runWorld), discovered: read.discovered,
+      ...held, world: gateWorld, entities: world.entities.world, library: read.libraryIn(runWorld), discovered: read.discovered,
       inSceneIds: read.inSceneIds,
       metIds: read.metIds,
     },
@@ -489,8 +507,8 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     turn: read.turn,
     opening: read.opening,
     loreToggles: baseLore,
-    media: mediaOver({ acquired: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, stats }, baseMedia),
-    mediaAfter: (after, overrides) => mediaOver(after, overrides),
+    media: mediaOver(gateWorld, { acquired: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, stats }, baseMedia),
+    mediaAfter: mediaOver,
     itemInstances: itemsNow.instances, items: world.items, slots: world.slots,
     weather: scriptWeather,
     ...(world.currencies.length ? { money: { currencies: world.currencies, placements: world.placements } } : {}),
@@ -525,12 +543,20 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
       entityStats: nextEntityStats,
     };
   };
+  /** The stats the chain's gates read after `so`: the run's own, with each Script's writes. */
+  const chainStats = (so: StatCodeTurnResult) => ({
+    stats: overlayStatCodeResult(stats, so, inForce),
+    entityStats: withOwnerCodeResults(
+      { ...entityBase, ...Object.fromEntries(owners.map((owner) => [owner.id, [...owner.stats]])) },
+      so.owners, ownersUnder(so.traits?.ownedTraits ?? held.ownedTraits ?? {}),
+    ),
+  });
   /** Read at each write, since the settle reads the live state. */
   const inventorySteps = (): Pick<InventoryStep, 'apply' | 'settle'> => {
     const at = read.inventoryAt();
     return at ? scriptInventoryStep(
       at, state.itemInstances ?? [], writtenBy,
-      items && { items, optionValues, base: preTurn ? { ...preTurn, globalStats: before } : null },
+      items && { items, optionValues, base: preTurn ? { ...preTurn, globalStats: before } : null }, chainStats,
     ) : stateInventory(state);
   };
   const turn: StatCodeTurn = {
@@ -538,9 +564,6 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     timing,
     prompts: read.prompts(timing),
     previous: resolveStatText(before, resolveStart), asks, regenApplied, ownerTurns,
-    ...(starving && (starving.owner === null
-      ? { penalties: { [starving.statId]: starving.loss } }
-      : { ownerPenalties: { [starving.owner]: { [starving.statId]: starving.loss } } })),
     statNameOf: (stat) => read.resolvePH(stat.name),
     traitNameOf: (trait) => read.resolveTraitText(trait, trait.name),
     worldScripts: world.scripts, rowOrder: runRowKeys(world.scriptTab, timing), switchRowOrder: runRowKeys(world.scriptTab, 'switch'),
@@ -663,8 +686,8 @@ export interface QuietReplayInput extends Omit<ReplayRunInput, 'prompts'> {
 export interface QuietHeld {
   items: HeldItems;
   runtimeItems: readonly RuntimeItem[];
-  /** The world the settle gates under, over the Item Instances the run left. */
-  settleWorld: (items: HeldItems) => InventorySettleWorld;
+  /** The world the settle gates under, over the Item Instances and Option writes the run left. */
+  settleWorld: (items: HeldItems, optionWrites: StatCodeTurnResult['optionWrites']) => InventorySettleWorld;
   /** The story time the settle reads. */
   now: number;
 }
@@ -705,7 +728,7 @@ export async function replayQuietly(
       instances, runtimeItems, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, at.reads(at.target.state()).traitState(), run.traits),
       ledger: items.effects, modifiers: items.modifierCopies, itemUses: result.items?.itemUses ?? [], now, bodies: items.bodies,
       ...(baseWrites && { baseWrites }), ...(effectWrites && { effectWrites }),
-    }, settleWorld({ ...items, instances }));
+    }, settleWorld({ ...items, instances }, result.optionWrites));
     return { result, left: codeStateOf(settled.traits, base), items: heldItemsOf(settled) };
   } catch (error) {
     console.error("Error processing stat code:", error);
@@ -779,6 +802,9 @@ export function landScriptRun(
     landStatEvents(port, result.statEvents, resolvePH);
     const baseWrites = baseWritesOf(result.worldWrites);
     const traitsBefore = traitSlicesOf(step.state);
+    // Options apply first, so every settle below reads them.
+    const { optionWrites } = result;
+    step.set('worldOptionValues', (prev) => withOptionWrites(prev, optionWrites));
     // A script's inventory writes apply here, once; the turn's other world writes ride on.
     const inventory = result.worldWrites?.inventory;
     if (inventory?.length && result.items) {
@@ -800,13 +826,12 @@ export function landScriptRun(
       settleBodyWrites(at, step, totals, baseWrites);
       result = { ...result, worldWrites: withoutBodies(result.worldWrites) };
     }
-    const { loreWrites, mediaWrites, optionWrites, owners, pinWrites } = result;
+    const { loreWrites, mediaWrites, owners, pinWrites } = result;
     const settled = sameSlices(traitSlicesOf(step.state), traitsBefore) ? undefined : codeStateOf(reads().traitState(), {
       codePins: withPinWrites(basePins, pinWrites), loreToggles: withLoreWrites(baseLore, loreWrites), mediaOverrides: withMediaWrites(baseMedia, mediaWrites),
     });
     step.set('loreToggles', (prev) => withLoreWrites(prev, loreWrites));
     step.set('mediaOverrides', (prev) => withMediaWrites(prev, mediaWrites));
-    step.set('worldOptionValues', (prev) => withOptionWrites(prev, optionWrites));
     // Onto the latest values, as the player's stats below: the regen tick can apply while the run awaits.
     const ownersInForce = ownersUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {});
     if (!committed) step.set('entityStats', (prev) => withOwnerCodeResults(prev, owners, ownersInForce));

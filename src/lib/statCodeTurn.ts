@@ -26,6 +26,7 @@ import {
   applyCodeTraitSwitches, causedSwitches, codeDeltaFor, gateSnapshot, gateStatsOf, ownerStatTraitsInForce, sameCodeDelta, sameHidden, settleTraits, traitForceScope, traitSwitchEvents, withCodeDelta,
   type AppliedTraitValues, type CodeTraitSwitch, type GatedTraitResult, type TraitForceState, type TraitSwitchEvent, type TraitWorld,
 } from './traitRuntime';
+import { lossesAfter } from './gateWorld';
 import { withOptionWrites } from './worldOptions';
 import {
   runtimeStateOf, snapshotOf, switchedTraitOf, withStateGateStats, type SandboxSnapshot, type SnapshotOptions, type TraitSwitchWrite, type TurnReadings, type UnitHome,
@@ -36,7 +37,6 @@ import { readsTurnStart, type RunTiming } from './statCodeTiming';
 import { eachTurnScripts, filledScriptsAt, FIXED_SCRIPT_TIMING_NAMES, inRowOrder, inRunOrder, SCRIPT_TIMING_LABEL, scriptLabel } from './scripts';
 import { rowKeyOf } from './worldScripts';
 import { inAuthoredOrder, traitOrderIndex } from './traitEffects';
-import { clamp } from './utils';
 import { instantName, settleInstants, type EffectCodeWrite, type EffectEvent, type InstantSource } from './modifierSettle';
 import { GLOBAL_STATS_HOLDER } from './traitCopies';
 import type { OwnerId, Scoped } from './scope';
@@ -121,7 +121,7 @@ export interface SandboxState {
   media?: SandboxMedia;
   /** The media once a run's trait and stat writes land, over `overrides`, so the next run's rules read them.
    *  Absent, `media` stands. */
-  mediaAfter?: (state: Omit<PinState, 'codePins'>, overrides: MediaOverrides) => SandboxMedia;
+  mediaAfter?: (gate: TraitWorld, state: Omit<PinState, 'codePins'>, overrides: MediaOverrides) => SandboxMedia;
   /** The World Weather and the kinds a script can set it to. Absent ⇒ Weather is off. */
   weather?: SandboxWeather;
   /** Every Item Instance in play. Absent ⇒ none. */
@@ -183,9 +183,6 @@ export interface StatCodeTurn {
   narration?: NarrationInput;
   /** The switch a `switch` run fires on. The run's state is the one the switch left. */
   switched?: TraitSwitchEvent;
-  /** The stats a penalty's "no script moved it" compares against, when a nested run fired inside a timing that began
-   *  earlier. Absent ⇒ when this run began. */
-  penaltyStart?: TimingStart;
   /** The world the switches held under before they fired, when it differs (a persona change). A switch-off's
    *  trait reads this one (Q16). Absent ⇒ `ownerTraits.world`. */
   switchedFrom?: TraitWorld;
@@ -216,11 +213,6 @@ export interface StatCodeTurn {
   /** A trait's name as the player reads it, for the trait switch log. Required for the same reason
    *  `statNameOf` is; code reaches the trait by its code name, which the turn derives itself. */
   traitNameOf: (trait: Trait) => string;
-  /** Stat id → the value a penalty takes from the turn owner's stat after the run, unless code moves that stat:
-   *  the starvation penalty. */
-  penalties?: Readonly<Record<string, number>>;
-  /** Each entity owner's `penalties`, by owner id. */
-  ownerPenalties?: Readonly<Record<string, Readonly<Record<string, number>>>>;
   /** Who answers `player.*`. Absent, the game's prompt store does. */
   prompts?: ScriptPromptHost;
   /** Told what each script left as it ends, a failed one's error and each nested run's included. */
@@ -376,7 +368,7 @@ export interface StatCodeTurnResult {
   traitWrites?: readonly TraitSwitchWrite[];
   /** Each entity owner's result by owner id; absent when the turn named none. */
   owners?: Readonly<Record<string, OwnerCodeResult>>;
-  /** The one stat snapshot every settle in the run read (Q19): asks, regen, `penalties` and code writes applied,
+  /** The one stat snapshot every settle in the run read (Q19): asks, regen, pending losses and code writes applied,
    *  before any trait switch moved a stat. */
   gateStats: GateStats;
   /** The sentence an `output` run left: as it came when no script changed it. Absent on any other run. */
@@ -798,14 +790,16 @@ async function switchRunsAfter(turn: StatCodeTurn, result: StatCodeTurnResult): 
 export const ITEM_EVENT_DEPTH = 3;
 
 /** Lays inventory writes onto Item Instances through the Inventory module, with the events they fire. */
-export type ApplyInventory = (instances: readonly ItemInstance[], ops: readonly InventoryOp[], so?: StatCodeTurnResult) => Pick<InventoryResult, 'instances' | 'events' | 'diagnostics' | 'itemUses'>;
+export type ApplyInventory = (
+  instances: readonly ItemInstance[], ops: readonly InventoryOp[], so: StatCodeTurnResult | undefined, gate: TraitWorld,
+) => Pick<InventoryResult, 'instances' | 'events' | 'diagnostics' | 'itemUses'>;
 
 /**
  * The inventory settle over `instances`, as if the runs had stopped there: `itemUses` are every use so far, and
  * `so` is the runs so far as one result. Hands back the Item Instances with the automatic unequips applied, their
  * events, the settle's log lines, and the instances a Body took off.
  */
-export type SettleInstances = (instances: readonly ItemInstance[], itemUses: readonly ItemUse[], so: StatCodeTurnResult) =>
+export type SettleInstances = (instances: readonly ItemInstance[], itemUses: readonly ItemUse[], so: StatCodeTurnResult, gate: TraitWorld) =>
   { instances: readonly ItemInstance[]; events: readonly ItemScriptEvent[]; log: readonly string[]; offByBody?: readonly ItemInstance[] };
 
 /** How a script's inventory writes apply in the chain. */
@@ -933,15 +927,42 @@ async function itemRuns(
   return now;
 }
 
+/** What the pins, image rules and Layer rules read of `state`, beside its Gate World. */
+const heldGatesOf = ({ ownerTraits, stats, owners }: SandboxState): Omit<PinState, 'codePins'> => ({
+  optionValues: ownerTraits.world.optionValues,
+  acquired: ownerTraits.acquired, disabledTraitIds: ownerTraits.disabledTraitIds, ownedTraits: ownerTraits.ownedTraits,
+  stats, ...(owners?.length && { entityStats: Object.fromEntries(owners.map((owner) => [owner.id, owner.stats])) }),
+});
+
+/** `state.media` after a write moved what its rules read. */
+const mediaAt = (state: SandboxState, overrides: MediaOverrides): SandboxMedia | undefined => state.media && (
+  state.mediaAfter?.(state.ownerTraits.world, heldGatesOf(state), overrides) ?? { ...state.media, overrides }
+);
+
+/** `state` with its Item Instances moved, in the Gate World too. */
+const withGateItems = (state: SandboxState, itemInstances: readonly ItemInstance[]): SandboxState => ({
+  ...state, itemInstances,
+  ownerTraits: { ...state.ownerTraits, world: { ...state.ownerTraits.world, itemInstances } },
+});
+
+/** `turn` after an inventory write or settle left `instances`. */
+function withInstances(turn: StatCodeTurn, instances: readonly ItemInstance[]): StatCodeTurn {
+  const state = withGateItems(turn.state, instances);
+  const media = mediaAt(state, state.media?.overrides ?? {});
+  return { ...turn, state: media ? { ...state, media } : state };
+}
+
 /** `turn` after the settle of its Item Instances, with the automatic unequips as events and writes. */
 function settledInstances(turn: StatCodeTurn, action: ActionRuns, usedBefore: readonly ItemUse[] = []): { at: StatCodeTurn; events: readonly ItemScriptEvent[]; ops: InventoryOp[] } {
   const { settle } = turn.inventory;
   if (!settle) return { at: turn, events: [], ops: [] };
-  const settled = settle(turn.state.itemInstances ?? [], [...usedBefore, ...action.itemUses], chainedResult(action.root, action.runsSoFar, turn));
+  const settled = settle(
+    turn.state.itemInstances ?? [], [...usedBefore, ...action.itemUses], chainedResult(action.root, action.runsSoFar, turn), turn.state.ownerTraits.world,
+  );
   action.log.push(...settled.log);
   action.offByBody.push(...(settled.offByBody ?? []));
   return {
-    at: { ...turn, state: { ...turn.state, itemInstances: settled.instances } },
+    at: withInstances(turn, settled.instances),
     events: settled.events,
     ops: settled.events.map((e): InventoryOp => ({ kind: 'unequip', instanceId: e.instanceId })),
   };
@@ -955,10 +976,12 @@ function landedInventory(
   next: StatCodeTurn, step: StatCodeTurnResult, action: ActionRuns,
   { ops, from, holdsEvents }: { ops: readonly InventoryOp[]; from: readonly ItemInstance[]; holdsEvents: boolean },
 ): { step: StatCodeTurnResult; next: StatCodeTurn; events: readonly ItemScriptEvent[] } {
-  const landed = next.inventory.apply(next.state.itemInstances ?? [], ops, chainedResult(action.root, action.runsSoFar, next));
+  const landed = next.inventory.apply(
+    next.state.itemInstances ?? [], ops, chainedResult(action.root, action.runsSoFar, next), next.state.ownerTraits.world,
+  );
   action.log.push(...landed.diagnostics);
   action.itemUses.push(...landed.itemUses);
-  const applied = { ...next, state: { ...next.state, itemInstances: landed.instances } };
+  const applied = withInstances(next, landed.instances);
   const settled = holdsEvents ? { at: applied, events: [], ops: [] } : settledInstances(applied, action);
   const items: ChainedItems = { from, instances: settled.at.state.itemInstances ?? [], log: [], itemUses: [], heldEvents: holdsEvents ? landed.events : [], offByBody: [] };
   const worldWrites = settled.ops.length ? mergeWorldWrites(step.worldWrites, { inventory: settled.ops }) : step.worldWrites;
@@ -1063,39 +1086,35 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
   };
   const set = state.placeholders;
   const codePins = withPinWrites(set?.codePins ?? {}, result.pinWrites);
-  const optionValues = result.optionWrites?.length ? withOptionWrites(ownerTraits.world.optionValues, result.optionWrites) : ownerTraits.world.optionValues;
-  const gates: Omit<PinState, 'codePins'> = {
-    optionValues,
-    acquired: ownerTraits.acquired, disabledTraitIds: ownerTraits.disabledTraitIds, ownedTraits: ownerTraits.ownedTraits,
+  const optioned = result.optionWrites?.length
+    ? { ...ownerTraits.world, optionValues: withOptionWrites(ownerTraits.world.optionValues, result.optionWrites) } : ownerTraits.world;
+  // An owner that did not run keeps its mark.
+  const world = optioned.pendingLoss ? { ...optioned, pendingLoss: lossesAfter(optioned.pendingLoss, result.stats,
+    Object.fromEntries((state.owners ?? []).map((owner) => [owner.id, result.owners?.[owner.id]?.stats ?? owner.stats]))) } : optioned;
+  const written: SandboxState = {
+    ...state,
     stats: result.stats,
-    ...(state.owners?.length && {
-      entityStats: Object.fromEntries(state.owners.map((owner) => [owner.id, result.owners?.[owner.id]?.stats ?? owner.stats])),
+    gateStats: result.gateStats,
+    owners: state.owners?.map((owner) => {
+      const ran = result.owners?.[owner.id];
+      if (!ran) return owner;
+      return { ...owner, stats: ran.stats };
     }),
+    ownerTraits: { ...ownerTraits, world },
+    ...(result.loreWrites ? { loreToggles: withLoreWrites(state.loreToggles ?? {}, result.loreWrites) } : {}),
+    // The switch runs of a commit read the choices the batch left.
+    ...(result.choices && state.turn ? { turn: { ...state.turn, choices: result.choices } } : {}),
   };
-  const pins = set?.pinsAfter?.({ codePins, ...gates });
+  const moved = result.items ? withGateItems(written, result.items.instances) : written;
+  const pins = set?.pinsAfter?.({ codePins, ...heldGatesOf(moved) });
   const overrides = result.mediaWrites && state.media ? withMediaWrites(state.media.overrides, result.mediaWrites) : state.media?.overrides;
-  const gatesMoved = !!traits || !!result.optionWrites?.length || changedAnyStat(result) || Object.values(result.owners ?? {}).some(changedAnyStat);
-  const media = state.media && (gatesMoved && state.mediaAfter ? state.mediaAfter(gates, overrides ?? {})
+  const gatesMoved = !!traits || !!result.optionWrites?.length || !!result.items || changedAnyStat(result)
+    || Object.values(result.owners ?? {}).some(changedAnyStat);
+  const media = state.media && (gatesMoved ? mediaAt(moved, overrides ?? {})
     : overrides !== state.media.overrides ? { ...state.media, overrides: overrides ?? {} } : state.media);
   return {
     ...turn,
-    state: {
-      ...state,
-      stats: result.stats,
-      gateStats: result.gateStats,
-      ...(result.items ? { itemInstances: result.items.instances } : {}),
-      owners: state.owners?.map((owner) => {
-        const ran = result.owners?.[owner.id];
-        if (!ran) return owner;
-        return { ...owner, stats: ran.stats };
-      }),
-      ownerTraits: result.optionWrites?.length ? { ...ownerTraits, world: { ...ownerTraits.world, optionValues } } : ownerTraits,
-      placeholders: set && { ...set, codePins, ...(pins ? { pins } : {}) },
-      ...(result.loreWrites ? { loreToggles: withLoreWrites(state.loreToggles ?? {}, result.loreWrites) } : {}),
-      ...(media ? { media } : {}),
-      // The switch runs of a commit read the choices the batch left.
-      ...(result.choices && state.turn ? { turn: { ...state.turn, choices: result.choices } } : {}),
-    },
+    state: { ...moved, placeholders: set && { ...set, codePins, ...(pins ? { pins } : {}) }, ...(media ? { media } : {}) },
   };
 }
 
@@ -1354,12 +1373,13 @@ export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result:
   const steps = [...walk.steps, step];
   const ops = writes.world?.inventory;
   if (!ops?.length) return { ...walk, turn: next, steps };
-  const applied = next.inventory.apply(next.state.itemInstances ?? [], ops, chainedResult(root, steps, next));
+  const applied = next.inventory.apply(next.state.itemInstances ?? [], ops, chainedResult(root, steps, next), next.state.ownerTraits.world);
   const itemUses = [...walk.itemUses, ...applied.itemUses];
-  const at: StatCodeTurn = { ...next, state: { ...next.state, itemInstances: applied.instances } };
+  const at = withInstances(next, applied.instances);
   // A During AI Output write settles with the After batch, as in play (Q36).
-  const settled = next.timing === 'output' ? undefined : next.inventory.settle?.(applied.instances, itemUses, chainedResult(root, steps, at));
-  return { root, steps, itemUses, turn: settled ? { ...at, state: { ...at.state, itemInstances: settled.instances } } : at };
+  const settled = next.timing === 'output' ? undefined
+    : next.inventory.settle?.(applied.instances, itemUses, chainedResult(root, steps, at), at.state.ownerTraits.world);
+  return { root, steps, itemUses, turn: settled ? withInstances(at, settled.instances) : at };
 }
 
 /**
@@ -1422,7 +1442,7 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     if (!fired.length && !landed.events.length) return;
     // The nested runs read the choices so far. Their own switches hold under the world they ran in.
     const read = choices && now.state.turn ? { ...now.state, turn: { ...now.state.turn, choices } } : now.state;
-    let at: StatCodeTurn = { ...now, state: read, switchedFrom: undefined, penaltyStart: turn.penaltyStart ?? began, chainLoop: loop };
+    let at: StatCodeTurn = { ...now, state: read, switchedFrom: undefined, chainLoop: loop };
     if (fired.length) at = await switchRuns(at, fired, nesting, steps, action);
     if (landed.events.length) at = await itemRuns(at, landed.events, nesting, steps, action);
     now = { ...now, state: at.state };
@@ -1480,7 +1500,7 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     const entry = inPlay.keyed.get(key);
     if (entry) await runUnit(entry.unit, entry.run.owner.id);
   }
-  // The one settle carries the gate snapshot and the penalties when no script applied a write. A choices-only run
+  // The one settle carries the gate snapshot when no script applied a write. A choices-only run
   // chains its scripts' writes and switch runs to build the choices, then keeps none of them.
   const settled = (turn.choicesOnly && !parent) || !steps.length ? settledStep(turn, began) : undefined;
   const ran = settled ? chainedResult(turn, [settled], afterRun(turn, settled)) : chainedResult(turn, steps, now);
@@ -1509,7 +1529,7 @@ function settledStep(
   const { state } = turn;
   const optionWrites = writes?.options ?? [];
   // Gates read the run's Option writes at this timing (Q17).
-  const world = optionWrites.length
+  const held = optionWrites.length
     ? { ...state.ownerTraits.world, optionValues: withOptionWrites(state.ownerTraits.world.optionValues, optionWrites) }
     : state.ownerTraits.world;
   const before = runtimeStateOf(state);
@@ -1522,19 +1542,19 @@ function settledStep(
     ...(writes?.media?.length ? { mediaWrites: [...writes.media] } : {}),
   };
 
-  // Merged per target before the first settle, so the gate snapshot and the penalties see every owner's writes.
+  // Merged per target before the first settle, so the gate snapshot sees every owner's writes.
   const byOwner = statWritesByOwner(writes);
   const mainWrites = byOwner.get(null) ?? new Map<string, SettledWrite>();
   const ownerWrites = new Map(owned.map((owner) => [owner.id, byOwner.get(owner.id) ?? new Map<string, SettledWrite>()]));
-  // The snapshot every settle below reads: the code writes applied with no switch yet, then the penalties.
-  const penaltyStart = turn.penaltyStart ?? began;
-  const landedMain = withPenalties(
-    settleWrites(state.stats, state.stats, mainWrites, ownerStatTraitsInForce(before, world, null), source, GLOBAL_STATS_HOLDER).stats, turn.penalties, penaltyStart.stats,
-  );
-  const landedOwners: EntityStatValues = Object.fromEntries(owned.map((owner) => [owner.id, withPenalties(settleWrites(
-    owner.stats, owner.stats, ownerWrites.get(owner.id) ?? new Map(), ownerStatTraitsInForce(before, world, owner.id), source, owner.id,
-  ).stats, turn.ownerPenalties?.[owner.id], penaltyStart.owners[owner.id] ?? owner.stats)]));
+  // The snapshot every settle below reads: the code writes applied with no switch yet. The world takes the penalties.
+  const landedMain = settleWrites(
+    state.stats, state.stats, mainWrites, ownerStatTraitsInForce(before, held, null), source, GLOBAL_STATS_HOLDER,
+  ).stats;
+  const landedOwners: EntityStatValues = Object.fromEntries(owned.map((owner) => [owner.id, settleWrites(
+    owner.stats, owner.stats, ownerWrites.get(owner.id) ?? new Map(), ownerStatTraitsInForce(before, held, owner.id), source, owner.id,
+  ).stats]));
   const landed = { ...before, stats: landedMain, entityStats: landedOwners };
+  const world = held.pendingLoss ? { ...held, pendingLoss: lossesAfter(held.pendingLoss, landedMain, landedOwners) } : held;
   const gateStats = gateSnapshot(withStateGateStats(state, gateStatsOf(landed, world)), landed, world);
 
   // Trait switches first, so bounds re-derive under them; the code's own bounds and values then go on top.
@@ -1576,21 +1596,6 @@ function settledStep(
     stats, moved, boundsChanged, hiddenChanged, pinWrites, gateStats, ...(traitResult ? { traits: traitResult } : {}), ...withOwners, ...withWorld,
     ...withEvents,
   };
-}
-
-/** The settled stats with each penalty taken from a stat no script has moved since the timing began, clamped into
- *  its bounds. A stat the code moved keeps the code's value, as the overlay keeps it over a penalty applied
- *  meanwhile. `landed` never holds a penalty, so a chain never takes one penalty twice (Q29). */
-function withPenalties(
-  landed: PlayerStat[], penalties: StatCodeTurn['penalties'], began: readonly PlayerStat[],
-): PlayerStat[] {
-  if (!penalties) return landed;
-  const atStart = new Map(began.map((stat) => [stat.id, stat.value]));
-  return landed.map((stat) => {
-    const loss = penalties[stat.id];
-    if (loss === undefined || stat.value !== atStart.get(stat.id)) return stat;
-    return { ...stat, value: clamp(stat.value - loss, stat.min, stat.max) };
-  });
 }
 
 /** The name a script's stat changes go by: what owns it, as the player reads it. A world-level script or a World

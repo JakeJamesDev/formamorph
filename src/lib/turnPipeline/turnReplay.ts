@@ -453,7 +453,7 @@ async function replayQuietlyToAfter(
       ...input, over, stop: () => signal.aborted,
       held: {
         items, runtimeItems: port.runtimeItems(), now: frame.effectTime ?? port.gameTime(),
-        settleWorld: (held: HeldItems) => port.settleWorldOf(worldHolding(port.gatedWorld(), held, sentOptions)),
+        settleWorld: (held: HeldItems, writes) => port.settleWorldOf(worldHolding(port.gatedWorld(), held, withOptionWrites(optionValues, writes))),
       },
     });
     if (!ran) return null;

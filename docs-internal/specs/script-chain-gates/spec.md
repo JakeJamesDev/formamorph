@@ -171,7 +171,7 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 
 One ticket carries each kind of requirement whole, live and replay together. If weather or time landed in parts, an Inventory pass could undo a trait that a Script allowed until the later part landed.
 
-1. The Gate World, its readers, items and Options inside one Timing, the penalty view and the landing order (Q1, Q2).
+1. The Gate World, its readers, items and Options inside one Timing, the penalty view and the landing order (Q1, Q2). Until step 4, the readers keep the two times of day they read today. In After the AI, trait and image Gates read the turn's start. Skill `usable`, equip requirements and the item settles read the turn's end. Step 1 changes no time result, and step 4 removes that split.
 2. Options across the Timings, in prompts and in Skill results (Q8, Q15).
 3. Weather: inside a Timing, across Timings, in mid-turn settles and between turns, with its saved field (Q3, Q9, Q14, Q16).
 4. Time: requirements, cooldowns, Effect hours and the clock across Timings, with its saved field (Q4, Q6, Q14, Q16).

@@ -1308,6 +1308,11 @@ Each timing is a separate run. Within one run, scripts run one by one, in the or
 
 Two scripts that each write `stats.Health.value -= 5` take 10 from Health.
 
+**Requirements read the stats, traits, items and Options that the scripts above wrote.** Each write counts at once for trait `available`, trait switches, Skill `usable`, image and Layer rules, and equip requirements. Note two cases:
+
+- **An item's granted traits and stat effects wait for the end of the turn.** A requirement does not count them until then.
+- **`stats` shows Health before the loss from low Hunger.** When Hunger is 20 or less, the turn takes Health. Requirements count that loss at once.
+
 After each script, its effects apply in this order:
 
 1. Trait switches

@@ -13,6 +13,7 @@ Every time read in a Script agrees with `clock` (Q4, Q6, Q14, Q16): time require
 Today a Script advances the clock past a Skill's cooldown, and the next Script still reads 8 hours left.
 
 - A time Condition reads the chain's clock. In After the AI that is the turn's end, even when no Script advances time.
+- Remove the split that ticket 01 left: trait and image Gates read the turn's start, while Skill `usable`, equip requirements and the item settles lay the turn's end on top.
 - A turn's first `clock.advance` replaces the measured time, or the Time Per Turn. Later advances add to it. A short advance can move the clock back from the measured end, and Gates follow it.
 - After the AI starts from every minute that earlier Timings advanced, During AI Output included. The running total carries over: 60 minutes in Before the AI and 60 in After the AI give two hours in the chain, as at the commit.
 - Skill `usable` and `hoursLeft` read that clock.

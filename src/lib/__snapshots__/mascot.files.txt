@@ -195,6 +195,7 @@ src/lib/gateLoss.ts
 src/lib/gateMemo.ts
 src/lib/gateReaderName.ts
 src/lib/gateStats.ts
+src/lib/gateWorld.ts
 src/lib/gates.ts
 src/lib/globalSaveFields.ts
 src/lib/grantRows.ts

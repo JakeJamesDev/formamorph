@@ -14,13 +14,14 @@ export const worldHolding = (world: TraitWorld, items: HeldItems | undefined, op
 );
 
 /** Script inventory writes through the Inventory module, checked against `over`, else the live state, and the
- *  Bodies in force under it with `baseWrites` on top (Q41, Q58). The render's Bodies can be behind a write. */
+ *  Bodies in force under it with `baseWrites` on top (Q41, Q58). The render's Bodies can be behind a write.
+ *  A chain's write gates under `gate`, its Gate World. */
 export function applyScriptOps(
   at: InventoryOpsReads, instances: readonly ItemInstance[], ops: readonly InventoryOp[], over: TraitRuntimeState = at.liveTraits(),
-  replay?: Pick<QuietReplay, 'items' | 'optionValues'>, baseWrites?: Record<string, BodyPick>,
+  replay?: Pick<QuietReplay, 'items' | 'optionValues'>, baseWrites?: Record<string, BodyPick>, gate?: TraitWorld,
 ) {
   const { effects, modifierCopies: copies, bodies: heldBodies } = replay?.items ?? at.liveItems();
-  const gateWorld = worldHolding(at.gatedWorld(), replay?.items, replay?.optionValues);
+  const gateWorld = gate ?? worldHolding(at.gatedWorld(), replay?.items, replay?.optionValues);
   return applyInventoryOps(instances, ops, {
     world: {
       ...at.world, modifierPicks: bodyPicksInPlay(heldBodies, over, gateWorld, { items: at.items, effects: at.effects }),

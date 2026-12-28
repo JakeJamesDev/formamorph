@@ -55,8 +55,13 @@ export interface TraitRuntimeState {
   entityStats?: EntityStatValues;
 }
 
+/** A loss gates read before the turn applies it. `from` is the stat's value as the run began; a `moved` stat
+ *  holds a Script's own value, which takes no loss. */
+export type PendingLosses = Scoped<Readonly<Record<string, { loss: number; from: number; moved?: boolean }>>>;
+
 /** The authored world, for exclusive-group lookups and gates. Absent `entities` or `persona`, no "playing
  *  as" Condition holds. */
+
 export type TraitWorld = {
   traits: Trait[];
   groups: TraitGroup[];
@@ -80,6 +85,8 @@ export type TraitWorld = {
   optionValues?: GateInput['optionValues'];
   /** The stats whose Enabled gate failed at the last commit, per holder. Absent ⇒ every gate holds. */
   statGatesOff?: StatGatesOff;
+  /** The turn's starvation losses, which every gate read over this world takes. */
+  pendingLoss?: PendingLosses;
   knownOwners?: GateInput['knownOwners'];
 } & (
   | { entities?: readonly GateEntity[]; global?: undefined; owners?: undefined }
@@ -827,10 +834,16 @@ export function traitSwitchEvents(
 }
 
 /** One owner's stats as a stat Condition reads them; a stat whose Enabled gate fails is inert. */
-function ownerGateStats(stats: readonly PlayerStat[], off: ReadonlySet<string>): Record<string, GateStat> {
+function ownerGateStats(
+  stats: readonly PlayerStat[], off: ReadonlySet<string>, pending: PendingLosses['global'] | undefined,
+): Record<string, GateStat> {
   const enabled = activeStatEnabled(stats, off);
+  const read = (s: PlayerStat) => {
+    const owed = pending?.[s.id];
+    return owed && !owed.moved ? clamp(s.value - owed.loss, s.min, s.max) : s.value;
+  };
   return Object.fromEntries(stats.map((s): [string, GateStat] => [s.id, {
-    name: s.name, value: s.value, min: s.min, max: s.max,
+    name: s.name, value: read(s), min: s.min, max: s.max,
     ...(enabled[s.id] === false ? { inert: true } : {}),
     ...(s.hidden ? { hidden: true } : {}),
   }]));
@@ -847,9 +860,9 @@ export type GateStatState = TraitForceState & {
  *  bounds. */
 export function gateStatsOf(state: GateStatState, world: TraitWorld): GateStats {
   return scoped(
-    ownerGateStats(state.stats, statsOffFor(world.statGatesOff, null)),
+    ownerGateStats(state.stats, statsOffFor(world.statGatesOff, null), world.pendingLoss?.global),
     Object.fromEntries(Object.entries(state.entityStats ?? {}).map(([ownerId, stats]) =>
-      [ownerId, ownerGateStats(stats, statsOffFor(world.statGatesOff, ownerId))])),
+      [ownerId, ownerGateStats(stats, statsOffFor(world.statGatesOff, ownerId), world.pendingLoss?.owners[ownerId])])),
   );
 }
 

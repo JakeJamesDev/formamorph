@@ -5,7 +5,7 @@
  * nothing against a fake.)
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { Entity, Script, Stat, Trait, WorldOverview } from '@/types';
+import type { Condition, Entity, Script, Stat, Trait, WorldOverview } from '@/types';
 import { checkedScriptCount, checkScripts, SCRIPT_EXECUTION, SCRIPT_UNKNOWN_NAME } from './scriptCheck';
 import { editorPromptRun } from '@/lib/editorScriptPrompts';
 import { groupFindings, ruleScripts, type RuleWorld } from './rules';
@@ -50,6 +50,34 @@ describe('the on-demand script check', () => {
     expect(await checkScripts(world('if (location.name === "Harbor Steps") location.move("harbor"); clock.advance(5); discover("Tor");'))).toEqual([]);
     const [found] = await checkScripts(world('location.move("Harbor Stairs");'));
     expect(found?.ruleId).toBe(SCRIPT_EXECUTION.id);
+  });
+
+  it('reads an earlier script’s give and Option write in a later script’s gates, as play does', async () => {
+    const needs = (condition: Condition) => [{ all: [condition] }];
+    const world: RuleWorld = {
+      ...base([]),
+      entities: [{ id: 'mira', name: 'Mira', persona: true }],
+      items: [
+        { id: 'gem', name: 'Gem', stackable: false, modifiers: [], equipRequires: [] },
+        {
+          id: 'blade', name: 'Blade', stackable: false, modifiers: [], equipRequires: needs({ kind: 'option', id: 'lit' }),
+          slotRule: { mode: 'either', slotIds: ['hand'] },
+        },
+      ],
+      slots: [{ id: 'hand', name: 'Hand' }],
+      bodies: [{ id: 'human', name: 'Human', entries: [{ slotId: 'hand', boxes: [] }], backdrop: { kind: 'plain' }, aspect: 1 }],
+      traits: [{ id: 'keen', name: 'Keen', modifiers: [], requires: needs({ kind: 'item', id: 'gem', status: 'owned', owner: { kind: 'you' } }) }],
+      options: [{ id: 'lit', name: 'Lit', type: 'boolean', shownToPlayer: false, midGame: false, default: false }],
+      scripts: [
+        { id: 'w1', timing: 'after', code: 'items.Gem.give(persona); items.Blade.give(persona); options.Lit = true;' },
+        {
+          id: 'w2', timing: 'after', code: `if (!traits.Keen.available) throw new Error('item gate');
+            items.Blade.instances[0].equip();`,
+        },
+        { id: 'w3', timing: 'after', code: 'if (!items.Blade.instances[0].equipped) throw new Error("option gate");' },
+      ],
+    };
+    expect(await checkScripts(world, { persona: { ref: { source: 'world', entityId: 'mira' } } })).toEqual([]);
   });
 
   it('reads an earlier script’s give in a later script, and fires no item script (Q38)', async () => {
