@@ -1,6 +1,7 @@
 # Spec: View Lifetimes
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-28. Tickets 01-03 landed, the last at 6433d89bb. The review found two gaps, both fixed in 47d953d06. 1 gap deferred to the backlog. Review: spec text corrected. Gates green on 2026-12-28.
 Spec session: view-lifetimes — spec
 
 Every value of the Game View Store and every run handle states how long it lasts: the session, the play or the turn. A load, a roll back, a regenerate and a send end values by that list, so none of them forgets one.
@@ -138,11 +139,13 @@ For the player:
 - The load clears the held panel actions first, right after the loaded state is in. An abort would run them over the loaded story.
 - The load then keeps its ordered steps: abort the controllers, abandon the re-rolls, cancel the prompts, end the running turn.
 - A manual save that still waits at a load writes the old story and its world as they stood at the press. It does not set the loaded game's save name and adds no line to its log. If the write fails, the save-failed toast still shows. With no load, it still records the state after the script, as today.
+- A manual save captures its state at the press, and again after the wait when no load came. The generation of the held panel actions tells the two cases apart.
 - An autosave that still waits at a load writes the turn it already captured.
 - Every action that ends a turn stops a command preview first, through the existing stop call. That call also cancels its quotes and timer. The save actions get access to it.
 - The load, the roll back and the regenerate that waits for Send also reset the narration reveal. The reset empties the narration text, so it runs before the action writes or restores that text.
 - The load drops the held choices, so the old turn's close can't release them into the loaded story.
 - A narration stream that outlives its play writes nothing to the story. That covers the narration text, the history, the scene list, the images, the choices and the live reasoning. It still stops its own read-aloud and quote reading.
+- An action that the embedding model still reads when a load or a Stop comes never enters the history.
 - The load stops read-aloud. Audio still being made for the old story is dropped. The voice settings and the voice model stay.
 - The cleanup between turns reads the unlanded list and the redo turn. It runs before those handles end.
 - The load still does all of this in one block with no wait inside, after the decode (ADR-0025).
@@ -165,7 +168,10 @@ For the player:
 - A turn that was sent with an Action List and no text gives an empty box.
 - The Action List is emptied after the cleanup between turns, so an unsent turn's list can't come back (Q8).
 - A roll back or a regenerate whose state restore fails puts the narration text back as it was.
+- A roll back marks AI context turns by the ids it drops. A log that starts at a load does not line up with the pages.
+- A scene image render writes its progress only while its own abort handle is current. A provider can report after its abort.
 - The later page snapshots stay, as today.
+- The cleanup between turns can still put an unsent turn's entity Hides back over a roll back. This predates the spec, and no reachable path was found.
 
 ### Copy
 
@@ -209,7 +215,7 @@ A good test here runs a real action over real stores and reads the stores afterw
 
 ## Further Notes
 
-- **Evidence.** A temporary test ran the real save and clock actions on 2026-12-27. After a cross-world load, the offer, its followers, the viewed page, the typed text, the derived tags and early Go all stayed. Go then moved the player to a place the loaded world does not have. The test set the world by hand. Nobody has played this in the app. A second temporary test on the same day reproduced the waiting save: it wrote the loaded story into the old slot. The late narration writes were read in the code, not run.
+- **Evidence.** A temporary test ran the real save and clock actions on 2026-12-27. After a cross-world load, the offer, its followers, the viewed page, the typed text, the derived tags and early Go all stayed. Go then moved the player to a place the loaded world does not have. The test set the world by hand. Nobody has played this in the app. A second temporary test on the same day reproduced the waiting save: it wrote the loaded story into the old slot. Ticket 01 reproduced the late narration writes with failing tests before the fix.
 - **Early Go is history, not design.** The Playthrough Store effort kept it on a load only because the old code never touched it there.
 - **Seen, not part of this effort.** Nothing in the app writes the `isFlashing` view value. Only a test does.
 - **Size.** Three tickets fit, in this order. First, waiting saves and late narration at a load. Second, the lifetime table with every action, early Go and the location check. Third, the roll back prefill with its copy. Each needs the one before.
