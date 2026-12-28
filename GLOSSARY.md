@@ -820,6 +820,10 @@ _Avoid_: stat code run, script apply, finish step
 A frozen read of one playthrough state that one **Script** runs against: the stats and which are on, the **Owners** and their stats, the traits in force, the **placeholders**, the dictionaries, the places, the discovered cast and the clock. Play takes one per Script, over what the Script before it left. Test Code and the **Test Bench** start from the authored world at turn one, so an editor run and a real turn read the same board. Taken once per Script, read by that Script alone.
 _Avoid_: sandbox context, run options, script world, code scene
 
+**Gate World**:
+The one set of values that every **Gate** a **Script** meets reads: the traits and which are on, the stats, the **Item Instances**, the **World Options**, the weather, the time of day, and the authored world behind them. The **Script Chain** lays each Script's writes on it before the next Script runs, so all Gates agree.
+_Avoid_: trait world (its type in code), gated world, gate input
+
 **Before the AI**:
 The **Timing** that runs at the start of a turn, before the prompt is built. Its writes are in that turn's prompt. No AI change, regen or clock time exists yet, so `previous` reads as the stat when the Timing began and `delta.ai` and `delta.regen` read zero.
 _Avoid_: pre-turn, before box
