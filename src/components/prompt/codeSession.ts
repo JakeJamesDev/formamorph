@@ -24,7 +24,7 @@ import {
 } from '@codemirror/language';
 import { javascript } from '@codemirror/lang-javascript';
 import {
-  acceptCompletion, autocompletion, closeCompletion, completionStatus,
+  acceptCompletion, autocompletion, closeCompletion,
   type CompletionContext, type CompletionResult as CMCompletionResult,
 } from '@codemirror/autocomplete';
 import { forceLinting, linter, lintGutter, type Diagnostic } from '@codemirror/lint';
@@ -453,10 +453,11 @@ export function createCodeSession(options: CodeSessionOptions): CodeSession {
   ]);
 
   /** A dialog or full screen takes Escape on the document in the capture phase, ahead of the completion
-   *  keymap, so an open list takes it on the window first and stops it there. */
+   *  keymap, so an open list takes it on the window first and stops it there. The field has
+   *  `aria-controls` while a list shows. The completion status is `pending` for a moment after each keystroke. */
   const completionEscape = ViewPlugin.define((target) => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || completionStatus(target.state) !== 'active') return;
+      if (event.key !== 'Escape' || !target.contentDOM.hasAttribute('aria-controls')) return;
       if (!(event.target instanceof Node) || !target.contentDOM.contains(event.target)) return;
       event.preventDefault();
       event.stopPropagation();

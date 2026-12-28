@@ -521,20 +521,21 @@ describe('CodeArea', () => {
     expect(owned()).toBe('return cloc  ');
   });
 
+  function InDialog() {
+    const [open, setOpen] = useState(true);
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogTitle>Template</DialogTitle>
+          <Harness />
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   // A dialog takes Escape on the document in the capture phase, ahead of the editor's own keymap.
   it('closes the popup inside a dialog without closing the dialog, and the next Escape closes it', async () => {
     const user = userEvent.setup();
-    function InDialog() {
-      const [open, setOpen] = useState(true);
-      return (
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent>
-            <DialogTitle>Template</DialogTitle>
-            <Harness />
-          </DialogContent>
-        </Dialog>
-      );
-    }
     render(<InDialog />);
     await user.click(await editor());
     await type(user, 'return cloc');
@@ -543,6 +544,23 @@ describe('CodeArea', () => {
     await user.keyboard('{Escape}');
     await waitFor(() => expect(popup()).toBeNull());
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('closes only the popup on an Escape right after a keystroke, while the list is looked up again', async () => {
+    const user = userEvent.setup();
+    render(<InDialog />);
+    await user.click(await editor());
+    await type(user, 'return clo');
+    await waitFor(() => expect(popup()).toBeTruthy());
+    await settle();
+
+    await user.keyboard('c{Escape}');
+    await waitFor(() => expect(popup()).toBeNull());
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(owned()).toBe('return cloc');
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

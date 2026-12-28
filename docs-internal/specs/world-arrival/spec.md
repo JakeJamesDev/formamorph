@@ -1,7 +1,7 @@
 # Spec: World Arrival
 
 Status: done
-Status note: Closed on 2026-12-27. Tickets 01–06 landed; the last landing is 11932b06b. Review: two gaps fixed in 5070b1a3f, spec text corrected. Closed red: src/components/prompt/CodeArea.test.tsx (outside this effort; passes alone).
+Status note: Closed on 2026-12-27. Tickets 01–06 landed; the last landing is 11932b06b. Review: two gaps fixed in 5070b1a3f, spec text corrected. Closed red: src/components/prompt/CodeArea.test.tsx (outside this effort; its cause, a real Escape bug, is fixed after the close).
 Spec session: world-arrival — spec
 
 ## Problem Statement
