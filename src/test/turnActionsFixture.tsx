@@ -212,7 +212,8 @@ export const setupTurnActions = (options: {
     startValues: () => live.values,
     saveGameState: () => buildStateSnapshot(playStore.snapshot(), { timestamp: `snapshot ${++snapshots}`, gameplayText: '', currentPage: 1 }),
     autosave: () => effects.push(`autosave:${playStore.get('gameStates').length}`),
-    drainStatDeltas: () => {}, dropStatDeltas: () => effects.push('dropDeltas'), dismissCommandPreview: () => {},
+    drainStatDeltas: () => {}, dropStatDeltas: () => effects.push('dropDeltas'), dismissCommandPreview: () => effects.push('stopPreview'),
+    resetReveal: () => effects.push('resetReveal'),
     voiceOver: async () => {
       effects.push('voiceOver');
       if (options.voiceFails) throw new Error('The voice model is gone');
@@ -222,6 +223,7 @@ export const setupTurnActions = (options: {
     mounted: () => gate.mounted,
     // The Save Codec's own restore, as the game's loadGameState runs it.
     restoreState: (state) => {
+      effects.push('restoreState');
       writeSlices(playStore, stateSlicesOf(state, game?.world.locations ?? [harbor]), KEPT_ON_TURN_RESTORE);
       return true;
     },

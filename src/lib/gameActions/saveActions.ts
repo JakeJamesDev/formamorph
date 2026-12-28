@@ -9,7 +9,6 @@ import { loadedStoreState, type FlattenSave, type LoadNotice, type SaveWorld } f
 import { decodeRead, loadedLine, readSave, shownBeforeRestore, showLoadNotice, type LoadToasts } from '@/lib/saveRead';
 import { createSaveWriter, type SaveWriterPort } from '@/lib/saveWriter';
 import { cancelOpenPrompts, scriptPrompts } from '@/lib/scriptPrompts';
-import { NO_SHOWS } from '@/lib/scriptTells';
 import { settleOnLoad } from '@/lib/settleOnLoad';
 import { pageCount } from '@/lib/turnHistory';
 import type { PositionWorld } from '@/lib/positionPlay';
@@ -28,7 +27,8 @@ import { storedLibraryEntity } from './libraryPersona';
 import { loadSettleOver } from './loadSettle';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
-import { newOpeningSession, type RunControl } from './runControl';
+import type { RunControl } from './runControl';
+import { endViewPlay } from './viewLifetimes';
 
 /** Save actions: the menu save, the autosave after a turn and the load. */
 export interface SaveActions {
@@ -123,35 +123,23 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     port.clearWeatherChange();
     port.cancelSceneImage();
     port.abortPasses();
-    run.unlandedList.current = null;
-    // The loaded save draws its own opening on first need.
-    run.openingSession.current = newOpeningSession();
     run.playController.current?.abort();
-    run.playController.current = null;
     run.reroll.current?.abandon();
     run.choicesReroll.current?.abandon();
     run.abortController.current?.abort();
-    run.abortController.current = null;
     run.landingController.current?.abort();
-    run.landingController.current = null;
     cancelOpenPrompts(scriptPrompts);
     playStore.set('heldWrites', undefined);
     playStore.set('heldChanges', undefined);
     endTurn(run.runningTurn.current, 'dropped');
     playStore.set('effectTime', null);
-    run.tellTurn.current = null;
-    run.pendingSceneImage.current = null;
-    run.choicesHeld.current = false;
-    run.heldChoices.current = null;
     port.stopCommandPreview();
     // After the aborts and the preview's end: each can still move the reveal.
     port.resetReveal();
     port.stopReadAloud();
-    viewStore.set('liveTurnId', undefined);
-    viewStore.set('liveShows', NO_SHOWS);
     playStore.set('isWaitingForAI', false);
-    viewStore.set('isRevealingNarration', false);
-    viewStore.set('aiRequestType', null);
+    // After every teardown: the loaded save opens on defaults, and draws its own opening on first need.
+    endViewPlay(viewStore, run);
   };
 
   /** Fails a load: toasts the headline and logs it at the load's clock. */
@@ -216,8 +204,6 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
       playStore.replace(next);
       endOldPlay();
       if (storedWorld) port.swapWorld(storedWorld);
-      // A loaded save is another playthrough: the old pick may name an entity this one never met.
-      viewStore.set('selectedEntityId', undefined);
       port.clearStatDeltas();
       setLiveReasoning({ text: '', ms: 0, active: false });
       setGameplayText(playthrough.state.gameplayText);
@@ -227,7 +213,6 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
         draft.set('entityImageIndex', entityImageIndex);
         draft.set('locationImageIndex', locationImageIndex);
         draft.set('pendingAttachments', pendingAttachments);
-        draft.set('openSentLists', new Set());
         // Loading the autosave leaves the Save box empty (it's a system slot you can't manually overwrite).
         if (read.saveBoxName !== undefined) draft.set('lastSaveName', read.saveBoxName);
       });

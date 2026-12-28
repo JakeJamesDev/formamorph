@@ -9,6 +9,7 @@ import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { strength } from '@/test/scriptLandingFixture';
 import { committedTurn, hanging, setupTurnActions as setup } from '@/test/turnActionsFixture';
+import { expectEnded, fillGame } from '@/test/viewLifetimeMap';
 import type { ChatMessage, Entity, GameState, PersonaRef } from '@/types';
 
 // The turn end waits out the action row's open time; these tests read the order, not the timing.
@@ -194,6 +195,75 @@ describe('regenerate', () => {
     expect(t.viewStore.get('pendingAttachments')).toEqual([image]);
     expect(t.viewStore.get('userPage')).toBeNull();
     expect(t.effects).toContain('cancelSceneImage');
+  });
+});
+
+describe('view lifetimes', () => {
+  /** A played game of three pages, every view value and run handle filled. */
+  const filledGame = () => {
+    const t = setup({ history: pagesOf('t0', 't1', 't2') });
+    t.playStore.set('gameStates', [snapshotNow(t), snapshotNow(t), snapshotNow(t)]);
+    return { t, filled: fillGame(t.viewStore, t.run) };
+  };
+
+  it('ends the turn and keeps the session and the play on a roll back', () => {
+    const { t, filled } = filledGame();
+
+    t.actions.handleRollback(2);
+
+    // The roll back marks the AI context turns it drops.
+    expectEnded(t, filled, ['turn'], ['debugTurns']);
+    expect(t.viewStore.get('debugTurns').map((turn) => turn.turnId)).toEqual(['filled']);
+    expect(t.effects.slice(0, 3)).toEqual(['stopPreview', 'resetReveal', 'restoreState']);
+  });
+
+  it('ends the turn on a regenerate that waits for Send, the box refilled', () => {
+    const { t, filled } = filledGame();
+    const atSend: ActionSnapshot = { state: snapshotNow(t), persona: null };
+    t.playStore.set('sentActions', { t2: { told: true, entries: [], after: atSend } });
+
+    t.actions.handleRegenerate(3);
+
+    expect(t.sent).toEqual([]);
+    expect(t.deferred).toEqual([]);
+    expectEnded(t, filled, ['turn'], ['debugTurns', 'playerInput', 'pendingAttachments']);
+    expect(t.viewStore.get('playerInput')).toBe('look');
+    expect(t.effects.slice(0, 3)).toEqual(['stopPreview', 'resetReveal', 'restoreState']);
+  });
+
+  it('ends the turn when a regenerate of page one fills the box with an Opening Action', () => {
+    const t = setup({ history: pagesOf('t0') });
+    t.live.redraw = { narration: false, text: 'Knock.', start: () => 'Knock.' };
+    const filled = fillGame(t.viewStore, t.run);
+
+    t.actions.handleRegenerate(1);
+
+    expectEnded(t, filled, ['turn'], ['debugTurns', 'playerInput']);
+    expect(t.effects.slice(0, 3)).toEqual(['stopPreview', 'resetReveal', 'restoreState']);
+  });
+
+  it('ends nothing when a regenerate of page one draws the same opening', () => {
+    const t = setup({ history: pagesOf('t0') });
+    t.live.redraw = { narration: true, text: 'Page t0.', start: () => '' };
+    const filled = fillGame(t.viewStore, t.run);
+
+    t.actions.handleRegenerate(1);
+
+    expectEnded(t, filled, []);
+    expect(t.effects).toEqual([]);
+  });
+
+  it('puts an unsent turn\'s list back and clears Redo before the handles end', () => {
+    const { t } = filledGame();
+    const entry = { id: 'travel', facts: { kind: 'travel', from: null, to: { id: 'pier', name: 'Pier' } } as const, count: 1, hidden: false, snapshots: [] };
+    t.run.unlandedList.current = { turnId: 'gone', list: [entry], sent: {}, box: null };
+    t.run.redoTurn.current = 't0';
+    t.playStore.set('itemRedos', { filled: [] } as never);
+
+    t.actions.handleRollback(2);
+
+    expect(t.playStore.get('actionList')).toEqual([entry]);
+    expect(t.playStore.get('itemRedos')).toEqual({});
   });
 });
 

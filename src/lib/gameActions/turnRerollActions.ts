@@ -3,6 +3,7 @@ import { playReadsFrom } from './playReadsFrom';
 import { presentEntitiesOf, turnReadsOver } from './turnReads';
 import { playSignalOf } from './runControl';
 import type { SendOptions, TurnActionsDeps } from './turnActions';
+import { endViewTurn } from './viewLifetimes';
 import { i18n } from '@/i18n/instance';
 import { latestTurnAttachments, pageTurnId } from '@/lib/actionAttachments';
 import { type ActionSnapshot, reopenSent, usedSkillsOf } from '@/lib/actionList';
@@ -140,13 +141,16 @@ export const turnRerollsOver = (
     if (page >= pageCount(state.fullMessageHistory.length)) return;
     const targetState = rollbackState(state.gameStates, page);
     // The live narration and notes stay: the snapshot's predate the player's edits since. The history is sliced instead.
-    if (!targetState || !port.restoreState(targetState)) return;
+    if (!targetState) return;
+    // Both before the restore: each can write the narration text.
+    port.dismissCommandPreview();
+    port.resetReveal();
+    if (!port.restoreState(targetState)) return;
     // The list's snapshots postdate the turn rolled back to.
     playStore.set('actionList', []);
     // A render in flight would land its image under a discarded turn id.
     port.cancelSceneImage();
     rewindHistoryToPage(page);
-    viewStore.set('userPage', null);
     // The rolled-back turn's own notes seed the scratchpad; a turn that froze none falls back to the snapshot's.
     const notes = parseTurnContent(state.fullMessageHistory[pageAssistantIndex(page, MESSAGES_PER_PAGE)]?.content ?? '')?.notes;
     playStore.set('playerNotes', notes ?? targetState.playerNotes ?? '');
@@ -154,6 +158,8 @@ export const turnRerollsOver = (
     // States after the page stay, for a later redo; only the AI-context entries are marked.
     viewStore.set('debugTurns', (prev) => markPrunedTurns(prev, page));
     family.cleanupBetweenTurns();
+    // After the cleanup, which reads the unlanded list and the redo turn.
+    endViewTurn(viewStore, run);
   };
 
   /** Sends now, or once the next render committed when what the play context reads changed: the start weather or the
@@ -171,15 +177,18 @@ export const turnRerollsOver = (
   const reopenRegenerate = (state: PlayState, page: number, action: string): boolean => {
     const turnId = pageTurnId(state.fullMessageHistory, page);
     const reopened = reopenSent(sentListOf(state, page));
-    if (!turnId || !reopened || !restoreSendState(reopened.restore)) return false;
+    if (!turnId || !reopened) return false;
+    port.dismissCommandPreview();
+    port.resetReveal();
+    if (!restoreSendState(reopened.restore)) return false;
     playStore.set('actionList', reopened.list);
     playStore.set('sentActions', ({ [turnId]: _reopened, ...rest }) => rest);
     viewStore.set('pendingAttachments', latestTurnAttachments(state.actionAttachments, state.fullMessageHistory));
     rewindForReroll(page);
     viewStore.set('playerInput', action);
-    // The turn before is the latest one now, so the panels follow it and their buttons work.
-    viewStore.set('userPage', null);
     family.cleanupBetweenTurns();
+    // The turn before is the latest one now, so the panels follow it and their buttons work.
+    endViewTurn(viewStore, run);
     return true;
   };
 
@@ -194,6 +203,9 @@ export const turnRerollsOver = (
     const redraw = port.redrawOpening(pick);
     if (redraw?.keepsPageOne || (redraw?.narration && redraw.text === pageOneNarration(history))) return;
     const weatherBefore = port.startWeatherSet();
+    port.dismissCommandPreview();
+    // An Opening Action waits for Send, so no send empties the reveal.
+    if (redraw && !redraw.narration) port.resetReveal();
     if (!port.restoreState(previousState)) return;
     const personaChanged = restorePersona(persona);
     playStore.set('actionList', []);
@@ -211,6 +223,7 @@ export const turnRerollsOver = (
     }
     viewStore.set('playerInput', box);
     family.cleanupBetweenTurns();
+    endViewTurn(viewStore, run);
   };
 
   /** Regenerates page one as the persona it was sent as, or as the current one when that persona is gone. */
@@ -250,6 +263,7 @@ export const turnRerollsOver = (
     const previousState = regenerateState<GameState>(state.gameStates, null, page);
     if (!previousState) return;
     const weatherBefore = port.startWeatherSet();
+    port.dismissCommandPreview();
     if (!port.restoreState(previousState)) return;
     playStore.set('actionList', []);
     rewindForReroll(page);

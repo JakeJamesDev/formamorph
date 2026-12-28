@@ -93,6 +93,13 @@ describe('the travel gate', () => {
     expect(world.canEnter(null, 'well')).toBe(false);
   });
 
+  it('refuses an id the world does not have, and still reads it as on', () => {
+    const world = play();
+    expect(world.canEnter('docks', 'elsewhere')).toBe(false);
+    expect(world.canEnter(null, 'elsewhere')).toBe(false);
+    expect(world.isLocationOn('elsewhere')).toBe(true);
+  });
+
   it('refuses a place that is off', () => {
     const world = play({ locations: [L('oldTown', undefined, { enabledWhen: requirements([open('gate')]) }), square, docks] });
     expect(world.canEnter('docks', 'oldTown')).toBe(false);

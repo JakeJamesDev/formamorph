@@ -9,6 +9,7 @@ import { type HistoryTurnView, type TurnReadBook, type TurnReadsDeps, narrationB
 import { type OpeningRedraw, turnRerollsOver } from './turnRerollActions';
 import { type TurnStart, type TurnStartValues, frozenPlay, withPort } from './turnStart';
 import type { TurnTransport } from './turnTransport';
+import { endViewTurn } from './viewLifetimes';
 import { activeCharacterGuidance } from '@/components/game/GamePrompts';
 import { i18n } from '@/i18n/instance';
 import { setTurnAttachments } from '@/lib/actionAttachments';
@@ -16,7 +17,7 @@ import { type ActionSnapshot, clockOffsetOf, closeList, isWaiting, recordSent, s
 import { narrationOf } from '@/lib/aiResponse';
 import { entityStatsField, playerEffectLines } from '@/lib/chipValues/chipValues';
 import type { SceneWrites } from '@/lib/chipValues/liveScene';
-import { type FollowerState, NO_ENTITY_MOVES, NO_ENTITY_OFFER, entityMoveRequests, joinEntityMoves } from '@/lib/entityFollowing';
+import { type FollowerState, NO_ENTITY_MOVES, entityMoveRequests, joinEntityMoves } from '@/lib/entityFollowing';
 import { namedHidden, withShown, withStateHides } from '@/lib/entityHides';
 import { matchNames, sameCharacterName } from '@/lib/entityMatch';
 import { positionedCast } from '@/lib/entityPresence';
@@ -129,6 +130,8 @@ export interface TurnActionsPort {
   drainStatDeltas: () => void;
   dropStatDeltas: () => void;
   dismissCommandPreview: () => void;
+  /** Empties the narration reveal, so nothing of it is typed out later. */
+  resetReveal: () => void;
   /** Reads `text` aloud and resolves once the audio is ready. */
   voiceOver: (text: string) => Promise<void>;
   /** The prompt host of one run. */
@@ -226,20 +229,12 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const turn = startRunningTurn('live');
     run.runningTurn.current = turn;
     playStore.set('isWaitingForAI', true);
-    // Not revealing yet — the narration stream flips this on. Until then the reveal view shows the
-    // committed narration, never the stale last-turn text (which would otherwise animate all at once
-    // during setup, most visibly on regenerate). The live reasoning is cleared for the same reason: the
-    // last turn's thought would otherwise sit on this pending turn until its narration stream opens. The
+    // The last turn's thought would otherwise sit on this pending turn until its narration stream opens. The
     // committed turn keeps its own instance in its saved message.
-    viewStore.set('isRevealingNarration', false);
-    run.turnReasoning.current = { text: "", ms: 0 };
     setLiveReasoning({ text: "", ms: 0, active: false });
     // A new turn end to land: its action row stays closed and its choices wait until then.
     run.turnSeq.current++;
-    run.landing.current = null;
     run.choicesHeld.current = true;
-    run.heldChoices.current = null;
-    run.choicesScripted.current = false;
     viewStore.set('narrationSettled', false);
     // Drain last turn's stat-bar colors and fade any lingering delta text now (they clear during the AI
     // wait), so this turn's changes animate onto clean bars.
@@ -251,9 +246,6 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     // after choices unlock the box isn't wiped when the turn finishes.
     viewStore.set('playerInput', "");
     playStore.set('choices', []);
-    viewStore.set('choicesReady', false);
-    viewStore.set('suggestedLocation', null);
-    run.entityOffer.current = NO_ENTITY_OFFER;
     playStore.set('earlyGo', NO_EARLY_GO);
     // Stamp a stable id for this turn, written into its assistant JSON (powers the digest apply-guard).
     const turnId = randomUUID();
@@ -261,17 +253,12 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     run.tellTurn.current = turnId;
     // In one render with the new id, so no earlier reply's images ever show on this turn.
     viewStore.set('liveTurnId', turnId);
-    viewStore.set('liveShows', NO_SHOWS);
     // The attachments leave the action box with the text. A regenerate leaves the box alone.
     if (!keepsAttachments) viewStore.set('pendingAttachments', []);
     run.unlandedList.current = { turnId, list: state.actionList, sent: state.sentActions, box, hides };
     run.redoTurn.current = turnId;
     playStore.set('actionList', (list) => closeList(list).live);
-    // This turn hasn't entered history yet; an abort before the user message is added (the up-front
-    // location request) must not be mistaken for "narration came through" (see abortGeneration).
-    run.userTurnAdded.current = false;
     // Start a new turn in the AI-context history (cap to the last 50 turns).
-    run.pendingDictionaryDebug.current = null;
     viewStore.set('debugTurns', (prev) => [...prev, { action, requests: [], turnId }].slice(-50));
     return { controller, turn, turnId };
   };
@@ -332,8 +319,9 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       playStore.set('entityHides', withShown(atNamed.entityHides, named));
       return sendNow(action, { ...options, hidesBefore: atNamed.entityHides });
     }
-    viewStore.set('userPage', null); // taking an action resumes following, so the player sees their new turn land
     port.dismissCommandPreview(); // a real turn supersedes any command preview
+    // The last turn's leftovers go before this one sets its own. Ending the page resumes following.
+    endViewTurn(viewStore, run);
     // A state kept for a restore holds the Hides from before the action's names ended some.
     const stateAtSend = () => (hidesBefore ? withStateHides(port.saveGameState(), hidesBefore) : port.saveGameState());
     const recordOpening = () => {

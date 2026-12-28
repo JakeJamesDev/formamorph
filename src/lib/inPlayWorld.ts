@@ -107,7 +107,7 @@ export function inPlayWorldFrom(source: InPlaySource, verdicts: GateVerdicts, pl
   /** The locations whose own Lock gate bars `id`, nearest first. */
   const locksOver = (id: string) => (lockedLocationIds.has(id) ? withAncestors(id).filter((at) => lockRoots.has(at)) : []);
   const canEnter = (fromId: string | null | undefined, toId: string) => {
-    if (!isLocationOn(toId)) return false;
+    if (!locationById.has(toId) || !isLocationOn(toId)) return false;
     const locks = locksOver(toId);
     if (!locks.length) return true;
     const standingIn = fromId ? new Set(withAncestors(fromId)) : new Set<string>();

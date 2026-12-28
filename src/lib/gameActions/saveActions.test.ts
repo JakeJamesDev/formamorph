@@ -4,7 +4,7 @@ import { failWritesWith } from '@/test/quotaAbort';
 import { getAllSaveRecords, deleteSaveRecord, putSaveRecord, STORE_NAME } from '@/components/modals/dbUtils';
 import { createGameViewStore } from '@/lib/gameViewState';
 import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
-import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
+import { createPlaythroughStore, emptyPlaythrough, NO_EARLY_GO, type PlaythroughState } from '@/lib/playthroughState';
 import type { PlayState, PlayWorld } from '@/lib/playReads';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import { openingBeforeOf, type FlattenSave } from '@/lib/saveCodec';
@@ -23,6 +23,8 @@ import { playReadsFrom } from './playReadsFrom';
 import { stopCommandPreviewOver } from './narrationToolActions';
 import { createRunControl, newOpeningSession, type RunControl } from './runControl';
 import { saveActionsOver, type SaveActionsPort } from './saveActions';
+import { clockPanelOver } from './clockPanelActions';
+import { expectEnded, fillGame } from '@/test/viewLifetimeMap';
 
 // A throw while the loaded state builds is a failed load; the flag makes the real build throw.
 const build = vi.hoisted(() => ({ fails: false }));
@@ -856,5 +858,56 @@ describe('the cross-world codec world', () => {
     // A rollback state that plays as Rook holds Crow's picks: Crow is not in that state's world.
     const saved = { ...emptyPlaythrough(), personaRef: asRook, ownedTraits: { crow: { chosen: ['tough'] } } } as never;
     expect(codec.ownerStatTraits?.(saved, asRook)('crow')).toEqual([]);
+  });
+});
+
+describe('view lifetimes at a load', () => {
+  beforeEach(async () => {
+    build.fails = false;
+    await storeWorld(otherWorld);
+    for (const record of await getAllSaveRecords()) await deleteSaveRecord(record.id);
+  });
+
+  it.each([
+    ['a cold load or the dev fixture', undefined], ['a menu load', 'world-1'], ['a cross-world load', 'world-2'],
+  ])('keeps the session and opens %s on the defaults and the save', async (_name, target) => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    s.port.stopCommandPreview = () => stopCommandPreviewOver({ viewStore: s.viewStore, run: s.run, port: { quotes: { cancel: () => {} } } as never }) as never;
+    const filled = fillGame(s.viewStore, s.run);
+
+    expect(await s.actions.load(id, target)).toBe(true);
+
+    // A save holds no picture index and no waiting image, so those stand at their defaults. The load writes the save's
+    // name and counts itself, and stopping the preview counts a command run.
+    expectEnded(s, filled, ['play', 'turn'], ['lastSaveName', 'saveLoads', 'commandRun']);
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot A');
+    expect(s.viewStore.get('saveLoads')).toBe(filled.view.saveLoads[1] + 1);
+    expect(s.run.commandRun.current).toBe((filled.handles.commandRun[1] as number) + 1);
+  });
+
+  const goOf = (s: ReturnType<typeof setup>) =>
+    clockPanelOver({ playStore: s.playStore, viewStore: s.viewStore, port: { reportWeather: () => {} }, play: s.play, run: s.run });
+
+  it('leaves the player in place when Go is pressed after a load into another world', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    s.viewStore.set('suggestedLocation', harbor);
+    expect(await s.actions.load(id, 'world-2')).toBe(true);
+    const before = s.playStore.get('currentLocation');
+
+    goOf(s).goToSuggestedLocation();
+
+    expect(s.playStore.get('currentLocation')).toBe(before);
+  });
+
+  it('keeps no Go taken before the load', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    s.playStore.set('earlyGo', { pending: true, to: harbor });
+
+    expect(await s.actions.load(id)).toBe(true);
+
+    expect(s.playStore.get('earlyGo')).toEqual(NO_EARLY_GO);
   });
 });

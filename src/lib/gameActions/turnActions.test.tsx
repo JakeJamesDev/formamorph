@@ -7,6 +7,7 @@ import { parseTurnContent } from '@/lib/turnDigest';
 import { sseTokens, sseResponse } from '@/test/aiTextFixtures';
 import { committedTurn, hanging, laterEndpoint, setupTurnActions as setup, startEndpoint } from '@/test/turnActionsFixture';
 import { yieldAfterRun } from '@/test/chainPace';
+import { fillGame, runKeys, viewKeys } from '@/test/viewLifetimeMap';
 import type { ChatMessage, PlayerStat, Script } from '@/types';
 
 /** The embedding model, off until a test makes it ready; its answer waits for the test. */
@@ -23,6 +24,51 @@ afterAll(() => setTurnChromeEnterMsForTests(TURN_CHROME_ENTER_MS));
 afterEach(() => { vi.unstubAllGlobals(); model.ready = false; });
 
 const lastTurn = (history: readonly ChatMessage[]) => parseTurnContent(history.at(-1)?.content ?? '');
+
+describe('view lifetimes at a send', () => {
+  it.each<[string, (actions: ReturnType<typeof setup>['actions']) => void, string[]]>([
+    ['a send', (actions) => { void actions.send('I wave.'); }, ['stopPreview']],
+    ['a regenerate that sends at once', (actions) => actions.handleRegenerate(2), ['stopPreview', 'restoreState']],
+  ])('carries no value of the last turn into %s, and keeps the new turn\'s own', async (_name, start, first) => {
+    const t = setup({ history: [...committedTurn('t0'), ...committedTurn('t1')], narration: (signal) => hanging([], signal) });
+    const filled = fillGame(t.viewStore, t.run);
+    // What a new turn sets to the same value the last one left.
+    const own = ['choicesHeld', 'narrationSettled', 'userTurnAdded'];
+    const carried: string[] = [];
+    let atRequest: Record<string, unknown> = {};
+    t.on((kind) => {
+      if (kind !== 'narration') return;
+      for (const key of viewKeys()) {
+        if (filled.view[key][0] === 'turn' && !own.includes(key) && Object.is(t.viewStore.get(key), filled.view[key][1])) carried.push(key);
+      }
+      for (const key of runKeys()) {
+        if (filled.handles[key][0] === 'turn' && !own.includes(key) && Object.is(t.run[key].current, filled.handles[key][1])) carried.push(key);
+      }
+      atRequest = {
+        choicesHeld: t.run.choicesHeld.current, narrationSettled: t.viewStore.get('narrationSettled'),
+        live: t.viewStore.get('liveTurnId'), current: t.run.currentTurnId.current, tell: t.run.tellTurn.current,
+        unlanded: t.run.unlandedList.current?.turnId, redo: t.run.redoTurn.current,
+        turn: t.run.runningTurn.current !== null, abort: t.run.abortController.current !== null,
+      };
+    });
+
+    // The Script Landing ends first: a send waits behind the panel actions it holds.
+    filled.release();
+    start(t.actions);
+    // The new turn marks its message only once the history holds it.
+    expect(t.run.userTurnAdded.current).toBe(false);
+    await vi.waitFor(() => expect(atRequest).not.toEqual({}));
+
+    expect(carried).toEqual([]);
+    const id = atRequest.current;
+    expect(id).toEqual(expect.any(String));
+    expect(atRequest).toEqual({
+      choicesHeld: true, narrationSettled: false, live: id, current: id, tell: id, unlanded: id, redo: id, turn: true, abort: true,
+    });
+    expect(t.effects.slice(0, first.length)).toEqual(first);
+    t.actions.abortGeneration();
+  });
+});
 
 describe('a send', () => {
   it('lands the turn, then takes its page snapshot, counts it and autosaves it once', async () => {

@@ -25,7 +25,7 @@ import { NO_ITEM_REDOS } from './inventory/edit';
 import { parseRuntimeItems } from './items';
 import { remapChosenVrm } from './legacyVrm';
 import { heldEntityIds, withHeldOwners } from './ownedTraitState';
-import { emptyPlaythrough, NO_BOX_SHARE, NO_MODIFIERS, NO_OPENING_RECORD, type PlaythroughState } from './playthroughState';
+import { emptyPlaythrough, NO_BOX_SHARE, NO_EARLY_GO, NO_MODIFIERS, NO_OPENING_RECORD, type PlaythroughState } from './playthroughState';
 import type { SliceAccess } from './sliceStore';
 import { positionWorld, reconcileBook } from './positionPlay';
 import { restoreTells } from './scriptTells';
@@ -324,13 +324,13 @@ export const KEPT_ON_LOAD = [
   'traitCascade',
   // Ids seen this session stay runtime ids, so a later follower write never files them as world entities.
   'runtimeCharacterIds',
-  // A Go taken during a commit still lands with that commit's turn.
-  'earlyGo',
 ] as const satisfies readonly (keyof PlaythroughState)[];
 
 /** Unsaved runtime state a load starts over. Held writes belong to the playthrough they came from. */
-const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges' | 'statDeltas' | 'beforeBoxShare' | 'effectTime'> = {
+const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges' | 'statDeltas' | 'beforeBoxShare' | 'effectTime' | 'earlyGo'> = {
   itemRedos: NO_ITEM_REDOS, heldWrites: undefined, heldChanges: undefined, statDeltas: NO_STAT_DELTAS, beforeBoxShare: NO_BOX_SHARE, effectTime: null,
+  // The load aborts the landing that a Go taken during it would join.
+  earlyGo: NO_EARLY_GO,
 };
 
 /** The per-save slices a load sets, each at its default when the save holds none; the dictionaries apart. */
