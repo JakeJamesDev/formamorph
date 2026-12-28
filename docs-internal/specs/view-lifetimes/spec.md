@@ -137,11 +137,12 @@ For the player:
 - A value's teardown runs before its reset. Only the plain resets move into the lifetime module.
 - The load clears the held panel actions first, right after the loaded state is in. An abort would run them over the loaded story.
 - The load then keeps its ordered steps: abort the controllers, abandon the re-rolls, cancel the prompts, end the running turn.
-- A manual save that still waits at a load writes the old story and its world as they stood at the press. It does not set the loaded game's save name. With no load, it still records the state after the script, as today.
+- A manual save that still waits at a load writes the old story and its world as they stood at the press. It does not set the loaded game's save name and adds no line to its log. If the write fails, the save-failed toast still shows. With no load, it still records the state after the script, as today.
 - An autosave that still waits at a load writes the turn it already captured.
 - Every action that ends a turn stops a command preview first, through the existing stop call. That call also cancels its quotes and timer. The save actions get access to it.
 - The load, the roll back and the regenerate that waits for Send also reset the narration reveal. The reset empties the narration text, so it runs before the action writes or restores that text.
-- A narration stream that outlives its play writes nothing to the story. That covers the narration text, the history, the scene list and the images. It still stops its own read-aloud and quote reading.
+- The load drops the held choices, so the old turn's close can't release them into the loaded story.
+- A narration stream that outlives its play writes nothing to the story. That covers the narration text, the history, the scene list, the images, the choices and the live reasoning. It still stops its own read-aloud and quote reading.
 - The load stops read-aloud. Audio still being made for the old story is dropped. The voice settings and the voice model stay.
 - The cleanup between turns reads the unlanded list and the redo turn. It runs before those handles end.
 - The load still does all of this in one block with no wait inside, after the decode (ADR-0025).
@@ -184,7 +185,7 @@ A good test here runs a real action over real stores and reads the stores afterw
 - **The test map is exhaustive.** Each row holds a filled value and the expected lifetime. A new value or handle fails the typecheck until the map holds it. A check proves that each filled value differs from its default.
 - **Waiting work at a load.** A hold that ends with the play keeps a save, an autosave and a send waiting. After a load, the save's record holds the old story as it stood at the press. The autosave holds its own turn, and the send never runs. No record holds the loaded story under the old save's name.
 - **A save with no load.** A save that waits for a script still records the state after it, as today.
-- **Late narration at a load.** The narration text stays the save's own after a preview, after a canceled stream and after late sentence rewrites. The history and the scene list stay the save's own too.
+- **Late narration at a load.** The narration text stays the save's own after a preview, after a canceled stream and after late sentence rewrites. The history, the scene list and the choices stay the save's own too.
 - **Read-aloud at a load.** The load setup records the stop. A generation test proves that old audio still being made is dropped.
 - **Player outcomes get their own tests:** after a cross-world load, Go does nothing and the player stays in place; a roll back by one turn and by several turns puts the right text and images in the box and leaves the Action List empty; an early Go does not survive a load.
 - **Location check.** The In-Play World tests cover an unknown id for the "can enter" read. The clock action tests cover Go.

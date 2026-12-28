@@ -65,7 +65,7 @@ import type { StatMove } from '@/lib/skillRepeats';
 import type { EntityStatValues, GameLocation, PlayerStat } from '@/types';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
-import type { RunControl } from './runControl';
+import { playSignalOf, type RunControl } from './runControl';
 import type { SceneImageFamily } from './sceneImageActions';
 import type { TurnReads } from './turnReads';
 import type { ChainPace } from '@/lib/scriptChainPace';
@@ -182,7 +182,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
   const readsNow = () => readsOf(target.state());
   const pinsNow = () => readsNow().resolvers();
   const world = () => play.read().playWorld;
-  const playSignal = () => (run.playController.current ??= new AbortController()).signal;
+  const playSignal = () => playSignalOf(run);
   /** A story log line, stamped at `at` story hours: the send's, or the clock now. */
   const log = (line: string, at: number = sent?.gameTime ?? playStore.get('gameTime')) => logTo(playStore, line, 'world', at);
   /** The state a turn's start values come from: its send, else the store now. */

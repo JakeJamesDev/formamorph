@@ -31,7 +31,7 @@ import type { AIRequestType, ChatMessage } from '@/types';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
 import { frozenPlay, type TurnStart } from './turnStart';
-import type { RunControl } from './runControl';
+import { playSignalOf, type RunControl } from './runControl';
 import type { TurnLandingFamily } from './turnLandingActions';
 
 /** The narration reveal: the paced fade, the crawl, and which one drives this turn. */
@@ -86,7 +86,7 @@ export interface TurnTransportDeps {
   run: Pick<
     RunControl,
     'runningTurn' | 'choicesHeld' | 'turnSeq' | 'landing' | 'choicesScripted' | 'heldChoices' | 'turnReasoning'
-    | 'pendingDictionaryDebug' | 'sceneListContext' | 'currentTurnId'
+    | 'pendingDictionaryDebug' | 'sceneListContext' | 'currentTurnId' | 'playController'
   >;
   /** The stat-code prepare the During AI Output run opens over. */
   statCode: Pick<TurnLandingFamily, 'prepareTurnStartCode'>;
@@ -302,7 +302,7 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
   };
 
   /** Opens this turn's During AI Output run over the state the before box left; null when no script or World Tool has one. */
-  const openTurnOutputRun = (start: TurnStart | undefined, paced: boolean): OutputRun | null => {
+  const openTurnOutputRun = (start: TurnStart | undefined, paced: boolean, onScreen: () => boolean): OutputRun | null => {
     const running = run.runningTurn.current;
     const prepared = (start?.landing ?? statCode).prepareTurnStartCode(running && turnCodeBase(running), 'output');
     // The narration's own offer: a Tool it can't call never opens the run.
@@ -313,7 +313,7 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
     // The crawl shows each sentence as it passes, so only the fade reveal holds any back.
     const output = prepared && openOutputRun(prepared.turn, {
       released: paced ? getRevealReleased : undefined, triggers,
-      onShows: (shows) => { if (port.mounted()) viewStore.set('liveShows', shows); },
+      onShows: (shows) => { if (onScreen()) viewStore.set('liveShows', shows); },
     });
     if (running) running.carried.output = prepared && output ? { run: output, assembly: prepared.assembly } : null;
     return output;
@@ -322,11 +322,15 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
   /**
    * The narration's sink: live reasoning on the transport, the rest on the Narration Stream. `settled` answers
    * the narration after its During AI Output scripts, once the last sentence has passed; undefined with none.
+   * `end` stops listening for the play's end.
    */
-  const narrationSink = (start?: TurnStart): { sink: TransportSink; settled: () => Promise<string | undefined> } => {
+  const narrationSink = (
+    playEnd: AbortSignal, start?: TurnStart,
+  ): { sink: TransportSink; settled: () => Promise<string | undefined>; end: () => void } => {
+    const onScreen = () => port.mounted() && !playEnd.aborted;
     const { fade, crawl } = port.reveal();
     const paced = start?.paced ?? port.reveal().paced;
-    const output = openTurnOutputRun(start, paced);
+    const output = openTurnOutputRun(start, paced, onScreen);
     // An output script rewrites whole sentences, so the crawl must not show the raw tail.
     const reveal = narrationRevealListener({
       fade, crawl, paced, wholeSentences: output !== null,
@@ -342,10 +346,18 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
     if (streamsAudio) listeners.push(readAloudListener);
     const rewriting = output && rewriteSentences(output.rewrite, ...listeners);
     const toScreen = fanOut([liveReasoningSink(), narrationStream(...(output && rewriting ? [output.listener, rewriting.listener] : listeners))]);
-    // Unmount aborts the turn, and its canceled event must not reach the screen. The turn stops waiting on the scripts.
+    // A loaded save owns the reveal and the history by now, so only the stream's own voice and quotes hear the stop.
+    const stopWithPlay = () => {
+      rewriting?.abandon();
+      port.quoteReading({ type: 'canceled' });
+      if (streamsAudio) readAloudListener({ type: 'canceled' });
+    };
+    playEnd.addEventListener('abort', stopWithPlay, { once: true });
+    // After an unmount or a load, no event reaches the screen, and the turn stops waiting on the scripts.
     return {
-      sink: (event) => { if (port.mounted()) toScreen(event); else rewriting?.abandon(); },
+      sink: (event) => { if (onScreen()) toScreen(event); else rewriting?.abandon(); },
       settled: rewriting ? rewriting.final : () => Promise.resolve(undefined),
+      end: () => playEnd.removeEventListener('abort', stopWithPlay),
     };
   };
 
@@ -355,9 +367,10 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
     if (!silent && !quiet) viewStore.set('aiRequestType', requestType);
     const lookups = lookupSink();
     const sinks = [captureSink(requestType), failureSinkFor(cantFitLandingNow(start)), lookups.sink];
-    const narration = requestType === 'narration' ? narrationSink(start) : null;
+    const playEnd = playSignalOf(run);
+    const narration = requestType === 'narration' ? narrationSink(playEnd, start) : null;
     if (narration) sinks.push(narration.sink);
-    if (requestType === 'choices') sinks.push(choicesSink);
+    if (requestType === 'choices') sinks.push((event) => { if (!playEnd.aborted) choicesSink(event); });
     try {
       // Every pass of a turn shares its Formamorph AI turn, a background pass the turn it belongs to.
       const key = turnKey ?? args.attachTurnId;
@@ -368,6 +381,7 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
       return (narration && text ? await narration.settled() : undefined) ?? text;
     } finally {
       lookups.end();
+      narration?.end();
     }
   };
 

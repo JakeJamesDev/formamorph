@@ -1,6 +1,7 @@
 import { heldPersonaPick, readPersonaPick } from './libraryPersona';
 import { playReadsFrom } from './playReadsFrom';
 import { presentEntitiesOf, turnReadsOver } from './turnReads';
+import { playSignalOf } from './runControl';
 import type { SendOptions, TurnActionsDeps } from './turnActions';
 import { i18n } from '@/i18n/instance';
 import { latestTurnAttachments, pageTurnId } from '@/lib/actionAttachments';
@@ -82,7 +83,7 @@ export const turnRerollsOver = (
   const readsNow = () => readsOf(target.state());
   /** The reads over the committed store, which a draft's writes have not reached. */
   const committedReads = () => readsOf(playStore.snapshot());
-  const playSignal = () => (run.playController.current ??= new AbortController()).signal;
+  const playSignal = () => playSignalOf(run);
   const settings = () => port.startValues().reads.settings;
   const currentPage = () => pageOn(playStore.get('fullMessageHistory').length, viewStore.get('userPage'));
 

@@ -3,7 +3,7 @@ import type { FamilyShape } from './familyShape';
 import { meetNamedOver } from './narrationToolActions';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
-import type { RunControl } from './runControl';
+import { playSignalOf, type RunControl } from './runControl';
 import { type LandedQueue, type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
 import { type HistoryTurnView, type TurnReadBook, type TurnReadsDeps, narrationBudgetOf, presentEntitiesOf, turnReadsOver } from './turnReads';
 import { type OpeningRedraw, turnRerollsOver } from './turnRerollActions';
@@ -177,8 +177,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
   const { playStore, viewStore, play, run, target, book, family, transport, port } = deps;
   const { endTurn } = family;
   const readsFrom = (state: PlayState, over: PlayContext) => playReadsFrom(state, over, run);
-  // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
-  const playSignal = () => (run.playController.current ??= new AbortController()).signal;
+  const playSignal = () => playSignalOf(run);
   // The game's reads over the store as it stands when called.
   const liveReads = turnReadsOver(deps.reads);
   const logSystem = (line: string) => logTo(playStore, line, 'system', playStore.get('gameTime'));
@@ -668,6 +667,8 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         // One action embedding for every semantic consumer this turn (lore activation, band relevance,
         // diary retrieval). Null = no semantic lore or band relevance this turn, and diaries send their newest entries.
         actionVec = await turnReads.embedActionVec(effectiveAction);
+        // A Stop or a load during the wait ended the turn, so its action stays out of the history.
+        if (signal.aborted) return {};
         // Relevance scores are computed once here and shared with the planner rebuild below so both stages
         // trim identically. The context meter re-trims with the same scores + action vector so its counts
         // mirror this turn.

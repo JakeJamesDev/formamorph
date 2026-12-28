@@ -61,7 +61,7 @@ const ENGINE: SpeechEngine = {
 export interface TTSModalHandle {
   // Regenerate audio using the already-loaded model/voice. Pass `text` to override the
   // current game text, and `onProgress` to track per-chunk generation. Returns false if no
-  // model is loaded yet (caller can open the modal), and true when a delete stopped it.
+  // model is loaded yet (caller can open the modal), and true when a delete or a stop ended it.
   regenerate: (text?: string, onProgress?: (progress: TTSProgress) => void) => Promise<boolean>;
   // Streaming narration: begin a session, feed sentences as the story streams (synthesized in
   // order, one at a time), then end (flush + finalize) or cancel (discard).
@@ -69,6 +69,8 @@ export interface TTSModalHandle {
   streamSentence: (text: string) => void;
   streamEnd: () => void;
   streamCancel: () => void;
+  // Ends every reading, streamed or not, and drops audio still being made.
+  stop: () => void;
 }
 
 // The phrase must match the voice's language, not the UI Language, and every shipped voice is English.
@@ -123,6 +125,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
   const streamSentenceIndexRef = useRef(0); // sequential sentence index for the karaoke highlighter
   const streamGenRef = useRef(0); // session token; bumped on start/cancel so a stale drain loop bails
   const drainStreamRef = useRef<() => void>(() => {}); // latest drainStream, for re-kicking after a stale bail
+  const stopRef = useRef(new AbortController()); // aborted by stop(), then replaced for the readings after it
   const voiceRef = useRef(selectedVoice);
   const speedRef = useRef(ttsSpeed);
   useEffect(() => { voiceRef.current = selectedVoice; }, [selectedVoice]);
@@ -193,6 +196,10 @@ const TTSModal = forwardRef<TTSModalHandle, {
     onProgress?: (progress: TTSProgress) => void,
   ): Promise<boolean> => {
     if (!loaded) return false;
+    const stop = stopRef.current.signal;
+    let onStop = () => {};
+    const stopped = new Promise<null>((resolve) => { onStop = () => resolve(null); });
+    stop.addEventListener('abort', onStop);
     try {
       setIsPlaying(true);
       // Strip before splitting so sentence boundaries + budgets are measured on the spoken words.
@@ -211,7 +218,8 @@ const TTSModal = forwardRef<TTSModalHandle, {
       for (let i = 0; i < total; i++) {
         onProgress?.({ done: i, total });
         const unit = units[i];
-        const result = await synthesizeSpeech(unit.audioText, selectedVoice, ttsSpeed);
+        const result = await Promise.race([synthesizeSpeech(unit.audioText, selectedVoice, ttsSpeed), stopped]);
+        if (stop.aborted) return true; // the playback session is no longer this reading's
         if (!result) break; // deleted meanwhile: what was made plays to its end
         ttsPlayback.append(new Float32Array(result.audio), result.sampling_rate, {
           sentenceIndex: unit.sentenceIndex,
@@ -225,6 +233,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
       console.error("Failed to generate or play audio:", error);
       return false;
     } finally {
+      stop.removeEventListener('abort', onStop);
       setIsPlaying(false);
     }
   }, [loaded, selectedVoice, ttsSpeed, ttsPlayback, synthesizeSpeech]);
@@ -297,6 +306,12 @@ const TTSModal = forwardRef<TTSModalHandle, {
     ttsPlayback.reset();
   }, [ttsPlayback]);
 
+  const stop = useCallback(() => {
+    stopRef.current.abort();
+    stopRef.current = new AbortController();
+    streamCancel();
+  }, [streamCancel]);
+
   useImperativeHandle(ref, () => ({
     regenerate: (text?: string, onProgress?: (progress: TTSProgress) => void) =>
       generateAudio(text ?? (getGameplayText() || SAMPLE_PHRASE), onProgress),
@@ -304,7 +319,8 @@ const TTSModal = forwardRef<TTSModalHandle, {
     streamSentence,
     streamEnd,
     streamCancel,
-  }), [generateAudio, streamStart, streamSentence, streamEnd, streamCancel]);
+    stop,
+  }), [generateAudio, streamStart, streamSentence, streamEnd, streamCancel, stop]);
 
   // Report load/unload so the parent can gate the regenerate button and auto-generation.
   useEffect(() => {

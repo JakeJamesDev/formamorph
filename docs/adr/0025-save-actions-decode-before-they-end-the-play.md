@@ -3,6 +3,8 @@
 **Date:** 2026-12-20
 **Extends:** ADR-0023
 
+**Amended 2026-12-27:** The end of the old play starts with the panel actions that wait, before any abort: an aborted Script Landing lets its hold go, which would run them. A save that waits at a load writes the state of its press. The port also holds the stops of the command preview, the narration reveal and read-aloud.
+
 ## Context
 
 ADR-0023 left the save and load calls in GameplayContext. The game view called the load from four places: the dev fixture, the cold load, the menu load and the cross-world load. Each built ten positional arguments and ran its own subset of the resets. Four effects keyed on the save-load counter ran the steps after a load, in render order.

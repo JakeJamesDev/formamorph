@@ -9,10 +9,18 @@ import { committedTurn, hanging, laterEndpoint, setupTurnActions as setup, start
 import { yieldAfterRun } from '@/test/chainPace';
 import type { ChatMessage, PlayerStat, Script } from '@/types';
 
+/** The embedding model, off until a test makes it ready; its answer waits for the test. */
+const model = vi.hoisted(() => ({ ready: false, embed: vi.fn<() => Promise<Float32Array[]>>() }));
+vi.mock('@/lib/embeddingWorkerClient', async (original) => ({
+  ...await original<typeof import('@/lib/embeddingWorkerClient')>(),
+  isEmbeddingModelReady: () => model.ready,
+  embedTexts: () => model.embed(),
+}));
+
 // The turn end waits out the action row's open time; these tests read the order, not the timing.
 beforeAll(() => setTurnChromeEnterMsForTests(0));
 afterAll(() => setTurnChromeEnterMsForTests(TURN_CHROME_ENTER_MS));
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); model.ready = false; });
 
 const lastTurn = (history: readonly ChatMessage[]) => parseTurnContent(history.at(-1)?.content ?? '');
 
@@ -179,6 +187,37 @@ describe('Stop', () => {
     expect(t.playStore.get('choices')).toEqual(['Wait']);
     expect(t.viewStore.get('debugTurns').at(-1)?.aborted).toBe(true);
     expect(t.playStore.get('gameStates')).toBe(pagesBefore);
+  });
+});
+
+describe('an action the embedding model still reads', () => {
+  const sentWhileEmbedding = async () => {
+    const t = setup();
+    let answer: (vectors: Float32Array[]) => void = () => {};
+    model.ready = true;
+    model.embed.mockReset().mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const sending = t.actions.send('I wave.');
+    await vi.waitFor(() => expect(model.embed).toHaveBeenCalled());
+    return { t, finish: () => { answer([new Float32Array([1])]); return sending; } };
+  };
+
+  it('stays out of the story of a save that loads', async () => {
+    const { t, finish } = await sentWhileEmbedding();
+    // The load's block: the save's story goes in, then the play and its turn end.
+    const loaded = committedTurn('saved', 'The lamp burns low.');
+    t.playStore.set('fullMessageHistory', loaded);
+    t.run.playController.current?.abort();
+    t.run.abortController.current?.abort();
+    await finish();
+    expect(t.playStore.get('fullMessageHistory')).toEqual(loaded);
+    expect(t.sent.map((s) => s.kind)).not.toContain('narration');
+  });
+
+  it('stays out of the story after a Stop', async () => {
+    const { t, finish } = await sentWhileEmbedding();
+    t.actions.abortGeneration();
+    await finish();
+    expect(t.playStore.get('fullMessageHistory')).toEqual(committedTurn('t0'));
   });
 });
 

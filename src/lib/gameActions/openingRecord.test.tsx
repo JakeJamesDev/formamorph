@@ -84,7 +84,7 @@ const gameOn = (world: World = pierWorld(), options: Parameters<typeof newGameHo
       settings: () => ({ autosaveEnabled: true, autosaveSlots: 3 }), log: () => {}, saveFailed: (error) => { throw error; }, autosaveFailed: () => {},
       toasts: { processing: () => () => {}, converted: () => {}, error: (error) => { throw error; }, contentUpdate: () => {} },
       worldReadFailed: () => {}, mounted: () => gate.mounted, swapWorld: () => {}, clearWeatherChange: () => {}, cancelSceneImage: () => {},
-      abortPasses: () => {}, clearStatDeltas: () => {}, rebaseDots: () => {}, placeCast: () => {},
+      abortPasses: () => {}, stopCommandPreview: () => {}, resetReveal: () => {}, stopReadAloud: () => {}, clearStatDeltas: () => {}, rebaseDots: () => {}, placeCast: () => {},
       loadRendered: async () => { await render(); return true; },
     } satisfies SaveActionsPort,
     flatten: () => Promise.reject(new Error('No save here is a legacy one')),

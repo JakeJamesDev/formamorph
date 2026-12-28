@@ -109,6 +109,10 @@ export interface RunControl {
   outsideActions: OutsideActions;
 }
 
+/** The play's end signal. Work captures it at its start and lands nothing after a loaded save replaced the play. */
+export const playSignalOf = (run: Pick<RunControl, 'playController'>): AbortSignal =>
+  (run.playController.current ??= new AbortController()).signal;
+
 export const createRunControl = (): RunControl => ({
   abortController: { current: null },
   landingController: { current: null },

@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAllSaveRecords, deleteSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
+import { beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
+import { failWritesWith } from '@/test/quotaAbort';
+import { getAllSaveRecords, deleteSaveRecord, putSaveRecord, STORE_NAME } from '@/components/modals/dbUtils';
 import { createGameViewStore } from '@/lib/gameViewState';
+import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import type { PlayState, PlayWorld } from '@/lib/playReads';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
@@ -18,6 +20,7 @@ import type { ChatMessage, Entity, GameLocation, GameState, PlayerStat, SaveReco
 import { crossWorldSaveWorld, libraryPersonaIn, playWorldOfStored } from './crossWorldLoad';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
+import { stopCommandPreviewOver } from './narrationToolActions';
 import { createRunControl, newOpeningSession, type RunControl } from './runControl';
 import { saveActionsOver, type SaveActionsPort } from './saveActions';
 
@@ -134,6 +137,12 @@ const setup = ({ autosave = { autosaveEnabled: true, autosaveSlots: 3 }, flatten
     clearWeatherChange: () => effects.push('clearWeatherChange'),
     cancelSceneImage: () => effects.push('cancelSceneImage'),
     abortPasses: () => effects.push('abortPasses'),
+    stopCommandPreview: () => effects.push('stopCommandPreview'),
+    resetReveal: () => {
+      effects.push('resetReveal');
+      setGameplayText('');
+    },
+    stopReadAloud: () => effects.push('stopReadAloud'),
     clearStatDeltas: () => effects.push('clearStatDeltas'),
     rebaseDots: () => {
       effects.push('rebaseDots');
@@ -209,27 +218,34 @@ describe('save actions', () => {
   });
 
   it('waits for outside actions to go idle, then saves the world as it stands', async () => {
-    const { actions, run, viewStore, port } = setup();
+    const { actions, run, viewStore, port, playStore } = setup();
     const release = run.outsideActions.hold();
     const saved = actions.save('Slot A');
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(await getAllSaveRecords()).toEqual([]);
+    // The script the save waits for moves the clock from 30.
+    playStore.set('gameTime', 45);
     release();
     expect(await saved).toBe(true);
     const [record] = await getAllSaveRecords();
+    expect(record.currentState?.gameTime).toBe(45);
     expect(record).toMatchObject({ name: 'Slot A', worldId: 'world-1', currentState: { worldName: 'Sedge Landing' } });
     expect(record.isAutosave).toBeFalsy();
     expect(viewStore.get('lastSaveName')).toBe('Slot A');
     expect(port.log).toHaveBeenCalledTimes(1);
   });
 
-  it('writes nothing when a loaded save clears the waiting actions', async () => {
-    const { actions, run } = setup();
-    run.outsideActions.hold();
+  it('records the state after the cleanup of a Stop that ends its wait', async () => {
+    const { actions, run, playStore } = setup();
+    const turn = new AbortController();
+    run.outsideActions.hold([turn.signal]);
     const saved = actions.save('Slot A');
-    run.outsideActions.clear();
-    expect(await saved).toBe(false);
-    expect(await getAllSaveRecords()).toEqual([]);
+    // The turn's Stop aborts first and puts its half turn back in the same block.
+    playStore.set('gameTime', 45);
+    turn.abort();
+    playStore.set('gameTime', 30);
+    expect(await saved).toBe(true);
+    expect((await getAllSaveRecords())[0].currentState?.gameTime).toBe(30);
   });
 
   it('overwrites the record the menu names', async () => {
@@ -270,6 +286,117 @@ describe('save actions', () => {
   });
 });
 
+/** A Script Landing holds the panel actions until its play ends, as the real one does. */
+const holdForPlay = (run: RunControl) => {
+  run.playController.current = new AbortController();
+  return run.outsideActions.hold([run.playController.current.signal]);
+};
+
+describe('work that waits when a save loads', () => {
+  beforeEach(async () => {
+    build.fails = false;
+    await storeWorld(otherWorld);
+    for (const record of await getAllSaveRecords()) await deleteSaveRecord(record.id);
+  });
+
+  const contentsOf = async (id: string) => {
+    const record = (await getAllSaveRecords()).find((r) => r.id === id);
+    return record && { turns: record.messageHistory?.map((m) => m.content), time: record.currentState?.gameTime, world: record.worldId };
+  };
+  const later = { turns: turns(3, 'later').map((m) => m.content), time: 99, world: 'world-1' };
+
+  it.each([['the open world', undefined], ['another world', 'world-2']])('writes a waiting save with the story of its press when a save of %s loads', async (_name, target) => {
+    const s = setup();
+    // The play context follows the swap, as the game's next render makes it.
+    s.port.swapWorld = (world) => {
+      const inputs = s.play.read();
+      s.set({ ...inputs, gameData: { ...inputs.gameData, worldId: world.id, worldOverview: world.worldOverview } } as unknown as PlayInputs);
+      return 0;
+    };
+    const id = await savedThenMoved(s);
+    s.port.log.mockClear();
+    holdForPlay(s.run);
+    const saving = s.actions.save('Slot B', { overwriteId: 'slot-b' });
+    expect(await s.actions.load(id, target)).toBe(true);
+    expect(await saving).toBe(true);
+    expect(await contentsOf('slot-b')).toEqual(later);
+    // Neither the Save box nor the log of the loaded game names it.
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot A');
+    expect(s.port.log).not.toHaveBeenCalled();
+  });
+
+  it('writes the story of its press when the load applies right as the wait ends', async () => {
+    const s = setup();
+    await savedThenMoved(s);
+    const release = s.run.outsideActions.hold();
+    const saving = s.actions.save('Slot B', { overwriteId: 'slot-b' });
+    release();
+    // The load's block, before the save hears that its wait ended.
+    s.playStore.set('fullMessageHistory', turns(1, 'loaded'));
+    s.run.outsideActions.clear();
+    s.viewStore.set('lastSaveName', 'Slot A');
+    expect(await saving).toBe(true);
+    expect(await contentsOf('slot-b')).toEqual(later);
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot A');
+  });
+
+  it('shows the toast when a waiting save fails to write, and leaves the loaded log alone', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    s.port.log.mockClear();
+    holdForPlay(s.run);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(failWritesWith(STORE_NAME, new Error('disk gone')));
+    const saving = s.actions.save('Slot B');
+    expect(await s.actions.load(id)).toBe(true);
+    expect(await saving).toBe(false);
+    logged.mockRestore();
+    expect(s.port.saveFailed).toHaveBeenCalledOnce();
+    expect(s.port.log).not.toHaveBeenCalled();
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot A');
+  });
+
+  it('writes the turn a waiting autosave captured', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    holdForPlay(s.run);
+    const saving = s.actions.autosave();
+    expect(await s.actions.load(id)).toBe(true);
+    expect(await saving).toBe(true);
+    const autosave = (await getAllSaveRecords()).find((r) => r.isAutosave)!;
+    expect(autosave.name).toBe(autosaveName(3));
+    expect(await contentsOf(autosave.id)).toEqual(later);
+  });
+
+  it('never runs a waiting panel action', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    holdForPlay(s.run);
+    const ran = vi.fn();
+    s.run.outsideActions.run(ran);
+    expect(await s.actions.load(id)).toBe(true);
+    expect(ran).not.toHaveBeenCalled();
+    expect(s.run.outsideActions.waiting()).toBe(false);
+  });
+
+  it('still runs the waiting panel actions, and saves what they left, after a load that fails', async () => {
+    const s = setup();
+    await savedThenMoved(s);
+    const release = holdForPlay(s.run);
+    s.run.outsideActions.run(() => { s.playStore.set('gameTime', 120); });
+    const saving = s.actions.save('Slot B', { overwriteId: 'slot-b' });
+    s.effects.length = 0;
+    expect(await s.actions.load('missing')).toBe(false);
+    // The story, its reveal and its voice go on.
+    expect(s.effects).toEqual([]);
+    expect(s.run.playController.current?.signal.aborted).toBe(false);
+    release();
+    expect(await saving).toBe(true);
+    expect(await contentsOf('slot-b')).toEqual({ ...later, time: 120 });
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot B');
+  });
+});
+
 describe('the load', () => {
   beforeEach(async () => {
     build.fails = false;
@@ -290,9 +417,63 @@ describe('the load', () => {
     expect(ended).toEqual(expect.arrayContaining(['play', 'turn', 'landing', 'reroll', 'choicesReroll']));
     // The steps after the load follow the load's own promise.
     await vi.waitFor(() => expect(s.effects).toEqual([
-      'clearWeatherChange', 'cancelSceneImage', 'abortPasses', 'endTurn dropped', 'clearStatDeltas', 'rebaseDots',
+      'clearWeatherChange', 'cancelSceneImage', 'abortPasses', 'endTurn dropped', 'stopCommandPreview', 'resetReveal', 'stopReadAloud',
+      'clearStatDeltas', 'rebaseDots',
     ]));
     expect(s.setRolls).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the waiting panel actions right after the loaded state is in, before it aborts anything', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    const order: string[] = [];
+    const record = (name: string) => () => { order.push(name); };
+    const { outsideActions } = s.run;
+    const clear = outsideActions.clear.bind(outsideActions);
+    vi.spyOn(outsideActions, 'clear').mockImplementation(() => {
+      order.push(`clear at ${s.playStore.get('gameTime')}`);
+      clear();
+    });
+    for (const handle of [s.run.playController, s.run.abortController, s.run.landingController]) {
+      handle.current = new AbortController();
+      handle.current.signal.addEventListener('abort', record('abort'));
+    }
+    s.port.abortPasses = () => order.push('abort');
+    s.port.cancelSceneImage = () => order.push('abort');
+    expect(await s.actions.load(id)).toBe(true);
+    // The save's clock; the game stood at 99.
+    expect(order).toEqual(['clear at 30', 'abort', 'abort', 'abort', 'abort', 'abort']);
+  });
+
+  it("shows the save's narration after it stops the reveal, and drops the choices the old turn held", async () => {
+    const s = setup();
+    setGameplayText('The harbor wakes.');
+    s.playStore.set('choices', ['Board the boat']);
+    const id = await savedThenMoved(s);
+    setGameplayText('A half-shown line');
+    s.playStore.set('choices', []);
+    s.run.choicesHeld.current = true;
+    s.run.heldChoices.current = ['Old choice'];
+    expect(await s.actions.load(id)).toBe(true);
+    expect(getGameplayText()).toBe('The harbor wakes.');
+    expect(s.playStore.get('choices')).toEqual(['Board the boat']);
+    expect(s.run.choicesHeld.current).toBe(false);
+    expect(s.run.heldChoices.current).toBeNull();
+  });
+
+  it('stops a command preview with its quotes and its timer', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    const quotes = { begin: vi.fn(), update: vi.fn(), cancel: vi.fn() };
+    s.port.stopCommandPreview = () => stopCommandPreviewOver({ viewStore: s.viewStore, run: s.run, port: { quotes } as never }) as never;
+    s.run.commandTimer.current = setTimeout(() => {}, 0);
+    s.viewStore.set('commandPreview', true);
+    s.viewStore.set('commandChoices', { list: [], settled: false });
+    expect(await s.actions.load(id)).toBe(true);
+    expect(s.viewStore.get('commandPreview')).toBe(false);
+    expect(s.viewStore.get('commandChoices')).toBeNull();
+    expect(s.run.commandTimer.current).toBeNull();
+    expect(quotes.cancel).toHaveBeenCalledOnce();
   });
 
   it('takes the save\'s Playthrough Seed, and makes one for a save without it', async () => {

@@ -52,11 +52,12 @@ export interface SaveWriterDeps {
 type SaveWriteResult = { ok: true } | { ok: false; error: unknown };
 
 export interface SaveWriter {
-  /** Persists the current turn as a flat envelope, stamping `worldName`/`worldId` for per-world folders. A fresh id
-   *  creates a new save; `saveId` overwrites that record in place. Resolves to success. */
-  save: (
-    saveName: string, worldName: string, worldId?: string, saveId?: string, opts?: { isAutosave?: boolean; includeSceneImages?: boolean },
-  ) => Promise<boolean>;
+  /** Captures the current turn now as a flat envelope, stamping `worldName`/`worldId` for per-world folders. A fresh id
+   *  creates a new save; `saveId` overwrites that record in place. The returned write resolves to success. With
+   *  `playEnded`, it leaves the save name and the log to the loaded game. */
+  prepareSave: (
+    saveName: string, worldName: string, worldId?: string, saveId?: string, opts?: { includeSceneImages?: boolean },
+  ) => (write?: { playEnded?: boolean }) => Promise<boolean>;
   /** Writes this turn as a new autosave, then deletes the world's oldest past `slots`, so the last `slots` turns can
    *  always be gone back to. `turn` names the save, and a regenerate replaces its turn's autosave. Silent on success;
    *  fails once per session and keeps trying on later turns. */
@@ -75,14 +76,12 @@ export function createSaveWriter(deps: SaveWriterDeps): SaveWriter {
   /** Captures the save record now and returns its write, so a later write still holds this moment's state. */
   const prepare = (
     saveName: string, worldName: string, worldId?: string, saveId?: string, opts?: { isAutosave?: boolean; includeSceneImages?: boolean },
-  ): (() => Promise<SaveWriteResult>) => {
+  ): ((write?: { playEnded?: boolean }) => Promise<SaveWriteResult>) => {
     const isAutosave = opts?.isAutosave ?? false;
-    const failed = (error: unknown): SaveWriteResult => {
+    const failed = (error: unknown, playEnded: boolean): SaveWriteResult => {
       console.error('Error saving game:', error);
-      if (!isAutosave) {
-        port.saveFailed(error);
-        port.log(i18n.t(($) => $.game.gameLog.saveFailed));
-      }
+      if (!isAutosave) port.saveFailed(error);
+      if (!isAutosave && !playEnded) port.log(i18n.t(($) => $.game.gameLog.saveFailed));
       return { ok: false, error };
     };
     const s = store.snapshot();
@@ -92,7 +91,7 @@ export function createSaveWriter(deps: SaveWriterDeps): SaveWriter {
         id: saveId ?? randomUUID(), name: saveName, worldName, worldId, isAutosave, includeSceneImages: opts?.includeSceneImages ?? false,
       });
     } catch (error) {
-      return () => Promise.resolve(failed(error));
+      return ({ playEnded = false } = {}) => Promise.resolve(failed(error, playEnded));
     }
     const record = draft;
     // A save holds its world's books, so a save of a Supporter Copy keeps the marker after the world is gone.
@@ -100,20 +99,20 @@ export function createSaveWriter(deps: SaveWriterDeps): SaveWriter {
     const carried = s.carriedSupporterCopy;
     const open = deps.world();
     const known = worldId === open.worldId && open.supporterCopy !== undefined;
-    return async () => {
+    return async ({ playEnded = false } = {}) => {
       try {
         const supporterCopy = carried ?? (known || !worldId
           ? open.supporterCopy ?? null
           : await Promise.resolve().then(() => WorldStorageService.getSupporterCopy(worldId)).catch(() => null));
         await putSaveRecord(supporterCopy ? { ...record, supporterCopy } : record);
         // Autosave is silent and doesn't become the "current slot": no prefill name, no log line, no toast.
-        if (!isAutosave) {
+        if (!isAutosave && !playEnded) {
           view.set('lastSaveName', saveName);
           port.log(i18n.t(($) => $.game.gameLog.savedAs, { name: saveName }));
         }
         return { ok: true };
       } catch (error) {
-        return failed(error);
+        return failed(error, playEnded);
       }
     };
   };
@@ -139,7 +138,10 @@ export function createSaveWriter(deps: SaveWriterDeps): SaveWriter {
   };
 
   return {
-    save: async (...args) => (await prepare(...args)()).ok,
+    prepareSave: (...args) => {
+      const write = prepare(...args);
+      return async (opts) => (await write(opts)).ok;
+    },
     autosave: (...args) => prepareAutosave(...args)(),
     prepareAutosave,
   };

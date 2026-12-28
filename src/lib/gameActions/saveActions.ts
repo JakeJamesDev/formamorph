@@ -33,10 +33,10 @@ import { newOpeningSession, type RunControl } from './runControl';
 /** Save actions: the menu save, the autosave after a turn and the load. */
 export interface SaveActions {
   /** Saves the current turn under `name` once outside actions are idle; `overwriteId` replaces that record in place.
-   *  Resolves to success. */
+   *  A loaded save that ends the wait first leaves the turn as it stood at the press. Resolves to success. */
   save: (name: string, opts?: { overwriteId?: string; includeSceneImages?: boolean }) => Promise<boolean>;
   /** Autosaves the turn whose snapshot just landed, under the settings and world as they stand. Resolves to success;
-   *  false when autosave is off or outside actions never went idle. */
+   *  false when autosave is off. */
   autosave: () => Promise<boolean>;
   /** Loads the save `saveId` into the open world, or into the installed world `targetWorldId`. Resolves to success;
    *  a failed load changes nothing. */
@@ -59,6 +59,12 @@ export interface SaveActionsPort extends SaveWriterPort {
   cancelSceneImage: () => void;
   /** Ends the background pass session and aborts its queue. */
   abortPasses: () => void;
+  /** Stops a slash-command preview, its quotes and its timer. */
+  stopCommandPreview: () => void;
+  /** Empties the narration reveal, so nothing of it is typed out later. */
+  resetReveal: () => void;
+  /** Ends every read-aloud: the audio that plays and the audio still being made. */
+  stopReadAloud: () => void;
   clearStatDeltas: () => void;
   rebaseDots: () => void;
   /** Places the cast by `world`. */
@@ -112,6 +118,8 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
 
   /** Ends everything still running from the play a loaded save replaced: nothing of it lands or goes back. */
   const endOldPlay = () => {
+    // Cleared before any abort: an aborted Script Landing lets go of its hold, which would run them over the loaded state.
+    run.outsideActions.clear();
     port.clearWeatherChange();
     port.cancelSceneImage();
     port.abortPasses();
@@ -120,7 +128,6 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     run.openingSession.current = newOpeningSession();
     run.playController.current?.abort();
     run.playController.current = null;
-    run.outsideActions.clear();
     run.reroll.current?.abandon();
     run.choicesReroll.current?.abandon();
     run.abortController.current?.abort();
@@ -134,6 +141,12 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     playStore.set('effectTime', null);
     run.tellTurn.current = null;
     run.pendingSceneImage.current = null;
+    run.choicesHeld.current = false;
+    run.heldChoices.current = null;
+    port.stopCommandPreview();
+    // After the aborts and the preview's end: each can still move the reveal.
+    port.resetReveal();
+    port.stopReadAloud();
     viewStore.set('liveTurnId', undefined);
     viewStore.set('liveShows', NO_SHOWS);
     playStore.set('isWaitingForAI', false);
@@ -282,19 +295,28 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
   };
 
   return {
-    // A save waits for a Script Landing in progress, so it records the state after it (Q6).
+    // A save waits for a Script Landing in progress, so it records the state after it (Q6). A load that ends the wait
+    // leaves the state of the press.
     save: async (name, opts) => {
-      if (!(await run.outsideActions.idle())) return false;
-      const world = worldNow();
-      return writer.save(name, world.name, world.id, opts?.overwriteId, { includeSceneImages: opts?.includeSceneImages });
+      const capture = () => {
+        const world = worldNow();
+        return writer.prepareSave(name, world.name, world.id, opts?.overwriteId, { includeSceneImages: opts?.includeSceneImages });
+      };
+      const outside = run.outsideActions;
+      const atPress = capture();
+      if (!outside.held()) return atPress();
+      const generation = outside.generation();
+      await outside.idle();
+      // Captured after the wait, not as it ends: a Stop ends it first and then puts its half turn back.
+      return outside.generation() === generation ? capture()() : atPress({ playEnded: true });
     },
     autosave: async () => {
       const { autosaveEnabled, autosaveSlots } = port.settings();
       if (!autosaveEnabled) return false;
       const world = worldNow();
-      // Captured before the wait, so a turn that lands meanwhile does not take this turn's autosave.
+      // Captured before the wait, so a turn or a loaded save that lands meanwhile does not take this turn's autosave.
       const write = writer.prepareAutosave(world.name, world.id, pageCount(playStore.get('fullMessageHistory').length), autosaveSlots);
-      if (!(await run.outsideActions.idle())) return false;
+      await run.outsideActions.idle();
       return write();
     },
     load,

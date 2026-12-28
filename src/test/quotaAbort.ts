@@ -28,3 +28,18 @@ export function failWritesOnQuota(storeName: string): () => void {
   };
   return () => { proto.put = realPut; };
 }
+
+/**
+ * Makes every put into `storeName` throw `error`. Returns the undo.
+ *
+ * @param storeName - The object store whose writes fail
+ */
+export function failWritesWith(storeName: string, error: Error): () => void {
+  const proto = IDBObjectStore.prototype;
+  const realPut = proto.put;
+  proto.put = function put(this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+    if (this.name === storeName) throw error;
+    return realPut.apply(this, args);
+  };
+  return () => { proto.put = realPut; };
+}

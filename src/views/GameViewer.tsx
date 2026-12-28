@@ -88,6 +88,7 @@ import { characterMentions, useCharacterMentionsState } from "@/lib/coref/charac
 import { createStreamingQuoteReader, type ReadQuotes } from "@/lib/coref/streamingQuotes";
 
 import { useScriptPromptListener } from "@/lib/useScriptPromptListener";
+import { playSignalOf } from "@/lib/gameActions/runControl";
 import type { TTSModalHandle } from "../components/game/TTSModal";
 // Loaded on first TTS open: the Kokoro client and its phoneme step stay out of the startup chunk.
 const TTSModal = lazy(() => import("../components/game/TTSModal"));
@@ -253,12 +254,11 @@ export const GameViewerView = ({
   const runControl = useRunControl();
   const play = usePlayContext();
   const {
-    abortController: abortControllerRef, playController: playControllerRef,
+    abortController: abortControllerRef,
     sceneImageAbort: sceneImageAbortRef, runningTurn: runningTurnRef, reroll: rerollRef,
     tellTurn: tellTurnRef,
   } = runControl;
-  // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
-  const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, [playControllerRef]);
+  const playSignal = useCallback(() => playSignalOf(runControl), [runControl]);
   const { t } = useTranslation(['play', 'shared', 'game']);
   // Names are read through the play reads at call time — that is what keeps one name from resolving
   // differently per use site. The two `authored*` collections are the exception, and only for *seeding
@@ -1649,6 +1649,9 @@ export const GameViewerView = ({
         passSessionRef.current += 1;
         passQueue?.abort();
       },
+      stopCommandPreview: narrationTools.onDismissCommandPreview,
+      resetReveal: narrationToolsPort.reveal.reset,
+      stopReadAloud: () => ttsModalRef.current?.stop(),
       clearStatDeltas: statDeltas.clear,
       rebaseDots: rebaseRightDots,
       placeCast,
