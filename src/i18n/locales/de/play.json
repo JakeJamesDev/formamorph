@@ -329,7 +329,7 @@
     "notesNotRead": "Der Prompt <b>Erzählung</b> hat keinen Chip <b>Notizen</b>, daher liest die KI diese Notizen nicht. Füge den Chip in den <b>Einstellungen</b> hinzu, um sie mitzusenden.",
     "notesPlaceholder": "Schreib Notizen, die die KI jeden Zug liest",
     "rewindTitle": "Hierhin zurückspulen?",
-    "rewindDescription": "Die Geschichte springt zu diesem Zug zurück und löscht alle späteren Züge. Statuswerte, dein Ort, Gegenstände und Entitäten kehren zu ihrem Stand in diesem Zug zurück. Das lässt sich nicht rückgängig machen.",
+    "rewindDescription": "Die Geschichte springt zu diesem Zug zurück und löscht alle späteren Züge. Statuswerte, dein Ort, Gegenstände und Entitäten kehren zu ihrem Stand in diesem Zug zurück. Die Aktion, die du nach diesem Zug gesendet hast, kommt zurück ins Aktionsfeld und ersetzt, was dort steht. Das lässt sich nicht rückgängig machen.",
     "moreOptions": "Weitere Erzähloptionen",
     "exportStory": "Geschichte exportieren",
     "choicesPreview": "Optionsvorschau ({{command}})",

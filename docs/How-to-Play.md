@@ -150,6 +150,8 @@ Only the action text and its images change. The narration stays as it is.
 2. On that turn's action row, select **Rewind to Here**. The latest turn has no **Rewind to Here**, so go back at least one turn.
 3. Select **Confirm** in the **Rewind to Here?** dialog.
 
+The action you sent after that turn goes back in the action box, with its images. It replaces the text and images already there, so you can change it and send it again.
+
 > ⚠️ You can't undo a rewind. It removes every later turn, with its stats, its location, the entities the story invented in it, and its scene images. Your notes go back to that turn's notes.
 
 Say you rewind to turn 10. Turns 1 to 10 stay, and turn 11 onward is removed with its narration, choices, memories, diary entries and images.

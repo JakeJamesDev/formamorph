@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
+import { setGameplayText } from '@/lib/gameplayTextStore';
 import { createPlayContext, type PlayInputs } from '@/lib/gameActions/playContext';
 import { createRunControl } from '@/lib/gameActions/runControl';
 import { turnActionsOver, type SendOptions, type TurnActionsPort } from '@/lib/gameActions/turnActions';
@@ -148,7 +149,7 @@ export const setupTurnActions = (options: {
     showSilentRequests: false, noteReasoningReply: () => {}, noteSchemaRejected: () => {}, streamNarrationAudio,
   });
   // What a render hands out now; a Settings change or a Fade-in toggle replaces it.
-  const live: { values: TurnStartValues; redraw: OpeningRedraw | null; startWeatherSet: boolean } = {
+  const live: { values: TurnStartValues; redraw: OpeningRedraw | null; startWeatherSet: boolean; restoreFails?: boolean } = {
     values: { reads, transport: transportSettings(), paced: false },
     redraw: null,
     startWeatherSet: false,
@@ -213,7 +214,8 @@ export const setupTurnActions = (options: {
     saveGameState: () => buildStateSnapshot(playStore.snapshot(), { timestamp: `snapshot ${++snapshots}`, gameplayText: '', currentPage: 1 }),
     autosave: () => effects.push(`autosave:${playStore.get('gameStates').length}`),
     drainStatDeltas: () => {}, dropStatDeltas: () => effects.push('dropDeltas'), dismissCommandPreview: () => effects.push('stopPreview'),
-    resetReveal: () => effects.push('resetReveal'),
+    // The game's reset empties the narration text.
+    resetReveal: () => { effects.push('resetReveal'); setGameplayText(''); },
     voiceOver: async () => {
       effects.push('voiceOver');
       if (options.voiceFails) throw new Error('The voice model is gone');
@@ -224,6 +226,7 @@ export const setupTurnActions = (options: {
     // The Save Codec's own restore, as the game's loadGameState runs it.
     restoreState: (state) => {
       effects.push('restoreState');
+      if (live.restoreFails) return false;
       writeSlices(playStore, stateSlicesOf(state, game?.world.locations ?? [harbor]), KEPT_ON_TURN_RESTORE);
       return true;
     },

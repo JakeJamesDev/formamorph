@@ -5,10 +5,11 @@ import { playSignalOf } from './runControl';
 import type { SendOptions, TurnActionsDeps } from './turnActions';
 import { endViewTurn } from './viewLifetimes';
 import { i18n } from '@/i18n/instance';
-import { latestTurnAttachments, pageTurnId } from '@/lib/actionAttachments';
+import { latestTurnAttachments, pageTurnId, turnAttachments } from '@/lib/actionAttachments';
 import { type ActionSnapshot, reopenSent, usedSkillsOf } from '@/lib/actionList';
 import { parseChoices } from '@/lib/choices';
 import { gateCastOf, type PlayState } from '@/lib/playReads';
+import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { offStatsOf } from '@/lib/inPlayGates';
 import { statEffectItems } from '@/lib/inventory';
 import { NO_ITEM_REDOS } from '@/lib/inventory/edit';
@@ -135,6 +136,15 @@ export const turnRerollsOver = (
     return true;
   };
 
+  /** Restores over an emptied reveal; a restore that fails leaves the narration text as it was. */
+  const restoreOverReveal = (restore: () => boolean): boolean => {
+    const shown = getGameplayText();
+    port.resetReveal();
+    if (restore()) return true;
+    setGameplayText(shown);
+    return false;
+  };
+
   /** Rolls back to `page` (a Chat bubble's own turn), or to the viewed page. */
   const handleRollback = (page = currentPage()) => {
     const state = playStore.snapshot();
@@ -142,12 +152,12 @@ export const turnRerollsOver = (
     const targetState = rollbackState(state.gameStates, page);
     // The live narration and notes stay: the snapshot's predate the player's edits since. The history is sliced instead.
     if (!targetState) return;
+    // The action and images that followed `page`, read before the history is cut and the images are pruned (Q5).
+    const nextAction = lastTurnAction(sliceHistoryToPage(state.fullMessageHistory, page + 1, MESSAGES_PER_PAGE)) ?? '';
+    const nextImages = turnAttachments(state.actionAttachments, pageTurnId(state.fullMessageHistory, page + 1));
     // Both before the restore: each can write the narration text.
     port.dismissCommandPreview();
-    port.resetReveal();
-    if (!port.restoreState(targetState)) return;
-    // The list's snapshots postdate the turn rolled back to.
-    playStore.set('actionList', []);
+    if (!restoreOverReveal(() => port.restoreState(targetState))) return;
     // A render in flight would land its image under a discarded turn id.
     port.cancelSceneImage();
     rewindHistoryToPage(page);
@@ -160,6 +170,11 @@ export const turnRerollsOver = (
     family.cleanupBetweenTurns();
     // After the cleanup, which reads the unlanded list and the redo turn.
     endViewTurn(viewStore, run);
+    // The list's snapshots postdate the turn rolled back to, and an unsent turn's list does not come back (Q8).
+    playStore.set('actionList', []);
+    // Last, so it wins over typed text and over anything the cleanup put back.
+    viewStore.set('playerInput', nextAction);
+    viewStore.set('pendingAttachments', nextImages);
   };
 
   /** Sends now, or once the next render committed when what the play context reads changed: the start weather or the
@@ -179,8 +194,7 @@ export const turnRerollsOver = (
     const reopened = reopenSent(sentListOf(state, page));
     if (!turnId || !reopened) return false;
     port.dismissCommandPreview();
-    port.resetReveal();
-    if (!restoreSendState(reopened.restore)) return false;
+    if (!restoreOverReveal(() => restoreSendState(reopened.restore))) return false;
     playStore.set('actionList', reopened.list);
     playStore.set('sentActions', ({ [turnId]: _reopened, ...rest }) => rest);
     viewStore.set('pendingAttachments', latestTurnAttachments(state.actionAttachments, state.fullMessageHistory));
@@ -205,8 +219,9 @@ export const turnRerollsOver = (
     const weatherBefore = port.startWeatherSet();
     port.dismissCommandPreview();
     // An Opening Action waits for Send, so no send empties the reveal.
-    if (redraw && !redraw.narration) port.resetReveal();
-    if (!port.restoreState(previousState)) return;
+    const waitsForSend = !!redraw && !redraw.narration;
+    const restore = () => port.restoreState(previousState);
+    if (!(waitsForSend ? restoreOverReveal(restore) : restore())) return;
     const personaChanged = restorePersona(persona);
     playStore.set('actionList', []);
     rewindForReroll(1);

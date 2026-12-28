@@ -163,6 +163,8 @@ For the player:
 - The action is the user message of the page after the chosen one. The images are those stored for that page's turn. Both are read before the history is cut and the images are pruned.
 - The prefill is the last write, so it wins over the typed text and over anything the cleanup puts back.
 - A turn that was sent with an Action List and no text gives an empty box.
+- The Action List is emptied after the cleanup between turns, so an unsent turn's list can't come back (Q8).
+- A roll back or a regenerate whose state restore fails puts the narration text back as it was.
 - The later page snapshots stay, as today.
 
 ### Copy
