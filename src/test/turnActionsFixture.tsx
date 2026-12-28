@@ -213,7 +213,7 @@ export const setupTurnActions = (options: {
     startValues: () => live.values,
     saveGameState: () => buildStateSnapshot(playStore.snapshot(), { timestamp: `snapshot ${++snapshots}`, gameplayText: '', currentPage: 1 }),
     autosave: () => effects.push(`autosave:${playStore.get('gameStates').length}`),
-    drainStatDeltas: () => {}, dropStatDeltas: () => effects.push('dropDeltas'), dismissCommandPreview: () => effects.push('stopPreview'),
+    drainStatDeltas: () => {}, dropStatDeltas: () => effects.push('dropDeltas'), stopCommandPreview: () => effects.push('stopPreview'),
     // The game's reset empties the narration text.
     resetReveal: () => { effects.push('resetReveal'); setGameplayText(''); },
     voiceOver: async () => {

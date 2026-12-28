@@ -7,6 +7,7 @@ import type { TurnPlanInput } from '@/lib/turnPipeline/turnPlan';
 import type { ChatMessage, Entity, GameLocation } from '@/types';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
+import { endViewPlay } from './viewLifetimes';
 import {
   sceneImageOver, watchSceneImageQueue,
   type SceneImageSettings, type SceneNotice,
@@ -256,6 +257,58 @@ describe('cancel', () => {
     expect(ctx.run.pendingSceneImage.current).not.toBeNull();
     ctx.actions.onCancelSceneImage();
     expect(ctx.run.pendingSceneImage.current).toBeNull();
+  });
+});
+
+describe('a render that outlives its play', () => {
+  /** A draw whose render ignores the abort until the test ends it, as ComfyUI's waits do. */
+  const drawAcrossLoad = async () => {
+    const ctx = setup();
+    const renders: (Gate & { reject: (error: Error) => void; report: (p: { progress: number; preview?: string }) => void })[] = [];
+    ctx.port.generateImage.mockImplementation((_p, _params, opts) => {
+      let resolve!: (value: string) => void;
+      let reject!: (error: Error) => void;
+      const promise = new Promise<string>((res, rej) => { resolve = res; reject = rej; });
+      renders.push({ promise, resolve, reject, report: (opts as unknown as { onProgress: (p: { progress: number; preview?: string }) => void }).onProgress });
+      return promise;
+    });
+    ctx.actions.onSceneImage('old scene');
+    await vi.waitFor(() => expect(renders).toHaveLength(1));
+    // The load's order: the abort, then the reset.
+    ctx.actions.onCancelSceneImage();
+    endViewPlay(ctx.viewStore, ctx.run);
+    ctx.playStore.set('fullMessageHistory', turn('t2'));
+    ctx.actions.onSceneImage('new scene');
+    await vi.waitFor(() => expect(renders).toHaveLength(2));
+    return { ctx, old: renders[0], next: renders[1] };
+  };
+  const card = ({ viewStore }: ReturnType<typeof setup>) => [viewStore.get('sceneImageJob'), viewStore.get('sceneImageProgress'), viewStore.get('sceneImagePreview')];
+
+  it("leaves the loaded play's draw its progress, its preview and its Stop", async () => {
+    const { ctx, old, next } = await drawAcrossLoad();
+    next.report({ progress: 0.2, preview: 'new frame' });
+    old.report({ progress: 0.9, preview: 'old frame' });
+    expect(card(ctx)).toEqual(['image', 0.2, 'new frame']);
+
+    old.resolve('data:old');
+    await old.promise;
+    await new Promise((r) => setTimeout(r));
+    expect(card(ctx)).toEqual(['image', 0.2, 'new frame']);
+
+    next.resolve('data:new');
+    await settled(ctx);
+    expect(ctx.playStore.get('sceneImages')).toEqual({ t2: ['data:new'] });
+  });
+
+  it('reports no failure to the loaded play', async () => {
+    const { ctx, old } = await drawAcrossLoad();
+    const logged = ctx.playStore.get('logEntries');
+    old.reject(new Error('ComfyUI stopped responding'));
+    await old.promise.catch(() => {});
+    await new Promise((r) => setTimeout(r));
+    expect(ctx.notices).toEqual([]);
+    expect(ctx.playStore.get('logEntries')).toEqual(logged);
+    expect(ctx.viewStore.get('sceneImageJob')).toBe('image');
   });
 });
 

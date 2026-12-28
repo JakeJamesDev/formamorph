@@ -156,7 +156,7 @@ export const turnRerollsOver = (
     const nextAction = lastTurnAction(sliceHistoryToPage(state.fullMessageHistory, page + 1, MESSAGES_PER_PAGE)) ?? '';
     const nextImages = turnAttachments(state.actionAttachments, pageTurnId(state.fullMessageHistory, page + 1));
     // Both before the restore: each can write the narration text.
-    port.dismissCommandPreview();
+    port.stopCommandPreview();
     if (!restoreOverReveal(() => port.restoreState(targetState))) return;
     // A render in flight would land its image under a discarded turn id.
     port.cancelSceneImage();
@@ -166,7 +166,9 @@ export const turnRerollsOver = (
     playStore.set('playerNotes', notes ?? targetState.playerNotes ?? '');
     logTo(playStore, i18n.t(($) => $.play.gameView.log.rewoundToTurn, { turn: page }), 'system', state.gameTime);
     // States after the page stay, for a later redo; only the AI-context entries are marked.
-    viewStore.set('debugTurns', (prev) => markPrunedTurns(prev, page));
+    const discarded = new Set(state.fullMessageHistory.slice(page * MESSAGES_PER_PAGE)
+      .flatMap((m) => (m.role === 'assistant' && parseTurnContent(m.content)?.turnId) || []));
+    viewStore.set('debugTurns', (prev) => markPrunedTurns(prev, discarded));
     family.cleanupBetweenTurns();
     // After the cleanup, which reads the unlanded list and the redo turn.
     endViewTurn(viewStore, run);
@@ -193,7 +195,7 @@ export const turnRerollsOver = (
     const turnId = pageTurnId(state.fullMessageHistory, page);
     const reopened = reopenSent(sentListOf(state, page));
     if (!turnId || !reopened) return false;
-    port.dismissCommandPreview();
+    port.stopCommandPreview();
     if (!restoreOverReveal(() => restoreSendState(reopened.restore))) return false;
     playStore.set('actionList', reopened.list);
     playStore.set('sentActions', ({ [turnId]: _reopened, ...rest }) => rest);
@@ -217,7 +219,7 @@ export const turnRerollsOver = (
     const redraw = port.redrawOpening(pick);
     if (redraw?.keepsPageOne || (redraw?.narration && redraw.text === pageOneNarration(history))) return;
     const weatherBefore = port.startWeatherSet();
-    port.dismissCommandPreview();
+    port.stopCommandPreview();
     // An Opening Action waits for Send, so no send empties the reveal.
     const waitsForSend = !!redraw && !redraw.narration;
     const restore = () => port.restoreState(previousState);
@@ -278,7 +280,7 @@ export const turnRerollsOver = (
     const previousState = regenerateState<GameState>(state.gameStates, null, page);
     if (!previousState) return;
     const weatherBefore = port.startWeatherSet();
-    port.dismissCommandPreview();
+    port.stopCommandPreview();
     if (!port.restoreState(previousState)) return;
     playStore.set('actionList', []);
     rewindForReroll(page);

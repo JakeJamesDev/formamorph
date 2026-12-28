@@ -129,7 +129,8 @@ export interface TurnActionsPort {
   autosave: () => void;
   drainStatDeltas: () => void;
   dropStatDeltas: () => void;
-  dismissCommandPreview: () => void;
+  /** Stops a slash-command preview, its quotes and its timer. */
+  stopCommandPreview: () => void;
   /** Empties the narration reveal, so nothing of it is typed out later. */
   resetReveal: () => void;
   /** Reads `text` aloud and resolves once the audio is ready. */
@@ -319,7 +320,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       playStore.set('entityHides', withShown(atNamed.entityHides, named));
       return sendNow(action, { ...options, hidesBefore: atNamed.entityHides });
     }
-    port.dismissCommandPreview(); // a real turn supersedes any command preview
+    port.stopCommandPreview(); // a real turn supersedes any command preview
     // The last turn's leftovers go before this one sets its own. Ending the page resumes following.
     endViewTurn(viewStore, run);
     // A state kept for a restore holds the Hides from before the action's names ended some.

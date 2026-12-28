@@ -197,6 +197,8 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
   /** Draws one turn. Tag writes go through the turn id; the image write is guarded by the abort signal. */
   const runJob = async (job: SceneJob): Promise<void> => {
     const { turnId, signal } = job;
+    // A load or a newer draw takes the card over; a provider can still report after its abort.
+    const holdsCard = () => run.sceneImageAbort.current?.signal === signal;
     viewStore.set('sceneImageProgress', null);
     viewStore.set('sceneImagePreview', null);
     try {
@@ -223,6 +225,7 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
         ...opts,
         signal,
         onProgress: (p) => {
+          if (!holdsCard()) return;
           viewStore.set('sceneImageProgress', p.progress);
           // The live frame the local providers stream, so the picture is visibly forming.
           if (p.preview) viewStore.set('sceneImagePreview', p.preview);
@@ -231,13 +234,15 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
       if (signal.aborted) return;
       playStore.set('sceneImages', (prev) => addSceneImage(prev, turnId, dataUrl));
     } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return;
+      if (signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
       port.notify({ kind: 'failed', tagsOnly: !!job.tagsOnly, error });
       logSystem(job.tagsOnly ? i18n.t(($) => $.play.gameView.log.sceneTagsFailed) : i18n.t(($) => $.play.gameView.log.sceneImageFailed));
     } finally {
-      viewStore.set('sceneImageJob', null);
-      viewStore.set('sceneImageProgress', null);
-      viewStore.set('sceneImagePreview', null);
+      if (holdsCard()) {
+        viewStore.set('sceneImageJob', null);
+        viewStore.set('sceneImageProgress', null);
+        viewStore.set('sceneImagePreview', null);
+      }
     }
   };
 

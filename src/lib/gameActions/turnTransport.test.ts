@@ -18,6 +18,7 @@ import type { ChatMessage, GameLocation, Script } from '@/types';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
 import { turnTransportOver, type TransportSettings, type TurnFailureNotice, type TurnTransportDeps } from './turnTransport';
+import { endViewPlay } from './viewLifetimes';
 
 // The turn end waits out the action row's open time; these tests read the release, not the timing.
 beforeAll(() => setTurnChromeEnterMsForTests(0));
@@ -278,12 +279,8 @@ describe('a stream that outlives its play', () => {
     t.playStore.set('visibleEntities', savedScene);
     t.playStore.set('choices', ['Saved choice']);
     t.run.playController.current?.abort();
-    t.run.playController.current = null;
     turn.abort();
-    t.run.choicesHeld.current = false;
-    t.run.heldChoices.current = null;
-    t.viewStore.set('liveShows', []);
-    t.viewStore.set('isRevealingNarration', false);
+    endViewPlay(t.viewStore, t.run);
     setLiveReasoning({ text: '', ms: 0, active: false });
     setGameplayText('The save.');
   };
@@ -366,7 +363,7 @@ describe('a stream that outlives its play', () => {
     const sent = t.send({ signal: turn.signal });
     // The whole reply is in, and the first sentence's script still runs.
     await new Promise<void>((resolve) => {
-      t.viewStore.subscribe(() => { if (t.viewStore.get('debugTurns')[0].requests[0]?.response) resolve(); });
+      t.viewStore.subscribe(() => { if (t.viewStore.get('debugTurns')[0]?.requests[0]?.response) resolve(); });
     });
     expect(t.effects).toEqual(['fade:reset', 'read:start']);
     const output = running.carried.output!.run;

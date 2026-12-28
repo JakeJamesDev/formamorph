@@ -52,7 +52,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.
   - **The World Editor now refuses a trait or stat drag that would break any requirement on it.** This covers moves into Blueprints and between owners, and requirements on traits, stats, entities, locations, items, Skills and images.
-  - **Rewind to Here now puts your next action back in the action box, with its images.** Change it and send it again. It replaces anything typed there.
+  - **Rewind to Here now puts your next action back in the action box, with its images.** Change it and send it again. It replaces the text and images already there.
 - **🛠️ Developer tooling**
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
@@ -116,6 +116,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Past pages now stay in their own location, even when that location is now off.** The background, ambient sound, weather and Location tab match that turn. Lock lines now show each placeholder's value, not its raw code.
     - **A save you make right before loading another one now keeps the story you saved, not the loaded one.** It happened when a script was still running. Loading also stops the old story: its voice ends, and its late narration and choices no longer show in the loaded one.
     - **A loaded save now opens clean, without leftovers from the game you had open.** The action box, your Traits search and the AI Context list start empty. An old offer to move is gone.
+    - **After you load a save and rewind, AI Context no longer shows the removed turns as current.** They are hidden while **Current context only** is on.
   - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.

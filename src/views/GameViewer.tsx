@@ -1145,7 +1145,7 @@ export const GameViewerView = ({
       autosave: autosaveTurn,
       drainStatDeltas,
       dropStatDeltas,
-      dismissCommandPreview: narrationTools.onDismissCommandPreview,
+      stopCommandPreview: narrationTools.onDismissCommandPreview,
       resetReveal: narrationToolsPort.reveal.reset,
       voiceOver: async (text) => { await generateVoiceOver({ viewStore, port: narrationToolsPort }, text); },
       prompts: playPrompts,

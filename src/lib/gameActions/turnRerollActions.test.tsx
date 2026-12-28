@@ -287,6 +287,21 @@ describe('view lifetimes', () => {
     expect(t.effects.slice(0, 3)).toEqual(['stopPreview', 'resetReveal', 'restoreState']);
   });
 
+  it('marks the AI context turns a roll back drops when the play began at a load', () => {
+    const t = setup({ history: pagesOf('t0', 't1', 't2', 't3', 't4') });
+    t.playStore.set('gameStates', Array.from({ length: 5 }, () => snapshotNow(t)));
+    // The save held t0 to t2, so the log starts at t3. The stopped turn never reached the history.
+    t.viewStore.set('debugTurns', [
+      { action: 'look', requests: [], turnId: 't3' },
+      { action: 'look', requests: [], turnId: 'stopped', aborted: true },
+      { action: 'look', requests: [], turnId: 't4' },
+    ]);
+
+    t.actions.handleRollback(4);
+
+    expect(t.viewStore.get('debugTurns').map((turn) => [turn.turnId, !!turn.pruned])).toEqual([['t3', false], ['stopped', false], ['t4', true]]);
+  });
+
   it('ends the turn on a regenerate that waits for Send, the box refilled', () => {
     const { t, filled } = filledGame();
     const atSend: ActionSnapshot = { state: snapshotNow(t), persona: null };
