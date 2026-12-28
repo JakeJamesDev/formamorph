@@ -1,6 +1,6 @@
 # 06: Repair Avatars When the World Editor Opens
 
-Status: ready-for-human
+Status: done
 Blocked by: 03
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: medium

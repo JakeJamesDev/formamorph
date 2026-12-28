@@ -1,6 +1,7 @@
 # Spec: World Arrival
 
-Status: ready-for-agent
+Status: done
+Status note: Closed on 2026-12-27. Tickets 01–06 landed; the last landing is 11932b06b. Review: two gaps fixed in 5070b1a3f, spec text corrected. Closed red: src/components/prompt/CodeArea.test.tsx (outside this effort; passes alone).
 Spec session: world-arrival — spec
 
 ## Problem Statement

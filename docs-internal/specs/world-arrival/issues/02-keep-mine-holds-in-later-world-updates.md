@@ -1,6 +1,6 @@
 # 02: Keep Mine Holds in Later World Updates
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
