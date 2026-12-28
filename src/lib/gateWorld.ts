@@ -1,7 +1,9 @@
 /** The Gate World a Script chain's gates read: its pending losses, and the one overlay on top of it. Pure. */
 import { scoped } from './scope';
 import type { PendingLosses, TraitWorld } from './traitRuntime';
-import type { PlayerStat } from '@/types';
+import { withOptionWrites } from './worldOptions';
+import type { OptionWrite } from './statCodeExecutor';
+import type { PlayerStat, WeatherKind } from '@/types';
 
 type Losses = Readonly<Record<string, number>>;
 
@@ -33,6 +35,13 @@ export const lossesAfter = (
   Object.fromEntries(Object.entries(pending.owners).map(([id, losses]) => [id, marked(losses, owners[id] ?? [])])),
 );
 
-/** `gate` with the time and weather of the turn's end. Skill `usable`, equip requirements and the item settles read
- *  these until time and weather follow Scripts. */
-export const atTurnEnd = (gate: TraitWorld, end: Pick<TraitWorld, 'daypart' | 'weather'>): TraitWorld => ({ ...gate, ...end });
+/** `gate` with the time of the turn's end. Skill `usable`, equip requirements and the item settles read it until time
+ *  follows Scripts. */
+export const atTurnEnd = (gate: TraitWorld, { daypart }: Pick<TraitWorld, 'daypart'>): TraitWorld => ({ ...gate, daypart });
+
+/** `gate` after a Script's Option and weather writes. */
+export const withGateWrites = (gate: TraitWorld, options: readonly OptionWrite[] | undefined, weather: WeatherKind | undefined): TraitWorld => (
+  options?.length || weather ? {
+    ...gate, ...(options?.length && { optionValues: withOptionWrites(gate.optionValues, options) }), ...(weather && { weather }),
+  } : gate
+);

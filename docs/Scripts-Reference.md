@@ -1072,10 +1072,16 @@ if (traits.Ritual.enabled) world.weather = "storm";
 if (location.name === "Cellar" && world.weather === "rain") world.weather = "clear";
 ```
 
-- **Reading gives the kind.** It reads the weather as the turn began, not the Weather Pass's new answer. A later script reads what an earlier script set.
+- **Reading gives the kind.** A script reads the last weather an earlier script set in the turn. When none set one, it reads the weather from before the turn. The Weather Pass's new answer counts once the turn ends.
+- **Requirements follow it.** A trait, item or Skill that requires a weather checks the same weather that the next script reads.
+- **A During AI Output write applies when the reply ends.** An On Call Tool that runs in the middle of the reply reads the old weather.
+- **Between turns, a weather applies when the script ends.**
+- **Three cases work differently:**
+  - **Weather set after the After the AI scripts waits until the turn ends.** That late, these scripts run: **Each Turn** scripts, item scripts that the story's item changes start, scripts of Skills the story used, and **When a Trait Switches** scripts for traits that switch at the turn's end.
+  - **Regenerate Stats keeps the turn's weather.** While it runs, scripts read the weather they set. Then the turn's own weather applies again. A trait that requires a different one turns off.
+  - **Bright Sun becomes Clear when the turn ends at night.** Scripts read `"brightSun"` until then. A trait that requires it turns off.
 - **The kind must be one the world allows.** A kind the world does not allow stops the script with an error that names it. A world with no kinds picked allows Clear.
 - **The change lands with the turn.** It replaces what the Weather Pass chose. The player sees it as a weather change, with the full-screen effect when the new weather is not Clear.
-- **Bright Sun still turns into Clear at nightfall.** A set to `"brightSun"` in a turn that ends at night becomes Clear, with no effect.
 - **A rewind past the turn undoes it.** The weather is saved with the turn.
 
 ### Layers

@@ -12,7 +12,7 @@ import {
 import { causedSwitches, traitSwitchEvents, type CausedSwitch, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import { landSwitchRun } from '@/lib/switchRunLanding';
 import { hasCode } from '@/lib/scripts';
-import { baseWritesOf, mergeWorldWrites, withoutEffects } from '@/lib/worldWrites';
+import { baseWritesOf, mergeWorldWrites, withoutEffects, withoutWeather } from '@/lib/worldWrites';
 import type { EffectCodeWrite } from '@/lib/modifierSettle';
 import { appliedStatDeltas } from '@/lib/statChanges';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
@@ -25,12 +25,12 @@ import type { RunTiming } from '@/lib/statCodeTiming';
 import type { SandboxTurn, StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import { remadeVerbs, type PlayerChanges } from '@/lib/scriptMemory';
 import type { EffectTickCopy } from './turnEffects';
-import { captureRun, runDropped, type RunningTurn } from './runningTurn';
+import { captureRun, carryWeather, runDropped, type RunningTurn } from './runningTurn';
 import { applyScriptOps, landStatEvents } from './scriptOps';
 import type { PreTurnCodeState, ScriptAssembly, ScriptLanding } from './scriptLanding';
 import { commitGatedTraits, commitItemInstances, settleLive, writeTraitState } from './storeSettle';
 import { landed, type LandStep } from './landTarget';
-import { landOnLatestTurn } from './latestTurnLanding';
+import { landLatestWeather, landOnLatestTurn } from './latestTurnLanding';
 import { chainedTurn, holdingActions } from './landingChain';
 import { landsNothingOn, reportChainFailure } from '@/lib/chainFailure';
 import type { MemoryRowChange } from '@/lib/memoryUndo';
@@ -111,7 +111,7 @@ function landOnLatest(at: ScriptLanding, step: LandStep, ran: WorldWrites | unde
 }
 
 /** Lands a run between turns (`landsWhole` off): only what it changed lands on the state play reached meanwhile.
- *  Hands back its held writes (`writesLatestTurn`), the inventory, Effect and Body writes it landed taken out. */
+ *  Hands back its held writes (`writesLatestTurn`), the inventory, Effect, Body and weather writes it landed taken out. */
 export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: ScriptAssembly, result: StatCodeTurnResult, totals: ActionTotals): WorldWrites | undefined {
   const { port, context } = at;
   const { stats, held, entityPrevious, world, resolvePH } = run;
@@ -132,8 +132,12 @@ export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: Scri
   };
   const { state: landed, dropped } = landSwitchRun(start, ran, latest, world);
   writeTraitState(step, reads.recordOwned, landed);
-  // Options apply before any settle reads them.
+  // Options and the weather apply before any settle reads them. During a turn the commit lands the weather, and one
+  // set after the commit waits for the turn's end.
   step.set('worldOptionValues', (prev) => withOptionWrites(prev, result.optionWrites));
+  const weatherLands = !context.turnRunning();
+  if (weatherLands) landLatestWeather(at, step, result.worldWrites?.weather);
+  else carryWeather(context.runningTurn(), result.worldWrites?.weather);
   // An item run hands its inventory writes back apart, so only a switch run still holds any.
   const inventory = result.worldWrites?.inventory;
   const baseWrites = baseWritesOf(result.worldWrites);
@@ -150,7 +154,8 @@ export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: Scri
   step.set('statDeltas', (prev) => deltasAdded(prev, null, appliedStatDeltas(resolveStatNames(latest.stats, resolvePH), resolveStatNames(landed.stats, resolvePH))));
   // A trait or Body change settles at once between turns, as a Traits tab toggle does (Q56). A running turn settles at its commit.
   if (baseWrites || (landed !== latest && !context.turnRunning())) settleBodyWrites(at, step, totals, baseWrites);
-  return withoutEffects(withoutBodies(withoutInventory(result.worldWrites)));
+  const left = withoutEffects(withoutBodies(withoutInventory(result.worldWrites)));
+  return weatherLands ? withoutWeather(left) : left;
 }
 
 /** The When a Trait Switches runs of every trait an in-play action switched from `from` to `to`, over the state the

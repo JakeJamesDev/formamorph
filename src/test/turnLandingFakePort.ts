@@ -175,7 +175,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
   let turn: SandboxTurn | null = TURN_READ;
   let book: ScriptBook | null = null;
   const turnReads: TurnScriptReads = {
-    location: null, scene: null, memories: null, clock: null, options: null,
+    location: null, scene: null, memories: null, clock: null, options: null, weather: null, weatherLanded: false,
     get turn() { return turn; },
     set turn(value) { turn = record('patchTurnRead', [value], value); },
     get book() { return book; },

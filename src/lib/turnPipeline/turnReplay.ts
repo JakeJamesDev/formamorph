@@ -59,7 +59,8 @@ interface ReplayFrame {
   memories?: SandboxMemory[];
   met?: readonly string[];
   effectTime?: number;
-  /** The turn's start weather; no record holds it, so later runs read the landed one (Q14). */
+  /** The latest weather of a quiet replay: the turn's start weather, then what its runs set. The stat re-roll's record
+   *  holds its own. */
   weather?: WeatherKind;
   /** The stat re-roll's record, which the frame's reads also fill. Absent in the quiet replay. */
   record?: RunningTurn;
@@ -381,11 +382,14 @@ function thresholdStatsOf(
   );
 }
 
+/** The weather a re-rolled turn started with. */
+const startWeatherOf = (preTurnState: GameState): WeatherKind => preTurnState.weather ?? 'clear';
+
 /** The Stat Enabled gates a replay's runs up to the After the AI batch read: those the turn was sent with (Q14, Q36). */
 function replayStartGates(
   port: Pick<TurnReplayPort, 'statGatesOffAt'>, preTurnState: GameState, preTurn: LiveSnapshot, sentOptions: WorldOptionValues,
 ) {
-  const weather: WeatherKind = preTurnState.weather ?? 'clear';
+  const weather = startWeatherOf(preTurnState);
   const offAt = (over: LiveSnapshot | TurnCodeState, instances: readonly ItemInstance[], optionValues: WorldOptionValues) => port.statGatesOffAt({
     traits: over.globalTraits ?? [], disabledTraitIds: over.disabledTraitIds ?? [], ownedTraits: over.ownedTraits ?? {},
     stats: over.globalStats ?? preTurn.globalStats, entityStats: over.entityStats ?? {},
@@ -439,7 +443,7 @@ async function replayQuietlyToAfter(
   const sentOptions = preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES;
   let optionValues = sentOptions;
   const { weather, sentGates, gatesOver } = replayStartGates(port, preTurnState, preTurn, sentOptions);
-  // The runs up to the After batch read the weather the turn started with, as its gates do (Q14).
+  // Each run reads the weather the runs before it left, from the one the turn started with.
   frame.weather = weather;
   /** What `run` over `over` leaves; null when it changed nothing or failed. Its item and Body writes settle over the
    *  held items, so the next stage reads them. */
@@ -450,11 +454,14 @@ async function replayQuietlyToAfter(
       ...input, over, stop: () => signal.aborted,
       held: {
         items, runtimeItems: port.runtimeItems(), now: frame.effectTime ?? port.gameTime(),
-        settleWorld: (held: HeldItems, writes) => port.settleWorldOf(worldHolding(port.gatedWorld(), held, withOptionWrites(optionValues, writes))),
+        settleWorld: (held: HeldItems, { optionWrites, worldWrites }) => port.settleWorldOf(worldHolding(
+          port.gatedWorld(), held, withOptionWrites(optionValues, optionWrites), worldWrites?.weather ?? frame.weather,
+        )),
       },
     });
     if (!ran) return null;
     optionValues = withOptionWrites(optionValues, ran.result.optionWrites);
+    frame.weather = ran.result.worldWrites?.weather ?? frame.weather;
     advancedMinutes += ran.result.worldWrites?.minutes ?? 0;
     items = ran.items ?? items;
     return ran.left;
@@ -570,12 +577,12 @@ export async function rerunChoiceScripts(
   const pass = port.inventoryPass(
     prev.inventoryOps ?? [], authored.locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null, prev.inventoryOwners ?? [], replay.base,
     { ...replay.items, runtimeItems: preTurnState.runtimeItems ?? [] },
-    worldHolding(worldWithRecords(port.gatedWorld(), replay.base.ownedTraits), replay.items, optionValues), gates,
+    worldHolding(worldWithRecords(port.gatedWorld(), replay.base.ownedTraits), replay.items, optionValues, frame.weather), gates,
   );
   const passed = { state: pass?.state ?? replay.base, items: pass ? heldItemsOf(pass.settled) : replay.items };
   const { state: base, items } = port.skillUses(
     prev.skillUses ?? [], passed.state, { ...passed.items, runtimeItems: port.runtimeItems() },
-    worldHolding(worldWithRecords(port.gatedWorld(), passed.state.ownedTraits), passed.items, optionValues),
+    worldHolding(worldWithRecords(port.gatedWorld(), passed.state.ownedTraits), passed.items, optionValues, frame.weather),
   ) ?? passed;
   const baseStats = base.globalStats ?? [];
   const response = replayedStatResponse(prev, resolveStatNames(baseStats, port.resolvePH));
@@ -633,9 +640,7 @@ async function replayLandedToAfter(
   // Each run reads the Options the runs before it left, from those the turn was sent with, as the live runs did.
   const sentOptions = preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES;
   let optionValues = sentOptions;
-  const { weather, sentGates, gatesOver } = replayStartGates(port, preTurnState, preTurn, sentOptions);
-  // The runs up to the After batch read the weather the turn started with, as its gates do (Q14).
-  frame.weather = weather;
+  const { sentGates, gatesOver } = replayStartGates(port, preTurnState, preTurn, sentOptions);
   const { startLocation } = view;
   const pinsAt = startLocation?.id;
   const history = port.history();
@@ -741,6 +746,8 @@ export async function statReroll(
     const optionValues = turnOptionValues(prev, preTurnState);
     target.land((step) => layPreTurn(step, { preTurn, preTurnStats, preTurnItems, preTurnRuntimeItems, optionValues, turnId, remade }));
     if (optionValues) running.reads.options = () => target.state().worldOptionValues;
+    // The replay's writes land over the weather the turn started with, until its landing reads the turn's own again.
+    running.reads.weather = startWeatherOf(preTurnState);
     if (remade) {
       frame.met = remade.met;
       setReplayFrame(frame, { memories: remade.memories }, marks);

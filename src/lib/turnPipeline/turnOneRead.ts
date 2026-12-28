@@ -131,6 +131,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     }, gated),
     metIds: () => [...seeded.metEntities],
     optionValues: () => seeded.worldOptionValues,
+    weather: () => seeded.weather,
     inForceOn: (held, entityStats, over) => statTraitsInForce(
       { traits: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, entityStats },
       worldHolding(gated, undefined, over),

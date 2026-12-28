@@ -54,6 +54,13 @@ export function withoutEffects(writes: WorldWrites | undefined): WorldWrites | u
   return Object.keys(rest).length ? rest : undefined;
 }
 
+/** `writes` without the weather they set; undefined when nothing else is left. */
+export function withoutWeather(writes: WorldWrites | undefined): WorldWrites | undefined {
+  if (!writes?.weather) return writes;
+  const { weather: _landed, ...rest } = writes;
+  return Object.keys(rest).length ? rest : undefined;
+}
+
 /** The base Bodies `writes` set, by owner key; the last write to an owner wins. Undefined when it sets none. */
 export function baseWritesOf(writes: WorldWrites | undefined): Record<string, BodyPick> | undefined {
   if (!writes?.bodies?.length) return undefined;

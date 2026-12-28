@@ -18,6 +18,7 @@ export const playReadsFrom = (
     gates: play.gates,
     // Read at each use, so reads kept from a call see the turn running now.
     get latestOptions() { return run.runningTurn.current?.reads.options ?? undefined; },
+    get latestWeather() { return run.runningTurn.current?.reads.weather ?? undefined; },
     ...over,
   });
 };

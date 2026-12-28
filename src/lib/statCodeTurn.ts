@@ -2,6 +2,7 @@ import { fixedEnglish } from '@/lib/fixedEnglish';
 import type {
   CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Effect, ModifierLedger, Entity, EntityHides, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles, MediaOverrides,
   OwnedTraitStates, Placeholder, Placement, PersonaRef, PlayerStat, RuntimeItem, Script, Skill, SkillCooldowns, Slot, Trait,
+  WeatherKind,
 } from '@/types';
 import { i18n } from '@/i18n/instance';
 import type { BodyWorld, SlotOwner } from './bodies';
@@ -26,8 +27,7 @@ import {
   applyCodeTraitSwitches, causedSwitches, codeDeltaFor, gateSnapshot, gateStatsOf, ownerStatTraitsInForce, sameCodeDelta, sameHidden, settleTraits, traitForceScope, traitSwitchEvents, withCodeDelta,
   type AppliedTraitValues, type CodeTraitSwitch, type GatedTraitResult, type TraitForceState, type TraitSwitchEvent, type TraitWorld,
 } from './traitRuntime';
-import { lossesAfter } from './gateWorld';
-import { withOptionWrites } from './worldOptions';
+import { lossesAfter, withGateWrites } from './gateWorld';
 import {
   runtimeStateOf, snapshotOf, switchedTraitOf, withStateGateStats, type SandboxSnapshot, type SnapshotOptions, type TraitSwitchWrite, type TurnReadings, type UnitHome,
 } from './sandboxSnapshot';
@@ -302,8 +302,8 @@ export interface ScriptTrigger {
   args: Readonly<Record<string, unknown>>;
 }
 
-/** What one script wrote to stats, pins, traits, items, Effects and Bodies, in the shape a save keeps. Its scene
- *  writes are left out: a stat re-roll keeps the turn's location, clock and cast. */
+/** What one script wrote to stats, pins, traits, items, Effects, Bodies and the weather, in the shape a save keeps. Its
+ *  other scene writes are left out: a stat re-roll keeps the turn's location, clock and cast. */
 export interface SavedScriptWrites {
   stats?: { owner: OwnerId; writes: TargetWrite[] }[];
   placeholders?: PlaceholderWrite[];
@@ -320,6 +320,8 @@ export interface SavedScriptWrites {
   effects?: EffectCodeWrite[];
   /** Base Body assignments, in write order. Absent ⇒ none; an older save's runs lack it. */
   bodies?: BodyWrite[];
+  /** The weather it set, which later runs and gates of a replay read. Absent ⇒ none; an older save lacks it. */
+  weather?: WeatherKind;
 }
 
 /** A run laid on again from its saved writes: its Tool, stat, trait or script name, for the log, and the writes. */
@@ -586,6 +588,7 @@ function savedWrites({ stats, placeholders, traits, lore, world, options, media 
     ...(media?.length ? { media: [...media] } : {}),
     ...(world?.effects?.length ? { effects: [...world.effects] } : {}),
     ...(world?.bodies?.length ? { bodies: [...world.bodies] } : {}),
+    ...(world?.weather ? { weather: world.weather } : {}),
   };
 }
 
@@ -597,9 +600,11 @@ function replayedOf(turn: StatCodeTurn, unit: ScriptUnit, writes: ScriptWrites, 
 }
 
 /** Saved writes as a run lays them on. */
-const scriptWritesOf = ({ stats = [], placeholders = [], traits, lore, options, media, inventory, effects, bodies }: SavedScriptWrites): ScriptWrites => ({
+const scriptWritesOf = ({ stats = [], placeholders = [], traits, lore, options, media, inventory, effects, bodies, weather }: SavedScriptWrites): ScriptWrites => ({
   stats: new Map(stats.map(({ owner, writes }) => [owner, writes])), placeholders, ...(traits ? { traits } : {}), ...(lore ? { lore } : {}),
-  ...(inventory || effects || bodies ? { world: { ...(inventory ? { inventory } : {}), ...(effects ? { effects } : {}), ...(bodies ? { bodies } : {}) } } : {}),
+  ...(inventory || effects || bodies || weather ? { world: {
+    ...(inventory ? { inventory } : {}), ...(effects ? { effects } : {}), ...(bodies ? { bodies } : {}), ...(weather ? { weather } : {}),
+  } } : {}),
   ...(options ? { options } : {}), ...(media ? { media } : {}),
 });
 
@@ -1086,11 +1091,10 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
   };
   const set = state.placeholders;
   const codePins = withPinWrites(set?.codePins ?? {}, result.pinWrites);
-  const optioned = result.optionWrites?.length
-    ? { ...ownerTraits.world, optionValues: withOptionWrites(ownerTraits.world.optionValues, result.optionWrites) } : ownerTraits.world;
+  const gated = withGateWrites(ownerTraits.world, result.optionWrites, result.worldWrites?.weather);
   // An owner that did not run keeps its mark.
-  const world = optioned.pendingLoss ? { ...optioned, pendingLoss: lossesAfter(optioned.pendingLoss, result.stats,
-    Object.fromEntries((state.owners ?? []).map((owner) => [owner.id, result.owners?.[owner.id]?.stats ?? owner.stats]))) } : optioned;
+  const world = gated.pendingLoss ? { ...gated, pendingLoss: lossesAfter(gated.pendingLoss, result.stats,
+    Object.fromEntries((state.owners ?? []).map((owner) => [owner.id, result.owners?.[owner.id]?.stats ?? owner.stats]))) } : gated;
   const written: SandboxState = {
     ...state,
     stats: result.stats,
@@ -1108,7 +1112,7 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
   const moved = result.items ? withGateItems(written, result.items.instances) : written;
   const pins = set?.pinsAfter?.({ codePins, ...heldGatesOf(moved) });
   const overrides = result.mediaWrites && state.media ? withMediaWrites(state.media.overrides, result.mediaWrites) : state.media?.overrides;
-  const gatesMoved = !!traits || !!result.optionWrites?.length || !!result.items || changedAnyStat(result)
+  const gatesMoved = !!traits || gated !== ownerTraits.world || !!result.items || changedAnyStat(result)
     || Object.values(result.owners ?? {}).some(changedAnyStat);
   const media = state.media && (gatesMoved ? mediaAt(moved, overrides ?? {})
     : overrides !== state.media.overrides ? { ...state.media, overrides: overrides ?? {} } : state.media);
@@ -1528,10 +1532,8 @@ function settledStep(
 ): StatCodeTurnResult {
   const { state } = turn;
   const optionWrites = writes?.options ?? [];
-  // Gates read the run's Option writes at this timing (Q17).
-  const held = optionWrites.length
-    ? { ...state.ownerTraits.world, optionValues: withOptionWrites(state.ownerTraits.world.optionValues, optionWrites) }
-    : state.ownerTraits.world;
+  // Gates read the run's Option and weather writes at this timing (Q17).
+  const held = withGateWrites(state.ownerTraits.world, optionWrites, writes?.world?.weather);
   const before = runtimeStateOf(state);
   const owned = state.owners ?? [];
   const pinWrites = pinWritesOf(writes?.placeholders ?? []);

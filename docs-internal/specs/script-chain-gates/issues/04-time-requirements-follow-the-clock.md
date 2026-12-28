@@ -21,6 +21,7 @@ Today a Script advances the clock past a Skill's cooldown, and the next Script s
 - Mid-turn settles read this time through the turn's latest Gate World, as ticket 03 built it.
 - **Save shape:** the same saved writes gain optional minutes. A Script that only advances time saves a record too. A turn saved without the field re-rolls as today. No migration. The user approved this field (Q14). Any other field: stop and ask.
 - The saved minutes serve Gates and later Scripts in the replay. Do not count them twice: the turn's saved hours already include them once After the AI starts. A stat re-roll keeps the turn's own time (Script Run Order Q33).
+- A Skill the player queued before Send runs inside the turn. Check what its `clock.advance` does today, and tell the spec session before you change it. Ticket 03 made its weather reach the rest of the turn.
 - `clock.advance` in a run between turns moves no story time today. Gates, cooldowns and Effect hours do not follow it after that run.
 - A kept Stop loses the advance, as today (Q16).
 

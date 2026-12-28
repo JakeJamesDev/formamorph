@@ -43,6 +43,7 @@ import { applyScriptOps, landStatEvents, worldHolding } from './scriptOps';
 
 export { worldHolding };
 import type { LandStep } from './landTarget';
+import { carryWeather } from './runningTurn';
 import type { ChainControls, LandingStops, LandReads, PlayEffects, PlayLanding } from './playEffects';
 import { chainedTurn, holdingActions } from './landingChain';
 import { entityStatLive, type TurnStatGates } from '@/lib/statGates';
@@ -192,7 +193,7 @@ export interface PlaythroughRead extends RunReads {
   traitState: TraitRuntimeState;
   /** Live-only: where the running turn stands, else the live location. */
   location: GameLocation | null;
-  /** Live-only: the weather now, else a replay's turn-start weather (Q14). */
+  /** The turn's latest weather, else the live one. */
   weather: WeatherKind;
   /** Live-only: who the run reads as in scene. */
   inSceneIds: string[];
@@ -252,6 +253,7 @@ export interface AssemblyReads extends LandReads, Pick<PlaythroughRead, 'inForce
   statTraits(): Trait[];
   metIds(): string[];
   optionValues(): WorldOptionValues;
+  weather(): WeatherKind;
 }
 
 /** What a run reads that is no pure read of the store yet: pins, presence, places, the turn and the prompt host. */
@@ -283,7 +285,7 @@ export function playthroughReadOf(
       ownedTraits: state.ownedTraits, statTraits: reads.statTraits(),
     },
     liveItems: reads.liveItems(), traitState: reads.traitState(),
-    skillCooldowns: state.skillCooldowns, weather: state.weather, metIds: reads.metIds(), worldOptionValues: state.worldOptionValues, persona: state.personaRef,
+    skillCooldowns: state.skillCooldowns, weather: reads.weather(), metIds: reads.metIds(), worldOptionValues: state.worldOptionValues, persona: state.personaRef,
     ...seen,
     optionsNow: () => reads.optionValues(),
     gatedWorld: () => reads.gatedWorld(),
@@ -363,10 +365,7 @@ export function scriptInventoryStep(
     ...codeStateOver(written(so) ?? replay?.base ?? null, at.liveTraits(), at.traits), ...statsOf?.(so),
   });
   const held = () => replay?.items ?? at.liveItems();
-  const turnEnd = (gate: TraitWorld) => {
-    const { daypart, weather } = at.gatedWorld();
-    return atTurnEnd(gate, { daypart, weather });
-  };
+  const turnEnd = (gate: TraitWorld) => atTurnEnd(gate, at.gatedWorld());
   return {
     apply: (instances, ops, so, gate) => applyScriptOps(
       at, instances, ops, so && chainTraits(so), replay, so && baseWritesOf(so.worldWrites), turnEnd(gate),
@@ -400,7 +399,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
   // Every entity in the playthrough runs beside the player, over the same tick, each over its own asks.
   const entityPrevious = preTurn ? preTurn.entityStats ?? {} : read.entityStats;
   const entityBase = entityTurn?.values ?? entityPrevious;
-  const heldWorld = worldHolding(traitWorld ?? read.gatedWorld(), items, optionValues);
+  const heldWorld = worldHolding(traitWorld ?? read.gatedWorld(), items, optionValues, read.weather);
   const runWorld = { ...heldWorld, ...(gates && { statGatesOff: gates.sent }) };
   const itemsNow = items ?? read.liveItems;
   // The same slice the player's checkbox switches, so a code switch is that switch.
@@ -686,8 +685,8 @@ export interface QuietReplayInput extends Omit<ReplayRunInput, 'prompts'> {
 export interface QuietHeld {
   items: HeldItems;
   runtimeItems: readonly RuntimeItem[];
-  /** The world the settle gates under, over the Item Instances and Option writes the run left. */
-  settleWorld: (items: HeldItems, optionWrites: StatCodeTurnResult['optionWrites']) => InventorySettleWorld;
+  /** The world the settle gates under, over the Item Instances, Option writes and weather the run left. */
+  settleWorld: (items: HeldItems, wrote: Pick<StatCodeTurnResult, 'optionWrites' | 'worldWrites'>) => InventorySettleWorld;
   /** The story time the settle reads. */
   now: number;
 }
@@ -728,7 +727,7 @@ export async function replayQuietly(
       instances, runtimeItems, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, at.reads(at.target.state()).traitState(), run.traits),
       ledger: items.effects, modifiers: items.modifierCopies, itemUses: result.items?.itemUses ?? [], now, bodies: items.bodies,
       ...(baseWrites && { baseWrites }), ...(effectWrites && { effectWrites }),
-    }, settleWorld({ ...items, instances }, result.optionWrites));
+    }, settleWorld({ ...items, instances }, result));
     return { result, left: codeStateOf(settled.traits, base), items: heldItemsOf(settled) };
   } catch (error) {
     console.error("Error processing stat code:", error);
@@ -802,9 +801,10 @@ export function landScriptRun(
     landStatEvents(port, result.statEvents, resolvePH);
     const baseWrites = baseWritesOf(result.worldWrites);
     const traitsBefore = traitSlicesOf(step.state);
-    // Options apply first, so every settle below reads them.
+    // Options and the weather apply first, so every settle below reads them. The weather itself lands at the commit.
     const { optionWrites } = result;
     step.set('worldOptionValues', (prev) => withOptionWrites(prev, optionWrites));
+    carryWeather(at.context.runningTurn(), result.worldWrites?.weather);
     // A script's inventory writes apply here, once; the turn's other world writes ride on.
     const inventory = result.worldWrites?.inventory;
     if (inventory?.length && result.items) {

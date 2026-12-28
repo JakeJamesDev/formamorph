@@ -9,7 +9,7 @@ import { turnEffectsAt, type TurnEffects, type TurnEffectStep } from './turnEffe
 import { aiChoicesOf, choicesPatch, turnReply, withLatestTurnPatched, withLatestTurnStored } from './storedTurn';
 import { selectVisitorAdditions } from './narrationReading';
 import { memoryPart, remadeMemory, turnScriptMemory, type PlayerChanges } from '@/lib/scriptMemory';
-import { mergeWorldWrites } from '@/lib/worldWrites';
+import { mergeWorldWrites, withoutWeather } from '@/lib/worldWrites';
 import { effectLog, retimeCopies, settleModifiers } from '@/lib/modifierSettle';
 import { FLAT_HOURS_PER_TURN, storyMinute, type WorldCalendar } from '@/lib/gameClock';
 import { afterNightfall, isDaylight, landedWeatherChange, type WeatherChange } from '@/lib/weather';
@@ -616,7 +616,9 @@ export async function landTurn<S>(
   const playerChanges = saved?.playerChanges;
   // A turn saved before the record keeps its memory.
   const makesMemory = !saved || playerChanges !== undefined;
-  const ran = mergeWorldWrites(outputWorld, run?.world);
+  // The last weather set wins, and a nested run's is in no batch's writes.
+  const lastWeather = turnReads?.weather;
+  const ran = mergeWorldWrites(mergeWorldWrites(outputWorld, run?.world), lastWeather ? { weather: lastWeather } : undefined);
   const coded = makesMemory ? withCodeWrites(commit, ran, context) : commit;
   const final = steps.codeHours || !saved ? coded : { ...coded, ...saved.landed };
   // The scripts' list replaces the AI's once the batch lands, and the turn keeps both (Q7, Q18). A Stop during
@@ -677,6 +679,13 @@ export async function landTurn<S>(
     });
     landWeather(at, change, final.weather);
   }
+  // From here every settle and run reads the state's weather. A stat re-roll's state holds the turn's own.
+  if (turnReads) {
+    turnReads.weather = null;
+    turnReads.weatherLanded = true;
+  }
+  // The commit settled the weather of every run so far, so none of it lands again after the turn.
+  if (target.state().heldWrites?.weather) target.land((step) => step.set('heldWrites', withoutWeather));
   const memory = makesMemory ? final.codeWrites : null;
   const meets = memory?.entities?.flatMap((write) => (write.kind === 'meet' ? [write.entity] : [])) ?? [];
   let newlyMet: string[] = [];

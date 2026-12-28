@@ -90,6 +90,8 @@ export interface PlayContext {
   session: PinSession;
   /** A Running Turn's latest Options, read in place of those in `state`. */
   latestOptions?: () => WorldOptionValues;
+  /** A Running Turn's latest weather, read by gates and runs in place of the one in `state`. */
+  latestWeather?: WeatherKind;
   /** The narration verbatim-turns setting, which memory states read. */
   verbatimTurns: number;
   /** The Character Mentions setting, whose readings join the turns presence reads. */
@@ -448,6 +450,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   const { session } = context;
   const calendar = () => calendarOf(state.startHour);
   const optionValues = () => context.latestOptions?.() ?? state.worldOptionValues;
+  const weather = () => context.latestWeather ?? state.weather;
   const opening = () => playOpeningOf(state.drawnOpening, state.discoveredEntities, context.libraryPersona, world);
   const inPlay = () => inPlayOf(state, world, context);
   const libraryOn = (on: InPlayWorld) => on.entitiesOn(gateLibraryOf(world, context.libraryPersona, state.discoveredEntities));
@@ -491,7 +494,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     const names = namesOf(on);
     return gatedWorldFrom({
       ref, personaRef: state.personaRef, world, traitGroups: names.traitGroups(world.traitGroups),
-      daypart: daypartAt(state.gameTime, calendar()), weather: state.weather, opening: opening(), itemInstances: state.itemInstances,
+      daypart: daypartAt(state.gameTime, calendar()), weather: weather(), opening: opening(), itemInstances: state.itemInstances,
       optionValues: optionValues(), offStats: on.offStats, ownedTraits: state.ownedTraits, ...(held ?? cast(on, names)),
     });
   };
@@ -662,7 +665,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     };
   };
   return {
-    calendar, optionValues, opening, inPlay, cast, chosenTraits, traitState, gatedWorld, discovered, allEntities, liveItems,
+    calendar, optionValues, weather, opening, inPlay, cast, chosenTraits, traitState, gatedWorld, discovered, allEntities, liveItems,
     inventoryWorld, settleWorldOf, inventoryReads, metTest, metIds, presentIdsAt, exclusions, everyOwnerTree,
     pinSet, pinsFor, resolvers, names: namesOf, presence, inSceneBeforeTurn, strangerLabels, chipSceneSources, sceneWrites,
     chipScene: (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(chipSceneSources(), location, box),

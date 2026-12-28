@@ -142,6 +142,7 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 **Across the Timings of a turn (Q8, Q9)**
 
 - Each Timing of a turn reads the Options and weather that every earlier Timing of that turn left. This covers At Game Start, Before the AI, On Call, During AI Output and After the AI, with the nested runs they fire before the commit.
+- A Skill the player queued before Send runs inside the turn, before Before the AI. The weather its Scripts set follows the same rule: every later Timing and settle of the turn reads it, and the commit lands the last weather written. A kept Stop still lands it, as today; Q16 covers the weather that the turn's own Timings set.
 - The player cannot change an Option while a turn runs, because the Options tab is disabled then (World Options Q41). The rule that holds back "the Options the turn was sent with" therefore guards only against the turn's own Scripts, and it goes.
 - That rule goes for prompts and Skill results too (Q15). A request sent after a Script set an Option reads the new value, and so do the placeholder pins it prints.
 - Known gap, for the triage at the end of this spec: location and character names in a request's lists are resolved once, when the player sends the turn. An Option that changes such a name in Before the AI renames it from the next turn. Pins that code sets work the same way today.

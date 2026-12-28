@@ -27,6 +27,7 @@ An equipped item comes off before the next Script when its requirement breaks (Q
 - [ ] The item's stat effects move only at the commit.
 - [ ] During AI Output runs no unequip until the landing.
 - [ ] Both tables pass in live and replay mode, or Landed lists each case that differs.
+- [ ] Regenerate Choices, which lays saved writes on again, passes both tables for every reader. Ticket 02 checked this path through trait `available` only.
 - [ ] The bundled world harness runs before and after. Landed lists each changed result, and no expectation changes before the user has seen that list.
 - [ ] The Scripts Reference says when an item unequips, and names the Body exception. Read its full list of exceptions against the spec's "Docs and glossary" and correct any that is missing.
 - [ ] A changelog fragment names the behavior change.

@@ -4,13 +4,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, runScriptRun, type PlaythroughRead, type ScriptRunInput } from './scriptLanding';
+import { startRunningTurn } from './runningTurn';
 import { settleBodyWrites } from './scriptLandingBetweenTurns';
 import { asMira, authoredData, instance, lit, livePlaythrough, mira, rook, stat, strength, traitWorld } from '@/test/scriptLandingFixture';
 import { fakeScriptLanding } from '@/test/scriptLandingFake';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { withPersonaEntry } from '@/lib/persona';
 import type { TraitWorld } from '@/lib/traitRuntime';
-import type { Condition, Daypart, Item, ItemInstance, PlayerStat, Requirement, Script, Skill, Trait, TraitGroup, WorldOptionValues } from '@/types';
+import type { Condition, Daypart, Item, ItemInstance, PlayerStat, Requirement, Script, Skill, Trait, TraitGroup, WeatherKind, WorldOptionValues } from '@/types';
 
 const YOU = { kind: 'you' } as const;
 const moods: TraitGroup = { id: 'moods', name: 'Moods', parentId: null };
@@ -43,10 +44,11 @@ interface Start {
   traits: Trait[];
   instances: ItemInstance[];
   options: WorldOptionValues;
+  weather: WeatherKind;
 }
 
 const START: Start = {
-  stats: [strength(1)], traits: [], options: {},
+  stats: [strength(1)], traits: [], options: {}, weather: 'clear',
   instances: [instance('c-blade', 'blade'), instance('c-rook-blade', 'blade', { where: { kind: 'entity', id: 'rook' } })],
 };
 
@@ -71,10 +73,10 @@ function worldOf(condition: Condition) {
 }
 type GateTestWorld = ReturnType<typeof worldOf>;
 
-const gatedWorldOf = (world: GateTestWorld, { instances, options }: Pick<Start, 'instances' | 'options'>): TraitWorld => {
+const gatedWorldOf = (world: GateTestWorld, { instances, options, weather }: Pick<Start, 'instances' | 'options' | 'weather'>): TraitWorld => {
   const entered = [...withPersonaEntry(world.entities, asMira, undefined)];
   return {
-    ...traitWorld(instances, world.traits, world.items), groups: world.traitGroups, entities: entered, optionValues: options,
+    ...traitWorld(instances, world.traits, world.items), groups: world.traitGroups, entities: entered, optionValues: options, weather,
     ...inPlayOwners({ traits: world.traits, traitGroups: world.traitGroups, entities: entered }, asMira, []),
   };
 };
@@ -95,8 +97,9 @@ async function play(world: GateTestWorld, { start: over, scripts, input, mode = 
   const stats = [...start.stats, ...probes];
   const base = livePlaythrough(stats, start.instances);
   const assemblyWorld = { ...gatedWorldOf(world, start), ...(daypart && { daypart: daypart.assembly }) };
+  const turn = startRunningTurn('live');
   const endWorld = (instances: readonly ItemInstance[], options = start.options) => ({
-    ...gatedWorldOf(world, { instances: [...instances], options }), ...(daypart && { daypart: daypart.end }),
+    ...gatedWorldOf(world, { instances: [...instances], options, weather: turn.reads.weather ?? start.weather }), ...(daypart && { daypart: daypart.end }),
   });
   const inventory = base.inventoryAt()!;
   const settleWorldOf = (gated: TraitWorld) => ({ ...inventory.settleWorldOf(gated), items: world.items });
@@ -104,7 +107,7 @@ async function play(world: GateTestWorld, { start: over, scripts, input, mode = 
   const read: PlaythroughRead = {
     ...base,
     code: { ...base.code, chosenTraits: start.traits, codePins: {}, pins: {}, loreToggles: {} },
-    traitState, worldOptionValues: start.options, optionsNow: () => start.options, gatedWorld: () => assemblyWorld,
+    traitState, weather: start.weather, worldOptionValues: start.options, optionsNow: () => start.options, gatedWorld: () => assemblyWorld,
     inForceOn: (held) => [...held.acquired],
     inventoryAt: () => ({
       ...inventory, traits: world.traits, items: world.items, world: { ...inventory.world, items: world.items },
@@ -112,12 +115,13 @@ async function play(world: GateTestWorld, { start: over, scripts, input, mode = 
     }),
   };
   const run = assembleScriptRun(authoredData(written, {
-    stats, traits: world.traits, items: world.items, skills: world.skills, mediaList: world.mediaList,
+    stats, traits: world.traits, items: world.items, skills: world.skills, mediaList: world.mediaList, weather: { allowed: ['clear', 'storm'] },
     entities: { world: world.entities, library: [] },
   }), read, { before: stats, afterAsks: stats, asks: [], clock: { deltaHours: 0, elapsedHours: 0 }, timing: 'after', ...input });
   const fake = fakeScriptLanding({
     stats, instances: start.instances, traits: world.traits, items: world.items,
-    state: { globalTraits: start.traits, worldOptionValues: start.options },
+    state: { globalTraits: start.traits, worldOptionValues: start.options, weather: start.weather },
+    context: { runningTurn: () => turn },
   });
   const reads = fake.landing.reads;
   const landing = {
@@ -174,7 +178,10 @@ const ROWS: Record<Condition['kind'], Row> = {
   },
   playingAs: { never: 'no Script changes the persona' },
   opening: { never: 'the Opening is drawn before any Script runs' },
-  weather: { pending: 'ticket 03' },
+  weather: {
+    condition: { kind: 'weather', kinds: ['storm'] },
+    write: 'world.weather = "storm";', inPlace: { weather: 'storm' },
+  },
   time: { pending: 'ticket 04' },
 };
 

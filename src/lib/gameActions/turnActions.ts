@@ -72,7 +72,7 @@ import { scriptActionFor } from '@/lib/turnPipeline/turnPasses';
 import { type TurnMaterial, type TurnPassSubject, type TurnPlan, type TurnWeatherInput, emptyTurnMaterial } from '@/lib/turnPipeline/turnPlan';
 import { type TurnAdvance, type TurnRequestAdapter, runTurn } from '@/lib/turnPipeline/turnRunner';
 import { randomUUID } from '@/lib/uuid';
-import { type WeatherChange, isDaylight, offeredWeatherKinds, weatherChanges } from '@/lib/weather';
+import { type WeatherChange, isDaylight, offeredWeatherKinds, savedWeather, weatherChanges } from '@/lib/weather';
 import { resolveWorldPrompt } from '@/lib/worldPrompt';
 import { advancedClock, mergeWorldWrites } from '@/lib/worldWrites';
 import type { ChatMessage, ChatRole, EntityHides, GameLocation, GameState, ImageAttachment } from '@/types';
@@ -426,9 +426,11 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const addMessageToHistory = (role: ChatRole, content: string) => playStore.set('fullMessageHistory', (prev) => [...prev, { role, content }]);
     // A written page one that stands after a later failure is snapshot once the turn's resets are down.
     let pageOneSnapshot = false;
-    // The state after the list's newest entry, which a regenerate of this turn restores (Q52).
-    const sentState: ActionSnapshot | undefined =
-      actionList.length ? { state: stateAtSend(), persona: personaRef ?? null } : undefined;
+    // The state after the list's newest entry, which a regenerate of this turn restores (Q52). It holds the weather a
+    // queued Skill set, which is not live until the commit.
+    const queuedWeather = opened?.turn.reads.weather;
+    const sentState: ActionSnapshot | undefined = actionList.length
+      ? { state: { ...stateAtSend(), ...(queuedWeather && { weather: savedWeather(queuedWeather) }) }, persona: personaRef ?? null } : undefined;
 
     // Places a move can reach from here. Nowhere to go means nothing to route: the router's reply is matched
     // against this exact list, so with it empty the call cannot produce a move however the model answers.
@@ -835,7 +837,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
             }
             // An advance moves the time later prompts, Tool calls and scripts read (Q45); any write, what a user Tool reads.
             const setOptions = !!result.optionWrites?.length;
-            if (target || world?.minutes !== undefined || written || setOptions) executeTool = turnToolExecutor();
+            if (target || world?.minutes !== undefined || world?.weather || written || setOptions) executeTool = turnToolExecutor();
             if (written) turn.carried.onCall = written;
             if (written || world || setOptions) {
               const clock = advancedClock(gameTime, turnWorldWrites);

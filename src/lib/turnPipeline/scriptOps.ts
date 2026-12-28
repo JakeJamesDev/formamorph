@@ -4,14 +4,16 @@ import { randomUUID } from '@/lib/uuid';
 import { applyInventoryOps, bodyPicksInPlay, equipRequirement, type InventoryOp } from '@/lib/inventory';
 import { effectLog, type EffectEvent } from '@/lib/modifierSettle';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
-import type { BodyPick, ItemInstance, WorldOptionValues } from '@/types';
+import type { BodyPick, ItemInstance, WeatherKind, WorldOptionValues } from '@/types';
 import type { HeldItems, InventoryOpsReads, QuietReplay } from './scriptLanding';
 import type { PlayEffects } from './playEffects';
 
-/** `world` with its gates reading the `items` and Option values a replay holds. */
-export const worldHolding = (world: TraitWorld, items: HeldItems | undefined, optionValues?: WorldOptionValues): TraitWorld => (
-  items || optionValues ? { ...world, ...(items && { itemInstances: items.instances }), ...(optionValues && { optionValues }) } : world
-);
+/** `world` with its gates reading the `items`, Option values and weather a run holds. */
+export const worldHolding = (
+  world: TraitWorld, items: HeldItems | undefined, optionValues?: WorldOptionValues, weather?: WeatherKind,
+): TraitWorld => (items || optionValues || weather ? {
+  ...world, ...(items && { itemInstances: items.instances }), ...(optionValues && { optionValues }), ...(weather && { weather }),
+} : world);
 
 /** Script inventory writes through the Inventory module, checked against `over`, else the live state, and the
  *  Bodies in force under it with `baseWrites` on top (Q41, Q58). The render's Bodies can be behind a write.

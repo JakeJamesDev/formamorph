@@ -7,7 +7,7 @@ import type { SandboxMemory, SandboxTurn } from '@/lib/statCodeExecutor';
 import type { WorldToolTurn } from '@/lib/tools/worldToolTurn';
 import type { PlaythroughState } from '@/lib/playthroughState';
 import type { SliceAccess, WrittenSlices } from '@/lib/sliceStore';
-import type { Choice, GameLocation, WorldOptionValues } from '@/types';
+import type { Choice, GameLocation, WeatherKind, WorldOptionValues } from '@/types';
 import type { LandTarget } from './landTarget';
 import type { ScriptAssembly, TurnCodeState } from './scriptLanding';
 import type { ScriptBook } from './turnLanding';
@@ -34,6 +34,10 @@ export interface TurnScriptReads {
   clock: number | null;
   /** The latest Options the turn's store or draft holds, read in place of the Options in the state the turn was sent from. */
   options: (() => WorldOptionValues) | null;
+  /** The turn's latest weather, read in place of the state's until the commit. Null when the state's holds. */
+  weather: WeatherKind | null;
+  /** The commit landed the turn's weather, so a later run's weather waits for the turn's end. */
+  weatherLanded: boolean;
 }
 
 /** Each slice the turn's runs wrote, with its value from before their first write (Q17). */
@@ -91,7 +95,7 @@ let itemPutBacks = 0;
 export function startRunningTurn(kind: RunningTurnKind, reads: Partial<TurnScriptReads> = {}): RunningTurn {
   return {
     kind,
-    reads: { location: null, book: null, scene: null, turn: null, memories: null, clock: null, options: null, ...reads },
+    reads: { location: null, book: null, scene: null, turn: null, memories: null, clock: null, options: null, weather: null, weatherLanded: false, ...reads },
     carried: { beforeBox: null, onCall: null, output: null, worldTools: null },
   };
 }
@@ -99,6 +103,11 @@ export function startRunningTurn(kind: RunningTurnKind, reads: Partial<TurnScrip
 /** Ends `turn` with nothing put back. A record that already ended keeps its first end. */
 export function endRunningTurn(turn: RunningTurn, how: RunningTurnEnd): void {
   if (!ends.has(turn)) ends.set(turn, how);
+}
+
+/** Carries the weather a run of `turn` set to the turn's later runs and settles, until the commit. */
+export function carryWeather(turn: RunningTurn | null, weather: WeatherKind | undefined): void {
+  if (turn && weather && !turn.reads.weatherLanded) turn.reads.weather = weather;
 }
 
 /** Adds one land step's written-slice record to `turn`'s; a slice keeps the value from before its first write. */
