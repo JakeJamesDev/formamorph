@@ -19,16 +19,21 @@ export const PNG = 'data:image/png;base64,QUJD';
 export const MASK = 'data:image/png;base64,WFla';
 export const OGG = 'data:audio/ogg;base64,T2dn';
 
+const avatarFiles = new Map<string, File>();
+
 /** A library Avatar and the file it was made from. A read of it returns that file: fake-indexeddb clones a
  *  stored Blob into one jsdom's FileReader rejects. */
 export async function seedAvatar(title: string): Promise<{ id: string; file: MediaAsset }> {
   const file = new File([makeVrm1({ title })], `${title}.vrm`, { type: 'model/vrm' });
   const { id } = await ModelStorageService.addModel(file);
-  const read = ModelStorageService.getModelData.bind(ModelStorageService);
-  vi.spyOn(ModelStorageService, 'getModelData').mockImplementation(async (wanted) => {
-    const data = await read(wanted);
-    return wanted === id ? { ...data, blob: file } : data;
-  });
+  avatarFiles.set(id, file);
+  if (!vi.isMockFunction(ModelStorageService.getModelData)) {
+    const read = ModelStorageService.getModelData.bind(ModelStorageService);
+    vi.spyOn(ModelStorageService, 'getModelData').mockImplementation(async (wanted) => {
+      const data = await read(wanted);
+      return { ...data, blob: avatarFiles.get(wanted) ?? data.blob };
+    });
+  }
   return { id, file: { data: await blobToDataUrl(file), type: 'model/vrm', name: file.name, size: file.size } };
 }
 

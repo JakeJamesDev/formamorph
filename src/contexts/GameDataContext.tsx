@@ -206,6 +206,11 @@ function useProvideGameData() {
   const [savedWorld, setSavedWorld] = useState<WorldData | null>(null);
   // The world on screen has a copy in world storage. A new world has a baseline but no copy until its first save.
   const [worldStored, setWorldStored] = useState(false);
+  // A new object for each load of a world. Exit Without Saving returns to the same load, so it keeps this one.
+  const [worldLoad, setWorldLoad] = useState<object | null>(null);
+  // Counts every load and rollback: the ref as it is called, the state as React shows it.
+  const loadsCalled = useRef(0);
+  const [loadsShown, setLoadsShown] = useState(0);
   // The open world's id, set by its load, and the other tabs' changes to it: heard, answered, latest kind.
   const elsewhere = useRef<{ worldId: string | null; heard: number; settled: number; last: WorldChange }>(
     { worldId: null, heard: 0, settled: 0, last: 'saved' },
@@ -581,8 +586,10 @@ function useProvideGameData() {
   // would otherwise bypass the migration this function just applied.
   // `stored` says the world came from world storage. Left out, the world reads as never stored. `answers`
   // false keeps the other tabs' writes unanswered: a rollback to this tab's own baseline holds none of them.
+  // `rollback` says the world is this load's own baseline, not a new load.
   const loadWorldData = useCallback((
-    rawWorldData: World, isDefault = false, { stored = false, answers = true }: { stored?: boolean; answers?: boolean } = {},
+    rawWorldData: World, isDefault = false,
+    { stored = false, answers = true, rollback = false }: { stored?: boolean; answers?: boolean; rollback?: boolean } = {},
   ): { world: World; isDefault: boolean } => {
     // Central sanitation net: normalize any legacy import shape to the current version (idempotent),
     // so worlds reaching the editor are always current regardless of which entry point loaded them.
@@ -707,6 +714,9 @@ function useProvideGameData() {
       effects: nextEffects, effectGroups: nextEffectGroups, skills: nextSkills, skillGroups: nextSkillGroups, options: nextOptions,
     }));
     setWorldStored(stored);
+    if (!rollback) setWorldLoad({});
+    loadsCalled.current += 1;
+    setLoadsShown(loadsCalled.current);
 
     return { world: worldData, isDefault };
   }, [setWorldOverview, setStats, setStatGroups, setLocations, setEntities, setTraits, setStatUpdates, setDictionaries, disarmHistory, settleElsewhere]);
@@ -746,7 +756,7 @@ function useProvideGameData() {
   const placeholderOwnerIndex = ownersRef.current;
 
   // The committed state, which every action reads at call time so it keeps one identity.
-  const committed = { stats, statGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, skills, skillGroups, currencies, traits, traitGroups, locations, bodies, placeholders, worldOverview, worldId, savedWorld, worldStored, getWorldData };
+  const committed = { stats, statGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, skills, skillGroups, currencies, traits, traitGroups, locations, bodies, placeholders, worldOverview, worldId, savedWorld, worldStored, loadsShown, getWorldData };
   const latest = useRef(committed);
   useLayoutEffect(() => { latest.current = committed; });
 
@@ -868,7 +878,7 @@ function useProvideGameData() {
     // No baseline means nothing has been loaded yet; there is no state worth restoring.
     if (!savedWorld) return;
     // The baseline is current, so the migration steps for older versions don't run on it.
-    loadWorldData({ ...savedWorld, id: worldId ?? '', version: APP_VERSION }, false, { stored: worldStored, answers: false });
+    loadWorldData({ ...savedWorld, id: worldId ?? '', version: APP_VERSION }, false, { stored: worldStored, answers: false, rollback: true });
   }, [loadWorldData]);
 
   // Persist the current world and re-baseline so isWorldDirty clears. Edited copies of owned library items
@@ -978,6 +988,8 @@ function useProvideGameData() {
   const actions = useMemo(() => ({
     /** The committed world, read at call time, for a caller that must not re-render on every edit. */
     readWorldData: () => latest.current.getWorldData(),
+    /** Whether a load or rollback was called that React has not shown yet. A write made now would land on top of it. */
+    isLoadPending: () => loadsCalled.current !== latest.current.loadsShown,
     /** The open world's id and its last loaded or saved state, current before the next render. */
     readSavedWorld: () => ({ worldId: latest.current.worldId, data: latest.current.savedWorld }),
     updateWorldOverview, addMedia, renameMedia, removeMedia, loadWorldMetadata,
@@ -1061,6 +1073,7 @@ function useProvideGameData() {
     supporterCopy,
     // True once loadWorldData has run. A world file may have no id, so worldId can't signal this.
     worldLoaded,
+    worldLoad,
     isWorldDirty,
     // True once the world on screen has a copy in world storage: loaded from there, or saved.
     isWorldStored: worldStored,
@@ -1076,7 +1089,7 @@ function useProvideGameData() {
     placeholderOwners: placeholderOwnerIndex,
   }), [
     actions, worldMetadata, worldOverview, stats, statGroups, locations, connections, entities, entityGroups, playWorld, traits, traitGroups,
-    statUpdates, dictionaries, worldScripts, worldTools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, skills, skillGroups, worldOptions, placeholders, worldPlaceholders, placeholderGroups, getWorldData, worldId, supporterCopy, worldLoaded,
+    statUpdates, dictionaries, worldScripts, worldTools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, skills, skillGroups, worldOptions, placeholders, worldPlaceholders, placeholderGroups, getWorldData, worldId, supporterCopy, worldLoaded, worldLoad,
     isWorldDirty, worldStored, worldChangedElsewhere, dictStore, phStore, placementLetters, placeholderOwnerIndex,
   ]);
 

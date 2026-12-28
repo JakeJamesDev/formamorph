@@ -6710,6 +6710,9 @@
   "useLibraryLinking": {
     "couldNotReadUpdatedImages": "Could not read the updated images.",
     "couldNotReadAvatarLibrary": "Could not read your Avatar library.",
+    "placedOneAvatar": "One Avatar from your library is now part of this world, so other players can see it.",
+    "placedAvatars_one": "{{count, number}} Avatars from your library are now part of this world, so other players can see them.",
+    "placedAvatars_other": "{{count, number}} Avatars from your library are now part of this world, so other players can see them.",
     "updatedOneCopy": "Formamorph updated one linked copy from your library.",
     "updatedCopies_one": "Formamorph updated {{count, number}} linked copies from your library.",
     "updatedCopies_other": "Formamorph updated {{count, number}} linked copies from your library.",

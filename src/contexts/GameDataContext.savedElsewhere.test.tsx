@@ -184,6 +184,35 @@ describe('the answers', () => {
   });
 });
 
+describe('the load a world came from', () => {
+  it('is pending from the call until React shows it, for a load and a rollback', async () => {
+    const ctx = await mount();
+    const { isLoadPending } = ctx();
+    expect(isLoadPending()).toBe(false);
+    act(() => { ctx().loadWorldData(world('w2'), false, { stored: true }); expect(isLoadPending()).toBe(true); });
+    expect(isLoadPending()).toBe(false);
+    act(() => { ctx().discardChanges(); expect(isLoadPending()).toBe(true); });
+    expect(isLoadPending()).toBe(false);
+  });
+
+  it('stays through a rollback, and a Reload or another world starts a new one', async () => {
+    const ctx = await mount();
+    const opened = ctx().worldLoad;
+    expect(opened).toBeTruthy();
+    act(() => ctx().updateWorldOverview({ name: 'Brinewell' }));
+    act(() => ctx().discardChanges());
+    expect(ctx().worldOverview.name).toBe('Sedge Landing');
+    expect(ctx().worldLoad).toBe(opened);
+
+    vi.spyOn(WorldStorageService, 'getWorldData').mockResolvedValueOnce(world('w1', 'Saltmarsh'));
+    await act(async () => { await ctx().reloadWorld(); });
+    const reloaded = ctx().worldLoad;
+    expect(reloaded).not.toBe(opened);
+    act(() => { ctx().loadWorldData(world('w2'), false, { stored: true }); });
+    expect(ctx().worldLoad).not.toBe(reloaded);
+  });
+});
+
 describe('another tab deletes the open world', () => {
   it('is heard as a delete, and the latest change names the kind', async () => {
     const ctx = await mount();

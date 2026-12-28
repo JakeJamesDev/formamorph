@@ -6648,6 +6648,10 @@
   "useLibraryLinking": {
     "couldNotReadUpdatedImages": "No se pudieron leer las imágenes actualizadas.",
     "couldNotReadAvatarLibrary": "No se pudo leer tu biblioteca de avatares.",
+    "placedOneAvatar": "Un avatar de tu biblioteca ahora forma parte de este mundo, así que otros jugadores pueden verlo.",
+    "placedAvatars_one": "{{count, number}} avatares de tu biblioteca ahora forman parte de este mundo, así que otros jugadores pueden verlos.",
+    "placedAvatars_many": "{{count, number}} avatares de tu biblioteca ahora forman parte de este mundo, así que otros jugadores pueden verlos.",
+    "placedAvatars_other": "{{count, number}} avatares de tu biblioteca ahora forman parte de este mundo, así que otros jugadores pueden verlos.",
     "updatedOneCopy": "Formamorph actualizó una copia vinculada desde tu biblioteca.",
     "updatedCopies_one": "Formamorph actualizó {{count, number}} copias vinculadas desde tu biblioteca.",
     "updatedCopies_many": "Formamorph actualizó {{count, number}} copias vinculadas desde tu biblioteca.",

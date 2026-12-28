@@ -3,6 +3,7 @@
 import { KEPT_ON_UPDATE, dropLibraryLink, type LibrarySource, type LinkableContent } from '@/lib/linkedContent';
 import { followedLibraryId } from '@/lib/publishLinks';
 import { applyArrivals, type ArrivalReads, type ArrivalWorld, type UpdateArrival } from '@/lib/worldArrival';
+import type { Entity } from '@/types';
 
 /** Each library id the pass looked up, with its item, or null where the library holds none. An id that is absent was
  *  not looked up, so its copies stay as they are. */
@@ -44,6 +45,18 @@ export function recordBaselines(baselines: SyncBaselines, world: ArrivalWorld, u
   for (const copy of rowsOf(world)) {
     const held = baselines.get(copy.id);
     if (planned.has(copy.id) && !(held && sameRevision(held, copy))) baselines.set(copy.id, copy);
+  }
+}
+
+/** Carry an Avatar repair into `baselines`, so a pass does not read it as the author's edit. Any other field keeps its
+ *  baseline, so an edit made before the repair still counts. */
+export function recordRepair(baselines: SyncBaselines, before: ArrivalWorld, repaired: ArrivalWorld) {
+  const was = new Map((before.entities ?? []).map((entity) => [entity.id, entity.vrmPick]));
+  for (const { id, vrmPick } of repaired.entities ?? []) {
+    const old = was.get(id);
+    const held = baselines.get(id) as Entity | undefined;
+    if (old?.kind !== 'library' || vrmPick === old) continue;
+    if (held?.vrmPick?.kind === 'library' && held.vrmPick.id === old.id) baselines.set(id, { ...held, vrmPick });
   }
 }
 

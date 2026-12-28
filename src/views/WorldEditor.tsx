@@ -231,7 +231,7 @@ const WorldEditorInner = ({
     addConnection, updateConnection,
     updateDictionary, addDictionaryEntry, updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup,
     setLocations, setEntities, setDictionaries,
-    isWorldDirty, isWorldStored, saveWorld: saveWorldCtx, discardChanges, setOwnedLibraryIds,
+    worldLoad, isLoadPending, isWorldDirty, isWorldStored, saveWorld: saveWorldCtx, discardChanges, setOwnedLibraryIds,
     worldChangedElsewhere, reloadWorld, keepWorldCopy, supporterCopy,
   } = useGameData();
   const exportWorldBlock = openWorldBlock(supporterCopy, 'exportWorld');
@@ -833,6 +833,7 @@ const WorldEditorInner = ({
   const linking = useLibraryLinking({
     worldId: worldId ?? '',
     worldName: worldOverview?.name || t(($) => $.editor.worldEditor.thisWorld),
+    worldLoad, isLoadPending,
     entities, dictionaries, placeholders, worldPlaceholders, placeholderGroups, locations, traits, traitGroups, stats, statGroups, items, worldOptions,
     updateEntity, updateDictionary, setEntities, setDictionaries,
     addEntityToWorld, addBookToWorld, addPlaceholder, addLocation, setOwnedLibraryIds,

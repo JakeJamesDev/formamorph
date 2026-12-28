@@ -1,21 +1,20 @@
 // @vitest-environment jsdom
 // Must load before the storage singletons, whose first use opens IndexedDB.
 import 'fake-indexeddb/auto';
-import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { toast } from 'react-toastify';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
 import ModelStorageService from '@/services/ModelStorageService';
+import { openEditor, useEditedWorld } from '@/test/editedWorld';
 import { blueprintWorld, libraryBook, libraryEntity, PNG, seedAvatar } from '@/test/worldArrivalKinds';
 import * as libraryMedia from './libraryMedia';
 import { linkToSource, type LibrarySource, type LinkableContent } from './linkedContent';
 import { LIBRARIES, libraryItems } from './librarySources';
 import { planOwnedWriteBack } from './libraryWriteBack';
 import { toastError } from './linkToast';
-import { useLibraryLinking } from './useLibraryLinking';
-import type { Dictionary, Entity, MediaList, Placeholder, WorldVrmStore } from '@/types';
+import type { Dictionary, Entity } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
@@ -34,32 +33,6 @@ async function owned(data: LinkableContent, stamps: { sourceId?: string } = {}):
 
 const copyOf = (source: LibrarySource, over: Partial<Entity> = {}): Entity =>
   ({ id: 'w1', name: 'Wren', aiDescription: 'As held.', ...over, link: { ...linkToSource(source), sourceRevision: 'older' } });
-
-interface Held { entities?: Entity[]; dictionaries?: Dictionary[]; mediaList?: MediaList }
-
-const noop = () => {};
-
-/** The World Editor's linking hook over a world it can write to. */
-function useEditedWorld(initial: Held) {
-  const [world] = useState(blueprintWorld);
-  const [entities, setEntities] = useState(initial.entities ?? []);
-  const [dictionaries, setDictionaries] = useState(initial.dictionaries ?? []);
-  const [placeholders, setPlaceholders] = useState<Placeholder[]>(world.placeholders!);
-  const [vrmStore, setVrmStore] = useState<WorldVrmStore>();
-  const [mediaList, setMediaList] = useState<MediaList | undefined>(initial.mediaList ?? {});
-  const linking = useLibraryLinking({
-    items: [], worldOptions: [], worldId: 'w', worldName: 'Sedge', entities, dictionaries,
-    placeholders, worldPlaceholders: placeholders, placeholderGroups: world.placeholderGroups!, locations: [],
-    traits: world.traits!, traitGroups: world.traitGroups!, stats: world.stats!, statGroups: world.statGroups!,
-    updateEntity: noop, updateDictionary: noop, setEntities, setDictionaries, addEntityToWorld: noop, addBookToWorld: noop,
-    addPlaceholder: (added) => setPlaceholders((held) => [...held, added]), addLocation: noop,
-    vrmStore, setVrmStore, mediaList, setMediaList, setOwnedLibraryIds: noop, reopenPicker: noop,
-    exportEntity: noop, exportDictionary: noop, supporterCopy: null,
-  });
-  return { linking, entities, dictionaries, placeholders, vrmStore, mediaList, setEntities };
-}
-
-const openEditor = (initial: Held) => renderHook(() => useEditedWorld(initial));
 
 /** Hold the image read until the caller lets it go, and report when it starts. */
 function holdImageRead() {

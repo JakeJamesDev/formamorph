@@ -10,6 +10,7 @@ import type { ArrivalReads, ArrivalWorld, Arrived, WorldArrival } from './types'
 import { applyUpdate } from './update';
 
 export { ArrivalReadError, loadArrivals } from './load';
+export { loadRepair, repairAvatars } from './repair';
 export type { AddArrival, ArrivalReads, ArrivalStores, ArrivalWorld, Arrived, KeepArrival, ProtectedCopy, UpdateArrival, WorldArrival } from './types';
 
 /** `world` with every Keep, then each other arrival in turn, so each one sees what the ones before it added. An

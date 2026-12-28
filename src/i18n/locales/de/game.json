@@ -6551,6 +6551,9 @@
   "useLibraryLinking": {
     "couldNotReadUpdatedImages": "Die aktualisierten Bilder konnten nicht gelesen werden.",
     "couldNotReadAvatarLibrary": "Deine Avatar-Bibliothek konnte nicht gelesen werden.",
+    "placedOneAvatar": "Ein Avatar aus deiner Bibliothek gehört jetzt zu dieser Welt, sodass andere Spieler ihn sehen können.",
+    "placedAvatars_one": "{{count, number}} Avatar aus deiner Bibliothek gehört jetzt zu dieser Welt, sodass andere Spieler ihn sehen können.",
+    "placedAvatars_other": "{{count, number}} Avatare aus deiner Bibliothek gehören jetzt zu dieser Welt, sodass andere Spieler sie sehen können.",
     "updatedOneCopy": "Formamorph hat eine verknüpfte Kopie aus deiner Bibliothek aktualisiert.",
     "updatedCopies_one": "Formamorph hat {{count, number}} verknüpfte Kopie aus deiner Bibliothek aktualisiert.",
     "updatedCopies_other": "Formamorph hat {{count, number}} verknüpfte Kopien aus deiner Bibliothek aktualisiert.",

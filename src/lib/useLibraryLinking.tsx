@@ -51,7 +51,8 @@ import { openWorldBlock } from '@/lib/supporterCopy';
 import { loadVrmLookup } from '@/lib/libraryVrm';
 import { toastReadError } from '@/lib/arrivalReadNotice';
 import { applyArrivals, loadArrivals, type ArrivalReads, type ArrivalWorld } from '@/lib/worldArrival';
-import { applyLibrarySync, planLibrarySync, recordBaselines, type SyncBaselines } from '@/lib/librarySync';
+import { applyLibrarySync, planLibrarySync, recordBaselines, recordRepair, type SyncBaselines } from '@/lib/librarySync';
+import { useAvatarRepair, useOpeningReadNotice } from '@/lib/useAvatarRepair';
 import { loadMediaLookup } from '@/lib/libraryMedia';
 import type {
   Daypart, Dictionary, Entity, GameLocation, Item, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup, SupporterCopyMarker, Trait, TraitGroup,
@@ -81,6 +82,10 @@ interface LibraryLinkingOptions {
   /** The world being edited, which an update review names among the worlds a source reaches. */
   worldId: string;
   worldName: string;
+  /** The load the world came from, as `GameDataContext.worldLoad`. Each one is repaired once; without one, nothing is. */
+  worldLoad?: object | null;
+  /** Whether a load was called that is not on screen yet. */
+  isLoadPending?: () => boolean;
   entities: Entity[];
   dictionaries: Dictionary[];
   /** The world's combined placeholder pool, which the copies' chips currently point at. */
@@ -285,12 +290,22 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
   const live: LiveWorld = { id: options.worldId, name: options.worldName, read: arrivalWorld, write: writeUpdated };
   const { checkForUpdates, updateDialog } = useComponentUpdates([live]);
 
+  const syncBaselines = useRef<SyncBaselines>(new Map());
+  const reportRead = useOpeningReadNotice(options.worldLoad);
+  useAvatarRepair({
+    worldId: options.worldId, worldLoad: options.worldLoad, isLoadPending: options.isLoadPending, read: arrivalWorld,
+    onReadError: (error) => reportRead('repair', error),
+    write: (repaired, before) => {
+      recordRepair(syncBaselines.current, before, repaired);
+      writeUpdated(repaired);
+    },
+  });
+
   /**
    * Bring the world's linked copies up to date with the library items their author owns, and let go of
    * the items that are gone. Each outcome is announced once per pass.
    */
   const announcedUnlinks = useRef(new Set<string>());
-  const syncBaselines = useRef<SyncBaselines>(new Map());
   const syncFromLibrary = useCallback(async () => {
     const current = latest.current;
     const before = arrivalWorld();
@@ -317,7 +332,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     try {
       reads = await loadArrivals(plan.updates.map((update) => update.item), before.worldOverview);
     } catch (error) {
-      toastReadError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadUpdatedImages));
+      reportRead('sync', error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadUpdatedImages));
       return;
     }
     if (!mounted.current) return;
@@ -340,7 +355,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
         : i18n.t(($) => $.game.useLibraryLinking.nowIndependentUnnamed);
       toast.info(fresh.length === 1 ? one : i18n.t(($) => $.game.useLibraryLinking.copiesIndependent, { count: fresh.length }));
     }
-  }, [arrivalWorld, mounted, writeUpdated]);
+  }, [arrivalWorld, mounted, reportRead, writeUpdated]);
 
   // Which library items this world follows, as a value an effect can watch. Keyed on the set rather than
   // run once on mount: the world may still be loading when the editor mounts, and a copy linked later
