@@ -1,9 +1,11 @@
 import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
 import type { MediaHashes } from '@/lib/mediaList';
 import type { LibraryVrm } from '@/lib/vrmPickMatch';
+import type { InstalledSource } from '@/lib/worldDependencies';
 import type { ConnectionPlan } from '@/lib/worldReferences';
 import type {
-  Dictionary, Entity, GameLocation, Item, Placeholder, PlaceholderGroup, Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOverview,
+  Dictionary, Entity, EntityGroup, GameLocation, Item, Placeholder, PlaceholderGroup, Stat, StatGroup, Trait, TraitGroup, WorldOption,
+  WorldOverview,
 } from '@/types';
 
 /** The two stores an arriving file or Avatar goes into. */
@@ -13,6 +15,7 @@ export type ArrivalStores = Pick<WorldOverview, 'vrmStore' | 'mediaList'>;
 export interface ArrivalWorld {
   worldOverview?: ArrivalStores;
   entities?: Entity[];
+  entityGroups?: EntityGroup[];
   dictionaries?: Dictionary[];
   placeholders?: Placeholder[];
   placeholderGroups?: PlaceholderGroup[];
@@ -35,7 +38,31 @@ export interface AddArrival {
   answers: ConnectionPlan;
 }
 
-export type WorldArrival = AddArrival;
+/** One component the update must not overwrite, and what happens to its record instead. */
+export interface ProtectedCopy {
+  /** The copy in the installed world. */
+  itemId: string;
+  sourceId: string;
+  action: 'keep' | 'unlink';
+  /** Where the run put the source in the library. Keep Mine rewrites the copy's record from it, so a copy
+   *  still follows the item even when the library stored it under a fresh id. */
+  installed?: InstalledSource;
+  /** The player chose Keep Mine for a source the run could not install, so the decline is still recorded. */
+  declines?: boolean;
+  /** The world no longer requires this source, so the author may have embedded their copy of it with no
+   *  record at all. Only such a copy is matched by name, because only such a copy has nothing else to
+   *  match on. A source still required always publishes a copy naming it. */
+  embedded?: boolean;
+}
+
+/** A copy of the previous world that stands in for the new version's, with every part it uses. */
+export interface KeepArrival extends ProtectedCopy {
+  kind: 'keep';
+  /** The world before the update, in its current form. */
+  previous: ArrivalWorld;
+}
+
+export type WorldArrival = AddArrival | KeepArrival;
 
 /** What Load read for the arriving items. */
 export interface ArrivalReads {

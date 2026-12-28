@@ -13,17 +13,12 @@ import { defaultAction, needsReview, type UpdateAction } from '@/lib/componentUp
 import { i18n } from '@/i18n/instance';
 import { contentLinkState, type ContentLinkState } from '@/lib/contentLink';
 import { getDownloadState } from '@/lib/downloadState';
-import { unlink, type LinkableContent } from '@/lib/linkedContent';
-import { allPlaceholders, sharedPlaceholdersUsed } from '@/lib/placeholderHomes';
+import { NO_MEDIA_HASHES } from '@/lib/libraryMedia';
+import type { LinkableContent } from '@/lib/linkedContent';
+import { applyArrivals, type ArrivalReads, type ArrivalWorld, type ProtectedCopy } from '@/lib/worldArrival';
 import { componentKind, type DependencyRow, type InstalledSource } from '@/lib/worldDependencies';
 import type { LibraryKind } from '@/lib/librarySources';
-import { galleryLinks } from '@/lib/entityImages';
-import { namedPlacesOf, withMembership } from '@/lib/entityPlaces';
-import { isMediaRef, uniqueMediaName } from '@/lib/mediaList';
-import { addWorldVrm, withVrmPick } from '@/lib/worldVrmStore';
-import type {
-  ContentLink, Dictionary, Entity, EntityGroup, GameLocation, MediaList, Placeholder, WorldOverview, WorldVrm, WorldVrmStore,
-} from '@/types';
+import type { ContentLink } from '@/types';
 
 /** What one row of the review is about. */
 export type WorldUpdateRowKind =
@@ -66,19 +61,8 @@ export interface HeldSource {
   sourceUpdatedAt?: string;
 }
 
-/** The slices of a world a linked copy lives in. A caller hands in a whole world; these are the parts read
- *  and rewritten. */
-export interface WorldContentSlices {
-  entities?: Entity[];
-  dictionaries?: Dictionary[];
-  placeholders?: Placeholder[];
-  entityGroups?: EntityGroup[];
-  locations?: GameLocation[];
-  worldOverview?: WorldOverview;
-}
-
 /** Every copy in one world, with the library each came from. */
-function worldCopies(world: WorldContentSlices): { item: LinkableContent; kind: LibraryKind }[] {
+function worldCopies(world: ArrivalWorld): { item: LinkableContent; kind: LibraryKind }[] {
   return [
     ...(world.entities ?? []).map((item) => ({ item, kind: 'entity' as const })),
     ...(world.dictionaries ?? []).map((item) => ({ item, kind: 'dictionary' as const })),
@@ -126,7 +110,7 @@ function stillDeclined(link: ContentLink | undefined, held: HeldSource | undefin
  * @returns One row per consequence, the world's own copies first
  */
 export function buildWorldUpdateReview(
-  world: WorldContentSlices, dependencies: readonly DependencyRow[], held: readonly HeldSource[],
+  world: ArrivalWorld, dependencies: readonly DependencyRow[], held: readonly HeldSource[],
 ): WorldUpdateRow[] {
   const required = new Map(dependencies.map((row) => [row.id, row]));
   const heldById = new Map(held.flatMap((source) => (source.sourceId ? [[source.sourceId, source]] as const : [])));
@@ -177,7 +161,7 @@ export function buildWorldUpdateReview(
 
 /** One listing can have several rows. Each is then titled with its copy's own name, so the player can tell
  *  the answers apart. */
-function titledByCopy(rows: WorldUpdateRow[], world: WorldContentSlices): WorldUpdateRow[] {
+function titledByCopy(rows: WorldUpdateRow[], world: ArrivalWorld): WorldUpdateRow[] {
   const names = new Map(worldCopies(world).map(({ item }) => [item.id, item.name]));
   const shared = new Set(rows.filter((row, at) => rows.findIndex((other) => other.sourceId === row.sourceId) !== at)
     .map((row) => row.sourceId));
@@ -194,84 +178,6 @@ export function defaultWorldUpdateAction(row: WorldUpdateRow): UpdateAction {
   if (row.rowKind === 'added') return 'update';
   if (row.declined) return 'keep';
   return defaultAction(row.state ?? 'linked');
-}
-
-/** One component the update must not overwrite, and what happens to its record instead. */
-export interface ProtectedCopy {
-  /** The copy in the installed world. */
-  itemId: string;
-  sourceId: string;
-  action: 'keep' | 'unlink';
-  /** Where the run put the source in the library. Keep Mine rewrites the copy's record from it, so a copy
-   *  still follows the item even when the library stored it under a fresh id. */
-  installed?: InstalledSource;
-  /** The player chose Keep Mine for a source the run could not install, so the decline is still recorded. */
-  declines?: boolean;
-  /** The world no longer requires this source, so the author may have embedded their copy of it with no
-   *  record at all. Only such a copy is matched by name, because only such a copy has nothing else to
-   *  match on. A source still required always publishes a copy naming it. */
-  embedded?: boolean;
-}
-
-/** The protected copy's record after the player's answer. Keep Mine records the revision they declined;
- *  Unlink clears the record and leaves the content alone. */
-function reviseCopy<T extends LinkableContent>(copy: T, chosen: ProtectedCopy): T {
-  if (chosen.action === 'unlink') return unlink(copy);
-  const installed = chosen.installed;
-  // With nothing installed, the copy's own revision stands for the declined one.
-  const standing = chosen.declines ? copy.link?.reviewedRevision ?? copy.link?.sourceRevision : undefined;
-  const link: ContentLink = {
-    ...copy.link,
-    ...(installed
-      ? { libraryId: installed.libraryId, sourceName: installed.name, reviewedRevision: installed.revision }
-      : standing ? { reviewedRevision: standing } : {}),
-  };
-  return { ...copy, link };
-}
-
-/** The copy with references the new world does not have removed, so nothing points at a folder or a place
- *  the author deleted. A book carries neither, so it comes back untouched. */
-function settleInWorld(copy: Entity, groups: ReadonlySet<string>, locations: ReadonlySet<string>): Entity {
-  const settled = { ...copy };
-  if (settled.groupId && !groups.has(settled.groupId)) delete settled.groupId;
-  return settled.kind ? settled : withMembership(settled, namedPlacesOf(settled).filter((id) => locations.has(id)));
-}
-
-/** One protected copy as it goes into the new world. */
-interface KeptCopy<T> {
-  chosen: ProtectedCopy;
-  copy: T;
-}
-
-/**
- * The incoming list with every kept copy in its place: that of the item with its id, else of one following
- * its listing, else, for a dropped requirement alone, of the unlinked item with its name. A list holding
- * none gains it, so content the author removed outright is not lost.
- *
- * Every id match is made first, so the order of `kept` never changes the result. A match by listing or name
- * never takes another item of the installed world, and no two copies take one place.
- */
-function placeCopies<T extends LinkableContent>(
-  incoming: readonly T[], kept: readonly KeptCopy<T>[], installedIds: ReadonlySet<string>,
-): T[] {
-  const places = new Map<number, T>();
-  let waiting = [...kept];
-
-  const settle = (matches: (item: T, entry: KeptCopy<T>) => boolean) => {
-    waiting = waiting.filter((entry) => {
-      const at = incoming.findIndex((item, index) => !places.has(index) && matches(item, entry));
-      if (at >= 0) places.set(at, entry.copy);
-      return at < 0;
-    });
-  };
-  const called = (item: T) => item.name?.trim().toLowerCase();
-
-  settle((item, { copy }) => item.id === copy.id);
-  settle((item, { chosen }) => !installedIds.has(item.id) && item.link?.sourceId === chosen.sourceId);
-  settle((item, { chosen, copy }) => !!chosen.embedded && !installedIds.has(item.id)
-    && !item.link?.sourceId && called(item) === called(copy));
-
-  return [...incoming.map((item, index) => places.get(index) ?? item), ...waiting.map(({ copy }) => copy)];
 }
 
 /**
@@ -308,98 +214,17 @@ export function protectedCopies(
   });
 }
 
-/** The list with the entries `entity` links that only `held` has, a Layered Image's Variants included. An id both
- *  lists hold is one picture, re-encoded at most, so the list's own entry stands. */
-function withLinkedMedia(entity: Entity, list: MediaList | undefined, held: MediaList | undefined): MediaList | undefined {
-  let next = list;
-  const carry = (id: string) => {
-    const entry = held?.[id];
-    if (!entry || next?.[id]) return;
-    next = { ...next, [id]: { ...entry, name: uniqueMediaName(entry.name, next) } };
-    if (entry.kind === 'layered') entry.layers.forEach((layer) => layer.variants.forEach((variant) => carry(variant.mediaId)));
-  };
-  [...galleryLinks(entity), entity.sound].forEach((link) => { if (isMediaRef(link)) carry(link.mediaId); });
-  return next;
-}
-
-const sameVrm = (a: WorldVrm, b: WorldVrm): boolean => (a.hash && b.hash ? a.hash === b.hash : a.file.data === b.file.data);
-
-/** The store with the Avatar `entity` picks from `held`. Replace swaps an Avatar's file under its id, so an id that
- *  holds another file in `store` keeps it, and the entity's file takes a fresh id. */
-function withPickedAvatar(
-  entity: Entity, store: WorldVrmStore | undefined, held: WorldVrmStore | undefined,
-): { entity: Entity; store: WorldVrmStore | undefined } {
-  const id = entity.vrmPick?.kind === 'world' ? entity.vrmPick.id : undefined;
-  const avatar = id === undefined ? undefined : held?.[id];
-  if (id === undefined || !avatar) return { entity, store };
-  const there = store?.[id];
-  if (!there) return { entity, store: { ...store, [id]: avatar } };
-  if (sameVrm(there, avatar)) return { entity, store };
-  const added = addWorldVrm(store, avatar.name, avatar.file, avatar.hash);
-  return { entity: withVrmPick(entity, { kind: 'world', id: added.id }), store: added.store };
-}
+/** A Keep brings nothing from the library, so there is nothing to load for it. */
+const NO_READS: ArrivalReads = { vrms: new Map(), vrmHashes: new Map(), mediaHashes: NO_MEDIA_HASHES };
 
 /**
  * The author's new world with every protected copy standing in for the version it publishes.
  *
- * The player's copy goes in whole — its own id, its own placeholders, its own content — because what the
- * review promised is that it survives unchanged. A shared placeholder its chips or pins reach that the new world
- * lacks is carried across under the same id, so those chips still resolve, and so are the images, sound and Avatar
- * it shows. A copy the author removed from
- * the world outright is put back rather than dropped: the row said the content is kept.
- *
  * @param incoming - The world content the update downloaded
- * @param previous - The installed copy's content, before the update
- * @param protectedCopies - The copies the review protects
+ * @param previous - The installed copy's content before the update, in its current form
+ * @param protect - The copies the review protects
  * @returns The content to store
  */
-export function keepInstalledCopies<T extends WorldContentSlices>(
-  incoming: T, previous: WorldContentSlices, protect: readonly ProtectedCopy[],
-): T {
-  if (!protect.length) return incoming;
-
-  const pool = allPlaceholders(previous);
-  const groups = new Set((incoming.entityGroups ?? []).map((group) => group.id));
-  const locations = new Set((incoming.locations ?? []).map((location) => location.id));
-  const priorCopies = worldCopies(previous);
-
-  const installedIds = new Set(priorCopies.map(({ item }) => item.id));
-  const entities: KeptCopy<Entity>[] = [];
-  const dictionaries: KeptCopy<Dictionary>[] = [];
-  const shared = [...(incoming.placeholders ?? [])];
-  const sharedIds = new Set(shared.map((placeholder) => placeholder.id));
-  const overview = incoming.worldOverview;
-  let mediaList = overview?.mediaList;
-  let vrmStore = overview?.vrmStore;
-
-  for (const chosen of protect) {
-    const prior = priorCopies.find(({ item }) => item.id === chosen.itemId);
-    if (!prior) continue;
-    const revised = reviseCopy(prior.item, chosen);
-    const kept = 'entries' in revised ? revised : settleInWorld(revised, groups, locations);
-
-    for (const placeholder of sharedPlaceholdersUsed(kept, kept.placeholders ?? [], pool)) {
-      if (sharedIds.has(placeholder.id)) continue;
-      sharedIds.add(placeholder.id);
-      shared.push(placeholder);
-    }
-
-    if ('entries' in kept) dictionaries.push({ chosen, copy: kept });
-    else {
-      mediaList = withLinkedMedia(kept, mediaList, previous.worldOverview?.mediaList);
-      const picked = withPickedAvatar(kept, vrmStore, previous.worldOverview?.vrmStore);
-      vrmStore = picked.store;
-      entities.push({ chosen, copy: picked.entity });
-    }
-  }
-
-  return {
-    ...incoming,
-    entities: placeCopies(incoming.entities ?? [], entities, installedIds),
-    dictionaries: placeCopies(incoming.dictionaries ?? [], dictionaries, installedIds),
-    ...(shared.length ? { placeholders: shared } : {}),
-    ...(overview && (mediaList !== overview.mediaList || vrmStore !== overview.vrmStore) ? {
-      worldOverview: { ...overview, ...(mediaList && { mediaList }), ...(vrmStore && { vrmStore }) },
-    } : {}),
-  };
+export function keepInstalledCopies<T extends ArrivalWorld>(incoming: T, previous: ArrivalWorld, protect: readonly ProtectedCopy[]): T {
+  return applyArrivals(incoming, protect.map((copy) => ({ ...copy, kind: 'keep' as const, previous })), NO_READS).world;
 }

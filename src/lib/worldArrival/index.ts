@@ -5,16 +5,18 @@
  */
 
 import { applyAdd } from './add';
+import { applyKeeps } from './keep';
 import type { ArrivalReads, ArrivalWorld, Arrived, WorldArrival } from './types';
 
 export { ArrivalReadError, loadArrivals } from './load';
-export type { AddArrival, ArrivalReads, ArrivalStores, ArrivalWorld, Arrived, WorldArrival } from './types';
+export type { AddArrival, ArrivalReads, ArrivalStores, ArrivalWorld, Arrived, KeepArrival, ProtectedCopy, WorldArrival } from './types';
 
-/** `world` with each arrival in turn, so each one sees what the ones before it added. An unchanged part of the
- *  world comes back as the same object. */
+/** `world` with every Keep, then each other arrival in turn, so each one sees what the ones before it added. An
+ *  unchanged part of the world comes back as the same object. */
 export function applyArrivals<W extends ArrivalWorld>(world: W, arrivals: readonly WorldArrival[], reads: ArrivalReads): Arrived<W> {
   return arrivals.reduce<Arrived<W>>((done, arrival) => {
+    if (arrival.kind === 'keep') return done;
     const next = applyAdd(done.world, arrival, reads);
     return { world: next.world, chipsRemoved: done.chipsRemoved + next.chipsRemoved };
-  }, { world, chipsRemoved: 0 });
+  }, { world: applyKeeps(world, arrivals.filter((arrival) => arrival.kind === 'keep')), chipsRemoved: 0 });
 }

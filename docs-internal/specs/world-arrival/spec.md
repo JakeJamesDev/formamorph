@@ -42,7 +42,7 @@ One module, **World Arrival**, puts an entity or dictionary into a world. All si
 - **Q3 Keep Mine carries what the entity uses:** the Blueprints, Skills and Body, under their old ids, as shared placeholders are carried today. Unlink in a world update follows the same rule.
 - **Q4 Repair:** worlds that are already affected are repaired when the World Editor opens. The world shows as changed until it is saved, by the author or by Autosave (D9). See D1 for what is left to repair.
 - **Q5 How far to follow:** follow carried parts to other Blueprints, Skills and Bodies with their slots, and to the Effects they apply. Stop at Global Stats, Global Traits, items and locations. Those stay the author's.
-- **Q6 Blueprint chips:** every path from the library or a file removes chips that name one of the world's Blueprints from the entity's own text, and shows the same notice. Keep Mine and Unlink change no text.
+- **Q6 Blueprint chips:** every path from the library or a file removes chips that name one of the world's Blueprints from the entity's own text, and shows the same notice. A dictionary's text follows the same rule. Keep Mine and Unlink change no text.
 - **Q7 Repair notice:** the repair shows a short notice, as library sync does.
 - **Q8 Name:** World Arrival. It is in the glossary. Players never see it.
 - **Q9 Tests:** one test table on the module, and thin tests on the callers.
@@ -130,7 +130,7 @@ They are separate because a stored world is changed inside one database transact
 
 **What does not change:**
 
-- An Update keeps the fields a world owns on its copy, such as its folder, places, Skill list (`skills` R25) and Body pick (`bodies-and-equipment` Q62).
+- An Update keeps the fields a world owns on its copy, such as its folder, places, Skill list (`skills` R25) and Body pick (`bodies-and-equipment` Q62). Places here means the stored list of an entity with no kind. An entity with a kind takes the library item's Routines, mapped through the copy's connections (`entity-places` Q30, Q31). A Replace with an item from another world can therefore leave it with no Start.
 - Skill ids travel raw, and an unknown id does nothing (`skills` R20).
 - Files go only into a world that has a Media List (`shared-media-list` Q26). A stored world without one gets its list the next time it loads.
 - Blueprint chips stay in copy values and in the entity's own trait text (`blueprints` Q73, Q78, Q85).
@@ -165,9 +165,9 @@ They are separate because a stored world is changed inside one database transact
 
 **The callers.**
 
-- **World Editor linking:** Add, Import and library sync call the module, then write the parts that changed. Each one reads the world again after Load, never the world as it was when Load began. Library sync does not mark a copy as a Local Replacement.
-- **Check for Updates:** the open-world branch and the stored-world branch both call the module. Keep Mine and Unlink there only change the link record, so they are not arrivals. A review can hold two copies of one item in the open world. Each row works on the world as the row before it left it, not on the last rendered world.
-- **Main Menu file import:** Load runs once for each world, before its transaction. A world that fails is reported by name, and the others continue, as today. One import shows one chip notice, after the last world and the last Connect step (story 24). Its count is the sum over the worlds that took the copy.
+- **World Editor linking:** Add, Import and library sync call the module, then write the parts that changed. Each one reads the world again after Load, never the world as it was when Load began. Library sync does not mark a copy as a Local Replacement. If the author edits a copy while sync loads its files, sync skips that copy, and its revision stays behind. The last save then wins (`owned-link-write-back`): a world save writes the edit to the library item, and a sync before that save takes the library's version. Only an edit to content that an Update replaces counts. After a change to a field the world owns, such as the folder, sync still updates the copy and keeps that change. Otherwise the next world save would write the old content over the newer library item.
+- **Check for Updates:** the open-world branch and the stored-world branch both call the module. Keep Mine and Unlink there only change the link record, so they are not arrivals. A review can hold two copies of one item in the open world. Each row works on the world as the row before it left it, not on the last rendered world. One Apply Updates shows one chip notice, and its count is the sum over the rows that succeeded. Retry is a new action with its own notice.
+- **Main Menu file import:** Load runs once for each world, before its transaction. A world that fails is reported by name, and the others continue, as today. One import shows one chip notice, after the last world and the last Connect step (story 24). Its count is the sum over the worlds that took the copy. One case shows two notices: the library gained the item while the import dialog was open, so the update review opens first and the add follows. The review and the add then each show their own count, because they change different worlds.
 - **World Doctor Replace:** calls the module with an Update. Remove and Unlink stay as they are.
 - **World update:** brings a copy of the previous world to its current form first, as a load does, because a stored world can hold an older shape. It then calls the module with one Keep for each protected copy. Each listed copy has its own row and its own answer, also when two copies follow one listing. A copy whose player declined a revision is always listed, and starts on Keep Mine (D8). When a source can't be installed, every listed copy of it is kept. A copy that is not listed holds nothing of the player's, so it takes the new version, as today. Only an answer of Keep Mine records a decline. A copy that is kept because its source failed, after the player chose Update, records none. When one listing has several rows, each row shows the copy's own name in this world.
 

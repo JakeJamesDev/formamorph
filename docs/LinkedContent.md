@@ -162,6 +162,14 @@ Choosing an action changes nothing until **Apply Updates**. **Cancel** applies n
 
 Choosing **Update an existing copy** on a community world opens **Update This World** before anything is written. It lists the linked copies the update would change, each with the same actions. A local replacement starts on **Keep Mine**, so the update keeps your edits. When there is nothing to review, the world updates with no review.
 
+**Keep Mine** and **Unlink** also keep what the copy uses. When the new version of the world lacks any of these, the update adds them from your world:
+
+- The copy's images, sound, and Avatar.
+- The traits and stats the copy links to in **Blueprints**, with everything in a linked group.
+- The Placeholders the copy and those traits and stats use.
+
+If the new version has the same trait, stat, group, or Placeholder, your copy uses the new one. The update doesn't add items, locations, or any trait or stat from outside **Blueprints**.
+
 A copy you kept with **Keep Mine** can be listed again in a later world update. This happens when your library item is gone or differs from the copy. It also happens when your library item didn't change as you chose **Keep Mine**. The row starts on **Keep Mine**. Choose **Update** to take the author's version.
 
 | Section | What is in it | What Apply Updates does |

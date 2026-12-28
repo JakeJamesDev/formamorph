@@ -22,8 +22,9 @@ import {
 } from "@/lib/worldDependencies";
 import {
   buildWorldUpdateReview, keepInstalledCopies, protectedCopies,
-  type HeldSource, type WorldContentSlices, type WorldUpdateRow,
+  type HeldSource, type WorldUpdateRow,
 } from "@/lib/worldUpdateReview";
+import type { ArrivalWorld } from "@/lib/worldArrival";
 import type { UpdateAction } from "@/lib/componentUpdates";
 import { type WorldRecord } from "@/components/WorldDetails";
 import type { SupporterCopyMarker, World } from "@/types";
@@ -70,8 +71,8 @@ export interface PendingDownload {
 
 /** What the player answered in the world update review, and the copy their answers protect. */
 export interface WorldUpdatePlan {
-  /** The installed copy's content before the update, which every protected component is restored from. */
-  previous: WorldContentSlices;
+  /** The installed copy's content before the update, in its current form. Every protected component comes from it. */
+  previous: ArrivalWorld;
   /** What the review listed, which says what each answer is about. */
   rows: WorldUpdateRow[];
   /** The chosen action per required or dropped listing. */
@@ -85,7 +86,7 @@ export interface WorldUpdateReview {
   localId: string;
   localName: string;
   rows: WorldUpdateRow[];
-  previous: WorldContentSlices;
+  previous: ArrivalWorld;
 }
 
 /** One download in flight or awaiting a retry, with everything a retry needs to finish it rather than
@@ -551,20 +552,21 @@ export function useDownloadCoordinator(
     }
     const ownName = local?.name || world.name;
     const localName = ownName || i18n.t(($) => $.shared.useDownloadCoordinator.thisWorld);
-    let previous: WorldContentSlices;
+    let previous: ArrivalWorld;
     let rows: WorldUpdateRow[];
     try {
       const [content, dependencies, entities, dictionaries] = await Promise.all([
-        WorldStorageService.getWorldData(localId) as Promise<WorldContentSlices>,
+        WorldStorageService.getWorldData(localId),
         WorldStorageService.fetchDependencies(listingId(world)),
         libraryItems('entity'),
         libraryItems('dictionary'),
       ]);
-      previous = content;
+      // The stored world can hold an older shape. The read is a copy, so storage keeps what it has.
+      previous = migrateWorld(content);
       const held: HeldSource[] = [...entities, ...dictionaries].flatMap((item) => (item.sourceId
         ? [{ sourceId: item.sourceId, revision: item.revision, sourceUpdatedAt: item.sourceUpdatedAt }]
         : []));
-      rows = buildWorldUpdateReview(content, dependencies, held);
+      rows = buildWorldUpdateReview(previous, dependencies, held);
     } catch (error) {
       // What the update would do to this copy's components is unknown, and writing anyway could discard
       // the player's own edits. Nothing is written.
