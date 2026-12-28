@@ -32,6 +32,18 @@ _Avoid_: sentence splitter, narration sink, reveal feed
 The module that runs the silent passes a turn leaves behind — discover, digest, diary — while no turn and no scene render is running. It keeps one dependency: a new character's diary waits for that character's discover; a name that will never become an **entity** gets no diary. Independent passes run together when Concurrent Requests is on, and one at a time, in that order, when it is off. A pass that fails is set aside for the rest of the idle window. A running pass finishes when a new turn starts; leaving the game or loading a save cancels it. A memory or character regenerate waits behind it and holds it while it runs.
 _Avoid_: drainer, idle loop, background worker (the embedding batch is not one of these)
 
+**Prompt Preset**:
+One full set of the text the app sends for each AI request, with its section style, **Tuning**, **Endpoint Routing**, Overview and **Tool** switches. A built-in one is read-only and has no Tuning or Endpoint Routing. The player's own can be shared as a file or a community listing. A duplicate holds everything the original holds except its link to a listing. When a shared preset replaces a held one, whatever a shared preset can never carry stays.
+_Avoid_: Preset alone (a **World Option** type), prompt set, profile
+
+**Tuning**:
+The per-prompt request options a **Prompt Preset** holds: samplers, reasoning, reasoning budget, max output, attachments and verbatim turns. It is shared with the preset. **Endpoint Routing** is not part of it.
+_Avoid_: options (the tab, which also shows the endpoint), overrides, parameters
+
+**Endpoint Routing**:
+A **Prompt Preset**'s choice of text endpoint for each prompt; a prompt without one uses the active endpoint. It names endpoints on this device, so it is never exported or published.
+_Avoid_: pin (a **Pin** is a placeholder's), endpoint override
+
 **Tool**:
 A function the AI may call during a request to get information it does not have, such as an **entity**'s full entry. A catalog or user Tool is defined once in settings and enabled per prompt preset; a **World Tool** lives on a world. Each is offered only to the prompts it names, and only on endpoints known to support tools. A Tool in settings is read-only: it never changes the world or the playthrough. A **Formaquestion Tool** is the same shape in a second list, switched per device for the help request.
 _Avoid_: function (wire-format word), instrument (a Test Bench part)
