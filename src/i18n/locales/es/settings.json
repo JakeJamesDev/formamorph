@@ -1080,7 +1080,9 @@
     "orPasteCode": "o pega un código para compartir abajo",
     "warning": "⚠ {{warning}}",
     "nameLabel": "Nombre",
-    "includeTuning": "Incluye los ajustes del preset: sus samplers por prompt, el razonamiento, la salida máxima, los adjuntos y los turnos textuales. Desmárcalo para importar solo el texto de los prompts.",
+    "includeTuning": "Incluye los ajustes del preset: sus samplers por prompt, el razonamiento, la salida máxima, los adjuntos y los turnos textuales. Desmárcalo para usar los ajustes predeterminados.",
+    "replaceTuning": "Reemplaza los ajustes de “{{name}}”: sus samplers por prompt, el razonamiento, la salida máxima, los adjuntos y los turnos textuales. Desmárcalo para conservar sus ajustes actuales.",
+    "resetTuning": "Este archivo no tiene ajustes. Restablece los ajustes de “{{name}}” a los valores predeterminados. Desmárcalo para conservar sus ajustes actuales.",
     "nameTaken": "Ya existe un preset llamado “{{name}}”. Se sobrescribe en lugar de agregar una copia aparte.",
     "overwrite": "Sobrescribir",
     "import": "Importar"

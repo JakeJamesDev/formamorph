@@ -231,6 +231,9 @@ function pick(source: object, keep: FieldTest): Partial<PresetFields> {
 export const requestKeyedFields = (): (keyof PresetFields)[] =>
   FIELD_KEYS.filter((key) => rowOf(key).kind === 'tuning' || rowOf(key).kind === 'routing');
 
+export const hasTuningFields = (source: object): boolean =>
+  Object.keys(pick(source, (row) => row.kind === 'tuning')).length > 0;
+
 /** A copy of everything but the community link, sharing no object with `source`. */
 export const copiedFields = (source: PresetFields): PresetFields =>
   structuredClone(pick(source, (row) => row.kind !== 'link')) as PresetFields;

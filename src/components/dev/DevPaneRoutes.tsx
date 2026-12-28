@@ -150,7 +150,7 @@ export default function DevPaneRoutes() {
     case 'revealDemo': return <RevealAnimationDialog open onOpenChange={clearRouteOnClose} kind="narration" />;
     case 'presetImport': return (
       <Pasted text={devPresetShareJson(APP_VERSION)}>
-        <ImportPresetDialog open onOpenChange={clearRouteOnClose} currentAppVersion={APP_VERSION} existingUserNames={[]} userTools={[]} onImport={ignore} />
+        <ImportPresetDialog open onOpenChange={clearRouteOnClose} currentAppVersion={APP_VERSION} existingUserNames={[{ id: 'dev-held', name: 'Sample Preset' }]} userTools={[]} onImport={ignore} />
       </Pasted>
     );
     case 'generateImage': return (

@@ -92,3 +92,43 @@ describe('ImportPresetDialog: embedded Script Tools', () => {
     expect(screen.getByDisplayValue('Gift')).toBeTruthy();
   });
 });
+
+describe('ImportPresetDialog: tuning choice', () => {
+  const onImport = vi.fn();
+  const open = (tuning: Partial<Parameters<typeof buildSharedPreset>[0]> = {}) => {
+    render(<ImportPresetDialog open onOpenChange={() => {}} currentAppVersion={APP} existingUserNames={[{ id: 'held', name: 'Mine' }]} userTools={[]} onImport={onImport} />);
+    const code = serializeSharedCode(buildSharedPreset({ name: 'Gift', style: 'markdown', values, ...tuning }, APP));
+    fireEvent.change(screen.getByPlaceholderText('FMPRESET1:…'), { target: { value: code } });
+  };
+  const rename = (name: string) => fireEvent.change(screen.getByLabelText('Name'), { target: { value: name } });
+  const tuningBox = () => screen.queryByRole('checkbox', { name: /tuning/i });
+  const overwriteBox = () => screen.getByRole('checkbox', { name: /already exists/i });
+  beforeEach(() => vi.clearAllMocks());
+
+  it('offers a new preset the tuning of a file that holds only a reasoning budget', () => {
+    open({ reasoningBudget: { narration: 20 } });
+    expect(tuningBox()?.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText(/Include the preset's tuning.*Uncheck to use the default tuning\./)).toBeTruthy();
+  });
+
+  it('labels an overwrite as a replacement of the named preset when the file has tuning', () => {
+    open({ verbatim: { narration: 2 } });
+    rename('mine');
+    fireEvent.click(overwriteBox());
+    expect(screen.getByText(/^Replace the tuning of “Mine”.*Uncheck to keep its current tuning\./)).toBeTruthy();
+    fireEvent.click(tuningBox()!);
+    fireEvent.click(screen.getByRole('button', { name: 'Overwrite' }));
+    expect(onImport).toHaveBeenCalledWith(expect.anything(), { includeTuning: false, name: 'mine', overwriteId: 'held' });
+  });
+
+  it('shows the choice for a file with no tuning only while Overwrite is checked', () => {
+    open();
+    rename('Mine');
+    expect(tuningBox()).toBeNull();
+    fireEvent.click(overwriteBox());
+    expect(tuningBox()?.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText(/^This file has no tuning\. Reset the tuning of “Mine” to the defaults\./)).toBeTruthy();
+    fireEvent.click(overwriteBox());
+    expect(tuningBox()).toBeNull();
+  });
+});

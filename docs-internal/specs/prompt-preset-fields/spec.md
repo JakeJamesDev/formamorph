@@ -153,7 +153,7 @@ For the player:
 - The tuning checkbox shows when the file holds any Tuning field, or while Overwrite is checked.
 - It starts checked, as today. Clearing Overwrite on a file with no tuning hides it again.
 - The label tells the player what the checkbox does now. For a new preset, unchecked gives the default tuning. For an overwrite, checked replaces the current tuning and unchecked keeps it. When the file has no tuning, the label says that checked resets the current tuning to the defaults. The label never says that only the prompt text is imported.
-- The Overwrite checkbox stays under the pointer when the player checks it, so a second click in the same place clears it. Measure this in the running app, before and after the click.
+- The Overwrite checkbox stays under the pointer when the player checks it, so a second click in the same place clears it. Measure this in the running app, before and after the click. The tuning row sits below Overwrite, and the dialog keeps its top edge while the row or its label changes, so it grows downward. No blank space is reserved.
 
 ### Reset
 

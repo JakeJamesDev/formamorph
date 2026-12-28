@@ -114,6 +114,7 @@ describe('SettingsContext: replacing a preset', () => {
     ['takes the file\'s tuning when included', true, { verbatim: { narration: 2 } }, { verbatim: { narration: 2 } }],
     ['keeps its tuning when not included', false, { verbatim: { narration: 2 } }, tuning(COMPLETE_PRESET)],
     ['clears its tuning when the file has none', true, {}, {}],
+    ['keeps its tuning when not included and the file has none', false, {}, tuning(COMPLETE_PRESET)],
   ])('an overwrite %s', (_label, includeTuning, raw, expected) => {
     const result = setup();
     act(() => { result.current.importPreset(content(raw), { includeTuning, name: 'Over', overwriteId: 'full' }); });

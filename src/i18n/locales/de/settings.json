@@ -1069,7 +1069,9 @@
     "orPasteCode": "oder füge unten einen Teilen-Code ein",
     "warning": "⚠ {{warning}}",
     "nameLabel": "Name",
-    "includeTuning": "Die Abstimmung der Voreinstellung einschließen: Sampler pro Prompt, Denkprozess, maximale Ausgabe, Anhänge und wörtliche Züge. Deaktiviere es, um nur den Prompt-Text zu importieren.",
+    "includeTuning": "Die Abstimmung der Voreinstellung einschließen: Sampler pro Prompt, Denkprozess, maximale Ausgabe, Anhänge und wörtliche Züge. Deaktiviere es, um die Standardabstimmung zu verwenden.",
+    "replaceTuning": "Die Abstimmung von „{{name}}“ ersetzen: Sampler pro Prompt, Denkprozess, maximale Ausgabe, Anhänge und wörtliche Züge. Deaktiviere es, um die aktuelle Abstimmung zu behalten.",
+    "resetTuning": "Diese Datei enthält keine Abstimmung. Die Abstimmung von „{{name}}“ auf die Standardwerte zurücksetzen. Deaktiviere es, um die aktuelle Abstimmung zu behalten.",
     "nameTaken": "Eine Voreinstellung namens „{{name}}“ gibt es schon. Überschreibe sie, statt eine separate Kopie hinzuzufügen.",
     "overwrite": "Überschreiben",
     "import": "Importieren"

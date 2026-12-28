@@ -146,7 +146,15 @@ A share code and a `.json` file hold the same preset:
 
 A shared preset never holds a prompt's **Endpoint**. Endpoint presets exist only on your device.
 
-The **Import Preset** dialog shows warnings before you import. A preset with a Script Tool warns you, because a script runs code when the AI calls it. Clear the tuning checkbox to import the prompt text only. When you already have a preset with that name, a checkbox offers to overwrite it. Without it, the import adds a separate copy.
+The **Import Preset** dialog shows warnings before you import. A preset with a Script Tool warns you, because a script runs code when the AI calls it. When you already have a preset with that name, a checkbox offers to overwrite it. Without it, the import adds a separate copy.
+
+The tuning checkbox shows when the file has tuning, or when you overwrite a preset. It starts checked.
+
+| Import | Checked | Unchecked |
+|---|---|---|
+| New preset | Uses the file's tuning | Uses the default tuning |
+| Overwrite, file with tuning | Replaces the preset's tuning | Keeps the preset's tuning |
+| Overwrite, file without tuning | Resets the preset's tuning to the defaults | Keeps the preset's tuning |
 
 ### The Overview
 

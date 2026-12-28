@@ -1070,7 +1070,9 @@
     "orPasteCode": "or paste a share code below",
     "warning": "⚠ {{warning}}",
     "nameLabel": "Name",
-    "includeTuning": "Include the preset's tuning: its per-prompt samplers, reasoning, max output, attachments and verbatim turns. Uncheck to import only the prompt text.",
+    "includeTuning": "Include the preset's tuning: its per-prompt samplers, reasoning, max output, attachments and verbatim turns. Uncheck to use the default tuning.",
+    "replaceTuning": "Replace the tuning of “{{name}}”: its per-prompt samplers, reasoning, max output, attachments and verbatim turns. Uncheck to keep its current tuning.",
+    "resetTuning": "This file has no tuning. Reset the tuning of “{{name}}” to the defaults. Uncheck to keep its current tuning.",
     "nameTaken": "A preset named “{{name}}” already exists. Overwrite it instead of adding a separate copy.",
     "overwrite": "Overwrite",
     "import": "Import"
