@@ -7,7 +7,8 @@ import { allPlaceholders } from '@/lib/placeholderHomes';
 import { chipIdsIn } from '@/lib/placeholders';
 import { statBlueprintIds } from '@/lib/statLinks';
 import { blueprintItemIds } from '@/lib/traitTree';
-import type { Dictionary, Entity, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitGroup, TraitRow } from '@/types';
+import type { Body, Dictionary, Effect, Entity, Placeholder, PlaceholderPin, Skill, Slot, Stat, StatGroup, Trait, TraitGroup } from '@/types';
+import { keepFields } from './keepFields';
 import type { ArrivalWorld } from './types';
 
 /** The parts of a world a Keep can bring. */
@@ -17,8 +18,12 @@ interface PartRecords {
   stat: Stat;
   statGroup: StatGroup;
   placeholder: Placeholder;
+  skill: Skill;
+  effect: Effect;
+  body: Body;
+  slot: Slot;
 }
-type PartKind = keyof PartRecords;
+export type PartKind = keyof PartRecords;
 
 /** The ids of the parts to bring, by kind. */
 export type KeptParts = Record<PartKind, ReadonlySet<string>>;
@@ -33,7 +38,7 @@ const heldIds = (world: ArrivalWorld, list: 'traits' | 'traitGroups' | 'statGrou
 
 /** Every part of `previous` that `kept` uses and `world` lacks. A part `world` holds stands, and the walk stops at it. */
 export function walkKept(kept: readonly (Entity | Dictionary)[], previous: ArrivalWorld, world: ArrivalWorld): KeptParts {
-  const { traits = [], traitGroups = [], stats = [], statGroups = [] } = previous;
+  const { traits = [], traitGroups = [], stats = [], statGroups = [], skills = [], effects = [], bodies = [], slots = [] } = previous;
   const placeholders = allPlaceholders(previous);
   const traitIds = blueprintItemIds({ traits, traitGroups });
   const pools: { [K in PartKind]: ReadonlyMap<string, PartRecords[K]> } = {
@@ -42,6 +47,11 @@ export function walkKept(kept: readonly (Entity | Dictionary)[], previous: Arriv
     stat: pick(stats, statBlueprintIds({ stats, statGroups })),
     statGroup: pick(statGroups.filter((group) => !group.system), blueprintsSubtreeIds(statGroups)),
     placeholder: pick(placeholders, idsOf(placeholders)),
+    skill: pick(skills, idsOf(skills)),
+    effect: pick(effects, idsOf(effects)),
+    // The first Body is every entity's Default, so a world with no Bodies gets none.
+    body: pick(bodies, world.bodies?.length ? idsOf(bodies) : new Set()),
+    slot: pick(slots, idsOf(slots)),
   };
   const held: KeptParts = {
     trait: heldIds(world, 'traits'),
@@ -50,9 +60,14 @@ export function walkKept(kept: readonly (Entity | Dictionary)[], previous: Arriv
     stat: idsOf(world.stats ?? []),
     statGroup: heldIds(world, 'statGroups'),
     placeholder: idsOf(allPlaceholders(world)),
+    skill: idsOf(world.skills ?? []),
+    effect: idsOf(world.effects ?? []),
+    body: idsOf(world.bodies ?? []),
+    slot: idsOf(world.slots ?? []),
   };
   const found: Record<PartKind, Set<string>> = {
     trait: new Set(), traitGroup: new Set(), stat: new Set(), statGroup: new Set(), placeholder: new Set(),
+    skill: new Set(), effect: new Set(), body: new Set(), slot: new Set(),
   };
 
   // Both are of the kept item in hand: a carried trait's row can name its own stat for one holder and not for the next.
@@ -64,18 +79,12 @@ export function walkKept(kept: readonly (Entity | Dictionary)[], previous: Arriv
     if (!part || held[kind].has(id) || seen.has(part)) return;
     seen.add(part);
     found[kind].add(id);
-    follow[kind](part);
+    follow(kind, part);
   };
   const visitText = (text: string) => chipIdsIn(text).forEach((id) => visit('placeholder', id));
   const visitUses = (texts: readonly string[], pins: readonly PlaceholderPin[] = []) => {
     texts.forEach(visitText);
-    for (const pin of pins) {
-      visit('placeholder', pin.placeholderId);
-      visitText(pin.value);
-    }
-  };
-  const visitRows = (rows: readonly TraitRow[] = []) => {
-    for (const row of rows) if (row.kind === 'stat' && !ownStats.has(row.statId)) visit('stat', row.statId);
+    fields.pins(pins);
   };
   const visitInside = (
     groupId: string,
@@ -86,11 +95,9 @@ export function walkKept(kept: readonly (Entity | Dictionary)[], previous: Arriv
     for (const below of groups.list) if (below.parentId === groupId) visit(groups.kind, below.id);
   };
 
-  const follow: { [K in PartKind]: (part: PartRecords[K]) => void } = {
-    trait: (trait) => {
-      visitUses(readChipTexts('trait', trait), readPins('trait', trait));
-      visitRows(trait.modifiers);
-    },
+  // What a part uses beyond the fields that name another part.
+  const uses: { [K in PartKind]?: (part: PartRecords[K]) => void } = {
+    trait: (trait) => visitUses(readChipTexts('trait', trait), readPins('trait', trait)),
     traitGroup: (group) => {
       visitUses(readChipTexts('traitGroup', group));
       visitInside(group.id, { kind: 'trait', list: traits }, { kind: 'traitGroup', list: traitGroups });
@@ -100,36 +107,26 @@ export function walkKept(kept: readonly (Entity | Dictionary)[], previous: Arriv
       visitUses(readChipTexts('statGroup', group));
       visitInside(group.id, { kind: 'stat', list: stats }, { kind: 'statGroup', list: statGroups });
     },
-    placeholder: (placeholder) => {
-      visitUses(placeholderValueTexts(placeholder), readPins('placeholder', placeholder));
-      if (placeholder.blueprintId) visit('placeholder', placeholder.blueprintId);
-    },
+    placeholder: (placeholder) => visitUses(placeholderValueTexts(placeholder), readPins('placeholder', placeholder)),
   };
+  const follow = <K extends PartKind>(kind: K, part: PartRecords[K]) => {
+    uses[kind]?.(part);
+    fields.part(kind, part);
+  };
+  const fields = keepFields({
+    part: visit,
+    holderStat: (id) => { if (!ownStats.has(id)) visit('stat', id); },
+    ownPlaceholder: (placeholder) => follow('placeholder', placeholder),
+    text: visitText,
+  });
 
   for (const item of kept) {
     seen = new Set();
     ownStats = idsOf('entries' in item ? [] : item.stats ?? []);
-    item.placeholders?.forEach(follow.placeholder);
-    if ('entries' in item) {
-      visitUses(bookTexts(item));
-      continue;
-    }
+    fields.item(item);
     // An Override's Blueprint side is a snapshot, not a use, so each Link's Pins are read from the side it sets.
-    visitUses(readChipTexts('entity', item), readPins('entity', { ...item, traitLinks: undefined, statLinks: undefined }));
-    item.traits?.forEach((trait) => visitRows(trait.modifiers));
-    for (const link of item.traitLinks ?? []) {
-      visit(link.kind === 'group' ? 'traitGroup' : 'trait', link.originalId);
-      for (const fields of Object.values(link.overrides ?? {})) {
-        visitRows(fields.modifiers?.value);
-        visitUses([], fields.placeholderPins?.value);
-      }
-    }
-    for (const link of item.statLinks ?? []) {
-      visit(link.kind === 'group' ? 'statGroup' : 'stat', link.originalId);
-      for (const fields of Object.values(link.overrides ?? {})) {
-        visitUses([], fields.descriptors?.value.flatMap((band) => band.placeholderPins ?? []));
-      }
-    }
+    if ('entries' in item) visitUses(bookTexts(item));
+    else visitUses(readChipTexts('entity', item), readPins('entity', { ...item, traitLinks: undefined, statLinks: undefined }));
   }
   return found;
 }

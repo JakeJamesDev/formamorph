@@ -78,6 +78,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **An entity you keep when you update a world now keeps its images, sound and Avatar.** This covers **Keep Mine** and **Unlink** in the update review. Before, it lost any that the new version didn't have. Files already lost don't come back.
     - **Updating a linked entity from your library no longer changes the Body you picked for it in the world.** Saving an entity to your library now leaves its Body out, so pick one in each world you add it to.
     - **An entity you keep when you update a world now keeps its linked traits and stats.** This covers **Keep Mine** and **Unlink**. It also keeps the Placeholders they use. Before, it lost any that the new version didn't have.
+    - **An entity you keep when you update a world now keeps its Skills and Body.** This covers **Keep Mine** and **Unlink**. The Skills keep their Effects. Before, it lost any that the new version didn't have.
   - **Openings:**
     - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
     - **Regenerating page one draws from the same openings as your start, and keeps traits you switched before your first action.** The draw follows those switches. Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.

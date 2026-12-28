@@ -11,7 +11,7 @@ import { withPlaceholderGroup } from '@/lib/placeholderGroups';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import { randomUUID } from '@/lib/uuid';
 import { addWorldVrm, withVrmPick } from '@/lib/worldVrmStore';
-import type { ContentLink, Dictionary, Entity, MediaList, WorldVrm, WorldVrmStore } from '@/types';
+import type { ContentLink, Dictionary, Entity, GalleryLink, MediaAsset, MediaList, MediaRef, WorldVrm, WorldVrmStore } from '@/types';
 import { walkKept, type KeptParts } from './keepWalk';
 import type { ArrivalWorld, KeepArrival, ProtectedCopy } from './types';
 
@@ -76,9 +76,11 @@ function placeCopies<T extends LinkableContent>(
   return [...incoming.map((item, index) => places.get(index) ?? item), ...waiting.map(({ copy }) => copy)];
 }
 
-/** The list with the entries `entity` links that only `held` has, a Layered Image's Variants included. An id both
+/** The list with the entries `links` name that only `held` has, a Layered Image's Variants included. An id both
  *  lists hold is one picture, re-encoded at most, so the list's own entry stands. */
-function withLinkedMedia(entity: Entity, list: MediaList | undefined, held: MediaList | undefined): MediaList | undefined {
+function withLinkedMedia(
+  links: readonly (GalleryLink | MediaAsset | MediaRef | undefined)[], list: MediaList | undefined, held: MediaList | undefined,
+): MediaList | undefined {
   let next = list;
   const carry = (id: string) => {
     const entry = held?.[id];
@@ -86,7 +88,7 @@ function withLinkedMedia(entity: Entity, list: MediaList | undefined, held: Medi
     next = { ...next, [id]: { ...entry, name: uniqueMediaName(entry.name, next) } };
     if (entry.kind === 'layered') entry.layers.forEach((layer) => layer.variants.forEach((variant) => carry(variant.mediaId)));
   };
-  [...galleryLinks(entity), entity.sound].forEach((link) => { if (isMediaRef(link)) carry(link.mediaId); });
+  links.forEach((link) => { if (isMediaRef(link)) carry(link.mediaId); });
   return next;
 }
 
@@ -172,6 +174,41 @@ function withKeptPlaceholders(world: ArrivalWorld, previous: ArrivalWorld, ids: 
   };
 }
 
+/** `list` with the kept Skills or Effects at the end. One keeps a folder the world has, else it goes to the top level,
+ *  and it sorts after what is already in that folder. */
+function withKeptInFolders<L extends { id: string; groupId?: string | null; order?: number }>(
+  list: L[] | undefined, groups: readonly Folder[] = [], held: readonly L[] = [], kept: ReadonlySet<string>,
+): L[] | undefined {
+  const folders = new Set(groups.map((group) => group.id));
+  const folderOf = (id: string | null | undefined) => (id != null && folders.has(id) ? id : null);
+  const last = new Map<string | null, number>();
+  const count = (folder: string | null, sort: number) => last.set(folder, Math.max(last.get(folder) ?? -1, sort));
+  placesOf(groups).forEach(({ each, sort }) => count(folderOf(each.parentId), sort));
+  placesOf(list ?? []).forEach(({ each, sort }) => count(folderOf(each.groupId), sort));
+  const added = placesOf(held).filter(({ each }) => kept.has(each.id)).sort((a, b) => a.sort - b.sort).map(({ each }) => {
+    const folder = folderOf(each.groupId);
+    const before = last.get(folder);
+    if (before !== undefined) count(folder, before + 1);
+    return {
+      ...each,
+      ...(each.groupId && !folder && { groupId: null }),
+      ...(before !== undefined && { order: before + 1 }),
+    };
+  });
+  return append(list, added);
+}
+
+const keptOf = <T extends { id: string }>(list: readonly T[] = [], ids: ReadonlySet<string>) => list.filter((each) => ids.has(each.id));
+
+/** The world's overview with the Custom Image of each kept Body in its Media List. */
+function withBodyImages(world: ArrivalWorld, previous: ArrivalWorld, ids: ReadonlySet<string>) {
+  const overview = world.worldOverview;
+  // A stored world can hold a Body with no Backdrop.
+  const images = keptOf(previous.bodies, ids).map((body) => (body.backdrop?.kind === 'image' ? body.backdrop.image : undefined));
+  const mediaList = withLinkedMedia(images, overview?.mediaList, previous.worldOverview?.mediaList);
+  return mediaList === overview?.mediaList ? overview : { ...overview, mediaList };
+}
+
 /** `world` with each list of `next` it does not already hold. */
 function withChanged<W extends ArrivalWorld>(world: W, next: Partial<ArrivalWorld>): W {
   const changed = Object.entries(next).filter(([key, value]) => value !== world[key as keyof ArrivalWorld]);
@@ -191,6 +228,12 @@ function withKeptParts<W extends ArrivalWorld>(world: W, previous: ArrivalWorld,
   return withChanged(world, {
     traits: traits.leaves, traitGroups: traits.groups, stats: stats.leaves, statGroups: stats.groups,
     ...withKeptPlaceholders(world, previous, parts.placeholder),
+    skills: withKeptInFolders(world.skills, world.skillGroups, previous.skills, parts.skill),
+    effects: withKeptInFolders(world.effects, world.effectGroups, previous.effects, parts.effect),
+    // Last, so the world's Default Body stays first.
+    bodies: append(world.bodies, keptOf(previous.bodies, parts.body)),
+    slots: append(world.slots, keptOf(previous.slots, parts.slot)),
+    worldOverview: withBodyImages(world, previous, parts.body),
   });
 }
 
@@ -212,7 +255,7 @@ function keepFrom<W extends ArrivalWorld>(world: W, previous: ArrivalWorld, keep
       dictionaries.push({ chosen, copy });
       continue;
     }
-    mediaList = withLinkedMedia(copy, mediaList, previous.worldOverview?.mediaList);
+    mediaList = withLinkedMedia([...galleryLinks(copy), copy.sound], mediaList, previous.worldOverview?.mediaList);
     const picked = withPickedAvatar(settleInWorld(copy, groups, locations), vrmStore, previous.worldOverview?.vrmStore);
     vrmStore = picked.store;
     entities.push({ chosen, copy: picked.entity });

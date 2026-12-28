@@ -6,7 +6,8 @@ import { offeredWorldTraits } from '@/lib/traitTree';
 import { migrateWorld } from '@/lib/version';
 import { blueprintWorld, CONTENT_KINDS, MASK, OGG, PNG, type ContentKind } from '@/test/worldArrivalKinds';
 import type {
-  Dictionary, Entity, MediaFileEntry, Placeholder, PlaceholderGroup, Stat, Trait, TraitGroup, World, WorldOverview, WorldVrm,
+  Body, Dictionary, Effect, EffectRow, Entity, MediaFileEntry, Placeholder, PlaceholderGroup, Skill, SkillRow, Stat, Trait, TraitGroup,
+  TraitRow, World, WorldOverview, WorldVrm,
 } from '@/types';
 import { applyArrivals, loadArrivals, type ArrivalWorld, type ProtectedCopy } from './index';
 
@@ -50,11 +51,25 @@ const stat = (id: string, over: Partial<Stat> = {}): Stat => ({ id, name: id, ty
 const row = (statId: string) => ({ id: `r-${statId}`, kind: 'stat' as const, statId, facet: 'value' as const, amount: 1 });
 const linkTo = <K extends string>(originalId: string, kind: K) => ({ id: `k-${originalId}`, originalId, kind, originalName: originalId, groupId: null });
 
+const skill = (id: string, rows: SkillRow[] = [], over: Partial<Skill> = {}): Skill =>
+  ({ id, name: id, description: '', target: 'one', rows, ...over });
+const effect = (id: string, modifiers: EffectRow[] = [], over: Partial<Effect> = {}): Effect =>
+  ({ id, name: id, description: '', duration: { kind: 'permanent' }, modifiers, ...over });
+const bodyOf = (id: string, slotIds: string[] = [], over: Partial<Body> = {}): Body =>
+  ({ id, name: id, entries: slotIds.map((slotId) => ({ slotId, boxes: [] })), backdrop: { kind: 'humanoid' }, aspect: 1, ...over });
+const slot = (id: string) => ({ id, name: id });
+const applies = (effectId: string) => ({ id: `a-${effectId}`, kind: 'effect' as const, effectId });
+const grants = (skillId: string) => ({ id: `g-${skillId}`, kind: 'skill' as const, skillId });
+const setsBody = (bodyId: string) => ({ id: `b-${bodyId}`, kind: 'body' as const, pick: { kind: 'body' as const, id: bodyId } });
+const changes = (statId: string, on?: 'user') => ({ ...row(statId), ...(on && { on }) });
+
 const image = (id: string, name: string, data = `data:image/png;base64,${id}`): MediaFileEntry => ({ id, name, kind: 'image', data });
 const avatar = (name: string, data: string): WorldVrm => ({ name, file: { data, type: 'model/vrm', name: `${name}.vrm`, size: 1 } });
 const holding = (over: Partial<WorldOverview>) => ({ worldOverview: { name: 'Sedge Landing', ...over } as WorldOverview });
 
-const LISTS = ['traits', 'traitGroups', 'stats', 'statGroups', 'placeholders', 'placeholderGroups'] as const;
+const LISTS = [
+  'traits', 'traitGroups', 'stats', 'statGroups', 'placeholders', 'placeholderGroups', 'skills', 'effects', 'bodies', 'slots',
+] as const;
 /** The ids each list of `world` holds, less the empty lists. */
 const idsIn = (world: ArrivalWorld) => Object.fromEntries(LISTS.flatMap((list) => {
   const ids = (world[list] ?? []).map((each) => each.id);
@@ -124,13 +139,31 @@ const CASES: Record<ContentKind, KeepCase> = {
       expect(world.traits[0].groupId).toBe('w-virtues');
     },
   },
-  // A Skill, an Effect and a Body keep their ids. The world does not gain them.
-  skill: { brings: { skills: ['a-skill'] }, plays: (_, kept) => expect(kept.skills).toEqual(['a-skill']) },
-  effect: {
-    brings: { traits: [trait('own', { modifiers: [{ id: 'r1', kind: 'effect', effectId: 'an-effect' }] })] },
-    plays: (_, kept) => expect(kept.traits?.[0].modifiers).toEqual([{ id: 'r1', kind: 'effect', effectId: 'an-effect' }]),
+  skill: {
+    brings: { skills: ['a-skill'] },
+    previous: { skills: [skill('a-skill', [applies('an-effect')])], effects: [effect('an-effect')] },
+    plays: (world, kept) => {
+      expect(kept.skills).toEqual(['a-skill']);
+      expect(idsIn(world)).toEqual({ skills: ['a-skill'], effects: ['an-effect'] });
+    },
   },
-  body: { brings: { body: { kind: 'body', id: 'a-body' } }, plays: (_, kept) => expect(kept.body).toEqual({ kind: 'body', id: 'a-body' }) },
+  effect: {
+    brings: { traits: [trait('own', { modifiers: [applies('an-effect')] })] },
+    previous: { effects: [effect('an-effect', [grants('a-skill')])], skills: [skill('a-skill')] },
+    plays: (world) => expect(idsIn(world)).toEqual({ effects: ['an-effect'], skills: ['a-skill'] }),
+  },
+  body: {
+    brings: { body: { kind: 'body', id: 'a-body' } },
+    previous: {
+      bodies: [bodyOf('a-body', ['head'], { backdrop: { kind: 'image', image: { mediaId: 'm-doll' } } })], slots: [slot('head')],
+      ...holding({ mediaList: { 'm-doll': image('m-doll', 'doll', PNG) } }),
+    },
+    plays: (world, kept) => {
+      expect(kept.body).toEqual({ kind: 'body', id: 'a-body' });
+      expect(idsIn(world)).toEqual({ bodies: ['def', 'a-body'], slots: ['head'] });
+      expect(world.worldOverview.mediaList?.['m-doll']).toMatchObject({ data: PNG });
+    },
+  },
   dictionary: {
     itemId: 'd-mine',
     previous: {
@@ -149,7 +182,8 @@ describe('a Keep arrival', () => {
     it.each(CONTENT_KINDS)('holds its %s in a new world that lacks it', async (kind) => {
       const { brings, previous, itemId = 'e-mine', plays } = CASES[kind];
       const kept = { ...mine, ...brings };
-      const world = await keep(worldWith({}), { ...blueprintWorld(), entities: [kept], ...previous }, protect(action, itemId));
+      const incoming = worldWith(kind === 'body' ? { bodies: [bodyOf('def')] } : {});
+      const world = await keep(incoming, { ...blueprintWorld(), entities: [kept], ...previous }, protect(action, itemId));
 
       plays(world, world.entities[0]);
     });
@@ -720,5 +754,122 @@ describe('a kept copy in the new world', () => {
     );
 
     expect(texts(next)).toEqual([['e-own', 'Independent'], ['e-mine', 'Mine']]);
+  });
+});
+
+/** A previous world whose Skills, Effects and Bodies use one another, and parts nothing uses. */
+const fightWorld = (...entities: Entity[]): ArrivalWorld => ({
+  entities,
+  statGroups: [{ id: 'bp-s', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+  stats: ['s-cost', 's-user', 's-other', 's-fx', 's-unused'].map((id) => stat(id, { groupId: 'bp-s' })),
+  traitGroups: [{ id: 'bp-t', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+  traits: [
+    trait('t-skilled', { groupId: 'bp-t', modifiers: [grants('k-loop'), applies('f-body'), setsBody('b-trait')] }),
+  ],
+  skillGroups: [{ id: 'kg', name: 'Arts', parentId: null }],
+  skills: [
+    skill('k-loop', [applies('f-loop')]),
+    skill('k-cost', [], { cost: { statId: 's-cost', amount: 1 } }),
+    skill('k-user', [changes('s-user', 'user')]),
+    skill('k-self', [changes('s-user')], { target: 'self' }),
+    skill('k-other', [changes('s-other')]),
+    skill('k-fx', [applies('f-stat')]),
+    skill('k-cure', [{ id: 'r', kind: 'removeEffects', pick: { kind: 'effect', effectId: 'f-unused' } }]),
+    skill('k-unused'),
+  ],
+  effects: [
+    effect('f-loop', [grants('k-loop')]),
+    effect('f-body', [setsBody('b-effect'), { id: 'r', kind: 'trait', traitId: 't-skilled' }]),
+    effect('f-stat', [row('s-fx')]),
+    effect('f-unused'),
+  ],
+  bodies: [bodyOf('b-default', ['head']), bodyOf('b-picked', ['tail']), bodyOf('b-trait', ['head']), bodyOf('b-effect', ['wing']), bodyOf('b-unused', ['hoof'])],
+  slots: ['head', 'tail', 'wing', 'hoof'].map(slot),
+});
+
+const newBody = () => worldWith({ bodies: [bodyOf('new-def')], slots: [] });
+const own = (modifiers: TraitRow[]): Partial<Entity> => ({ traits: [trait('own', { modifiers })] });
+
+describe('the walk to Skills, Effects and Bodies', () => {
+  const stats = (...ids: string[]) => ({ stats: ids, statGroups: ['bp-s'] });
+
+  it.each<[string, Partial<Entity>, ReturnType<typeof idsIn>]>([
+    ['its Skill list, through a loop of grant and apply', { skills: ['k-loop'] }, { skills: ['k-loop'], effects: ['f-loop'] }],
+    ['the Blueprint stat a Skill costs', { skills: ['k-cost'] }, { skills: ['k-cost'], ...stats('s-cost') }],
+    ['the Blueprint stat a row on others changes', { skills: ['k-other'] }, { skills: ['k-other'], ...stats('s-other') }],
+    ['the Blueprint stat an Effect changes', { skills: ['k-fx'] }, { skills: ['k-fx'], effects: ['f-stat'], ...stats('s-fx') }],
+    ['no owned stat that a Skill costs', { skills: ['k-cost'], stats: [stat('s-cost')] }, { skills: ['k-cost'] }],
+    ['no owned stat that a row on the user changes', { skills: ['k-user'], stats: [stat('s-user')] }, { skills: ['k-user'] }],
+    ['no owned stat that a Self row changes', { skills: ['k-self'], stats: [stat('s-user')] }, { skills: ['k-self'] }],
+    ['an owned stat that a row on others changes', { skills: ['k-other'], stats: [stat('s-other')] },
+      { skills: ['k-other'], ...stats('s-other') }],
+    ['an owned stat that an Effect changes', { skills: ['k-fx'], stats: [stat('s-fx')] },
+      { skills: ['k-fx'], effects: ['f-stat'], ...stats('s-fx') }],
+    ['nothing for a Remove Effects row', { skills: ['k-cure'] }, { skills: ['k-cure'] }],
+    ['the rows of its own trait', own([grants('k-cost'), applies('f-loop'), setsBody('b-trait')]), {
+      skills: ['k-loop', 'k-cost'], effects: ['f-loop'], bodies: ['new-def', 'b-trait'], slots: ['head'], ...stats('s-cost'),
+    }],
+    ['the rows of a Link’s Overrides', {
+      traitLinks: [{ ...linkTo('gone', 'trait'), overrides: { gone: { modifiers: override([applies('f-stat')], []) } } }],
+    }, { effects: ['f-stat'], ...stats('s-fx') }],
+    ['the rows of a carried Blueprint trait', { traitLinks: [linkTo('t-skilled', 'trait')] }, {
+      traits: ['t-skilled'], traitGroups: ['bp-t'], skills: ['k-loop'], effects: ['f-loop', 'f-body'],
+      bodies: ['new-def', 'b-trait', 'b-effect'], slots: ['head', 'wing'],
+    }],
+    ['the Body it picks, with its slots', { body: { kind: 'body', id: 'b-picked' } }, { bodies: ['new-def', 'b-picked'], slots: ['tail'] }],
+    ['no Body for no pick', {}, { bodies: ['new-def'] }],
+    ['no Body for a None pick', { body: { kind: 'none' } }, { bodies: ['new-def'] }],
+  ])('follows %s', async (_, brings, expected) => {
+    const kept = { ...mine, ...brings };
+    const world = await keep(newBody(), fightWorld(kept), protect('keep'));
+
+    expect(idsIn(world)).toEqual({ bodies: ['new-def'], ...expected });
+    const { link: _record, ...content } = world.entities[0];
+    const { link: _mine, ...before } = kept;
+    expect(content).toEqual(before);
+  });
+
+  it('gives a new version with no Bodies none, and no slot', async () => {
+    const kept = { ...mine, body: { kind: 'body' as const, id: 'b-picked' }, ...own([setsBody('b-trait')]) };
+    const incoming = worldWith({});
+    const world = await keep(incoming, fightWorld(kept), protect('keep'));
+
+    expect(idsIn(world)).toEqual({});
+    expect(world.entities[0].body).toEqual({ kind: 'body', id: 'b-picked' });
+  });
+
+  it('leaves the author’s Skill, Effect, Body and slot with the same id as they are', async () => {
+    const incoming = worldWith({
+      skills: [skill('k-loop', [], { name: 'Author’s' })], effects: [effect('f-stat', [], { name: 'Author’s' })],
+      bodies: [bodyOf('new-def'), bodyOf('b-picked')], slots: [slot('tail')],
+    });
+    const kept: Entity = { ...mine, skills: ['k-loop'], body: { kind: 'body', id: 'b-picked' }, ...own([applies('f-stat')]) };
+    const world = await keep(incoming, fightWorld(kept), protect('keep'));
+
+    expect(world).toEqual({ ...incoming, entities: world.entities });
+  });
+
+  it('keeps the folder of a Skill and an Effect only when the new version has it, after the author’s parts', async () => {
+    const previous: ArrivalWorld = {
+      ...fightWorld({ ...mine, skills: ['k-cost', 'k-other'], ...own([applies('f-stat')]) }),
+      effectGroups: [{ id: 'eg', name: 'Ails', parentId: null }],
+    };
+    previous.skills = previous.skills!.map((each) => ({ ...each, groupId: 'kg', order: 0 }));
+    previous.effects = previous.effects!.map((each) => ({ ...each, groupId: 'eg' }));
+    const incoming = worldWith({ skillGroups: [{ id: 'kg', name: 'Arts', parentId: null }], skills: [skill('new', [], { groupId: 'kg', order: 3 })] });
+    const world = await keep(incoming, previous, protect('keep'));
+
+    expect(world.skills?.map((each) => [each.id, each.groupId, each.order])).toEqual([
+      ['new', 'kg', 3], ['k-cost', 'kg', 4], ['k-other', 'kg', 5],
+    ]);
+    expect(world.effects?.map((each) => [each.id, each.groupId])).toEqual([['f-stat', null]]);
+    expect(world.skillGroups).toBe(incoming.skillGroups);
+  });
+
+  it('gives the same world when the same update runs again on its result', async () => {
+    const kept: Entity = { ...mine, skills: ['k-loop', 'k-cost'], body: { kind: 'body', id: 'b-picked' } };
+    const first = await keep(newBody(), fightWorld(kept), protect('keep'));
+
+    expect(await keep(newBody(), first, protect('keep'))).toEqual(first);
   });
 });

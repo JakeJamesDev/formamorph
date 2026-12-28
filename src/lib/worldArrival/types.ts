@@ -4,8 +4,8 @@ import type { LibraryVrm } from '@/lib/vrmPickMatch';
 import type { InstalledSource } from '@/lib/worldDependencies';
 import type { ConnectionPlan } from '@/lib/worldReferences';
 import type {
-  Dictionary, Entity, EntityGroup, GameLocation, Item, Placeholder, PlaceholderGroup, Stat, StatGroup, Trait, TraitGroup, WorldOption,
-  WorldOverview,
+  Body, Dictionary, Effect, EffectGroup, Entity, EntityGroup, GameLocation, Item, Placeholder, PlaceholderGroup, Skill, SkillGroup, Slot,
+  Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOverview,
 } from '@/types';
 
 /** The two stores an arriving file or Avatar goes into. */
@@ -26,6 +26,12 @@ export interface ArrivalWorld {
   statGroups?: StatGroup[];
   items?: Item[];
   options?: WorldOption[];
+  skills?: Skill[];
+  skillGroups?: SkillGroup[];
+  effects?: Effect[];
+  effectGroups?: EffectGroup[];
+  slots?: Slot[];
+  bodies?: Body[];
 }
 
 /** A new copy of library or file content. The item holds the id the copy takes. */
