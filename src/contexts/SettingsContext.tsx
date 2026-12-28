@@ -58,6 +58,7 @@ import {
   setActive as setActivePreset, addDefaultPreset, duplicatePreset as duplicatePresetOp, renamePreset as renamePresetOp, deletePreset as deletePresetOp, resetPreset as resetPresetOp, updateValue,
   activeSamplers, activeReasoning, activeReasoningBudget, activeMaxOutput, activeAttachments, activeVerbatim, activePromptEndpoints,
   updateSamplers, updateReasoning, updateReasoningBudget, updateMaxOutput, updateAttachments, updateVerbatim, updatePromptEndpoints, foldTuningIntoUserPresets,
+  resetPromptOptions as resetPromptOptionsOp, SHIPPED_VERBATIM_TURNS, type ShownOptions,
   addFullPreset, replacePreset, putDownloadedPreset, activePresetFields, EMPTY_OVERVIEW, activeOverview, updateOverview, markEdited, linkPreset,
   userToolsCodec, saveUserTool, deleteUserTool, activeEnabledTools, setToolEnabled as setToolEnabledOp, dropToolEverywhere,
   builtinToolSwitchesCodec, activeBuiltinId, setBuiltinToolEnabled, dropToolFromBuiltins, type BuiltinToolSwitches,
@@ -1199,6 +1200,10 @@ function useProvideSettings() {
     editPresetStore((s) => updateAttachments(s, (prev) => ({ ...prev, [kind]: include })));
   }, [editPresetStore]);
 
+  const resetPromptOptions = useCallback((kind: AIRequestType, shown: ShownOptions) => {
+    editPresetStore((s) => resetPromptOptionsOp(s, kind, shown));
+  }, [editPresetStore]);
+
   // Preset management (Settings → Prompts selector).
   const activePresetId = effectiveStore.activeId;
   const activePresetIsBuiltIn = isBuiltInActive(effectiveStore);
@@ -1360,12 +1365,12 @@ function useProvideSettings() {
   // Thinking consume history today; the rest are stored for when those prompts gain history.
   // Narration defaults to 4: paired 50-turn floor sweeps (2<3<4>=5, milestone-memory-design.md) put the
   // dialogue-hold peak there. Explicitly-set values are stored absolutely, so this reaches defaults only.
-  const narrationVerbatimTurns = verbatimMap.narration ?? 4;
-  const thinkingVerbatimTurns = verbatimMap.thinking ?? 1;
-  const choicesVerbatimTurns = verbatimMap.choices ?? 3;
-  const statUpdatesVerbatimTurns = verbatimMap.statUpdates ?? 3;
-  const locationChangeVerbatimTurns = verbatimMap.locationChange ?? 3;
-  const summaryVerbatimTurns = verbatimMap.summary ?? 3;
+  const narrationVerbatimTurns = verbatimMap.narration ?? SHIPPED_VERBATIM_TURNS.narration;
+  const thinkingVerbatimTurns = verbatimMap.thinking ?? SHIPPED_VERBATIM_TURNS.thinking;
+  const choicesVerbatimTurns = verbatimMap.choices ?? SHIPPED_VERBATIM_TURNS.choices;
+  const statUpdatesVerbatimTurns = verbatimMap.statUpdates ?? SHIPPED_VERBATIM_TURNS.statUpdates;
+  const locationChangeVerbatimTurns = verbatimMap.locationChange ?? SHIPPED_VERBATIM_TURNS.locationChange;
+  const summaryVerbatimTurns = verbatimMap.summary ?? SHIPPED_VERBATIM_TURNS.summary;
   const setNarrationVerbatimTurns = (n: number) => editPresetStore((s) => updateVerbatim(s, 'narration', n));
   const setThinkingVerbatimTurns = (n: number) => editPresetStore((s) => updateVerbatim(s, 'thinking', n));
   const setChoicesVerbatimTurns = (n: number) => editPresetStore((s) => updateVerbatim(s, 'choices', n));
@@ -2156,6 +2161,7 @@ function useProvideSettings() {
     setPromptMaxOutputValue,
     promptAttachments,
     setPromptAttachments,
+    resetPromptOptions,
     thinkingPrompt,
     setThinkingPrompt,
     summaryPrompt,

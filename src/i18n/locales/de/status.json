@@ -22024,6 +22024,18 @@
       "state": "draft",
       "hash": "107f1354cfc70464"
     },
+    "promptEditor.optionsReset.confirm": {
+      "state": "draft",
+      "hash": "26b569248796cb4a"
+    },
+    "promptEditor.optionsReset.hint": {
+      "state": "draft",
+      "hash": "f1ac900b1db4b6db"
+    },
+    "promptEditor.optionsReset.title": {
+      "state": "draft",
+      "hash": "4c1efad5346688ad"
+    },
     "promptEditor.owner.dictionary": {
       "state": "draft",
       "hash": "f12e2c9be9b1c548"
@@ -36862,7 +36874,7 @@
     },
     "settingsModal.resetPromptPresetConfirm": {
       "state": "draft",
-      "hash": "8cb30346107cddc8"
+      "hash": "19e578a1dd7d717c"
     },
     "settingsModal.resetTitle": {
       "state": "draft",

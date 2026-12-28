@@ -244,6 +244,10 @@ export const withoutLink = (source: PresetFields): PresetFields =>
 export const withoutTuning = (source: PresetFields): PresetFields =>
   pick(source, (row) => row.kind !== 'tuning') as PresetFields;
 
+/** `source` with `values` as its text, and no tuning or endpoint routing. */
+export const resetFields = (source: PresetFields, values: PromptValues): PresetFields =>
+  ({ ...pick(source, (row) => row.kind !== 'tuning' && row.kind !== 'routing'), values: { ...values } }) as PresetFields;
+
 /** `held` overwritten by `incoming`: the local fields stay, except the link, which only `incoming` can set.
  *  Without its tuning, `held` keeps its own. */
 export function replacedFields(held: PresetFields, incoming: PresetFields, includeTuning: boolean): PresetFields {

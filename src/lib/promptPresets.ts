@@ -6,9 +6,9 @@ import type { PromptSamplerMap } from './promptSamplers';
 import type { PromptEndpointMap } from './promptEndpoints';
 import type { PromptMaxOutputMap } from './promptMaxOutput';
 import type { PromptAttachmentsMap } from './promptAttachments';
-import { parsePromptReasoningSetting, type PromptReasoningSetting } from './reasoningEffort';
+import { defaultPromptReasoningSetting, parsePromptReasoningSetting, type PromptReasoningSetting } from './reasoningEffort';
 import {
-  PROMPT_TEXT_KEYS, copiedFields, normalizeOverview, replacedFields, requestKeyedFields, sameSharedFields, withoutLink,
+  PROMPT_TEXT_KEYS, copiedFields, normalizeOverview, replacedFields, resetFields, requestKeyedFields, sameSharedFields, withoutLink,
   type PresetFields,
 } from './presetFields';
 
@@ -227,11 +227,12 @@ export function deletePreset(store: PromptPresetStore, id: string): PromptPreset
   };
 }
 
-/** Reset a preset's whole value-set back to `values` (the caller supplies them in the preset's own style). */
+/** Reset a preset's text to `values` (the caller supplies them in the preset's own style), and clear its
+ *  tuning and endpoint routing. */
 export function resetPreset(store: PromptPresetStore, id: string, values: PromptValues): PromptPresetStore {
   return {
     ...store,
-    presets: store.presets.map((p) => (p.id === id ? { ...p, values: { ...values } } : p)),
+    presets: store.presets.map((p) => (p.id === id ? { id, ...resetFields(p, values) } : p)),
   };
 }
 
@@ -328,6 +329,49 @@ export function updateMaxOutput(store: PromptPresetStore, fn: (m: PromptMaxOutpu
 /** Replace the active preset's Include Attachments flags via a transform. No-op under a built-in. */
 export function updateAttachments(store: PromptPresetStore, fn: (m: PromptAttachmentsMap) => PromptAttachmentsMap): PromptPresetStore {
   return patchActivePreset(store, (p) => ({ ...p, attachments: fn(p.attachments ?? {}) }));
+}
+
+function withoutKind<M extends object>(map: M | undefined, kind: AIRequestType): M | undefined {
+  if (!map || !(kind in map)) return map;
+  return Object.fromEntries(Object.entries(map).filter(([k]) => k !== kind)) as M;
+}
+
+/** Recent turns each prompt receives verbatim while its preset stores none. */
+export const SHIPPED_VERBATIM_TURNS = {
+  narration: 4, thinking: 1, choices: 3, statUpdates: 3, locationChange: 3, summary: 3,
+} as const satisfies Partial<Record<AIRequestType, number>>;
+
+/** Which stored values a Reset clears. */
+export interface ShownOptions {
+  endpoint: boolean;
+  attachments: boolean;
+  maxOutput: boolean;
+  verbatim: boolean;
+  reasoning: { level: boolean; budget: boolean } | null;
+  samplers: boolean;
+}
+
+/** The kind's switch back to shipped. A level that does not show is kept. */
+function resetReasoning(map: ReasoningMap | undefined, kind: AIRequestType, levelShown: boolean): ReasoningMap | undefined {
+  const held = map?.[kind];
+  const shipped = defaultPromptReasoningSetting(kind);
+  if (!held || levelShown || held.level === shipped.level) return withoutKind(map, kind);
+  return { ...map, [kind]: { enabled: shipped.enabled, level: held.level } };
+}
+
+/** Return the shown Options rows of one prompt to their defaults on the active preset, stored remembered
+ *  values included. No-op under a built-in. */
+export function resetPromptOptions(store: PromptPresetStore, kind: AIRequestType, shown: ShownOptions): PromptPresetStore {
+  return patchActivePreset(store, (p) => ({
+    ...p,
+    ...(shown.endpoint && p.promptEndpoints ? { promptEndpoints: withoutKind(p.promptEndpoints, kind) } : {}),
+    ...(shown.attachments && p.attachments ? { attachments: withoutKind(p.attachments, kind) } : {}),
+    ...(shown.maxOutput && p.maxOutput ? { maxOutput: withoutKind(p.maxOutput, kind) } : {}),
+    ...(shown.verbatim && p.verbatim ? { verbatim: withoutKind(p.verbatim, kind) } : {}),
+    ...(shown.samplers && p.samplers ? { samplers: withoutKind(p.samplers, kind) } : {}),
+    ...(shown.reasoning && p.reasoning ? { reasoning: resetReasoning(p.reasoning, kind, shown.reasoning.level) } : {}),
+    ...(shown.reasoning?.budget && p.reasoningBudget ? { reasoningBudget: withoutKind(p.reasoningBudget, kind) } : {}),
+  }));
 }
 
 // --- Tools ---

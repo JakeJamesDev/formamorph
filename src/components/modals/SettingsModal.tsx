@@ -46,6 +46,7 @@ import { type SharedPreset } from '@/lib/promptPresetShare';
 import { APP_VERSION } from '@/lib/version';
 import { computePromptTabAvailability } from '@/lib/promptTabAvailability';
 import { hasOwnEndpoint } from '@/lib/promptEndpoints';
+import { optionsChanged, shownOptions } from '@/lib/promptOptionRows';
 import { PresetOverviewPanel } from './PresetOverviewPanel';
 import { useEndpointModelSuggestions } from './useEndpointModelSuggestions';
 import { usePromptCatalogSuggestions } from './usePromptCatalogSuggestions';
@@ -90,6 +91,7 @@ import { showExhaustedNotice, showWarningNotice } from './hostedNotices';
 import { ReadOnlyNotice } from '@/components/prompt/ReadOnlyNotice';
 import { PromptCompareDialog } from '@/components/prompt/PromptCompareDialog';
 import { DevChipOptions } from '@/components/prompt/DevChipOptions';
+import { PromptOptionsReset } from '@/components/prompt/PromptOptionsReset';
 import { PromptResetCompare } from '@/components/prompt/PromptResetCompare';
 import { promptVocabulary } from '@/lib/chipVocabulary';
 import { ATTACHMENT_PROMPTS, includesAttachments } from '@/lib/promptAttachments';
@@ -436,6 +438,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     setPromptReasoningBudget,
     promptAttachments,
     setPromptAttachments,
+    resetPromptOptions,
     promptMaxOutput,
     setPromptMaxOutputCustom,
     setPromptMaxOutputValue,
@@ -1191,6 +1194,15 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     onChange: (v: PromptReasoningSetting) => setPromptReasoning(activeKind, v),
     onBudgetChange: (v: number) => setPromptReasoningBudget(activeKind, v),
   });
+  // The rows the Options panel shows; its Reset reads the same object.
+  const optionRows = {
+    endpoint: hasOwnEndpoint(activeKind) ? endpointControl : null,
+    attachments: attachmentsControl,
+    maxOutput: maxOutputControl,
+    verbatim: verbatimApplicable ? activeVerbatimEntry : null,
+    reasoning: reasoningControl,
+    samplers: samplerControls,
+  };
 
   // Only meaningful in Simple mode, where the settings it reports on are the ones out of sight. Most hidden
   // rows sit behind a switch Simple still shows (Thinking, the image Provider), so Advanced can always reach
@@ -1758,12 +1770,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {showingOptions && (
                 <ScrollArea landingRoom className="mt-4 flex-1 min-h-0">
                   <PromptOptionsPanel
-                    endpoint={hasOwnEndpoint(activeKind) ? endpointControl : null}
-                    attachments={attachmentsControl}
-                    maxOutput={maxOutputControl}
-                    verbatim={verbatimApplicable ? activeVerbatimEntry : null}
-                    reasoning={reasoningControl}
-                    samplers={samplerControls}
+                    {...optionRows}
                     disabled={activePresetIsBuiltIn}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -2220,6 +2227,14 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                 onReset={() => footerPrompt.set(footerPrompt.def)}
                 vocabulary={footerVocabulary}
                 surface="settingsCompare"
+              />
+            )}
+            {!activePresetIsBuiltIn && !showingOverview && showingOptions && (
+              <PromptOptionsReset
+                className="flex-shrink-0"
+                name={selectedPrompt.label}
+                disabled={!optionsChanged(optionRows, activeKind)}
+                onReset={() => resetPromptOptions(activeKind, shownOptions(optionRows))}
               />
             )}
             <PresetNameDialog

@@ -2650,6 +2650,11 @@
     "customPromptsDescription_other": "This world rewrites the prompts below. Text it <added>added</added> to the default prompt is tinted, and text it <removed>removed</removed> is struck through. To use your own, clear <strong>Use this world's prompts</strong> in the world's window."
   },
   "promptEditor": {
+    "optionsReset": {
+      "hint": "Returns these options to their defaults",
+      "title": "Reset {{name}} Options",
+      "confirm": "Reset the {{name}} options to their defaults? This can't be undone."
+    },
     "resetCompare": {
       "resetLabel": "Reset",
       "resetHint": "Returns this text to the default of this release",

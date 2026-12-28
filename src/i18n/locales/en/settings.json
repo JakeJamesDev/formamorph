@@ -851,7 +851,7 @@
     "defaultWorldsRestored": "Default worlds restored",
     "restoreDefaultWorldsFailed": "Could not restore the default worlds",
     "presetCopyName": "{{name}} (copy)",
-    "resetPromptPresetConfirm": "Reset every prompt in the \"{{name}}\" preset to its default value? This can't be undone.",
+    "resetPromptPresetConfirm": "Reset every prompt and option in the \"{{name}}\" preset to its default value? This can't be undone.",
     "resetImagePresetConfirm": "Reset the \"{{name}}\" preset to its default values? This can't be undone.",
     "deletePresetConfirm": "Delete the \"{{name}}\" preset? This can't be undone.",
     "presetReadOnly": "{{name}} is read-only",

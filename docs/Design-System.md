@@ -2544,7 +2544,7 @@ The name says what the item is, such as **Supporter world**. The tooltip follows
 
 **Purpose:** Pick a preset and act on it with the same controls on every preset surface.
 
-**Density:** Compact. One row holds the label, the preset select and the actions. A reachability badge sits under the row, and the Reset and Compare pair sits with its prompt.
+**Density:** Compact. One row holds the label, the preset select and the actions. A reachability badge sits under the row, the Reset and Compare pair sits with its prompt, and Options Reset sits in the footer of a prompt's Options.
 
 ### Composition
 
@@ -2556,6 +2556,7 @@ The name says what the item is, such as **Supporter world**. The tooltip follows
 - 🟢 **Badge.** An endpoint preset select shows whether its server answers, under the select. The row carries one dot, one line and **Recheck**.
 - 🔁 **Recheck on capability rows.** The **Native Reasoning** and **Tools** rows on the Output tab use the same **Recheck** link under their note or control, in every state. It reads **Checking…** while it runs. A **Checked for** line names the model when the server named it.
 - ↩️ **Reset and Compare.** The pair sits right-aligned, Reset left of Compare. One prompt on screen puts it in the modal footer. Stacked prompts put a smaller pair at the right of each label row.
+- 🎚️ **Options Reset.** A prompt's Options tab has one **Reset** at the right edge of the modal footer. It has the label, icon, size and confirm of the pair's Reset, and no Compare. It clears the option rows on screen for that prompt.
 
 | Surface | Actions, in menu order |
 | --- | --- |
@@ -2577,6 +2578,8 @@ An endpoint preset has no Import or Export, because the file would carry an API 
 | Badge | `EndpointReachabilityBadge` and `EndpointReachabilityView` in [`EndpointReachabilityBadge.tsx`](../src/components/modals/EndpointReachabilityBadge.tsx) |
 | Probes | [`useEndpointReachable.ts`](../src/lib/useEndpointReachable.ts), [`probe.ts`](../src/lib/imageGen/probe.ts) |
 | Reset and Compare | `PromptResetCompare` in [`PromptResetCompare.tsx`](../src/components/prompt/PromptResetCompare.tsx), its words in [`promptResetCompareCopy.ts`](../src/components/prompt/promptResetCompareCopy.ts) |
+| Options Reset | `PromptOptionsReset` in [`PromptOptionsReset.tsx`](../src/components/prompt/PromptOptionsReset.tsx), its enabled state from [`promptOptionRows.ts`](../src/lib/promptOptionRows.ts) |
+| The Reset button and confirm of both | `PromptResetButton` in [`PromptResetButton.tsx`](../src/components/prompt/PromptResetButton.tsx) |
 | Compare dialog | `PromptCompareDialog` in [`PromptCompareDialog.tsx`](../src/components/prompt/PromptCompareDialog.tsx) |
 | Production hosts of the header | [`SettingsModal.tsx`](../src/components/modals/SettingsModal.tsx), [`FormaquestionPromptsTab.tsx`](../src/components/formaquestion/FormaquestionPromptsTab.tsx), [`FormaquestionMascotTab.tsx`](../src/components/formaquestion/FormaquestionMascotTab.tsx), [`TextEndpointEditor.tsx`](../src/components/modals/TextEndpointEditor.tsx) |
 | Production hosts of the badge | The three above, and [`GenerateImageButton.tsx`](../src/components/GenerateImageButton.tsx) for the in-game image preset |
@@ -2610,8 +2613,11 @@ Build a new preset header from `presetHeaderActions` and `PresetHeader`. Do not 
 | Pair, edited | Reset and Compare are enabled. |
 | Pair, at default | Reset and Compare are disabled. |
 | Pair, built-in preset | The pair is hidden. |
+| Options Reset, a row changed | Enabled. |
+| Options Reset, every row at default | Disabled. |
+| Options Reset, built-in preset | Hidden. |
 
-The probe asks for a model list or node info and never sends a prompt, so no check costs credits. Open `#dev?modal=designSystem&tab=preset-header` for the header in both widths, every badge state, and the pair in the modal footer and on label rows. The sample actions change only local text.
+The probe asks for a model list or node info and never sends a prompt, so no check costs credits. Open `#dev?modal=designSystem&tab=preset-header` for the header in both widths, every badge state, the pair in the modal footer and on label rows, and Options Reset in the modal footer. The sample actions change only local text.
 
 ### Writing review
 

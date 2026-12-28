@@ -2675,6 +2675,11 @@
     "customPromptsDescription_other": "Este mundo reescribe los prompts de abajo. El texto que <added>agregó</added> al prompt predeterminado aparece resaltado, y el texto que <removed>quitó</removed> aparece tachado. Para usar los tuyos, desmarca <strong>Usar los prompts de este mundo</strong> en la ventana del mundo."
   },
   "promptEditor": {
+    "optionsReset": {
+      "hint": "Devuelve estas opciones a sus valores predeterminados",
+      "title": "Restablecer opciones de {{name}}",
+      "confirm": "¿Restablecer las opciones de {{name}} a sus valores predeterminados? No se puede deshacer."
+    },
     "resetCompare": {
       "resetLabel": "Restablecer",
       "resetHint": "Devuelve este texto al predeterminado de esta versión",

@@ -850,7 +850,7 @@
     "defaultWorldsRestored": "Standardwelten wiederhergestellt",
     "restoreDefaultWorldsFailed": "Die Standardwelten konnten nicht wiederhergestellt werden",
     "presetCopyName": "{{name}} (Kopie)",
-    "resetPromptPresetConfirm": "Jeden Prompt in der Voreinstellung „{{name}}“ auf seinen Standardwert zurücksetzen? Das kann nicht rückgängig gemacht werden.",
+    "resetPromptPresetConfirm": "Jeden Prompt und jede Option der Voreinstellung „{{name}}“ auf den Standardwert zurücksetzen? Das kann nicht rückgängig gemacht werden.",
     "resetImagePresetConfirm": "Die Voreinstellung „{{name}}“ auf ihre Standardwerte zurücksetzen? Das kann nicht rückgängig gemacht werden.",
     "deletePresetConfirm": "Die Voreinstellung „{{name}}“ löschen? Das kann nicht rückgängig gemacht werden.",
     "presetReadOnly": "{{name}} ist schreibgeschützt",

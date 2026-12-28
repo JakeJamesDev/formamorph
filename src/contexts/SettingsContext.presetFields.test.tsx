@@ -155,3 +155,29 @@ describe('SettingsContext: the edited mark on a linked preset', () => {
     expect(storedPreset('full').dirty).toBe(true);
   });
 });
+
+describe('SettingsContext: reset', () => {
+  it('clears text, tuning and routing, and keeps the Overview, Tool switches and link', () => {
+    const result = setup();
+    act(() => result.current.resetPreset('full'));
+    const { id, name, style, overview, enabledTools, sourceId, sourceUpdatedAt, sourceAuthorId, sourceAuthorName, downloadedAt } = COMPLETE_PRESET;
+    const reset = storedPreset('full');
+    expect(reset).toEqual({ id, name, style, overview, enabledTools, sourceId, sourceUpdatedAt, sourceAuthorId, sourceAuthorName, downloadedAt,
+      values: reset.values, dirty: true, editedAt: expect.any(String) });
+    expect(reset.values.systemPrompt).not.toContain('full:');
+  });
+
+  it.each([
+    ['only its endpoints', { promptEndpoints: { summary: 'small' } }, false],
+    ['its tuning', { verbatim: { narration: 7 } }, true],
+  ])('marks a linked preset edited when a reset clears %s: %s', (_, tuning, dirty) => {
+    const result = setup({ activeId: 'full', presets: [{ ...OTHER, id: 'full', sourceId: 'listing-1', ...tuning }] });
+    // The first reset settles the text, so the second changes only what is added back.
+    act(() => result.current.resetPreset('full'));
+    const clean = { ...storedPreset('full'), ...tuning, dirty: false };
+    localStorage.clear();
+    const again = setup({ activeId: 'full', presets: [clean] });
+    act(() => again.current.resetPreset('full'));
+    expect(storedPreset('full').dirty).toBe(dirty);
+  });
+});

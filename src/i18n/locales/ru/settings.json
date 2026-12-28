@@ -864,7 +864,7 @@
     "defaultWorldsRestored": "Стандартные миры восстановлены",
     "restoreDefaultWorldsFailed": "Не удалось восстановить стандартные миры",
     "presetCopyName": "{{name}} (копия)",
-    "resetPromptPresetConfirm": "Сбросить все промпты пресета «{{name}}» к значениям по умолчанию? Это нельзя отменить.",
+    "resetPromptPresetConfirm": "Сбросить все промпты и опции пресета «{{name}}» к значениям по умолчанию? Это нельзя отменить.",
     "resetImagePresetConfirm": "Сбросить пресет «{{name}}» к значениям по умолчанию? Это нельзя отменить.",
     "deletePresetConfirm": "Удалить пресет «{{name}}»? Это нельзя отменить.",
     "presetReadOnly": "{{name}} только для чтения",

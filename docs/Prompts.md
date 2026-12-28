@@ -124,7 +124,7 @@ The icon buttons next to the **Preset** list manage your presets. Hover an icon 
 | **Import** | Adds a preset from a share code or a `.json` file. See [How to Share a Prompt Preset](#how-to-share-a-prompt-preset). |
 | **Export** | Opens the share code and the `.json` download. Built-in presets have it too. |
 | **Publish** | Lists your preset in Community Creations. Shows while you are logged in. |
-| **Reset** | Sets every prompt in your preset back to its shipped text |
+| **Reset** | Sets every prompt in your preset back to its shipped text, and every option and **Endpoint** back to its default |
 | **Delete** | Removes your preset |
 
 **Reset** and **Delete** ask you to confirm. Neither can be undone.
@@ -251,6 +251,8 @@ A field shows only while its feature can send it.
 ### Options
 
 **Options** holds the settings of one prompt. On a built-in preset they are read-only.
+
+To set them back, select **Reset** at the bottom right, then confirm. It changes the options on screen for this prompt, **Endpoint** included. The button stays off while each option has its default.
 
 | Option | What it does | Shows on |
 |---|---|---|

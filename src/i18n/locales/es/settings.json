@@ -857,7 +857,7 @@
     "defaultWorldsRestored": "Se restauraron los mundos predeterminados",
     "restoreDefaultWorldsFailed": "No se pudieron restaurar los mundos predeterminados",
     "presetCopyName": "{{name}} (copia)",
-    "resetPromptPresetConfirm": "¿Quieres restablecer cada prompt del preset “{{name}}” a su valor predeterminado? Esto no se puede deshacer.",
+    "resetPromptPresetConfirm": "¿Quieres restablecer todos los prompts y opciones del preset “{{name}}” a su valor predeterminado? Esto no se puede deshacer.",
     "resetImagePresetConfirm": "¿Quieres restablecer el preset “{{name}}” a sus valores predeterminados? Esto no se puede deshacer.",
     "deletePresetConfirm": "¿Quieres eliminar el preset “{{name}}”? Esto no se puede deshacer.",
     "presetReadOnly": "{{name}} es de solo lectura",

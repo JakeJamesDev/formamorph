@@ -2628,6 +2628,11 @@
     "customPromptsDescription_other": "Diese Welt schreibt die folgenden Prompts um. Text, den sie zum Standard-Prompt <added>hinzugefügt</added> hat, ist eingefärbt, und Text, den sie <removed>entfernt</removed> hat, ist durchgestrichen. Um deine eigenen zu verwenden, deaktiviere <strong>Prompts dieser Welt verwenden</strong> im Fenster der Welt."
   },
   "promptEditor": {
+    "optionsReset": {
+      "hint": "Setzt diese Optionen auf ihre Standardwerte zurück",
+      "title": "{{name}}-Optionen zurücksetzen",
+      "confirm": "Die Optionen für {{name}} auf ihre Standardwerte zurücksetzen? Du kannst das nicht rückgängig machen."
+    },
     "resetCompare": {
       "resetLabel": "Zurücksetzen",
       "resetHint": "Setzt diesen Text auf den Standard dieser Version zurück",
