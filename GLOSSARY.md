@@ -622,6 +622,10 @@ _Avoid_: game state store, gameplay state (for this module)
 The module outside React that holds one mounted game's UI state: the open tab, the input box and its attachments, the reveal flags, the page the player paged back to, and the read-aloud position and sentences. Nothing in it is saved. One exists for each mounted game; tests and the **Test Bench** make their own. Panels read it through per-value hooks, as they read the **Playthrough Store**.
 _Avoid_: UI context, view state
 
+**View Lifetime**:
+How long one value of the **Game View Store**, or one run handle of the **Game Actions**, lasts: the session, the play or the turn. A session value stays until the player leaves the game. A play value ends when a load replaces the playthrough. A turn value ends when its turn stops being the latest one: at the next send, a roll back, a regenerate or a load. Every value has exactly one.
+_Avoid_: reset scope, clear list, slice scope
+
 **Game Actions**:
 The action modules of one mounted game, in seven families: turn actions, scene image actions, page and history actions, clock and panel actions, narration tools, save actions, and new game actions. Each action reads the **Playthrough Store** and the **Game View Store** when it runs, never a render value. One context hands the panels the bound actions object, built once for the mounted game and stable for its life. The mutable handles of a run (abort controllers, the running turn, the re-roll handles, the held choices) live in a run-control holder that Game Actions own; the inputs that are in no store (the authored world, the library persona, the placeholder session) live in a play context that an action reads when it runs.
 _Avoid_: handlers, game controller
