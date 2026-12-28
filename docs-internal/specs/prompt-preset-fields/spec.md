@@ -1,6 +1,7 @@
 # Spec: Prompt Preset Fields
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-28, tickets 01 to 04, last landing 7fbbc1544. Review: spec text corrected. Three small gaps fixed in e36145b16. Gates green on 2026-12-28.
 Spec session: prompt-preset-fields — spec
 
 One table states what a **Prompt Preset** holds and how each field behaves. Duplicate, Add New Preset, import, overwrite, listing update, share, publish and Reset all read it, so none of them forgets a field.
@@ -169,7 +170,7 @@ For the player:
 - A row that follows another prompt, such as a missing Endpoint row, is not shown and is not cleared.
 - Clearing Tuning marks a linked preset as edited. Clearing only endpoints does not, because routing is local. This applies to both Resets.
 - The edited mark compares the shared fields only, and it reads them from the table. An absent map equals an empty map, and an absent Overview equals one with no content. A stored Tool switch differs from an absent one, as today. The mark never clears itself when the player undoes an edit.
-- In Formaquestion, each row's switch is view state. A switch that is on counts as a change, also at the default value, as in Settings. The footer Reset reads the switches. After a Reset the switches must show off without a remount by the player.
+- In Formaquestion, each row's switch is view state. A switch that is on counts as a change, also at the default value, as in Settings. The footer Reset reads the switches. After a Reset the switches must show off without a remount by the player. The tab holds the switches, so both the footer Reset and the preset Reset clear them.
 
 ### Copy and docs
 
