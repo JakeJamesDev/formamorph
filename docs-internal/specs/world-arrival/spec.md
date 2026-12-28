@@ -106,7 +106,7 @@ From the adversarial review of 2026-12-27. The user confirmed each one.
 
 **The module has two steps.**
 
-- **Load** is asynchronous. It takes the arriving items and the world's current stores. It reads the library Avatars, hashes the images and sounds, and hashes stored Avatars that have no hash. It writes nothing. If a read fails, it fails as a whole.
+- **Load** is asynchronous. It takes the arriving items and the world's current stores. It reads the library Avatars, hashes the images and sounds, and hashes stored Avatars that have no hash. It writes nothing. If a read fails, it fails as a whole. An Avatar the library holds but can't read is a failed read. An Avatar the library does not hold is not (D2).
 - **Apply** is synchronous and pure. It takes a world, a list of arrivals and what Load read. It returns the changed world and the number of chips it removed.
 
 They are separate because a stored world is changed inside one database transaction, which cannot wait for file reads. Apply works on the world as it stands at that moment, so edits made during Load are kept.
@@ -123,10 +123,10 @@ They are separate because a stored world is changed inside one database transact
 - One call can take several arrivals. Each one sees what the ones before it added, so two copies share one new placeholder or file.
 - Apply changes only the parts of the world it must. A part with no change comes back as the same object. The callers use this to decide what to write and whether the world changed.
 - Apply never opens a dialog, shows a notice or writes to storage. The callers do that.
-- An Add or an Update changes only its own copy. It never touches another entity's Avatar pick. Today one synced copy removes every pick this device can't read.
-- The repair is a separate function of the module, not an arrival. It uses the same Load and the same placement. It leaves a pick this device can't read (D2).
+- An Add or an Update changes only its own copy. It never touches another entity's Avatar pick. Before this effort, one synced copy removed every pick this device could not read.
+- The repair is a separate function of the module, not an arrival. It has its own Load, which reads only Avatars, and uses the same placement. It leaves a pick this device can't read (D2).
 
-**Order inside an Add or Update.** The order is: Avatar, images and sound, Blueprint binding, placeholders, chip removal, places, owned traits and stats. Add from Library uses it today. An Update today does the places first and the Avatar and images last, so its order changes. Both chip counts are added together: chips lost in binding, and chips removed from the text. An Update today discards the first count.
+**Order inside an Add or Update.** The order is: Avatar, images and sound, Blueprint binding, placeholders, chip removal, places, owned traits and stats. Add from Library uses it today. An Update did the places first and the Avatar and images last before this effort. Both chip counts are added together: chips lost in binding, and chips removed from the text. Before this effort, an Update discarded the first count.
 
 **What does not change:**
 
@@ -172,19 +172,19 @@ They are separate because a stored world is changed inside one database transact
 
 **The callers.**
 
-- **World Editor linking:** Add, Import and library sync call the module, then write the parts that changed. Each one reads the world again after Load, never the world as it was when Load began. Library sync does not mark a copy as a Local Replacement. If the author edits a copy while sync loads its files, sync skips that copy, and its revision stays behind. The last save then wins (`owned-link-write-back`): a world save writes the edit to the library item. A later sync before that save keeps the edit too. Only an edit to content that an Update replaces counts. After a change to a field the world owns, such as the folder, sync still updates the copy and keeps that change. Otherwise the next world save would write the old content over the newer library item.
+- **World Editor linking:** Add, Import and library sync call the module, then write the parts that changed. Each one reads the world again after Load, never the world as it was when Load began. Library sync does not mark a copy as a Local Replacement. If the author edits a copy while sync loads its files, sync skips that copy, and its revision stays behind. The last save then wins (`owned-link-write-back`): a world save writes the edit to the library item. A later sync before that save keeps the edit too. Only an edit to content that an Update replaces counts. After a change to a field the world owns, such as the folder, sync still updates the copy and keeps that change. Otherwise the next world save would write the old content over the newer library item. Sync writes nothing while a load of the world is not on screen yet, because it would write old copies over the loaded world. Each load starts its own sync, with its own record of how the copies looked. The repair can give a reloaded copy another Avatar id, which an older record would read as an edit.
 - **Check for Updates:** the open-world branch and the stored-world branch both call the module. Keep Mine and Unlink there only change the link record, so they are not arrivals. A review can hold two copies of one item in the open world. Each row works on the world as the row before it left it, not on the last rendered world. One Apply Updates shows one chip notice, and its count is the sum over the rows that succeeded. Retry is a new action with its own notice.
 - **Main Menu file import:** Load runs once for each world, before its transaction. A world that fails is reported by name, and the others continue, as today. One import shows one chip notice, after the last world and the last Connect step (story 24). Its count is the sum over the worlds that took the copy. One case shows two notices: the library gained the item while the import dialog was open, so the update review opens first and the add follows. The review and the add then each show their own count, because they change different worlds.
 - **World Doctor Replace:** calls the module with an Update. Remove and Unlink stay as they are.
 - **World update:** brings a copy of the previous world to its current form first, as a load does, because a stored world can hold an older shape. It then calls the module with one Keep for each protected copy. Each listed copy has its own row and its own answer, also when two copies follow one listing. A copy whose player declined a revision is always listed, and starts on Keep Mine (D8). When a source can't be installed, every listed copy of it is kept. A copy that is not listed holds nothing of the player's, so it takes the new version, as today. Only an answer of Keep Mine records a decline. A copy that is kept because its source failed, after the player chose Update, records none. When one listing has several rows, each row shows the copy's own name in this world.
 
-The placement steps that the callers hold today are deleted. The helper functions that place one file or bind one Blueprint stay, and the module uses them. Play-only code that binds a stored Persona keeps its own use of them.
+The callers hold no placement steps of their own. The helper functions that place one file or bind one Blueprint stay, and the module uses them. Play-only code that binds a stored Persona keeps its own use of them.
 
 **Supporter content.** The checks that decide which item can enter which world stay in the callers and run first.
 
 **No export-shape change.** World, save and component files keep their form.
 
-**Copy.** The repair notice is new text. Write it from the Writing Guide and get the user's approval in the ticket. The chip notice says "This import", which is not accurate for library sync, Check for Updates or Replace. The ticket that adds those paths proposes text that fits all of them.
+**Copy.** The repair notice is new text. Write it from the Writing Guide and get the user's approval in the ticket. The chip notice says "from the new content", which fits every arrival.
 
 ## Testing Decisions
 
@@ -256,6 +256,9 @@ Probes on 2026-12-27 reproduced 1, 3, 5 and 6, and 4 for Replace and library syn
 
 **Known limits.**
 
+- One library Avatar whose file can't be read stops the repair of the world's other Avatars. The author sees the read notice at each load.
+- An entity whose library Avatar can't be read can't enter a world until its author picks another Avatar. An Update of its copies fails the same way.
+- An edit made before a sync starts is overwritten when the library item is newer. It was so before this effort.
 - A carried Blueprint can have the same name as one in the new version. An entity added later that binds by name then finds two matches and stays unbound.
 - A carried image gets a new name when the new version already uses its name. A script that names the image by its old name then finds the author's image.
 - A carried trait or Skill can change a Global Stat that the new version no longer has. That row does nothing.

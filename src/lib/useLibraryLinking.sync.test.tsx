@@ -120,6 +120,53 @@ describe('library sync', () => {
     expect(result.current.entities[0]).toMatchObject({ aiDescription: 'My edit.', link: { sourceRevision: 'older' } });
   });
 
+  it('drops its work when a load it has not seen yet was called, and runs again on the loaded world', async () => {
+    const wren = await owned(libraryEntity({ id: 'wren', aiDescription: 'Revised.', images: [{ data: PNG }] }));
+    let pending = false;
+    const reading = holdImageRead();
+    const entities = [copyOf(wren)];
+    const { result } = openEditor({ worldLoad: {}, isLoadPending: () => pending, entities });
+    await reading.started();
+    pending = true;
+    await reading.release();
+    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 60); }); });
+    expect(result.current.entities).toBe(entities);
+    expect(notices()).toEqual([]);
+
+    // The reloaded world follows the same item, so only the load itself can start the next pass.
+    pending = false;
+    act(() => {
+      result.current.setEntities([copyOf(wren), { id: 'reloaded', name: 'Ash' }]);
+      result.current.setWorldLoad({});
+    });
+    await waitFor(() => expect(result.current.entities[0].aiDescription).toBe('Revised.'));
+    expect(result.current.entities[1].name).toBe('Ash');
+    expect(notices()).toHaveLength(1);
+  });
+
+  it('matches Avatars against the files of the loaded world, not of the world before it', async () => {
+    const [heron, crane] = [await seedAvatar('Heron'), await seedAvatar('Crane')];
+    const wren = await owned(libraryEntity({ id: 'wren', aiDescription: 'Revised.', images: [{ data: PNG }], vrmPick: { kind: 'library', id: heron.id } }));
+    const reading = holdImageRead();
+    const { result } = openEditor({ worldLoad: {} });
+    act(() => {
+      result.current.setVrmStore({ held: { name: 'Heron', file: heron.file } });
+      result.current.setEntities([copyOf(wren)]);
+    });
+    await reading.started();
+    // The other tab replaced the file under its id.
+    act(() => {
+      result.current.setVrmStore({ held: { name: 'Crane', file: crane.file } });
+      result.current.setEntities([copyOf(wren)]);
+      result.current.setWorldLoad({});
+    });
+    await reading.release();
+
+    await waitFor(() => expect(result.current.entities[0].aiDescription).toBe('Revised.'));
+    const { vrmPick } = result.current.entities[0];
+    expect(vrmPick?.kind === 'world' && result.current.vrmStore![vrmPick.id].file.data).toBe(heron.file.data);
+  });
+
   // Skipped here, the next world save would write the old content over the newer library item.
   it('updates a copy the author only moves while files load, and keeps the move', async () => {
     const wren = await owned(libraryEntity({ id: 'wren', aiDescription: 'Revised.', images: [{ data: PNG }] }));

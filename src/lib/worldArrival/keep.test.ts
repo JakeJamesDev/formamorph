@@ -745,6 +745,17 @@ describe('a kept copy in the new world', () => {
     expect(texts(next)).toEqual([['b', 'Author'], ['a', 'First']]);
   });
 
+  it('takes the item with its id, whatever its name and link', async () => {
+    const renamed = { id: 'e-mine', name: 'Fen Keeper', aiDescription: 'Author' } as Entity;
+
+    const next = await keep(
+      worldWith({ entities: [renamed] }), { entities: [copy('e-mine', 'Mine')] },
+      [{ itemId: 'e-mine', sourceId: 'src-a', action: 'keep' }],
+    );
+
+    expect(texts(next)).toEqual([['e-mine', 'Mine']]);
+  });
+
   it('never takes by name an item that is another item in the previous world', async () => {
     const namesake = { id: 'e-own', name: 'Marsh Warden', aiDescription: 'Independent' } as Entity;
 

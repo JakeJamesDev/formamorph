@@ -569,9 +569,15 @@ An update removes blueprint chips from text that can't take them. A notice then 
 
 - The copy's images, sound, and Avatar.
 - The traits and stats the copy links to in **Blueprints**, with everything in a linked group.
+- The Skills the copy has, and the Effects they apply.
+- The Body the copy picks, with its slots and **Custom Image**.
+- The Skills, Effects, and Bodies its traits name, and what those use in turn.
+- The **Blueprints** stats those Skills and Effects cost or change.
 - The Placeholders the copy and those traits and stats use.
 
-If the new version has the same trait, stat, group, or Placeholder, your copy uses the new one. The update doesn't add items, locations, or any trait or stat from outside **Blueprints**.
+If the new version already has one of these, your copy uses that one. The update doesn't add items, locations, or any trait or stat from outside **Blueprints**.
+
+If the new version has no Bodies, the update adds none, and your copy has no slots in that world. A copy set to **Default** uses the new version's first Body.
 
 A copy you kept with **Keep Mine** can be listed again in a later world update. This happens when your library item is gone or differs from the copy. It also happens when your library item didn't change as you chose **Keep Mine**. The row starts on **Keep Mine**. Choose **Update** to take the author's version.
 

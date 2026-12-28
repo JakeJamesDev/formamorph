@@ -290,13 +290,18 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
   const live: LiveWorld = { id: options.worldId, name: options.worldName, read: arrivalWorld, write: writeUpdated };
   const { checkForUpdates, updateDialog } = useComponentUpdates([live]);
 
-  const syncBaselines = useRef<SyncBaselines>(new Map());
+  // One set for each load. The repair gives a reloaded copy new Avatar ids, which an older baseline would read as an edit.
+  const baselines = useRef<{ load: object | null | undefined; of: SyncBaselines }>({ load: undefined, of: new Map() });
+  const baselinesFor = useCallback((load: object | null | undefined) => {
+    if (baselines.current.load !== load) baselines.current = { load, of: new Map() };
+    return baselines.current.of;
+  }, []);
   const reportRead = useOpeningReadNotice(options.worldLoad);
   useAvatarRepair({
     worldId: options.worldId, worldLoad: options.worldLoad, isLoadPending: options.isLoadPending, read: arrivalWorld,
     onReadError: (error) => reportRead('repair', error),
     write: (repaired, before) => {
-      recordRepair(syncBaselines.current, before, repaired);
+      recordRepair(baselinesFor(options.worldLoad), before, repaired);
       writeUpdated(repaired);
     },
   });
@@ -327,7 +332,8 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     const lookedUp = new Map(linkedIds.map((id) => [id, byId.get(id) ?? null]));
     const plan = planLibrarySync(before, lookedUp);
     if (!plan.updates.length && !plan.unlinked.length) return;
-    recordBaselines(syncBaselines.current, before, plan.updates);
+    const passBaselines = baselinesFor(current.worldLoad);
+    recordBaselines(passBaselines, before, plan.updates);
     let reads: ArrivalReads;
     try {
       reads = await loadArrivals(plan.updates.map((update) => update.item), before.worldOverview);
@@ -335,8 +341,9 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
       reportRead('sync', error, i18n.t(($) => $.game.useLibraryLinking.couldNotReadUpdatedImages));
       return;
     }
-    if (!mounted.current) return;
-    const next = applyLibrarySync(arrivalWorld(), lookedUp, plan.updates, syncBaselines.current, reads);
+    // A later load starts its own pass, and a write before it is on screen would land on top of it.
+    if (!mounted.current || latest.current.worldLoad !== current.worldLoad || latest.current.isLoadPending?.()) return;
+    const next = applyLibrarySync(arrivalWorld(), lookedUp, plan.updates, passBaselines, reads);
     writeUpdated(next.world);
     if (next.updated) {
       toast.info(next.updated === 1
@@ -355,18 +362,19 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
         : i18n.t(($) => $.game.useLibraryLinking.nowIndependentUnnamed);
       toast.info(fresh.length === 1 ? one : i18n.t(($) => $.game.useLibraryLinking.copiesIndependent, { count: fresh.length }));
     }
-  }, [arrivalWorld, mounted, reportRead, writeUpdated]);
+  }, [arrivalWorld, baselinesFor, mounted, reportRead, writeUpdated]);
 
   // Which library items this world follows, as a value an effect can watch. Keyed on the set rather than
   // run once on mount: the world may still be loading when the editor mounts, and a copy linked later
   // brings its own item into the pass. The pass writes the revision it applied, so a second run is a no-op.
+  // Each load runs one too, because a reloaded world can follow the same items at an older revision.
   const linkedKey = [...options.entities, ...options.dictionaries]
     .map((item) => item.link?.libraryId)
     .filter(Boolean)
     .sort()
     .join(',');
 
-  useEffect(() => { void syncFromLibrary(); }, [linkedKey, syncFromLibrary]);
+  useEffect(() => { void syncFromLibrary(); }, [linkedKey, options.worldLoad, syncFromLibrary]);
 
   // The first link an author ever makes opens the explanation once. Every link lands as a pending id, so
   // a growing list is the one signal that covers Save to Library, Add with the link on, Import, and Link

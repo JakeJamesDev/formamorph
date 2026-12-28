@@ -3,6 +3,7 @@ import { kindOf } from '@/lib/librarySources';
 import { loadLibraryVrms, storeHashes } from '@/lib/libraryVrm';
 import type { LinkableContent } from '@/lib/linkedContent';
 import { libraryPickIds } from '@/lib/vrmPickMatch';
+import ModelStorageService from '@/services/ModelStorageService';
 import type { Entity } from '@/types';
 import type { ArrivalReads, ArrivalStores } from './types';
 
@@ -23,11 +24,25 @@ export class ArrivalReadError extends Error {
 
 export const failedAs = (part: ArrivalPart) => (error: unknown): never => { throw new ArrivalReadError(part, error); };
 
-/** Read the library Avatars `ids` name, and hash the ones the world's store already holds. Writes nothing. */
+/** Fail when the library holds one of `ids`. It skips a record whose file it can't read, as if the record were gone. */
+async function refuseUnread(ids: readonly string[]) {
+  if (!ids.length) return;
+  const library = await ModelStorageService.getModelMetadata({ includeHidden: true });
+  const unread = library.find((avatar) => ids.includes(avatar.id));
+  if (unread) throw new Error(`Could not read Avatar ${unread.id}`);
+}
+
+/** Read the library Avatars `ids` name, and hash the ones the world's store already holds. Writes nothing. An Avatar
+ *  the library does not hold is absent from the result. */
 export async function loadAvatars(ids: readonly string[], stores: ArrivalStores | undefined): Promise<AvatarReads> {
   if (!ids.length) return { vrms: new Map(), vrmHashes: new Map() };
-  const [vrms, vrmHashes] = await Promise.all([loadLibraryVrms(ids), storeHashes(stores?.vrmStore)]).catch(failedAs('avatar'));
-  return { vrms, vrmHashes };
+  try {
+    const [vrms, vrmHashes] = await Promise.all([loadLibraryVrms(ids), storeHashes(stores?.vrmStore)]);
+    await refuseUnread(ids.filter((id) => !vrms.has(id)));
+    return { vrms, vrmHashes };
+  } catch (error) {
+    return failedAs('avatar')(error);
+  }
 }
 
 /** Read and hash what placing `items` into a world with these stores needs. Writes nothing. */

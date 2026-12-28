@@ -35,7 +35,7 @@ export function useEditedWorld(initial: Held) {
     vrmStore, setVrmStore, mediaList, setMediaList, setOwnedLibraryIds: noop, reopenPicker: noop,
     exportEntity: noop, exportDictionary: noop, supporterCopy: null,
   });
-  return { linking, entities, dictionaries, placeholders, vrmStore, mediaList, setEntities, setWorldLoad };
+  return { linking, entities, dictionaries, placeholders, vrmStore, mediaList, setEntities, setVrmStore, setWorldLoad };
 }
 
 export const openEditor = (initial: Held) => renderHook(() => useEditedWorld(initial));

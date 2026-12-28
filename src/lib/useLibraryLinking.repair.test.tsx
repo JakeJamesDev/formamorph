@@ -166,6 +166,24 @@ describe('the Avatar repair when the World Editor opens', () => {
     await waitFor(() => expect(second.result.current.entities[0].vrmPick?.kind).toBe('world'));
   });
 
+  it('leaves a reloaded copy open to sync when the repair gives its Avatar another id', async () => {
+    const { id } = await seedAvatar('Heron');
+    const { copy } = await ownedCopy(libraryEntity({ id: 'wren', aiDescription: 'Revised.', images: [{ data: PNG }] }), pick(id));
+    const reading = hold('media');
+    const { result } = openEditor({ worldLoad: {}, entities: [copy] });
+    await reading.started();
+    await waitFor(() => expect(result.current.entities[0].vrmPick?.kind).toBe('world'));
+
+    act(() => {
+      result.current.setEntities([copy]);
+      result.current.setVrmStore(undefined);
+      result.current.setWorldLoad({});
+    });
+    await waitFor(() => expect(result.current.entities[0].vrmPick?.kind).toBe('world'));
+    await reading.release();
+    await waitFor(() => expect(result.current.entities[0].aiDescription).toBe('Revised.'));
+  });
+
   it('keeps what the author changes while it reads', async () => {
     const [heron, crane] = [await seedAvatar('Heron'), await seedAvatar('Crane')];
     const reading = hold('avatars');

@@ -208,4 +208,18 @@ describe('an Add arrival', () => {
     await expect(loadArrivals([item], { mediaList: {} })).rejects.toEqual(expect.objectContaining({ part: 'avatar' }));
     await expect(loadArrivals([item], { mediaList: {} })).rejects.toBeInstanceOf(ArrivalReadError);
   });
+
+  it('fails Load when the library holds the Avatar but cannot read its file', async () => {
+    const item = libraryEntity({ vrmPick: { kind: 'library', id: (await seedAvatar('Heron')).id } });
+    // The library leaves such a record out of its hashes.
+    vi.spyOn(ModelStorageService, 'getModelHashes').mockResolvedValue(new Map());
+
+    await expect(loadArrivals([item], undefined)).rejects.toMatchObject({ part: 'avatar' });
+  });
+
+  it('adds an entity without an Avatar when the library no longer holds it', async () => {
+    const { world } = await add({}, libraryEntity({ vrmPick: { kind: 'library', id: 'elsewhere' } }));
+
+    expect(arrivedEntity(world).vrmPick).toBeUndefined();
+  });
 });

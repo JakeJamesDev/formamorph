@@ -14,10 +14,7 @@ export async function loadRepair(world: ArrivalWorld, worldId: string): Promise<
   if (!picked.size) return loadAvatars([], world.worldOverview);
   const library = await ModelStorageService.getModelMetadata({ includeHidden: true }).catch(failedAs('avatar'));
   const usable = library.filter((avatar) => picked.has(avatar.id) && supporterCopyAllows(avatar, { addToWorld: worldId }));
-  const reads = await loadAvatars(usable.map((avatar) => avatar.id), world.worldOverview);
-  // The library skips a record whose file it cannot read, which here is a failed read.
-  const unread = usable.find((avatar) => !reads.vrms.has(avatar.id));
-  return unread ? failedAs('avatar')(new Error(`Could not read Avatar ${unread.id}`)) : reads;
+  return loadAvatars(usable.map((avatar) => avatar.id), world.worldOverview);
 }
 
 /** `world` with every Avatar Load read placed in its store, and how many of the store's Avatars the repaired picks
