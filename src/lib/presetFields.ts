@@ -214,6 +214,11 @@ export type SharedFieldKey = {
   [K in keyof typeof PRESET_FIELDS]: (typeof PRESET_FIELDS)[K] extends { shared: true } ? K : never;
 }[keyof typeof PRESET_FIELDS];
 
+/** The keys of the fields a prompt's Options edit: its tuning and its endpoint. */
+export type OptionField = {
+  [K in keyof typeof PRESET_FIELDS]: (typeof PRESET_FIELDS)[K]['kind'] extends 'tuning' | 'routing' ? K : never;
+}[keyof typeof PRESET_FIELDS];
+
 const FIELD_KEYS = Object.keys(PRESET_FIELDS) as (keyof PresetFields)[];
 // The rows as one widened type, for code that walks them.
 const rowOf = (key: keyof PresetFields) => (PRESET_FIELDS as PresetFieldTable)[key] as FieldRow<unknown>;

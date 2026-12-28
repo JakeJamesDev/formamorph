@@ -160,7 +160,7 @@ For the player:
 
 - Reset on a Prompt Preset clears text, Tuning and Routing in one edit.
 - The Options Reset sits in the modal footer, right-aligned, at the right edge. It uses the label, icon, size and confirm behavior of the Reset in the Reset and Compare pair. It has no Compare.
-- The Options panel and its Reset read one list of the rows that show. The list decides what is cleared and whether the button is enabled, so the two cannot differ.
+- The Options panel and its Reset read one list of the rows that show. The list decides what is cleared and whether the button is enabled, so the two cannot differ. A Tuning or Routing field that this list, the changed check or the clear step misses fails the typecheck.
 - The Reset clears the rows that show at the click. When the Endpoint clears, a Native Reasoning row or control can appear. It keeps its value, and the button stays enabled when that value is not the default.
 - The Native Reasoning row can show a switch, a level and a budget. A control that does not show counts as a hidden row. It keeps its value, and the button ignores it.
 - A row with a switch has its default when the switch is in its shipped position for that prompt. While the switch is on, the value must also be the shipped value. A row without a switch has its default when it holds its shipped value.

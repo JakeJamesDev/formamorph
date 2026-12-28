@@ -9,7 +9,7 @@ import type { PromptAttachmentsMap } from './promptAttachments';
 import { defaultPromptReasoningSetting, parsePromptReasoningSetting, type PromptReasoningSetting } from './reasoningEffort';
 import {
   PROMPT_TEXT_KEYS, copiedFields, normalizeOverview, replacedFields, resetFields, requestKeyedFields, sameSharedFields, withoutLink,
-  type PresetFields,
+  type OptionField, type PresetFields,
 } from './presetFields';
 
 export { PROMPT_TEXT_KEYS, hasOverviewContent, normalizeOverview } from './presetFields';
@@ -342,15 +342,11 @@ export const SHIPPED_VERBATIM_TURNS = {
   narration: 4, thinking: 1, choices: 3, statUpdates: 3, locationChange: 3, summary: 3,
 } as const satisfies Partial<Record<AIRequestType, number>>;
 
-/** Which stored values a Reset clears. */
-export interface ShownOptions {
-  endpoint: boolean;
-  attachments: boolean;
-  maxOutput: boolean;
-  verbatim: boolean;
-  reasoning: { level: boolean; budget: boolean } | null;
-  samplers: boolean;
-}
+/** Which stored values a Reset clears. A new option field fails the typecheck until a row states it. */
+export type ShownOptions = Record<OptionField, boolean> & {
+  /** Whether the reasoning level shows beside its switch. */
+  reasoningLevel: boolean;
+};
 
 /** The kind's switch back to shipped. A level that does not show is kept. */
 function resetReasoning(map: ReasoningMap | undefined, kind: AIRequestType, levelShown: boolean): ReasoningMap | undefined {
@@ -363,16 +359,18 @@ function resetReasoning(map: ReasoningMap | undefined, kind: AIRequestType, leve
 /** Return the shown Options rows of one prompt to their defaults on the active preset, stored remembered
  *  values included. No-op under a built-in. */
 export function resetPromptOptions(store: PromptPresetStore, kind: AIRequestType, shown: ShownOptions): PromptPresetStore {
-  return patchActivePreset(store, (p) => ({
-    ...p,
-    ...(shown.endpoint && p.promptEndpoints ? { promptEndpoints: withoutKind(p.promptEndpoints, kind) } : {}),
-    ...(shown.attachments && p.attachments ? { attachments: withoutKind(p.attachments, kind) } : {}),
-    ...(shown.maxOutput && p.maxOutput ? { maxOutput: withoutKind(p.maxOutput, kind) } : {}),
-    ...(shown.verbatim && p.verbatim ? { verbatim: withoutKind(p.verbatim, kind) } : {}),
-    ...(shown.samplers && p.samplers ? { samplers: withoutKind(p.samplers, kind) } : {}),
-    ...(shown.reasoning && p.reasoning ? { reasoning: resetReasoning(p.reasoning, kind, shown.reasoning.level) } : {}),
-    ...(shown.reasoning?.budget && p.reasoningBudget ? { reasoningBudget: withoutKind(p.reasoningBudget, kind) } : {}),
-  }));
+  return patchActivePreset(store, (p) => {
+    const options: { [K in OptionField]: PromptPreset[K] } = {
+      promptEndpoints: shown.promptEndpoints ? withoutKind(p.promptEndpoints, kind) : p.promptEndpoints,
+      attachments: shown.attachments ? withoutKind(p.attachments, kind) : p.attachments,
+      maxOutput: shown.maxOutput ? withoutKind(p.maxOutput, kind) : p.maxOutput,
+      verbatim: shown.verbatim ? withoutKind(p.verbatim, kind) : p.verbatim,
+      samplers: shown.samplers ? withoutKind(p.samplers, kind) : p.samplers,
+      reasoning: shown.reasoning ? resetReasoning(p.reasoning, kind, shown.reasoningLevel) : p.reasoning,
+      reasoningBudget: shown.reasoningBudget ? withoutKind(p.reasoningBudget, kind) : p.reasoningBudget,
+    };
+    return { ...p, ...options };
+  });
 }
 
 // --- Tools ---
