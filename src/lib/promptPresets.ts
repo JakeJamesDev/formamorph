@@ -336,7 +336,8 @@ function withoutKind<M extends object>(map: M | undefined, kind: AIRequestType):
   return Object.fromEntries(Object.entries(map).filter(([k]) => k !== kind)) as M;
 }
 
-/** Recent turns each prompt receives verbatim while its preset stores none. */
+/** Recent turns each prompt receives verbatim while its preset stores none. Narration is 4: paired 50-turn floor
+ *  sweeps (2<3<4>=5, milestone-memory-design.md) put the dialogue-hold peak there. */
 export const SHIPPED_VERBATIM_TURNS = {
   narration: 4, thinking: 1, choices: 3, statUpdates: 3, locationChange: 3, summary: 3,
 } as const satisfies Partial<Record<AIRequestType, number>>;
@@ -517,13 +518,15 @@ export function updateOverview(store: PromptPresetStore, patch: Partial<PresetOv
 
 /**
  * Mark preset `id` in `next` as edited at `now` when its shared content differs from `prev`. An unlinked preset,
- * a write that changed only local fields or nothing, or an id that names no preset is left as it is.
+ * a write that changed only local fields or nothing, or an id that names no preset is left as it is. A prompt the
+ * preset lacks reads as its text in `defaults`.
  */
-export function markEdited(prev: PromptPresetStore, next: PromptPresetStore, id: string, now: string): PromptPresetStore {
+export function markEdited(prev: PromptPresetStore, next: PromptPresetStore, id: string, now: string, defaults: PromptValues): PromptPresetStore {
   const after = next.presets.find((p) => p.id === id);
   if (!after?.sourceId) return next;
   const before = prev.presets.find((p) => p.id === id);
-  if (before && sameSharedFields(before, after)) return next;
+  const filled = (preset: PromptPreset) => ({ ...preset, values: { ...defaults, ...preset.values } });
+  if (before && sameSharedFields(filled(before), filled(after))) return next;
   return { ...next, presets: next.presets.map((p) => (p.id === id ? { ...p, dirty: true, editedAt: now } : p)) };
 }
 

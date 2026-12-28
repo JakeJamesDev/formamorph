@@ -119,13 +119,8 @@ describe('markEdited', () => {
     activeId: 'p1', presets: [{ id: 'p1', name: 'Mine', values: defaults, sourceId: 'listing', ...extra }],
   });
 
-  it('leaves a routing-only change unmarked', () => {
-    const next = markEdited(linked({}), linked({ promptEndpoints: { summary: 'small' } }), 'p1', 'now');
-    expect(next.presets[0].dirty).toBeUndefined();
-  });
-
   it('reads an absent map as an empty one', () => {
-    const next = markEdited(linked({}), linked({ samplers: {}, enabledTools: {} }), 'p1', 'now');
+    const next = markEdited(linked({}), linked({ samplers: {}, enabledTools: {} }), 'p1', 'now', defaults);
     expect(next.presets[0].dirty).toBeUndefined();
   });
 });

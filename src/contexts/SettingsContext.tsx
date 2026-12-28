@@ -59,7 +59,7 @@ import {
   activeSamplers, activeReasoning, activeReasoningBudget, activeMaxOutput, activeAttachments, activeVerbatim, activePromptEndpoints,
   updateSamplers, updateReasoning, updateReasoningBudget, updateMaxOutput, updateAttachments, updateVerbatim, updatePromptEndpoints, foldTuningIntoUserPresets,
   resetPromptOptions as resetPromptOptionsOp, SHIPPED_VERBATIM_TURNS, type ShownOptions,
-  addFullPreset, replacePreset, putDownloadedPreset, activePresetFields, EMPTY_OVERVIEW, activeOverview, updateOverview, markEdited, linkPreset,
+  addFullPreset, replacePreset, putDownloadedPreset, activePresetFields, DEFAULT_PRESET_ID, EMPTY_OVERVIEW, activeOverview, updateOverview, markEdited, linkPreset,
   userToolsCodec, saveUserTool, deleteUserTool, activeEnabledTools, setToolEnabled as setToolEnabledOp, dropToolEverywhere,
   builtinToolSwitchesCodec, activeBuiltinId, setBuiltinToolEnabled, dropToolFromBuiltins, type BuiltinToolSwitches,
   type PromptPresetStore, type PresetDownloadLink, type PresetOverview, type PromptValues, type VerbatimMap, type ReasoningMap,
@@ -1001,7 +1001,7 @@ function useProvideSettings() {
   /** `setPresetStore` for an edit to a preset's content, the active one unless `id` names another. A linked
    *  preset the edit changes is marked dirty. */
   const editPresetStore = useCallback((fn: (s: PromptPresetStore) => PromptPresetStore, id?: string) => {
-    setPresetStore((s) => markEdited(s, fn(s), id ?? s.activeId, new Date().toISOString()));
+    setPresetStore((s) => markEdited(s, fn(s), id ?? s.activeId, new Date().toISOString(), BUILTIN_VALUES[DEFAULT_PRESET_ID]));
   }, [setPresetStore]);
 
   const promptValues = useMemo(() => activeValues(effectiveStore, BUILTIN_VALUES), [effectiveStore]);
@@ -1363,8 +1363,6 @@ function useProvideSettings() {
   const [activeCharacterLimit, setActiveCharacterLimit] = usePersistentState<number>(`${APP_ID}_activeCharacterLimit`, 5, intCodec);
   // How many recent turns each prompt receives verbatim (the digest-banding floor). Only Narration and
   // Thinking consume history today; the rest are stored for when those prompts gain history.
-  // Narration defaults to 4: paired 50-turn floor sweeps (2<3<4>=5, milestone-memory-design.md) put the
-  // dialogue-hold peak there. Explicitly-set values are stored absolutely, so this reaches defaults only.
   const narrationVerbatimTurns = verbatimMap.narration ?? SHIPPED_VERBATIM_TURNS.narration;
   const thinkingVerbatimTurns = verbatimMap.thinking ?? SHIPPED_VERBATIM_TURNS.thinking;
   const choicesVerbatimTurns = verbatimMap.choices ?? SHIPPED_VERBATIM_TURNS.choices;

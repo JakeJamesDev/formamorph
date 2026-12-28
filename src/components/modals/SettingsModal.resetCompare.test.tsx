@@ -121,7 +121,7 @@ describe('Settings → Prompts: Reset and Compare on one prompt', () => {
   it('shows neither on the Options view or the hub', () => {
     seed({ systemPrompt: EDITED_SYSTEM });
     const { unmount } = openPrompts('options');
-    // The Options view has its own Reset.
+    // The Options view has its own Reset (ruling Q11).
     const names = screen.queryAllByRole('button', { name: /^(Reset|Compare) / }).map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual(['Reset Narration Options']);
     unmount();

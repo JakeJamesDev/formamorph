@@ -171,13 +171,9 @@ describe('SettingsContext: reset', () => {
     ['only its endpoints', { promptEndpoints: { summary: 'small' } }, false],
     ['its tuning', { verbatim: { narration: 7 } }, true],
   ])('marks a linked preset edited when a reset clears %s: %s', (_, tuning, dirty) => {
-    const result = setup({ activeId: 'full', presets: [{ ...OTHER, id: 'full', sourceId: 'listing-1', ...tuning }] });
-    // The first reset settles the text, so the second changes only what is added back.
+    // Stored before any prompt key existed, so each prompt reads as its default and the text does not change.
+    const result = setup({ activeId: 'full', presets: [{ ...OTHER, id: 'full', values: {} as never, sourceId: 'listing-1', dirty: false, ...tuning }] });
     act(() => result.current.resetPreset('full'));
-    const clean = { ...storedPreset('full'), ...tuning, dirty: false };
-    localStorage.clear();
-    const again = setup({ activeId: 'full', presets: [clean] });
-    act(() => again.current.resetPreset('full'));
     expect(storedPreset('full').dirty).toBe(dirty);
   });
 });

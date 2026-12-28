@@ -36566,7 +36566,7 @@
     },
     "presetShareDialogs.includeTuning": {
       "state": "draft",
-      "hash": "485473470b5bb1ba"
+      "hash": "5f158e0175b2d517"
     },
     "presetShareDialogs.nameLabel": {
       "state": "draft",
@@ -36587,6 +36587,14 @@
     "presetShareDialogs.overwrite": {
       "state": "draft",
       "hash": "b24963ea2cbc74b9"
+    },
+    "presetShareDialogs.replaceTuning": {
+      "state": "draft",
+      "hash": "fcc25d39389cc17d"
+    },
+    "presetShareDialogs.resetTuning": {
+      "state": "draft",
+      "hash": "ec3e76ace93124cf"
     },
     "presetShareDialogs.warning": {
       "state": "draft",
