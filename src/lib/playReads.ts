@@ -88,8 +88,8 @@ export interface PlayContext {
   libraryPersona: Entity | null;
   /** The placeholder session's set and rolls, which pins and names resolve under. */
   session: PinSession;
-  /** The Options a Running Turn was sent with, and the store value they were sent over. */
-  sentOptions?: { sent: WorldOptionValues; over: WorldOptionValues; latest?: boolean };
+  /** A Running Turn's latest Options, read in place of those in `state`. */
+  latestOptions?: () => WorldOptionValues;
   /** The narration verbatim-turns setting, which memory states read. */
   verbatimTurns: number;
   /** The Character Mentions setting, whose readings join the turns presence reads. */
@@ -112,10 +112,6 @@ export function playStateOf(access: SliceAccess<PlaythroughState>, shape: Playth
 
 /** Undefined while the story has no measured opening. */
 export const calendarOf = (startHour: number | null): WorldCalendar | undefined => (startHour !== null ? { startHour } : undefined);
-
-/** A Running Turn's sent Options while the store still holds the value they were sent over, else the store's. */
-export const sentOptionsOr = (current: WorldOptionValues, sent: PlayContext['sentOptions'] | null): WorldOptionValues =>
-  (sent && !sent.latest && sent.over === current ? sent.sent : current);
 
 /** The Drawn Opening while it still names an Opening in the cast in play, else null. */
 export const playOpeningOf = (
@@ -451,20 +447,19 @@ export const statCodePlaceholdersOf = (
 export function createPlayReads(state: PlayState, world: PlayWorld, context: PlayContext) {
   const { session } = context;
   const calendar = () => calendarOf(state.startHour);
-  const optionValues = () => sentOptionsOr(state.worldOptionValues, context.sentOptions);
+  const optionValues = () => context.latestOptions?.() ?? state.worldOptionValues;
   const opening = () => playOpeningOf(state.drawnOpening, state.discoveredEntities, context.libraryPersona, world);
   const inPlay = () => inPlayOf(state, world, context);
   const libraryOn = (on: InPlayWorld) => on.entitiesOn(gateLibraryOf(world, context.libraryPersona, state.discoveredEntities));
   /** The pin set under `codePins`, with `over` in place of the store's pin-carrying values. */
   const pinSetOver = (codePins: CodePins, over: PinOver = {}, on: InPlayWorld = inPlay()) => heldPinSet(world, on, libraryOn(on), heldUnder({
     persona: state.personaRef, globalTraits: state.globalTraits, disabledTraitIds: state.disabledTraitIds, ownedTraits: state.ownedTraits,
-    entityStats: state.entityStats, optionValues: state.worldOptionValues, locationId: state.currentLocation?.id, stats: state.globalStats,
+    entityStats: state.entityStats, optionValues: optionValues(), locationId: state.currentLocation?.id, stats: state.globalStats,
   }, over, codePins, world), session);
   /** The pins in force now, which every name resolves under. */
   const pinSet = (on: InPlayWorld = inPlay()) => pinSetOver(state.codePins, {}, on);
-  /** The pins under other Code Pins or values; the Options default to the ones a run reads. */
-  const pinsFor = (codePins: CodePins, over: PinOver = {}) =>
-    pinSetOver(codePins, { ...over, optionValues: over.optionValues ?? optionValues() });
+  /** The pins under other Code Pins or values. */
+  const pinsFor = (codePins: CodePins, over: PinOver = {}) => pinSetOver(codePins, over);
   const resolvers = (on: InPlayWorld = inPlay()) => {
     const set = pinSet(on);
     const personaName = personaNameOf(state.personaRef, world.playEntities, context.libraryPersona, session, set.world);

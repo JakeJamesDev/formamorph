@@ -13,7 +13,7 @@ import { optionRows } from '@/test/traitRows';
 import type { BooleanWorldOption, Effect, Entity, Item, PlayerStat, Script, Trait, World, WorldOption } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
-/** A re-roll reads the World Option values the turn read (Q40, Q44). */
+/** An Option a Script sets reaches the rest of the turn (Q8, Q15), and a re-roll gives the turn's result (Q40, Q44). */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -41,6 +41,8 @@ let statCalls = 0;
 let choiceCalls = 0;
 let holdStats = false;
 let statBodies: string[] = [];
+let narrationBodies: string[] = [];
+let choiceBodies: string[] = [];
 /** The item the story gives the player. */
 let gained: string | undefined;
 function stubEndpoint() {
@@ -64,8 +66,10 @@ function stubEndpoint() {
     }
     if (system.includes('player choice writer')) {
       choiceCalls += 1;
+      choiceBodies.push(init.body as string);
       return sseResponse(sseReply('1. Wait\n2. Go'));
     }
+    narrationBodies.push(init.body as string);
     return sseResponse(sseReply('The Golem rings the ferry bell.'));
   }));
 }
@@ -76,6 +80,8 @@ beforeEach(() => {
   choiceCalls = 0;
   holdStats = false;
   statBodies = [];
+  narrationBodies = [];
+  choiceBodies = [];
   gained = undefined;
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
@@ -195,13 +201,13 @@ describe('a stat re-roll of a turn that wrote a World Option', () => {
     }
   }, 30_000);
 
-  it('gives Each Turn the latest Options and an item script the sent ones, after the before box flips', async () => {
+  it('gives Each Turn and an item script the latest Options, after the before box flips', async () => {
     gained = 'Gem';
     const scripts = [script('w', 'before', `effects.Gleam.apply(entities.Golem); ${FLIP}`)];
     await playTurn(worldOf(scripts, true, { effects: [gleam], items: [gem] }));
-    // Calm 1000, then Each Turn over Lit off (33010), then the Gem's script over Lit on, with Glow gone in the settle (11001).
+    // Calm 1000, then Each Turn and the Gem's script, both over Lit off with Glow gone in the settle (33010 each).
     const turn = landed();
-    expect(turn.calm).toBe(45011);
+    expect(turn.calm).toBe(67020);
     await rerollStats(2);
     await waitFor(() => expect(landed()).toEqual(turn));
   }, 30_000);
@@ -280,7 +286,110 @@ describe('a choices re-roll of a turn that wrote a World Option', () => {
     await playTurn(worldOf(scripts, on, over), tool);
     const turn = landed();
     expect(turn.choices).toHaveLength(3);
-    await rerollChoices(2);
-    await waitFor(() => expect(landed()).toEqual(turn));
+    for (const calls of [2, 3]) {
+      await rerollChoices(calls);
+      await waitFor(() => expect(landed()).toEqual(turn));
+    }
   }, 30_000);
+});
+
+// The casts below build partial fixtures: a turn reads only these fields.
+const onCall = (code: string) => ({ tools: [{ ...scriptWorldTool('dim', 'dim', code, 'call'), offeredTo: ['narration'] as const }] } as unknown as Partial<World>);
+const SET = 'options.Lit = true;';
+const runs = number('runs', 'Runs', 0);
+const withRuns = (over: Partial<World> = {}): Partial<World> => ({ stats: [...worldOf([], false).stats, runs], ...over });
+
+describe('an Option a Script sets', () => {
+  it.each<{ name: string; scripts: Script[]; over?: Partial<World>; tool?: string }>([
+    { name: 'At Game Start', scripts: [script('w', 'start', SET)] },
+    { name: 'Before the AI', scripts: [script('w', 'before', SET)] },
+    { name: 'On Call', scripts: [], over: onCall(SET), tool: 'dim' },
+    { name: 'During AI Output', scripts: [script('w', 'output', SET)] },
+  ])('reads as set in After the AI, from $name', async ({ scripts, over, tool }) => {
+    if (tool) offerToolsToNarration();
+    await playTurn(worldOf([...scripts, read], false, over), tool);
+    expect(live().choices.at(-1)).toMatch(/^On bright /);
+  });
+
+  it('reads as set in During AI Output, after an On Call Tool set it', async () => {
+    offerToolsToNarration();
+    const seen = script('o', 'output', 'stats.Runs.value = options.Lit ? 1 : 2;');
+    await playTurn(worldOf([seen], false, withRuns(onCall(SET))), 'dim');
+    expect(valueOf('runs')).toBe(1);
+  });
+
+  it('reaches a narration prompt built before a Planning Tool wrote it and nothing else', async () => {
+    offerToolsToNarration();
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'precall');
+    // No trait or stat row follows the Option, so the Tool's one write is the Option itself.
+    const plain = { traits: [], options: [{ ...lit(false), onModifiers: undefined }] };
+    const tools = [{ ...scriptWorldTool('dim', 'dim', SET, 'call'), offeredTo: ['thinking' as const] }];
+    await playTurn(worldOf([], false, { ...plain, tools }), 'dim');
+    expect(narrationBodies.find((body) => body.includes('narrator stage'))).toContain('A bright golem.');
+  });
+
+  it('keeps on the trait Before the AI turned on with it, with one switch run', async () => {
+    const counted: Trait = { ...glow, scripts: [script('sw', 'switch', 'stats.Runs.value += 1;')] };
+    const scripts = [script('w', 'before', `${SET} traits.Glow.enabled = true;`)];
+    await playTurn(worldOf(scripts, false, withRuns({ traits: [counted] })));
+    expect(live().globalTraits.map((t) => t.id)).toEqual(['glow']);
+    expect(live().disabledTraitIds).toEqual([]);
+    expect(valueOf('runs')).toBe(1);
+  });
+
+  const skilled = {
+    skills: [{ id: 'mend', name: 'Mend', description: '', target: 'one', rows: [], requires: [{ all: [{ kind: 'option', id: 'lit' }] }] }],
+    entities: [{ ...golem, skills: ['mend'] }],
+  } as unknown as Partial<World>;
+
+  it.each([
+    { name: 'set Before the AI', scripts: [script('w', 'before', SET)], description: 'A bright golem.', skill: true },
+    { name: 'left unset', scripts: [], description: 'A dark golem.', skill: false },
+  ])('reaches the narration prompt, its pin and a Skill result: $name', async ({ scripts, description, skill }) => {
+    await playTurn(worldOf(scripts, false, skilled));
+    const [body] = narrationBodies;
+    expect(body).toContain(description);
+    expect(body.includes('- Mend: would hit.')).toBe(skill);
+  });
+});
+
+/** Regenerate Choices lays the turn's saved writes on again, so an item or Option write still opens its gate. */
+describe('a gate a Script write opened', () => {
+  const gemItem: Item = { id: 'gem', name: 'Gem', modifiers: [], equipRequires: [] };
+  const rows = [
+    { kind: 'Option', condition: { kind: 'option', id: 'lit' }, write: SET },
+    { kind: 'item', condition: { kind: 'item', id: 'gem', owner: { kind: 'entity', id: 'golem' }, status: 'owned' }, write: 'items.Gem.give(entities.Golem);' },
+  ] as const;
+  const writers = ['Before the AI', 'On Call', 'During AI Output'] as const;
+  it.each(rows.flatMap((row) => writers.map((writer) => ({ ...row, writer }))))(
+    'stays open for Regenerate Choices: an $kind write from $writer', async ({ condition, write, writer }) => {
+      if (writer === 'On Call') offerToolsToNarration();
+      const requires = [{ all: [condition] }];
+      const target = { id: 'target', name: 'Target', modifiers: [], requires } as unknown as Trait;
+      const scripts = [
+        ...(writer === 'On Call' ? [] : [script('w', writer === 'Before the AI' ? 'before' : 'output', write)]),
+        script('r', 'after', 'turn.choices.push(traits.Target.available ? "open" : "shut");'),
+      ];
+      const over: Partial<World> = { traits: [target], items: [gemItem], ...(writer === 'On Call' && onCall(write)) };
+      await playTurn(worldOf(scripts, false, over), writer === 'On Call' ? 'dim' : undefined);
+      expect(live().choices.at(-1)).toBe('open');
+      for (const calls of [2, 3]) {
+        await rerollChoices(calls);
+        await waitFor(() => expect(live().choices.at(-1)).toBe('open'));
+      }
+    }, 30_000,
+  );
+});
+
+describe('a stopped stat re-roll', () => {
+  it('leaves the Options as the turn left them', async () => {
+    await playTurn(worldOf([script('w', 'after', FLIP)], false));
+    expect(live().worldOptionValues.lit).toBe(true);
+    holdStats = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Stats' }));
+    await waitFor(() => expect(statCalls).toBe(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
+    await ready();
+    expect(live().worldOptionValues.lit).toBe(true);
+  });
 });

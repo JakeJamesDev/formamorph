@@ -164,7 +164,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
     const inputs = play.read();
     const now = [
       inputs.playWorld, inputs.libraryPersona.libraryPersona, inputs.playSession,
-      inputs.narrationVerbatimTurns, inputs.characterMentions, inputs.sceneSwitches,
+      inputs.narrationVerbatimTurns, inputs.characterMentions, inputs.sceneSwitches, run.runningTurn.current?.reads.options?.(),
     ];
     if (now.some((value, i) => value !== cachedInputs[i])) {
       resolvedCache = new WeakMap();

@@ -144,6 +144,9 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 - Each Timing of a turn reads the Options and weather that every earlier Timing of that turn left. This covers At Game Start, Before the AI, On Call, During AI Output and After the AI, with the nested runs they fire before the commit.
 - The player cannot change an Option while a turn runs, because the Options tab is disabled then (World Options Q41). The rule that holds back "the Options the turn was sent with" therefore guards only against the turn's own Scripts, and it goes.
 - That rule goes for prompts and Skill results too (Q15). A request sent after a Script set an Option reads the new value, and so do the placeholder pins it prints.
+- Known gap, for the triage at the end of this spec: location and character names in a request's lists are resolved once, when the player sends the turn. An Option that changes such a name in Before the AI renames it from the next turn. Pins that code sets work the same way today.
+- A During AI Output write is held until the reply ends, so a stopped reply applies nothing. An On Call Tool that runs in the middle of the reply does not read it. After the AI and the prompts sent after the landing do. The other direction follows the rule: what an On Call Tool sets, later During AI Output Scripts read. The docs name the exception.
+- Options need no separate carrier, because each Timing lands them in the playthrough state. Weather and time are not there until the commit, so the ticket for step 3 builds what carries them, and step 4 adds time to it.
 - Scripts that run after the commit read what the turn landed: Each Turn, the per-turn settle's switch Scripts, and later item and Skill Scripts. An Option they write lands at once. Weather they set waits until the turn ends, as the Weather spec says, so a later Script in that group does not read it.
 - A Script that reads and then writes an Option in two Timings of one turn now sees its first write. The changelog names this.
 
@@ -154,6 +157,7 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 - **This changes the save export shape,** additively. No migration and no version step. World files do not change. A ticket that needs any other field stops and asks.
 - The saved weather and minutes serve Gates and later Scripts during the replay. A stat re-roll still keeps the turn's own weather and time (Script Run Order Q33). If a re-rolled Script sets a different weather or time, a trait that only that write allowed turns off at the commit, with a log line.
 - A turn saved before the script memory record keeps its present Options rule (Turn Landing Q44).
+- That rule means the re-roll does not reset the player's Options. Its replayed earlier Timings do read each other's Option writes, as in every other turn (Q8).
 - A turn played before this lands re-rolls under the new rules, so its re-roll can differ from the page. This is accepted.
 
 **Check Scripts and Test Code**

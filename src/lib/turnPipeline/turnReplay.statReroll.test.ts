@@ -161,8 +161,8 @@ describe('the stat re-roll land replay', () => {
     const [record] = at.reroll.runs.started;
     expect(record.kind).toBe('reroll');
     expect(record.reads.turn).toMatchObject({ action: 'wait', choices: ['Wait'] });
-    // `over` is the laid draft's Options, the sent ones, which the runs read while it holds them (Q44).
-    expect(record.reads.options).toEqual({ over: {}, sent: {} });
+    // The reads outside the replay take the draft's latest Options.
+    expect(record.reads.options?.()).toEqual({});
     expect(at.reroll.runs.ended.map(([, how]) => how)).toEqual(['landed']);
   });
 

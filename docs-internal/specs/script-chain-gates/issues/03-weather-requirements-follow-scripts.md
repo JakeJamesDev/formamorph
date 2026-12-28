@@ -14,6 +14,7 @@ Today a Script sets Storm, and the next Script's trait that requires Storm still
 
 - A weather Condition follows an earlier Script's `world.weather`. With no write, both read the weather from the turn's start.
 - Weather crosses Timings as Options do. The Weather Pass's new answer still waits for the commit.
+- This ticket builds what carries the turn's latest weather from one Timing to the next. Ticket 02 needed no carrier, because Options land in the playthrough state at once. Ticket 04 adds time to it. A During AI Output write is held until the reply ends, as in ticket 02.
 - From the turn's first Script to its commit, every settle reads the turn's latest Gate World. This includes the On Call and During AI Output landings, the Inventory pass and Skill Uses. The live weather is old until the commit.
 - A run between turns settles against its own last Gate World, so a trait its weather write allowed stays on.
 - **Save shape:** the saved writes of an On Call or During AI Output Script gain an optional weather. A Script that sets only weather saves a record too; today it saves nothing. A turn saved without the field re-rolls with the weather from the turn's start. No migration. The user approved this field (Q14). Any other field: stop and ask.

@@ -24,7 +24,7 @@ import type { StatMove } from '@/lib/skillRepeats';
 import { replayedStatResponse, type StatResponse } from '@/lib/statRequest';
 import { replayedToolEffects } from '@/lib/tools/worldToolTurn';
 import { EMPTY_REPLY, type SandboxMemory, type SandboxTurn, type StatClock, type WorldWrites } from '@/lib/statCodeExecutor';
-import type { ScriptTrigger, StatCodeTurnResult } from '@/lib/statCodeTurn';
+import type { ScriptTrigger } from '@/lib/statCodeTurn';
 import type { RunTiming } from '@/lib/statCodeTiming';
 import type { PlayedSideStats } from '@/lib/starvation';
 import type { MemoryFields } from '@/lib/memoryUndo';
@@ -42,7 +42,7 @@ import { aiChoicesOf, turnReply } from './storedTurn';
 import { scriptBookDifference, snapshotBook, withScriptBook } from './scriptBook';
 import { codeHoursOf, landTurn, statRerollInput, type ScriptBook, type StatRerollEffects, type TurnLanding } from './turnLanding';
 import type { DraftLanding, LandStep, LandTarget } from './landTarget';
-import { optionFollowingTarget, type RunningTurn, type RunningTurnEnd } from './runningTurn';
+import type { RunningTurn, RunningTurnEnd } from './runningTurn';
 import { landsNothing } from '@/lib/chainFailure';
 import type {
   AITurnResult, ChatMessage, Entity, EntityStatValues, GameLocation, GameState, InventoryOwner, InventoryPassOp, ItemInstance, PlayerStat,
@@ -260,8 +260,8 @@ async function withStatReroll(
 /** `turn` as a run reads it now: no choices while the player has them off (Q24). */
 export const underChoicesSetting = (turn: SandboxTurn, choicesOn: boolean): SandboxTurn => (choicesOn ? turn : { ...turn, choices: [], choicesOff: true });
 
-/** The World Option values a re-roll's scripts and gates read: those the turn was sent with. Undefined reads live, for a
- *  turn saved before the script memory record: its Options stay as they are (Q17, Q44). */
+/** The World Option values a re-roll starts from: those the turn was sent with. Undefined reads live, for a turn saved
+ *  before the script memory record: its Options stay as they are (Q17, Q44). */
 const turnOptionValues = (prev: AITurnResult, preTurnState: GameState): WorldOptionValues | undefined =>
   (prev.scriptMemory ? preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES : undefined);
 
@@ -396,7 +396,7 @@ function replayStartGates(
   const sentGates: TurnStatGates = { player: sent.global, sent };
   return {
     weather, sentGates,
-    /** The gates over what the replay's runs left, under the Options they wrote (Q44). */
+    /** The gates over what the replay's runs left, under the Options they wrote. */
     gatesOver: (over: TurnCodeState, instances: readonly ItemInstance[], optionValues: WorldOptionValues): TurnStatGates => (
       { player: offAt(over, instances, optionValues).global, sent }),
   };
@@ -435,11 +435,9 @@ async function replayQuietlyToAfter(
   let items = preTurnItems;
   // How far the runs advanced the clock.
   let advancedMinutes = 0;
-  // Every run reads the Options the turn was sent with, as the live runs did; the gates count the runs' writes too (Q44).
+  // Each run reads the Options the runs before it left, from those the turn was sent with, as the live runs did.
   const sentOptions = preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES;
   let optionValues = sentOptions;
-  // The live output runs read the sent values and the On Call writes.
-  let outputOptions = sentOptions;
   const { weather, sentGates, gatesOver } = replayStartGates(port, preTurnState, preTurn, sentOptions);
   // The runs up to the After batch read the weather the turn started with, as its gates do (Q14).
   frame.weather = weather;
@@ -447,7 +445,6 @@ async function replayQuietlyToAfter(
    *  held items, so the next stage reads them. */
   const quietly = async (
     run: ScriptAssembly | null, over: TurnCodeState, input: Omit<QuietReplayInput, 'over' | 'held'> = {},
-    onWrites?: (writes: StatCodeTurnResult['optionWrites']) => void,
   ): Promise<TurnCodeState | null> => {
     const ran = run && await replayQuietly(port.script, run, {
       ...input, over, stop: () => signal.aborted,
@@ -458,7 +455,6 @@ async function replayQuietlyToAfter(
     });
     if (!ran) return null;
     optionValues = withOptionWrites(optionValues, ran.result.optionWrites);
-    onWrites?.(ran.result.optionWrites);
     advancedMinutes += ran.result.worldWrites?.minutes ?? 0;
     items = ran.items ?? items;
     return ran.left;
@@ -479,15 +475,15 @@ async function replayQuietlyToAfter(
   const calendar = port.calendar();
   const clock: StatClock = { deltaHours: 0, elapsedHours: view.sentAt, calendar };
   const stats = preTurn.globalStats ?? [];
-  const sentRun = (over: TurnCodeState, sentStats: PlayerStat[], timing: RunTiming) => assembleReplayRun(
-    port, over, { source: 'preTurn', replayView: replayViewOf(port, frame), items, pinsAt, gates: sentGates, optionValues: sentOptions },
+  const openingRun = (over: TurnCodeState, sentStats: PlayerStat[], timing: RunTiming) => assembleReplayRun(
+    port, over, { source: 'preTurn', replayView: replayViewOf(port, frame), items, pinsAt, gates: sentGates, optionValues },
     startRun(over, sentStats, timing, clock),
   );
   const opening = page === 1 && port.hasOpeningSetup();
-  const started = opening ? await quietly(sentRun(preTurn, stats, 'start'), preTurn) : null;
+  const started = opening ? await quietly(openingRun(preTurn, stats, 'start'), preTurn) : null;
   if (signal.aborted) return null;
   const boxStats = started?.globalStats ?? stats;
-  const written = await quietly(sentRun(started ?? preTurn, boxStats, 'before'), started ?? preTurn) ?? started;
+  const written = await quietly(openingRun(started ?? preTurn, boxStats, 'before'), started ?? preTurn) ?? started;
   // A turn sent after the Stop can hold the turn read by now.
   if (signal.aborted) return null;
   // Past the before box, the batch reads the turn's own page and the new draw.
@@ -503,11 +499,9 @@ async function replayQuietlyToAfter(
     if (signal.aborted) return null;
     const over: TurnCodeState = onCalled ?? written ?? preTurn;
     const call = turnStartRun(over, 'before', {
-      source: 'preTurn', replayView: replayViewOf(port, frame), items, pinsAt, gates: gatesOver(over, items.instances, optionValues), optionValues: outputOptions,
+      source: 'preTurn', replayView: replayViewOf(port, frame), items, pinsAt, gates: gatesOver(over, items.instances, optionValues), optionValues,
     }, port.runClock());
-    onCalled = await quietly(call, over, { replayed: [write], triggersOnly: true }, (writes) => {
-      outputOptions = withOptionWrites(outputOptions, writes);
-    }) ?? onCalled;
+    onCalled = await quietly(call, over, { replayed: [write], triggersOnly: true }) ?? onCalled;
   }
   if (signal.aborted) return null;
   // The output run opened over what the runs wrote.
@@ -522,7 +516,7 @@ async function replayQuietlyToAfter(
     // Their Effects start at the turn's first end, as they did live.
     setReplayFrame(frame, { effectTime: view.sentAt + codeHoursOf(prev) });
     const outputs = turnStartRun(
-      outputBase, 'output', { source: 'preTurn', replayView: replayViewOf(port, frame), items, gates, optionValues: outputOptions },
+      outputBase, 'output', { source: 'preTurn', replayView: replayViewOf(port, frame), items, gates, optionValues },
       view.sentAt + advancedMinutes / 60,
     );
     const left = await quietly(outputs, outputBase, { outputWrites });
@@ -570,7 +564,8 @@ export async function rerunChoiceScripts(
     scene: port.inSceneBeforeTurn(view.location?.id, view.book),
   });
   const { afterTriggers, gates } = replay;
-  const optionValues = turnOptionValues(prev, preTurnState);
+  const sentOptions = turnOptionValues(prev, preTurnState);
+  const optionValues = sentOptions && replay.optionValues;
   const authored = port.authored();
   const pass = port.inventoryPass(
     prev.inventoryOps ?? [], authored.locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null, prev.inventoryOwners ?? [], replay.base,
@@ -592,7 +587,8 @@ export async function rerunChoiceScripts(
     },
     {
       before: baseStats, afterAsks: applied.stats, asks, clock: { deltaHours: codeHours, elapsedHours: codeEnd, calendar }, timing: 'after',
-      entityTurn, thresholdStats: thresholdStatsOf(port, preTurn, view.startLocation?.id, optionValues), triggers: afterTriggers,
+      entityTurn, thresholdStats: thresholdStatsOf(port, preTurn, view.startLocation?.id, sentOptions),
+      triggers: afterTriggers,
     },
   );
   const ran = run && await replayQuietly(port.script, run, { over: base, choicesOnly: true, stop: () => signal.aborted });
@@ -615,8 +611,6 @@ interface LandedReplay {
   gates: TurnStatGates;
   /** The World Option values the replay left. */
   optionValues: WorldOptionValues;
-  /** The World Option values its During AI Output writes land under. */
-  outputOptions: WorldOptionValues;
   /** An On Call run left code state, which the live batch started from in place of the live state. */
   overCode: boolean;
   /** What the runs before the AI wrote to the world. */
@@ -636,11 +630,9 @@ async function replayLandedToAfter(
   },
 ): Promise<LandedReplay | null> {
   const { land } = port.reroll;
-  // Every run reads the Options the turn was sent with, as the live runs did; the gates count the runs' writes too (Q44).
+  // Each run reads the Options the runs before it left, from those the turn was sent with, as the live runs did.
   const sentOptions = preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES;
   let optionValues = sentOptions;
-  // The live output runs read the sent values and the On Call writes.
-  let outputOptions = sentOptions;
   const { weather, sentGates, gatesOver } = replayStartGates(port, preTurnState, preTurn, sentOptions);
   // The runs up to the After batch read the weather the turn started with, as its gates do (Q14).
   frame.weather = weather;
@@ -662,21 +654,22 @@ async function replayLandedToAfter(
   const stats = preTurn.globalStats ?? [];
   // The start scripts and the before box read the frame as it stands before either runs.
   const sentView = replayViewOf(port, frame);
-  const sentRun = (over: TurnCodeState, sentStats: PlayerStat[], timing: RunTiming) => assembleReplayRun(
-    port, over, { source: 'preTurn', replayView: sentView, pinsAt, gates: sentGates, optionValues: sentOptions },
+  const openingRun = (over: TurnCodeState, sentStats: PlayerStat[], timing: RunTiming) => assembleReplayRun(
+    port, over, { source: 'preTurn', replayView: sentView, pinsAt, gates: sentGates, optionValues },
     startRun(over, sentStats, timing, clock),
   );
   const opening = page === 1 && port.hasOpeningSetup();
-  const start = opening ? await landReplayRun(port, sentRun(preTurn, stats, 'start'), signal) : null;
+  const start = opening ? await landReplayRun(port, openingRun(preTurn, stats, 'start'), signal) : null;
   if (signal.aborted) return null;
   const started = start?.written ?? null;
-  const before = await landReplayRun(port, sentRun(started ?? preTurn, started?.globalStats ?? stats, 'before'), signal);
+  optionValues = withOptionWrites(optionValues, start?.optionWrites);
+  const before = await landReplayRun(port, openingRun(started ?? preTurn, started?.globalStats ?? stats, 'before'), signal);
   if (signal.aborted) return null;
   const written = before?.written ?? started;
   const world = mergeWorldWrites(start?.world, before?.world);
   /** What the last landed run settled, which its `written` leaves out. */
   let settled = before?.settled ?? (before?.written ? undefined : start?.settled);
-  optionValues = withOptionWrites(optionValues, [...start?.optionWrites ?? [], ...before?.optionWrites ?? []]);
+  optionValues = withOptionWrites(optionValues, before?.optionWrites);
   // Past the before box, the batch reads the turn's own page and the AI's own choices (Q18).
   if (frame.turn) setReplayFrame(frame, { turn: { ...frame.turn, ...turnReply(prev), choices: [...aiChoicesOf(prev)] } }, marks);
   const { onCallWrites, afterTriggers } = replayedToolEffects(port.worldTools(), prev.toolCalls ?? []);
@@ -687,7 +680,7 @@ async function replayLandedToAfter(
     const over: TurnCodeState = onCalled ?? written ?? land.liveCode();
     const call = assembleReplayRun(port, over, {
       source: 'preTurn', replayView: replayViewOf(port, frame), pinsAt,
-      gates: gatesOver(settled ?? over, land.liveItems().instances, optionValues), optionValues: outputOptions,
+      gates: gatesOver(settled ?? over, land.liveItems().instances, optionValues), optionValues,
     }, startRun(over, over.globalStats ?? stats, 'before', { deltaHours: 0, elapsedHours: port.runClock(), calendar }));
     // Executed and landed apart, so a run that throws fails the re-roll as the live call did.
     const called = call && await executeReplayRun(call, { prompts: land.callPrompts, replayed: [write], triggersOnly: true, stop: () => signal.aborted })
@@ -698,7 +691,6 @@ async function replayLandedToAfter(
     settled = landed.settled ?? (landed.written ? undefined : settled);
     onCalled = landed.written ?? onCalled;
     optionValues = withOptionWrites(optionValues, landed.optionWrites);
-    outputOptions = withOptionWrites(outputOptions, landed.optionWrites);
   }
   const overCode = onCalled !== null;
   if (signal.aborted) return null;
@@ -709,7 +701,7 @@ async function replayLandedToAfter(
   setReplayFrame(frame, { location: view.location }, marks);
   // The gates the turn landed under leave its During AI Output writes out (Q36).
   const gates = gatesOver(settled ?? outputBase, land.liveItems().instances, optionValues);
-  return { base, outputBase, afterTriggers, gates, optionValues, outputOptions, overCode, ...(world && { world }) };
+  return { base, outputBase, afterTriggers, gates, optionValues, overCode, ...(world && { world }) };
 }
 
 /**
@@ -732,8 +724,7 @@ export async function statReroll(
   // What the turn's scripts wrote to memory goes, and the replay makes it again.
   const remade = turnMemoryStart(port, prev);
   const landed = await withStatReroll(port, { controller, remade }, async (running, draft) => {
-    // As in the live turn, the runs' Option writes keep the sent Options read (Q44).
-    const target = optionFollowingTarget(draft.target, running);
+    const { target } = draft;
     const marks: ReplayMarks = { runningTurn: land.runningTurn, target };
     // The replay's runs land in the draft, and so do the runs they start (Q31).
     const replayPort: TurnReplayPort = { ...port, script: { ...port.script, target } };
@@ -749,7 +740,7 @@ export async function statReroll(
     // The replay's writes land over the Options the turn was sent with, so a toggle ends where the turn's did.
     const optionValues = turnOptionValues(prev, preTurnState);
     target.land((step) => layPreTurn(step, { preTurn, preTurnStats, preTurnItems, preTurnRuntimeItems, optionValues, turnId, remade }));
-    if (optionValues) running.reads.options = { over: target.state().worldOptionValues, sent: optionValues };
+    if (optionValues) running.reads.options = () => target.state().worldOptionValues;
     if (remade) {
       frame.met = remade.met;
       setReplayFrame(frame, { memories: remade.memories }, marks);
@@ -836,7 +827,7 @@ async function landStatReroll(
     signal, source: 'preTurn', replayView: () => replayViewOf(port, frame, { book: true, effectTime: true }),
   }, {
     assembleOutput: () => assembleReplayRun(port, replay.outputBase, {
-      source: 'preTurn', replayView: replayViewOf(port, frame, { effectTime: true }), gates, optionValues: replay.outputOptions,
+      source: 'preTurn', replayView: replayViewOf(port, frame, { effectTime: true }), gates, optionValues: replay.optionValues,
     }, startRun(replay.outputBase, replay.outputBase.globalStats ?? land.liveCode().globalStats ?? [], 'output', { deltaHours: 0, elapsedHours: advanced, calendar })),
     prompts: land.callPrompts,
     // The memory part is on the turn's record, and a re-roll keeps the scene.

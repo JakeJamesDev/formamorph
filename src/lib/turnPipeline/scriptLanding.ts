@@ -86,7 +86,7 @@ export interface RunReads {
   items?: HeldItems;
   /** The turn's Stat Enabled gates (Q36). */
   gates?: TurnStatGates;
-  /** The World Option values the turn was sent with, for a replayed run (Q44). */
+  /** The World Option values a replayed run reads: those the runs before it left (Q8). */
   optionValues?: WorldOptionValues;
   /** The place a replayed run's pins read. */
   pinsAt?: string;
@@ -416,7 +416,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
   const baseMedia = preTurn ? preTurn.mediaOverrides ?? {} : live.mediaOverrides;
   // The run's stat text resolves under the pins its `placeholders` read, so the two agree.
   const runPins = preTurn ? read.pinsFor(basePins, { locationId: pinsAt, optionValues }).world : live.pins;
-  const sentOptions = optionValues ?? read.optionsNow();
+  const runOptions = optionValues ?? read.optionsNow();
   const ownersUnder = (owned: OwnedTraitStates) => read.entityInForceUnder(owned, worldHolding(read.gatedWorld(), undefined, optionValues));
   const resolveRun = (text: string) => read.resolveFor(runPins, text);
   const stats = resolveStatText(refreshSavedStats(regenStats, world.stats), resolveRun);
@@ -429,7 +429,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
   // Text reads the render's own pins, as `resolvePH` does, under the run's Options. A replay's, and a live run's with a
   // base, read the start pins: the render can lag what the turn's earlier runs left (Q34, Q35).
   const textPins = read.textAtBase || (read.source === 'live' && read.base) ? startSet
-    : sentOptions === read.worldOptionValues ? null : read.pinsFor(live.codePins, { optionValues: sentOptions });
+    : runOptions === read.worldOptionValues ? null : read.pinsFor(live.codePins, { optionValues: runOptions });
   const resolveStart = (text: string) => read.resolveFor(startPins, text);
   const ownerRows = entityCodeTurns(
     read.entityOwnersOf(entityBase, runWorld), readsTurnStart(timing) ? null : clock.deltaHours ?? FLAT_HOURS_PER_TURN,

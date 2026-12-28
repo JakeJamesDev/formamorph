@@ -17,7 +17,7 @@ export const playReadsFrom = (
     switches: inputs.sceneSwitches,
     gates: play.gates,
     // Read at each use, so reads kept from a call see the turn running now.
-    get sentOptions() { return run.runningTurn.current?.reads.options ?? undefined; },
+    get latestOptions() { return run.runningTurn.current?.reads.options ?? undefined; },
     ...over,
   });
 };

@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { createRunControl, type RunControl } from '@/lib/gameActions/runControl';
 import { emptyGameView, type GameViewState, type GameViewStore } from '@/lib/gameViewState';
+import { startRunningTurn } from '@/lib/turnPipeline/runningTurn';
 
 /**
  * How long each view value and run handle must last, with a value no factory starts with. The tests read this map,
@@ -87,7 +88,7 @@ export const runRows = (): RunRows => ({
   pendingSceneImage: ['turn', { turnId: 'filled' }],
   derivedSceneTags: ['play', new Map([['filled', 'tags']])],
   knownSceneTags: ['session', new Set(['filled'])],
-  runningTurn: ['turn', filledAs({ id: 'filled' })],
+  runningTurn: ['turn', startRunningTurn('live')],
   reroll: ['turn', { signal: new AbortController().signal, abandon: () => {}, restore: () => {} }],
   rerollDraft: ['turn', filledAs({ isOpen: () => false })],
   choicesReroll: ['turn', { abandon: () => {}, restore: () => {} }],

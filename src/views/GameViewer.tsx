@@ -463,12 +463,12 @@ export const GameViewerView = ({
   ]);
   const playSession = useMemo(() => ({ placeholders, rolls: sessionRolls }), [placeholders, sessionRolls]);
   const sceneSwitches = useMemo(() => ({ timeContext, aiClock, startWeatherSet }), [timeContext, aiClock, startWeatherSet]);
-  /** The derived reads over `state`. A run of a turn reads the Options the turn was sent with (Q44). */
+  /** The derived reads over `state`. During a turn they read its latest Options. */
   const playReadsOf = useCallback((state: PlayState) => createPlayReads(state, playWorld, {
     libraryPersona, session: playSession, verbatimTurns: narrationVerbatimTurns, characterMentions: settings.characterMentions, switches: sceneSwitches,
     gates: play.gates,
     // Read at each use, so reads kept from a render see the turn running now.
-    get sentOptions() { return runningTurnRef.current?.reads.options ?? undefined; },
+    get latestOptions() { return runningTurnRef.current?.reads.options ?? undefined; },
   }), [playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches, runningTurnRef, play]);
   // Names resolve when a callout shows, under the pins of that moment.
   const resolveNow = useCallback((text: string) => readsNow().names().text(text), [readsNow]);

@@ -91,13 +91,11 @@ describe('the gated world', () => {
     expect(createPlayReads(store.snapshot(), world, context).gatedWorld().entities?.map((e) => e.id)).toContain('guard');
   });
 
-  it('reads the Options a Running Turn was sent with while the store holds what they were sent over', () => {
-    const over = {};
-    const sent = { diff: 'hard' };
-    const ctx = { ...context, sentOptions: { sent, over } };
-    expect(reads({ worldOptionValues: over }, ctx).gatedWorld().optionValues).toBe(sent);
-    const changed = { diff: 'easy' };
-    expect(reads({ worldOptionValues: changed }, ctx).gatedWorld().optionValues).toBe(changed);
+  it('reads a Running Turn’s latest Options over those of the state it was sent from', () => {
+    const latest = { diff: 'easy' };
+    const ctx = { ...context, latestOptions: () => latest };
+    expect(reads({ worldOptionValues: { diff: 'hard' } }, ctx).gatedWorld().optionValues).toBe(latest);
+    expect(reads({ worldOptionValues: { diff: 'hard' } }).gatedWorld().optionValues).toEqual({ diff: 'hard' });
   });
 });
 

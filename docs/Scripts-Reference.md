@@ -974,6 +974,9 @@ if (turn.action.includes('lever')) options["Vault Open"] = true;
 
 - **A script can set any Option,** one the player picked at the start included.
 - **A value applies when the script ends.** Scripts later in the same timing read the new value. A trait or image that requires the Option follows at once.
+- **The rest of the turn reads the new value.** Later timings use it, and so do Skill results. So do the prompts sent after the script runs, and the placeholder values the Option pins in them.
+- **Lists of names keep this turn's names.** Some requests list locations or entities by name. An Option that renames one changes those lists from the next turn.
+- **A During AI Output write applies when the reply ends.** An On Call Tool that runs in the middle of the reply reads the old value. After the AI scripts and later prompts read the new one.
 - **A Number snaps to its step and stays inside its range.** Writing `99` to an Option that goes up to 10 sets 10.
 - **A value the Option can't hold stops the script with an error:** a Choice value that isn't on its list, text on an On or Off, or text on a Number.
 - **A write to an unknown name is ignored and reported.** The editor underlines the name.

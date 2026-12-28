@@ -42,7 +42,7 @@ import { savedStatAsks, statResponseChanges, type StatResponse } from '@/lib/sta
 import type { LandStep, LandTarget } from './landTarget';
 import type { LandReads, PlayEffects } from './playEffects';
 import type { BetweenTurnsEffects } from './scriptLandingBetweenTurns';
-import { readLatestOptions, type TurnScriptReads } from './runningTurn';
+import type { TurnScriptReads } from './runningTurn';
 import { landMemoryVerbs } from './latestTurnLanding';
 import { applyFollowerState } from '@/lib/followerBook';
 import { movePlayer, type MoveReads } from '@/lib/playerMove';
@@ -741,14 +741,11 @@ export async function landTurn<S>(
   startCooldowns(target, skills?.cooldowns ?? [], turnEnd);
   landCooldownExpiry(target, turnEnd);
   // The Each Turn scripts land over the state the steps above left, pins included (Q26, Q34, Q37).
-  // They, the settle and its switch runs read the latest Options; the item scripts read the sent ones (Q44).
-  readLatestOptions(at.context.turnReads, true);
   await scripts.runEffectTicks(effectStep.ticks, final.turnHours, turnEnd, totals);
   if (stopped()) return null;
   await settleTurn(at, scripts, run?.gateStats ?? null, totals);
   if (stopped()) return null;
   // The pass's item scripts run over the committed turn, and the snapshot holds their writes.
-  readLatestOptions(at.context.turnReads, false);
   await scripts.runItemEvents([...inventory?.events ?? [], ...skills?.landed?.events ?? []], totals);
   if (stopped()) return null;
   await scripts.runSkillUses(skills?.kept ?? [], totals);

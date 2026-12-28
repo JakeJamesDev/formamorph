@@ -40,7 +40,7 @@ import type { LandTarget } from '@/lib/turnPipeline/landTarget';
 import type { PlayEffects } from '@/lib/turnPipeline/playEffects';
 import { skillUsesOf } from '@/lib/turnPipeline/skillUseLanding';
 import {
-  discardRunningTurn, endRunningTurn, isDiscarded, NOTHING_BACK, optionFollowingTarget, turnLandTarget,
+  discardRunningTurn, endRunningTurn, isDiscarded, NOTHING_BACK, turnLandTarget,
   type RunningTurn, type RunningTurnEnd, type TurnPutBack,
 } from '@/lib/turnPipeline/runningTurn';
 import {
@@ -264,7 +264,6 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     const reads = readsOf(state);
     const { pinSet: _pinSet, ...resolvers } = reads.resolvers();
     const read = playthroughReadOf(state, reads, {
-      // Under the Options a run reads, which hold the sent ones through the turn's own writes (Q44).
       pins: reads.pinsFor(state.codePins).world, location: turn?.location ?? state.currentLocation,
       inSceneIds: turn?.scene ?? inSceneIdsOf(reads.presence()),
       memories: turn?.memories ?? reads.scriptMemories(), notes: state.playerNotes, turn: currentTurnRead(),
@@ -585,7 +584,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
       entityMove: turn.entityMove, prose: turn.prose, told: turn.told, queuedMoves: turn.queuedMoves, action: turn.action, onCallWorld: turn.onCallWorld,
       entities: r.cast().entities, allEntities: r.allEntities(), locations: r.places().locations,
     }, landingOf(running, () => toolCalls?.armed('after') ?? [], start.runtimeItems, undefined, start),
-    turnScripts({}, { live: liveOutputSource(running) }, optionFollowingTarget(scriptLanding.target, running)));
+    turnScripts({}, { live: liveOutputSource(running) }));
     if (run.landingController.current?.signal === signal) run.landingController.current = null;
     if (!landedTurn) return;
     const { final, location } = landedTurn;

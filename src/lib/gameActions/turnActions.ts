@@ -380,7 +380,6 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const cast = startReads.cast();
     const { entities, playerNames } = cast;
     const inPlay = startReads.inPlay();
-    const { resolvePH } = startReads.resolvers();
     const allEntities = startReads.allEntities();
     const discoveredInPlay = startReads.discovered();
     const characterExclusions = startReads.exclusions();
@@ -468,8 +467,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const { controller, turn, turnId } = opened ?? openTurn(sentStore, effectiveAction, box, !!resentAttachments, hidesBefore);
     const { signal } = controller;
     const playStop = playSignal();
-    const sentOptions = playStore.get('worldOptionValues');
-    turn.reads.options = { over: sentOptions, sent: sentOptions };
+    turn.reads.options = () => playStore.get('worldOptionValues');
     /** Drops the failed turn's unpaired user message, with the choices of the history it was sent from. */
     const discardSent = () => {
       // A partial reply keeps its page, which says what the queued Skills came to, so what they did stays too.
@@ -608,7 +606,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           maxTokens: narrationAnswerCap,
           markdownOutput,
           sectionStyle: activeSectionStyle,
-          resolvePH: codeView?.resolve ?? resolvePH,
+          resolvePH: codeView?.resolve ?? readsFrom(sentStore, start.play).resolvers().resolvePH,
         });
         run.pendingDictionaryDebug.current = dictionaryDebug;
         // Get trimmed history before adding new action (history fills the window left by the prompt).
@@ -836,9 +834,10 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
               turn.reads.location = target;
             }
             // An advance moves the time later prompts, Tool calls and scripts read (Q45); any write, what a user Tool reads.
-            if (target || world?.minutes !== undefined || written) executeTool = turnToolExecutor();
+            const setOptions = !!result.optionWrites?.length;
+            if (target || world?.minutes !== undefined || written || setOptions) executeTool = turnToolExecutor();
             if (written) turn.carried.onCall = written;
-            if (written || world) {
+            if (written || world || setOptions) {
               const clock = advancedClock(gameTime, turnWorldWrites);
               turn.reads.clock = clock ?? null;
               codeView = readsLive().sceneWrites(turnCodeBase(turn), clock);

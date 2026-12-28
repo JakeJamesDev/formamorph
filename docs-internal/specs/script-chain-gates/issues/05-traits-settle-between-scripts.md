@@ -28,6 +28,7 @@ Today a stat write leaves such a trait with `enabled` true and `available` false
 - [ ] A trait whose own switch Script breaks its requirement turns off once and logs once. Two traits that switch each other stop at the caps with a warning.
 - [ ] During AI Output: the next sentence's Script reads the trait as off, and no switch Script runs until the landing. A stopped reply applies nothing.
 - [ ] Both re-rolls give the turn's traits and the same switch runs.
+- [ ] Two starvation cases that ticket 01 left unverified: a pending loss on a Health that an entity owns, and an item whose own bonus moves Health while a loss is pending. Every Gate reader agrees with the settle in both.
 - [ ] The bundled world harness runs before and after. Landed lists each changed result, and each trait whose own switch Script breaks its requirement. No expectation changes before the user has seen that list.
 - [ ] Landed gives the time of a long chain in a large world, before and after.
 - [ ] The Scripts Reference states when a trait settles. The glossary's **Stat Condition** entry no longer says that the game reads stats once per turn commit.
