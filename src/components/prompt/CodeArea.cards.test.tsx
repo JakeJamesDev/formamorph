@@ -2,7 +2,6 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { EditorView } from '@codemirror/view';
 import { CodeArea } from './CodeArea';
 import { completionCard } from '@/lib/codeCards';
@@ -14,6 +13,7 @@ import { CARET_PAUSE_MS } from './codeCaretCard';
 import { StatCodeTemplateDialog } from '@/components/modals/StatCodeTemplateDialog';
 import { statBoxLookup, type CodeWorldLookup } from '@/lib/codeWorldLookup';
 import { statCodeOwners } from '@/lib/statCodeTargets';
+import { setupClockUser, startFakeClock } from '@/test/fakeClock';
 import type { Stat } from '@/types';
 
 // A pass-through, so a test can count the cards the completion list builds.
@@ -29,12 +29,16 @@ function Harness({ initial, surface = STAT_CODE_SURFACE, statNames, lookup }: {
   return <CodeArea value={value} onChange={setValue} ariaLabel="Stat code" surface={surface} statNames={statNames} lookup={lookup} />;
 }
 
-/** The live editor under `label`, once its chunk has replaced the plain stand-in. */
-const editor = (label: string) => waitFor(() => {
-  const field = screen.getAllByLabelText(label).find((element) => element.closest('.cm-editor'));
-  expect(field).toBeTruthy();
-  return field!;
-});
+/** The live editor under `label`, once its chunk has replaced the plain stand-in. From here the clock is fake. */
+async function editor(label: string) {
+  const live = await waitFor(() => {
+    const field = screen.getAllByLabelText(label).find((element) => element.closest('.cm-editor'));
+    expect(field).toBeTruthy();
+    return field!;
+  });
+  startFakeClock();
+  return live;
+}
 
 // jsdom lays nothing out. These stand in for layout only: a pointer's x reads as the document offset under it.
 beforeEach(() => {
@@ -45,6 +49,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -59,18 +64,6 @@ const card = () => document.querySelector<HTMLElement>('[data-code-card]');
 const openCard = () => waitFor(() => { expect(card()).toBeTruthy(); return card()!; });
 /** Runs the fake clock past the hover delay and the caret pause, so a card that was going to open has. */
 const pastCardDelays = () => act(() => vi.advanceTimersByTimeAsync(Math.max(TOOLTIP_DELAY_MS, CARET_PAUSE_MS)));
-
-/** Types on a fake clock. Testing Library releases its zero-delay drain only for a `jest` global, so one stands in. */
-async function typeOnFakeClock(text: string) {
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  const scope = globalThis as { jest?: unknown };
-  scope.jest = { advanceTimersByTime: vi.advanceTimersByTime };
-  try {
-    await user.keyboard(text);
-  } finally {
-    delete scope.jest;
-  }
-}
 
 describe('hover cards in the code editor', () => {
   it('shows the signature, the access badge and the description of a stat field', async () => {
@@ -114,7 +107,7 @@ describe('hover cards in the code editor', () => {
     const code = 'const tired = 1;\nreturn tired;';
 
     it('shows its kind, with Go to Line moving the caret to the declaration', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness initial={code} />);
       const field = await editor('Stat code');
       // `hover` finds the first match, which is the declaration; the card for the use is what the test reads.
@@ -140,7 +133,7 @@ describe('hover cards in the code editor', () => {
   });
 
   it('closes on Escape without leaving full screen; a second Escape leaves', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="return self.value;" />);
     await editor('Stat code');
     await user.click(screen.getByLabelText('Edit full screen'));
@@ -169,7 +162,7 @@ describe('the card in the completion list', () => {
   const built = vi.mocked(completionCard);
 
   /** Types into the empty field one key at a time, each confirmed, then waits for the list. */
-  async function typeAndList(user: ReturnType<typeof userEvent.setup>, code: string, statNames?: readonly string[]) {
+  async function typeAndList(user: ReturnType<typeof setupClockUser>, code: string, statNames?: readonly string[]) {
     render(<Harness initial="" statNames={statNames} />);
     const field = await editor('Stat code');
     await user.click(field);
@@ -181,7 +174,7 @@ describe('the card in the completion list', () => {
   }
 
   /** Starts with `before` already in the field and types only `key`, so that key raises the one list. */
-  async function typeOneKey(user: ReturnType<typeof userEvent.setup>, before: string, key: string, statNames?: readonly string[]) {
+  async function typeOneKey(user: ReturnType<typeof setupClockUser>, before: string, key: string, statNames?: readonly string[]) {
     render(<Harness initial={before} statNames={statNames} />);
     const field = await editor('Stat code');
     const view = EditorView.findFromDOM(field.closest<HTMLElement>('.cm-editor')!)!;
@@ -195,7 +188,7 @@ describe('the card in the completion list', () => {
   beforeEach(() => { built.mockClear(); });
 
   it('shows the full card for the selected option in the info pane', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     await typeAndList(user, 'return self.reg');
     // A list opened mid-typing shows its earlier pick until the update for the last key lands.
     await waitFor(() => expect(popup()?.querySelector('[aria-selected] .cm-completionLabel')?.textContent).toBe('regen'));
@@ -207,14 +200,14 @@ describe('the card in the completion list', () => {
   });
 
   it('shows a world name’s card, with the same signature the hover card gives', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     await typeAndList(user, 'return stats.Hea', ['Health', 'Heat']);
     await waitFor(() => expect(pane()?.querySelector('[data-code-card]')).toBeTruthy());
     expect(pane()!.textContent).toContain('(stat) stats.Health: Stat');
   });
 
   it('builds a card for the shown option only, and one more for each option the author moves to', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     const names = ['Health', 'Heat', 'Heart', 'Hearth', 'Hero'];
     // One key raises the one list, however slow the machine types.
     await typeOneKey(user, 'return stats.H', 'e', names);
@@ -225,7 +218,7 @@ describe('the card in the completion list', () => {
     expect(new Set(labels())).toEqual(new Set(['Health']));
 
     // A key aimed at a list that has only just opened is ignored for a beat.
-    await new Promise((resolve) => { setTimeout(resolve, 150); });
+    await act(() => vi.advanceTimersByTimeAsync(150));
     built.mockClear();
     await user.keyboard('{ArrowDown}');
     await waitFor(() => expect(built).toHaveBeenCalledTimes(1));
@@ -233,7 +226,7 @@ describe('the card in the completion list', () => {
   });
 
   it('shows the declared card for a name the code declares, with no Go to Line', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     await typeAndList(user, 'const mine = 1; return mi');
     await waitFor(() => expect(pane()?.querySelector('[data-code-card]')).toBeTruthy());
     expect(pane()!.textContent).toContain('(const) mine');
@@ -243,7 +236,7 @@ describe('the card in the completion list', () => {
   });
 
   it('keeps a plain info line for an option that has no card', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     // A stat name offered inside a string that is no map key has no card.
     await typeAndList(user, 'return x === "He', ['Health']);
     await waitFor(() => expect(pane()).toBeTruthy());
@@ -271,7 +264,7 @@ const chord = '{Control>}ki{/Control}';
 
 describe('cards from the keyboard', () => {
   it('opens the card for the name at the caret with Ctrl+K Ctrl+I and reads it out', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="self.regen = 0;" />);
     const field = await editor('Stat code');
     expect(card()).toBeNull();
@@ -286,7 +279,7 @@ describe('cards from the keyboard', () => {
   });
 
   it('offers Go to Line on a declared name’s card, and the link moves the caret', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     const code = 'const tired = 1;\nreturn tired;';
     render(<Harness initial={code} />);
     const field = await editor('Stat code');
@@ -301,7 +294,7 @@ describe('cards from the keyboard', () => {
   });
 
   it('announces a second press on the same name again', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="self.regen = 0;" />);
     const field = await editor('Stat code');
     caretIn(field, 'regen');
@@ -321,7 +314,7 @@ describe('cards from the keyboard', () => {
   });
 
   it('opens the card for a selected name from where the selection starts', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="self.regen = 0;" />);
     const field = await editor('Stat code');
     const view = viewOf(field);
@@ -332,7 +325,7 @@ describe('cards from the keyboard', () => {
   });
 
   it('closes the card when the editor loses focus, so a later Escape is not swallowed', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<><Harness initial="self.regen = 0;" /><button type="button">Elsewhere</button></>);
     const field = await editor('Stat code');
     caretIn(field, 'regen');
@@ -346,7 +339,7 @@ describe('cards from the keyboard', () => {
   });
 
   it('leaves Ctrl+I alone to select the enclosing syntax', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="self.regen = 0;" />);
     const field = await editor('Stat code');
     const view = caretIn(field, 'regen');
@@ -357,7 +350,7 @@ describe('cards from the keyboard', () => {
   });
 
   it('closes the card, and the announcement, when the author types', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="self.regen = 0;" />);
     const field = await editor('Stat code');
     caretIn(field, 'regen');
@@ -369,7 +362,7 @@ describe('cards from the keyboard', () => {
   });
 
   it('closes the card on an edit that leaves the caret where it is', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="self.regen = 0;" />);
     const field = await editor('Stat code');
     const view = caretIn(field, 'regen');
@@ -381,7 +374,7 @@ describe('cards from the keyboard', () => {
   });
 
   it('opens nothing where the caret names nothing', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="const gap = 1;  self.regen = 0;" />);
     const field = await editor('Stat code');
     caretIn(field, '  self');
@@ -391,7 +384,7 @@ describe('cards from the keyboard', () => {
   });
 
   it('closes on Escape without leaving full screen; a second Escape leaves', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="return self.value;" />);
     await editor('Stat code');
     await user.click(screen.getByLabelText('Edit full screen'));
@@ -439,7 +432,6 @@ describe('cards from a tap', () => {
     const watch = new MutationObserver(() => document.querySelectorAll('[data-code-card]').forEach((node) => seen.add(node)));
     watch.observe(document.body, { childList: true, subtree: true });
     try {
-      vi.useFakeTimers();
       tap(field, 'regen');
       hover(field, 'regen');
       await pastCardDelays();
@@ -464,8 +456,7 @@ describe('cards from a tap', () => {
     const field = await editor('Stat code');
     const view = tap(field, 'regen');
     await openCard();
-    vi.useFakeTimers();
-    await typeOnFakeClock('x');
+    await setupClockUser().keyboard('x');
     // The pause never re-opens it for text still being typed.
     await pastCardDelays();
     expect(card()).toBeNull();
@@ -473,7 +464,7 @@ describe('cards from a tap', () => {
   });
 
   it('opens the card again on a second tap where the caret already is', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="self.regen = 0;" />);
     const field = await editor('Stat code');
     tap(field, 'regen');
@@ -489,7 +480,6 @@ describe('cards from a tap', () => {
   it('opens nothing for a drag that the browser took as a scroll', async () => {
     render(<Harness initial="self.regen = 0;" />);
     const field = await editor('Stat code');
-    vi.useFakeTimers();
     fireEvent.pointerDown(field, { pointerType: 'touch' });
     caretIn(field, 'regen');
     fireEvent.pointerCancel(field, { pointerType: 'touch' });
@@ -500,7 +490,6 @@ describe('cards from a tap', () => {
   it('opens nothing for a caret move that no tap made', async () => {
     render(<Harness initial="self.regen = 0;" />);
     const field = await editor('Stat code');
-    vi.useFakeTimers();
     caretIn(field, 'regen');
     await pastCardDelays();
     expect(card()).toBeNull();
@@ -510,7 +499,7 @@ describe('cards from a tap', () => {
 describe('hover cards in the template dialog', () => {
   const stats = [{ id: 's1', name: 'Warmth', type: 'number', value: 7, min: 0, max: 10 }] as unknown as Stat[];
 
-  async function openTemplate(user: ReturnType<typeof userEvent.setup>, onOpenChange = vi.fn(), code = 'return self.max;') {
+  async function openTemplate(user: ReturnType<typeof setupClockUser>, onOpenChange = vi.fn(), code = 'return self.max;') {
     render(
       <TooltipProvider>
         <StatCodeTemplateDialog
@@ -535,7 +524,7 @@ describe('hover cards in the template dialog', () => {
   }
 
   it('hangs the card outside the dialog, on a host that takes the pointer', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     hover(await openTemplate(user), 'max');
     const shown = await openCard();
     expect(shown.textContent).toContain('(property) Stat.max: number');
@@ -545,7 +534,7 @@ describe('hover cards in the template dialog', () => {
   });
 
   it('shows no World Details, since a template has no world', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     hover(await openTemplate(user), 'self');
     const shown = await openCard();
     expect(shown.textContent).toContain('(global) self: Stat');
@@ -553,7 +542,7 @@ describe('hover cards in the template dialog', () => {
   });
 
   it('shows a slot’s type and default', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     hover(await openTemplate(user, vi.fn(), 'return {{amount:number=5}};'), 'amount');
     const shown = await openCard();
     expect(shown.textContent).toContain('(slot) amount: number');
@@ -562,7 +551,7 @@ describe('hover cards in the template dialog', () => {
   });
 
   it('closes the card on Escape and keeps the dialog open; a second Escape closes the dialog', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     const onOpenChange = vi.fn();
     hover(await openTemplate(user, onOpenChange), 'max');
     await openCard();

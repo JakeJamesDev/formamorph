@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CharacterMentionsSettings } from '@/lib/coref/characterMentions';
 import { CorefModelLostError } from '@/lib/coref/corefClient';
 import { COREF_ORIGIN, corefRig, urlsOf, type CorefRig } from '@/test/corefRig';
+import { waitSoon } from '@/test/waitSoon';
 import { characterMentionsDownload } from './characterMentionsDownload';
 import { createDownloads, type DownloadAdapter, type DownloadId, type DownloadReading } from './downloads';
 import { linkedImagesDownload } from './linkedImagesDownload';
@@ -39,7 +40,7 @@ function session(saved: Saved = { enabled: false, choice: 'small' }, partial: Pa
   // The app root publishes the saved settings at the start, and the list reads the device as it opens.
   change({});
   module.refresh();
-  const until = (check: () => void) => vi.waitFor(check, { interval: 2 });
+  const until = (check: () => void) => waitSoon(check);
   const phase = (name: string) => until(() => expect(item().phase).toBe(name));
   return {
     ...rig, module, item, images: () => module.getItems()[1], imageCache, change, until, phase,

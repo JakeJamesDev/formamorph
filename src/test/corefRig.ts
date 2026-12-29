@@ -5,6 +5,7 @@ import { createCorefClient } from '@/lib/coref/corefClient';
 import { COREF_CACHE_NAME, sha256Hex, type CorefStoreDeps } from '@/lib/coref/corefModelStore';
 import { PROBE_PASSAGE } from '@/lib/coref/probePassage';
 import { createWorkerClient } from '@/lib/createWorkerClient';
+import { waitSoon } from '@/test/waitSoon';
 
 export const COREF_ORIGIN = 'https://assets.test/coref/';
 const enc = (text: string) => new TextEncoder().encode(text);
@@ -70,15 +71,15 @@ export class FakeServer {
     return new Response(new ReadableStream({
       start(controller) {
         controller.enqueue(body.slice(0, half));
-        const held = setInterval(() => {
+        const sendRest = () => {
           if (init?.signal?.aborted) controller.error(new DOMException('Aborted', 'AbortError'));
-          else if (hold.has(url)) return;
+          else if (hold.has(url)) setTimeout(sendRest, 1);
           else {
             controller.enqueue(body.slice(half));
             controller.close();
           }
-          clearInterval(held);
-        }, 1);
+        };
+        setImmediate(sendRest);
       },
     }));
   };
@@ -225,7 +226,7 @@ export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs' | 're
   };
   const controller = createCharacterMentions(deps);
   controllers.add(controller);
-  const settled = () => vi.waitFor(() => {
+  const settled = () => waitSoon(() => {
     const { status } = controller.getState();
     if (status !== 'ready' && status !== 'error') throw new Error(`still ${status}`);
   });

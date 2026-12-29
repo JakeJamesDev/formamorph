@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COREF_ORIGIN as ORIGIN, corefRig as rig, forgetRigs, rigsIdle, urlsOf, type CorefRig as Rig } from '@/test/corefRig';
+import { waitSoon } from '@/test/waitSoon';
 import { createCharacterMentions, PROBE_LIMIT_MS } from './characterMentions';
 import { CorefModelLostError } from './corefClient';
 import { sha256Hex } from './corefModelStore';
@@ -67,7 +68,7 @@ describe('Character Mentions on the device', () => {
     await r.enable('small');
     expect(r.caches.urls().length).toBe(4);
     r.controller.sync({ enabled: false, choice: 'small', blocked: false });
-    await vi.waitFor(() => expect(r.caches.urls()).toEqual([]));
+    await waitSoon(() => expect(r.caches.urls()).toEqual([]));
     expect(r.controller.getState().status).toBe('off');
     expect(r.host.dispose).toHaveBeenCalled();
   });
@@ -140,14 +141,14 @@ describe('Character Mentions on the device', () => {
       first.server.publish('big', 2);
       const updated = rig({ gpu: true, probeMs: 10 }, first);
       await updated.enable('auto');
-      await vi.waitFor(() => expect(updated.controller.getState().version).toBe(2));
+      await waitSoon(() => expect(updated.controller.getState().version).toBe(2));
       expect(updated.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE);
 
       // Picking Auto again probes again.
       const repick = rig({ gpu: true, probeMs: 10 }, first);
       repick.controller.forgetProbe();
       await repick.enable('auto');
-      await vi.waitFor(() => expect(repick.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
+      await waitSoon(() => expect(repick.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
     });
   });
 
@@ -166,7 +167,7 @@ describe('Character Mentions on the device', () => {
         if (status === 'ready' && states.at(-1) !== `ready ${version}`) states.push(`ready ${version}`);
       });
       next.controller.sync({ enabled: true, choice: 'small', blocked: false });
-      await vi.waitFor(() => expect(next.controller.getState().version).toBe(2));
+      await waitSoon(() => expect(next.controller.getState().version).toBe(2));
       expect(states).toEqual(['ready 1', 'ready 2']);
       expect(next.caches.urls()).toEqual(urlsOf('small', 2));
     });
@@ -181,7 +182,7 @@ describe('Character Mentions on the device', () => {
 
       const next = rig({ gpu: false }, r);
       next.controller.sync({ enabled: true, choice: 'small', blocked: false });
-      await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+      await waitSoon(() => expect(warn).toHaveBeenCalled());
       expect(next.controller.getState()).toMatchObject({ status: 'ready', version: 1, error: null });
       expect(next.caches.urls()).toEqual(expect.arrayContaining(urlsOf('small', 1)));
       expect(await next.controller.readPassage('Mira left.', [], {})).toMatchObject({ version: 1 });
@@ -202,7 +203,7 @@ describe('Character Mentions on the device', () => {
         host: offline.host, hasWebGpu: async () => false, now: () => 0, storage: offline.storage,
       });
       store.sync({ enabled: true, choice: 'auto', blocked: false });
-      await vi.waitFor(() => expect(store.getState()).toMatchObject({ status: 'ready', model: 'small' }));
+      await waitSoon(() => expect(store.getState()).toMatchObject({ status: 'ready', model: 'small' }));
       warn.mockRestore();
     });
 
@@ -219,7 +220,7 @@ describe('Character Mentions on the device', () => {
         host: offline.host, hasWebGpu: async () => false, now: () => 0, storage: offline.storage,
       });
       store.sync({ enabled: true, choice: 'small', blocked: false });
-      await vi.waitFor(() => expect(store.getState()).toMatchObject({ status: 'ready', model: 'small', version: 1 }));
+      await waitSoon(() => expect(store.getState()).toMatchObject({ status: 'ready', model: 'small', version: 1 }));
     });
   });
 
@@ -232,12 +233,12 @@ describe('Character Mentions on the device', () => {
       await r.enable(model);
       return r;
     };
-    const runs = (r: ReturnType<typeof rig>, work: string) => vi.waitFor(() => {
+    const runs = (r: ReturnType<typeof rig>, work: string) => waitSoon(() => {
       const state = r.controller.getState();
       expect(state.work).toBe(work);
       expect(state.progress?.loaded).toBeGreaterThan(0);
     });
-    const idle = (r: ReturnType<typeof rig>) => vi.waitFor(() =>
+    const idle = (r: ReturnType<typeof rig>) => waitSoon(() =>
       expect(r.controller.getState()).toMatchObject({ status: 'ready', work: null, progress: null }));
     it('tells a first download from opening the model on the device', async () => {
       const r = rig({ gpu: false });
@@ -263,7 +264,7 @@ describe('Character Mentions on the device', () => {
       expect(r.controller.getState()).toMatchObject({ status: 'ready', version: 1 });
       r.controller.skipUpdate();
       await idle(r);
-      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
       expect(await r.controller.readPassage('Mira left.', [], {})).toMatchObject({ version: 1 });
 
       first.server.hold.clear();
@@ -278,7 +279,7 @@ describe('Character Mentions on the device', () => {
       first.server.publish('small', 3);
       const newest = rig({ gpu: false }, first);
       newest.controller.sync({ enabled: true, choice: 'small', blocked: false });
-      await vi.waitFor(() => expect(newest.controller.getState().version).toBe(3));
+      await waitSoon(() => expect(newest.controller.getState().version).toBe(3));
     });
 
     it('deletes the files of a canceled update without a connection', async () => {
@@ -288,11 +289,11 @@ describe('Character Mentions on the device', () => {
       first.server.hold.add(`${ORIGIN}small/2/graph_b.onnx`);
       const r = rig({ gpu: false }, first);
       r.controller.sync({ enabled: true, choice: 'small', blocked: false });
-      await vi.waitFor(() => expect(r.caches.urls()).toContain(graph('small', 2)));
+      await waitSoon(() => expect(r.caches.urls()).toContain(graph('small', 2)));
       first.server.files.clear();
       first.server.versions = {};
       r.controller.skipUpdate();
-      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
     });
 
     it('keeps Auto on the present model when its update is canceled after a slow probe', async () => {
@@ -304,7 +305,7 @@ describe('Character Mentions on the device', () => {
       first.server.hold.add(graph('small', 1));
       const r = rig({ gpu: true, probeMs: 10_000 }, first);
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
-      await vi.waitFor(() => expect(first.server.requests.filter((u) => u === graph('small', 1)).length).toBeGreaterThan(1));
+      await waitSoon(() => expect(first.server.requests.filter((u) => u === graph('small', 1)).length).toBeGreaterThan(1));
       r.controller.skipUpdate();
       await idle(r);
       first.server.hold.clear();
@@ -332,7 +333,7 @@ describe('Character Mentions on the device', () => {
       first.server.hold.add(held);
       const r = rig({ gpu: true, probeMs }, first);
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
-      await vi.waitFor(() => expect(first.server.requests).toContain(held));
+      await waitSoon(() => expect(first.server.requests).toContain(held));
       await runs(r, 'update');
       first.server.requests.length = 0;
       r.controller.skipUpdate();
@@ -356,7 +357,7 @@ describe('Character Mentions on the device', () => {
       r.controller.forgetProbe();
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
       // The run queues behind real async work, so load can hold its manifest request past any fixed wait.
-      await vi.waitFor(() => expect(first.server.requests).toContain(`${ORIGIN}manifest.json`));
+      await waitSoon(() => expect(first.server.requests).toContain(`${ORIGIN}manifest.json`));
       await quiet();
       await idle(r);
       expect(r.controller.getState()).toMatchObject({ model: 'big', version: 1 });
@@ -395,7 +396,7 @@ describe('Character Mentions on the device', () => {
       await runs(canceled, 'update');
       canceled.controller.skipUpdate();
       await idle(canceled);
-      await vi.waitFor(() => expect(canceled.caches.urls()).toEqual(urlsOf('big', 1)));
+      await waitSoon(() => expect(canceled.caches.urls()).toEqual(urlsOf('big', 1)));
       await quiet();
 
       first.server.publish('big', 3);
@@ -409,9 +410,9 @@ describe('Character Mentions on the device', () => {
       }
       next.controller.sync({ enabled: true, choice: 'auto', blocked: false });
       const model = broken ? 'big' : 'small';
-      await vi.waitFor(() => expect(first.server.requests).toContain(graph('big', 3)));
+      await waitSoon(() => expect(first.server.requests).toContain(graph('big', 3)));
       await idle(next);
-      await vi.waitFor(() => expect(next.caches.urls()).toEqual(urlsOf(model, 1)));
+      await waitSoon(() => expect(next.caches.urls()).toEqual(urlsOf(model, 1)));
       expect(next.controller.getState()).toMatchObject({ model, version: 1, error: null });
 
       // The verdict holds in the next session.
@@ -435,7 +436,7 @@ describe('Character Mentions on the device', () => {
       await idle(r);
       r.controller.forgetProbe();
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
-      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null }));
+      await waitSoon(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null }));
     });
 
     it('cannot cancel a switch once the new model is in', async () => {
@@ -447,7 +448,7 @@ describe('Character Mentions on the device', () => {
         if (key === 'FORMAMORPH_corefActive') seen.push(r.controller.getState().returnTo);
       };
       r.controller.sync({ enabled: true, choice: 'big', blocked: false });
-      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ model: 'big', work: null }));
+      await waitSoon(() => expect(r.controller.getState()).toMatchObject({ model: 'big', work: null }));
       expect(seen).toEqual([null]);
     });
 
@@ -464,7 +465,7 @@ describe('Character Mentions on the device', () => {
 
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
       await idle(r);
-      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
       expect(r.controller.getState()).toMatchObject({ model: 'small', returnTo: null });
     });
 
@@ -492,7 +493,7 @@ describe('Character Mentions on the device', () => {
       const r = await onDevice('small');
       r.caches.entries.clear();
       r.controller.retry();
-      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
       await idle(r);
     });
   });
@@ -502,7 +503,7 @@ describe('Character Mentions on the device', () => {
     afterEach(() => { vi.restoreAllMocks(); });
 
     const on = (choice: 'auto' | 'big' | 'small') => ({ enabled: true, choice, blocked: false });
-    const until = (r: ReturnType<typeof rig>, state: object) => vi.waitFor(() => expect(r.controller.getState()).toMatchObject(state));
+    const until = (r: ReturnType<typeof rig>, state: object) => waitSoon(() => expect(r.controller.getState()).toMatchObject(state));
     const reads = (r: ReturnType<typeof rig>) => r.controller.readPassage('Mira left.', [], {});
     const isFile = (model: string) => (url: string) => url.includes(`/${model}/`);
 
@@ -532,7 +533,7 @@ describe('Character Mentions on the device', () => {
       const held = new Promise<void>((resolve) => { release = resolve; });
       let reached = false;
       r.host.load.mockImplementationOnce(async (...args) => { reached = true; await held; return load(...args); });
-      return { release, reached: () => vi.waitFor(() => expect(reached).toBe(true)) };
+      return { release, reached: () => waitSoon(() => expect(reached).toBe(true)) };
     }
 
     it('keeps the earlier model reading after a failed download, with the error', async () => {
@@ -549,7 +550,7 @@ describe('Character Mentions on the device', () => {
       r.server.hold.add(`${ORIGIN}big/1/graph_b.onnx`);
       r.controller.retry();
       expect(r.controller.getState()).toMatchObject({ status: 'ready', work: 'switch', error: null, failed: null });
-      await vi.waitFor(() => expect(r.server.requests).toContain(`${ORIGIN}big/1/graph_b.onnx`));
+      await waitSoon(() => expect(r.server.requests).toContain(`${ORIGIN}big/1/graph_b.onnx`));
       expect(await reads(r)).toMatchObject({ model: 'small' });
       r.server.hold.clear();
       await until(r, { status: 'ready', model: 'big', work: null, error: null });
@@ -568,7 +569,7 @@ describe('Character Mentions on the device', () => {
       act(r);
       r.controller.sync(on('small'));
       expect(r.controller.getState()).toMatchObject({ status: 'ready', error: null, failed: null });
-      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
       await quiet();
       expect(r.server.requests.some(isFile('big'))).toBe(false);
       expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small', error: null, work: null });
@@ -580,7 +581,7 @@ describe('Character Mentions on the device', () => {
       r.server.requests.length = 0;
       r.controller.forgetProbe();
       r.controller.sync(on('auto'));
-      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
       await quiet();
       expect(r.server.requests).toEqual([`${ORIGIN}manifest.json`]);
       expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small', error: null });
@@ -686,9 +687,9 @@ describe('Character Mentions on the device', () => {
       reload.release();
       await quiet();
       await until(r, state);
-      await vi.waitFor(() => expect(r.held()).toBe(held));
+      await waitSoon(() => expect(r.held()).toBe(held));
       expect(errors.every((error) => error === null)).toBe(true);
-      if (held === null) await vi.waitFor(() => expect(r.caches.urls()).toEqual([]));
+      if (held === null) await waitSoon(() => expect(r.caches.urls()).toEqual([]));
     });
 
     it('stops with the error when the earlier model does not load again, and Retry works', async () => {
@@ -711,7 +712,7 @@ describe('Character Mentions on the device', () => {
       r.refuses.clear();
       r.controller.sync(on('small'));
       await until(r, { status: 'ready', model: 'small', error: null });
-      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
     });
 
     it('goes back to an earlier Auto without a new speed test after neither model loaded twice', async () => {
@@ -731,7 +732,7 @@ describe('Character Mentions on the device', () => {
       r.controller.forgetProbe();
       r.controller.sync(on('auto'));
       await until(r, { status: 'ready', model: 'small', error: null });
-      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
       expect(r.host.resolve).not.toHaveBeenCalled();
     });
 
@@ -775,9 +776,9 @@ describe('Character Mentions on the device', () => {
       r.server.manifest = async () => { throw new Error('offline'); };
       r.controller.forgetProbe();
       r.controller.sync(on('auto'));
-      await vi.waitFor(() => expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
+      await waitSoon(() => expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
       await until(r, { status: 'ready', model, error: null, work: null });
-      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf(model, 1)));
+      await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf(model, 1)));
     });
 
     it('keeps the new model when the old files cannot be deleted', async () => {
@@ -808,7 +809,7 @@ describe('Character Mentions on the device', () => {
     type R = ReturnType<typeof rig>;
     const AUTO = { enabled: true, choice: 'auto', blocked: false } as const;
     const on = (choice: 'auto' | 'big' | 'small') => ({ ...AUTO, choice });
-    const until = (r: R, state: object) => vi.waitFor(() => expect(r.controller.getState()).toMatchObject(state));
+    const until = (r: R, state: object) => waitSoon(() => expect(r.controller.getState()).toMatchObject(state));
     const selectAuto = (r: R) => { r.controller.forgetProbe(); r.controller.sync(AUTO); };
     const isFile = (model: string, version?: number) => (url: string) => url.includes(`/${model}/${version ?? ''}`);
     const asked = (r: R, model: string, version?: number) => r.server.requests.some(isFile(model, version));
@@ -889,7 +890,7 @@ describe('Character Mentions on the device', () => {
         r.server.requests.length = 0;
         const errors = errorsOf(r);
         selectAuto(r);
-        await vi.waitFor(() => expect(asked(r, 'big')).toBe(true));
+        await waitSoon(() => expect(asked(r, 'big')).toBe(true));
         await until(r, { status: 'ready', model: 'small', work: null });
         expect([...errors]).toEqual([]);
         expect(asked(r, 'small')).toBe(false);
@@ -928,9 +929,9 @@ describe('Character Mentions on the device', () => {
         const reads = r.host.resolve.getMockImplementation()!;
         const errors = errorsOf(r);
         r.controller.sync(AUTO);
-        await vi.waitFor(() => expect(asked(r, 'big', 2)).toBe(true));
+        await waitSoon(() => expect(asked(r, 'big', 2)).toBe(true));
         await until(r, { status: 'ready', model: 'big', version: 1, work: null });
-        await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('big', 1)));
+        await waitSoon(() => expect(r.caches.urls()).toEqual(urlsOf('big', 1)));
         expect([...errors]).toEqual([]);
         expect(await r.controller.readPassage('Mira left.', [], {})).toMatchObject({ model: 'big', version: 1 });
         expect(asked(r, 'small')).toBe(false);
@@ -1030,7 +1031,7 @@ describe('Character Mentions on the device', () => {
       const r = published(first);
       r.refuses.add('big');
       r.controller.sync(AUTO);
-      await vi.waitFor(() => expect(asked(r, 'small', 2)).toBe(true));
+      await waitSoon(() => expect(asked(r, 'small', 2)).toBe(true));
       await until(r, { status: 'ready', model: 'small', version: 1, work: null, error: null });
       const next = published(r);
       next.server.corrupt.clear();
@@ -1045,7 +1046,7 @@ describe('Character Mentions on the device', () => {
       r.server.publish('big', 2);
       refuseOnce(r, 'big');
       selectAuto(r);
-      await vi.waitFor(() => expect(asked(r, 'big', 2)).toBe(true));
+      await waitSoon(() => expect(asked(r, 'big', 2)).toBe(true));
       await until(r, { status: 'ready', model: 'big', version: 1, work: null });
       // The speed test ran on version 1, which the next session opens with no other test.
       expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE);
@@ -1065,7 +1066,7 @@ describe('Character Mentions on the device', () => {
       r.server.requests.length = 0;
       refuseNewer(r);
       r.controller.sync(AUTO);
-      await vi.waitFor(() => expect(asked(r, 'big', 2)).toBe(true));
+      await waitSoon(() => expect(asked(r, 'big', 2)).toBe(true));
       await until(r, { status: 'ready', model: 'big', version: 1, work: null });
       await quiet();
       expect(r.held()).toBe('big');
@@ -1111,7 +1112,7 @@ describe('Character Mentions on the device', () => {
       const r = published(first);
       refuseNewer(r);
       r.controller.sync(AUTO);
-      await vi.waitFor(() => expect(asked(r, 'big', 2)).toBe(true));
+      await waitSoon(() => expect(asked(r, 'big', 2)).toBe(true));
       await until(r, { status: 'ready', version: 1, work: null });
       await r.controller.deleteFiles();
       r.server.requests.length = 0;
@@ -1173,8 +1174,8 @@ describe('Character Mentions on the device', () => {
       r.controller.subscribe(() => works.add(r.controller.getState().work));
       r.controller.forgetProbe();
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
-      await vi.waitFor(() => expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
-      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null, returnTo: null }));
+      await waitSoon(() => expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
+      await waitSoon(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null, returnTo: null }));
       expect([...works]).toEqual([null, 'open']);
     });
 
@@ -1188,7 +1189,7 @@ describe('Character Mentions on the device', () => {
       r.server.manifest = async () => { throw new Error('offline'); };
       r.controller.forgetProbe();
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
-      await vi.waitFor(() => expect(r.controller.getState().failed).toBe('download'));
+      await waitSoon(() => expect(r.controller.getState().failed).toBe('download'));
       r.server.manifest = manifest;
       const atTest: unknown[] = [];
       const read = r.host.resolve.getMockImplementation()!;
@@ -1196,7 +1197,7 @@ describe('Character Mentions on the device', () => {
       r.controller.retry();
       // Retry answers at once, while the app still reads the model list.
       expect(r.controller.getState().work).toBe('switch');
-      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ model: 'big', work: null, error: null }));
+      await waitSoon(() => expect(r.controller.getState()).toMatchObject({ model: 'big', work: null, error: null }));
       expect(atTest).toEqual(['open', 'open']);
       warn.mockRestore();
     });
@@ -1230,7 +1231,7 @@ describe('Character Mentions on the device', () => {
       r.caches.delete = works;
       const next = rig({ gpu: false }, r);
       next.controller.sync({ enabled: false, choice: 'small', blocked: false });
-      await vi.waitFor(() => expect(next.caches.urls()).toEqual([]));
+      await waitSoon(() => expect(next.caches.urls()).toEqual([]));
     });
   });
 
@@ -1241,7 +1242,7 @@ describe('Character Mentions on the device', () => {
     // The setting went off, but that session closed before the files were gone.
     const next = rig({ gpu: false }, r);
     next.controller.sync({ enabled: false, choice: 'small', blocked: false });
-    await vi.waitFor(() => expect(next.caches.urls()).toEqual([]));
+    await waitSoon(() => expect(next.caches.urls()).toEqual([]));
     expect(next.storage.getItem('FORMAMORPH_corefActive')).toBeNull();
   });
 
@@ -1252,7 +1253,7 @@ describe('Character Mentions on the device', () => {
     expect(await r.enable('small')).toMatchObject({ status: 'error', failed: 'start' });
     const next = rig({ gpu: false }, r);
     next.controller.sync({ enabled: false, choice: 'small', blocked: false });
-    await vi.waitFor(() => expect(next.caches.urls()).toEqual([]));
+    await waitSoon(() => expect(next.caches.urls()).toEqual([]));
   });
 
   it('lets a switch mid-download win: the old run records nothing and deletes nothing', async () => {
@@ -1271,12 +1272,12 @@ describe('Character Mentions on the device', () => {
       loading--;
     });
     r.controller.sync({ enabled: true, choice: 'big', blocked: false });
-    await vi.waitFor(() => expect(r.host.load).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(r.host.load).toHaveBeenCalledTimes(1));
     r.controller.sync({ enabled: true, choice: 'small', blocked: false });
     // Long enough for an unqueued second run to download and reach its own load.
     await new Promise((resolve) => setTimeout(resolve, 300));
     release();
-    await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small' }));
+    await waitSoon(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small' }));
     expect(overlap).toBe(false);
     expect(JSON.parse(r.storage.getItem('FORMAMORPH_corefActive')!).model).toBe('small');
     expect(r.caches.urls()).toEqual(urlsOf('small', 1));
@@ -1361,7 +1362,7 @@ describe('Character Mentions on the device', () => {
       expect(await read(r)).toBeNull();
       expect(r.host.load).toHaveBeenCalledTimes(1);
       r.controller.retry();
-      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small', error: null }));
+      await waitSoon(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small', error: null }));
       expect(await read(r)).toMatchObject({ model: 'small' });
     });
 
@@ -1389,7 +1390,7 @@ describe('Character Mentions on the device', () => {
       });
       r.crashes.add('small');
       expect(await read(r)).toBeNull();
-      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject(state));
+      await waitSoon(() => expect(r.controller.getState()).toMatchObject(state));
       await quiet();
       expect(r.controller.getState()).toMatchObject({ ...state, error: null });
       expect(errors.every((error) => error === null)).toBe(true);
@@ -1410,8 +1411,8 @@ describe('Character Mentions on the device', () => {
       });
       r.controller.forgetProbe();
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
-      await vi.waitFor(() => expect(reading).toBeDefined());
-      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', work: null }));
+      await waitSoon(() => expect(reading).toBeDefined());
+      await waitSoon(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', work: null }));
       expect(r.controller.getState().model).toBe('big');
       expect(await reading).toMatchObject({ model: 'big' });
     });
@@ -1424,8 +1425,8 @@ describe('Character Mentions on the device', () => {
       r.crash();
       r.controller.forgetProbe();
       r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
-      await vi.waitFor(() => expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
-      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null }));
+      await waitSoon(() => expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
+      await waitSoon(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null }));
     });
 
     describe('while an update downloads', () => {
@@ -1436,12 +1437,12 @@ describe('Character Mentions on the device', () => {
         r.server.hold.add(held);
         const next = rig({ gpu: false }, r);
         next.controller.sync({ enabled: true, choice: 'small', blocked: false });
-        await vi.waitFor(() => expect(next.controller.getState().work).toBe('update'));
-        await vi.waitFor(() => expect(next.server.requests).toContain(held));
+        await waitSoon(() => expect(next.controller.getState().work).toBe('update'));
+        await waitSoon(() => expect(next.server.requests).toContain(held));
         next.host.load.mockClear();
         return { r: next, release: () => next.server.hold.clear() };
       }
-      const updated = (r: R) => vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', version: 2, work: null, error: null }));
+      const updated = (r: R) => waitSoon(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', version: 2, work: null, error: null }));
 
       it('loads the present model again without a wait for the download', async () => {
         const { r, release } = await updating();
@@ -1488,7 +1489,7 @@ describe('Character Mentions on the device', () => {
           return load(...args);
         });
         await read(r);
-        await vi.waitFor(() => expect(r.caches.urls()).toEqual([]));
+        await waitSoon(() => expect(r.caches.urls()).toEqual([]));
         expect(r.held()).toBeNull();
         expect(r.controller.getState().status).toBe('off');
       });
@@ -1517,7 +1518,7 @@ describe('Character Mentions on the device', () => {
       expect(await r.controller.readPassage('Mira left.', [], {})).toBeNull();
       expect(r.controller.getState()).toMatchObject({ status: 'error', error: 'GPU is gone', failed: 'start' });
       r.controller.retry();
-      await vi.waitFor(() => expect(r.controller.getState().status).toBe('ready'));
+      await waitSoon(() => expect(r.controller.getState().status).toBe('ready'));
       expect(await r.controller.readPassage('Mira left.', [], {})).toMatchObject({ model: 'small' });
     });
 
@@ -1545,7 +1546,7 @@ describe('Character Mentions on the device', () => {
         await load(...args).finally(() => r.refuses.delete('small'));
       });
       expect(await r.controller.readPassage('Mira left.', [], {})).toBeNull();
-      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null }));
+      await waitSoon(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null }));
       expect(errors.every((error) => error === null)).toBe(true);
       expect(r.held()).toBe('big');
     });
@@ -1566,7 +1567,7 @@ describe('Character Mentions on the device', () => {
         });
       });
       r.controller.sync({ enabled: true, choice: 'big', blocked: false });
-      await vi.waitFor(() => expect(r.controller.getState().status).toBe('error'));
+      await waitSoon(() => expect(r.controller.getState().status).toBe('error'));
       expect(await waiting).toBeNull();
       // Small opened, Big failed, and Small failed. The read starts no other load.
       expect(r.host.load).toHaveBeenCalledTimes(3);

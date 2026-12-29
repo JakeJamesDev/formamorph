@@ -14,6 +14,11 @@ import { funnelPosts, stubFunnel } from '@/test/funnelPosts';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { FirstRunStep } from './FirstRunStep';
 
+// A short click guard: these tests cross many steps. SetupWindow.test.tsx holds the real length.
+vi.mock('@/lib/useLingering', async (orig) => ({
+  ...(await orig<typeof import('@/lib/useLingering')>()),
+  DOUBLE_CLICK_GUARD_MS: 60,
+}));
 vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
 }));
