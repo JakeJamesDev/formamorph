@@ -33,6 +33,7 @@ import type { GameActions } from "@/lib/gameActions/gameActions";
 import { playReadsFrom } from "@/lib/gameActions/playReadsFrom";
 import { gameSnapshotsOver } from "@/lib/gameActions/gameSnapshots";
 import { watchChangeDots, type ChangeDotsWatch } from "@/lib/gameActions/changeDotsWatch";
+import { pastNamesOver } from "@/lib/gameActions/pastNames";
 import { RUN_SLICES, slicesExcept } from "@/lib/gameActions/storeWatch";
 import { useStoreLayoutWatch, useStoreWatch } from "@/lib/useStoreWatch";
 import { clockPanelOver } from "@/lib/gameActions/clockPanelActions";
@@ -1289,6 +1290,7 @@ export const GameViewerView = ({
   // reads the history as the turn found it and re-derives once the turn ends. The names it reads follow the
   // slices a run does not write, and the play inputs.
   const settledHistoryRef = useRef(playStore.get('fullMessageHistory'));
+  const [pastNames] = useState(() => pastNamesOver(play));
   useStoreWatch(() => {
     const state = playStore.getSnapshot();
     if (!state.isWaitingForAI) settledHistoryRef.current = state.fullMessageHistory;
@@ -1311,13 +1313,14 @@ export const GameViewerView = ({
       characterDiaries: characterDiaries && thinkingMode === "staged",
       entityNames: allEntities.map((e) => e.name),
       suppressedNames: state.suppressedCharacterNames,
+      namesAtTurn: (turnId) => pastNames(state, turnId),
       runtimeItems: state.runtimeItems,
       readingNames,
       memoryNarration,
       textEdits: state.turnTextEdits,
     });
     turnWork.notify();
-  }, [passQueue, awaitsModel, turnReads, concurrentTurnRequests, memoryDigests, describeCharacters, characterDiaries, thinkingMode, settings.characterMentions]);
+  }, [passQueue, awaitsModel, turnReads, pastNames, concurrentTurnRequests, memoryDigests, describeCharacters, characterDiaries, thinkingMode, settings.characterMentions]);
   // DEV-only: expose window.__baseline for the test harness; its settle waits behind the pass queue's watch, which reads a settled turn.
   useBaselineTestHook(sendGameAction, runControl, viewStore, playStore);
 

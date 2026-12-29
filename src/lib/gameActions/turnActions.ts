@@ -543,6 +543,19 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     let narrationSent = false;
     // A rename since the material's destinations and start context were built, which later prompts must read.
     let namesStale = false;
+    /** Moves the landed turn's participants and diaries to the names its After the AI scripts left. */
+    const storeNamesAtEnd = () => {
+      const now = castUnder(readsLive().names()).allEntities;
+      const atEnd = (name: string) => nameAcross(castNames.current.characters, now, name);
+      if (!turnParticipants.some((name) => atEnd(name) !== name)) return;
+      playStore.set('fullMessageHistory', (prev) => {
+        const stored = parseTurnContent(prev.at(-1)?.content ?? '');
+        return withLatestTurnPatched(prev, {
+          ...(stored?.entities && { entities: [...new Set(stored.entities.map(atEnd))] }),
+          ...(stored?.diaries && { diaries: Object.fromEntries(Object.entries(stored.diaries).map(([name, entry]) => [atEnd(name), entry])) }),
+        });
+      });
+    };
     /** Follows the names the last run left. What the turn already read moves to the new names; later reads find both. */
     const followNames = () => {
       const { playerNames, exclusions } = named;
@@ -1219,6 +1232,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         start: sentStore,
         running: turn,
         landed: () => {
+          storeNamesAtEnd();
           snapshotTurn();
           viewStore.set('landedTurns', (n) => n + 1);
         },

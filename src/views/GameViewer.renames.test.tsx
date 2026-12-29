@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { callingTool, offerToolsToNarration, playTurn as playOneTurn, resetMoveTurnStorage, stubMoveEndpoint, type MoveReplies } from '@/test/moveTurns';
@@ -7,6 +7,8 @@ import { phValues } from '@/test/placeholderValues';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 
 import { encodePlaceholderToken } from '@/lib/placeholders';
+import { useSettings } from '@/contexts/SettingsContext';
+import { turnWork } from '@/lib/turnActivity';
 import { parseTurnContent } from '@/lib/turnDigest';
 import type { BooleanWorldOption, Entity, GameLocation, Script, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
@@ -59,7 +61,8 @@ const WAYS: [string, Partial<World>][] = [
 ];
 
 let play: TestGameplay;
-const Probe = () => { play = useTestGameplay(); return null; };
+let settings: ReturnType<typeof useSettings>;
+const Probe = () => { play = useTestGameplay(); settings = useSettings(); return null; };
 const storedTurn = () => parseTurnContent(play.fullMessageHistory.filter((m) => m.role === 'assistant').at(-1)!.content)!;
 const seen = () => play.visibleEntities.map(({ name, revealed }) => [name, revealed]);
 /** The bodies of the requests sent since the endpoint was stubbed, by a text their system prompt holds. */
@@ -214,5 +217,102 @@ describe('a place renamed in the turn', () => {
     await turn(world, 'The wind drops.');
     await turn(world, 'The wind drops.', { router: 'Skyhall', narrated: 'Skyhall' }, 'I go up.');
     await waitFor(() => expect(play.currentLocation?.id).toBe('hall'));
+  });
+});
+
+describe('a character renamed after a turn named them', () => {
+  const VANCE = 'Doctor Vance nods at Doctor Vance.';
+  const met = () => play.discoveredEntities.map((d) => d.entity.name);
+  /** Every request that described a character since the endpoint was stubbed, by the name it asked about. */
+  const described = () => bodiesWith(DESCRIBES).map((body) => /Character name: ([^\\"]*)/.exec(body)?.[1]);
+  /** Waits out the silent passes: a stranger beside the renamed character shows that they ran. */
+  const passesEnd = async (...names: string[]) => {
+    await waitFor(() => expect(met()).toEqual(names));
+    await waitFor(() => expect(turnWork.get()).toBe(false));
+  };
+  const rename = (on: boolean) => act(() => { play.setWorldOptionValues((values) => ({ ...values, renamed: on })); });
+
+  it.each([
+    ['Before the AI', before(`if (turn.number === 2) { ${OPTION} }`)], ['On Call', onCall(`if (turn.number === 2) { ${OPTION} }`)],
+    ['After the AI', { scripts: [script('a', 'after', `if (turn.number === 2) { ${OPTION} }`)] }],
+    ['a pin', before(`if (turn.number === 2) { ${PIN} }`)],
+  ] as [string, Partial<World>][])('is nobody new after a Script renames them, by %s', async (_way, over) => {
+    await mount(worldOf(over));
+    await turn(worldOf(over), 'Grumald lifts the lantern.');
+    await turn(worldOf(over), `Grumald lifts the lantern. ${VANCE}`);
+    await passesEnd('Doctor Vance');
+    expect(described()).toEqual(['Doctor Vance']);
+    await turn(worldOf(over), 'The wind drops.');
+    await passesEnd('Doctor Vance');
+    expect(described()).toEqual([]);
+  });
+
+  it('is nobody new after the player renames them between turns', async () => {
+    const world = worldOf();
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    rename(true);
+    await turn(world, `The wind drops. ${VANCE}`);
+    await passesEnd('Doctor Vance');
+    expect(described()).toEqual(['Doctor Vance']);
+  });
+
+  it.each([
+    ['back', OPTION, 'options.Renamed = false;', 'Grumald'],
+    ['to a third name', OPTION, 'placeholders.Who.pin("Odrin");', 'Odrin'],
+  ])('is nobody new when a turn renames them twice, %s', async (_way, first, second, last) => {
+    const world = worldOf({
+      placeholders: worldOf().placeholders!.map((p) => (p.id === 'who' ? { ...p, values: phValues(['Grumald', 'Vexora', 'Odrin']) } : p)),
+      scripts: [script('b', 'before', first), script('a', 'after', second)],
+    });
+    await mount(world);
+    await turn(world, `Vexora lifts the lantern. ${VANCE}`);
+    await passesEnd('Doctor Vance');
+    expect(described()).toEqual(['Doctor Vance']);
+    expect(storedTurn().entities).toEqual([last, 'Doctor Vance']);
+    await turn(world, 'The wind drops.');
+    await passesEnd('Doctor Vance');
+    expect(described()).toEqual([]);
+  });
+
+  it('is nobody new when Describe New Characters is turned on later', async () => {
+    localStorage.setItem('FORMAMORPH_describeCharacters', 'false');
+    const world = worldOf();
+    await mount(world);
+    await turn(world, `Grumald lifts the lantern. ${VANCE}`);
+    rename(true);
+    await turn(world, 'The wind drops.');
+    expect(met()).toEqual([]);
+    act(() => { settings.setDescribeCharacters(true); });
+    await passesEnd('Doctor Vance');
+    expect(described()).toEqual(['Doctor Vance']);
+  });
+
+  it.each(['Grumald', 'Grumald Stone'])('leaves the old name to a new character of a later turn: %s', async (name) => {
+    // The queue decides who is new only for a turn that described nobody itself.
+    localStorage.setItem('FORMAMORPH_describeCharacters', 'false');
+    const world = worldOf();
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    rename(true);
+    await turn(world, 'The wind drops.');
+    await turn(world, `The baker waves. ${name} nods and says, "I am ${name}." The baker thanks ${name}, then ${name} smiles at the baker.`);
+    expect(met()).toEqual([]);
+    act(() => { settings.setDescribeCharacters(true); });
+    await passesEnd(name);
+    expect(described()).toEqual([name]);
+    expect(play.discoveredEntities[0].sourceTurnId).toBe(storedTurn().turnId);
+  });
+
+  it('gives the old name to the character who took it', async () => {
+    const world = worldOf();
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    act(() => { play.setWorldOptionValues((values) => ({ ...values, renamed: true, taken: true })); });
+    await turn(world, `Grumald nods at Grumald. ${VANCE}`);
+    await passesEnd('Doctor Vance');
+    expect(described()).toEqual(['Doctor Vance']);
+    expect(storedTurn().entities).toEqual(['Grumald', 'Doctor Vance']);
+    expect(seen()).toContainEqual(['Grumald', true]);
   });
 });

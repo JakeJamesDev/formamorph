@@ -145,6 +145,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Restoring a backup now finishes if you leave the main menu.** Before, the restore could stop partway and bring back only some of your items.
   - **On desktop, merging your old profile now keeps a default world you edited or downloaded.** Before, an untouched copy added later could win over yours.
   - **The log no longer names a hidden stat when an Effect changes it.** The stat still changes.
+  - **Describe New Characters no longer adds an entity again under its old name after a rename.** This covers a rename by a script, a World Option or a placeholder pin. A duplicate already in your save stays until you delete it.
   - **Formaquestion now says “a deleted stat” where a World Editor row points at a stat you deleted.** Before, it read out a raw id. The same goes for traits, Effects, Skills, locations and bodies.
   - **Recenter on the Local Map stays correct when you move the map and then resize the panel.** Before, it could stay on with the map already centered.
   - **The desktop and Android apps no longer start the same auto backup each time they reload after a crash.** Before, a crash during the backup could repeat until you turned auto backups off. The next try now waits an hour, and longer after each crash in a row. **Settings** > **Data** says when a backup didn't finish.

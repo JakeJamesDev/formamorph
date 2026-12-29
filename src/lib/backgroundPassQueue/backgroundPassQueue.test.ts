@@ -530,6 +530,15 @@ describe('the due selectors', () => {
     expect(dueDiscoveries(history, ['Sergeant Aldric', 'Alice'])).toEqual([]);
   });
 
+  it('skips a name the cast had at that turn, and only at that turn', () => {
+    const history = [
+      rawTurn({ turnId: 't1', narration: 'He nods.', entities: ['Sergeant Aldric'] }),
+      rawTurn({ turnId: 't2', narration: 'A new Aldric waves.', entities: ['Aldric', 'Odrin'] }),
+    ];
+    const namesAtTurn = (turnId: string) => (turnId === 't1' ? ['Aldric'] : ['Odrin']);
+    expect(dueDiscoveries(history, ['Vexora'], undefined, namesAtTurn).map(({ turnId, name }) => [turnId, name])).toEqual([['t2', 'Aldric']]);
+  });
+
   it('ignores turns without an id, without narration, or without participants', () => {
     const history = [
       rawTurn({ narration: 'No id.', entities: ['Ghost'] }),

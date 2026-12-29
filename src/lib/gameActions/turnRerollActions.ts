@@ -1,4 +1,5 @@
 import { heldPersonaPick, readPersonaPick } from './libraryPersona';
+import { stateAtSend, stateAtSnapshot } from './pastNames';
 import { playReadsFrom } from './playReadsFrom';
 import { presentEntitiesOf, turnReadsOver } from './turnReads';
 import { playSignalOf } from './runControl';
@@ -23,7 +24,7 @@ import type { TokenValues } from '@/lib/promptValues';
 import { setLiveReasoning } from '@/lib/reasoningStreamStore';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { pruneDiscoveredToHistory } from '@/lib/runtimeCharacters';
-import { stateBeforePageOne, stateSlicesOf } from '@/lib/saveCodec';
+import { stateBeforePageOne } from '@/lib/saveCodec';
 import { pruneSceneImages } from '@/lib/sceneImages';
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
@@ -100,15 +101,12 @@ export const turnRerollsOver = (
     return sentListOf(state, pageCount(state.fullMessageHistory.length));
   };
   /** The state a re-roll of the turn on `page` starts from: the state at send, its listed actions applied (Q53). */
-  const preTurnStateOf = (page: number) => {
-    const state = playStore.snapshot();
-    return sentListOf(state, page)?.after?.state ?? regenerateState(state.gameStates, stateBeforePageOne(state), page);
-  };
+  const preTurnStateOf = (page: number) => stateAtSend(playStore.snapshot(), page);
 
   /** The cast as the turn on `page` was sent, under its names then. */
   const castAtSend = (page: number) => {
     const sent = preTurnStateOf(page);
-    return (sent ? readsOf({ ...playStore.snapshot(), ...stateSlicesOf(sent, play.read().gameData.locations) }) : committedReads()).allEntities();
+    return (sent ? readsOf(stateAtSnapshot(playStore.snapshot(), sent, play)) : committedReads()).allEntities();
   };
 
   // Drops the discarded turns' discoveries, scene images and Redo; suppressed names stay whole.

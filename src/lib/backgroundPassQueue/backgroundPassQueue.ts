@@ -38,6 +38,8 @@ export interface QueueSnapshot {
   entityNames: readonly string[];
   /** Deleted characters, never described again. */
   suppressedNames: readonly string[];
+  /** The names the cast had when a stored turn played; a character renamed since is nobody new. Absent ⇒ none. */
+  namesAtTurn?: (turnId: string) => readonly string[];
   /** The save's runtime items; one with no description is due for one. Absent ⇒ none. */
   runtimeItems?: readonly RuntimeItem[];
   /** A stored turn's participants from its Mention Reading, beside its stored ones. Absent ⇒ none. */
@@ -232,14 +234,17 @@ function participantTurns(history: ChatMessage[], readingNames?: ReadingNames) {
 }
 
 /** Every (turn, name) pair a name no entity backs makes due for a description, oldest turn first. A pooled name
- *  is backed when any spelling pooled under it is (Q73). */
-export function dueDiscoveries(history: ChatMessage[], knownNames: readonly string[], readingNames?: ReadingNames): DiscoverTarget[] {
+ *  is backed when any spelling pooled under it is (Q73). `namesAtTurn` backs a name for its own turn only. */
+export function dueDiscoveries(
+  history: ChatMessage[], knownNames: readonly string[], readingNames?: ReadingNames, namesAtTurn?: QueueSnapshot['namesAtTurn'],
+): DiscoverTarget[] {
   const due: DiscoverTarget[] = [];
   for (const turn of participantTurns(history, readingNames)) {
-    const pooledKnown = (name: string) => [...(turn.spellings ?? [])]
-      .some(([spelling, pooled]) => pooled === name && sameNameSpelling(spelling, pooled) && isKnown(spelling, knownNames));
+    const spellingsOf = (name: string) => [...(turn.spellings ?? [])]
+      .flatMap(([spelling, pooled]) => (pooled === name && sameNameSpelling(spelling, pooled) ? [spelling] : []));
+    const isBacked = (name: string, names: readonly string[]) => [name, ...spellingsOf(name)].some((form) => isKnown(form, names));
     for (const name of turn.names) {
-      if (name.trim() && !isKnown(name, knownNames) && !pooledKnown(name)) {
+      if (name.trim() && !isBacked(name, knownNames) && !isBacked(name, namesAtTurn?.(turn.turnId) ?? [])) {
         due.push({ turnId: turn.turnId, name, narration: turn.narration, locationId: turn.locationId });
       }
     }
@@ -263,7 +268,7 @@ function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
   const items: DueItem[] = [];
   if (snapshot.describeCharacters) {
     const known = [...snapshot.entityNames, ...snapshot.suppressedNames];
-    for (const target of dueDiscoveries(snapshot.history, known, snapshot.readingNames)) {
+    for (const target of dueDiscoveries(snapshot.history, known, snapshot.readingNames, snapshot.namesAtTurn)) {
       items.push({
         kind: 'discover',
         key: `discover:${target.turnId}:${target.name}`,
