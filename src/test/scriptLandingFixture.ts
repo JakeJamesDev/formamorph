@@ -83,7 +83,7 @@ export function livePlaythrough(stats: PlayerStat[], instances: readonly ItemIns
     memories: [], notes: 'Rook owes me.', turn: { action: 'wait', number: 3, narration: '', choices: [] }, opening: null,
     // No one placed: the places are not under test.
     places: { positions: {}, genericPositions: {}, followers: [], waiting: [], routineNow: {} } as unknown as PlaythroughRead['places'],
-    generics: undefined, effectNow: 0, skillCooldowns: {}, discovered: [], worldOptionValues: {}, persona: asMira,
+    generics: undefined, skillCooldowns: {}, discovered: [], worldOptionValues: {}, persona: asMira,
     optionsNow: () => ({}), gatedWorld,
     // Each Code Pin as the world pin of its id; no owner copies, so the binders pass through.
     pinsFor: (codePins) => {

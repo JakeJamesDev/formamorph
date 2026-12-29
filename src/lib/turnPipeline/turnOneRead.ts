@@ -132,9 +132,9 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     metIds: () => [...seeded.metEntities],
     optionValues: () => seeded.worldOptionValues,
     weather: () => seeded.weather,
-    inForceOn: (held, entityStats, over) => statTraitsInForce(
+    inForceOn: (held, entityStats, values) => statTraitsInForce(
       { traits: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, entityStats },
-      worldHolding(gated, undefined, over),
+      worldHolding(gated, undefined, values),
     ),
     entityInForceUnder: (owned, w = gated) => (ownerId) => entityStatTraitsInForce(owned, w, ownerId),
     entityOwnersOf: (values, w = gated) => entityStatOwners(
@@ -152,7 +152,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     places: {
       positions: opened.positions, genericPositions: opened.genericPositions, hides: opened.hides, followers: opened.followers, waiting: opened.waiting, routineNow: opened.routineNow,
     },
-    generics: book.generics, effectNow: 0, discovered: [], pinsFor,
+    generics: book.generics, discovered: [], pinsFor,
     resolvePH: (text) => resolveFor(pinSet.world, text), resolveFor,
     resolveEntityText: (entity, text) => resolveEntityFor(pinSet, entity, text), resolveEntityFor, resolveTraitText,
     prompts: () => prompts ?? scriptPrompts,

@@ -4,14 +4,17 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, runScriptRun, type PlaythroughRead, type ScriptRunInput } from './scriptLanding';
-import { startRunningTurn } from './runningTurn';
+import { latestOf, startRunningTurn } from './runningTurn';
 import { settleBodyWrites } from './scriptLandingBetweenTurns';
 import { asMira, authoredData, instance, lit, livePlaythrough, mira, rook, stat, strength, traitWorld } from '@/test/scriptLandingFixture';
 import { fakeScriptLanding } from '@/test/scriptLandingFake';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { withPersonaEntry } from '@/lib/persona';
+import { clockHours, daypartAt } from '@/lib/gameClock';
+import { withLatest } from '@/lib/gateWorld';
+import type { StatClock } from '@/lib/statCodeExecutor';
 import type { TraitWorld } from '@/lib/traitRuntime';
-import type { Condition, Daypart, Item, ItemInstance, PlayerStat, Requirement, Script, Skill, Trait, TraitGroup, WeatherKind, WorldOptionValues } from '@/types';
+import type { Condition, Effect, Item, ItemInstance, ModifierLedger, PlayerStat, Requirement, Script, Skill, SkillCooldowns, Trait, TraitGroup, WeatherKind, WorldOptionValues } from '@/types';
 
 const YOU = { kind: 'you' } as const;
 const moods: TraitGroup = { id: 'moods', name: 'Moods', parentId: null };
@@ -45,10 +48,18 @@ interface Start {
   instances: ItemInstance[];
   options: WorldOptionValues;
   weather: WeatherKind;
+  /** The story time the turn started at, and the clock its After the AI batch starts from. */
+  gameTime: number;
+  clock: StatClock;
+  effects?: Effect[];
+  copies?: ModifierLedger;
+  /** The copies held as the turn's landing began. */
+  copiesBefore?: ModifierLedger;
+  cooldowns?: SkillCooldowns;
 }
 
 const START: Start = {
-  stats: [strength(1)], traits: [], options: {}, weather: 'clear',
+  stats: [strength(1)], traits: [], options: {}, weather: 'clear', gameTime: 0, clock: { deltaHours: 0, elapsedHours: 0 },
   instances: [instance('c-blade', 'blade'), instance('c-rook-blade', 'blade', { where: { kind: 'entity', id: 'rook' } })],
 };
 
@@ -73,10 +84,10 @@ function worldOf(condition: Condition) {
 }
 type GateTestWorld = ReturnType<typeof worldOf>;
 
-const gatedWorldOf = (world: GateTestWorld, { instances, options, weather }: Pick<Start, 'instances' | 'options' | 'weather'>): TraitWorld => {
+const gatedWorldOf = (world: GateTestWorld, { instances, options, weather, gameTime }: Pick<Start, 'instances' | 'options' | 'weather' | 'gameTime'>): TraitWorld => {
   const entered = [...withPersonaEntry(world.entities, asMira, undefined)];
   return {
-    ...traitWorld(instances, world.traits, world.items), groups: world.traitGroups, entities: entered, optionValues: options, weather,
+    ...traitWorld(instances, world.traits, world.items), groups: world.traitGroups, entities: entered, optionValues: options, weather, daypart: daypartAt(gameTime),
     ...inPlayOwners({ traits: world.traits, traitGroups: world.traitGroups, entities: entered }, asMira, []),
   };
 };
@@ -86,41 +97,41 @@ interface RunOptions {
   scripts: string[];
   input?: Partial<ScriptRunInput>;
   mode?: 'live' | 'replay';
-  /** The time of day at assembly, and at the turn's end. */
-  daypart?: { assembly: Daypart; end: Daypart };
 }
 
 /** One After the AI run over `world`, assembled and landed. */
-async function play(world: GateTestWorld, { start: over, scripts, input, mode = 'live', daypart }: RunOptions) {
+async function play(world: GateTestWorld, { start: over, scripts, input, mode = 'live' }: RunOptions) {
   const start = { ...START, ...over };
   const written: Script[] = scripts.map((code, i) => ({ id: `after${i}`, timing: 'after', code }));
   const stats = [...start.stats, ...probes];
   const base = livePlaythrough(stats, start.instances);
-  const assemblyWorld = { ...gatedWorldOf(world, start), ...(daypart && { daypart: daypart.assembly }) };
+  const assemblyWorld = gatedWorldOf(world, start);
   const turn = startRunningTurn('live');
-  const endWorld = (instances: readonly ItemInstance[], options = start.options) => ({
-    ...gatedWorldOf(world, { instances: [...instances], options, weather: turn.reads.weather ?? start.weather }), ...(daypart && { daypart: daypart.end }),
-  });
+  // As the Turn Landing sets it ahead of the batch.
+  turn.reads.clock = clockHours(start.clock);
+  const endWorld = (instances: readonly ItemInstance[], options = start.options) =>
+    withLatest(gatedWorldOf(world, { ...start, instances: [...instances], options }), latestOf(turn));
+  const liveItems = { ...base.liveItems, modifierCopies: start.copies ?? {} };
   const inventory = base.inventoryAt()!;
   const settleWorldOf = (gated: TraitWorld) => ({ ...inventory.settleWorldOf(gated), items: world.items });
   const traitState = { ...base.traitState, traits: start.traits };
   const read: PlaythroughRead = {
     ...base,
     code: { ...base.code, chosenTraits: start.traits, codePins: {}, pins: {}, loreToggles: {} },
-    traitState, weather: start.weather, worldOptionValues: start.options, optionsNow: () => start.options, gatedWorld: () => assemblyWorld,
+    traitState, liveItems, copiesBefore: start.copiesBefore, skillCooldowns: start.cooldowns ?? {}, weather: start.weather, worldOptionValues: start.options, optionsNow: () => start.options, gatedWorld: () => assemblyWorld,
     inForceOn: (held) => [...held.acquired],
     inventoryAt: () => ({
       ...inventory, traits: world.traits, items: world.items, world: { ...inventory.world, items: world.items },
-      gatedWorld: () => endWorld(start.instances), settleWorldOf, liveTraits: () => traitState,
+      gatedWorld: () => endWorld(start.instances), settleWorldOf, liveTraits: () => traitState, liveItems: () => liveItems,
     }),
   };
   const run = assembleScriptRun(authoredData(written, {
-    stats, traits: world.traits, items: world.items, skills: world.skills, mediaList: world.mediaList, weather: { allowed: ['clear', 'storm'] },
+    stats, traits: world.traits, items: world.items, skills: world.skills, mediaList: world.mediaList, effects: start.effects, weather: { allowed: ['clear', 'storm'] },
     entities: { world: world.entities, library: [] },
-  }), read, { before: stats, afterAsks: stats, asks: [], clock: { deltaHours: 0, elapsedHours: 0 }, timing: 'after', ...input });
+  }), read, { before: stats, afterAsks: stats, asks: [], clock: start.clock, timing: 'after', ...input });
   const fake = fakeScriptLanding({
     stats, instances: start.instances, traits: world.traits, items: world.items,
-    state: { globalTraits: start.traits, worldOptionValues: start.options, weather: start.weather },
+    effects: start.effects, state: { gameTime: start.gameTime, modifiers: start.copies ?? {}, globalTraits: start.traits, worldOptionValues: start.options, weather: start.weather },
     context: { runningTurn: () => turn },
   });
   const reads = fake.landing.reads;
@@ -150,9 +161,7 @@ const all = (value: number) => Object.fromEntries(READERS.map((name) => [name, v
 type Row =
   /** A Script can move what the Condition reads. */
   | { condition: Condition; write: string; inPlace: Partial<Start> }
-  | { never: string }
-  /** A Script writes it, and gates do not follow it yet. */
-  | { pending: string };
+  | { never: string };
 
 /** One row per Condition kind, so a new kind fails to compile until it has one. */
 const ROWS: Record<Condition['kind'], Row> = {
@@ -182,7 +191,11 @@ const ROWS: Record<Condition['kind'], Row> = {
     condition: { kind: 'weather', kinds: ['storm'] },
     write: 'world.weather = "storm";', inPlace: { weather: 'storm' },
   },
-  time: { pending: 'ticket 04' },
+  // From 08:00 to 23:00.
+  time: {
+    condition: { kind: 'time', dayparts: ['night'] },
+    write: 'clock.advance(900);', inPlace: { clock: { deltaHours: 0, elapsedHours: 15 } },
+  },
 };
 
 const MOVED = Object.entries(ROWS).flatMap(([kind, row]) => ('write' in row ? [{ kind, ...row }] : []));
@@ -245,13 +258,77 @@ describe('a starvation loss the turn has not landed', () => {
   });
 });
 
-describe('a turn that crosses into night', () => {
-  it('keeps an item a Script equipped under a Night requirement, while `available` reads the assembly time', async () => {
-    const night: Condition = { kind: 'time', dayparts: ['night'] };
-    const run = await play(worldOf(night), { scripts: READ_SCRIPTS, daypart: { assembly: 'evening', end: 'night' } });
-    expect(run.equipped()).toEqual(['c-blade', 'c-rook-blade']);
+describe('the time a turn’s length sets', () => {
+  const night: Condition = { kind: 'time', dayparts: ['night'] };
+  const evening: Condition = { kind: 'time', dayparts: ['evening'] };
+  const seen = stat({ id: 'Seen', name: 'Seen' });
+  const DAYPART = 'stats.Seen.value = clock.daypart === "night" ? 1 : 2;';
+  const from = { ...START, stats: [...START.stats, seen], gameTime: 10, clock: { deltaHours: 8, elapsedHours: 18 } };
+  const seenOf = (run: Awaited<ReturnType<typeof play>>) => run.fake.state().globalStats.find((s) => s.id === 'Seen')?.value;
+
+  it.each(['live', 'replay'] as const)('gives every reader the turn’s end when no Script advances time (%s)', async (mode) => {
+    // The turn runs from 18:00 to 02:00.
+    const run = await play(worldOf(night), { mode, start: from, scripts: [DAYPART, ...READ_SCRIPTS] });
+    expect(seenOf(run)).toBe(1);
+    expect(run.readings()).toEqual(all(1));
     run.settleTurn();
     expect(run.equipped()).toEqual(['c-blade', 'c-rook-blade']);
-    expect(run.readings()).toMatchObject({ Available: 0, RookAvailable: 0, Layer: 0, Equipped: 1, RookEquipped: 1 });
+    // Control: a requirement for the time the turn started at fails every reader.
+    expect((await play(worldOf(evening), { mode, start: from, scripts: ['', ...READ_SCRIPTS] })).readings()).toEqual(all(0));
+  });
+
+  it.each(['live', 'replay'] as const)('follows a short advance back from the measured end (%s)', async (mode) => {
+    const scripts = ['clock.advance(30);', DAYPART, ...READ_SCRIPTS];
+    const run = await play(worldOf(evening), { mode, start: from, scripts });
+    expect(seenOf(run)).toBe(2);
+    expect(run.readings()).toEqual(all(1));
+    expect((await play(worldOf(night), { mode, start: from, scripts })).readings()).toEqual(all(0));
+  });
+
+  it.each(['live', 'replay'] as const)('meets a night requirement at 22:30, half an hour into a turn measured from 22:00 to 06:00 (%s)', async (mode) => {
+    const start = { ...from, gameTime: 14, clock: { deltaHours: 8, elapsedHours: 22 } };
+    expect((await play(worldOf(night), { mode, start, scripts: ['clock.advance(30);', ...READ_SCRIPTS] })).readings()).toEqual(all(1));
+    expect((await play(worldOf(night), { mode, start, scripts: ['', ...READ_SCRIPTS] })).readings()).toEqual(all(0));
+  });
+});
+
+describe.each(['live', 'replay'] as const)('the hours a Script reads after an advance (%s)', (mode) => {
+  const boon: Effect = { id: 'boon', name: 'Boon', description: '', duration: { kind: 'time', hours: 2 }, modifiers: [] };
+  const ward: Effect = { ...boon, id: 'ward', name: 'Ward' };
+  const copy = (effectId: string, startedAt: number, endsAt: number) => ({ copyId: effectId, origin: { kind: 'effect' as const, effectId }, startedAt, endsAt, values: {} });
+  const HOURS = ['Clock', 'Usable', 'Cooldown', 'RookCooldown', 'Older', 'New', 'RookNew'];
+  /** Each reader's answer, in minutes. */
+  const READ = `
+    const left = (rows, name) => Math.round((rows.find((row) => row.name === name)?.hoursLeft ?? 0) * 60);
+    stats.Clock.value = Math.round(clock.elapsedHours * 60);
+    stats.Usable.value = persona.skills[0].usable ? 1 : 0;
+    stats.Cooldown.value = left(persona.skills, 'Mend'); stats.RookCooldown.value = left(entities.Rook.skills, 'Mend');
+    stats.Older.value = left(persona.effects, 'Ward');
+    stats.New.value = left(persona.effects, 'Boon'); stats.RookNew.value = left(entities.Rook.effects, 'Boon');`;
+  /** A turn from hour 14 (22:00) to 22 with Mend ready at 20 for Rook and at `ready` for the player. Ward runs from before
+   *  the turn to hour 40, and the story gave both a two-hour Boon at the turn's end. */
+  const read = async (scripts: string[], ready = 34) => {
+    const older = { mira: [copy('ward', 5, 40)] };
+    const run = await play(worldOf({ kind: 'time', dayparts: ['night', 'dawn', 'morning', 'midday', 'afternoon', 'evening'] }), {
+      mode, scripts: [...scripts, READ],
+      start: {
+        stats: HOURS.map((name) => stat({ id: name, name, max: 9999, baseMax: 9999 })), gameTime: 14, clock: { deltaHours: 8, elapsedHours: 22 },
+        effects: [boon, ward], copies: { mira: [...older.mira, copy('boon', 22, 24)], rook: [copy('boon', 22, 24)] }, copiesBefore: older,
+        cooldowns: { mira: { mend: ready }, rook: { mend: 20 } },
+      },
+    });
+    return Object.fromEntries(run.fake.state().globalStats.flatMap((s) => (HOURS.includes(s.id) ? [[s.id, s.value]] : [])));
+  };
+
+  it('reads the turn’s end when none advances', async () => {
+    expect(await read([''])).toEqual({ Clock: 1320, Usable: 0, Cooldown: 720, RookCooldown: 0, Older: 1080, New: 120, RookNew: 120 });
+  });
+
+  it('gains hours back when a short advance replaces the measured time, and keeps a new Effect’s own', async () => {
+    expect(await read(['clock.advance(30);'])).toEqual({ Clock: 870, Usable: 0, Cooldown: 1170, RookCooldown: 330, Older: 1530, New: 120, RookNew: 120 });
+  });
+
+  it('adds a second advance to the first, and a cooldown it passes is over', async () => {
+    expect(await read(['clock.advance(720);', 'clock.advance(780);'], 38)).toEqual({ Clock: 2340, Usable: 1, Cooldown: 0, RookCooldown: 0, Older: 60, New: 120, RookNew: 120 });
   });
 });

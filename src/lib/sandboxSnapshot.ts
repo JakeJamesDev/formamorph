@@ -3,6 +3,7 @@
  * `snapshotOf`, then call `run` per Script unit and `switchesOf` per result. Owner entries, `self`, the cast, the
  * placeholders, the dictionaries, the places and the switched trait are assembled here and nowhere else.
  */
+import { clockHours } from './gameClock';
 import { heldEffectRows } from './modifierSettle';
 import type { Effect, Entity, Item, ItemInstance, ItemInstanceWhere, ItemScriptTiming, Placeholder, Skill, Stat, Trait } from '@/types';
 import {
@@ -400,10 +401,11 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
   const authoredEffects = state.effects?.authored ?? [];
   const effectsById = new Map(authoredEffects.map((effect) => [effect.id, effect]));
   const effectName = (effect: Effect) => statCodeName(effect.name, placeholderDefs);
+  const now = clockHours(state.clock);
   const heldEffects = Object.fromEntries(Object.entries(state.effects?.ledger ?? {}).map(([holderId, copies]) => [
     // eslint-disable-next-line i18next/no-literal-string -- holder keys of the script effects table, code
     holderId === 'you' || holderId === played ? 'you' : `entity:${holderId}`,
-    heldEffectRows(copies, effectsById, state.effects?.now ?? 0, effectName),
+    heldEffectRows(copies, effectsById, now, effectName),
   ]));
   return {
     stats: scopeStats(globalStats, globalEnabled, readings?.global),

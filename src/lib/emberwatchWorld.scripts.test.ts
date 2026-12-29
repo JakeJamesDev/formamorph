@@ -268,7 +268,7 @@ describe('the Grave Chill Salve script', () => {
     const base = turnAt('The Boundary Wall', {});
     const failures: (string | null)[] = [];
     const out = await runItemScripts(
-      { ...base, onRun: (_run, outcome) => { failures.push(outcome.error); }, state: { ...base.state, items, itemInstances: [], effects: { authored: world.effects!, ledger, now: 0 } } },
+      { ...base, onRun: (_run, outcome) => { failures.push(outcome.error); }, state: { ...base.state, items, itemInstances: [], effects: { authored: world.effects!, ledger } } },
       [{ timing: 'used', itemId: salve.id, instanceId: 'pot', where: usedAt, quantity: 1, by: 'story', was }],
       { items, apply: (instances) => ({ instances: [...instances], diagnostics: [], events: [], itemUses: [] }), itemNameOf: (item) => item.name },
     );

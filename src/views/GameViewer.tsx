@@ -4,6 +4,7 @@ import { createPlayReads, type PlayState, type PlayWorld } from '@/lib/playReads
 import * as followerBook from '@/lib/followerBook';
 import { routedLandTarget, storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
+import { latestOf } from '@/lib/turnPipeline/runningTurn';
 
 import { createActionListRunner, type ActionListRunner } from '@/lib/actionListRunner';
 import { preloadEnginesFor } from '@/lib/sandboxPreload';
@@ -468,8 +469,7 @@ export const GameViewerView = ({
     libraryPersona, session: playSession, verbatimTurns: narrationVerbatimTurns, characterMentions: settings.characterMentions, switches: sceneSwitches,
     gates: play.gates,
     // Read at each use, so reads kept from a render see the turn running now.
-    get latestOptions() { return runningTurnRef.current?.reads.options ?? undefined; },
-    get latestWeather() { return runningTurnRef.current?.reads.weather ?? undefined; },
+    latest: () => latestOf(runningTurnRef.current),
   }), [playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches, runningTurnRef, play]);
   // Names resolve when a callout shows, under the pins of that moment.
   const resolveNow = useCallback((text: string) => readsNow().names().text(text), [readsNow]);

@@ -7,7 +7,7 @@ import { customPersonaEntity } from '@/lib/blueprints';
 import { resolveDrawnOpening, sandboxOpeningOf } from '@/lib/drawnOpening';
 import type { FollowerState } from '@/lib/entityFollowing';
 import * as followerBook from '@/lib/followerBook';
-import { storyMinute } from '@/lib/gameClock';
+import { advancedStatClock, clockHours, storyMinute } from '@/lib/gameClock';
 import type { GameViewStore } from '@/lib/gameViewState';
 import { NO_ITEM_REDOS } from '@/lib/inventory/edit';
 import { resolveOpeningText } from '@/lib/libraryPlaceholders';
@@ -268,7 +268,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
       inSceneIds: turn?.scene ?? inSceneIdsOf(reads.presence()),
       memories: turn?.memories ?? reads.scriptMemories(), notes: state.playerNotes, turn: currentTurnRead(),
       opening: scriptOpening(), places: scriptPlacesNow(),
-      generics: (turn?.book?.book ?? followerBook.currentBook(playStore)).generics, effectNow: state.effectTime ?? state.gameTime,
+      generics: (turn?.book?.book ?? followerBook.currentBook(playStore)).generics, copiesBefore: turn?.copiesBefore ?? undefined,
       discovered: laterDiscovered(reads.discovered()),
       pinsFor: reads.pinsFor, ...resolvers, prompts: port.prompts,
     }, {
@@ -382,7 +382,9 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     if (replay.signal?.aborted) return { written: null };
     const started = start?.written ?? null;
     const base = started?.globalStats ?? stats;
-    const before = await runStatCode(base, base, [], clock, started ?? preTurn, 'before', replay);
+    const minutes = start?.world?.minutes;
+    const startedClock = minutes === undefined ? clock : { ...clock, elapsedHours: clockHours(advancedStatClock(clock, minutes)) };
+    const before = await runStatCode(base, base, [], startedClock, started ?? preTurn, 'before', replay);
     return {
       written: before?.written ?? started, world: mergeWorldWrites(start?.world, before?.world),
       optionWrites: [...start?.optionWrites ?? [], ...before?.optionWrites ?? []],

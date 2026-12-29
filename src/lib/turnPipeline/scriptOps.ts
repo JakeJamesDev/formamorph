@@ -3,17 +3,17 @@
 import { randomUUID } from '@/lib/uuid';
 import { applyInventoryOps, bodyPicksInPlay, equipRequirement, type InventoryOp } from '@/lib/inventory';
 import { effectLog, type EffectEvent } from '@/lib/modifierSettle';
+import { withLatest, type LatestValues } from '@/lib/gateWorld';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
-import type { BodyPick, ItemInstance, WeatherKind, WorldOptionValues } from '@/types';
+import type { BodyPick, ItemInstance } from '@/types';
 import type { HeldItems, InventoryOpsReads, QuietReplay } from './scriptLanding';
 import type { PlayEffects } from './playEffects';
 
-/** `world` with its gates reading the `items`, Option values and weather a run holds. */
-export const worldHolding = (
-  world: TraitWorld, items: HeldItems | undefined, optionValues?: WorldOptionValues, weather?: WeatherKind,
-): TraitWorld => (items || optionValues || weather ? {
-  ...world, ...(items && { itemInstances: items.instances }), ...(optionValues && { optionValues }), ...(weather && { weather }),
-} : world);
+/** `world` with its gates reading the `items` and the latest values a run holds. */
+export const worldHolding = (world: TraitWorld, items: HeldItems | undefined, latest: LatestValues = {}): TraitWorld => {
+  const held = withLatest(world, latest);
+  return items ? { ...held, itemInstances: items.instances } : held;
+};
 
 /** Script inventory writes through the Inventory module, checked against `over`, else the live state, and the
  *  Bodies in force under it with `baseWrites` on top (Q41, Q58). The render's Bodies can be behind a write.
@@ -23,7 +23,7 @@ export function applyScriptOps(
   replay?: Pick<QuietReplay, 'items' | 'optionValues'>, baseWrites?: Record<string, BodyPick>, gate?: TraitWorld,
 ) {
   const { effects, modifierCopies: copies, bodies: heldBodies } = replay?.items ?? at.liveItems();
-  const gateWorld = gate ?? worldHolding(at.gatedWorld(), replay?.items, replay?.optionValues);
+  const gateWorld = gate ?? worldHolding(at.gatedWorld(), replay?.items, replay);
   return applyInventoryOps(instances, ops, {
     world: {
       ...at.world, modifierPicks: bodyPicksInPlay(heldBodies, over, gateWorld, { items: at.items, effects: at.effects }),

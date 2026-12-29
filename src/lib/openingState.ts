@@ -201,8 +201,8 @@ export function openingFold(
     slots: world.slots ?? [],
     ...(world.currencies?.length ? { money: { currencies: world.currencies, placements: world.placements ?? [] } } : {}),
     // A new game holds only the Effect Copies its starting items hold.
-    ...(world.effects?.length ? { effects: { authored: world.effects, ledger: switched.modifiers, now: 0 } } : {}),
-    ...(world.skills?.length ? { skills: { authored: world.skills, cooldowns: undefined, now: 0 } } : {}),
+    ...(world.effects?.length ? { effects: { authored: world.effects, ledger: switched.modifiers } } : {}),
+    ...(world.skills?.length ? { skills: { authored: world.skills, cooldowns: undefined } } : {}),
     media: sandboxMediaOf({
       list: world.worldOverview?.mediaList, overrides: {}, entities, personaId: played?.id, locations, items: world.items ?? [],
       itemInstances: playWorld.itemInstances ?? [], music: world.worldOverview?.bgm, gate: () => gate,

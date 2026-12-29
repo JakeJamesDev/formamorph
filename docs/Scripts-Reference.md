@@ -700,7 +700,7 @@ Each timing reads `location`, `following`, `waiting`, `action`, `held` and `pres
 - **A move the narration describes is known only when the narration ends.** Until then, scripts read the entities as the turn began.
 - **After the AI scripts read the end of the turn.** Each entity is where its routine puts it when the turn ends, and `action` and `held` read that same time.
 - **A turn that begins with no current location is the exception.** After the AI scripts then read the entities, with their `action` and `held`, as the turn began.
-- **After the AI scripts' own writes come later.** Their entity writes, and a `clock.advance` they call, apply once the turn's item scripts run. A re-roll reads the entities from before those writes, as the turn did.
+- **After the AI scripts' own writes come later.** Their entity writes apply once the turn's item scripts run. So do the entity moves that a `clock.advance` of theirs brings. A re-roll reads the entities from before those writes, as the turn did.
 
 Which scripts read an entity write before the turn ends:
 
@@ -915,6 +915,7 @@ effects.Poisoned.apply(persona, { hours: 1, power: 2, from: entities.Viper });
 - **`from` matters under Separate by Source.** Each source keeps its own copies. A call without `from` counts as the world.
 - **`"instant"` acts once and keeps no Effect.** Nothing gives it back.
 - **`effects` on a holder reads the start of the script.** A call in the same script doesn't change it.
+- **`hoursLeft` follows `clock`.** After a `clock.advance`, the next script reads fewer hours for an Effect the holder had before the turn. An Effect that starts in During AI Output or After the AI keeps its full hours. It starts when the turn ends, however long the turn is. One that starts earlier in the turn loses hours to an advance.
 - **A tag matches in any letter case.** `"Poison"` and `"poison"` are one tag.
 - **Scripts see every Effect, hidden ones included.**
 - **An unknown Effect or holder stops the script with an error.**
@@ -952,6 +953,7 @@ else args.targets.forEach((target) => effects.Poisoned.apply(target, 2));
 
 - **A script can't write to Skills.** Both lists are read-only. To give an entity a Skill, switch on a trait or apply an Effect that has it.
 - **`skills` on an entity reads the start of the script.** A change in the same script doesn't update it.
+- **Cooldowns follow `clock`.** After a `clock.advance`, the next script reads the new `hoursLeft` and `usable`. A Skill is ready once the advance passes its cooldown.
 - **An After the AI script reads a Skill the story used this turn as ready.** That cooldown starts after the timing. A Skill used from the **Skills** tab is already on cooldown.
 - **Scripts see every Skill an entity has**, those a Hidden Effect gives included.
 - **Test Code** runs the script as the **Test User**, on a hit or a miss. A Skill with the target **One Entity** has **Test Target** too. Every other Skill reaches the entities it would at the start of the story. **All Enemies** reaches none.
@@ -1317,7 +1319,7 @@ Each timing is a separate run. Within one run, scripts run one by one, in the or
 
 Two scripts that each write `stats.Health.value -= 5` take 10 from Health.
 
-**Requirements read the stats, traits, items and Options that the scripts above wrote.** Each write counts at once for trait `available`, trait switches, Skill `usable`, image and Layer rules, and equip requirements. Note two cases:
+**Requirements read the stats, traits, items, Options, weather and time that the scripts above wrote.** Each write counts at once for trait `available`, trait switches, Skill `usable`, image and Layer rules, and equip requirements. Note two cases:
 
 - **An item's granted traits and stat effects wait for the end of the turn.** A requirement does not count them until then.
 - **`stats` shows Health before the loss from low Hunger.** When Hunger is 20 or less, the turn takes Health. Requirements count that loss at once.
@@ -1378,6 +1380,13 @@ The timings run in order against each other. Everything a Before the AI script w
 
 - **Calls add up.** Two scripts that each call `clock.advance(30)` make the turn take one hour.
 - **Later scripts read the new time.** After a call, the scripts below it read the later `clock.day`, `clock.hour` and `clock.elapsedHours`. `clock.previous` keeps the turn's start. The rest of the same script reads the clock as it was.
+- **Requirements, cooldowns and Effect hours follow `clock`.** A trait, item or Skill that requires a time of day checks the same `clock.daypart` that the next script reads.
+- **The first call can move the clock back.** The AI measured an eight-hour turn from 22:00. After `clock.advance(30)`, the next script reads 22:30, and requirements check night.
+- **Calls from the turn's earlier timings add up too.** A call in At Game Start, Before the AI, an On Call Tool or During AI Output counts in the time After the AI starts from.
+- **A During AI Output call counts when the reply ends.** An On Call Tool that runs in the middle of the reply reads the old time.
+- **After the AI runs after Regen and the loss from low Hunger apply.** A call there that shortens the turn takes none of them back. One that makes it longer adds them for the extra hours. A call in an earlier timing sets the hours for both.
+- **A Skill used from the Skills tab doesn't change how long the turn takes.** When its script calls `clock.advance`, only later scripts of that same use read the new time.
+- **Between turns, a call moves no story time.** The same is true after the After the AI scripts. That late, these scripts run: **Each Turn** scripts, item scripts that the story's item changes start, scripts of Skills the story used, and **When a Trait Switches** scripts for traits that switch at the turn's end.
 - **The number must be 0 or more.** A negative or non-finite number stops the script with an error, and its writes are discarded.
 
 ```js

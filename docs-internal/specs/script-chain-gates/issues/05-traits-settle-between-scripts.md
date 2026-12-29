@@ -17,6 +17,8 @@ Today a stat write leaves such a trait with `enabled` true and `available` false
 - Traits also settle once before the first After the AI Script, over the AI's stat changes, regen and the turn's end time. Its switch Scripts run before that first Script. With no After the AI Script, the per-turn settle does this work, as today.
 - During AI Output settles traits for the next sentence's Scripts, but runs no switch Script until the landing (Script Run Order Q36 and Q42).
 - A trait whose own switch Script breaks its requirement now turns off at once. This is a stated behavior change, not a fault.
+- An Automatic trait that a Script's write allows turns on in the same settle. Ticket 03 found that it waits for a later settle today.
+- A switch Script that the During AI Output landing fires runs beside the turn today, so After the AI can start first and read old values. Reproduce it, then make After the AI wait for it. Each Timing reads what the nested runs before it left (Q8, Q9).
 - Check Scripts settles the same way and still fires no nested runs.
 - Items keep their present unequip rule here. Ticket 06 changes it.
 
@@ -27,6 +29,8 @@ Today a stat write leaves such a trait with `enabled` true and `available` false
 - [ ] The AI's stat change breaks a requirement. The trait is off, and its switch Scripts have run, before the first After the AI Script.
 - [ ] A trait whose own switch Script breaks its requirement turns off once and logs once. Two traits that switch each other stop at the caps with a warning.
 - [ ] During AI Output: the next sentence's Script reads the trait as off, and no switch Script runs until the landing. A stopped reply applies nothing.
+- [ ] After the AI reads what a switch Script fired by the During AI Output landing wrote, for an Option and for weather, however long that Script takes.
+- [ ] An Automatic trait turns on before the next Script when a Script's write meets its requirement.
 - [ ] Both re-rolls give the turn's traits and the same switch runs.
 - [ ] Two starvation cases that ticket 01 left unverified: a pending loss on a Health that an entity owns, and an item whose own bonus moves Health while a loss is pending. Every Gate reader agrees with the settle in both.
 - [ ] The bundled world harness runs before and after. Landed lists each changed result, and each trait whose own switch Script breaks its requirement. No expectation changes before the user has seen that list.

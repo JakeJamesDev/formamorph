@@ -52,6 +52,7 @@ import type { SliceAccess } from '@/lib/sliceStore';
 import type { SandboxMemory } from '@/lib/statCodeExecutor';
 import type { MemoryFields } from '@/lib/memoryUndo';
 import type { GateInput } from '@/lib/traitGates';
+import type { LatestValues } from '@/lib/gateWorld';
 import type {
   Body, ChatMessage, CodePins, Connection, Currency, Daypart, DiscoveredEntity, Dictionary, Effect, Entity, EntityStatValues, GameLocation,
   Item, OwnedTraitStates, PersonaRef, Placement, Placeholder, Skill, Slot, Stat, Trait, TraitGroup, WeatherKind, WorldOptionValues,
@@ -88,10 +89,8 @@ export interface PlayContext {
   libraryPersona: Entity | null;
   /** The placeholder session's set and rolls, which pins and names resolve under. */
   session: PinSession;
-  /** A Running Turn's latest Options, read in place of those in `state`. */
-  latestOptions?: () => WorldOptionValues;
-  /** A Running Turn's latest weather, read by gates and runs in place of the one in `state`. */
-  latestWeather?: WeatherKind;
+  /** A Running Turn's latest values, read by gates and runs in place of those in `state`. */
+  latest?: () => LatestValues;
   /** The narration verbatim-turns setting, which memory states read. */
   verbatimTurns: number;
   /** The Character Mentions setting, whose readings join the turns presence reads. */
@@ -338,10 +337,10 @@ export function activeTraitsFrom(
 /** The stat traits in force on a saved slice. */
 const inForceUnder = (
   held: Pick<TraitRuntimeState, 'ownedTraits'> & { acquired: readonly Trait[]; disabledTraitIds: readonly string[] },
-  entityStats: EntityStatValues | undefined, gated: TraitWorld, optionValues?: WorldOptionValues,
+  entityStats: EntityStatValues | undefined, gated: TraitWorld, values?: LatestValues,
 ) => statTraitsInForce(
   { traits: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, entityStats },
-  worldHolding(gated, undefined, optionValues),
+  worldHolding(gated, undefined, values),
 );
 
 export function entityInForceIn(owned: OwnedTraitStates, gated: TraitWorld) {
@@ -449,8 +448,11 @@ export const statCodePlaceholdersOf = (
 export function createPlayReads(state: PlayState, world: PlayWorld, context: PlayContext) {
   const { session } = context;
   const calendar = () => calendarOf(state.startHour);
-  const optionValues = () => context.latestOptions?.() ?? state.worldOptionValues;
-  const weather = () => context.latestWeather ?? state.weather;
+  const latest = () => context.latest?.() ?? {};
+  const optionValues = () => latest().optionValues ?? state.worldOptionValues;
+  const weather = () => latest().weather ?? state.weather;
+  /** The latest story hours. */
+  const hours = () => latest().clock?.elapsedHours ?? state.gameTime;
   const opening = () => playOpeningOf(state.drawnOpening, state.discoveredEntities, context.libraryPersona, world);
   const inPlay = () => inPlayOf(state, world, context);
   const libraryOn = (on: InPlayWorld) => on.entitiesOn(gateLibraryOf(world, context.libraryPersona, state.discoveredEntities));
@@ -494,7 +496,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     const names = namesOf(on);
     return gatedWorldFrom({
       ref, personaRef: state.personaRef, world, traitGroups: names.traitGroups(world.traitGroups),
-      daypart: daypartAt(state.gameTime, calendar()), weather: weather(), opening: opening(), itemInstances: state.itemInstances,
+      daypart: daypartAt(hours(), calendar()), weather: weather(), opening: opening(), itemInstances: state.itemInstances,
       optionValues: optionValues(), offStats: on.offStats, ownedTraits: state.ownedTraits, ...(held ?? cast(on, names)),
     });
   };
@@ -684,7 +686,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
       { acquired: chosenTraits(), disabledTraitIds: state.disabledTraitIds, ownedTraits: state.ownedTraits }, state.entityStats, gatedWorld(),
     ),
     inForceOn: (
-      held: Parameters<typeof inForceUnder>[0], entityStats?: EntityStatValues, values?: WorldOptionValues,
+      held: Parameters<typeof inForceUnder>[0], entityStats?: EntityStatValues, values?: LatestValues,
     ) => inForceUnder(held, entityStats, gatedWorld(), values),
     entityInForceUnder: (owned: OwnedTraitStates, gated: TraitWorld = gatedWorld()) => entityInForceIn(owned, gated),
     entityStatsOffIn: (gated: TraitWorld = gatedWorld()) => entityStatsOffUnder(gated),
@@ -698,7 +700,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
       return personaEntities(held.persona?.entity, held.traitEntities, state.personaRef);
     },
     /** The game as a Skill Use reads it, with `present` at the player's side and the story clock at `now`. */
-    skillPlay: (present: readonly string[], now: number = state.gameTime) => {
+    skillPlay: (present: readonly string[], now: number = hours()) => {
       const on = inPlay();
       const held = cast(on);
       const holders = [...statOwnerEntities(held.codeEntities), ...discovered(on).map((d) => d.entity)];

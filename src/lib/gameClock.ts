@@ -12,6 +12,7 @@
  */
 
 import { i18n } from '@/i18n/instance';
+import type { StatClock } from '@/lib/statCodeExecutor';
 import type { Daypart } from '@/types';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
@@ -312,6 +313,17 @@ export const clampClockEdit = (target: number, now: number, mergedFrom?: number)
 
 /** The daypart after `elapsed` story hours, read off the rounded minute the clock stamp and scripts share. */
 export const daypartAt = (elapsed: number, calendar?: WorldCalendar): Daypart => clockReading(elapsed, calendar).daypart;
+
+/** The story hours `clock` stands at. */
+export const clockHours = (clock: StatClock): number => clock.elapsedHours ?? clock.deltaHours ?? FLAT_HOURS_PER_TURN;
+
+/** `clock` after a script advances it by `minutes`. The advances replace the turn's own duration, as the commit lands
+ *  them, and each one moves the turn's end and its length together, so `previous` keeps the turn's start. */
+export function advancedStatClock(clock: StatClock, minutes: number): StatClock {
+  const delta = clock.deltaHours ?? FLAT_HOURS_PER_TURN;
+  const advanced = (clock.advancedHours ?? 0) + minutes / 60;
+  return { ...clock, advancedHours: advanced, deltaHours: advanced, elapsedHours: clockHours(clock) - delta + advanced };
+}
 
 /** The daypart a story opens at when nothing set its hour: what authoring lenses read. */
 export const OPENING_DAYPART: Daypart = daypart(DEFAULT_START_HOUR);

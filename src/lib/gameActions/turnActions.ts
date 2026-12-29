@@ -567,7 +567,6 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       if (beforeWorld?.location !== undefined) plan = scripted(planTurn({ ...planInput, destinationCount: 0, locationCount: 0 }));
       turn.carried.beforeBox = beforeBox;
       const beforeClock = advancedClock(gameTime, beforeWorld);
-      turn.reads.clock = beforeClock ?? null;
       let codeView = readsLive().sceneWrites(beforeBox, beforeClock);
       let lore = turnReads.turnLore(sentStore, beforeBox, codeView);
       /** The world the turn's prompts read: the code view, with the followers at the player's side. */
@@ -841,7 +840,6 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
             if (written) turn.carried.onCall = written;
             if (written || world || setOptions) {
               const clock = advancedClock(gameTime, turnWorldWrites);
-              turn.reads.clock = clock ?? null;
               codeView = readsLive().sceneWrites(turnCodeBase(turn), clock);
               lore = turnReads.turnLore(sentStore, turnCodeBase(turn), codeView);
               if (narrationBuilt) ctxStale = planCtxStale = true;

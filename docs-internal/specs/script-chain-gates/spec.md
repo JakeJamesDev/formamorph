@@ -110,7 +110,11 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 - The Gate World's stats include a starvation penalty that has not landed yet (Script Run Order Q29). Every Gate reads that view: `available`, switches, Skill `usable`, image and Layer rules, and equip requirements. A Script's own `stats` still show the value before the penalty.
 - The time of day, Skill cooldowns and Effect hours read the chain's clock (Q4, Q6). A turn's first `clock.advance` replaces the measured time, or the Time Per Turn. Later advances add to it. A short advance can therefore move the clock back from the measured end, and Gates follow it.
 - After the AI starts from every minute that earlier Timings advanced, During AI Output included. The running total carries over, so two Timings that each advance 60 minutes give two hours.
-- An Effect that starts or refreshes at this turn's end moves with that end and keeps its full hours (Effects R32). Only an Effect held from before the turn loses hours to an advance.
+- Before the AI starts from the minutes that At Game Start advanced, for its clock and its Gates.
+- Minutes from During AI Output join the turn's hours before the landing, as Before the AI and On Call minutes do. Regen and starvation then tick for that length. A short advance there shortens the tick, where today it ticks the measured time. An advance in After the AI keeps today's ticks. The changelog names this.
+- From the start of the Turn Landing, every settle reads the turn's end for a time requirement, with or without an advance.
+- A Skill the player queued before Send does not move the turn's time, as today. Its `clock.advance` serves only the later Scripts of its own run. The docs name this. To count it, a re-roll would need another saved field.
+- An Effect that starts or refreshes at this turn's end moves with that end and keeps its full hours (Effects R32). An Effect held from before the turn, or started by At Game Start, Before the AI or an On Call Tool, started at the turn's start or earlier (Effects R31), so it loses hours to an advance.
 - The Script Landing builds the first Gate World of a run from the run's own clock and the playthrough read's weather. Live and replay use the same code (Q7).
 - Three separate patches were considered and ruled out. They cannot give Q5, Q10 and Q11, and the equip patch alone makes the landing take the item off again.
 
@@ -154,7 +158,7 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 **Replay**
 
 - A stat re-roll and Regenerate Choices start from the pre-turn Options, weather and clock, then lay each replayed or saved write on in order.
-- The saved writes of an On Call or During AI Output Script gain optional weather and minutes (Q14). An output Script that sets only weather or time saves a record too; today it saves nothing. A turn saved without them re-rolls with the weather from the turn's start.
+- The saved writes of an On Call or During AI Output Script gain optional weather and minutes (Q14). An output Script that sets only weather or time saves a record too; today it saves nothing. A turn saved without them re-rolls with the weather from the turn's start, and its On Call and During AI Output minutes give today's result. Before the AI runs again there, so its minutes follow the new rule.
 - **This changes the save export shape,** additively. No migration and no version step. World files do not change. A ticket that needs any other field stops and asks.
 - The saved weather and minutes serve Gates and later Scripts during the replay. A stat re-roll still keeps the turn's own weather and time (Script Run Order Q33). If a re-rolled Script sets a different weather or time, a trait that only that write allowed turns off at the commit, with a log line.
 - A turn saved before the script memory record keeps its present Options rule (Turn Landing Q44).
@@ -228,3 +232,8 @@ One ticket carries each kind of requirement whole, live and replay together. If 
 - **Origin.** This is card 2 of the 2026-12-28 architecture review. The card named items and Options. The weather and time columns came from the test described above.
 - **Measured on 2026-12-28 at b5d0df1d0,** with throwaway tests at the stat code turn, since removed: both tables' live After the AI cases, and the Skill cooldown after an advance.
 - **Earlier partial fixes:** 1ef2efd08 gave image rules the chain's traits and stats, and 1497b6be1 gave image rules and pins the chain's Options. Neither covered items, weather or time.
+- **Gaps for the triage at the end of this spec,** from landed tickets, none ruled yet:
+  - Names in a request's lists are resolved at send (ticket 02).
+  - Regenerate Choices does not run a switch Script that a landing fires, for example from a trait that an equipped item grants. Its Option and weather writes are missing there. The Option half is older than this spec (ticket 03).
+  - The player switches a trait during a turn, and its Script sets a weather. The turn reads that weather, but a re-roll does not, because no saved field holds it (ticket 03).
+  - A queued Skill's weather counts for its turn, but its `clock.advance` is dropped. Counting it needs a third saved field, which the user has not approved (ticket 04).

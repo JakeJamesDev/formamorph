@@ -91,8 +91,10 @@ const liveBaseOf = (state: PlayState, traits: TraitRuntimeState): PreTurnCodeSta
   entityStats: traits.entityStats ?? {},
 });
 
-/** The story clock a run between turns reads. */
-const clockOf = (state: PlayState): Pick<StatClock, 'elapsedHours' | 'calendar'> => ({ elapsedHours: state.gameTime, calendar: calendarOf(state.startHour) });
+/** The story clock a run outside a turn's own batches reads: a Running Turn's latest, else the state's. */
+const clockOf = ({ context }: ScriptLanding, state: PlayState): Pick<StatClock, 'elapsedHours' | 'calendar'> => ({
+  elapsedHours: context.runningTurn()?.reads.clock ?? state.gameTime, calendar: calendarOf(state.startHour),
+});
 
 /** `run`'s turn with no action, as the mode reads it (`readsAction`). */
 const uncausedTurn = (at: ScriptLanding, run: ScriptAssembly, stopped: () => boolean): StatCodeTurn => chainedTurn(
@@ -170,7 +172,7 @@ export async function fireSwitchRuns(
   if (!events.length) return;
   const state = at.target.state();
   // The run reads `world`, which a persona change's gates differ from the state's in.
-  const run = context.assemble(to.stats, liveBaseOf(state, to), 'switch', { deltaHours: 0, ...clockOf(state) }, world);
+  const run = context.assemble(to.stats, liveBaseOf(state, to), 'switch', { deltaHours: 0, ...clockOf(at, state) }, world);
   if (!run) return;
   const reroll = context.reroll();
   const play = context.playSignal();
@@ -236,7 +238,7 @@ export async function runItemEventRuns(at: ScriptLanding, events: readonly ItemS
   if (!events.some((event) => scripted.has(event.itemId))) return;
   const state = at.target.state();
   const live = at.reads(state).traitState();
-  const run = context.assemble(live.stats, liveBaseOf(state, live), events[0].timing, { deltaHours: 0, ...clockOf(state) });
+  const run = context.assemble(live.stats, liveBaseOf(state, live), events[0].timing, { deltaHours: 0, ...clockOf(at, state) });
   if (!run) return;
   const generation = context.itemRunGeneration();
   const captured = captureRun(context.runningTurn());
@@ -278,7 +280,7 @@ export function runEffectTickRuns(at: ScriptLanding, ticks: readonly EffectTickC
     const reads = at.reads(state);
     const live = reads.traitState();
     const run = context.assemble(
-      live.stats, liveBaseOf(state, live), 'eachTurn', { deltaHours: hours, elapsedHours: now, calendar: clockOf(state).calendar }, reads.gatedWorld(),
+      live.stats, liveBaseOf(state, live), 'eachTurn', { deltaHours: hours, elapsedHours: now, calendar: calendarOf(state.startHour) }, reads.gatedWorld(),
     );
     const tickRun = { effect, effectName: context.resolvePH(effect.name), holder: context.holderOf(tick.holderId), minutes: Math.round(hours * 60) };
     return run && { run, execute: (turn) => runEffectTick(turn, tickRun, turn.inventory, totals) };
@@ -296,7 +298,7 @@ export function runSkillUseRuns(at: ScriptLanding, uses: readonly TurnSkillUse[]
     const skill = byId.get(skillId)!;
     const state = at.target.state();
     const live = at.reads(state).traitState();
-    const run = context.assemble(live.stats, liveBaseOf(state, live), 'used', { deltaHours: 0, ...clockOf(state) });
+    const run = context.assemble(live.stats, liveBaseOf(state, live), 'used', { deltaHours: 0, ...clockOf(at, state) });
     const use = { skill, skillName: context.resolvePH(skill.name), user, args: { by, targets, hit } };
     return run && { run, execute: (turn) => runSkillUse(turn, use, turn.inventory, totals) };
   });

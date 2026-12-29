@@ -9,7 +9,7 @@ import { turnEffectsAt, type TurnEffects, type TurnEffectStep } from './turnEffe
 import { aiChoicesOf, choicesPatch, turnReply, withLatestTurnPatched, withLatestTurnStored } from './storedTurn';
 import { selectVisitorAdditions } from './narrationReading';
 import { memoryPart, remadeMemory, turnScriptMemory, type PlayerChanges } from '@/lib/scriptMemory';
-import { mergeWorldWrites, withoutWeather } from '@/lib/worldWrites';
+import { mergeWorldWrites, withoutMinutes, withoutWeather } from '@/lib/worldWrites';
 import { effectLog, retimeCopies, settleModifiers } from '@/lib/modifierSettle';
 import { FLAT_HOURS_PER_TURN, storyMinute, type WorldCalendar } from '@/lib/gameClock';
 import { afterNightfall, isDaylight, landedWeatherChange, type WeatherChange } from '@/lib/weather';
@@ -46,7 +46,7 @@ import type { TurnScriptReads } from './runningTurn';
 import { landMemoryVerbs } from './latestTurnLanding';
 import { applyFollowerState } from '@/lib/followerBook';
 import { movePlayer, type MoveReads } from '@/lib/playerMove';
-import { NO_EARLY_GO } from '@/lib/playthroughState';
+import { NO_EARLY_GO, NO_MODIFIERS } from '@/lib/playthroughState';
 import type { LandedSkillUses, PendingCooldown, SkillUseSource } from './skillUseLanding';
 import { commitSettled, settleNow } from './storeSettle';
 import type { AITurnResult, Effect, Entity, GameLocation, InventoryOwner, InventoryPassOp, Item, PlayerStat, WeatherKind } from '@/types';
@@ -265,6 +265,8 @@ export function statRerollInput<S>(
     diaryNames?: Readonly<Record<string, string>>;
     /** What the replayed runs before the AI wrote. */
     replayedWorld?: WorldWrites;
+    /** The replayed runs ahead of the narration advanced the clock. */
+    advanced?: boolean;
   },
 ): StatRerollLandingInput<S> {
   // The turn's own measured duration; an unmeasured turn stores none.
@@ -277,6 +279,8 @@ export function statRerollInput<S>(
   // The turn's own script lines go, and the landing makes them again.
   const { codeMemory, codeDiaries, ...bare } = turn;
   const remade = at.saved.playerChanges ? bare : turn;
+  // The turn's own hours hold every advance ahead of its After the AI batch, and one the batch makes adds to them.
+  const advanced = at.advanced || !!turn.outputWrites?.some(({ writes }) => writes.minutes !== undefined);
   // The runs before the narration wrote first, then those a re-roll does not repeat, as in the live commit.
   const before = at.saved.playerChanges ? memoryPart(mergeWorldWrites(at.replayedWorld, turn.scriptMemory?.kept)) : undefined;
   return {
@@ -288,7 +292,7 @@ export function statRerollInput<S>(
     commit: withCodeWrites({
       turn: { ...remade, choices: aiChoicesOf(turn) },
       turnHours,
-      clock: { deltaHours: turnHours, elapsedHours: at.sentAt + turnHours, calendar: at.calendar },
+      clock: { deltaHours: turnHours, elapsedHours: at.sentAt + turnHours, calendar: at.calendar, ...(advanced && { advancedHours: turnHours }) },
       inventoryOps: turn.inventoryOps ?? [],
       statResponse: null, statChanges: [], statMaxChanges: {}, suggestedLocation: null, isOpeningTurn: false, openingHour: null,
       discoveries: [], codeMove: null, codeWrites: null, entityMoves: NO_ENTITY_MOVES, weather: null, passWeather: null,
@@ -491,7 +495,8 @@ export async function landTurn<S>(
 export async function landTurn<S>(
   input: LiveLandingInput | StatRerollLandingInput<S>, at: TurnLanding<S> | TurnLanding<S, StatRerollEffects<S>>, scripts: TurnScripts<S>,
 ): Promise<TurnLanded | null> {
-  const { commit, signal, context, entities, allEntities, saved, thresholdStats } = input;
+  let { commit } = input;
+  const { signal, context, entities, allEntities, saved, thresholdStats } = input;
   const { port, target } = at;
   // The re-roll overload is the only one with saved facts, and it takes the re-roll port.
   const reroll = saved ? (at.port as StatRerollEffects<S>) : null;
@@ -507,7 +512,7 @@ export async function landTurn<S>(
   const showChoices = (choices: readonly string[]) => target.land((step) => step.set('choices', [...choices]));
   // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
   const endOf = (landing: TurnCommit) => landing.clock.elapsedHours ?? context.gameTime + landing.turnHours;
-  const provisionalEnd = endOf(commit);
+  let lastEnd = endOf(commit);
   // A re-roll's clock ends where the turn did, whatever moved the live clock since.
   if (saved) {
     const end = endOf({ ...commit, ...saved.landed });
@@ -515,7 +520,18 @@ export async function landTurn<S>(
   }
   // Ahead of every write below, so a copy one of them applies neither ends nor ticks this turn (Q21).
   const effects = effectsNow(at);
-  setEffectTime(at, provisionalEnd);
+  setEffectTime(at, lastEnd);
+  if (turnReads) turnReads.copiesBefore = effects.ledger ?? NO_MODIFIERS;
+  /** Moves the turn's end to that of `landing`, with the copies that started or refreshed at the last one. */
+  const moveEnd = (landing: TurnCommit) => {
+    const end = endOf(landing);
+    setEffectTime(at, end);
+    const copies = target.state().modifiers;
+    const retimed = retimeCopies(copies, effects.ledger, lastEnd, end, effects.authored);
+    if (retimed !== copies) target.land((step) => step.set('modifiers', retimed));
+    lastEnd = end;
+    return end;
+  };
 
   const holdForScripts = steps.openingSteps && at.context.choicesHeldForScripts();
   const turnSeq = steps.openingSteps ? at.context.turnSeq() : undefined;
@@ -533,7 +549,15 @@ export async function landTurn<S>(
     : saved.outputWrites.length ? await scripts.landOutputRun({ base: saved.base, writes: saved.outputWrites })
       : { written: saved.base };
   if (stopped()) return null;
-  const { written: outputWritten, world: outputWorld, writes: outputWrites } = output;
+  const { written: outputWritten, writes: outputWrites } = output;
+  // The reply's advances join those before it, so everything below reads the turn's new length and end.
+  const outputWorld = withoutMinutes(output.world);
+  if (output.world?.minutes !== undefined) {
+    commit = withCodeWrites(commit, { minutes: output.world.minutes }, context);
+    moveEnd(commit);
+  }
+  // The settles from here on read the turn's end.
+  if (turnReads) turnReads.clock = lastEnd;
   const afterTriggers = at.context.afterTriggers();
   // The story's item changes land before the stat deltas, which then read their effects (Q53).
   const discovered = commit.discoveries.map((d) => ({ id: d.entity.id, name: d.entity.name }));
@@ -656,11 +680,7 @@ export async function landTurn<S>(
   const extraHours = final.turnHours - commit.turnHours;
   if (extraHours > 0) passTime(at, extraHours, regen, steps.advanceClock);
   else if (extraHours < 0 && steps.advanceClock) passTime(at, extraHours, null);
-  const turnEnd = endOf(final);
-  setEffectTime(at, turnEnd);
-  const heldCopies = target.state().modifiers;
-  const retimed = retimeCopies(heldCopies, effects.ledger, provisionalEnd, turnEnd, effects.authored);
-  if (retimed !== heldCopies) target.land((step) => step.set('modifiers', retimed));
+  const turnEnd = moveEnd(final);
 
   const codeTarget = steps.codeMove && final.codeMove && final.codeMove !== input.location?.id ? input.locations.find((loc) => loc.id === final.codeMove) : undefined;
   if (codeTarget) {
@@ -679,8 +699,10 @@ export async function landTurn<S>(
     });
     landWeather(at, change, final.weather);
   }
-  // From here every settle and run reads the state's weather. A stat re-roll's state holds the turn's own.
+  // From here every settle and run reads the state's weather and clock. A stat re-roll's state holds the turn's own.
   if (turnReads) {
+    turnReads.clock = null;
+    turnReads.copiesBefore = null;
     turnReads.weather = null;
     turnReads.weatherLanded = true;
   }

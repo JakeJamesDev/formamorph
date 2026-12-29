@@ -145,7 +145,7 @@ export async function runBenchScripts(
       opening: sandboxOpeningOf(resolveDrawnOpening(world.benchOpening, drawnOpeningSourcesOf(world)), (text, owner) =>
         (owner ? resolvers.resolveEntityText(owner, text) : resolvers.resolvePH(text))),
       places: scriptPlaces(book, reads.positionWorld(now, state.currentLocation?.id)), generics: book.generics,
-      effectNow: state.gameTime, discovered: [], pinsFor: reads.pinsFor, ...resolvers, prompts: () => host.prompts,
+      discovered: [], pinsFor: reads.pinsFor, ...resolvers, prompts: () => host.prompts,
     }, { source: 'liveBase', base, ...(traitWorld && { worldOverride: traitWorld }) }, () => null);
     const run = assembleScriptRun(authoredDataOf(reads, playWorld, world.scripts), read, { before: stats, afterAsks: stats, asks: [], clock, timing });
     return { ...run, turn: { ...run.turn, onRun: ({ home, timing: at }, outcome) => { runs.push({ home, timing: at, outcome }); } } };

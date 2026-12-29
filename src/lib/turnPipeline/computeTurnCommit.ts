@@ -328,7 +328,8 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
   if (minutes !== undefined) {
     turnHours = minutes / 60;
     turn = { ...turn, timeDelta: turnHours };
-    clock = { ...clock, deltaHours: turnHours, elapsedHours: (clock.elapsedHours ?? 0) - (clock.deltaHours ?? 0) + turnHours };
+    // A later advance adds to these.
+    clock = { ...clock, deltaHours: turnHours, advancedHours: turnHours, elapsedHours: (clock.elapsedHours ?? 0) - (clock.deltaHours ?? 0) + turnHours };
   }
   // A script's set replaces the pass's answer, and the nightfall rule reads the final weather at the turn's end,
   // so a set of Bright Sun that ends at night is Clear. A world whose weather cannot change keeps none.

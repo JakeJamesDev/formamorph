@@ -135,12 +135,12 @@ export interface SandboxState {
   /** The world's Currencies and the Placements that track a shopkeeper's Currency Items, which `currencies` reads and pays
    *  over. Absent ⇒ no Currency. */
   money?: { currencies: readonly Currency[]; placements: readonly Placement[] };
-  /** The world's Effects and the copies held, which `effects` and each holder's `effects` read; `now` is the story
-   *  clock's `gameTime`. Absent ⇒ no Effect. */
-  effects?: { authored: readonly Effect[]; ledger: ModifierLedger | undefined; now: number };
-  /** The world's Skills and the cooldowns that run, which `skills` and each holder's `skills` read; `now` is the story
-   *  clock's `gameTime`. Absent ⇒ no Skill. */
-  skills?: { authored: readonly Skill[]; cooldowns: SkillCooldowns | undefined; now: number };
+  /** The world's Effects and the copies held, which `effects` and each holder's `effects` read at `clock`. `before` is
+   *  the copies from ahead of those that start or refresh at the turn's end; absent ⇒ no copy does. Absent ⇒ no Effect. */
+  effects?: { authored: readonly Effect[]; ledger: ModifierLedger | undefined; before?: ModifierLedger };
+  /** The world's Skills and the cooldowns that run, which `skills` and each holder's `skills` read at `clock`.
+   *  Absent ⇒ no Skill. */
+  skills?: { authored: readonly Skill[]; cooldowns: SkillCooldowns | undefined };
   /** The Bodies `body` reads, with the picks that decide which is in force. Absent ⇒ no Bodies. */
   bodies?: { world: BodyWorld & { slots?: readonly Slot[] }; persona: PersonaRef | undefined };
 }
@@ -302,8 +302,8 @@ export interface ScriptTrigger {
   args: Readonly<Record<string, unknown>>;
 }
 
-/** What one script wrote to stats, pins, traits, items, Effects, Bodies and the weather, in the shape a save keeps. Its
- *  other scene writes are left out: a stat re-roll keeps the turn's location, clock and cast. */
+/** What one script wrote to stats, pins, traits, items, Effects, Bodies, the weather and the clock, in the shape a save
+ *  keeps. Its other scene writes are left out: a stat re-roll keeps the turn's location, length and cast. */
 export interface SavedScriptWrites {
   stats?: { owner: OwnerId; writes: TargetWrite[] }[];
   placeholders?: PlaceholderWrite[];
@@ -322,6 +322,9 @@ export interface SavedScriptWrites {
   bodies?: BodyWrite[];
   /** The weather it set, which later runs and gates of a replay read. Absent ⇒ none; an older save lacks it. */
   weather?: WeatherKind;
+  /** The minutes it advanced, which later runs and gates of a replay read; the turn's saved hours hold them already.
+   *  Absent ⇒ none; an older save lacks it. */
+  minutes?: number;
 }
 
 /** A run laid on again from its saved writes: its Tool, stat, trait or script name, for the log, and the writes. */
@@ -589,6 +592,7 @@ function savedWrites({ stats, placeholders, traits, lore, world, options, media 
     ...(world?.effects?.length ? { effects: [...world.effects] } : {}),
     ...(world?.bodies?.length ? { bodies: [...world.bodies] } : {}),
     ...(world?.weather ? { weather: world.weather } : {}),
+    ...(world?.minutes !== undefined ? { minutes: world.minutes } : {}),
   };
 }
 
@@ -600,10 +604,11 @@ function replayedOf(turn: StatCodeTurn, unit: ScriptUnit, writes: ScriptWrites, 
 }
 
 /** Saved writes as a run lays them on. */
-const scriptWritesOf = ({ stats = [], placeholders = [], traits, lore, options, media, inventory, effects, bodies, weather }: SavedScriptWrites): ScriptWrites => ({
+const scriptWritesOf = ({ stats = [], placeholders = [], traits, lore, options, media, inventory, effects, bodies, weather, minutes }: SavedScriptWrites): ScriptWrites => ({
   stats: new Map(stats.map(({ owner, writes }) => [owner, writes])), placeholders, ...(traits ? { traits } : {}), ...(lore ? { lore } : {}),
-  ...(inventory || effects || bodies || weather ? { world: {
+  ...(inventory || effects || bodies || weather || minutes !== undefined ? { world: {
     ...(inventory ? { inventory } : {}), ...(effects ? { effects } : {}), ...(bodies ? { bodies } : {}), ...(weather ? { weather } : {}),
+    ...(minutes !== undefined ? { minutes } : {}),
   } } : {}),
   ...(options ? { options } : {}), ...(media ? { media } : {}),
 });
@@ -1091,7 +1096,7 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
   };
   const set = state.placeholders;
   const codePins = withPinWrites(set?.codePins ?? {}, result.pinWrites);
-  const gated = withGateWrites(ownerTraits.world, result.optionWrites, result.worldWrites?.weather);
+  const gated = withGateWrites(ownerTraits.world, result, turn.state.clock);
   // An owner that did not run keeps its mark.
   const world = gated.pendingLoss ? { ...gated, pendingLoss: lossesAfter(gated.pendingLoss, result.stats,
     Object.fromEntries((state.owners ?? []).map((owner) => [owner.id, result.owners?.[owner.id]?.stats ?? owner.stats]))) } : gated;
@@ -1532,8 +1537,8 @@ function settledStep(
 ): StatCodeTurnResult {
   const { state } = turn;
   const optionWrites = writes?.options ?? [];
-  // Gates read the run's Option and weather writes at this timing (Q17).
-  const held = withGateWrites(state.ownerTraits.world, optionWrites, writes?.world?.weather);
+  // Gates read the run's Option, weather and clock writes at this timing (Q17).
+  const held = withGateWrites(state.ownerTraits.world, { optionWrites, worldWrites: writes?.world }, state.clock);
   const before = runtimeStateOf(state);
   const owned = state.owners ?? [];
   const pinWrites = pinWritesOf(writes?.placeholders ?? []);

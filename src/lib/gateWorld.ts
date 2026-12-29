@@ -1,9 +1,11 @@
-/** The Gate World a Script chain's gates read: its pending losses, and the one overlay on top of it. Pure. */
+/** The Gate World a Script chain's gates read: its pending losses, and the values a turn's Scripts move. Pure. */
+import { advancedStatClock, clockHours, daypartAt } from './gameClock';
 import { scoped } from './scope';
 import type { PendingLosses, TraitWorld } from './traitRuntime';
 import { withOptionWrites } from './worldOptions';
-import type { OptionWrite } from './statCodeExecutor';
-import type { PlayerStat, WeatherKind } from '@/types';
+import type { OptionWrite, StatClock } from './statCodeExecutor';
+import type { StatCodeTurnResult } from './statCodeTurn';
+import type { PlayerStat, WeatherKind, WorldOptionValues } from '@/types';
 
 type Losses = Readonly<Record<string, number>>;
 
@@ -35,13 +37,35 @@ export const lossesAfter = (
   Object.fromEntries(Object.entries(pending.owners).map(([id, losses]) => [id, marked(losses, owners[id] ?? [])])),
 );
 
-/** `gate` with the time of the turn's end. Skill `usable`, equip requirements and the item settles read it until time
- *  follows Scripts. */
-export const atTurnEnd = (gate: TraitWorld, { daypart }: Pick<TraitWorld, 'daypart'>): TraitWorld => ({ ...gate, daypart });
+/** What a turn's Scripts move and its later gates read. An absent one holds the value from before. */
+export interface LatestValues {
+  optionValues?: WorldOptionValues;
+  weather?: WeatherKind;
+  clock?: StatClock;
+}
 
-/** `gate` after a Script's Option and weather writes. */
-export const withGateWrites = (gate: TraitWorld, options: readonly OptionWrite[] | undefined, weather: WeatherKind | undefined): TraitWorld => (
-  options?.length || weather ? {
-    ...gate, ...(options?.length && { optionValues: withOptionWrites(gate.optionValues, options) }), ...(weather && { weather }),
-  } : gate
+/** The writes of a Script or a run that move a latest value. */
+export type LatestWrites = Pick<StatCodeTurnResult, 'worldWrites'> & { optionWrites?: readonly OptionWrite[] };
+
+/** `world` with its gates reading `latest`; the same world when it holds none. */
+export const withLatest = (world: TraitWorld, { optionValues, weather, clock }: LatestValues): TraitWorld => (
+  optionValues || weather || clock ? {
+    ...world, ...(optionValues && { optionValues }), ...(weather && { weather }),
+    ...(clock && { daypart: daypartAt(clockHours(clock), clock.calendar) }),
+  } : world
+);
+
+/** The values of `latest` that `wrote` moves, moved. */
+const movedBy = ({ optionValues, clock }: LatestValues, { optionWrites, worldWrites }: LatestWrites): LatestValues => ({
+  ...(optionWrites?.length && { optionValues: withOptionWrites(optionValues, optionWrites) }),
+  ...(worldWrites?.weather && { weather: worldWrites.weather }),
+  ...(clock && worldWrites?.minutes !== undefined && { clock: advancedStatClock(clock, worldWrites.minutes) }),
+});
+
+/** `latest` after `wrote`. */
+export const latestAfter = <L extends LatestValues>(latest: L, wrote: LatestWrites): L => ({ ...latest, ...movedBy(latest, wrote) });
+
+/** `gate` after what a Script wrote, which started at `clock`; the same gate when it moved no latest value. */
+export const withGateWrites = (gate: TraitWorld, wrote: LatestWrites, clock: StatClock): TraitWorld => (
+  withLatest(gate, movedBy({ optionValues: gate.optionValues, clock }, wrote))
 );

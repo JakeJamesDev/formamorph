@@ -93,9 +93,17 @@ describe('the gated world', () => {
 
   it('reads a Running Turn’s latest Options over those of the state it was sent from', () => {
     const latest = { diff: 'easy' };
-    const ctx = { ...context, latestOptions: () => latest };
+    const ctx = { ...context, latest: () => ({ optionValues: latest }) };
     expect(reads({ worldOptionValues: { diff: 'hard' } }, ctx).gatedWorld().optionValues).toBe(latest);
     expect(reads({ worldOptionValues: { diff: 'hard' } }).gatedWorld().optionValues).toEqual({ diff: 'hard' });
+  });
+
+  it('reads a Running Turn’s latest time in gates and Skills over the state’s', () => {
+    // The story starts at 08:00, so hour 2 is morning and hour 15 is night.
+    const ahead = reads({ gameTime: 2 }, { ...context, latest: () => ({ clock: { elapsedHours: 15 } }) });
+    expect([ahead.gatedWorld().daypart, ahead.skillPlay([]).now, ahead.skillPlay([]).gates.daypart]).toEqual(['night', 15, 'night']);
+    const held = reads({ gameTime: 2 });
+    expect([held.gatedWorld().daypart, held.skillPlay([]).now, held.skillPlay([]).gates.daypart]).toEqual(['morning', 2, 'morning']);
   });
 });
 

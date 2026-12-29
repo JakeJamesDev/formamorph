@@ -416,15 +416,15 @@ describe('replayOutputRun', () => {
     expect(named).toEqual([{ name: 'Ink', owner: undefined }, { name: 'Health', owner: null }]);
   });
 
-  it('saves a Tool call\'s writes, and leaves clock and memory writes out', async () => {
+  it('saves a Tool call\'s writes, its clock writes included, and leaves memory writes out', async () => {
     const opened = start({ worldScripts: [script('memories.append("Line."); clock.advance(30);')] });
     const run = openOutputRun(opened, { triggers: () => [{ name: 'strike', code: 'stats.Health.value -= 1;', args: {} }] })!;
     await play(run, ['One.']);
     expect(run.result()?.worldWrites).toMatchObject({ minutes: 30, memory: ['Line.'] });
     const writes = run.result()?.outputWrites;
-    expect(writes).toMatchObject([{ name: 'strike', writes: { stats: [{ owner: null, writes: [{ id: 'h', value: 9 }] }] } }]);
-    expect(Object.keys(writes![0].writes)).toEqual(['stats']);
-    expect((await replayOutputRun(opened, run.result()!.outputWrites!)).worldWrites).toBeUndefined();
+    expect(writes).toMatchObject([{ name: 'strike', writes: { stats: [{ owner: null, writes: [{ id: 'h', value: 9 }] }] } }, {}]);
+    expect(writes!.map((each) => Object.keys(each.writes))).toEqual([['stats'], ['minutes']]);
+    expect((await replayOutputRun(opened, writes!)).worldWrites).toEqual({ minutes: 30 });
   });
 
   it('keeps nothing of a retracted reply', async () => {
@@ -439,7 +439,7 @@ describe('replayOutputRun', () => {
     const mira = { id: 'mira', name: 'Mira', traits: [], stats: [] };
     const bleed = { id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' as const }, modifiers: [] };
     const opened = start({
-      worldScripts: [script('effects.Bleed.apply(entities.Mira);')], effects: { authored: [bleed], ledger: {}, now: 0 },
+      worldScripts: [script('effects.Bleed.apply(entities.Mira);')], effects: { authored: [bleed], ledger: {} },
       ownerTraits: { ...holding(calm), entities: [mira] } as never,
     });
     const run = openOutputRun(opened)!;

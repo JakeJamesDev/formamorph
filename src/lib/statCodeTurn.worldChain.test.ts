@@ -166,16 +166,17 @@ describe('a stat re-roll’s chain', () => {
     expect(echoOf(moved)).toBe(1);
     // The write is in the result for the caller, GameViewer, to drop; it never reaches the state a run is handed.
     expect(moved.worldWrites?.location).toBe('dock');
-    // A Tool call's saved writes carry no scene write, so its replay never moves the kept location, clock or cast.
+    // A Tool call's saved writes carry the clock's minutes and no other scene write, so its replay never moves the kept location or cast.
     const scene = 'location.move("Hill"); clock.advance(60); memories.append("Tor lied."); entities.Bram.diary("Hid."); discover("Wick", "A courier."); entities.Bram.move("Dock");';
     const called = await runStatCodeTurn(turnOf({ triggers: [{ name: 'Tool', code: `${scene} stats.Echo.value = 5;`, args: {} }] }));
     expect(called.worldWrites?.location).toBe('hill');
     const replayed = await runStatCodeTurn(turnOf({
       memories: [],
-      worldScripts: scripts('stats.Echo.value += (location.name === "Dock" ? 10 : 0) + (clock.elapsedHours === 10 ? 100 : 0) + (memories.length === 0 ? 1000 : 0) + (Object.keys(entities).includes("Wick") ? 0 : 10000);'),
+      worldScripts: scripts('stats.Echo.value += (location.name === "Dock" ? 10 : 0) + clock.elapsedHours * 100 + (memories.length === 0 ? 1000 : 0) + (Object.keys(entities).includes("Wick") ? 0 : 10000);'),
       replayed: [{ name: 'Tool', writes: called.triggerWrites ?? {} }],
     }));
-    expect(echoOf(replayed)).toBe(11115);
-    expect(replayed.worldWrites).toBeUndefined();
+    // The later script reads hour 11, the Dock, no memory and no Wick.
+    expect(echoOf(replayed)).toBe(12115);
+    expect(replayed.worldWrites).toEqual({ minutes: 60 });
   });
 });

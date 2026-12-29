@@ -125,6 +125,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The preset import dialog now shows the tuning checkbox on every overwrite.** It also shows the checkbox for files that hold only a reasoning budget.
   - **Scripts:**
     - **Requirements now count the items and Options that scripts changed earlier in the same turn.** A trait no longer switches off right after a script gives its item. Requirements also count the Health loss from low Hunger.
+    - **Skill cooldowns, Effect hours and time-of-day requirements now follow each `clock.advance` in your scripts.** Requirements in After the AI use the turn's end, as `clock` does. Time a script adds during the reply now counts there too, and sets the turn's Regen and Hunger loss.
   - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
