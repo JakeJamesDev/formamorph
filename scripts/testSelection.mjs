@@ -189,6 +189,8 @@ export const GRAPH_COVERED = {
  * selects its importers.
  */
 export const PATH_TRIGGERS = {
+  'scripts/mutationCheck.mjs': ['scripts/mutationCheck.test.mjs'],
+  'scripts/mutationCheckPlugin.mjs': ['scripts/mutationCheck.test.mjs'],
   'docs/*.md': ['src/lib/docs/bundledDocsIndex.ts', 'src/lib/docs/docsCoverage.test.ts', 'src/lib/docs/bundledDocsIndex.test.ts', 'src/lib/codeGuideLinks.test.ts', 'scripts/buildWiki.test.mjs'],
   'src/index.css': ['src/lib/landingPulse.test.ts', 'electron/windowChrome.test.mjs'],
   'src/fonts.ts': ['src/fonts.test.ts'],
