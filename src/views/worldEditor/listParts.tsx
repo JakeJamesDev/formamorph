@@ -2,7 +2,6 @@ import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
 import { EditorRowDeselectProvider } from '@/components/EditorRow';
-import { SelectedContentActions } from '@/components/ContentLinkStatus';
 import { PanelErrorBoundary } from '@/components/PanelErrorBoundary';
 import { Card, CardContent } from '@/components/ui/card';
 import { ListDetail } from '@/components/ui/list-detail';
@@ -10,7 +9,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tip } from '@/components/ui/tooltip';
-import { useEditorMode } from '@/lib/editorMode';
 import { isSurfaceTarget, routeText, TARGET_ATTRIBUTE, type TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useElementSize } from '@/lib/useElementSize';
 import { cn } from '@/lib/utils';
@@ -20,7 +18,9 @@ import { RAIL_ROOM_PX } from '../worldEditorTabs';
 import { BenchPanel } from './benchParts';
 import { SaveStatusButton, SectionRail, SectionsBarPart } from './chromeParts';
 import { DetailPanel } from './detailParts';
-import { useEditorTabTables, useLinking, useTabParts, useTabShape } from './editorParts';
+import { useEditorTabTables, useTabParts, useTabShape, useUnsplitParts } from './editorParts';
+import { LibraryActions } from './tabs/LibraryActions';
+import { splitTab } from './tabs/splitTabs';
 
 /** The open tab's list, its toolbar and actions, and the layouts that hold the list. */
 
@@ -57,6 +57,13 @@ function LocationViewToggle() {
 
 /** A tab with no list (Overview) renders no row. */
 function ListToolbar() {
+  const activeTab = useEditorView('activeTab');
+  const split = splitTab(activeTab);
+  if (split) return <split.Toolbar target={listToolbarTarget(activeTab)} />;
+  return <UnsplitToolbar />;
+}
+
+function UnsplitToolbar() {
   const { list } = useTabParts();
   const activeTab = useEditorView('activeTab');
   if (!list) return null;
@@ -66,15 +73,28 @@ function ListToolbar() {
 
 /** The list, or the Overview's first form, with the unsplit adapters' confirm dialogs. */
 function ListContent() {
-  const { list, dialogs } = useTabParts();
+  const split = splitTab(useEditorView('activeTab'));
+  return (
+    <>
+      {split ? <split.List /> : <UnsplitList />}
+      <HostDialogs />
+    </>
+  );
+}
+
+function UnsplitList() {
+  const { list } = useTabParts();
   const activeTab = useEditorView('activeTab');
   return (
     <>
       {activeTab === 'overview' && <WorldOverviewManager />}
       <EditorRowDeselectProvider value={list?.onBack ?? null}>{list?.list}</EditorRowDeselectProvider>
-      {dialogs}
     </>
   );
+}
+
+function HostDialogs() {
+  return <>{useTabParts().dialogs}</>;
 }
 
 /** One panel per tab so every trigger's `aria-controls` resolves. Only the active tab has a body, so the
@@ -91,29 +111,25 @@ function TabPanels({ children }: { children?: ReactNode }) {
 
 /** The tab's own actions: the List Editor's, or Save to Library on the two tabs that act on a selected item. */
 function TabActions() {
-  const { t } = useTranslation('editor');
-  const { list, hasSelectedContent, selectedLinkable } = useTabParts();
-  const linking = useLinking();
-  const { advanced } = useEditorMode();
-  if (list?.listActions) return <>{list.listActions}</>;
-  if (!hasSelectedContent) return null;
-  // Export moves into this button's menu: what an author does with the selected entity or book is one
-  // control, and saving it to the library is the everyday half of it.
-  return (
-    <SelectedContentActions
-      disabled={!selectedLinkable}
-      {...(selectedLinkable
-        ? linking.controlFor(selectedLinkable, advanced)
-        : { faceLabel: t(($) => $.editor.worldEditor.saveToLibrary), faceTip: t(($) => $.editor.worldEditor.selectEntityOrDictionaryFirst), onFace: () => {}, menu: [] })}
-    />
-  );
+  const split = splitTab(useEditorView('activeTab'));
+  if (split) return split.Actions ? <split.Actions /> : null;
+  return <UnsplitActions />;
 }
+
+function UnsplitActions() {
+  const { list, hasSelectedContent, selectedLinkable } = useTabParts();
+  if (list?.listActions) return <>{list.listActions}</>;
+  return hasSelectedContent ? <LibraryActions item={selectedLinkable} /> : null;
+}
+
+const footerRow = (actions: ReactNode) => <div className="p-3 border-t flex flex-wrap gap-2">{actions}</div>;
 
 /** Desktop's world actions live in the app bar, so its footer draws only on a tab with actions of its own. */
 export function DesktopFooterBody() {
-  const { list, hasSelectedContent } = useTabParts();
-  if (!list?.listActions && !hasSelectedContent) return null;
-  return <div className="p-3 border-t flex flex-wrap gap-2"><TabActions /></div>;
+  const split = splitTab(useEditorView('activeTab'));
+  const parts = useUnsplitParts(split);
+  if (split) return split.Actions ? footerRow(<split.Actions />) : null;
+  return !parts?.list?.listActions && !parts?.hasSelectedContent ? null : footerRow(<UnsplitActions />);
 }
 export const DesktopFooter = memo(DesktopFooterBody);
 
@@ -173,6 +189,10 @@ export const ListPane = memo(ListPaneBody);
 
 /** The footer of mobile's pushed detail. */
 function ListFooterActions() {
+  return splitTab(useEditorView('activeTab')) ? null : <UnsplitDetailActions />;
+}
+
+function UnsplitDetailActions() {
   return <>{useTabParts().list?.footer}</>;
 }
 

@@ -39,7 +39,7 @@ export const rows: RedrawRow[] = [{
   layouts: ['desktop'],
   redraws: [
     'tour run', 'tour bar', 'tour notes', 'in game panel',
-    'routes', 'section rail', 'list pane', 'palette', 'detail footer',
+    'routes', 'section rail', 'list pane', 'detail footer',
   ],
   prepare: () => tourAt(toAnotherTab.from),
   act: () => stepBack(toAnotherTab.to),

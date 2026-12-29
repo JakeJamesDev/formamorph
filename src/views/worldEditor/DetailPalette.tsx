@@ -1,9 +1,9 @@
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import PlaceholderPaletteBar from '@/components/prompt/PlaceholderPaletteBar';
 import { useEditorMode } from '@/lib/editorMode';
 import { cn } from '@/lib/utils';
-import { useTabShape } from './editorParts';
+import { PaletteScopeContext } from './editorParts';
 
 /** One palette for the whole panel, the Placeholders tab included: a value is a chip field like any other,
  *  and the palette leaves out whatever would loop back into the value being edited. Over an entity's or
@@ -11,7 +11,7 @@ import { useTabShape } from './editorParts';
 export function DetailPaletteBody({ capped = false }: { capped?: boolean }) {
   const { placeholders } = useGameData();
   const { advanced } = useEditorMode();
-  const { paletteScopeId } = useTabShape();
+  const paletteScopeId = useContext(PaletteScopeContext);
   if (!advanced) return null;
   return (
     <PlaceholderPaletteBar

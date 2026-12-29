@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type MutableRefObject, type ReactNode } from 'react';
+import { createContext, use, useContext, useMemo, type MutableRefObject, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { useLibraryLinking } from '@/lib/useLibraryLinking';
 import type { ListEditorParts } from '@/components/listEditorHooks';
@@ -30,7 +30,6 @@ export interface TabParts {
   list: ListEditorParts | null;
   /** The unsplit adapters' confirm dialogs, drawn with the list. */
   dialogs: ReactNode;
-  detailFills: boolean;
   selectedLinkable: Entity | Dictionary | null | undefined;
   hasSelectedContent: boolean;
   findField: FocusFieldHint | null;
@@ -44,8 +43,6 @@ export interface TabShape {
   hasList: boolean;
   showDetail: boolean;
   ownsSlot: boolean;
-  /** Whose scoped placeholders the palette leads with. */
-  paletteScopeId: string | undefined;
   /** Pops the open list's detail. */
   back: () => void;
 }
@@ -61,6 +58,10 @@ export const LinkingContext = createContext<LinkingHandle | null>(null);
 export const BeginAddContext = createContext<LinkingHandle['beginAdd'] | null>(null);
 export const TabContext = createContext<TabParts | null>(null);
 export const TabShapeContext = createContext<TabShape | null>(null);
+/** The held selection's panel fills the pane, so it takes a flex column instead of a scroll. */
+export const DetailFillsContext = createContext(false);
+/** Whose scoped placeholders the palette leads with. */
+export const PaletteScopeContext = createContext<string | undefined>(undefined);
 
 const required = <T,>(value: T | null): T => {
   if (value === null) throw new Error('A World Editor part is drawn outside its provider');
@@ -70,6 +71,8 @@ const required = <T,>(value: T | null): T => {
 export const useLinking = () => required(useContext(LinkingContext));
 export const useBeginAdd = () => required(useContext(BeginAddContext));
 export const useTabParts = () => required(useContext(TabContext));
+/** The interim host's parts, or null on a split tab, which then doesn't redraw when the host does. */
+export const useUnsplitParts = (split: object | undefined) => (split ? null : required(use(TabContext)));
 
 export const useTabShape = () => required(useContext(TabShapeContext));
 

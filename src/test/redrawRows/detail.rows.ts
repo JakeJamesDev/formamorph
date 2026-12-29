@@ -7,7 +7,7 @@ import { openEditorTab } from '@/test/worldEditorBench';
 export const rows: RedrawRow[] = [{
   change: 'Open an entity on its own screen',
   layouts: ['mobile'],
-  redraws: ['mobile list holder', 'palette'],
+  redraws: ['mobile list holder', 'palette', 'entity list', 'entity detail', 'entity actions'],
   prepare: async () => {
     openEditorTab(/Entities/);
     await passTime(2000);

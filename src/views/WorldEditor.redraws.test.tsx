@@ -88,6 +88,23 @@ vi.mock('@/views/worldEditor/EditorRuns', async (real) => (await import('@/test/
 vi.mock('@/views/worldEditor/EditorRoutes', async (real) => (await import('@/test/redraws')).countedModule(await real(), { EditorRoutes: 'routes' }));
 vi.mock('@/components/editor/FindBarPart', async (real) => (await import('@/test/redraws')).countedModule(await real(), { FindBarPart: 'find bar' }));
 
+vi.mock('@/views/worldEditor/tabs/entities/EntitiesTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  EntityToolbar: 'entity toolbar',
+  EntityList: 'entity list',
+  EntityDetail: 'entity detail',
+  EntityActions: 'entity actions',
+}));
+vi.mock('@/views/worldEditor/tabs/effects/EffectsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  EffectToolbar: 'effect toolbar',
+  EffectList: 'effect list',
+  EffectDetail: 'effect detail',
+}));
+vi.mock('@/views/worldEditor/tabs/skills/SkillsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  SkillToolbar: 'skill toolbar',
+  SkillList: 'skill list',
+  SkillDetail: 'skill detail',
+}));
+
 const rows = Object.values(import.meta.glob<{ rows: RedrawRow[] }>('../test/redrawRows/*.rows.ts', { eager: true }))
   .flatMap((file) => file.rows);
 
@@ -109,7 +126,7 @@ describe.each<Layout>(['desktop', 'mobile'])('redraws on %s', (layout) => {
   afterEach(() => { restoreViewport?.(); restoreViewport = undefined; });
 
   it.each(rows.filter((row) => !row.layouts || row.layouts.includes(layout)))('$change', async (row) => {
-    renderOnHeldClock(WORLD, 'simple');
+    renderOnHeldClock(row.world ?? WORLD, 'simple');
     await passTime(2000);
     await row.prepare?.(layout);
     // A part that lost its counter would pass every row.
@@ -118,7 +135,7 @@ describe.each<Layout>(['desktop', 'mobile'])('redraws on %s', (layout) => {
     await row.act(layout);
     for (const part of new Set([...countedParts(), ...row.redraws])) {
       const message = `${part}, ${layout}, ${row.change}`;
-      if (row.redraws.includes(part)) expect(commitsOf(part), message).toBe(1);
+      if (row.redraws.includes(part)) expect(commitsOf(part), message).toBe(row.twice?.includes(part) ? 2 : 1);
       else expect(runsOf(part), message).toBe(0);
     }
   });
@@ -147,7 +164,8 @@ describe.each<Layout>(['desktop', 'mobile'])('redraws on %s', (layout) => {
     resetRedraws();
     fireEvent.click(screen.getByText('Harbor Steps'));
     await passTime(1000);
-    expect(commitsOf('palette'), layout).toBeGreaterThan(0);
+    // The part that draws the detail proves the click landed.
+    expect(commitsOf(layout === 'desktop' ? 'detail footer' : 'mobile list holder'), layout).toBeGreaterThan(0);
     for (const part of ['bench run', 'bench button', 'bench panel', 'bench dock', 'bench drawer']) {
       expect(runsOf(part), `${part}, ${layout}`).toBe(0);
     }

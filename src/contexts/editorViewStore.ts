@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo } from 'react';
 import { useStoreSlice, useStoreSlices } from '@/contexts/storeSlice';
-import { useTreeCollapseOver, type TreeKeyState } from '@/components/treeCollapse';
+import { drawsSame, useTreeCollapseOver, type TreeKeyState } from '@/components/treeCollapse';
 import type { ListSearch } from '@/components/listToolbarHooks';
 import { EDITOR_VIEW_TABS, perTabKey, type EditorViewState, type EditorViewStore } from '@/lib/editorViewState';
 import type { RevealTab } from '@/lib/historyReveal';
@@ -46,6 +46,18 @@ export function useEditorTreeCollapse() {
     [store],
   );
   return useTreeCollapseOver(states, change);
+}
+
+/** One tab's tree folds; another tab's fold or a newly recorded reveal redraws nothing here. */
+export function useEditorTabCollapse(tab: RevealTab) {
+  const store = useEditorViewStore();
+  const state = useStoreSlice(store, perTabKey('folds', tab), drawsSame as (held: unknown, next: unknown) => boolean) as TreeKeyState;
+  const states = useMemo(() => ({ [tab]: state }), [tab, state]);
+  const change = useCallback(
+    (_key: string, next: (prev: TreeKeyState) => TreeKeyState) => store.set(perTabKey('folds', tab), next),
+    [store, tab],
+  );
+  return useTreeCollapseOver(states, change).stateFor(tab);
 }
 
 /** The editor's list filter, shaped for the list toolbar. */

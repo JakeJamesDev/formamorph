@@ -16,8 +16,7 @@ import { useDownscalePrompt } from '@/lib/useDownscalePrompt';
 import { terminateWorker as terminateJsonWorker } from '@/lib/jsonFileWorkerUtils';
 import { openWorldBlock } from '@/lib/supporterCopy';
 import { editorToolSnapshot } from '@/lib/tools/editorToolSnapshot';
-import { mediaHolds } from '@/lib/mediaIndex';
-import { resolveOwnerKey, WORLD_OWNER_KEY } from '@/lib/openingsTab';
+import { WORLD_OWNER_KEY } from '@/lib/openingsTab';
 import { presenceLines } from '@/lib/locationPresenceReasons';
 import { APP_VERSION } from '@/lib/version';
 import type { World } from '@/types';
@@ -29,9 +28,6 @@ import { useWorldScriptsAdapter } from '../../managers/useWorldScriptsAdapter';
 import { useWorldToolsAdapter } from '../../managers/useWorldToolsAdapter';
 import { useWorldOptionsAdapter } from '../../managers/useWorldOptionsAdapter';
 import { useWorldItemsAdapter } from '../../managers/useWorldItemsAdapter';
-import { useWorldEffectsAdapter } from '../../managers/useWorldEffectsAdapter';
-import { useWorldSkillsAdapter } from '../../managers/useWorldSkillsAdapter';
-import { useWorldEntitiesAdapter } from '../../managers/useWorldEntitiesAdapter';
 import { useWorldLocationsAdapter } from '../../managers/useWorldLocationsAdapter';
 import { useEntityPick } from '../../managers/useEntityPick';
 import { useWorldDictionaryAdapter } from '../../managers/useWorldDictionaryAdapter';
@@ -52,13 +48,18 @@ import type { StatPanelTab } from '../statPanelTabs';
 import type { TraitPanelTab } from '../traitPanelTabs';
 import type { DictionaryPanelTab } from '../dictionaryPanelTabs';
 import type { DictionaryBookPanelTab } from '../dictionaryBookPanelTabs';
-import { TabContext, TabShapeContext, useEditorTabTables, useLinking, type EditorRefs, type TabParts, type TabShape } from './editorParts';
+import { SelectionRun } from './tabs/SelectionRun';
+import { splitTab } from './tabs/splitTabs';
+import { TAB_RULES } from './tabs/tabRules';
+import type { MountedTab } from './tabs/rules';
+import { DetailFillsContext, PaletteScopeContext, TabContext, TabShapeContext, useEditorTabTables, useLinking, type EditorRefs, type TabParts, type TabShape } from './editorParts';
 
 const PUBLISH_METER = <PublishMeterPart />;
 
 /**
  * Runs the unsplit tab adapters, hidden tabs included, and hands the open tab's list and detail to the parts
- * that draw them. It draws its children, not itself.
+ * that draw them; a split tab's parts run by themselves. It also applies every tab's selection rules. It draws
+ * its children, not itself.
  */
 export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchRef, onClose, children }: {
   editorRoot: EditorRefs['root'];
@@ -67,10 +68,11 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   children: ReactNode;
 }) {
   const { t } = useTranslation('editor');
+  const gameData = useGameData();
   const {
-    updateWorldOverview, worldId, getWorldData, locations, connections, entities, entityGroups, addEntity,
+    updateWorldOverview, worldId, getWorldData, locations, connections, entities, addEntity,
     setEntities, setLocations, setDictionaries, setItems, setBodies, placeholderOwners, isWorldDirty, supporterCopy,
-  } = useGameData();
+  } = gameData;
   const actions = useEditorActions();
   const commands = useEditorCommands();
   const linking = useLinking();
@@ -146,24 +148,15 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   // Which of the entity panel's tabs is showing. Held here rather than in the panel, which remounts per
   // entity, so an author reviewing every entity's descriptions stays on Descriptions down the list.
   const entityTab = useEditorView('entityTab');
-  const setEntityTab = useEditorViewSetter('entityTab');
   // Simple mode has no Openings or Placeholders tab. Derived rather than corrected in an effect, which would
   // draw one frame of a strip with nothing selected over an empty body. The choice itself is kept, so
   // returning to Advanced returns to the tab the author left.
   const shownEntityTab: EntityPanelTab = tabTables.entityTabs.some((t) => t.value === entityTab) ? entityTab : 'profile';
-  // The entity Traits tab's open trait, held here for the same reason. Never reset here: the tab's editor
-  // clears a selection the shown entity doesn't hold, and a tab switch away and back keeps it.
-  const entityTraitId = useEditorView('entityTraitId');
-  const setEntityTraitId = useEditorViewSetter('entityTraitId');
-  // The entity Stats tab's open stat, held and cleared the same way.
-  const entityStatId = useEditorView('entityStatId');
-  const setEntityStatId = useEditorViewSetter('entityStatId');
-  // The entity and book panels' open placeholder rows, one per panel, held and cleared the same way.
-  const entityPlaceholderId = useEditorView('entityPlaceholderId');
-  const setEntityPlaceholderId = useEditorViewSetter('entityPlaceholderId');
+  // The book panel's open placeholder row, held here for the same reason. Never reset here: the tab's editor
+  // clears a selection the shown book doesn't hold, and a tab switch away and back keeps it.
   const bookPlaceholderId = useEditorView('bookPlaceholderId');
   const setBookPlaceholderId = useEditorViewSetter('bookPlaceholderId');
-  // The item panel's tab and open placeholder, held and derived as the entity panel's are.
+  // The item panel's tab and open placeholder, held and derived the same way.
   const itemTab = useEditorView('itemTab');
   const setItemTab = useEditorViewSetter('itemTab');
   const shownItemTab: ItemPanelTab = tabTables.itemTabs.some((t) => t.value === itemTab) ? itemTab : 'profile';
@@ -171,11 +164,9 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   const setItemPlaceholderId = useEditorViewSetter('itemPlaceholderId');
   // The Effect panel's tab, held and derived the same way.
   const effectTab = useEditorView('effectTab');
-  const setEffectTab = useEditorViewSetter('effectTab');
   const shownEffectTab: EffectPanelTab = tabTables.effectTabs.some((t) => t.value === effectTab) ? effectTab : 'profile';
   // The Skill panel's tab, held and derived the same way.
   const skillTab = useEditorView('skillTab');
-  const setSkillTab = useEditorViewSetter('skillTab');
   const shownSkillTab: SkillPanelTab = tabTables.skillTabs.some((t) => t.value === skillTab) ? skillTab : 'profile';
   // The location panel's own tabs, held here for the same reason and answered the same way.
   const locationTab = useEditorView('locationTab');
@@ -245,7 +236,6 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
 
   // ── The adapters ──────────────────────────────────────────────────────────
   const selectedEntity = entities.find(e => e.id === selections.entities);
-  const selectedEntityGroup = entityGroups.find(g => g.id === selections.entities);
   // The Traits tab runs on the List Editor; the host lays out its parts.
   const selectTrait = useCallback((id: string | null) => select('traits', id), [select]);
   const openEffectsTab = useCallback(() => showTab('effects'), [showTab]);
@@ -261,7 +251,7 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
     onOpenEffects: openEffectsTab,
     onOpenSkills: openSkillsTab,
   });
-  const traitsParts = useListEditor(traitsAdapter, { selectedId: selections.traits ?? null, onSelect: selectTrait, search });
+  const traitsParts = useListEditor(traitsAdapter, { selectedId: selections.traits ?? null, onSelect: selectTrait, search, clearsStale: false });
   // Placeholders tab: selection is a *row*, since one shared placeholder draws a row under every parent placeholder and
   // each of those weights it differently. An owner node opens a header naming its entity or book.
   const selectPlaceholder = useCallback((id: string | null) => select('placeholders', id), [select]);
@@ -278,23 +268,23 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   // A panel copy's Edit Blueprint: the blueprint opens on this tab, and the panel keeps its own row.
   const openWorldPlaceholder = useCallback((id: string) => navigateToItem('placeholders', id), [navigateToItem]);
   const placeholdersParts = useListEditor(placeholdersEditor.adapter, {
-    selectedId: selections.placeholders ?? null, onSelect: selectPlaceholder, search,
+    selectedId: selections.placeholders ?? null, onSelect: selectPlaceholder, search, clearsStale: false,
   });
   const selectStat = useCallback((id: string | null) => select('stats', id), [select]);
   const { adapter: statsAdapter, dialog: removeWorldStatDialog } = useWorldStatsAdapter({
     selectedId: selections.stats ?? null, onSelect: selectStat, collapse: collapseFor('stats'), navigate: navigateToItem, search, tab: shownStatTab,
     onTabChange: setStatTab, focusField: findField,
   });
-  const statsParts = useListEditor(statsAdapter, { selectedId: selections.stats ?? null, onSelect: selectStat, search });
+  const statsParts = useListEditor(statsAdapter, { selectedId: selections.stats ?? null, onSelect: selectStat, search, clearsStale: false });
   const selectScript = useCallback((id: string | null) => select('scripts', id), [select]);
   const scriptsAdapter = useWorldScriptsAdapter({ selectedId: selections.scripts ?? null, onSelect: selectScript, collapse: collapseFor('scripts'), active: activeTab === 'scripts' });
-  const scriptsParts = useListEditor(scriptsAdapter, { selectedId: selections.scripts ?? null, onSelect: selectScript, search });
+  const scriptsParts = useListEditor(scriptsAdapter, { selectedId: selections.scripts ?? null, onSelect: selectScript, search, clearsStale: false });
   const selectTool = useCallback((id: string | null) => select('tools', id), [select]);
   const toolsAdapter = useWorldToolsAdapter({ selectedId: selections.tools ?? null, onSelect: selectTool, snapshot: editorToolWorld });
-  const toolsParts = useListEditor(toolsAdapter, { selectedId: selections.tools ?? null, onSelect: selectTool, search });
+  const toolsParts = useListEditor(toolsAdapter, { selectedId: selections.tools ?? null, onSelect: selectTool, search, clearsStale: false });
   const selectOption = useCallback((id: string | null) => select('options', id), [select]);
   const optionsAdapter = useWorldOptionsAdapter({ selectedId: selections.options ?? null, onSelect: selectOption });
-  const optionsParts = useListEditor(optionsAdapter, { selectedId: selections.options ?? null, onSelect: selectOption, search });
+  const optionsParts = useListEditor(optionsAdapter, { selectedId: selections.options ?? null, onSelect: selectOption, search, clearsStale: false });
   const selectItem = useCallback((id: string | null) => select('items', id), [select]);
   const { adapter: itemsAdapter, dialog: removeItemDialog } = useWorldItemsAdapter({
     selectedId: selections.items ?? null,
@@ -309,43 +299,7 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
     onOpenSkills: openSkillsTab,
     focusField: findField,
   });
-  const itemsParts = useListEditor(itemsAdapter, { selectedId: selections.items ?? null, onSelect: selectItem, search });
-  const selectEffect = useCallback((id: string | null) => select('effects', id), [select]);
-  const effectsAdapter = useWorldEffectsAdapter({
-    selectedId: selections.effects ?? null, onSelect: selectEffect, collapse: collapseFor('effects'), tab: shownEffectTab, onTabChange: setEffectTab,
-    onOpenSkills: openSkillsTab, focusField: findField,
-  });
-  const effectsParts = useListEditor(effectsAdapter, { selectedId: selections.effects ?? null, onSelect: selectEffect, search });
-  const selectSkill = useCallback((id: string | null) => select('skills', id), [select]);
-  const skillsAdapter = useWorldSkillsAdapter({
-    selectedId: selections.skills ?? null, onSelect: selectSkill, collapse: collapseFor('skills'), tab: shownSkillTab, onTabChange: setSkillTab,
-    onOpenEffects: openEffectsTab, focusField: findField,
-  });
-  const skillsParts = useListEditor(skillsAdapter, { selectedId: selections.skills ?? null, onSelect: selectSkill, search });
-  // The entity panel's tab and its trait and placeholder rows live here, so a new entity keeps them.
-  const selectEntity = useCallback((id: string | null) => select('entities', id), [select]);
-  const entitiesEditor = useWorldEntitiesAdapter({
-    selectedId: selections.entities ?? null,
-    onSelect: selectEntity,
-    collapse: collapseFor('entities'),
-    tab: shownEntityTab,
-    onTabChange: setEntityTab,
-    traitId: entityTraitId,
-    onTraitIdChange: setEntityTraitId,
-    statId: entityStatId,
-    onStatIdChange: setEntityStatId,
-    placeholderId: entityPlaceholderId,
-    onPlaceholderIdChange: setEntityPlaceholderId,
-    onOpenWorldPlaceholder: openWorldPlaceholder,
-    onOpenEffects: openEffectsTab,
-    onOpenSkills: openSkillsTab,
-    focusField: findField,
-    library: { onAddFromLibrary: () => setOpenDialog('addEntity'), onImport: () => linking.openImportFile('entity') },
-    pendingLinks: linking.pendingLinks,
-  });
-  const entitiesParts = useListEditor(entitiesEditor.adapter, {
-    selectedId: selections.entities ?? null, onSelect: selectEntity, search,
-  });
+  const itemsParts = useListEditor(itemsAdapter, { selectedId: selections.items ?? null, onSelect: selectItem, search, clearsStale: false });
   const selectLocation = useCallback((id: string | null) => select('locations', id), [select]);
   const presenceLocationId = activeTab === 'locations' && shownLocationTab === 'presence' ? selections.locations ?? null : null;
   const hasPresenceRow = useCallback(
@@ -379,7 +333,7 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
     onConnectionOpened: clearConnectionOpen,
   });
   const locationsParts = useListEditor(locationsAdapter, {
-    selectedId: selections.locations ?? null, onSelect: selectLocation, search,
+    selectedId: selections.locations ?? null, onSelect: selectLocation, search, clearsStale: false,
   });
   // The book and entry panels' tabs and the book's placeholder row live here, so another book keeps them.
   const selectDictionaryItem = useCallback((id: string | null) => select('dictionary', id), [select]);
@@ -399,13 +353,14 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
     pendingLinks: linking.pendingLinks,
   });
   const dictionaryParts = useListEditor(dictionaryEditor.adapter, {
-    selectedId: selections.dictionary ?? null, onSelect: selectDictionaryItem, search,
+    selectedId: selections.dictionary ?? null, onSelect: selectDictionaryItem, search, clearsStale: false,
   });
   const selectMediaItem = useCallback((id: string | null) => select('media', id), [select]);
   const mediaParts = useWorldMediaEditor({
     selectedId: selections.media ?? null, onSelect: selectMediaItem, search, onGoTo: actions.goToMediaParent,
     publishMeter: PUBLISH_METER,
     optimize: { progress: optimizeProgress, onRun: () => { void optimizeImages(); }, blocked: optimizeBlock },
+    clearsStale: false,
   });
   const selectOpeningsOwner = useCallback((id: string | null) => select('openings', id), [select]);
   const openingsParts = useWorldOpeningsEditor({
@@ -414,6 +369,7 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
     search,
     collapse: collapseFor('openings'),
     shown: activeTab === 'openings',
+    clearsStale: false,
     defaultToWorld: !isMobile,
     onOpenEntity: (id) => navigateToItem('entities', id, 'openings'),
     onOpenLocation: (id) => { navigateToItem('locations', id); setLocationTab('openings'); },
@@ -422,23 +378,17 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   const partsByTab: Partial<Record<string, ListEditorParts>> = {
     media: mediaParts, openings: openingsParts,
     traits: traitsParts, placeholders: placeholdersParts, stats: statsParts,
-    entities: entitiesParts, items: itemsParts, effects: effectsParts, skills: skillsParts, locations: locationsParts, dictionary: dictionaryParts, scripts: scriptsParts,
+    items: itemsParts, locations: locationsParts, dictionary: dictionaryParts, scripts: scriptsParts,
     tools: toolsParts, options: optionsParts,
   };
   const listEditorParts = partsByTab[activeTab] ?? null;
-  const adaptersByTab: Partial<Record<RevealTab, { holds: (id: string) => boolean }>> = {
-    traits: traitsAdapter, placeholders: placeholdersEditor.adapter, stats: statsAdapter,
-    entities: entitiesEditor.adapter, items: itemsAdapter, effects: effectsAdapter, skills: skillsAdapter, locations: locationsAdapter, dictionary: dictionaryEditor.adapter,
-    scripts: scriptsAdapter,
-    tools: toolsAdapter, options: optionsAdapter, media: { holds: (id) => mediaHolds(getWorldData(), id) },
-    openings: {
-      holds: (id) => {
-        const { locations: held, entities: owners } = getWorldData();
-        return !!resolveOwnerKey(id, held, owners);
-      },
-    },
+  // What each unsplit tab's adapter answers about its selection, for History and the selection rules.
+  const mounted: Partial<Record<RevealTab, MountedTab>> = {
+    traits: traitsAdapter, placeholders: placeholdersEditor.adapter, stats: statsAdapter, items: itemsAdapter,
+    locations: locationsAdapter, dictionary: dictionaryEditor.adapter, scripts: scriptsAdapter, tools: toolsAdapter,
+    options: optionsAdapter, media: mediaParts.selection, openings: openingsParts.selection,
   };
-  listHoldsRef.current = (tab, id) => !!adaptersByTab[tab]?.holds(id);
+  listHoldsRef.current = (tab, id) => tab !== 'overview' && TAB_RULES[tab].opens(id, { world: getWorldData(), mounted: mounted[tab] });
   // What the author sees on the active tab beyond the tab itself, for a new Step's Origin.
   const bookOpen = !!selections.dictionary && dictionaryEditor.book?.id === selections.dictionary;
   const placeSubTab: Partial<Record<string, string>> = {
@@ -459,7 +409,10 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   const placeView = activeTab === 'locations' ? locationView : undefined;
   // Tabbed panels keep their strip above a body that scrolls itself, so the pane gives them its height.
   // The Overview's right column scrolls inside its own tabs, as a tabbed list panel does.
-  const detailFills = activeTab === 'overview' || !!listEditorParts?.fills;
+  const split = splitTab(activeTab);
+  const splitId = split ? selections[activeTab as RevealTab] : null;
+  const splitLayout = splitId ? split?.layout(splitId, gameData) : undefined;
+  const detailFills = activeTab === 'overview' || !!(splitLayout ?? listEditorParts)?.fills;
   // Whose panel the palette covers: the entity, the book (selected itself or through an entry), or the
   // owner of what is open on the Placeholders tab.
   const paletteScopeId =
@@ -468,25 +421,22 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
     : activeTab === 'placeholders' ? placeholdersEditor.ownerId
     : undefined;
 
-  // What the selected-content split button acts on, on the two tabs that have one. Its menu holds the
-  // entity's or the book's Export.
+  // What the selected-content split button acts on, on an open book. An entry's book does not count.
   const selectedLinkable =
-    activeTab === 'entities' ? (selectedEntityGroup ? null : selectedEntity)
-    // A book, not an entry's book: the button acts on the open book itself.
-    : activeTab === 'dictionary' ? (dictionaryEditor.book?.id === selections.dictionary ? dictionaryEditor.book : undefined)
+    activeTab === 'dictionary' ? (dictionaryEditor.book?.id === selections.dictionary ? dictionaryEditor.book : undefined)
     : null;
-  const hasSelectedContent = activeTab === 'entities' || activeTab === 'dictionary';
+  const hasSelectedContent = activeTab === 'dictionary';
 
   // A list that owns its slot (the Locations canvas) opts out of the list pane's scroller and of the
   // click-to-deselect that empties the detail panel.
-  const listRef = useRef(listEditorParts);
-  listRef.current = listEditorParts;
-  const back = useCallback(() => listRef.current?.onBack(), []);
-  const hasList = !!listEditorParts;
-  const showDetail = !!listEditorParts?.showDetail;
+  const backRef = useRef<(() => void) | undefined>(undefined);
+  backRef.current = split ? () => select(activeTab as RevealTab, null) : listEditorParts?.onBack;
+  const back = useCallback(() => backRef.current?.(), []);
+  const hasList = !!split || !!listEditorParts;
+  const showDetail = split ? !!splitLayout?.held : !!listEditorParts?.showDetail;
   const ownsSlot = !!listEditorParts?.ownsSlot;
 
-  const shape = useMemo<TabShape>(() => ({ hasList, showDetail, ownsSlot, paletteScopeId, back }), [hasList, showDetail, ownsSlot, paletteScopeId, back]);
+  const shape = useMemo<TabShape>(() => ({ hasList, showDetail, ownsSlot, back }), [hasList, showDetail, ownsSlot, back]);
 
   const parts: TabParts = {
     list: listEditorParts,
@@ -496,11 +446,9 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
         {removeWorldStatDialog}
         {removeItemDialog}
         {placeholdersEditor.dialog}
-        {entitiesEditor.dialog}
         {dictionaryEditor.dialog}
       </>
     ),
-    detailFills,
     selectedLinkable,
     hasSelectedContent,
     findField,
@@ -511,6 +459,8 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   return (
     <TabShapeContext.Provider value={shape}>
     <TabContext.Provider value={parts}>
+    <DetailFillsContext.Provider value={detailFills}>
+    <PaletteScopeContext.Provider value={paletteScopeId}>
       {children}
       {downscaleDialog}
       <HistoryPlaceRecorder
@@ -522,6 +472,9 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
         subTab={placeSub}
         view={placeView}
       />
+      <SelectionRun selections={selections} mounted={mounted} />
+    </PaletteScopeContext.Provider>
+    </DetailFillsContext.Provider>
     </TabContext.Provider>
     </TabShapeContext.Provider>
   );

@@ -1,4 +1,5 @@
 import { memo, useLayoutEffect, type ReactNode } from 'react';
+import type { World } from '@/types';
 
 /** The redraw test's counter: how often each part's own function ran and committed, and the rows that state which parts may. */
 
@@ -8,8 +9,12 @@ export interface RedrawRow {
   change: string;
   /** Absent means both. */
   layouts?: readonly Layout[];
-  /** The parts that redraw, once each, for this change. Every other counted part must not run. */
+  /** The parts that redraw, once each unless in `twice`, for this change. Every other counted part must not run. */
   redraws: readonly string[];
+  /** Listed parts that commit twice: a tree records its reveal or its fit after the first draw. */
+  twice?: readonly string[];
+  /** The world the editor opens over, for a change that needs its own content. */
+  world?: World;
   /** Brings the mounted editor to where the change starts; its runs do not count. */
   prepare?: (layout: Layout) => void | Promise<void>;
   act: (layout: Layout) => void | Promise<void>;

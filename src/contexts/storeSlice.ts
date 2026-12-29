@@ -5,7 +5,14 @@ import type { SliceStore } from '@/lib/sliceStore';
  * One slice of `store`, through a setState bridge: a write schedules its render and never forces a sync one. It sets
  * state only when the slice differs from the last value it scheduled, so an unrelated write renders nothing.
  */
-export function useStoreSlice<S extends object, K extends keyof S>(store: SliceStore<S> | null, key: K): S[K] | undefined {
+export function useStoreSlice<S extends object, K extends keyof S>(
+  store: SliceStore<S> | null,
+  key: K,
+  /** Whether a new value draws as the last one does, so that write renders nothing. */
+  same?: (held: S[K], next: S[K]) => boolean,
+): S[K] | undefined {
+  const sameRef = useRef(same);
+  sameRef.current = same;
   const [held, setHeld] = useState(() => ({ store, key, value: store?.get(key) }));
   const scheduled = useRef(held);
   // A changed store or key reads its own value in this render, with no second one.
@@ -14,8 +21,12 @@ export function useStoreSlice<S extends object, K extends keyof S>(store: SliceS
     if (!store) return;
     const read = () => {
       const next = store.get(key);
-      if (Object.is(next, scheduled.current.value)) return;
+      const { value } = scheduled.current;
+      if (Object.is(next, value)) return;
+      const unchanged = value !== undefined && next !== undefined && sameRef.current?.(value, next);
+      // Kept either way, so a render for another reason reads the newest value.
       scheduled.current = { store, key, value: next };
+      if (unchanged) return;
       setHeld(scheduled.current);
     };
     // A child's mount effect may have written before this subscribed.

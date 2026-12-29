@@ -6,6 +6,7 @@ import { ListToolbar } from '@/components/ListToolbar';
 import { SearchField } from '@/components/ui/search-field';
 import { Hint } from '@/components/ui/typography';
 import type { ListEditorParts } from '@/components/listEditorHooks';
+import type { MountedTab } from '@/views/worldEditor/tabs/rules';
 import type { ListSearch } from '@/components/listToolbarHooks';
 import { matchesListSearch } from '@/lib/listSearch';
 import { cn } from '@/lib/utils';
@@ -32,7 +33,7 @@ import { useDevRoute } from '@/lib/devRouter';
  * filter. A search matches a card's parent and slot names. It builds the parts itself rather
  * than through `useListEditor`, whose rows and search list don't fit a card grid.
  */
-export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publishMeter, optimize }: {
+export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publishMeter, optimize, clearsStale = true }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   search: ListSearch;
@@ -41,7 +42,9 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
   publishMeter: ReactNode;
   /** The Optimize Images run: its progress, and the click that starts it. */
   optimize: OptimizeControl;
-}): ListEditorParts {
+  /** Off where the host clears the selection by its own rules. */
+  clearsStale?: boolean;
+}): ListEditorParts & { selection: MountedTab } {
   const { worldOverview, entities, entityGroups, locations, dictionaries, bodies, items: worldItems, placeholders, addMedia } = useGameData();
   const { t } = useTranslation('editor');
   const step = useMediaStep();
@@ -102,7 +105,7 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
   // A gallery that loses its framed last image keeps its frame, on the new last one.
   const galleryKey = stale ? galleryParentKeyOf(selectedId) : undefined;
   const fallback = galleryKey ? allItems.filter((i) => canStack(i) && mediaParentKey(i.parent) === galleryKey).at(-1)?.id : undefined;
-  useEffect(() => { if (stale) onSelect(fallback ?? null); }, [stale, fallback, onSelect]);
+  useEffect(() => { if (clearsStale && stale) onSelect(fallback ?? null); }, [clearsStale, stale, fallback, onSelect]);
 
   // A gallery's image opens its parent's image panel, framed on that image.
   const panelParent = item && canStack(item) ? item.parent : undefined;
@@ -220,5 +223,6 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
     ownsSlot: false,
     showDetail: held,
     onBack: () => onSelect(null),
+    selection: { holds: (id) => id !== selectedId || !stale, replacement: () => fallback ?? null },
   };
 }

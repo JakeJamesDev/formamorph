@@ -5,6 +5,7 @@ import { i18n } from '@/i18n/instance';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { ListSearchToolbar } from '@/components/ListToolbar';
 import type { ListEditorParts } from '@/components/listEditorHooks';
+import type { MountedTab } from '@/views/worldEditor/tabs/rules';
 import type { ListSearch } from '@/components/listToolbarHooks';
 import { TreeCollapseAllButton } from '@/components/CollapseAllButton';
 import type { TreeCollapse } from '@/components/treeCollapse';
@@ -73,7 +74,7 @@ function noStartTip(kind: Exclude<OwnerKind, 'world'>): string {
  * keeps an owner whose name or opening text matches. A parent folds its rows away; a search has its own folds.
  * Neither moves the selection.
  */
-export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse, shown, defaultToWorld, onOpenEntity, onOpenLocation }: {
+export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse, shown, defaultToWorld, onOpenEntity, onOpenLocation, clearsStale = true }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   search: ListSearch;
@@ -87,7 +88,9 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   onOpenEntity: (entityId: string) => void;
   /** Opens that location's Openings tab. */
   onOpenLocation: (locationId: string) => void;
-}): ListEditorParts {
+  /** Off where the host clears the selection by its own rules. */
+  clearsStale?: boolean;
+}): ListEditorParts & { selection: MountedTab } {
   const {
     worldOverview, updateWorldOverview, entities, entityGroups, updateEntity, locations, updateLocation, connections, placeholders,
     placementLetters, placeholderOwners,
@@ -110,7 +113,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   // A key no owner answers to any more (a deleted location or entity) falls back to This World.
   const resolved = selectedId ? resolveOwnerKey(selectedId, locations, entities) : null;
   const ownerGone = !!selectedId && !resolved;
-  useEffect(() => { if (ownerGone) onSelect(WORLD_OWNER_KEY); }, [ownerGone, onSelect]);
+  useEffect(() => { if (clearsStale && ownerGone) onSelect(WORLD_OWNER_KEY); }, [clearsStale, ownerGone, onSelect]);
 
   const heldKey = resolved && selectedId ? selectedId : defaultToWorld || ownerGone ? WORLD_OWNER_KEY : null;
   const owners = openingsTabOwners(view, resolved && selectedId ? { key: selectedId, owner: resolved } : null);
@@ -333,6 +336,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
     ownsSlot: false,
     showDetail: !!held,
     onBack: () => onSelect(null),
+    selection: { holds: () => !ownerGone, replacement: () => WORLD_OWNER_KEY },
   };
 }
 

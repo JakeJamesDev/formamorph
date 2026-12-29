@@ -16,6 +16,7 @@ Model rationale: Default rule: D7 and D8 settle how each value travels; ticket 1
 - [ ] Rows for Effects in both layouts: one typed letter redraws the detail, the list, the history pill, and the save status when its state changes. An open Test Bench and a running search may redraw too.
 - [ ] Typing the world's name redraws the app bar.
 - [ ] A save redraws only the save status, and the history pill when its state changes. Ticket 04's row covers only the fade after a save.
+- [ ] Rows that ticket 05 left out: new findings with the Test Bench embedded, the counted Test Bench panel on mobile, and the tour's Next, which saves first.
 - [ ] A write to a list that the open tab does not show redraws only the history pill, and the save status when its state changes.
 - [ ] A changelog fragment says what an author notices.
 - [ ] Every existing World Editor and panel test passes with its steps and assertions unchanged; the Landed section lists each test helper and mock that changed.

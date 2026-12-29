@@ -103,6 +103,14 @@ export function forgetReveal(state: TreeKeyState): TreeKeyState {
   return state.revealed === null ? state : { ...state, revealed: null };
 }
 
+/** Whether `next` draws as `held` does, so a newly recorded reveal redraws nothing. A forgotten one must reach the tree. */
+export function drawsSame(held: TreeKeyState, next: TreeKeyState): boolean {
+  if (next.revealed === null) return false;
+  if (held.mode === 'manual') return next.mode === 'manual' && held.collapsed === next.collapsed;
+  return next.mode === 'auto' && held.stamp === next.stamp
+    && held.closed.size === next.closed.size && [...held.closed].every((key) => next.closed.has(key));
+}
+
 function afterReveal(state: TreeKeyState, keys: readonly string[], selectedId?: string): TreeKeyState {
   if (state.mode === 'manual') {
     const was = valueOf(state);
