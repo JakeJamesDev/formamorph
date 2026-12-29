@@ -9,7 +9,7 @@ import { SkillResultsField } from './SkillResultsField';
 
 const stat = (id: string, name: string, over: Partial<Stat> = {}) => ({ id, name, min: 0, max: 100, ...over }) as Stat;
 const WORLD: ModifierWorld = {
-  statOwners: [{ id: 'hero', name: 'Hero', stats: [stat('vigor', 'Vigor', { starting: 80 }), stat('strength', 'Strength', { min: 10, max: 60, starting: 30 })] }],
+  statOwners: [{ id: 'hero', name: 'Hero', stats: [stat('vigor', 'Vigor', { starting: 80 }), stat('strength', 'Strength', { min: 10, max: 60, starting: 20, value: 30 })] }],
   traitOwners: [], bodies: [], skills: [],
   effects: [{ id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [] } satisfies Effect],
   label: (name) => name, traitLabel: (name) => name,

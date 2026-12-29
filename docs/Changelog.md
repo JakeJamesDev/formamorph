@@ -26,11 +26,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A Skill can run a script after each use, on a hit or a miss.** Write it on the Skill's new **Scripts** tab in Advanced mode. Any script can also read which Skills an entity has and whether they're ready. **Test Code** and the Test Bench run it.
     - **Emberwatch's classes now give Skills, such as Smite, Mend Wounds, Firebolt and Sneak Attack.** Nearly every entity there has Health, so a Skill can heal or hurt it. The barrow dead have a Skill too. A game you already started gets the Skills.
     - **The assault drone world's chassis and modules now give Skills, such as Barrage, Brace and Siege Shell.** Every drone has Cannon Shot and Overdrive Burst. Eight of its fighters now have Health, and most have a Skill. At high Firepower, the cannon Skills hit harder. A game you already started gets the Skills.
-    - **A Skill's stat changes can now grow with the user's and the target's stats.** A world file can add half the user's Strength to a blow, or heal the Health its target is missing. It can also set a smallest and a largest result.
-    - **An Effect a Skill applies can now grow stronger or weaker with stats.** A world file can set this. If the strength comes out at 0, the Effect does not apply, and the log says so.
+    - **A Skill's stat changes and the Effects it applies can now grow with stats.** On the Skill's **Results** tab, select an amount or a power, then **Add a stat…**. Use the user's or the target's stats, set limits, and preview the result.
     - **Formaquestion now shows how a Skill's amount grows with stats.** It lists the rounding and limits too. An entity kept through a world update also brings the stats those amounts use.
     - **When a Skill's stat change comes out at 0, the AI's stat changes don't add their own.** A target whose armor stops a whole hit loses nothing, even if the story describes a wound. The same goes for an Effect whose strength comes out at 0.
-    - **Add stats to a Skill's amounts and Effect power on its Results tab.** Select the amount, then **Add a stat…**. Set limits and rounding, and preview results. Undo works on each part.
 - **🛠️ Developer tooling**
   - **Skills:**
     - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same.

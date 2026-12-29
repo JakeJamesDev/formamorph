@@ -127,7 +127,7 @@ A stat change or an Effect's power can grow with stats. Firebolt can hit harder 
 - ⬇️ Pick **Raise** or **Lower** for a stat change. A plus number always makes the change stronger, and a minus number makes it weaker.
 - 🧱 A result never goes below 0, so high Armor can't make an attack heal.
 - 📏 **At Least** and **At Most** hold the result in a range. Stat changes round to a whole number unless you turn **Round to a Whole Number** off.
-- 🎯 A term that reads the target gives each target its own result. A stat change on the user then lands once per target. An Effect on the user applies once, at the strongest result.
+- 🎯 If a result uses the target's stats, each target gets its own number. A stat change on the user then lands once per target. An Effect on the user applies once, at the strongest result.
 - ❓ A stat that the user or target doesn't have counts as 0.
 - 🧪 **Preview** shows the result for test numbers you type. They're never saved.
 

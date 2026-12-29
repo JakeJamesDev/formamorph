@@ -13,6 +13,7 @@ import { BROKEN_CLASS, MUTED_SENTENCE_TOKEN_CLASS, brokenMark } from '@/componen
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { FieldError, SectionTitle } from '@/components/ui/typography';
 import { fieldFrame, fieldHolds } from '@/lib/historyField';
+import { statStartValue } from '@/lib/statDescriptorGeometry';
 import {
   STAT_TERM_DIRECTIONS, STAT_TERM_PARTS, STAT_TERM_SIDES, amountWithTerms, powerWithTerms, scaledAmount, scaledPower, type TermStatOf,
 } from '@/lib/statTerms';
@@ -276,7 +277,7 @@ function previewStats(terms: readonly StatTerm[], known: ReadonlyMap<string, Sta
   return [...found.values()];
 }
 
-const startOf = ({ stat, max }: PreviewStat) => (max ? stat.max : stat.starting ?? stat.value ?? stat.min);
+const startOf = ({ stat, max }: PreviewStat) => (max ? stat.max : statStartValue(stat));
 
 /** What a preview number counts as: held to the stat's authored range, or its start while the box holds no number. */
 function heldNumber(preview: PreviewStat, typed: string | undefined): number {
