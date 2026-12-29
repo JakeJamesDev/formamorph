@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TokenAutocomplete } from './TokenAutocomplete';
 
@@ -37,6 +37,22 @@ describe('TokenAutocomplete', () => {
     await user.type(screen.getByRole('textbox'), 'ca');
     expect(screen.getByRole('button', { name: 'Caverns' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Castle' })).not.toBeInTheDocument();
+  });
+
+  it('closes the list on blur, and leaves no timer to fire after an unmount', () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TokenAutocomplete values={[]} onChange={() => {}} options={options} openOnFocus />);
+      const input = screen.getByRole('textbox');
+      fireEvent.focus(input);
+      expect(screen.getByRole('button', { name: 'Dragon' })).toBeInTheDocument();
+      fireEvent.blur(input);
+      expect(screen.queryByRole('button', { name: 'Dragon' })).not.toBeInTheDocument();
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('adds a clicked suggestion via onChange', async () => {

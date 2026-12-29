@@ -200,7 +200,7 @@ export function TokenAutocomplete({ values, onChange, options, placeholder, aria
           aria-label={ariaLabel}
           enterKeyHint="enter"
           onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 100)}
+          onBlur={() => setOpen(false)}
           placeholder={(single ? !pill : !values.length) ? placeholder : ""}
           className={`flex-1 min-w-[80px] bg-transparent text-helper outline-none placeholder:text-muted-foreground ${single ? "" : "py-0.5"}`}
         />
