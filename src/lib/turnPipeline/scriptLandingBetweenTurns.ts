@@ -355,7 +355,10 @@ export function landInventoryWrites(
   const landed = sameInstances(live, items.from)
     ? { instances: items.instances, diagnostics: items.log, itemUses: items.itemUses }
     : applyScriptOps(at.reads(step.state).inventoryReads(() => step.state.effectTime), live, ops, over, undefined, baseWrites);
-  const unequips = commitItems(at, step, totals, landed.instances, live, landed.diagnostics, landed.itemUses, over, baseWrites, items.offByBody);
+  const unequips = commitItems(
+    at, step, totals, landed.instances, live, landed.diagnostics, landed.itemUses, over, baseWrites, items.offByBody, undefined,
+    items.requirementsOnly && !baseWrites,
+  );
   if (unequips.length) startOnceLanded(at, () => runItemEventRuns(at, unequips, totals));
 }
 

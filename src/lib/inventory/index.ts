@@ -25,7 +25,7 @@ export {
   INVENTORY_TEXT_FORMAT, PASS_OP_KINDS, passOwners, type InventoryPassResult, type PassMoney, type PassOwner, type PassScene,
 } from './pass';
 export {
-  equipRequirement, settleInventory, settleTraitsWithItems, bodyPicksInPlay, SETTLE_CAP, type InventorySettleResult, type InventorySettleState, type InventorySettleWorld,
+  equipRequirement, hasBrokenEquip, settleInventory, settleTraitsWithItems, bodyPicksInPlay, SETTLE_CAP, type InventorySettleResult, type InventorySettleState, type InventorySettleWorld,
 } from './settle';
 
 /** Makes a fresh Item Instance id. */

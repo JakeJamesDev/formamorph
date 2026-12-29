@@ -47,7 +47,7 @@ export function commitItemInstances(
   step: LandStep, reads: LandReads, effects: PlayEffects,
   instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[],
   live: TraitRuntimeState = reads.traitState(), baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[],
-  effectWrites?: readonly EffectCodeWrite[],
+  effectWrites?: readonly EffectCodeWrite[], keepMisfits?: boolean,
 ): ItemCommit {
   const world = reads.gatedWorld();
   const held = reads.liveItems();
@@ -57,7 +57,7 @@ export function commitItemInstances(
       now: settleNow(step.state), bodies: held.bodies,
       ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }), ...(effectWrites && { effectWrites }),
     },
-    reads.settleWorldOf(world),
+    { ...reads.settleWorldOf(world), keepMisfits },
   );
   if (settled.traits !== live) writeTraitState(step, reads.recordOwned, settled.traits);
   step.set('itemInstances', [...settled.instances]);

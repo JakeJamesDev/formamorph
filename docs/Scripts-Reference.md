@@ -830,7 +830,7 @@ Change the inventory through verbs. A target is an entity, the persona or a loca
 - **During AI Output waits.** Scripts read the Item Instances from sentence to sentence, but item scripts run once, when the reply ends. A stopped reply applies none of it.
 - **An item's stat effects and granted traits wait for the end of the turn.** A later script reads the new Item Instance, but not the effects it brings.
 - **An equip's requirement reads what the scripts above it wrote.** A script can raise a stat, and the next script can equip the item that needs it.
-- **An equip fits the Body that a script above it wrote.** A script can set `persona.body`, then equip an item in a slot of that Body. Items the new Body has no slot for unequip at once.
+- **An equip fits the Body that a script above it wrote.** A script can set `persona.body`, then equip an item in a slot of that Body. That equip also unequips the items the new Body has no slot for.
 - **Bound stops the player only.** A script can remove or move a **Bound** Item Instance.
 - **A script can give to an entity that is not present.**
 - **Under a library persona, the Custom Persona entity means the player.** A `give` or a `pay` that names it reaches the player.
@@ -1006,7 +1006,8 @@ persona.body = "Wolf";
 - **Assign a Body name to set the owner's base Body.** Assign `null` for no Body. The name is the Body's name in the **Equipment Settings** editor. Of two Bodies with one name, the first in the list is the match.
 - **An active trait's Body still wins.** `body` reads the trait's Body until the trait ends. Then the base Body returns.
 - **A name the world has no Body for stops the script with an error.** The Test Bench reports a literal name that is not a Body.
-- **The write settles at once.** Items in a slot the new Body lacks, or past a smaller capacity, unequip and stay carried. Their effects reverse, **When Unequipped** runs and the log names the Body and the items. This holds in a **When a Trait Switches** script and an item script.
+- **The write unequips when it applies.** A script's writes apply when its timing ends, so the next script still reads every item as equipped. When the same script also writes an item, they unequip right away.
+- **Items with no room unequip.** Items in a slot the new Body lacks, or past a smaller capacity, unequip and stay carried. Their effects reverse, **When Unequipped** runs and the log names the Body and the items. This holds in a **When a Trait Switches** script and an item script.
 - **`body` reads the new Body in the same run,** with the items equipped in its slots.
 - **The base Body is saved with the game.** A script cannot return the base to the Body the world picked. Assign that Body's name.
 
@@ -1324,14 +1325,19 @@ Two scripts that each write `stats.Health.value -= 5` take 10 from Health.
 
 **A trait settles between scripts.** When a script's write breaks a requirement, the trait turns off before the next script. It turns on again when the requirement holds. An **Automatic** trait turns on the same way. Each switch runs its **When a Trait Switches** scripts.
 
+**An item unequips between scripts too.** When a write breaks an equip requirement, the item unequips before the next script, and **When Unequipped** runs. The item does not equip again by itself.
+
 - **After the AI settles traits before its first script.** It reads the AI's stat changes, Regen and the time at the turn's end. A turn with no After the AI script settles traits when it ends.
 - **A trait can turn itself off.** When its own **When a Trait Switches** script breaks its requirement, it turns off at once.
-- **During AI Output settles traits for the next sentence.** Their **When a Trait Switches** scripts wait until the reply ends.
+- **During AI Output settles traits for the next sentence.** Their **When a Trait Switches** scripts wait until the reply ends. Items unequip then too.
+- **An After the AI script is too late to keep an item equipped.** When the AI's stat change or the time breaks an equip requirement, the item unequips before the first script.
 
-Note two cases for requirements:
+Note these cases for requirements:
 
 - **An item's granted traits and stat effects wait for the end of the turn.** A requirement does not count them until then.
 - **`stats` shows Health before the loss from low Hunger.** When Hunger is 20 or less, the turn takes Health. Requirements count that loss at once.
+- **A trait's Body does not unequip items between scripts.** Items that no longer fit stay equipped until the turn ends. A script's item write or Body write unequips them sooner.
+- **Enabled** and **Unlocked** requirements of stats, entities and locations keep their result for the whole turn.
 
 After each script, its effects apply in this order:
 
@@ -1347,7 +1353,7 @@ A bound that a stat writes applies at the written number, after that script's tr
 - **A switch applies to the scripts below it.** A script that an earlier script switched off is skipped. A script that an earlier script switched on runs if it is lower in the list.
 - **`previous` holds the start value.** In After the AI, it is the value at the start of the turn. In every other timing, it is the value when the timing began. `value` and `delta.actual` include earlier scripts' writes. `delta.ai` and `delta.regen` keep their meaning.
 - **During AI Output scripts read each other's writes on each sentence.** The writes still land with After the AI, and a stopped turn applies none.
-- **A stat re-roll applies the During AI Output writes again.** The save keeps the changes that the scripts and Tools made to stats, traits, placeholders, items, Effects and Bodies. The re-roll applies those changes before After the AI and doesn't run those scripts. A change that switches a trait or moves an item still runs the scripts for that event.
+- **A stat re-roll applies the During AI Output writes again.** The save keeps the changes that the scripts and Tools made to stats, traits, placeholders, items, Effects and Bodies. The re-roll applies those changes before After the AI and doesn't run those scripts. The turn keeps its weather and its story time. A change that switches a trait or moves an item still runs the scripts for that event.
 - **A World Tool's writes come first.** On a re-roll, its saved writes apply before the list, and every script reads them.
 - **During AI Output scripts read an On Call Tool's writes.** When the AI calls a Tool during the reply, the Tool's writes apply at once, and scripts on later sentences read them. Item scripts and Currency payments read them too.
 - **A switch runs its When a Trait Switches scripts at once.** They run before the next script in the list, and the next script reads their result. A World Tool's switch does the same. Two scripts that switch one trait on and then off run these scripts twice, in that order.

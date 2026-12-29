@@ -226,3 +226,59 @@ describe('the switch runs the During AI Output landing fires', () => {
     expect(output.world?.minutes).toBeUndefined();
   });
 });
+
+/** Long enough that the chain's pace yields inside the script's landing. */
+const SLOW = 'for (let i = 0; i < 300000; i++) {}';
+
+describe.each([['fast', ''], ['slow', SLOW]] as const)('what a During AI Output landing’s nested run wrote (%s)', (_speed, work) => {
+  const code = `${work} options["Lanterns Lit"] = true; world.weather = "storm";`;
+  const blessed: Trait = { id: 'blessed', name: 'Blessed', modifiers: [], requires: [], scripts: [{ id: 'blessed-switch', timing: 'switch', code }] };
+  const world = (out: string, over: Item[]) => authoredData([{ id: 'out', timing: 'output', code: out }], {
+    items: over, traits: [], entities: { world: [rook, { ...mira, traits: [blessed] }], library: [] }, weather: { allowed: ['clear', 'storm'] },
+  });
+  const granting = items.map((item): Item => (item.id === 'gem' ? { ...item, modifiers: [{ id: 'grant', kind: 'trait', traitId: blessed.id, when: 'owned' }] } : item));
+  const shedding = items.map((item): Item => (item.id === 'sword' ? { ...item, scripts: [{ id: 'off', timing: 'unequipped', code }] } : item));
+  const input: ScriptRunInput = { before: [strength(6)], afterAsks: [strength(6)], asks: [], clock: { deltaHours: 0, elapsedHours: 10 }, timing: 'output' };
+
+  it.each([
+    ['live', 'a switch Script', 'items.Gem.give(persona);', granting], ['replay', 'a switch Script', 'items.Gem.give(persona);', granting],
+    ['live', 'a When Unequipped Script', 'stats.Strength.value = 1;', shedding], ['replay', 'a When Unequipped Script', 'stats.Strength.value = 1;', shedding],
+  ] as const)('is in place for the After the AI batch (%s, %s)', async (mode, _from, out, worldItems) => {
+    const entities = [rook, { ...mira, traits: [blessed] }];
+    const made = world(out, worldItems);
+    const assemble = () => assembleScriptRun(made, livePlaythrough([strength(6)], [worn]), input);
+    const running = startRunningTurn('live');
+    // The granted trait's switch run lands with the item, and assembles its own run.
+    const fake: ReturnType<typeof fakeScriptLanding> = fakeScriptLanding({
+      stats: [strength(6)], instances: [worn], items: worldItems, traits: [], entities,
+      context: {
+        turnRunning: () => true,
+        runningTurn: () => running,
+        assemble: (stats, base, timing, clock, traitWorld) => {
+          const state = fake.state();
+          const read = livePlaythrough(stats, state.itemInstances);
+          return assembleScriptRun(
+            made, { ...read, source: 'liveBase', base, ...(traitWorld && { worldOverride: traitWorld }), liveItems: liveItemsOf(state) },
+            { before: stats, afterAsks: stats, asks: [], clock, timing },
+          );
+        },
+      },
+    });
+    const assembly = assemble();
+    const reply = openOutputRun(assembly.turn)!;
+    await reply.rewrite('The door opens.', { index: 0, full: 'The door opens.', earlier: [] });
+    const writes = (await reply.landing())!.outputWrites!;
+    const landing = turnScripts(mode === 'live' ? {
+      landing: fake.landing, mode, resolvePH: (text) => text, assemblerOver: () => () => null,
+      live: { takeOutputRun: () => ({ landing: reply.landing, assembly }), readOnCallState: () => null, assembleOutput: () => null, target: fake.landing.target },
+    } : {
+      landing: fake.landing, mode, resolvePH: (text) => text, assemblerOver: () => () => null,
+      replayed: { assembleOutput: assemble, prompts: silentPrompts, landed: () => {} },
+    });
+    const base = codeStateOf(fake.landing.reads(fake.state()).traitState(), { codePins: {}, loreToggles: {}, mediaOverrides: {} });
+    await landing.landOutputRun(mode === 'live' ? undefined : { base, writes });
+    // The After the AI batch starts from the landed state.
+    expect(fake.state().worldOptionValues).toEqual({ [lit.id]: true });
+    expect(running.reads.weather).toBe('storm');
+  });
+});

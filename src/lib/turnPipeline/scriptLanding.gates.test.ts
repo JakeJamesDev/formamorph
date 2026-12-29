@@ -2,20 +2,22 @@
  * @vitest-environment node
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
+import { settleInventory } from '@/lib/inventory';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openOutputRun } from '@/lib/outputRun';
-import { assembleScriptRun, landScriptRun, replayQuietly, codeStateOf, runScriptRun, type PlaythroughRead, type ScriptRunInput } from './scriptLanding';
+import { assembleScriptRun, landScriptRun, replayQuietly, codeStateOf, runScriptRun, worldHolding, type PlaythroughRead, type ScriptRunInput } from './scriptLanding';
 import { latestOf, startRunningTurn } from './runningTurn';
 import { settleBodyWrites } from './scriptLandingBetweenTurns';
 import { asMira, authoredData, instance, lit, livePlaythrough, mira, rook, stat, strength, traitWorld } from '@/test/scriptLandingFixture';
 import { fakeScriptLanding } from '@/test/scriptLandingFake';
+import { bodyFixture } from '@/test/bodyFixture';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { withPersonaEntry } from '@/lib/persona';
 import { clockHours, daypartAt } from '@/lib/gameClock';
-import { withLatest } from '@/lib/gateWorld';
+import { latestAfter, withLatest } from '@/lib/gateWorld';
 import type { StatClock } from '@/lib/statCodeExecutor';
 import type { TraitWorld } from '@/lib/traitRuntime';
-import type { Condition, Effect, EntityStatValues, Item, ItemInstance, ModifierLedger, PlayerStat, Requirement, Script, Skill, SkillCooldowns, Trait, TraitGroup, WeatherKind, WorldOptionValues } from '@/types';
+import type { Body, Condition, Effect, EntityStatValues, Item, ItemInstance, ModifierLedger, PlayerStat, Requirement, Script, Skill, SkillCooldowns, Trait, TraitGroup, WeatherKind, WorldOptionValues } from '@/types';
 
 const YOU = { kind: 'you' } as const;
 const moods: TraitGroup = { id: 'moods', name: 'Moods', parentId: null };
@@ -87,7 +89,7 @@ function worldOf(condition: Condition) {
     },
   };
 }
-type GateTestWorld = ReturnType<typeof worldOf>;
+type GateTestWorld = ReturnType<typeof worldOf> & { bodies?: Body[] };
 
 const gatedWorldOf = (world: GateTestWorld, { instances, options, weather, gameTime }: Pick<Start, 'instances' | 'options' | 'weather' | 'gameTime'>): TraitWorld => {
   const entered = [...withPersonaEntry(world.entities, asMira, undefined)];
@@ -104,10 +106,12 @@ interface RunOptions {
   mode?: 'live' | 'replay' | 'quiet';
   /** The reply's sentences: `scripts` then run During AI Output at each one, and the reply lands. */
   sentences?: string[];
+  /** The player stops the reply after its last sentence. */
+  stopped?: boolean;
 }
 
 /** One After the AI run over `world`, assembled and landed. */
-async function play(world: GateTestWorld, { start: over, scripts, input, mode = 'live', sentences }: RunOptions) {
+async function play(world: GateTestWorld, { start: over, scripts, input, mode = 'live', sentences, stopped }: RunOptions) {
   const start = { ...START, ...over };
   const timing = sentences ? 'output' : 'after';
   const written: Script[] = scripts.map((code, i) => ({ id: `${timing}${i}`, timing, code }));
@@ -121,7 +125,10 @@ async function play(world: GateTestWorld, { start: over, scripts, input, mode = 
     withLatest(gatedWorldOf(world, { ...start, instances: [...instances], options }), latestOf(turn));
   const liveItems = { ...base.liveItems, modifierCopies: start.copies ?? {} };
   const inventory = base.inventoryAt()!;
-  const settleWorldOf = (gated: TraitWorld) => ({ ...inventory.settleWorldOf(gated), items: world.items });
+  const settleWorldOf = (gated: TraitWorld) => {
+    const from = inventory.settleWorldOf(gated);
+    return { ...from, items: world.items, ...(world.bodies && { bodies: { ...from.bodies!, items: world.items, bodies: world.bodies } }) };
+  };
   const owned = start.owned ?? {};
   const traitState = { ...base.traitState, traits: start.traits, entityStats: owned };
   const read: PlaythroughRead = {
@@ -131,13 +138,14 @@ async function play(world: GateTestWorld, { start: over, scripts, input, mode = 
     inForceOn: (held) => [...held.acquired], entityStats: owned,
     entityOwnersOf: (values) => Object.entries(values).map(([id, list]) => ({ id, stats: [...list], enabled: {} })),
     inventoryAt: () => ({
-      ...inventory, traits: world.traits, items: world.items, world: { ...inventory.world, items: world.items },
+      ...inventory, traits: world.traits, items: world.items, world: { ...inventory.world, items: world.items, ...(world.bodies && { bodies: world.bodies }) },
       gatedWorld: () => endWorld(start.instances), settleWorldOf, liveTraits: () => traitState, liveItems: () => liveItems,
     }),
   };
   const run = assembleScriptRun(authoredData(written, {
     stats, traits: world.traits, items: world.items, skills: world.skills, mediaList: world.mediaList, effects: start.effects, weather: { allowed: ['clear', 'storm'] },
     entities: { world: world.entities, library: [] },
+    ...(world.bodies && { inventoryWorld: { items: world.items, slots: [{ id: 'hand', name: 'Hand' }], bodies: world.bodies, entities: [] } }),
     statEntities: Object.entries(owned).map(([id, list]) => ({ id, name: id, stats: list })),
   }), read, { before: stats, afterAsks: stats, asks: [], clock: start.clock, timing, ...input });
   const fake = fakeScriptLanding({
@@ -163,19 +171,30 @@ async function play(world: GateTestWorld, { start: over, scripts, input, mode = 
     const output = openOutputRun(run.turn)!;
     for (const [index, sentence] of list.entries()) await output.rewrite(sentence, { index, full: list.join(' '), earlier: list.slice(0, index) });
     streaming = { runs: fake.state().globalStats.find((s) => s.id === 'Runs')?.value, lines: fake.log.length };
-    return landScriptRun(landing, run, (await output.landing())!, { mode: mode as 'live' | 'replay' });
+    if (stopped) output.listener({ type: 'retract', hadPartial: true });
+    const result = await output.landing();
+    return result && landScriptRun(landing, run, result, { mode: mode as 'live' | 'replay' });
   };
   /** A Regenerate Choices run: the same chain, replayed quietly and landed nowhere. */
-  const quietly = async () => (await replayQuietly(landing, run, { over: codeStateOf(traitState, { codePins: {}, loreToggles: {}, mediaOverrides: {} }) }))!.result;
-  const quiet = mode === 'quiet' ? await quietly() : null;
+  const quietly = async () => (await replayQuietly(landing, run, {
+    over: codeStateOf(traitState, { codePins: {}, loreToggles: {}, mediaOverrides: {} }),
+    // As Turn Replay builds it: the settle reads what the run wrote.
+    held: {
+      items: liveItems, runtimeItems: [], now: start.gameTime,
+      settleWorld: (items, wrote) => settleWorldOf(worldHolding(gatedWorldOf(world, start), items, latestAfter(latestOf(turn), wrote))),
+    },
+  }))!;
+  const replayed = mode === 'quiet' ? await quietly() : null;
+  const quiet = replayed?.result ?? null;
   const landed = quiet ? null : sentences ? await reply(sentences) : await runScriptRun(landing, run, { mode: mode as 'live' | 'replay' });
   /** The turn's own settle of items and traits, over the landed state. */
   const settleTurn = () => fake.landing.target.land((step) => settleBodyWrites(landing, step, fake.landing.port.startTotals()));
-  const readings = () => Object.fromEntries(fake.state().globalStats.flatMap((s) => (
+  const readings = () => Object.fromEntries((quiet?.stats ?? fake.state().globalStats).flatMap((s) => (
     (READERS as readonly string[]).includes(s.name) ? [[s.name, s.value]] : []
   )));
-  const equipped = () => fake.state().itemInstances.filter((c) => c.equipped).map((c) => c.id);
-  return { fake, run: landed, quiet, readings, equipped, settleTurn, streaming: () => streaming };
+  const equipped = () => (replayed?.items?.instances ?? fake.state().itemInstances).filter((c) => c.equipped).map((c) => c.id);
+  const ownedValue = (entityId: string, name: string) => (fake.state().entityStats as EntityStatValues)[entityId]?.find((each) => each.name === name)?.value;
+  return { fake, run: landed, quiet, readings, equipped, ownedValue, settleTurn, streaming: () => streaming };
 }
 
 const all = (value: number) => Object.fromEntries(READERS.map((name) => [name, value]));
@@ -229,13 +248,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe.each(['live', 'replay'] as const)('a write every reader below it takes (%s)', (mode) => {
+describe.each(['live', 'replay', 'quiet'] as const)('a write every reader below it takes (%s)', (mode) => {
   it.each(MOVED)('reads a $kind write as if the value had been there from the start', async ({ condition, write, inPlace }) => {
     const world = worldOf(condition);
     const written = await play(world, { mode, scripts: [write, ...READ_SCRIPTS] });
     expect(written.readings()).toEqual(all(1));
     expect(written.equipped()).toEqual(['c-blade', 'c-rook-blade']);
     expect(written.fake.log.join('\n')).not.toMatch(/switched off|Unequipped/);
+    if (mode === 'quiet') return; // A quiet replay lands nothing, so the controls below have nothing to compare.
     // The turn's own settle leaves the allowed equips and switches.
     written.settleTurn();
     expect(written.equipped()).toEqual(['c-blade', 'c-rook-blade']);
@@ -415,11 +435,11 @@ function switchingWorld(condition: Condition, code: string, mode?: Trait['mode']
 
 const RUNS = stat({ id: 'Runs', name: 'Runs', max: 9999, baseMax: 9999 });
 const TALLY = 'stats.Runs.value += trait.enabled ? 100 : 1;';
-const valueOf = (run: Awaited<ReturnType<typeof play>>, id: string) => run.fake.state().globalStats.find((s) => s.id === id)?.value;
+const valueOf = (run: Awaited<ReturnType<typeof play>>, id: string) => (run.quiet?.stats ?? run.fake.state().globalStats).find((s) => s.id === id)?.value;
 const targetOf = (world: GateTestWorld) => world.traits.find((t) => t.id === 'target')!;
 const lines = (run: Awaited<ReturnType<typeof play>>, pattern: RegExp) => run.fake.log.filter((line) => pattern.test(line));
 
-describe.each(['live', 'replay'] as const)('a write that breaks a requirement settles the trait before the next Script (%s)', (mode) => {
+describe.each(['live', 'replay', 'quiet'] as const)('a write that breaks a requirement settles the trait before the next Script (%s)', (mode) => {
   it.each(BROKEN)('turns it off after a $kind write, and returns it when the requirement holds again', async ({ condition, start, write, restore }) => {
     const world = switchingWorld(condition, TALLY);
     const run = await play(world, {
@@ -433,7 +453,8 @@ describe.each(['live', 'replay'] as const)('a write that breaks a requirement se
     expect(run.readings()).toMatchObject({ Available: 1, Switched: 1, Usable: 2, Layer: 2 });
     expect(valueOf(run, 'Runs')).toBe(101);
     expect(vi.mocked(console.error).mock.calls).toEqual([]);
-    expect(lines(run, /trait.*Target/i)).toHaveLength(2);
+    // A quiet replay writes no log.
+    if (mode !== 'quiet') expect(lines(run, /trait.*Target/i)).toHaveLength(2);
   });
 });
 
@@ -520,5 +541,258 @@ describe('a trait a During AI Output sentence breaks', () => {
     expect(run.streaming()).toEqual({ runs: 0, lines: 0 });
     expect(valueOf(run, 'Runs')).toBe(1);
     expect(lines(run, /switched off.*Target|Target.*switched off/i)).toHaveLength(1);
+  });
+});
+
+const worn = { equipped: { slotId: 'hand', order: 1 } };
+const WORN = [instance('c-blade', 'blade', worn), instance('c-rook-blade', 'blade', { where: { kind: 'entity', id: 'rook' }, ...worn })];
+const OFF = stat({ id: 'Off', name: 'Off', max: 9999, baseMax: 9999 });
+const SEEN = stat({ id: 'Seen', name: 'Seen', max: 9999, baseMax: 9999 });
+/** Each blade's When Unequipped counts itself in Off. */
+const COUNT_OFF = 'stats.Off.value += 1;';
+/** Whether each holder's blade reads equipped: 2 for on, 1 for off. */
+const WORN_READ = 'stats.Equipped.value = persona.items[0].equipped ? 2 : 1; stats.RookEquipped.value = entities.Rook.items[0].equipped ? 2 : 1;';
+const OFF_BOTH = { Equipped: 1, RookEquipped: 1 };
+const ON_BOTH = { Equipped: 2, RookEquipped: 2 };
+
+/** `world` with `code` as the blade's When Unequipped. */
+function counting<W extends GateTestWorld>(world: W, code = COUNT_OFF): W {
+  const items = world.items.map((item): Item => (item.id === 'blade' ? { ...item, scripts: [{ id: 'off', timing: 'unequipped', code }] } : item));
+  return { ...world, items };
+}
+
+/** The blades worn beside whatever else `start` holds. */
+const wearing = (instances: ItemInstance[] = []) => [...WORN, ...instances.filter((i) => !WORN.some((w) => w.id === i.id))];
+
+describe.each(['live', 'replay', 'quiet'] as const)('a write that breaks an equip requirement takes the item off before the next Script (%s)', (mode) => {
+  it.each(BROKEN)('takes it off after a $kind write, runs When Unequipped, and leaves it off', async ({ condition, start, write, restore }) => {
+    const run = await play(counting(worldOf(condition)), {
+      mode,
+      start: { ...start, instances: wearing(start.instances), stats: [...start.stats ?? START.stats, OFF, SEEN] },
+      scripts: [write, `${WORN_READ} stats.Seen.value = stats.Off.value;`, restore, 'stats.Usable.value = persona.items[0].equipped ? 2 : 1;'],
+    });
+    expect(run.readings()).toMatchObject({ ...OFF_BOTH, Usable: 1 });
+    expect(valueOf(run, 'Seen')).toBe(2);
+    expect(valueOf(run, 'Off')).toBe(2);
+    expect(vi.mocked(console.error).mock.calls).toEqual([]);
+    if (mode === 'quiet') return;
+    run.settleTurn();
+    expect(run.equipped()).toEqual([]);
+    expect(lines(run, /Unequipped .*Blade|Blade.* unequipped/i)).toHaveLength(2);
+  });
+
+  it('takes off the item a trait held up, turns off the trait it held up, then that trait’s item', async () => {
+    const requires = (condition: Condition): Requirement[] => [{ all: [condition] }];
+    const base = worldOf(strong);
+    // No item Script, so only the settle itself can take off the second item.
+    const world = {
+      ...base,
+      traits: base.traits.map((t): Trait => {
+        if (t.id === 'calm') return { ...t, requires: requires({ kind: 'option', id: lit.id }) };
+        return t.id === 'target' ? { ...t, requires: requires({ kind: 'item', id: 'blade', owner: YOU, status: 'equipped' }) } : t;
+      }),
+      items: [
+        ...base.items.map((item): Item => (item.id === 'blade' ? { ...item, equipRequires: requires({ kind: 'trait', id: 'calm', owner: YOU }) } : item)),
+        { id: 'hook', name: 'Hook', stackable: false, modifiers: [], equipRequires: requires({ kind: 'trait', id: 'target', owner: YOU }), slotRule: { mode: 'either', slotIds: ['hand'] } } satisfies Item,
+      ],
+      bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand', capacity: 2 }] })],
+    };
+    const run = await play(world, {
+      mode,
+      start: {
+        traits: [calm, targetOf(world)], options: { [lit.id]: true }, stats: [strength(1), OFF],
+        instances: [WORN[0], instance('c-hook', 'hook', { equipped: { slotId: 'hand', order: 2 } })],
+      },
+      scripts: [
+        'options["Lanterns Lit"] = false;',
+        `stats.Available.value = traits.Calm.enabled ? 2 : 1; stats.Equipped.value = persona.items[0].equipped ? 2 : 1;
+         stats.Switched.value = traits.Target.enabled ? 2 : 1; stats.Layer.value = persona.items[1].equipped ? 2 : 1;`,
+      ],
+    });
+    expect(run.readings()).toMatchObject({ Available: 1, Equipped: 1, Switched: 1, Layer: 1 });
+    expect(run.equipped()).toEqual([]);
+  });
+
+  it('takes it off for the AI’s stat change before the first Script, and a Script that restores the stat is too late', async () => {
+    const run = await play(counting(worldOf(strong)), {
+      mode,
+      start: { instances: WORN, stats: [strength(9), OFF, SEEN] },
+      input: { before: [strength(9), OFF, SEEN, ...probes], afterAsks: [strength(1), OFF, SEEN, ...probes] },
+      scripts: [`stats.Seen.value = stats.Off.value; ${WORN_READ}`, 'stats.Strength.value = 9;', 'stats.Usable.value = persona.items[0].equipped ? 2 : 1;'],
+    });
+    expect(run.readings()).toMatchObject({ ...OFF_BOTH, Usable: 1 });
+    expect(valueOf(run, 'Seen')).toBe(2);
+    expect(valueOf(run, 'Off')).toBe(2);
+  });
+
+  it('takes it off for the turn’s end time before the first Script', async () => {
+    const morning: Condition = { kind: 'time', dayparts: ['morning'] };
+    const from = { instances: WORN, stats: [strength(1), OFF, SEEN], gameTime: 10, clock: { deltaHours: 8, elapsedHours: 18 } };
+    const run = await play(counting(worldOf(morning)), { mode, start: from, scripts: [`stats.Seen.value = stats.Off.value; ${WORN_READ}`] });
+    expect(run.readings()).toMatchObject(OFF_BOTH);
+    expect(valueOf(run, 'Seen')).toBe(2);
+  });
+});
+
+describe('the unequips of the turn’s own settle', () => {
+  it.each(['live', 'replay'] as const)('wait for that settle with no After the AI Script (%s)', async (mode) => {
+    const run = await play(counting(worldOf(strong)), {
+      mode, start: { instances: WORN, stats: [strength(9), OFF] },
+      input: { before: [strength(9), OFF, ...probes], afterAsks: [strength(1), OFF, ...probes] }, scripts: [],
+    });
+    expect(run.equipped()).toEqual(['c-blade', 'c-rook-blade']);
+    // The Turn Landing lays the response's change before the turn's settle reads it.
+    run.fake.store.set('globalStats', [strength(1), OFF]);
+    run.settleTurn();
+    expect(run.equipped()).toEqual([]);
+  });
+});
+
+describe.each(['live', 'replay', 'quiet'] as const)('a misfit item beside a broken requirement (%s)', (mode) => {
+  it('takes off only the broken one before the commit', async () => {
+    const base = worldOf(strong);
+    const world = {
+      ...base,
+      traits: base.traits.map((t): Trait => (t.id === 'bold' ? { ...t, modifiers: [{ id: 'coils', kind: 'body', pick: { kind: 'body', id: 'serpent' } }] } : t)),
+      items: [
+        ...base.items.map((item): Item => (item.id === 'blade' ? { ...item, equipRequires: [] } : item)),
+        { id: 'hook', name: 'Hook', stackable: false, modifiers: [], equipRequires: [{ all: [strong] }], slotRule: { mode: 'either', slotIds: ['hand'] } } satisfies Item,
+      ],
+      bodies: [
+        bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand', capacity: 2 }] }),
+        bodyFixture({ id: 'serpent', name: 'Serpent', entries: [] }),
+      ],
+    };
+    const run = await play(world, {
+      mode,
+      start: { instances: [WORN[0], instance('c-hook', 'hook', { equipped: { slotId: 'hand', order: 2 } })], stats: [strength(9)] },
+      scripts: ['traits.Bold.enabled = true; stats.Strength.value = 1;', 'stats.Equipped.value = persona.items[0].equipped ? 2 : 1;'],
+    });
+    expect(run.readings()).toMatchObject({ Equipped: 2 });
+    expect(run.equipped()).toEqual(['c-blade']);
+  });
+});
+
+describe.each(['live', 'replay'] as const)('what an unequip between Scripts leaves to the commit (%s)', (mode) => {
+  const serpent = bodyFixture({ id: 'serpent', name: 'Serpent', entries: [] });
+  const humanoid = bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand', capacity: 2 }] });
+  const READ = 'stats.Seen.value = persona.body.name === "Serpent" ? 2 : 1; stats.Equipped.value = persona.items[0].equipped ? 2 : 1;';
+
+  it('keeps a misfit item on when a trait with a Body row turns on, and takes it off at the commit', async () => {
+    const base = worldOf(strong);
+    const world = counting({
+      ...base, bodies: [humanoid, serpent],
+      traits: base.traits.map((t): Trait => (t.id === 'bold' ? { ...t, modifiers: [{ id: 'coils', kind: 'body', pick: { kind: 'body', id: 'serpent' } }] } : t)),
+    });
+    const run = await play(world, { mode, start: { instances: [WORN[0]], stats: [strength(9), OFF, SEEN] }, scripts: ['traits.Bold.enabled = true;', READ] });
+    // `body` takes a trait's Body at a settle only (Script Run Order Q65), so it agrees with the item still on.
+    expect(run.readings()).toMatchObject({ Equipped: 2 });
+    expect(valueOf(run, 'Seen')).toBe(1);
+    expect(run.equipped()).toEqual(['c-blade']);
+    run.settleTurn();
+    expect(run.equipped()).toEqual([]);
+  });
+
+  it('keeps a misfit item on after a Script writes only the Body, until the landing', async () => {
+    const world = counting({ ...worldOf(strong), bodies: [humanoid, serpent] });
+    const run = await play(world, { mode, start: { instances: [WORN[0]], stats: [strength(9), OFF, SEEN] }, scripts: ['persona.body = "Serpent";', READ] });
+    expect(run.readings()).toMatchObject({ Equipped: 2 });
+    expect(valueOf(run, 'Seen')).toBe(2);
+    expect(run.equipped()).toEqual([]);
+    expect(lines(run, /Unequipped Blade/)).toHaveLength(1);
+  });
+
+  /** `items` with `worn` equipped and their bonuses already applied to the Persona's stats, as a committed turn leaves them. */
+  const committed = (worn: ItemInstance[], items: Item[], stats: PlayerStat[]) => {
+    const held = settleInventory({
+      instances: worn, traits: { stats: [], traits: [], disabledTraitIds: [], appliedValues: {}, entityStats: { mira: stats } }, ledger: undefined,
+    }, { items, traits: traitWorld(worn, [], items) });
+    return { instances: worn, stats: [OFF], owned: held.traits.entityStats, copies: held.modifiers };
+  };
+  const bonus = (statId: string, amount: number): Item['modifiers'] => [{ id: `${statId}-bonus`, kind: 'stat', statId, facet: 'value', amount, when: 'equipped' }];
+
+  it('keeps an unequipped item’s stat effect until the commit', async () => {
+    const world = worldOf(strong);
+    const items = world.items.map((item): Item => (item.id === 'blade' ? { ...item, modifiers: bonus('Seen', 2) } : item));
+    const run = await play({ ...world, items }, {
+      mode, start: committed([WORN[0]], items, [strength(9), { ...SEEN, value: 7 }]),
+      scripts: ['persona.stats.Strength.value = 1;', 'stats.Usable.value = persona.stats.Seen.value; stats.Equipped.value = persona.items[0].equipped ? 2 : 1;'],
+    });
+    expect(run.readings()).toMatchObject({ Equipped: 1, Usable: 9 });
+    run.settleTurn();
+    expect(run.ownedValue('mira', 'Seen')).toBe(7);
+  });
+
+  it('counts an item effect still waiting for the commit after a Script takes that item off', async () => {
+    const world = worldOf(strong);
+    const ring: Item = { ...world.items.find((i) => i.id === 'blade')!, id: 'ring', name: 'Ring', equipRequires: [], modifiers: bonus('strength', 5) };
+    const items = [...world.items, ring];
+    const worn = [WORN[0], instance('c-ring', 'ring', { equipped: { slotId: 'hand', order: 2 } })];
+    const run = await play({ ...world, items }, {
+      mode, start: committed(worn, items, [strength(7)]),
+      scripts: ['persona.items[1].unequip();', 'persona.stats.Strength.value -= 3;', 'stats.Equipped.value = persona.items[0].equipped ? 2 : 1;'],
+    });
+    expect(run.readings()).toMatchObject({ Equipped: 1 });
+  });
+});
+
+describe('the caps on unequips', () => {
+  it('stops a Script that equips the item again after each unequip, with a warning', async () => {
+    const world = worldOf(strong);
+    const items = world.items.map((item): Item => (item.id === 'blade' ? {
+      ...item,
+      scripts: [
+        { id: 'off', timing: 'unequipped', code: 'stats.Off.value += 1; stats.Strength.value = 9; persona.items[0].equip();' },
+        { id: 'on', timing: 'equipped', code: 'stats.Strength.value = 1;' },
+      ],
+    } : item));
+    const run = await play({ ...world, items }, { start: { instances: [WORN[0]], stats: [strength(9), OFF] }, scripts: ['stats.Strength.value = 1;'] });
+    expect(run.run).not.toBeNull();
+    expect(lines(run, /nested past 3 levels/)).not.toEqual([]);
+    expect(valueOf(run, 'Off')).toBeLessThanOrEqual(3);
+  });
+
+  it('stops a long cascade at the round cap, and a later settle takes off the rest', async () => {
+    const base = worldOf(strong);
+    const link = (i: number): Item => ({
+      id: `link${i}`, name: `Link ${i}`, stackable: false, modifiers: [], slotRule: { mode: 'either', slotIds: ['hand'] },
+      equipRequires: [{ all: [i ? { kind: 'item', id: `link${i - 1}`, owner: YOU, status: 'equipped' } : strong] }],
+    });
+    // The last link first, so that no pass takes off two in turn. The cap's last pass counts and takes nothing off.
+    const order = Array.from({ length: 12 }, (_, i) => 11 - i);
+    const world = { ...base, items: [...base.items, ...order.map(link)], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand', capacity: 12 }] })] };
+    const run = await play(world, {
+      start: { instances: order.map((i) => instance(`c-link${i}`, `link${i}`, { equipped: { slotId: 'hand', order: i + 1 } })), stats: [strength(9), SEEN] },
+      scripts: ['stats.Strength.value = 1;', 'stats.Seen.value = persona.items.filter((item) => item.equipped).length;'],
+    });
+    expect(valueOf(run, 'Seen')).toBe(3);
+    expect(lines(run, /settle stopped after 10 passes/i)).toHaveLength(1);
+    run.settleTurn();
+    expect(run.equipped()).toEqual([]);
+  });
+});
+
+describe('an equip requirement a During AI Output sentence breaks', () => {
+  const sentences = ['The blow lands.', 'She reels.'];
+  const script = `if (narration.index === 0) stats.Strength.value = 1; else { ${WORN_READ} stats.Seen.value = stats.Off.value; }`;
+
+  it('applies nothing from the settle when the player stops the reply', async () => {
+    const world = switchingWorld(strong, TALLY);
+    const run = await play(counting(world), {
+      start: { instances: WORN, traits: [targetOf(world)], stats: [strength(9), OFF, RUNS] }, scripts: ['stats.Strength.value = 1;'], sentences, stopped: true,
+    });
+    expect(run.run).toBeNull();
+    expect(run.equipped()).toEqual(['c-blade', 'c-rook-blade']);
+    expect(run.fake.state().disabledTraitIds).toEqual([]);
+    expect([valueOf(run, 'Off'), valueOf(run, 'Runs'), run.fake.log]).toEqual([0, 0, []]);
+  });
+
+  it('keeps the item on until the reply lands', async () => {
+    const run = await play(counting(worldOf(strong)), { start: { instances: WORN, stats: [strength(9), OFF, SEEN] }, scripts: [script], sentences });
+    expect(run.readings()).toMatchObject(ON_BOTH);
+    expect(valueOf(run, 'Seen')).toBe(0);
+    expect(run.streaming()).toEqual({ runs: undefined, lines: 0 });
+    expect(run.equipped()).toEqual([]);
+    expect(valueOf(run, 'Off')).toBe(2);
   });
 });

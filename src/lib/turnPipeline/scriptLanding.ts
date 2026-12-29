@@ -3,7 +3,7 @@
  * lands what it leaves through the view's effects port.
  */
 import { deltasAdded } from '@/lib/statDeltaState';
-import { bodyPicksInPlay, settleInventory, type InventoryWorld } from '@/lib/inventory';
+import { bodyPicksInPlay, hasBrokenEquip, settleInventory, type InventoryWorld } from '@/lib/inventory';
 import type { InventorySettleWorld } from '@/lib/inventory/settle';
 import {
   changedAnyStat, overlayStatCodeResult, runStatCodeTurn, splitOwnerTurns, stateInventory, withoutBodies, withoutInventory, withPinWrites,
@@ -372,12 +372,20 @@ export function scriptInventoryStep(
     // Each write's automatic unequips fire one level below it, settled over what the runs so far left. The
     // chain's Body writes count, and the commit writes their log line.
     // The chain settles and logs the traits itself.
-    settle: (instances, itemUses, so, gate) => {
+    settle: (instances, itemUses, so, gate, requirementsOnly) => {
       const { bodies: heldBodies, effects, modifierCopies: copies } = held();
-      return settleInventory({
+      const state = {
         instances, runtimeItems: at.liveRuntimeItems(), previous: from, traits: chainTraits(so), ledger: effects, modifiers: copies, itemUses, now: at.effectTime() ?? at.gameTime,
         bodies: { ...heldBodies, base: { ...heldBodies.base, ...baseWritesOf(so.worldWrites) } },
-      }, { ...at.settleWorldOf(gate), quietGateSwitches: true });
+      };
+      const world = { ...at.settleWorldOf(gate), quietGateSwitches: true, keepMisfits: requirementsOnly };
+      // This settle follows every Script that moves a Gate's value, so it runs in full only with something to take off.
+      // After an item write or use, the stats still hold effects the settle would move, so the check can't read them.
+      const asHeld = instances === held().instances && !itemUses.length;
+      if (requirementsOnly && asHeld && !hasBrokenEquip(state, world)) return { instances, events: [], log: [] };
+      const settled = settleInventory(state, world);
+      // The other lines are the grants' and effects', which the commit writes.
+      return requirementsOnly ? { ...settled, log: settled.unequipLog } : settled;
     },
   };
 }
@@ -732,7 +740,10 @@ export async function replayQuietly(
       instances, runtimeItems, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, at.reads(at.target.state()).traitState(), run.traits),
       ledger: items.effects, modifiers: items.modifierCopies, itemUses: result.items?.itemUses ?? [], now, bodies: items.bodies,
       ...(baseWrites && { baseWrites }), ...(effectWrites && { effectWrites }),
-    }, settleWorld({ ...items, instances }, result));
+    }, {
+      ...settleWorld({ ...items, instances }, result),
+      keepMisfits: !!result.items?.requirementsOnly && !baseWrites && !effectWrites,
+    });
     return { result, left: codeStateOf(settled.traits, base), items: heldItemsOf(settled) };
   } catch (error) {
     console.error("Error processing stat code:", error);

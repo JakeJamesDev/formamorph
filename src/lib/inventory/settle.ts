@@ -87,6 +87,8 @@ export interface InventorySettleWorld {
   quietUnequips?: boolean;
   /** Keeps the gates' own trait switches out of the log, as a new game does: its log names the traits it ends with. */
   quietGateSwitches?: boolean;
+  /** Unequips for failed Requirements alone: an item that misfits its Body waits for the commit (Script Run Order Q65). */
+  keepMisfits?: boolean;
 }
 
 export type SettleBodies = Omit<BodyWorld, 'modifierPicks' | 'basePicks'> & { slots?: readonly Slot[] };
@@ -115,6 +117,8 @@ export interface InventorySettleResult {
   bodyUnequipped: number;
   /** The Item Instances the owners' Bodies no longer held. */
   offByBody: readonly ItemInstance[];
+  /** The `log` lines that Requirements unequips and the cap wrote. */
+  unequipLog: string[];
 }
 
 /** A trait a grant switched, and the log line at `at` that says so. */
@@ -352,7 +356,35 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     return itemRuleStates(traitGateInput(without.traits, { ...traitWorld(instances), gateStats: undefined }), instance, item.equipRequires, FIXED_FORMAT_LOCALE);
   };
 
-  return { pass, requirementStates, remember, instanceName: instanceName, chainMoved };
+  /** The stats some trait or group requires, so a change to one can switch traits. */
+  const gatingStats = () => {
+    const { traits, global, owners = [] } = world.traits;
+    return new Set([...traits, ...(global?.traits ?? []), ...owners.flatMap((each) => each.traits)]
+      .flatMap((each) => (each.requires ?? []).flatMap((requirement) => requirement.all))
+      .flatMap((condition) => (condition.kind === 'stat' ? [condition.id] : [])));
+  };
+
+  /** Whether `item`'s own rows can hold up a Condition of its Equip Requirements, through a trait or directly. */
+  const holdsItselfUp = (item: Item): boolean => {
+    const conditions = item.equipRequires.flatMap((requirement) => requirement.all);
+    const throughTraits = conditions.some((c) => c.kind === 'trait' || c.kind === 'group' || c.kind === 'stat');
+    let gating: Set<string> | undefined;
+    return !!item.modifiers?.some((row) => row.kind === 'trait' || row.kind === 'effect' || (row.kind === 'stat'
+      && (conditions.some((c) => c.kind === 'stat' && c.id === row.statId)
+        || (throughTraits && (gating ??= gatingStats()).has(row.statId)))));
+  };
+
+  /** Whether `instance`'s Equip Requirements hold. The read without the item costs a whole trait settle, so only an
+   *  item that can hold itself up takes it; any other reads `state` as it stands. */
+  const requirementsHold = (state: Omit<InventorySettleState, 'instances'>, instance: ItemInstance, instances: readonly ItemInstance[]) => {
+    const item = itemOf(instance);
+    if (!item?.equipRequires.length) return true;
+    const states = holdsItselfUp(item) ? requirementStates(state, instance, instances)!
+      : itemRuleStates(traitGateInput(state.traits, { ...traitWorld(instances), gateStats: undefined }), instance, item.equipRequires, FIXED_FORMAT_LOCALE);
+    return states.some((requirement) => requirement.holds);
+  };
+
+  return { pass, requirementStates, requirementsHold, remember, instanceName: instanceName, chainMoved };
 }
 
 /** The Requirements' text, as a refused equip names it: the lock line's joining, "A and B, or C", in the fixed locale. */
@@ -411,6 +443,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   const cascadeNames: string[] = [];
   const events: ItemScriptEvent[] = [];
   const offByBody: ItemInstance[] = [];
+  const unequipLog: string[] = [];
   const fireUnequipped = (instance: ItemInstance) => {
     if (instance.item.kind !== 'item') return;
     events.push({ timing: 'unequipped', itemId: instance.item.itemId, instanceId: instance.id, where: instance.where, quantity: instance.quantity, by: 'rule' });
@@ -433,7 +466,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
       { traits: { ...scope, global: inAuthoredOrder(scope.global, globalOrder) }, instances, ledger: current.modifiers }, world,
     ));
     picks = picksOf(sourcesOn, tw, current.traits.traits, persona, world);
-    const misfits = world.bodies
+    const misfits = world.bodies && !world.keepMisfits
       ? bodyMisfits(instances, { ...world.bodies, items: world.items, runtimeItems: state.runtimeItems ?? [], modifierPicks: picks, basePicks: baseAfter }, persona)
       : [];
     const failing = instances.filter((instance) => {
@@ -446,11 +479,15 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     if (!failing.length && !misfits.length && !chainMoves) break;
     if (n >= cap) {
       log.push(`Inventory settle stopped after ${cap} passes`);
+      unequipLog.push(log[log.length - 1]);
       break;
     }
     instances = instances.map((instance) => (failing.includes(instance) || misfits.includes(instance) ? unequipped(instance) : instance));
     for (const instance of failing) {
-      if (!world.quietUnequips) log.push(i18n.t(($) => $.game.inventoryLog.requirementUnequipped, { item: read.instanceName(instance) }));
+      if (!world.quietUnequips) {
+        log.push(i18n.t(($) => $.game.inventoryLog.requirementUnequipped, { item: read.instanceName(instance) }));
+        unequipLog.push(log[log.length - 1]);
+      }
       fireUnequipped(instance);
     }
     for (const instance of misfits) fireUnequipped(instance);
@@ -474,7 +511,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   };
   return {
     instances, traits: current.traits, ledger: current.ledger ?? {}, modifiers: current.modifiers ?? {}, log, grantLines, notes, changes, cascade, cascadeNames, events,
-    bodies, bodyLog, bodyUnequipped: offByBody.length, offByBody,
+    bodies, bodyLog, bodyUnequipped: offByBody.length, offByBody, unequipLog,
   };
 }
 
@@ -525,6 +562,12 @@ export function equipRequirement(state: Omit<InventorySettleState, 'instances'>,
     if (!requirements || requirements.some((requirement) => requirement.holds)) return null;
     return fixedEnglish(`${read.instanceName(instance, true)} requires that ${requirementsText(requirements)}`);
   };
+}
+
+/** Whether an equipped Item Instance's Requirements fail over `state`, checked without running the settle. */
+export function hasBrokenEquip(state: InventorySettleState, world: InventorySettleWorld): boolean {
+  const read = reader(world, state.runtimeItems);
+  return state.instances.some((instance) => !!instance.equipped && !read.requirementsHold(state, instance, state.instances));
 }
 
 /**

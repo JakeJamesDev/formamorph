@@ -126,6 +126,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Scripts:**
     - **Requirements now count the items and Options that scripts changed earlier in the same turn.** A trait no longer switches off right after a script gives its item. Requirements also count the Health loss from low Hunger.
     - **Skill cooldowns, Effect hours and time-of-day requirements now follow each `clock.advance` in your scripts.** Requirements in After the AI use the turn's end, as `clock` does. Time a script adds during the reply now counts there too, and sets the turn's Regen and Hunger loss.
+    - **An item now unequips before the next script when a change breaks its equip requirement.** An After the AI script that restores the required stat is too late. The item does not equip again by itself.
   - **Traits:**
     - **A trait whose requirement breaks now turns off and runs its scripts before the next script.** A trait's script can now switch that trait off. An image from a trait switch in Before the AI now shows above the narration.
   - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.

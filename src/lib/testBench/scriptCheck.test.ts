@@ -180,6 +180,26 @@ describe('the on-demand script check', () => {
       expect(found?.ruleId).toBe(SCRIPT_EXECUTION.id);
     });
 
+    /** `world`, with the Sword needing Grip, which the first script lowers. */
+    const gripped = (second: string, timing: 'after' | 'output' = 'after'): RuleWorld => {
+      const made = world(second, timing);
+      return {
+        ...made, stats: [seen, stat({ id: 'grip', name: 'Grip', value: 5 })],
+        items: made.items!.map((item) => (item.id === 'sword' ? { ...item, equipRequires: [{ all: [{ kind: 'stat' as const, id: 'grip', operator: '>=' as const, value: 5, unit: 'raw' as const }] }] } : item)),
+        scripts: [{ id: 'w1', timing, code: 'if (!items.Sword.instances[0].equipped) throw new Error("setup"); stats.Grip.value = 1;' }, { id: 'w2', timing, code: second }],
+      };
+    };
+
+    it.each(['after', 'output'] as const)(
+      'unequips after a %s write that moves no item, when play does (Script Chain Gates Q42)', async (timing) => {
+        const off = 'if (items.Sword.instances[0].equipped) throw new Error("equipped");';
+        const on = 'if (!items.Sword.instances[0].equipped) throw new Error("off");';
+        const [holds, breaks] = timing === 'after' ? [off, on] : [on, off];
+        expect(await checkScripts(gripped(holds, timing))).toEqual([]);
+        expect((await checkScripts(gripped(breaks, timing)))[0]?.ruleId).toBe(SCRIPT_EXECUTION.id);
+      },
+    );
+
     it('holds a During AI Output write’s unequips for the After batch, as play does (Q36)', async () => {
       expect(await checkScripts(world('if (!items.Sword.instances[0].equipped) throw new Error("off");', 'output'))).toEqual([]);
       // The control: the next output script did read the Charm's loss.

@@ -121,17 +121,18 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 **The settle between Scripts**
 
 - After each Script the order is: its writes, the Gate World, the trait settle, the unequips, the nested runs, then the next Script.
-- An unequip can break a trait's requirement, and a trait can break an equip requirement. The settle repeats until nothing moves, under the item settle's present round cap.
+- An unequip can break a trait's requirement, and a trait can break an equip requirement. The settle repeats until nothing moves, under the item settle's present round cap. An item never goes back on by itself, so the settle alone cannot cycle, and the round cap only stops a long cascade. A loop needs a Script that equips the item again, and the depth caps stop that.
 - The settle runs only when a Script moved a value that a Gate reads.
 - A trait that turned off returns when its requirement holds again, as the trait settle does today. Its When a Trait Switches Scripts then run for each switch.
 - A switch or unequip from the settle fires its nested runs under the present depth caps and action totals.
-- A settle caused by a write other than an inventory write unequips an item only for a broken requirement. An item that no longer fits the Body waits for the commit (Script Run Order Q65). An inventory write or a Script's own Body write settles as today.
+- A settle caused by a write other than an inventory write unequips an item only for a broken requirement. An item that no longer fits the Body waits for the commit (Script Run Order Q65). An inventory write settles in full, as today. A Script's own Body write also stays as today: with no inventory write beside it, the items it leaves without a slot come off when the run lands, not before the next Script.
 - An item's own effects still never count toward its own requirement.
 - During AI Output updates the Gate World and settles traits for the next sentence's Scripts. It fires no switch Script and no unequip until the landing (Script Run Order Q36 and Q42 stand).
 
 **The first settle (Q10)**
 
 - After the AI starts with one trait settle, over the stats after the AI's changes and regen, and the turn's end time.
+- Items take the same settle, for requirements only. An item whose requirement the AI's stat change or the turn's end time broke comes off there, and When Unequipped runs before the first Script. Without this, the first Script reads the item as equipped, and the next settle takes it off for a reason that Script did not cause. An After the AI Script that restores the stat is too late to keep the item on, and it does not go back on by itself. The changelog and the docs name this.
 - Its switches fire their nested runs before the first Script.
 - With no After the AI Script to run, the per-turn settle does this work, as today.
 

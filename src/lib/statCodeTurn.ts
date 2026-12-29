@@ -378,6 +378,8 @@ export interface StatCodeTurnResult {
   /** The one stat snapshot every settle in the run read (Q19): asks, regen, pending losses and code writes applied,
    *  before any trait switch moved a stat. */
   gateStats: GateStats;
+  /** A write moved a value that a Gate reads. */
+  gatesMoved?: true;
   /** The sentence an `output` run left: as it came when no script changed it. Absent on any other run. */
   sentence?: string;
   /** The `turn.choices` an `after` run's scripts left, in run order. Absent when none changed it. */
@@ -415,6 +417,8 @@ export interface ChainedItems {
   heldEvents: readonly ItemScriptEvent[];
   /** The Item Instances a Body took off in the chain's settles, which the commit's Body line names. */
   offByBody: readonly ItemInstance[];
+  /** Every change is a Requirements unequip, so a settle of these leaves a misfit Body to the commit. */
+  requirementsOnly?: true;
 }
 
 const mergedWorldWrites = (writers: readonly (WorldWrites | undefined)[]): WorldWrites | undefined =>
@@ -783,17 +787,21 @@ export const withSwitchRuns = (turn: StatCodeTurn, result: StatCodeTurnResult): 
   inChain(turn, (chained) => switchRunsAfter(chained, result));
 
 async function switchRunsAfter(turn: StatCodeTurn, result: StatCodeTurnResult): Promise<StatCodeTurnResult> {
-  const after = afterRun(turn, result);
+  const landed = afterRun(turn, result);
+  // The reply's held unequips run now. An inventory write settles in full below, after the switch runs.
+  const taken = result.gatesMoved && !result.items ? requirementSettled(landed, beganOf(turn), turn, [result], [])
+    : { steps: [], next: landed, events: [] };
+  const after = taken.next;
   const fired = scriptSwitchesBetween(turn, after, result);
-  if (!fired.length && !result.items) return result;
-  const action = { ...actionRunsOf(turn), runsSoFar: [result] };
-  const steps = [result];
+  if (!fired.length && !result.items && !taken.events.length) return result;
+  const action = { ...actionRunsOf(turn), runsSoFar: [result, ...taken.steps] };
+  const steps = [result, ...taken.steps];
   let now = fired.length ? await switchRuns(after, fired, ACTION_TOP, steps, action) : after;
   if (result.items) {
     const unequips = settledInstances(now, action, result.items.itemUses);
     if (unequips.ops.length) steps[0] = { ...result, worldWrites: mergeWorldWrites(result.worldWrites, { inventory: unequips.ops }) };
     now = await itemRuns(unequips.at, [...result.items.heldEvents, ...unequips.events], ACTION_TOP, steps, action);
-  }
+  } else if (taken.events.length) now = await itemRuns(now, taken.events, ACTION_TOP, steps, action);
   const chained = withActionItems(chainedResult(turn, steps, now), action);
   return chained.items ? { ...chained, items: { ...chained.items, heldEvents: [] } } : chained;
 }
@@ -811,8 +819,11 @@ export type ApplyInventory = (
  * `so` is the runs so far as one result. Hands back the Item Instances with the automatic unequips applied, their
  * events, the settle's log lines, and the instances a Body took off.
  */
-export type SettleInstances = (instances: readonly ItemInstance[], itemUses: readonly ItemUse[], so: StatCodeTurnResult, gate: TraitWorld) =>
-  { instances: readonly ItemInstance[]; events: readonly ItemScriptEvent[]; log: readonly string[]; offByBody?: readonly ItemInstance[] };
+export type SettleInstances = (
+  instances: readonly ItemInstance[], itemUses: readonly ItemUse[], so: StatCodeTurnResult, gate: TraitWorld,
+  /** Takes off only the items whose Requirements fail. */
+  requirementsOnly?: boolean,
+) => { instances: readonly ItemInstance[]; events: readonly ItemScriptEvent[]; log: readonly string[]; offByBody?: readonly ItemInstance[] };
 
 /** How a script's inventory writes apply in the chain. */
 export interface InventoryStep {
@@ -1182,8 +1193,10 @@ export function chainedResult(start: StatCodeTurn, steps: readonly StatCodeTurnR
     from: stepItems[0].from, instances: now.state.itemInstances ?? [], log: stepItems.flatMap((each) => each.log),
     itemUses: stepItems.flatMap((each) => each.itemUses), heldEvents: stepItems.flatMap((each) => each.heldEvents),
     offByBody: stepItems.flatMap((each) => each.offByBody),
+    ...(stepItems.every((each) => each.requirementsOnly) && { requirementsOnly: true as const }),
   } : undefined;
   return {
+    ...(steps.some((step) => step.gatesMoved) && { gatesMoved: true as const }),
     stats: now.state.stats, ...changedStats(start.state.stats, now.state.stats), pinWrites, gateStats: finalStep.gateStats,
     ...(traits ? { traits } : {}), ...(traitWrites.length ? { traitWrites } : {}), ...(owners ? { owners } : {}), ...(worldWrites ? { worldWrites } : {}),
     ...(loreWrites.length ? { loreWrites } : {}), ...(optionWrites.length ? { optionWrites } : {}), ...(mediaWrites.length ? { mediaWrites } : {}),
@@ -1367,6 +1380,38 @@ function traitSettled(turn: StatCodeTurn, began: TimingStart): { steps: StatCode
   return { steps, next };
 }
 
+/** The unequips of one requirement settle over `turn`, as a step; null when nothing came off. */
+function unequipStep(turn: StatCodeTurn, began: TimingStart, itemUses: readonly ItemUse[], so: StatCodeTurnResult) {
+  const { state, inventory } = turn;
+  const instances = state.itemInstances ?? [];
+  // A state with no equipped item that has Requirements has nothing to take off.
+  const required = new Set(state.items?.flatMap((item) => (item.equipRequires?.length ? [item.id] : [])));
+  if (!instances.some((each) => each.equipped && each.item.kind === 'item' && required.has(each.item.itemId))) return null;
+  const settled = inventory.settle?.(instances, itemUses, so, state.ownerTraits.world, true);
+  if (!settled?.events.length) return null;
+  const step: StatCodeTurnResult = {
+    ...settledStep(turn, began),
+    items: {
+      from: instances, instances: settled.instances, log: settled.log, itemUses: [], heldEvents: [], offByBody: [], requirementsOnly: true,
+    },
+    worldWrites: { inventory: settled.events.map((e): InventoryOp => ({ kind: 'unequip', instanceId: e.instanceId })) },
+  };
+  return { step, events: settled.events };
+}
+
+/**
+ * `turn` with the items whose Requirements broke taken off and the traits settled again. The item settle runs the
+ * whole cascade, up to its round cap. `ran` is every step before; an item never goes back on by itself.
+ */
+function requirementSettled(
+  turn: StatCodeTurn, began: TimingStart, root: StatCodeTurn, ran: readonly StatCodeTurnResult[], itemUses: readonly ItemUse[],
+): { steps: StatCodeTurnResult[]; next: StatCodeTurn; events: readonly ItemScriptEvent[] } {
+  const taken = unequipStep(turn, began, itemUses, ran.length ? chainedResult(root, ran, turn) : settledStep(turn, began));
+  if (!taken) return { steps: [], next: turn, events: [] };
+  const traits = traitSettled(afterRun(turn, taken.step), began);
+  return { steps: [taken.step, ...traits.steps], next: traits.next, events: taken.events };
+}
+
 /** The scripts `turn`'s state would run now, by Scripts tab row. A Blueprint row names its first owner's. */
 export function playedScripts(turn: StatCodeTurn): ReadonlyMap<string, PlannedUnit> {
   const { entities = [], library = [] } = turn.state.ownerTraits;
@@ -1398,9 +1443,15 @@ export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result:
   const { step, next } = afterWrites(turn, beganOf(turn), unit, writes, snapshotOf(turn.state));
   const steps = [...walk.steps, step];
   const ops = writes.world?.inventory;
+  const taken = (from: StatCodeTurn, ran: readonly StatCodeTurnResult[], itemUses: readonly ItemUse[]) => {
+    // A During AI Output run unequips with the After batch, as in play (Q42).
+    if (from.timing === 'output' || !(step.gatesMoved || ops?.length)) return { turn: from, steps: ran };
+    const settledItems = requirementSettled(from, beganOf(turn), root, ran, itemUses);
+    return { turn: settledItems.next, steps: [...ran, ...settledItems.steps] };
+  };
   if (!ops?.length) {
     const settledNext = traitSettled(next, beganOf(turn));
-    return { ...walk, turn: settledNext.next, steps: [...steps, ...settledNext.steps] };
+    return { ...walk, ...taken(settledNext.next, [...steps, ...settledNext.steps], walk.itemUses) };
   }
   const applied = next.inventory.apply(next.state.itemInstances ?? [], ops, chainedResult(root, steps, next), next.state.ownerTraits.world);
   const itemUses = [...walk.itemUses, ...applied.itemUses];
@@ -1410,7 +1461,7 @@ export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result:
     : next.inventory.settle?.(applied.instances, itemUses, chainedResult(root, steps, at), at.state.ownerTraits.world);
   const moved = settled ? withInstances(at, settled.instances) : at;
   const again = traitSettled(moved, beganOf(turn));
-  return { root, steps: [...steps, ...again.steps], itemUses, turn: again.next };
+  return { root, itemUses, ...taken(again.next, [...steps, ...again.steps], itemUses) };
 }
 
 /**
@@ -1474,6 +1525,15 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     }
     return settled.steps.length > 0;
   };
+  /** Takes off the items whose Requirements broke; their When Unequipped events. */
+  const settleNowItems = () => {
+    const settled = requirementSettled(now, began, action.root, action.runsSoFar, action.itemUses);
+    for (const step of settled.steps) {
+      action.runsSoFar.push(step);
+      keep(step, afterRun(now, step));
+    }
+    return settled.events;
+  };
   /** The nested runs of the switches made since `from`, then of the item `events`. An output run's switches wait. */
   const nestedRuns = async (from: StatCodeTurn, step: StatCodeTurnResult, events: readonly ItemScriptEvent[]) => {
     const fired = timing !== 'output' ? scriptSwitchesBetween(from, now, step) : [];
@@ -1496,8 +1556,11 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     keep(landed.step, landed.next);
     // A moved trait can move a stat, and the items move after the first settle: either can make or break a requirement.
     const settledAgain = (!!step.traits || !!ops?.length) && settleNowTraits();
-    if (!step.traits && !settledAgain && !landed.events.length) return;
-    await nestedRuns(from, landed.step, landed.events);
+    // A During AI Output run unequips when the reply lands (Q42).
+    const taken = timing !== 'output' && (step.gatesMoved || ops?.length) ? settleNowItems() : [];
+    const events = [...landed.events, ...taken];
+    if (!step.traits && !settledAgain && !events.length) return;
+    await nestedRuns(from, landed.step, events);
   };
   const runUnit = async (unit: ScriptUnit, ownerId: OwnerId) => {
     await between();
@@ -1546,7 +1609,9 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
   // After the AI first settles over the AI's changes, the regen and the turn's end, when it has something to run (Q10).
   if (!parent && timing === 'after' && !turn.triggersOnly && (triggers.length || planNow().entries.length)) {
     const from = now;
-    if (settleNowTraits()) await nestedRuns(from, steps[steps.length - 1], []);
+    const moved = settleNowTraits();
+    const taken = settleNowItems();
+    if (moved || taken.length) await nestedRuns(from, steps[steps.length - 1], taken);
   }
   for (const unit of triggers) await runUnit(unit, null);
   // Every script's place is fixed from the start, so one switched on runs only if it is lower than the one that
@@ -1676,11 +1741,12 @@ function settledStep(
   const withOwners = owners ? { owners } : {};
   const { stats, moved, boundsChanged, hiddenChanged } = settledMain;
   const withEvents = statEvents.length ? { statEvents } : {};
+  const withMoved = gatesMoved || switchedOnly.state !== before ? { gatesMoved: true as const } : {};
   if (!traitResult && !changedAnyStat(settledMain)) {
-    return { stats: state.stats, moved, boundsChanged, hiddenChanged, pinWrites, gateStats, ...withOwners, ...withWorld, ...withEvents };
+    return { stats: state.stats, moved, boundsChanged, hiddenChanged, pinWrites, gateStats, ...withOwners, ...withWorld, ...withEvents, ...withMoved };
   }
   return {
-    stats, moved, boundsChanged, hiddenChanged, pinWrites, gateStats, ...(traitResult ? { traits: traitResult } : {}), ...withOwners, ...withWorld,
+    ...withMoved, stats, moved, boundsChanged, hiddenChanged, pinWrites, gateStats, ...(traitResult ? { traits: traitResult } : {}), ...withOwners, ...withWorld,
     ...withEvents,
   };
 }
