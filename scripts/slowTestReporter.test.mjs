@@ -3,9 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import SlowTestReporter, { BUDGET_MS, assess, classify, fileParts, loadFactor, loadReport, newTests, overBudget, recordRun, warningRows } from './slowTestReporter.mjs';
+import SlowTestReporter, { BUDGET_MS, assess, classify, fileParts, loadFactor, loadReport, newTests, overBudget, recordRun, warningRows, calibrate } from './slowTestReporter.mjs';
 
 // The idle loop takes 10 ms; from t=10 000 on, the machine runs three times slower.
 const REFERENCE = 10;
@@ -16,6 +17,30 @@ const samples = [
   { at: 15_000, ms: 30 },
   { at: 20_000, ms: 30 },
 ];
+
+describe('calibrate', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** A clock on which each loop takes `loopMs(loop, ms of work so far)`. */
+  function loopsTake(loopMs) {
+    let clock = 0;
+    let calls = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => {
+      if (calls++ % 2) clock += loopMs(calls / 2 - 1, clock);
+      return clock;
+    });
+  }
+
+  it('reads the full clock speed on a CPU that slowed down while it was idle', () => {
+    loopsTake((_loop, worked) => (worked < 6 ? 1.6 : 0.3));
+    expect(calibrate()).toBeCloseTo(0.3);
+  });
+
+  it('still reads the load when one loop of the warm-up was lucky', () => {
+    loopsTake((loop) => (loop === 4 ? 0.3 : 0.6));
+    expect(calibrate()).toBeCloseTo(0.6);
+  });
+});
 
 describe('loadFactor', () => {
   it('reads the load from the samples inside the window', () => {

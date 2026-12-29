@@ -24,8 +24,16 @@ const LINE_CAP = 10;
 export const REGRESSION = 2;
 export { median };
 
-/** Milliseconds one fixed unit of CPU work takes right now. */
+/** Loops before the timed one. A CPU that slowed down while idle needs about 6 ms of work to reach full speed. */
+const WARM_UP_LOOPS = 9;
+
+/** Milliseconds one fixed unit of CPU work takes right now, at full clock speed. One loop: the fastest of a few hides load. */
 export function calibrate() {
+  for (let i = 0; i < WARM_UP_LOOPS; i++) timeLoop();
+  return timeLoop();
+}
+
+function timeLoop() {
   const start = performance.now();
   let hash = 2166136261;
   for (let i = 0; i < 300_000; i++) hash = Math.imul(hash ^ i, 16777619);
