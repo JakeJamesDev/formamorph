@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createPlayReads, type PlayState, type PlayWorld } from '@/lib/playReads';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import type { FoundSkillUse } from '@/lib/skillPass';
+import { withoutRepeats } from '@/lib/skillRepeats';
 import { resolveSkillUse } from '@/lib/skillUse';
 import { actionTotals } from '@/lib/statCodeTurn';
+import type { StatResponse } from '@/lib/statRequest';
 import type { StatGatesOff } from '@/lib/traitEffects';
 import { seedStatBases } from '@/lib/traitRuntime';
 import { stat } from '@/test/scriptLandingFixture';
@@ -118,6 +120,19 @@ describe('a story\'s Skill Use', () => {
     const t = setup({ skills: [mend, second] });
     expect(t.story([found(YOU, mend, ['Bram']), found(YOU, second, ['Wren'])]).kept).toHaveLength(2);
     expect([t.valueOf('aria', 'mana'), t.valueOf('bram', 'health'), t.valueOf('wren', 'health')]).toEqual([0, 7, 7]);
+  });
+
+  it('stops the stat pass from landing the change of an Effect a stronger copy refused', () => {
+    const strong = { ...ward, id: 'bless', rows: [{ id: 'e', kind: 'effect', effectId: 'blessed', power: 3 }] } satisfies Skill;
+    const t = setup({ skills: [strong, ward] });
+    t.story([found(YOU, strong, [])]);
+    expect(t.valueOf('aria', 'health')).toBe(10);
+    const { landed } = t.story([found(YOU, ward, [])]);
+    expect(landed?.changes).toEqual({ moves: [], blocked: [{ ownerId: 'aria', id: 'health', facet: 'value', direction: 'raise' }] });
+    const update = (value: number) => ({ updates: [{ ownerId: 'aria', id: 'health', value, max: 0 }] }) as unknown as StatResponse;
+    expect(withoutRepeats(update(2), landed!.changes).updates).toEqual([]);
+    // A change the other way is the story's own.
+    expect(withoutRepeats(update(-2), landed!.changes).updates).toHaveLength(1);
   });
 
   it('applies the Effect of a Self Skill to its user, whoever the reply names', () => {

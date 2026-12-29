@@ -123,6 +123,14 @@ export interface ModifierSettleWorld {
   effects?: readonly Effect[];
   /** The items whose rows item copies move, and whose faces copies go by. */
   items?: readonly Item[];
+  /** How a diagnostic names a holder and a stat. Absent ⇒ by id. */
+  names?: SettleNames;
+}
+
+export interface SettleNames {
+  holder: (id: string) => string;
+  /** Null for a Hidden stat, which the player's log never names. */
+  stat: (id: string) => string | null;
 }
 
 /** Each holder's stat traits in force, which bounds derive from. */
@@ -156,6 +164,8 @@ export interface ModifierSettleResult {
   ended: EndedCopy[];
   /** The traits Instant applications granted for good. */
   instantTraits: EffectTraitHold[];
+  /** The applications a stronger copy refused. */
+  refused: EffectApplication[];
 }
 
 // eslint-disable-next-line no-restricted-syntax -- stat facet ids
@@ -355,9 +365,16 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
   const events: EffectEvent[] = [];
   const diagnostics: string[] = [];
   const playerDiagnostics: string[] = [];
-  const report = (line: string, effect?: Effect) => {
+  const refused: EffectApplication[] = [];
+  const report = (line: string, hidden?: boolean) => {
     diagnostics.push(line);
-    if (!effect?.hidden) playerDiagnostics.push(line);
+    if (!hidden) playerDiagnostics.push(line);
+  };
+  /** Reports that `holderId` has no stat `statId`, as `line` words it. */
+  const reportNoStat = (holderId: string, statId: string, line: (names: { holder: string; stat: string }) => string, hidden?: boolean) => {
+    const { names } = world;
+    const stat = names ? names.stat(statId) : statId;
+    report(line({ holder: names?.holder(holderId) ?? holderId, stat: stat ?? statId }), hidden || stat === null);
   };
   const effectOf = (copy: ModifierCopy) => effectOfCopy(copy, effects);
   /** The name and Hidden mark an event of `copy` carries; the name is the copy's face (R15). */
@@ -403,7 +420,10 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
   const itemRowsHeld = <T extends StatRowLike>(holderId: string, itemId: string, rows: readonly T[], sighting: StoredSighting): T[] => rows.filter((row) => {
     if (has(holderId, row.statId)) return true;
     const item = items.get(itemId);
-    if (item) report(i18n.t(($) => $.game.modifierSettle.itemOwnerNoStat, { item: faceName(item, !!sighting.unidentified), holder: holderId, stat: row.statId }));
+    if (item) {
+      const face = sighting.hidden ? hiddenItemName() : faceName(item, !!sighting.unidentified);
+      reportNoStat(holderId, row.statId, (names) => i18n.t(($) => $.game.modifierSettle.itemOwnerNoStat, { item: face, ...names }));
+    }
     return false;
   });
 
@@ -471,9 +491,10 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       if (!effect) return;
       const { holderId } = want;
       const power = powerOf(want);
+      const face = copyName(effect, { ...('itemId' in want.source && { itemId: want.source.itemId }), ...want.sighting }, world.items);
       const rows = effectStatRows(effect).filter((row) => {
         if (has(holderId, row.statId)) return true;
-        report(i18n.t(($) => $.game.modifierSettle.effectHolderNoStat, { effect: effect.name, holder: holderId, stat: row.statId }), effect);
+        reportNoStat(holderId, row.statId, (names) => i18n.t(($) => $.game.modifierSettle.effectHolderNoStat, { effect: face, ...names }), effect.hidden);
         return false;
       });
       const copy = startCopy(holderId, {
@@ -514,12 +535,14 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     const power = powerOf(application);
     const duration = application.duration ?? effect.duration;
     const source = application.source ?? {};
+    const face = { effectName: copyName(effect, source, world.items), ...(effect.hidden && { hidden: true as const }) };
     const rowsHeld = (rows: readonly StatRowLike[], diagnose: boolean) => rows.filter((row) => {
       if (has(holderId, row.statId)) return true;
-      if (diagnose) report(i18n.t(($) => $.game.modifierSettle.effectHolderNoStat, { effect: effect.name, holder: holderId, stat: row.statId }), effect);
+      if (diagnose) {
+        reportNoStat(holderId, row.statId, (names) => i18n.t(($) => $.game.modifierSettle.effectHolderNoStat, { effect: face.effectName, ...names }), effect.hidden);
+      }
       return false;
     });
-    const face = { effectName: copyName(effect, source, world.items), ...(effect.hidden && { hidden: true as const }) };
     if (duration.kind === 'instant') {
       // Acts once and keeps no copy: bounds move the stats' bases, values move, traits are granted for good.
       const rows = rowsHeld(effectStatRows(effect), true);
@@ -546,6 +569,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       // A weaker application is refused.
       if (power < heldPower) {
         events.push({ kind: 'tooWeak', ...face, holderId });
+        refused.push(application);
         return;
       }
       let next: ModifierCopy = held;
@@ -663,7 +687,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     else removeWhere(write.holderId, (effect) => !!effect && hasTag(effect, write.tag));
   }
 
-  return { ledger, entityStats, events, diagnostics, playerDiagnostics, ended, instantTraits };
+  return { ledger, entityStats, events, diagnostics, playerDiagnostics, ended, instantTraits, refused };
 }
 
 /** One holder's `stats` after `writes` land through the settle as Instant Modifiers, and the events they made. */

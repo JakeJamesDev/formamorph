@@ -224,7 +224,7 @@ export function skillUsesOf(
       done.uses.push({ use, log: [lineOf(use, skill, names), ...changeLines([...settled.log, ...settled.bodyLog], use, skill, play, names)] });
       done.changes.push(...settled.changes);
       done.events.push(...settled.events);
-      done.blocked.push(...blockedChanges(writes, settleWorld.effects));
+      done.blocked.push(...blockedChanges(writes, settleWorld.effects, settled.refused));
       if (skill.cooldown) done.cooldowns.push({ holderId: writes.userId, skillId: skill.id, hours: skill.cooldown });
     }
     if (!done.uses.length) return null;

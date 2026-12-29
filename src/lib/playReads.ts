@@ -2,6 +2,7 @@
  * The derived reads of a playthrough, pure over the store state, the authored world and a play context. The game
  * view's memos call the step functions; `createPlayReads` composes the same ones over a store or a draft.
  */
+import { i18n } from '@/i18n/instance';
 import { bodyPicksInPlay } from '@/lib/inventory/settle';
 import { bodyPickEntities } from '@/lib/bodies';
 import { daypartAt } from '@/lib/gameClock';
@@ -29,6 +30,8 @@ import { entityStatTraitsInForce, heldGlobalTraits, statTraitsInForce, traitForc
 import {
   heldItemsOf, worldHolding, type HeldItems, type InventoryReads, type PinOver, type TurnCodeState,
 } from '@/lib/turnPipeline/scriptLanding';
+import type { SettleNames } from '@/lib/modifierSettle';
+import { worldStatIn } from '@/lib/skillRows';
 import { savedTraits } from '@/lib/statCodeTraits';
 import { skillPlayOf } from '@/lib/skillPlay';
 import { heldPinSet, heldUnder, personaNameOf, pinResolversOf, playNamesOf, type PinSession, type PinWorld, type PlayNames } from '@/lib/playPins';
@@ -381,9 +384,9 @@ export const inventoryWorldOf = (
 /** What the inventory settle reads of the world under `gated`. */
 export const settleWorldFrom = (
   world: Pick<PlayWorld, 'items' | 'effects'>, gated: TraitWorld, traitEntities: Entity[], nameOf: (trait: Trait) => string,
-  resolve: (text: string) => string, bodies: ReturnType<typeof inventoryWorldOf>, previousPersona?: PersonaRef,
+  resolve: (text: string) => string, bodies: ReturnType<typeof inventoryWorldOf>, names: SettleNames, previousPersona?: PersonaRef,
 ) => ({
-  items: world.items, effects: world.effects, traits: gated, entities: traitEntities, nameOf, resolve, bodies,
+  items: world.items, effects: world.effects, traits: gated, entities: traitEntities, nameOf, resolve, bodies, names,
   ...(previousPersona && { previousPersona }),
 });
 
@@ -503,11 +506,25 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   const allEntities = (on: InPlayWorld = inPlay(), names: PlayNames = namesOf(on)) => castWithDiscovered(cast(on, names).entities, discovered(on));
   const liveItems = () => liveItemsOf(state);
   const inventoryWorld = (held: PlayCast = cast()) => inventoryWorldOf(world, held.entities, held.worldPersonas, held.customPersona);
+  /** How the settle's log names a holder and a stat it lacks: an unmet stranger by their label. */
+  const settleNames = (held: PlayCast, resolve: (text: string) => string): SettleNames => {
+    const worldStat = worldStatIn({ stats: world.playStats, entities: world.playEntities });
+    return {
+      holder: (id) => {
+        const known = [...allEntities(), ...held.traitEntities].find((entity) => entity.id === id);
+        return resolve(strangerLabels()[id] ?? known?.name ?? '') || (id === 'you' ? i18n.t(($) => $.game.skillLog.player) : id);
+      },
+      stat: (id) => {
+        const stat = worldStat(id);
+        return stat?.hidden ? null : resolve(stat?.name ?? '') || id;
+      },
+    };
+  };
   const settleWorldOf = (gated: TraitWorld, nameOf?: (trait: Trait) => string, previousPersona?: PersonaRef) => {
     const on = inPlay();
     const names = namesOf(on);
     const held = cast(on, names);
-    return settleWorldFrom(world, gated, held.traitEntities, nameOf ?? names.traitName, names.text, inventoryWorld(held), previousPersona);
+    return settleWorldFrom(world, gated, held.traitEntities, nameOf ?? names.traitName, names.text, inventoryWorld(held), settleNames(held, names.text), previousPersona);
   };
   /** The resolved places presence and the scene read. */
   const placesOf = (on: InPlayWorld, names: PlayNames) => ({

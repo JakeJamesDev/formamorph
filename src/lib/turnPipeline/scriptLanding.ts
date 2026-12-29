@@ -384,8 +384,8 @@ export function scriptInventoryStep(
       const asHeld = instances === held().instances && !itemUses.length;
       if (requirementsOnly && asHeld && !hasBrokenEquip(state, world)) return { instances, events: [], log: [] };
       const settled = settleInventory(state, world);
-      // The other lines are the grants' and effects', which the commit writes.
-      return requirementsOnly ? { ...settled, log: settled.unequipLog } : settled;
+      // The other lines are the grants' and effects', which the commit's own settle writes.
+      return { ...settled, log: settled.unequipLog };
     },
   };
 }
