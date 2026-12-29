@@ -4,10 +4,10 @@ import { i18n } from '@/i18n/instance';
 import { effectTraitRows } from '@/lib/effects';
 import { effectTraitOwnerOf, grantKey } from '@/lib/inventory/grants';
 import { statOwnerOf } from '@/lib/inventory/effects';
-import type { HeldEffectWant } from '@/lib/modifierSettle';
+import type { HeldEffectWant, SettleNames } from '@/lib/modifierSettle';
 import { isTraitHeldCopy } from '@/lib/modifierSettle';
 import { playedEntityIds, type OwnerId } from '@/lib/scope';
-import { isAlwaysOn } from '@/lib/traitEffects';
+import { isAlwaysOn, isHidden } from '@/lib/traitEffects';
 import type { GateStates } from '@/lib/traitGates';
 import { heldGlobalTraits, activeTraits, traitGates, traitUnlocked, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import type { Effect, EffectModifierRow, EntityStatValues, ModifierLedger, Trait, TraitModifierRow, TraitRow } from '@/types';
@@ -34,6 +34,8 @@ export interface TraitChainWorld {
   effects?: readonly Effect[];
   /** The world entities, for the Custom Persona entity a played owner can resolve to. */
   entities?: readonly { id: string; customPersona?: boolean }[];
+  /** How a diagnostic names a holder and a trait. Absent ⇒ by id. */
+  names?: SettleNames;
 }
 
 export interface TraitChain {
@@ -94,12 +96,19 @@ function follow(
   };
   const entityStats: EntityStatValues = state.entityStats ?? {};
   const persona = tw.persona;
+  /** Reports the trait a row of `source` names and no owner has. A line that would name a Hidden trait stays out of the log. */
+  const reportLacks = (source: Trait, traitId: string, report: (trait: string) => void) => {
+    const name = world.names ? world.names.trait(traitId) : traitId;
+    if (name !== null && !isHidden(source)) report(name);
+  };
   /** Grants `traitId` on `ownerId` from `source`, and follows it when its gate holds. */
   const grant = (ownerId: string, traitId: string, source: { ownerId: OwnerId; trait: Trait }, label: string, hidden = false) => {
     const trait = treeOf(ownerId)?.find((t) => t.id === traitId);
     // A Hidden Effect's lines stay out of the log.
     const report = (line: string) => { if (!hidden) diagnostics.add(line); };
-    if (!trait) return report(i18n.t(($) => $.game.traitChain.ownerLacksTrait, { label, owner: ownerId, trait: traitId }));
+    if (!trait) {
+      return reportLacks(source.trait, traitId, (name) => report(i18n.t(($) => $.game.traitChain.ownerLacksTrait, { label, owner: world.names?.holder(ownerId) ?? ownerId, trait: name })));
+    }
     if (isAlwaysOn(trait)) return report(i18n.t(($) => $.game.traitChain.traitAutomatic, { label, trait: trait.name }));
     if (!(held[ownerId] ??= []).includes(trait.id)) held[ownerId].push(trait.id);
     const key = grantKey(ownerId, trait.id);
@@ -124,7 +133,7 @@ function follow(
     const label = i18n.t(($) => $.game.traitChain.traitLabel, { name: trait.name });
     for (const row of traitGrantRows(trait)) {
       const target = ownerId ?? played.find((id) => !!treeOf(id)?.some((t) => t.id === row.traitId));
-      if (target === undefined) diagnostics.add(i18n.t(($) => $.game.traitChain.noPlayedHolder, { label, trait: row.traitId }));
+      if (target === undefined) reportLacks(trait, row.traitId, (name) => { diagnostics.add(i18n.t(($) => $.game.traitChain.noPlayedHolder, { label, trait: name })); });
       else grant(target, row.traitId, source, label);
     }
     const holderId = ownerId ?? statOwnerOf({ kind: 'you' }, { persona, entities: world.entities ?? tw.entities }, entityStats);

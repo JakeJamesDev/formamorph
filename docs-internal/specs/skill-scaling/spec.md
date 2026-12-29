@@ -42,6 +42,7 @@ From the grill of 2026-12-28. R-numbers without a prefix are the Skills spec's (
 - **Q17.** A weaker reapply of a held Refresh or Extend Effect still changes nothing. The log now says that it was too weak. This covers every applier.
 - **Q18.** (Widens R51. From the spec review, 2026-12-29.) A scaled result that comes out at 0 still counts as the Skill's change. The game drops a stat-pass change in that result's direction, on that holder and stat.
 - **Q19.** (Narrows Q10. From the spec review, 2026-12-29.) An "On the user" Apply Effect row with a target term applies once, at the strongest of its results. Stat rows still land once per target.
+- **Q20.** (Widens Q18. After the close, 2026-12-29. The user ruled on the renewal at the same power; the build applies the same rule to the other two.) An Effect that a Skill applies counts as the Skill's change even when it leaves the holder no stronger in it: a weaker one refused, one renewed at the same power, or one that takes the place of a copy that ends. The game drops a stat-pass change in the direction of each of its value and max rows. A copy that adds power counts by what it moves, as before.
 
 ## User Stories
 
@@ -133,7 +134,7 @@ From the grill of 2026-12-28. R-numbers without a prefix are the Skills spec's (
 - A power of 0 drops that application before the Modifier settle, which reads a power of 0 as full power. The use reports the dropped Effect and its holder, and the landing writes the log line, where the Effect's name and Hidden flag are known. It is the same line and the same Effect event as a refused weaker application below. The Test Bench shows it too.
 - A miss lands no rows, so nothing is worked out.
 - A stat re-roll works a story use's amounts out again from the state it restores. Queued uses do not land again, because their results are part of that state. No amount is stored.
-- On a hit, a scaled stat result of 0 still reports its holder, stat and direction. An Effect dropped at power 0 reports each of its value and max rows the same way. The R51 rule drops a stat-pass change that goes in a reported direction, live and on a stat re-roll, for story and queued uses (Q18). A miss reports nothing.
+- On a hit, a scaled stat result of 0 still reports its holder, stat and direction. An Effect dropped at power 0 reports each of its value and max rows the same way. So does an Effect that leaves its holder no stronger in it (Q20). The R51 rule drops a stat-pass change that goes in a reported direction, live and on a stat re-roll, for story and queued uses (Q18). A miss reports nothing.
 
 **Effects**
 

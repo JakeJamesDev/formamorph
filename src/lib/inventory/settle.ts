@@ -78,7 +78,7 @@ export interface InventorySettleWorld {
   nameOf?: (trait: Trait) => string;
   /** Resolves the placeholders in an item or stat name. */
   resolve?: (text: string) => string;
-  /** How the log names a holder and a stat it lacks. Absent ⇒ by id. */
+  /** How the log names a holder and the stat or trait it lacks. Absent ⇒ by id. */
   names?: SettleNames;
   /** The Bodies and slots owners equip into. Absent ⇒ the settle leaves Bodies alone. */
   bodies?: SettleBodies;
@@ -121,8 +121,8 @@ export interface InventorySettleResult {
   offByBody: readonly ItemInstance[];
   /** The `log` lines that Requirements unequips and the cap wrote. */
   unequipLog: string[];
-  /** The state's own `applications` a stronger copy refused. */
-  refused: EffectApplication[];
+  /** The state's own `applications` that left their holder no stronger in the Effect. */
+  unmoved: EffectApplication[];
 }
 
 /** A trait a grant switched, and the log line at `at` that says so. */
@@ -158,7 +158,7 @@ interface Pass {
   grantLines: GrantLine[];
   notes: string[];
   changes: EffectEvent[];
-  refused: EffectApplication[];
+  unmoved: EffectApplication[];
   cascade: Trait[];
   cascadeNames: string[];
 }
@@ -174,13 +174,13 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
   const traitWorld = (instances: readonly ItemInstance[]): TraitWorld => ({ ...world.traits, itemInstances: instances });
   // A grant that leaves takes its item along, so its switch-off names the item it last read.
   const lastSources = new Map<string, SourceSighting & { item: Item }>();
-  const chainWorld = (tw: TraitWorld) => ({ traits: tw, effects: world.effects, entities: world.entities });
+  const chainWorld = (tw: TraitWorld) => ({ traits: tw, effects: world.effects, entities: world.entities, names: world.names });
   const grantsOf = (
     effectInstances: readonly ItemInstance[], tw: TraitWorld, ledger?: ItemEffectLedger, itemUses?: readonly ItemUse[], modifiers?: ModifierLedger,
     instantTraits?: readonly EffectTraitHold[],
   ) =>
     wantedGrants(
-      effectInstances, { items, owners: tw.owners ?? [], persona, entities: world.entities }, ledger?.firstObtainTraits,
+      effectInstances, { items, owners: tw.owners ?? [], persona, entities: world.entities, names: world.names }, ledger?.firstObtainTraits,
       itemUses, effectTraitHolds(withoutTraitHeld(modifiers), { effects: world.effects, items: world.items }), instantTraits,
     );
   /** What the traits in force hold through their rows, grants from `effectInstances` and `modifiers` as the roots. */
@@ -344,7 +344,7 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
       log: [...appliedLines, ...log, ...effectLog(held, resolve), ...grants.diagnostics, ...chain.diagnostics, ...(world.quietGateSwitches ? [] : settled.log)],
       notes: [...applied.diagnostics, ...log, ...held.diagnostics, ...grants.diagnostics, ...grants.hiddenDiagnostics, ...chain.diagnostics, ...settled.log],
       changes: [...applied.events, ...held.events],
-      refused: applied.refused.filter((one) => state.applications?.includes(one)),
+      unmoved: applied.unmoved.filter((one) => state.applications?.includes(one)),
       chained: chainText(before),
       cascade: settled.cascade,
       cascadeNames: settled.cascadeNames,
@@ -450,16 +450,16 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   const events: ItemScriptEvent[] = [];
   const offByBody: ItemInstance[] = [];
   const unequipLog: string[] = [];
-  const refused: EffectApplication[] = [];
+  const unmoved: EffectApplication[] = [];
   const fireUnequipped = (instance: ItemInstance) => {
     if (instance.item.kind !== 'item') return;
     events.push({ timing: 'unequipped', itemId: instance.item.itemId, instanceId: instance.id, where: instance.where, quantity: instance.quantity, by: 'rule' });
   };
   for (let n = 1; ; n += 1) {
     const done = read.pass(current, instances, instances, n === 1 ? state.itemUses : undefined, n === 1 ? state.effectWrites : undefined);
-    const { bodyWrites, chained: _chained, changes: passChanges, refused: passRefused, ...passed } = done;
+    const { bodyWrites, chained: _chained, changes: passChanges, unmoved: passUnmoved, ...passed } = done;
     changes.push(...passChanges);
-    refused.push(...passRefused);
+    unmoved.push(...passUnmoved);
     current = { ...passed, ...(state.now !== undefined && { now: state.now }) };
     if (Object.keys(bodyWrites).length) baseAfter = { ...baseAfter, ...bodyWrites };
     grantLines.push(...done.grantLines.map((line) => ({ ...line, at: line.at + log.length })));
@@ -519,7 +519,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   };
   return {
     instances, traits: current.traits, ledger: current.ledger ?? {}, modifiers: current.modifiers ?? {}, log, grantLines, notes, changes, cascade, cascadeNames, events,
-    bodies, bodyLog, bodyUnequipped: offByBody.length, offByBody, unequipLog, refused,
+    bodies, bodyLog, bodyUnequipped: offByBody.length, offByBody, unequipLog, unmoved,
   };
 }
 

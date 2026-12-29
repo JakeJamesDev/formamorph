@@ -25,7 +25,7 @@ import { customPersonaEntity } from '@/lib/blueprints';
 import { resolvePersona, withPersonaEntry, worldEntitiesOf, type ResolvedPersona } from '@/lib/persona';
 import { IN_SCENE_TURNS, metCheck } from '@/lib/presence';
 import { buildMemoryLedger, scriptMemories } from '@/lib/memoryView';
-import { activeStatEnabled, enabledStats, inAuthoredOrder, refreshChosenTraits, statsOffFor, traitOrderIndex } from '@/lib/traitEffects';
+import { activeStatEnabled, enabledStats, inAuthoredOrder, isHidden, refreshChosenTraits, statsOffFor, traitOrderIndex } from '@/lib/traitEffects';
 import { entityStatTraitsInForce, heldGlobalTraits, statTraitsInForce, traitForceScope, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import {
   heldItemsOf, worldHolding, type HeldItems, type InventoryReads, type PinOver, type TurnCodeState,
@@ -506,8 +506,8 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   const allEntities = (on: InPlayWorld = inPlay(), names: PlayNames = namesOf(on)) => castWithDiscovered(cast(on, names).entities, discovered(on));
   const liveItems = () => liveItemsOf(state);
   const inventoryWorld = (held: PlayCast = cast()) => inventoryWorldOf(world, held.entities, held.worldPersonas, held.customPersona);
-  /** How the settle's log names a holder and a stat it lacks: an unmet stranger by their label. */
-  const settleNames = (held: PlayCast, resolve: (text: string) => string): SettleNames => {
+  /** How the settle's log names a holder and the stat or trait it lacks: an unmet stranger by their label. */
+  const settleNames = (held: PlayCast, resolve: (text: string) => string, traitName: (trait: Trait) => string): SettleNames => {
     const worldStat = worldStatIn({ stats: world.playStats, entities: world.playEntities });
     return {
       holder: (id) => {
@@ -518,13 +518,17 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
         const stat = worldStat(id);
         return stat?.hidden ? null : resolve(stat?.name ?? '') || id;
       },
+      trait: (id) => {
+        const trait = [...world.traits, ...[...allEntities(), ...held.traitEntities].flatMap((entity) => entity.traits ?? [])].find((one) => one.id === id);
+        return trait && isHidden(trait) ? null : (trait && traitName(trait)) || id;
+      },
     };
   };
   const settleWorldOf = (gated: TraitWorld, nameOf?: (trait: Trait) => string, previousPersona?: PersonaRef) => {
     const on = inPlay();
     const names = namesOf(on);
     const held = cast(on, names);
-    return settleWorldFrom(world, gated, held.traitEntities, nameOf ?? names.traitName, names.text, inventoryWorld(held), settleNames(held, names.text), previousPersona);
+    return settleWorldFrom(world, gated, held.traitEntities, nameOf ?? names.traitName, names.text, inventoryWorld(held), settleNames(held, names.text, nameOf ?? names.traitName), previousPersona);
   };
   /** The resolved places presence and the scene read. */
   const placesOf = (on: InPlayWorld, names: PlayNames) => ({

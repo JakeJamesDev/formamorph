@@ -302,12 +302,12 @@ export function skillUseWrites(
 }
 
 /** Every result of `use` that moved nothing: its scaled stat results at 0, then the value and max rows of each Effect it
- *  dropped or a stronger copy `refused`. */
+ *  dropped or left `unmoved`. */
 export const blockedChanges = (
-  use: SkillUseWrites, effects: readonly Effect[] = [], refused: readonly Pick<EffectApplication, 'holderId' | 'effectId'>[] = [],
+  use: SkillUseWrites, effects: readonly Effect[] = [], unmoved: readonly Pick<EffectApplication, 'holderId' | 'effectId'>[] = [],
 ): BlockedChange[] => [
   ...use.blocked,
-  ...[...use.dropped, ...refused].flatMap(({ holderId, effectId }) => effectStatRows(effects.find((one) => one.id === effectId)).flatMap(({ statId, facet, amount }) => (
+  ...[...use.dropped, ...unmoved].flatMap(({ holderId, effectId }) => effectStatRows(effects.find((one) => one.id === effectId)).flatMap(({ statId, facet, amount }) => (
     amount && (facet === 'value' || facet === 'max') ? [{ ownerId: holderId, id: statId, facet, direction: directedAmount(amount).direction }] : []
   ))),
 ];

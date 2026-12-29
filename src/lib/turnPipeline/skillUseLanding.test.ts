@@ -37,11 +37,11 @@ const blessed: Effect = {
 };
 const person = (id: string, name: string, over: Partial<Entity> = {}): Entity => ({ id, name, traits: [], ...over });
 
-function setup({ skills = [mend, ward, gust], state = {}, entities }: { skills?: Skill[]; state?: Partial<PlaythroughState>; entities?: Entity[] } = {}) {
+function setup({ skills = [mend, ward, gust], state = {}, entities, effect = blessed }: { skills?: Skill[]; state?: Partial<PlaythroughState>; entities?: Entity[]; effect?: Effect } = {}) {
   const cast = entities ?? [person('aria', 'Aria', { persona: true }), person('bram', 'Bram'), person('wren', 'Wren'), person('mara', 'Mara')];
   const world: PlayWorld = {
     traits: [], traitGroups: [], locations: [dock, mill], connections: [], playEntities: cast, playStats: [], statGroups: [], options: [], items: [],
-    effects: [blessed], skills, worldOverview: null, stats: [], worldPlaceholders: [], placeholderGroups: [], placeholders: [],
+    effects: [effect], skills, worldOverview: null, stats: [], worldPlaceholders: [], placeholderGroups: [], placeholders: [],
     placeholderOwners: new Map(), dictionaries: [],
   };
   const store = createPlaythroughStore({
@@ -133,6 +133,32 @@ describe('a story\'s Skill Use', () => {
     expect(withoutRepeats(update(2), landed!.changes).updates).toEqual([]);
     // A change the other way is the story's own.
     expect(withoutRepeats(update(-2), landed!.changes).updates).toHaveLength(1);
+  });
+
+  const raise = { ownerId: 'aria', id: 'health', facet: 'value', direction: 'raise' };
+  it.each<[string, Partial<Effect>, number]>([
+    ['renewed at the same power', {}, 10],
+    ['extended at the same power', { stackMode: 'extend' }, 10],
+    ['swapped for its oldest copy at Max Copies', { stackMode: 'stack', maxCopies: 1 }, 10],
+    ['started again as its last copy runs out', {}, 12],
+  ])('stops the stat pass from landing the change of an Effect %s', (_, over, laterAt) => {
+    const t = setup({ effect: { ...blessed, ...over } });
+    // The first use moves Health itself, so its own move is what stops a repeat.
+    expect(t.story([found(YOU, ward, [])]).landed?.changes).toEqual({ moves: [{ ownerId: 'aria', id: 'health', value: 2, max: 0 }], blocked: [] });
+    t.store.set('gameTime', laterAt);
+    const { landed } = t.story([found(YOU, ward, [])]);
+    expect(t.valueOf('aria', 'health')).toBe(7);
+    expect(landed?.changes).toEqual({ moves: [], blocked: [raise] });
+  });
+
+  it('leaves a stronger renewal and a copy added below Max Copies to their own moves', () => {
+    const strong = { ...ward, id: 'bless', rows: [{ id: 'e', kind: 'effect', effectId: 'blessed', power: 2 }] } satisfies Skill;
+    const upgrade = setup({ skills: [strong, ward] });
+    upgrade.story([found(YOU, ward, [])]);
+    expect(upgrade.story([found(YOU, strong, [])]).landed?.changes.blocked).toEqual([]);
+    const stacked = setup({ effect: { ...blessed, stackMode: 'stack', maxCopies: 2 } });
+    stacked.story([found(YOU, ward, [])]);
+    expect(stacked.story([found(YOU, ward, [])]).landed?.changes).toEqual({ moves: [{ ownerId: 'aria', id: 'health', value: 2, max: 0 }], blocked: [] });
   });
 
   it('applies the Effect of a Self Skill to its user, whoever the reply names', () => {

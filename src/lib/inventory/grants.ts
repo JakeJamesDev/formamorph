@@ -4,11 +4,11 @@
  */
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { i18n } from '@/i18n/instance';
-import { instanceSighting, faceName, foldSighting, isUnidentified, type SourceSighting } from '@/lib/items';
+import { instanceSighting, faceName, foldSighting, isUnidentified, seenItemName, type SourceSighting, type StoredSighting } from '@/lib/items';
 import { playedEntityIds } from '@/lib/scope';
 import { isAlwaysOn } from '@/lib/traitEffects';
 import type { GateOwner } from '@/lib/traitGates';
-import type { EffectTraitHold } from '@/lib/modifierSettle';
+import { hiddenItemName, type EffectTraitHold, type SettleNames } from '@/lib/modifierSettle';
 import type { Item, ItemInstance, ItemInstanceWhere, ItemTiming, PersonaRef, TraitModifierRow } from '@/types';
 import type { ItemUse } from './effects';
 
@@ -19,6 +19,8 @@ export interface GrantWorld {
   owners: readonly Pick<GateOwner, 'id' | 'traits'>[];
   persona?: PersonaRef;
   entities?: readonly { id: string; customPersona?: boolean }[];
+  /** How a diagnostic names a holder and a trait. Absent ⇒ by id. */
+  names?: SettleNames;
 }
 
 export interface WantedGrants {
@@ -31,7 +33,7 @@ export interface WantedGrants {
   /** Owner id → the traits On First Obtain and After Use rows granted for good, this settle's included. */
   firstObtainTraits: Record<string, string[]>;
   diagnostics: string[];
-  /** The lines from Hidden Effects, which only an author surface shows. */
+  /** The lines from Hidden Effects and of Hidden traits, which only an author surface shows. */
   hiddenDiagnostics: string[];
 }
 
@@ -60,8 +62,11 @@ export function effectTraitOwnerOf(holderId: string, traitId: string, world: Pic
   return played.find((id) => !!world.owners.find((o) => o.id === id)?.traits.some((t) => t.id === traitId)) ?? holderId;
 }
 
-/** An owner as a diagnostic names it: `you`, or its id. */
-const whereText = (where: ItemInstanceWhere): string => (where.kind === 'you' ? fixedEnglish('you') : where.id);
+/** An item's owner as a diagnostic names it: the played entity for `you`. By id without `names`. */
+const whereText = (where: ItemInstanceWhere, { names, persona, entities }: GrantWorld): string => {
+  if (!names) return where.kind === 'you' ? fixedEnglish('you') : where.id;
+  return names.holder(where.kind === 'you' ? (persona && playedEntityIds(persona, entities)[0]) ?? where.kind : where.id);
+};
 
 /**
  * The grants the Item Instances put in force: While Owned rows once per owner and item, While Equipped rows per
@@ -91,6 +96,13 @@ export function wantedGrants(
     if (!seen) sources.set(key, { item, ...sighting });
     else if (seen.item === item) foldSighting(seen, sighting);
   };
+  const hiddenDiagnostics = new Set<string>();
+  /** Reports the trait `traitId` a holder lacks, as `line` words it. */
+  const reportNoTrait = (traitId: string, line: (trait: string) => string, hidden?: boolean) => {
+    const name = world.names ? world.names.trait(traitId) : traitId;
+    (hidden || name === null ? hiddenDiagnostics : diagnostics).add(line(name ?? traitId));
+  };
+  const itemFace = (item: Item, sighting: StoredSighting) => seenItemName(item, sighting) ?? hiddenItemName();
   const traitOf = (ownerId: string, traitId: string) => world.owners.find((o) => o.id === ownerId)?.traits.find((t) => t.id === traitId);
   for (const itemUse of itemUses) {
     const item = world.items.get(itemUse.itemId);
@@ -99,7 +111,7 @@ export function wantedGrants(
       const ownerId = treeOwnerOf(itemUse.where, row.traitId, world);
       const trait = ownerId === null ? undefined : traitOf(ownerId, row.traitId);
       if (ownerId === null || !trait) {
-        diagnostics.add(i18n.t(($) => $.game.inventoryLog.grants.noTrait, { item: faceName(item, !!itemUse.unidentified), owner: whereText(itemUse.where), trait: row.traitId }));
+        reportNoTrait(row.traitId, (name) => i18n.t(($) => $.game.inventoryLog.grants.noTrait, { item: itemFace(item, itemUse), owner: whereText(itemUse.where, world), trait: name }));
         continue;
       }
       if (isAlwaysOn(trait)) {
@@ -110,14 +122,15 @@ export function wantedGrants(
       if (!forGood.includes(trait.id)) forGood.push(trait.id);
     }
   }
-  const hiddenDiagnostics = new Set<string>();
   /** The trait an Effect's row names on the owner whose list holds it; undefined, with a diagnostic, when none can. */
   const effectTrait = ({ holderId: copyHolderId, traitId, sourceLabel, hidden }: EffectTraitHold) => {
     const holderId = effectTraitOwnerOf(copyHolderId, traitId, world);
     const trait = traitOf(holderId, traitId);
     const report = (line: string) => { (hidden ? hiddenDiagnostics : diagnostics).add(line); };
-    if (!trait) report(i18n.t(($) => $.game.inventoryLog.grants.holderNoTrait, { source: sourceLabel, holder: holderId, trait: traitId }));
-    else if (isAlwaysOn(trait)) report(i18n.t(($) => $.game.inventoryLog.grants.holderAutomatic, { source: sourceLabel, trait: trait.name }));
+    if (!trait) {
+      const holder = world.names?.holder(holderId) ?? holderId;
+      reportNoTrait(traitId, (name) => i18n.t(($) => $.game.inventoryLog.grants.holderNoTrait, { source: sourceLabel, holder, trait: name }), hidden);
+    } else if (isAlwaysOn(trait)) report(i18n.t(($) => $.game.inventoryLog.grants.holderAutomatic, { source: sourceLabel, trait: trait.name }));
     else return { holderId, trait };
     return undefined;
   };
@@ -137,7 +150,7 @@ export function wantedGrants(
       const ownerId = treeOwnerOf(instance.where, row.traitId, world);
       const trait = ownerId === null ? undefined : world.owners.find((o) => o.id === ownerId)?.traits.find((t) => t.id === row.traitId);
       if (ownerId === null || !trait) {
-        diagnostics.add(i18n.t(($) => $.game.inventoryLog.grants.noTrait, { item: faceName(item, isUnidentified(instance)), owner: whereText(instance.where), trait: row.traitId }));
+        reportNoTrait(row.traitId, (name) => i18n.t(($) => $.game.inventoryLog.grants.noTrait, { item: itemFace(item, instanceSighting(instance)), owner: whereText(instance.where, world), trait: name }));
         continue;
       }
       if (isAlwaysOn(trait)) {

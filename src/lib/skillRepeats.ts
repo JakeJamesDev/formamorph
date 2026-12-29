@@ -11,7 +11,7 @@ export interface StatMove {
   max: number;
 }
 
-/** A result of a Skill that came out at 0 or was refused: the holder, the stat and the way it would have gone. */
+/** A result of a Skill that came out at 0, or an Effect it applied that moved nothing: the holder, the stat and the way it would have gone. */
 export interface BlockedChange {
   ownerId: OwnerId;
   id: string;
