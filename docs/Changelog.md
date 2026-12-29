@@ -81,6 +81,15 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A library entity's Visibility rules on Layered Images now keep their item or World Option.** This covers each Variant's rules. Before, saving a world without that item or option could blank them in the library.
     - **An entity you keep when you update a world now keeps its media, linked traits and stats, Skills, and Body.** This covers **Keep Mine** and **Unlink**. Before, it lost any that the new version didn't have. Files already lost don't come back.
     - **Updating a linked entity from your library no longer changes the Body you picked for it in the world.** Saving an entity to your library now leaves its Body out, so pick one in each world you add it to.
+  - **Scripts:**
+    - **Requirements now count the items and Options that scripts changed earlier in the same turn.** A trait no longer switches off right after a script gives its item. Requirements also count the Health loss from low Hunger.
+    - **A World Option a script sets now counts for the rest of the turn.** After the AI scripts read the new value. Later prompts, the placeholders the Option pins, and Skill results use it too.
+    - **A weather that a script sets now counts for later scripts and requirements in the same turn.** A trait or item that requires Storm works at once. Regenerate Stats counts that weather, and so does Regenerate Choices unless a trait that an item gives set it. Both need a turn played from this version on.
+    - **Skill cooldowns, Effect hours and time-of-day requirements now follow each `clock.advance` in your scripts.** Requirements in After the AI use the turn's end, as `clock` does. Time a script adds during the reply now counts there too, and sets the turn's Regen and Hunger loss.
+    - **A trait whose requirement breaks now turns off and runs its scripts before the next script.** A trait's script can now switch that trait off. An image from a trait switch in Before the AI now shows above the narration.
+    - **An item now unequips before the next script when a change breaks its equip requirement.** An After the AI script that restores the required stat is too late. The item does not equip again by itself.
+    - **After the AI scripts now wait for the trait scripts that the story's item changes and Skills start.** They read the Options, weather and stats those scripts set, in Regenerate Stats too. The next prompt also waits after a Before the AI script or an On Call Tool.
+    - **An entity or location that a script renames before the reply now stays in the scene that same turn.** The game finds it by its new name and its old one. This covers Before the AI scripts, On Call Tools, and names that an Option or a placeholder pin sets.
   - **Openings:**
     - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
     - **Regenerating page one draws from the same openings as your start, and keeps traits you switched before your first action.** The draw follows those switches. Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.
@@ -123,14 +132,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Prompts:**
     - **Duplicating a prompt preset now keeps all its settings, and updating or overwriting one keeps each prompt's endpoint.** An overwrite with the tuning checkbox cleared now keeps your tuning. **Add New Preset…** now starts from **Default**.
     - **The preset import dialog now shows the tuning checkbox on every overwrite.** It also shows the checkbox for files that hold only a reasoning budget.
-  - **Scripts:**
-    - **Requirements now count the items and Options that scripts changed earlier in the same turn.** A trait no longer switches off right after a script gives its item. Requirements also count the Health loss from low Hunger.
-    - **Skill cooldowns, Effect hours and time-of-day requirements now follow each `clock.advance` in your scripts.** Requirements in After the AI use the turn's end, as `clock` does. Time a script adds during the reply now counts there too, and sets the turn's Regen and Hunger loss.
-    - **An item now unequips before the next script when a change breaks its equip requirement.** An After the AI script that restores the required stat is too late. The item does not equip again by itself.
-    - **After the AI scripts now wait for the trait scripts that the story's item changes and Skills start.** They read the Options, weather and stats those scripts set, in Regenerate Stats too. The next prompt also waits after a Before the AI script or an On Call Tool.
-    - **An entity or place that a script renames before the reply now stays in the scene that same turn.** The game finds it by its new name and its old one. This covers Before the AI scripts, On Call Tools, and names that an Option or a placeholder pin sets.
-  - **Traits:**
-    - **A trait whose requirement breaks now turns off and runs its scripts before the next script.** A trait's script can now switch that trait off. An image from a trait switch in Before the AI now shows above the narration.
   - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
@@ -168,8 +169,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The World Editor puts your library Avatars that a world's entities use into the world, so other players see them.** It checks each time you open a world, and a message says how many. Save the world to keep them. If this device doesn't have an Avatar, its entity keeps the pick.
   - **In a World Editor code box, Escape right after you type now closes only the suggestion list.** Before, it could also close the window or full screen the box was in.
   - **Escape now closes Settings and other windows while a tutorial note shows.** Before, it did nothing until you closed the note. In the World Editor and Community Creations, it goes back as usual.
-  - **A World Option a script sets now counts for the rest of the turn.** After the AI scripts read the new value. Later prompts, the placeholders the Option pins, and Skill results use it too.
-  - **A weather that a script sets now counts for later scripts and requirements in the same turn.** A trait or item that requires Storm works at once. Regenerate Stats counts that weather, and so does Regenerate Choices unless a trait that an item gives set it. Both need a turn played from this version on.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.

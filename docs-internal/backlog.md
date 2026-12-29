@@ -99,6 +99,8 @@ One line per gap:
 
 ### Not sorted yet
 
+- 2026-12-28 · script-chain-gates · Q16 · A kept Stop still lands weather that a switch Script set when Before the AI gave the item that grants its trait, because the held writes keep that weather (`landOnLatest` in `src/lib/turnPipeline/scriptLandingBetweenTurns.ts`). It is older than the spec. Read from the source, not run.
+- 2026-12-28 · script-chain-gates · Q17, G2 · When one Option renames a character and makes the old name an alias of another one, the turn can mark the renamed character as met (`untaken` in `src/lib/castNames.ts` compares main names only). Read from the source, not run.
 - 2026-12-28 · server-test-timing · user story 19 · A test file that skips all its tests on server-pc is listed as failed with reason `exit 2`, so the tile's failed count includes two files that are not red (`time_file` in `~/.claude/hooks/timing_worker.py`).
 - 2026-12-28 · server-test-timing · Results, one source for each file · A `not settled` server run replaces the file's latest settled run, so `--slow` falls back to the main PC or suite time (`server_times` in `~/.claude/hooks/timing_slow.py`); read from source, no record has it now.
 - 2026-12-28 · view-lifetimes · Implementation, Order · The cleanup between turns can put an unsent turn's entity Hides and sent list back over a roll back (`cleanupBetweenTurns` in `src/lib/gameActions/turnLandingActions.ts`). It is older than the spec. Read from the source; no reachable path was found.

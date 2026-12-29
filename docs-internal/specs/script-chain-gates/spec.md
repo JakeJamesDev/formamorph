@@ -1,6 +1,7 @@
 # Spec: Script Chain Gates
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-29, tickets 01 to 07, last landing e31f35b8a. Review: spec text corrected, one fault fixed in 9264e6475. 2 gaps deferred to the backlog. Gates: lint green; the full test run on 2026-12-28 failed only in tests that another session was still writing, and those pass since a323943fd.
 Spec session: script-chain-gates — spec
 
 Every **Gate** a **Script** meets reads what the Scripts above it wrote. The **Script Chain** keeps one **Gate World** in step after each Script, and settles traits and equipped items before the next Script runs.
@@ -54,6 +55,7 @@ The author gets one rule: a Script reads what the Scripts above it wrote, and so
 - **Q15.** Q8 holds for the whole turn. The turn's later prompts and Skill results also read an Option that an earlier Script of the turn set.
 - **Q16.** When the player stops a turn and keeps the text, weather and time a Script set are lost, as today. A trait that only that write allowed stays on until the next settle, which turns it off. This is accepted.
 - **Q17.** (2026-12-28, triage) One last ticket fixes G1, G2, G4 and G5, and G6 is corrected in the changelog. G3 and G7 to G11 stay as they are.
+- **Q18.** (2026-12-28) G12 gets a separate fix outside this spec, because any rename can cause it. This spec can close without it.
 - **Ticket 07 answers from the spec session (2026-12-28):**
   - A live Stop while the landing waits for switch Scripts keeps Turn Landing Q30. It closes any open Script question, the landing completes whole with After the AI, and then the game accepts the next turn. A Stop of a stat re-roll in the same wait lands nothing from After the AI and puts the turn back.
   - When the On Call fault reproduces, the Tool call's answer waits for the switch Scripts that its writes start.
@@ -158,7 +160,8 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 - A Skill the player queued before Send runs inside the turn, before Before the AI. The weather its Scripts set follows the same rule: every later Timing and settle of the turn reads it, and the commit lands the last weather written. A kept Stop still lands it, as today; Q16 covers the weather that the turn's own Timings set.
 - The player cannot change an Option while a turn runs, because the Options tab is disabled then (World Options Q41). The rule that holds back "the Options the turn was sent with" therefore guards only against the turn's own Scripts, and it goes.
 - That rule goes for prompts and Skill results too (Q15). A request sent after a Script set an Option reads the new value, and so do the placeholder pins it prints.
-- Known gap, for the triage at the end of this spec: location and character names in a request's lists are resolved once, when the player sends the turn. An Option that changes such a name in Before the AI renames it from the next turn. Pins that code sets work the same way today.
+- The turn takes its location and character names again after Before the AI and after each On Call landing, so a rename there counts in the same turn (Q17, G2). The turn matches the new name and the old one. A rename in During AI Output counts from the next turn. Pins that code sets work the same way.
+- A landing in a turn waits for the switch Scripts it fires. This covers Before the AI, On Call, During AI Output, the Inventory pass and Skill Uses (Q17, G1). Their `clock.advance` still moves no story time (G8), except for a switch that a During AI Output Script makes itself (G4). Regenerate Choices runs none of these switch Scripts (G3).
 - A During AI Output write is held until the reply ends, so a stopped reply applies nothing. An On Call Tool that runs in the middle of the reply does not read it. After the AI and the prompts sent after the landing do. The other direction follows the rule: what an On Call Tool sets, later During AI Output Scripts read. The docs name the exception.
 - Options need no separate carrier, because each Timing lands them in the playthrough state. Weather and time are not there until the commit, so the ticket for step 3 builds what carries them, and step 4 adds time to it.
 - Scripts that run after the commit read what the turn landed: Each Turn, the per-turn settle's switch Scripts, and later item and Skill Scripts. An Option they write lands at once. Weather they set waits until the turn ends, as the Weather spec says, so a later Script in that group does not read it.
@@ -242,7 +245,7 @@ One ticket carries each kind of requirement whole, live and replay together. If 
 - **Origin.** This is card 2 of the 2026-12-28 architecture review. The card named items and Options. The weather and time columns came from the test described above.
 - **Measured on 2026-12-28 at b5d0df1d0,** with throwaway tests at the stat code turn, since removed: both tables' live After the AI cases, and the Skill cooldown after an advance.
 - **Earlier partial fixes:** 1ef2efd08 gave image rules the chain's traits and stats, and 1497b6be1 gave image rules and pins the chain's Options. Neither covered items, weather or time.
-- **Gaps for the triage at the end of this spec.** An independent agent checked them against `ce7213e0e` by reading, on 2026-12-28. The spec session checked G1, G2 and G4 to G6 again in the code. Q17 rules on them: ticket 07 fixes G1, G2, G4 and G5.
+- **Gaps for the triage at the end of this spec.** An independent agent checked them against `ce7213e0e` by reading, on 2026-12-28. The spec session checked G1, G2 and G4 to G6 again in the code. Q17 rules on them. Ticket 07 fixed G1, G2, G4 and G5, and G6 is corrected, so those entries describe the state before it. G3 and G7 to G11 are accepted.
   - **G1.** After the AI does not wait for a switch Script that the story's item changes or Skill Uses fire, for example from a trait that a ring grants. It can start without that Script's Options and weather. A stat re-roll can read them, so it can differ from the turn. Only the During AI Output landing waits (ticket 05). Older than this spec. About 20 to 40 lines, no save field.
   - **G2.** Lists of character and place names are resolved at send, but prompts now read an Option that Before the AI set (Q15). When that Option renames a character, the prompt can hold the new name while the turn looks for the old one, and can miss that the character took part. The mix is new with ticket 02. The miss is not reproduced. About 20 to 40 lines, no save field.
   - **G3.** Regenerate Choices runs no switch Script and no When Unequipped Script that a landing fires, so all of their writes are missing there. Older. About 40 to 60 lines, no save field.
@@ -254,4 +257,5 @@ One ticket carries each kind of requirement whole, live and replay together. If 
   - **G9.** After the AI advances the clock, and an entity's `action`, `held` and routine place still show the old end. Older. About 20 to 40 lines.
   - **G10.** After a kept Stop, a trait that only the lost weather or time allowed stays on until the next settle. Q16 accepted this. One settle on Stop is about 10 lines.
   - **G11.** A long chain is slower when an equipped item has an equip requirement and gives a bonus to a stat that traits read. Medians on one PC, before and after ticket 06: 44 ms and 90 ms for 10 Scripts, 40 gated traits, 20 stats and 4 equipped items; 530 ms and 1,440 ms for 50 Scripts, 100 traits and 60 stats; 3,100 ms and 9,390 ms with 300 traits. These replace the times in the ticket. A fix is about 20 to 50 lines, not measured.
+  - **G12.** (Ticket 07, checked by reading. Q18 moved it out of this spec, and a323943fd fixed it.) With Describe New Characters on, a rename can make a duplicate. Earlier turns store names, and the discover pass compares them with the current names only. It then adds a new character under the old name, and later turns match the old name to that one. The setting is off by default. The pass compares names the same way in v3.12.0, and any rename can cause it, not only one from a Script.
   - Closed: a trait that the player switches during a turn (ticket 03). The Traits tab is locked while the AI runs, so no player can reach it.
