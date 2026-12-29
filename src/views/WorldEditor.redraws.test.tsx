@@ -104,6 +104,32 @@ vi.mock('@/views/worldEditor/tabs/skills/SkillsTab', async (real) => (await impo
   SkillList: 'skill list',
   SkillDetail: 'skill detail',
 }));
+vi.mock('@/views/worldEditor/tabs/dictionary/DictionaryTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  DictionaryToolbar: 'dictionary toolbar',
+  DictionaryList: 'dictionary list',
+  DictionaryDetail: 'dictionary detail',
+  DictionaryActions: 'dictionary actions',
+}));
+vi.mock('@/views/worldEditor/tabs/placeholders/PlaceholdersTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  PlaceholderToolbar: 'placeholder toolbar',
+  PlaceholderList: 'placeholder list',
+  PlaceholderDetail: 'placeholder detail',
+}));
+vi.mock('@/views/worldEditor/tabs/tools/ToolsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  ToolToolbar: 'tool toolbar',
+  ToolList: 'tool list',
+  ToolDetail: 'tool detail',
+}));
+vi.mock('@/views/worldEditor/tabs/options/OptionsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  OptionToolbar: 'option toolbar',
+  OptionList: 'option list',
+  OptionDetail: 'option detail',
+}));
+vi.mock('@/views/worldEditor/tabs/openings/OpeningsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  OpeningToolbar: 'opening toolbar',
+  OpeningList: 'opening list',
+  OpeningDetail: 'opening detail',
+}));
 
 const rows = Object.values(import.meta.glob<{ rows: RedrawRow[] }>('../test/redrawRows/*.rows.ts', { eager: true }))
   .flatMap((file) => file.rows);
@@ -126,7 +152,7 @@ describe.each<Layout>(['desktop', 'mobile'])('redraws on %s', (layout) => {
   afterEach(() => { restoreViewport?.(); restoreViewport = undefined; });
 
   it.each(rows.filter((row) => !row.layouts || row.layouts.includes(layout)))('$change', async (row) => {
-    renderOnHeldClock(row.world ?? WORLD, 'simple');
+    renderOnHeldClock(row.world ?? WORLD, row.mode ?? 'simple');
     await passTime(2000);
     await row.prepare?.(layout);
     // A part that lost its counter would pass every row.

@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Hint, Meta } from '@/components/ui/typography';
-import type { ListEditorAdapter } from '@/components/listEditorHooks';
+import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { HintInfo } from '@/components/SettingsRows';
 import { AvailabilityFields } from '@/components/modals/ToolsTab';
 import { ToolEditor, type WorldToolCode } from '@/components/modals/ToolEditor';
 import { ToolTryIt, type TryItWorld } from '@/components/modals/ToolTryIt';
-import { toolSummary, type ToolEditTab } from '@/components/modals/toolsView';
+import { toolSummary } from '@/components/modals/toolsView';
 import { useGameData } from '@/contexts/GameDataContext';
 import { i18n } from '@/i18n/instance';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -16,7 +16,8 @@ import { focusOn, useHelpFocus } from '@/lib/formaquestion/helpFocus';
 import { statBoxLookups, traitBoxSelf } from '@/lib/codeWorldLookup';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { useScriptWorldNames } from '@/lib/useScriptWorldNames';
-import { blankTool, finishDraft, type KeptHandlers } from '@/lib/tools/toolDraft';
+import { blankTool, finishDraft } from '@/lib/tools/toolDraft';
+import type { WorldToolDraft } from '@/lib/tools/worldToolDraft';
 import { tryWorldToolScript } from '@/lib/tools/worldToolTry';
 import type { ToolSnapshot } from '@/lib/tools/toolSnapshot';
 import { reorderTools, worldToolClash, type WorldToolClash } from '@/lib/tools/worldTools';
@@ -42,15 +43,6 @@ export function useWorldToolCode(): WorldToolCode {
   return useMemo<WorldToolCode>(() => ({
     names, placeholderPlaces, lookup: (timing) => lookups({ owner: null, timing, self: traitBoxSelf('', '') }),
   }), [names, placeholderPlaces, lookups]);
-}
-
-/** One World Tool open in the editor: the draft, its field tab, and the handlers a type switch set aside. */
-interface ToolDraft {
-  tool: Tool;
-  editTab: ToolEditTab;
-  kept: KeptHandlers;
-  /** False for a Tool the world doesn't hold yet. */
-  saved: boolean;
 }
 
 /** Reports the Tool a draft edits, for Formaquestion. The editor is shared with Settings, whose Tools are no world items. */
@@ -81,21 +73,104 @@ function WorldToolDetail({ tool, clash, world, onChange }: {
   );
 }
 
+/** The unsaved draft, held by the caller: the World Editor's store, so it outlives the tab. */
+export type ToolDraftState = {
+  draft: WorldToolDraft | null;
+  setDraft: Dispatch<SetStateAction<WorldToolDraft | null>>;
+};
+
+type ToolsSelection = { selectedId: string | null; onSelect: (id: string | null) => void };
+
+// A draft belongs to the row it opened on; another selection leaves it.
+const draftFor = (draft: WorldToolDraft | null, selectedId: string | null) =>
+  (draft && draft.tool.id === selectedId ? draft : null);
+
+export const holdsTool = (id: string, tools: readonly Tool[], draft: WorldToolDraft | null) =>
+  tools.some((tool) => tool.id === id) || draft?.tool.id === id;
+
+function useAddTool(onSelect: (id: string | null) => void, setDraft: ToolDraftState['setDraft']) {
+  return (name: string) => {
+    const tool = { ...blankTool(randomUUID()), name };
+    setDraft({ tool, editTab: 'definition', kept: {}, saved: false });
+    onSelect(tool.id);
+  };
+}
+
+/** What the Tools toolbar reads: it draws no row. */
+export function useWorldToolsToolbar({ onSelect, setDraft }: Pick<ToolsSelection, 'onSelect'> & Pick<ToolDraftState, 'setDraft'>): ListToolbarAdapter {
+  const { t } = useTranslation('editor');
+  const { worldTools } = useGameData();
+  return {
+    add: { label: t(($) => $.editor.useWorldToolsAdapter.addTool), onAdd: useAddTool(onSelect, setDraft) },
+    placeholder: t(($) => $.editor.useWorldToolsAdapter.searchTools),
+    isEmpty: worldTools.length === 0,
+  };
+}
+
+/** The Tools tab's list: the world's Tools in run order, and the row of an unsaved draft. A drag reorders them. */
+export function useWorldToolsList({ selectedId, onSelect, draft, setDraft }: ToolsSelection & ToolDraftState): ListSideAdapter {
+  const { t } = useTranslation(['editor', 'shared']);
+  const { worldTools, setWorldTools } = useGameData();
+  const openDraft = draftFor(draft, selectedId);
+
+  const remove = (id: string) => {
+    setWorldTools(worldTools.filter((t) => t.id !== id));
+    if (draft?.tool.id === id) setDraft(null);
+    if (selectedId === id) onSelect(null);
+  };
+  const add = useAddTool(onSelect, setDraft);
+
+  return {
+    rows: () => [
+      ...worldTools.map((tool) => ({
+        id: tool.id, name: tool.name, labelClass: 'font-mono', sortable: true,
+        actions: [{ icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => remove(tool.id) }],
+      })),
+      ...(openDraft && !openDraft.saved ? [{ id: openDraft.tool.id, name: openDraft.tool.name || t(($) => $.editor.useWorldToolsAdapter.newTool), actions: [] }] : []),
+    ],
+    names: { placeholders: [] },
+    noun: 'tools',
+    onReorder: (activeId, overId) => {
+      const next = reorderTools(worldTools, activeId, overId);
+      if (next !== worldTools) setWorldTools([...next]);
+    },
+    add: { label: t(($) => $.editor.useWorldToolsAdapter.addTool), onAdd: add },
+    placeholder: t(($) => $.editor.useWorldToolsAdapter.searchTools),
+    holds: (id) => holdsTool(id, worldTools, draft),
+    isEmpty: worldTools.length === 0 && !openDraft,
+    emptyHint: (
+      <Hint className="p-3">{t(($) => $.editor.useWorldToolsAdapter.emptyHint)}</Hint>
+    ),
+  };
+}
+
+/** The Edit button under a Tool that reads with no draft open. */
+export function useWorldToolsFooter({ selectedId, draft, setDraft }: Pick<ToolsSelection, 'selectedId'> & ToolDraftState): ReactNode {
+  const { t } = useTranslation('editor');
+  const { worldTools } = useGameData();
+  const tool = worldTools.find((t) => t.id === selectedId);
+  if (!tool || draftFor(draft, selectedId)) return undefined;
+  return (
+    <Button
+      variant="outline" size="sm"
+      onClick={() => setDraft({ tool: structuredClone(tool), editTab: 'definition', kept: {}, saved: true })}
+    >
+      <Pencil className="h-4 w-4 mr-1" />{t(($) => $.editor.useWorldToolsAdapter.edit)}
+    </Button>
+  );
+}
+
 /**
- * The Tools tab: the world's Tools in run order. A drag reorders them. A Tool reads with its availability and
- * Try It; Edit opens the Settings Tool editor as a draft, and only Save Tool writes the world (Q21).
+ * The Tools tab's detail: a Tool reads with its availability and Try It; Edit opens the Settings Tool editor
+ * as a draft, and only Save Tool writes the world (Q21).
  */
-export function useWorldToolsAdapter({ selectedId, onSelect, snapshot }: {
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
+export function useWorldToolsDetail({ selectedId, onSelect, snapshot, draft, setDraft }: ToolsSelection & ToolDraftState & {
   /** The world as the editor holds it, for Try It and the Variable menu. */
   snapshot: () => ToolSnapshot;
-}): ListEditorAdapter {
-  const { t } = useTranslation(['editor', 'shared']);
-  const gameData = useGameData();
-  const { worldTools, setWorldTools } = gameData;
+}): DetailSideAdapter {
+  const { t } = useTranslation('editor');
+  const { worldTools, setWorldTools } = useGameData();
   const { userTools } = useSettings();
-  const [draft, setDraft] = useState<ToolDraft | null>(null);
   // Try It reads the world's names as the Scripts tab's boxes do, unsaved edits included.
   const { world: foldWorld } = useScriptWorldNames();
   const world = useMemo<TryItWorld>(() => ({
@@ -104,8 +179,7 @@ export function useWorldToolsAdapter({ selectedId, onSelect, snapshot }: {
   const worldCode = useWorldToolCode();
   const byId = useMemo(() => new Map(worldTools.map((tool) => [tool.id, tool])), [worldTools]);
   const clashFor = useCallback((tool: Tool) => clashNote(worldToolClash(tool, userTools)), [userTools]);
-  // A draft belongs to the row it opened on; another selection leaves it.
-  const openDraft = draft && draft.tool.id === selectedId ? draft : null;
+  const openDraft = draftFor(draft, selectedId);
   // A Find All Uses row bound for the selected Tool opens its script, the only place the code reads.
   const reveal = useCodeUseReveal(selectedId ?? '', null, 'tool');
   useEffect(() => {
@@ -114,23 +188,11 @@ export function useWorldToolsAdapter({ selectedId, onSelect, snapshot }: {
     setDraft((now) => (now?.tool.id === tool.id
       ? { ...now, editTab: 'handler' }
       : { tool: structuredClone(tool), editTab: 'handler', kept: {}, saved: true }));
-  }, [reveal, byId]);
+  }, [reveal, byId, setDraft]);
 
   const write = (tool: Tool) => setWorldTools(byId.has(tool.id)
     ? worldTools.map((t) => (t.id === tool.id ? tool : t))
     : [...worldTools, tool]);
-
-  const remove = (id: string) => {
-    setWorldTools(worldTools.filter((t) => t.id !== id));
-    if (draft?.tool.id === id) setDraft(null);
-    if (selectedId === id) onSelect(null);
-  };
-
-  const add = (name: string) => {
-    const tool = { ...blankTool(randomUUID()), name };
-    setDraft({ tool, editTab: 'definition', kept: {}, saved: false });
-    onSelect(tool.id);
-  };
 
   const detail = (id: string | null) => {
     if (openDraft) {
@@ -175,39 +237,22 @@ export function useWorldToolsAdapter({ selectedId, onSelect, snapshot }: {
   };
 
   return {
-    rows: () => [
-      ...worldTools.map((tool) => ({
-        id: tool.id, name: tool.name, labelClass: 'font-mono', sortable: true,
-        actions: [{ icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => remove(tool.id) }],
-      })),
-      ...(openDraft && !openDraft.saved ? [{ id: openDraft.tool.id, name: openDraft.tool.name || t(($) => $.editor.useWorldToolsAdapter.newTool), actions: [] }] : []),
-    ],
-    names: { placeholders: [] },
-    noun: 'tools',
     detail,
     fills: () => !!openDraft,
-    footer: (id) => {
-      const tool = byId.get(id);
-      if (!tool || openDraft) return null;
-      return (
-        <Button
-          variant="outline" size="sm"
-          onClick={() => setDraft({ tool: structuredClone(tool), editTab: 'definition', kept: {}, saved: true })}
-        >
-          <Pencil className="h-4 w-4 mr-1" />{t(($) => $.editor.useWorldToolsAdapter.edit)}
-        </Button>
-      );
-    },
-    onReorder: (activeId, overId) => {
-      const next = reorderTools(worldTools, activeId, overId);
-      if (next !== worldTools) setWorldTools([...next]);
-    },
-    add: { label: t(($) => $.editor.useWorldToolsAdapter.addTool), onAdd: add },
-    placeholder: t(($) => $.editor.useWorldToolsAdapter.searchTools),
-    holds: (id) => byId.has(id) || draft?.tool.id === id,
-    isEmpty: worldTools.length === 0 && !openDraft,
-    emptyHint: (
-      <Hint className="p-3">{t(($) => $.editor.useWorldToolsAdapter.emptyHint)}</Hint>
-    ),
+    holds: (id) => holdsTool(id, worldTools, draft),
+  };
+}
+
+/** The Tools tab as one List Editor adapter, its draft held here. */
+export function useWorldToolsAdapter({ selectedId, onSelect, snapshot }: ToolsSelection & {
+  snapshot: () => ToolSnapshot;
+}): ListEditorAdapter {
+  const [draft, setDraft] = useState<WorldToolDraft | null>(null);
+  const state = { selectedId, onSelect, draft, setDraft };
+  const footer = useWorldToolsFooter(state);
+  return {
+    ...useWorldToolsList(state),
+    ...useWorldToolsDetail({ ...state, snapshot }),
+    footer: () => footer,
   };
 }

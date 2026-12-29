@@ -16,8 +16,10 @@ import { splitTab } from './tabs/splitTabs';
 
 /** Desktop's frozen footer under the detail. */
 export function DetailFooterPartBody() {
-  const parts = useUnsplitParts(splitTab(useEditorView('activeTab')));
-  return <DetailFooter actions={parts?.list?.footer} />;
+  const activeTab = useEditorView('activeTab');
+  const split = splitTab(activeTab);
+  const parts = useUnsplitParts(split);
+  return <DetailFooter actions={split?.Footer ? <split.Footer /> : parts?.list?.footer} />;
 }
 export const DetailFooterPart = memo(DetailFooterPartBody);
 

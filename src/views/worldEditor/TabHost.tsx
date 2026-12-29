@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useWorldHistoryMoves } from '@/contexts/worldRecorder';
 import {
-  useEditorListSearch, useEditorSelections, useEditorTreeCollapse, useEditorView, useEditorViewSetter,
+  useEditorListSearch, useEditorSelections, useEditorTreeCollapse, useEditorView, useEditorViewSetter, useEditorViewStore,
 } from '@/contexts/editorViewStore';
+import { useStoreSlice } from '@/contexts/storeSlice';
 import { useEditorActions, useProvideEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorCommands } from '@/contexts/editorCommandsHost';
 import { useSurfaceTab } from '@/components/ui/surface';
@@ -15,26 +16,20 @@ import { useTouring } from '@/lib/authoringTour/progress';
 import { useDownscalePrompt } from '@/lib/useDownscalePrompt';
 import { terminateWorker as terminateJsonWorker } from '@/lib/jsonFileWorkerUtils';
 import { openWorldBlock } from '@/lib/supporterCopy';
-import { editorToolSnapshot } from '@/lib/tools/editorToolSnapshot';
 import { WORLD_OWNER_KEY } from '@/lib/openingsTab';
 import { presenceLines } from '@/lib/locationPresenceReasons';
 import { APP_VERSION } from '@/lib/version';
 import type { World } from '@/types';
 import type { RevealTab } from '@/lib/historyReveal';
 import { useWorldTraitsAdapter } from '../../managers/useWorldTraitsAdapter';
-import { useWorldPlaceholdersAdapter } from '../../managers/useWorldPlaceholdersAdapter';
 import { useWorldStatsAdapter } from '../../managers/useWorldStatsAdapter';
 import { useWorldScriptsAdapter } from '../../managers/useWorldScriptsAdapter';
-import { useWorldToolsAdapter } from '../../managers/useWorldToolsAdapter';
-import { useWorldOptionsAdapter } from '../../managers/useWorldOptionsAdapter';
 import { useWorldItemsAdapter } from '../../managers/useWorldItemsAdapter';
 import { useWorldLocationsAdapter } from '../../managers/useWorldLocationsAdapter';
 import { useEntityPick } from '../../managers/useEntityPick';
-import { useWorldDictionaryAdapter } from '../../managers/useWorldDictionaryAdapter';
 import { useWorldMediaEditor } from '../../managers/useWorldMediaEditor';
 import type { OptimizeControl } from '../../managers/MediaHeader';
 import { PublishMeterPart } from './benchParts';
-import { useWorldOpeningsEditor } from '../../managers/useWorldOpeningsEditor';
 import { useHistoryReveal } from '../useHistoryReveal';
 import { HistoryPlaceRecorder } from '../HistoryPlaceRecorder';
 import { overviewOriginValue, type OverviewPlace } from '../overviewPanelTabs';
@@ -52,7 +47,7 @@ import { SelectionRun } from './tabs/SelectionRun';
 import { splitTab } from './tabs/splitTabs';
 import { TAB_RULES } from './tabs/tabRules';
 import type { MountedTab } from './tabs/rules';
-import { DetailFillsContext, PaletteScopeContext, TabContext, TabShapeContext, useEditorTabTables, useLinking, type EditorRefs, type TabParts, type TabShape } from './editorParts';
+import { DetailFillsContext, PaletteScopeContext, TabContext, TabShapeContext, useEditorTabTables, type EditorRefs, type TabParts, type TabShape } from './editorParts';
 
 const PUBLISH_METER = <PublishMeterPart />;
 
@@ -69,13 +64,13 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
 }) {
   const { t } = useTranslation('editor');
   const gameData = useGameData();
+  const viewStore = useEditorViewStore();
   const {
     updateWorldOverview, worldId, getWorldData, locations, connections, entities, addEntity,
     setEntities, setLocations, setDictionaries, setItems, setBodies, placeholderOwners, isWorldDirty, supporterCopy,
   } = gameData;
   const actions = useEditorActions();
   const commands = useEditorCommands();
-  const linking = useLinking();
   const historyMoves = useWorldHistoryMoves();
   const { setMode } = useEditorMode();
   const isMobile = useIsMobile();
@@ -83,8 +78,6 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   const tabTables = useEditorTabTables();
   const { visibleTabs } = tabTables;
   const { select, showTab, navigateToItem } = actions;
-  // A World Tool's Try It reads the world as the editor holds it, unsaved edits included.
-  const editorToolWorld = useCallback(() => editorToolSnapshot(getWorldData()), [getWorldData]);
 
   // ── Optimize images ───────────────────────────────────────────────────────
   const { promptWorld, dialog: downscaleDialog } = useDownscalePrompt();
@@ -143,7 +136,6 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
     [overviewTabs, overviewPlace],
   );
   const placeholderTab = useEditorView('placeholderTab');
-  const setPlaceholderTab = useEditorViewSetter('placeholderTab');
   const shownPlaceholderTab: PlaceholderPanelTab = tabTables.placeholderTabs.some((t) => t.value === placeholderTab) ? placeholderTab : 'details';
   // Which of the entity panel's tabs is showing. Held here rather than in the panel, which remounts per
   // entity, so an author reviewing every entity's descriptions stays on Descriptions down the list.
@@ -152,10 +144,6 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   // draw one frame of a strip with nothing selected over an empty body. The choice itself is kept, so
   // returning to Advanced returns to the tab the author left.
   const shownEntityTab: EntityPanelTab = tabTables.entityTabs.some((t) => t.value === entityTab) ? entityTab : 'profile';
-  // The book panel's open placeholder row, held here for the same reason. Never reset here: the tab's editor
-  // clears a selection the shown book doesn't hold, and a tab switch away and back keeps it.
-  const bookPlaceholderId = useEditorView('bookPlaceholderId');
-  const setBookPlaceholderId = useEditorViewSetter('bookPlaceholderId');
   // The item panel's tab and open placeholder, held and derived the same way.
   const itemTab = useEditorView('itemTab');
   const setItemTab = useEditorViewSetter('itemTab');
@@ -184,12 +172,10 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   // The dictionary entry panel's own tabs, held here for the same reason. Matching is Advanced only, so
   // Simple mode leaves one tab and the panel reads that as no strip, as the stat panel does.
   const entryTab = useEditorView('entryTab');
-  const setEntryTab = useEditorViewSetter('entryTab');
   const shownEntryTab: DictionaryPanelTab = tabTables.entryTabs.some((t) => t.value === entryTab) ? entryTab : 'details';
   // The dictionary book panel's own tabs, held here for the same reason. Placeholders is Advanced only, so
   // Simple mode leaves one tab and no strip.
   const bookTab = useEditorView('bookTab');
-  const setBookTab = useEditorViewSetter('bookTab');
   const shownBookTab: DictionaryBookPanelTab = tabTables.bookTabs.some((t) => t.value === bookTab) ? bookTab : 'details';
   const search = useEditorListSearch();
   const { clear: clearSearch } = search;
@@ -199,7 +185,6 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   const selections = useEditorSelections();
   const collapseFor = (tab: RevealTab) => treeCollapse.stateFor(tab);
   const findField = useEditorView('findField');
-  const setOpenDialog = useEditorViewSetter('openDialog');
 
   // ── History ───────────────────────────────────────────────────────────────
   // The lists are built below and read only after a move's commit.
@@ -252,24 +237,8 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
     onOpenSkills: openSkillsTab,
   });
   const traitsParts = useListEditor(traitsAdapter, { selectedId: selections.traits ?? null, onSelect: selectTrait, search, clearsStale: false });
-  // Placeholders tab: selection is a *row*, since one shared placeholder draws a row under every parent placeholder and
-  // each of those weights it differently. An owner node opens a header naming its entity or book.
-  const selectPlaceholder = useCallback((id: string | null) => select('placeholders', id), [select]);
-  const placeholdersEditor = useWorldPlaceholdersAdapter({
-    selectedId: selections.placeholders ?? null,
-    onSelect: selectPlaceholder,
-    collapse: collapseFor('placeholders'),
-    tab: shownPlaceholderTab,
-    onTabChange: setPlaceholderTab,
-    onOpenOwner: (owner) => (owner.kind === 'dictionary'
-      ? navigateToItem('dictionary', owner.id)
-      : navigateToItem(owner.kind === 'entity' ? 'entities' : 'items', owner.id, 'placeholders')),
-  });
   // A panel copy's Edit Blueprint: the blueprint opens on this tab, and the panel keeps its own row.
   const openWorldPlaceholder = useCallback((id: string) => navigateToItem('placeholders', id), [navigateToItem]);
-  const placeholdersParts = useListEditor(placeholdersEditor.adapter, {
-    selectedId: selections.placeholders ?? null, onSelect: selectPlaceholder, search, clearsStale: false,
-  });
   const selectStat = useCallback((id: string | null) => select('stats', id), [select]);
   const { adapter: statsAdapter, dialog: removeWorldStatDialog } = useWorldStatsAdapter({
     selectedId: selections.stats ?? null, onSelect: selectStat, collapse: collapseFor('stats'), navigate: navigateToItem, search, tab: shownStatTab,
@@ -279,12 +248,6 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   const selectScript = useCallback((id: string | null) => select('scripts', id), [select]);
   const scriptsAdapter = useWorldScriptsAdapter({ selectedId: selections.scripts ?? null, onSelect: selectScript, collapse: collapseFor('scripts'), active: activeTab === 'scripts' });
   const scriptsParts = useListEditor(scriptsAdapter, { selectedId: selections.scripts ?? null, onSelect: selectScript, search, clearsStale: false });
-  const selectTool = useCallback((id: string | null) => select('tools', id), [select]);
-  const toolsAdapter = useWorldToolsAdapter({ selectedId: selections.tools ?? null, onSelect: selectTool, snapshot: editorToolWorld });
-  const toolsParts = useListEditor(toolsAdapter, { selectedId: selections.tools ?? null, onSelect: selectTool, search, clearsStale: false });
-  const selectOption = useCallback((id: string | null) => select('options', id), [select]);
-  const optionsAdapter = useWorldOptionsAdapter({ selectedId: selections.options ?? null, onSelect: selectOption });
-  const optionsParts = useListEditor(optionsAdapter, { selectedId: selections.options ?? null, onSelect: selectOption, search, clearsStale: false });
   const selectItem = useCallback((id: string | null) => select('items', id), [select]);
   const { adapter: itemsAdapter, dialog: removeItemDialog } = useWorldItemsAdapter({
     selectedId: selections.items ?? null,
@@ -335,26 +298,6 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   const locationsParts = useListEditor(locationsAdapter, {
     selectedId: selections.locations ?? null, onSelect: selectLocation, search, clearsStale: false,
   });
-  // The book and entry panels' tabs and the book's placeholder row live here, so another book keeps them.
-  const selectDictionaryItem = useCallback((id: string | null) => select('dictionary', id), [select]);
-  const dictionaryEditor = useWorldDictionaryAdapter({
-    selectedId: selections.dictionary ?? null,
-    onSelect: selectDictionaryItem,
-    collapse: collapseFor('dictionary'),
-    bookTab: shownBookTab,
-    onBookTabChange: setBookTab,
-    bookPlaceholderId,
-    onBookPlaceholderIdChange: setBookPlaceholderId,
-    onOpenWorldPlaceholder: openWorldPlaceholder,
-    entryTab: shownEntryTab,
-    onEntryTabChange: setEntryTab,
-    focusField: findField,
-    library: { onAddFromLibrary: () => setOpenDialog('addDictionary'), onImport: () => linking.openImportFile('dictionary') },
-    pendingLinks: linking.pendingLinks,
-  });
-  const dictionaryParts = useListEditor(dictionaryEditor.adapter, {
-    selectedId: selections.dictionary ?? null, onSelect: selectDictionaryItem, search, clearsStale: false,
-  });
   const selectMediaItem = useCallback((id: string | null) => select('media', id), [select]);
   const mediaParts = useWorldMediaEditor({
     selectedId: selections.media ?? null, onSelect: selectMediaItem, search, onGoTo: actions.goToMediaParent,
@@ -362,35 +305,20 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
     optimize: { progress: optimizeProgress, onRun: () => { void optimizeImages(); }, blocked: optimizeBlock },
     clearsStale: false,
   });
-  const selectOpeningsOwner = useCallback((id: string | null) => select('openings', id), [select]);
-  const openingsParts = useWorldOpeningsEditor({
-    selectedId: selections.openings ?? null,
-    onSelect: selectOpeningsOwner,
-    search,
-    collapse: collapseFor('openings'),
-    shown: activeTab === 'openings',
-    clearsStale: false,
-    defaultToWorld: !isMobile,
-    onOpenEntity: (id) => navigateToItem('entities', id, 'openings'),
-    onOpenLocation: (id) => { navigateToItem('locations', id); setLocationTab('openings'); },
-  });
   // The active tab's List Editor parts, on a tab that runs on it.
   const partsByTab: Partial<Record<string, ListEditorParts>> = {
-    media: mediaParts, openings: openingsParts,
-    traits: traitsParts, placeholders: placeholdersParts, stats: statsParts,
-    items: itemsParts, locations: locationsParts, dictionary: dictionaryParts, scripts: scriptsParts,
-    tools: toolsParts, options: optionsParts,
+    media: mediaParts, traits: traitsParts, stats: statsParts, items: itemsParts, locations: locationsParts,
+    scripts: scriptsParts,
   };
   const listEditorParts = partsByTab[activeTab] ?? null;
   // What each unsplit tab's adapter answers about its selection, for History and the selection rules.
   const mounted: Partial<Record<RevealTab, MountedTab>> = {
-    traits: traitsAdapter, placeholders: placeholdersEditor.adapter, stats: statsAdapter, items: itemsAdapter,
-    locations: locationsAdapter, dictionary: dictionaryEditor.adapter, scripts: scriptsAdapter, tools: toolsAdapter,
-    options: optionsAdapter, media: mediaParts.selection, openings: openingsParts.selection,
+    traits: traitsAdapter, stats: statsAdapter, items: itemsAdapter, locations: locationsAdapter,
+    scripts: scriptsAdapter, media: mediaParts.selection,
   };
-  listHoldsRef.current = (tab, id) => tab !== 'overview' && TAB_RULES[tab].opens(id, { world: getWorldData(), mounted: mounted[tab] });
+  listHoldsRef.current = (tab, id) => tab !== 'overview' && TAB_RULES[tab].opens(id, { world: getWorldData(), view: viewStore, mounted: mounted[tab] });
   // What the author sees on the active tab beyond the tab itself, for a new Step's Origin.
-  const bookOpen = !!selections.dictionary && dictionaryEditor.book?.id === selections.dictionary;
+  const bookOpen = gameData.dictionaries.some((b) => b.id === selections.dictionary);
   const placeSubTab: Partial<Record<string, string>> = {
     overview: overviewOriginValue(shownOverviewPlace),
     entities: shownEntityTab,
@@ -411,21 +339,12 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   // The Overview's right column scrolls inside its own tabs, as a tabbed list panel does.
   const split = splitTab(activeTab);
   const splitId = split ? selections[activeTab as RevealTab] : null;
-  const splitLayout = splitId ? split?.layout(splitId, gameData) : undefined;
+  // The Tools layout reads the draft; typing in it keeps its id, so it redraws nothing here.
+  useStoreSlice(viewStore, 'toolDraft', (held, next) => held?.tool.id === next?.tool.id);
+  const splitLayout = splitId ? split?.layout(splitId, gameData, viewStore) : undefined;
   const detailFills = activeTab === 'overview' || !!(splitLayout ?? listEditorParts)?.fills;
-  // Whose panel the palette covers: the entity, the book (selected itself or through an entry), or the
-  // owner of what is open on the Placeholders tab.
-  const paletteScopeId =
-    activeTab === 'entities' ? selectedEntity?.id
-    : activeTab === 'dictionary' ? dictionaryEditor.book?.id
-    : activeTab === 'placeholders' ? placeholdersEditor.ownerId
-    : undefined;
-
-  // What the selected-content split button acts on, on an open book. An entry's book does not count.
-  const selectedLinkable =
-    activeTab === 'dictionary' ? (dictionaryEditor.book?.id === selections.dictionary ? dictionaryEditor.book : undefined)
-    : null;
-  const hasSelectedContent = activeTab === 'dictionary';
+  // Whose panel the palette covers: the entity, or what a split tab's layout names.
+  const paletteScopeId = activeTab === 'entities' ? selectedEntity?.id : splitLayout?.scopeId;
 
   // A list that owns its slot (the Locations canvas) opts out of the list pane's scroller and of the
   // click-to-deselect that empties the detail panel.
@@ -445,12 +364,8 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
         {removeWorldTraitDialog}
         {removeWorldStatDialog}
         {removeItemDialog}
-        {placeholdersEditor.dialog}
-        {dictionaryEditor.dialog}
       </>
     ),
-    selectedLinkable,
-    hasSelectedContent,
     findField,
     fieldReveal,
     overviewPlace: shownOverviewPlace,

@@ -4,7 +4,7 @@ import type { useLibraryLinking } from '@/lib/useLibraryLinking';
 import type { ListEditorParts } from '@/components/listEditorHooks';
 import type { FieldReveal } from '../useHistoryReveal';
 import type { OverviewPlace } from '../overviewPanelTabs';
-import type { Dictionary, Entity, FocusFieldHint } from '@/types';
+import type { FocusFieldHint } from '@/types';
 import { useEditorMode } from '@/lib/editorMode';
 import { useEditorView } from '@/contexts/editorViewStore';
 import { useEditorCommands } from '@/contexts/editorCommandsHost';
@@ -30,8 +30,6 @@ export interface TabParts {
   list: ListEditorParts | null;
   /** The unsplit adapters' confirm dialogs, drawn with the list. */
   dialogs: ReactNode;
-  selectedLinkable: Entity | Dictionary | null | undefined;
-  hasSelectedContent: boolean;
   findField: FocusFieldHint | null;
   fieldReveal: FieldReveal | null;
   overviewPlace: OverviewPlace;

@@ -24,7 +24,7 @@ export function SelectionRun({ selections, mounted }: {
     for (const [tab, rules] of Object.entries(TAB_RULES) as [keyof typeof TAB_RULES, TabRules][]) {
       const id = selections[tab];
       if (!id) continue;
-      const context = { world, mounted: mounted[tab] };
+      const context = { world, view: store, mounted: mounted[tab] };
       // A selection written since this commit is newer than the answer, so it stays.
       if (rules.keeps(id, context) || store.get(perTabKey('selection', tab)) !== id) continue;
       select(tab, rules.replacement(id, context));

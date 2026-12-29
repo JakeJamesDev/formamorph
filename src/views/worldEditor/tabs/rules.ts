@@ -1,4 +1,5 @@
 import type { useGameData } from '@/contexts/GameDataContext';
+import type { EditorViewStore } from '@/lib/editorViewState';
 
 /** The two questions a tab answers about a selection, for a tab that is open or hidden. */
 
@@ -10,7 +11,9 @@ export interface MountedTab {
 
 export interface RuleContext {
   world: ReturnType<ReturnType<typeof useGameData>['getWorldData']>;
-  /** Unset for a split tab, whose rules read the world alone. */
+  /** The tab state a rule reads beside the world. */
+  view: Pick<EditorViewStore, 'get'>;
+  /** Unset for a split tab, whose rules read the world and the tab state. */
   mounted?: MountedTab;
 }
 
@@ -23,9 +26,9 @@ export interface TabRules {
   replacement: (id: string, context: RuleContext) => string | null;
 }
 
-/** A split tab's rules: the world alone answers, and nothing replaces what it dropped. */
-export function worldRules(holds: (id: string, world: RuleContext['world']) => boolean): TabRules {
-  const kept: TabRules['keeps'] = (id, { world }) => holds(id, world);
+/** A split tab's rules: the world and tab state answer, and nothing replaces what it dropped. */
+export function worldRules(holds: (id: string, world: RuleContext['world'], view: RuleContext['view']) => boolean): TabRules {
+  const kept: TabRules['keeps'] = (id, { world, view }) => holds(id, world, view);
   return { opens: kept, keeps: kept, replacement: () => null };
 }
 

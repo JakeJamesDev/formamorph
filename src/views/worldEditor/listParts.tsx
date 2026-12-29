@@ -19,7 +19,6 @@ import { BenchPanel } from './benchParts';
 import { SaveStatusButton, SectionRail, SectionsBarPart } from './chromeParts';
 import { DetailPanel } from './detailParts';
 import { useEditorTabTables, useTabParts, useTabShape, useUnsplitParts } from './editorParts';
-import { LibraryActions } from './tabs/LibraryActions';
 import { splitTab } from './tabs/splitTabs';
 
 /** The open tab's list, its toolbar and actions, and the layouts that hold the list. */
@@ -109,7 +108,7 @@ function TabPanels({ children }: { children?: ReactNode }) {
   ));
 }
 
-/** The tab's own actions: the List Editor's, or Save to Library on the two tabs that act on a selected item. */
+/** The tab's own actions: a split tab's, or the List Editor's. */
 function TabActions() {
   const split = splitTab(useEditorView('activeTab'));
   if (split) return split.Actions ? <split.Actions /> : null;
@@ -117,9 +116,7 @@ function TabActions() {
 }
 
 function UnsplitActions() {
-  const { list, hasSelectedContent, selectedLinkable } = useTabParts();
-  if (list?.listActions) return <>{list.listActions}</>;
-  return hasSelectedContent ? <LibraryActions item={selectedLinkable} /> : null;
+  return <>{useTabParts().list?.listActions}</>;
 }
 
 const footerRow = (actions: ReactNode) => <div className="p-3 border-t flex flex-wrap gap-2">{actions}</div>;
@@ -129,7 +126,7 @@ export function DesktopFooterBody() {
   const split = splitTab(useEditorView('activeTab'));
   const parts = useUnsplitParts(split);
   if (split) return split.Actions ? footerRow(<split.Actions />) : null;
-  return !parts?.list?.listActions && !parts?.hasSelectedContent ? null : footerRow(<UnsplitActions />);
+  return parts?.list?.listActions ? footerRow(<UnsplitActions />) : null;
 }
 export const DesktopFooter = memo(DesktopFooterBody);
 
@@ -189,7 +186,9 @@ export const ListPane = memo(ListPaneBody);
 
 /** The footer of mobile's pushed detail. */
 function ListFooterActions() {
-  return splitTab(useEditorView('activeTab')) ? null : <UnsplitDetailActions />;
+  const split = splitTab(useEditorView('activeTab'));
+  if (!split) return <UnsplitDetailActions />;
+  return split.Footer ? <split.Footer /> : null;
 }
 
 function UnsplitDetailActions() {

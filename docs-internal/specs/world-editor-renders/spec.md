@@ -120,9 +120,12 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
 - **D6. The provider stays the owner.** Load, save, the recorder, the dirty check and the per-record writes keep their code and order. The recorder still compares committed values. "Read off the last commit" calls keep that meaning unless a test shows that nothing depends on it.
 - **D7. Derived values.** The combined placeholders, their letters and owners, the play lists, the dirty flag and the marker are derived once in the provider. Each reaches its readers from the provider's own render, in its own context, and keeps its identity while it is equal. No effect publishes one.
   - The world's id, its load, its stored flag, the change from another browser tab and the world metadata get per-value reads the same way.
+  - Ticket 10 adds the derived values that Effects reads. Ticket 11 adds the rest.
 - **D8. Two ways to read.** Editor files use per-value hooks. The game keeps the whole-world hook, which keeps its shape. A component moves over completely in one step and never mixes the two. A lint rule refuses the whole-world hook in editor files once the last one has moved.
   - A file that only writes uses the stable actions context from Large World Performance, and never redraws for the world.
   - A hook that the game and the editor share takes per-value reads too. The game's result stays the same.
+  - Ticket 10 moves every shared hook and part that the Effects list or detail runs. Ticket 11 moves the other shared ones.
+  - A list that the open tab reads for a name or a picker counts as shown, so a write to it may redraw that tab.
 - **D9. The placeholder and dictionary stores.** Each splits into stable calls and per-value reads. A field reads the vocabulary it shows; the placeholder tree and the dictionary tree read the lists. The library editors provide their own stores through the same interface, so their fields work as today (Q3). The ticket also updates the Placeholder Store entry in the glossary, which names only the write side.
 - Gameplay still never writes the authored world. A library editor still hides the world from everything under it.
 
@@ -143,6 +146,11 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
   - The composed List Editor keeps its own clearing for the library editors. In the World Editor, only the always-mounted part clears a selection.
   - An effect that reacts to a changed selection must also work when its tab mounts with that selection. Scripts keeps its last shown selection in the Editor View Store, so a jump from another tab still opens the right view.
   - A tab's confirm dialog is its own part and reads the item when it opens.
+    - The dialog holds its pending item itself when only the tab's list opens it. The Editor View Store holds one only when two parts open the same dialog.
+  - The Locations tab's entity pick stays React state in one small always-mounted part, which gives it to the canvas and the location panel through a context.
+  - A rule may also read the editor's mode, because Simple hides some rows. A change of mode runs the rules again.
+  - A tab's toolbar reads only what it draws: the search, the add menu and the folds. It does not run the list half a second time, because that repeats the list's work and gives its local state two copies.
+  - All tabs share one toolbar function, which the composed List Editor also calls. It takes no selection and never reads the rows or the tree.
 - **D12. Memo.** The parts in D10 are wrapped in `memo`. Their children get no blanket memo; a child gets one only when a measurement shows it is slow.
 
 **Order and records**

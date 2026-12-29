@@ -1,3 +1,5 @@
-import { interimRules, type TabRules } from '../rules';
+import { holdsTool } from '@/managers/useWorldToolsAdapter';
+import { worldRules } from '../rules';
 
-export const toolsRules: TabRules = interimRules;
+/** A world Tool, or the unsaved draft of a new one. */
+export const toolsRules = worldRules((id, { tools }, view) => holdsTool(id, tools ?? [], view.get('toolDraft')));

@@ -10,6 +10,7 @@ Model rationale: Default rule: a mechanical move of readers to the hooks that ti
 
 - [ ] No file of these areas holds a whole-world read. A component moves completely in one step and never mixes the two ways (D8).
 - [ ] A file that only writes uses the stable actions context.
+- [ ] The Entities and Skills toolbars no longer run the list half a second time (spec, D11).
 - [ ] This covers the shared field sections that these tabs own, such as descriptors, modifiers, an entity's traits, stats and skills, and avatars.
 - [ ] A rename shows at once in every open part that prints the name.
 - [ ] Rows for the four tabs in both layouts: type one letter in a field, and write to a list that the tab does not show.

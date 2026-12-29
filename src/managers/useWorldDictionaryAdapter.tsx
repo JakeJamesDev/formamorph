@@ -5,7 +5,7 @@ import type { TreeCollapse } from '@/components/treeCollapse';
 import { dictionaryParentIds, dictionaryTreeRows } from '@/lib/dictionaryTree';
 import { useEditorMode } from '@/lib/editorMode';
 import { BookPlus } from 'lucide-react';
-import type { ListEditorAdapter } from '@/components/listEditorHooks';
+import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
 import { useGameData } from '@/contexts/GameDataContext';
@@ -20,20 +20,18 @@ import DictionaryTree from './DictionaryTree';
 import { LibraryAddRows, type LibraryAddRoutes } from './LibraryAddRows';
 import { dictionarySearchRows, useDictionaryActions, useDictionaryCollapse } from './useDictionaryActions';
 
-/**
- * The World Editor's Dictionary tab as a List Editor adapter: the book tree, a flat search over books and
- * entries, and the book or entry panel. The panels' tabs and the book's placeholder row are held by the host.
- * The tree's folds live here, so a search keeps them. `dialog` is the search rows' book delete confirmation;
- * the host renders it. `book` is the open book, or the book of the open entry.
- */
-export function useWorldDictionaryAdapter({
-  selectedId, onSelect, collapse: collapseState, bookTab, onBookTabChange, bookPlaceholderId, onBookPlaceholderIdChange,
-  onOpenWorldPlaceholder, entryTab, onEntryTabChange, focusField, library, pendingLinks,
-}: {
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
+type DictionarySelection = { selectedId: string | null; onSelect: (id: string | null) => void };
+
+export type DictionaryListOptions = DictionarySelection & {
   /** The tree's collapsed books and zones, held by the World Editor for the visit. */
   collapse: TreeCollapse;
+  /** The + menu's library and file routes; the caller owns the picker and the import. */
+  library: LibraryAddRoutes;
+  /** Library ids linked this session and not yet saved, for the row markers. */
+  pendingLinks: readonly string[];
+};
+
+export type DictionaryDetailOptions = {
   bookTab: DictionaryBookPanelTab;
   onBookTabChange: (tab: DictionaryBookPanelTab) => void;
   bookPlaceholderId: string | null;
@@ -42,14 +40,66 @@ export function useWorldDictionaryAdapter({
   entryTab: DictionaryPanelTab;
   onEntryTabChange: (tab: DictionaryPanelTab) => void;
   focusField: FocusFieldHint | null;
-  /** The + menu's library and file routes; the host owns the picker and the import. */
-  library: LibraryAddRoutes;
-  /** Library ids linked this session and not yet saved, for the row markers. */
-  pendingLinks: readonly string[];
-}): { adapter: ListEditorAdapter; dialog: ReactNode; book: Dictionary | undefined } {
+};
+
+/** A book's id names the book; an entry's names the entry under its book. */
+export const lookupDictionaryItem = (dictionaries: readonly Dictionary[], id: string | null) => {
+  const book = dictionaries.find((b) => b.id === id);
+  if (book) return { book };
+  const entryBook = dictionaries.find((b) => b.entries.some((e) => e.id === id));
+  return { entry: entryBook?.entries.find((e) => e.id === id), entryBook };
+};
+
+export const holdsDictionaryItem = (dictionaries: readonly Dictionary[], id: string) => {
+  const { book, entry } = lookupDictionaryItem(dictionaries, id);
+  return !!(book ?? entry);
+};
+
+// The + adds a whole book; entries are added per book.
+function useDictionaryAdd(onSelect: (id: string | null) => void, library: LibraryAddRoutes): ListSideAdapter['add'] {
+  const { t } = useTranslation('editor');
+  const { addDictionary } = useDictionaryStore();
+  const addBook = (typed: string) => {
+    const id = randomUUID();
+    addDictionary({ id, name: typed || i18n.t(($) => $.editor.useWorldDictionaryAdapter.newDictionaryName), enabled: true, entries: [] });
+    onSelect(id);
+  };
+  return {
+    label: t(($) => $.editor.useWorldDictionaryAdapter.addMenu),
+    menu: (
+      <>
+        <ListMenuRow icon={<BookPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldDictionaryAdapter.addDictionary)} onAdd={addBook} />
+        <LibraryAddRows noun="Dictionary" routes={library} />
+      </>
+    ),
+  };
+}
+
+// Zones and plain books fold apart, so each mode keeps its own fit.
+const bookCollapse = (advanced: boolean, parents: string[], state: TreeCollapse) =>
+  // eslint-disable-next-line i18next/no-literal-string -- view keys, never shown
+  ({ noun: 'entries' as const, parents, view: advanced ? 'zones' : 'books', state });
+
+/** What the Dictionary toolbar reads: it draws no row. */
+export function useWorldDictionaryToolbar({ onSelect, collapse, library }: Omit<DictionaryListOptions, 'selectedId' | 'pendingLinks'>): ListToolbarAdapter {
+  const { t } = useTranslation('editor');
+  const { dictionaries } = useDictionaryStore();
+  const { advanced } = useEditorMode();
+  const parents = useMemo(() => dictionaryParentIds(dictionaries), [dictionaries]);
+  return {
+    collapse: bookCollapse(advanced, parents, collapse),
+    add: useDictionaryAdd(onSelect, library),
+    placeholder: t(($) => $.editor.useWorldDictionaryAdapter.filter),
+    isEmpty: false,
+  };
+}
+
+/** The Dictionary tab's list: the book tree and a flat search over books and entries. `dialog` confirms a book delete. */
+export function useWorldDictionaryList({ selectedId, onSelect, collapse: collapseState, library, pendingLinks }: DictionaryListOptions):
+{ adapter: ListSideAdapter; dialog: ReactNode } {
   const { t } = useTranslation('editor');
   const { placeholders, placementLetters, placeholderOwners } = useGameData();
-  const { dictionaries, addDictionary } = useDictionaryStore();
+  const { dictionaries } = useDictionaryStore();
   const collapse = useDictionaryCollapse(collapseState);
   const parents = useMemo(() => dictionaryParentIds(dictionaries), [dictionaries]);
   // Simple mode draws no zone headings, so entries sit right under their book.
@@ -57,16 +107,31 @@ export function useWorldDictionaryAdapter({
   const treeRows = useMemo(() => dictionaryTreeRows(dictionaries, advanced), [dictionaries, advanced]);
   const actions = useDictionaryActions({ selectedId, onSelect, collapse });
 
-  // A book's id opens its panel; an entry's opens the entry panel under its book.
-  const lookup = (id: string | null) => {
-    const book = dictionaries.find((b) => b.id === id);
-    if (book) return { book };
-    const entryBook = dictionaries.find((b) => b.entries.some((e) => e.id === id));
-    return { entry: entryBook?.entries.find((e) => e.id === id), entryBook };
+  const adapter: ListSideAdapter = {
+    tree: <DictionaryTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} pendingLinks={pendingLinks} />,
+    collapse: { ...bookCollapse(advanced, parents, collapseState), rows: treeRows },
+    rows: () => dictionarySearchRows(dictionaries, actions, true),
+    names: { placeholders, letters: placementLetters, owners: placeholderOwners },
+    noun: 'dictionaries',
+    add: useDictionaryAdd(onSelect, library),
+    placeholder: t(($) => $.editor.useWorldDictionaryAdapter.filter),
+    holds: (id) => holdsDictionaryItem(dictionaries, id),
+    // The tree draws its own empty hint.
+    isEmpty: false,
+    emptyHint: null,
   };
+  return { adapter, dialog: actions.dialog };
+}
+
+/** The Dictionary tab's detail: the book or entry panel. The panels' tabs and the book's placeholder row are held by the caller. */
+export function useWorldDictionaryDetail({
+  bookTab, onBookTabChange, bookPlaceholderId, onBookPlaceholderIdChange, onOpenWorldPlaceholder, entryTab, onEntryTabChange, focusField,
+}: DictionaryDetailOptions): DetailSideAdapter {
+  const { placeholders } = useGameData();
+  const { dictionaries } = useDictionaryStore();
 
   const detail = (id: string | null) => {
-    const { book, entry, entryBook } = lookup(id);
+    const { book, entry, entryBook } = lookupDictionaryItem(dictionaries, id);
     if (book) {
       return (
         <DictionaryBookManager
@@ -95,38 +160,23 @@ export function useWorldDictionaryAdapter({
     );
   };
 
-  // The + adds a whole book; entries are added per book.
-  const addBook = (typed: string) => {
-    const id = randomUUID();
-    addDictionary({ id, name: typed || i18n.t(($) => $.editor.useWorldDictionaryAdapter.newDictionaryName), enabled: true, entries: [] });
-    onSelect(id);
-  };
-
-  const adapter: ListEditorAdapter = {
-    tree: <DictionaryTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} pendingLinks={pendingLinks} />,
-    // eslint-disable-next-line i18next/no-literal-string -- view keys, never shown
-    collapse: { noun: 'entries', parents, rows: treeRows, view: advanced ? 'zones' : 'books', state: collapseState },
-    rows: () => dictionarySearchRows(dictionaries, actions, true),
-    names: { placeholders, letters: placementLetters, owners: placeholderOwners },
-    noun: 'dictionaries',
+  return {
     detail,
     // Both panels keep their tab strip above a body that scrolls itself.
     fills: () => true,
-    add: {
-      label: t(($) => $.editor.useWorldDictionaryAdapter.addMenu),
-      menu: (
-        <>
-          <ListMenuRow icon={<BookPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldDictionaryAdapter.addDictionary)} onAdd={addBook} />
-          <LibraryAddRows noun="Dictionary" routes={library} />
-        </>
-      ),
-    },
-    placeholder: t(($) => $.editor.useWorldDictionaryAdapter.filter),
-    holds: (id) => { const { book, entry } = lookup(id); return !!(book ?? entry); },
-    // The tree draws its own empty hint.
-    isEmpty: false,
-    emptyHint: null,
+    holds: (id) => holdsDictionaryItem(dictionaries, id),
   };
-  const open = lookup(selectedId);
-  return { adapter, dialog: actions.dialog, book: open.book ?? open.entryBook };
+}
+
+/**
+ * The Dictionary tab as one List Editor adapter. `dialog` is the search rows' book delete confirmation;
+ * the caller renders it. `book` is the open book, or the book of the open entry.
+ */
+export function useWorldDictionaryAdapter(options: DictionaryListOptions & DictionaryDetailOptions):
+{ adapter: ListEditorAdapter; dialog: ReactNode; book: Dictionary | undefined } {
+  const { dictionaries } = useDictionaryStore();
+  const { adapter, dialog } = useWorldDictionaryList(options);
+  const detail = useWorldDictionaryDetail(options);
+  const open = lookupDictionaryItem(dictionaries, options.selectedId);
+  return { adapter: { ...adapter, ...detail }, dialog, book: open.book ?? open.entryBook };
 }

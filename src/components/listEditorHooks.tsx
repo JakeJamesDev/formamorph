@@ -118,6 +118,32 @@ type Selection = { selectedId: string | null; onSelect: (id: string | null) => v
 const heldSelection = (holds: (id: string) => boolean, selectedId: string | null) =>
   (selectedId && holds(selectedId) ? selectedId : null);
 
+/** What a list's toolbar reads of its adapter. */
+export type ListToolbarAdapter = Pick<ListEditorAdapter, 'add' | 'placeholder' | 'collapse' | 'isEmpty' | 'ownsSlot'>;
+
+/** The search box, the + control and Collapse All. It reads no row and no tree, so a tab's toolbar runs no list. */
+export function listEditorToolbar(
+  { add, placeholder, collapse, isEmpty, ownsSlot }: ListToolbarAdapter,
+  { search }: { search: ListSearch },
+): ListEditorParts['toolbar'] {
+  // A typed search draws the flat list, except over a list that owns its slot.
+  const searching = !!search.typed && !ownsSlot;
+  const collapseAll = collapse && <TreeCollapseAllButton collapse={collapse} shown={!searching && !isEmpty} />;
+  const toolbar: ListEditorParts['toolbar'] = (className, extras) => (
+    <ListSearchToolbar
+      className={className}
+      search={search}
+      placeholder={placeholder}
+      add={add}
+      after={collapseAll ? <>{collapseAll}{extras?.after}</> : extras?.after}
+      target={extras?.target}
+    >
+      {extras?.children}
+    </ListSearchToolbar>
+  );
+  return toolbar;
+}
+
 /** The toolbar and the list: the search, and the switch between the tree and the flat search list. */
 export function useListEditorList(
   adapter: ListSideAdapter,
@@ -171,22 +197,10 @@ export function useListEditorList(
   ) : list);
 
   const { collapse } = adapter;
-  const collapseAll = collapse && <TreeCollapseAllButton collapse={collapse} shown={!matches && !adapter.isEmpty} />;
   const tree = collapse?.rows && adapter.tree ? <TreeFit collapse={collapse} selectedId={heldId}>{adapter.tree}</TreeFit> : adapter.tree;
 
   return {
-    toolbar: (className, extras) => (
-      <ListSearchToolbar
-        className={className}
-        search={search}
-        placeholder={adapter.placeholder}
-        add={adapter.add}
-        after={collapseAll ? <>{collapseAll}{extras?.after}</> : extras?.after}
-        target={extras?.target}
-      >
-        {extras?.children}
-      </ListSearchToolbar>
-    ),
+    toolbar: listEditorToolbar(adapter, { search }),
     list: ownsSlot ? adapter.tree : withPinned(matches ? searchList(matches) : adapter.isEmpty ? adapter.emptyHint : tree ?? searchList(adapter.rows())),
     ownsSlot,
   };

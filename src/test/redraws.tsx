@@ -15,6 +15,8 @@ export interface RedrawRow {
   twice?: readonly string[];
   /** The world the editor opens over, for a change that needs its own content. */
   world?: World;
+  /** The editor mode; Simple when absent. */
+  mode?: 'simple' | 'advanced';
   /** Brings the mounted editor to where the change starts; its runs do not count. */
   prepare?: (layout: Layout) => void | Promise<void>;
   act: (layout: Layout) => void | Promise<void>;

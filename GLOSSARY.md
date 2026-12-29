@@ -639,7 +639,7 @@ The module outside React that holds one mounted game's UI state: the open tab, t
 _Avoid_: UI context, view state
 
 **Editor View Store**:
-The module outside React that holds what one mounted World Editor remembers but never saves: the open tab, each tab's selection and sub-tab, the Locations view, the folds of each tree, the list filter, the find bar's open state, the field a jump asks for and the open dialog. It also holds what the Test Bench and the Authoring Tour publish for their parts, such as findings, the publish size and the tour step. It holds no authored world data. Each mounted editor makes its own. Parts of the editor read it through per-value hooks.
+The module outside React that holds what one mounted World Editor remembers but never saves: the open tab, each tab's selection and sub-tab, the Locations view, the folds of each tree, the list filter, the find bar's open state, the field a jump asks for and the open dialog. It also holds what the Test Bench and the Authoring Tour publish for their parts, such as findings, the publish size and the tour step. It holds no authored world data; an unsaved Tool draft stays here until Save Tool writes it to the world. Each mounted editor makes its own. Parts of the editor read it through per-value hooks.
 _Avoid_: editor context, editor state
 
 **View Lifetime**:

@@ -3,7 +3,7 @@ import { Plus, Trash2, TriangleAlert, X } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { formatListParts } from '@/i18n/formatLocale';
-import type { ListEditorAdapter } from '@/components/listEditorHooks';
+import type { DetailSideAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { PlaceholderPinRows } from '@/components/editor/PlaceholderPinRows';
 import { OptionStatRowsField } from '@/components/editor/OptionStatRowsField';
 import { OptionItemsField } from '@/managers/OptionItemsField';
@@ -658,26 +658,36 @@ function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (ne
   );
 }
 
-/**
- * The Options tab: the world's World Options in setup order. A drag reorders them; the selected Option edits
- * in place.
- */
-export function useWorldOptionsAdapter({ selectedId, onSelect }: {
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
-}): ListEditorAdapter {
+type OptionsSelection = { selectedId: string | null; onSelect: (id: string | null) => void };
+
+function useAddOption(onSelect: (id: string | null) => void) {
+  const { options, setWorldOptions } = useGameData();
+  return (name: string) => {
+    const option = blankOption('choice', randomUUID(), name || i18n.t(($) => $.editor.useWorldOptionsAdapter.newOption), randomUUID);
+    setWorldOptions([...options, option]);
+    onSelect(option.id);
+  };
+}
+
+/** What the Options toolbar reads: it draws no row. */
+export function useWorldOptionsToolbar({ onSelect }: Pick<OptionsSelection, 'onSelect'>): ListToolbarAdapter {
+  const { t } = useTranslation('editor');
+  const { options } = useGameData();
+  return {
+    add: { label: t(($) => $.editor.useWorldOptionsAdapter.addOption), onAdd: useAddOption(onSelect) },
+    placeholder: t(($) => $.editor.useWorldOptionsAdapter.searchOptions),
+    isEmpty: options.length === 0,
+  };
+}
+
+/** The Options tab's list: the world's World Options in setup order. A drag reorders them. */
+export function useWorldOptionsList({ selectedId, onSelect }: OptionsSelection): ListSideAdapter {
   const { t } = useTranslation(['editor', 'shared']);
-  const { options, setWorldOptions, updateOption } = useGameData();
-  const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
+  const { options, setWorldOptions } = useGameData();
 
   const remove = (id: string) => {
     setWorldOptions(options.filter((o) => o.id !== id));
     if (selectedId === id) onSelect(null);
-  };
-  const add = (name: string) => {
-    const option = blankOption('choice', randomUUID(), name || i18n.t(($) => $.editor.useWorldOptionsAdapter.newOption), randomUUID);
-    setWorldOptions([...options, option]);
-    onSelect(option.id);
   };
 
   return {
@@ -687,6 +697,25 @@ export function useWorldOptionsAdapter({ selectedId, onSelect }: {
     })),
     names: { placeholders: [] },
     noun: 'options',
+    onReorder: (activeId, overId) => {
+      const next = reorderOptions(options, activeId, overId);
+      if (next !== options) setWorldOptions([...next]);
+    },
+    add: { label: t(($) => $.editor.useWorldOptionsAdapter.addOption), onAdd: useAddOption(onSelect) },
+    placeholder: t(($) => $.editor.useWorldOptionsAdapter.searchOptions),
+    holds: (id) => options.some((o) => o.id === id),
+    isEmpty: options.length === 0,
+    emptyHint: <Hint className="p-3">{t(($) => $.editor.useWorldOptionsAdapter.emptyHint)}</Hint>,
+  };
+}
+
+/** The Options tab's detail: the selected Option edits in place. */
+export function useWorldOptionsDetail(): DetailSideAdapter {
+  const { t } = useTranslation('editor');
+  const { options, updateOption } = useGameData();
+  const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
+
+  return {
     detail: (id) => {
       const option = id ? byId.get(id) : undefined;
       if (option) return <OptionDetail key={option.id} option={option} onChange={updateOption} />;
@@ -697,14 +726,6 @@ export function useWorldOptionsAdapter({ selectedId, onSelect }: {
         </div>
       );
     },
-    onReorder: (activeId, overId) => {
-      const next = reorderOptions(options, activeId, overId);
-      if (next !== options) setWorldOptions([...next]);
-    },
-    add: { label: t(($) => $.editor.useWorldOptionsAdapter.addOption), onAdd: add },
-    placeholder: t(($) => $.editor.useWorldOptionsAdapter.searchOptions),
     holds: (id) => byId.has(id),
-    isEmpty: options.length === 0,
-    emptyHint: <Hint className="p-3">{t(($) => $.editor.useWorldOptionsAdapter.emptyHint)}</Hint>,
   };
 }

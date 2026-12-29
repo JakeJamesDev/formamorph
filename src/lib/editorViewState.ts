@@ -22,6 +22,8 @@ import type { OpeningPickHandle } from '@/lib/testBench/useOpeningPick';
 import type { MissingSource } from '@/lib/sourceChecks';
 import type { TourStep } from '@/lib/authoringTour/steps';
 import type { TutorialEntry } from '@/lib/tutorials';
+import type { OpeningsSearchFolds } from '@/lib/openingsTab';
+import type { WorldToolDraft } from '@/lib/tools/worldToolDraft';
 
 // Object keys, so a RevealTab without one fails to type.
 const TABS: Record<RevealTab, true> = {
@@ -60,6 +62,10 @@ export type EditorViewState = PerTab<'selection', string | null> & PerTab<'folds
   itemPlaceholderId: string | null;
   bookPlaceholderId: string | null;
   listFilter: string;
+  /** The Tools tab's unsaved Tool. */
+  toolDraft: WorldToolDraft | null;
+  /** The Openings tab's folds during a search. */
+  openingsSearchFolds: OpeningsSearchFolds;
   /** Mobile's floating find bar, and whether it opens with the replace row. */
   findOpen: boolean;
   findWithReplace: boolean;
@@ -146,6 +152,8 @@ export function createEditorViewStore(initialTab: string = WORLD_EDITOR_TABS[0].
     itemPlaceholderId: null,
     bookPlaceholderId: null,
     listFilter: '',
+    toolDraft: null,
+    openingsSearchFolds: { query: '', collapsed: new Set<string>() },
     findOpen: false,
     findWithReplace: false,
     dockedFocusSignal: 0,
