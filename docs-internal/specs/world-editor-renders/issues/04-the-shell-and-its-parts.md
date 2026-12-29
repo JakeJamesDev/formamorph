@@ -10,6 +10,7 @@ Model rationale: Default rule: the spec lists every part and what it reads (D10,
 
 - [ ] Each part named above is its own memoized component and gets no whole-world value or inline prop from the root.
 - [ ] Library links, Auto Save and leaving run in always-mounted parts that draw nothing, and hand out only what a part shows (D10).
+- [ ] Save, discard and export move out of the root with the parts that run them, and stay stable calls across a typed letter.
 - [ ] "This world has hidden data" reaches the app bar as a yes or no.
 - [ ] A dialog reads its item when it opens, and stays correct while the world changes behind it.
 - [ ] On mobile, the shell redraws for a selection only when the detail opens or closes.

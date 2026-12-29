@@ -13,6 +13,7 @@ Model rationale: Named risk: concurrency. The store must keep today's order betw
 - [ ] The dictionaries' state hook takes its state from outside; the library Dictionary Editor keeps its own.
 - [ ] The whole-world hook keeps its shape and its values for the game.
 - [ ] Load, save, rollback, the dirty check and undo keep their code order. The recorder still compares committed values (D6).
+- [ ] An editor action that runs in the same event as a world write reads the new list. Calls that pair the lists with the world's id, load or saved copy still read the last commit (D4).
 - [ ] A save during a load never pairs one world's lists with the other's id, load or saved copy.
 - [ ] A library editor still hides the world from everything under it, for the per-value hooks too.
 - [ ] The Effects list and detail read only per-value hooks and the actions context. A row shows that an edit to another list does not redraw them.

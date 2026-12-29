@@ -110,6 +110,8 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
   - The Test Bench values move with ticket 05. The tour values and the save status move with ticket 04. The image optimize progress moves with ticket 09, and its run outlives the Media tab as Import Media does. An adapter's own state moves when its tab is split.
   - Refs stay refs. State that one small part alone uses stays in that part.
 - **D4. Actions.** The editor's calls (show a tab, select, navigate to a finding or a hit, open Find, leave) read both stores when they run. One context gives them out as one object that is stable for the editor's life. **Game Actions** is the pattern.
+  - Save, Auto Save, discard, export, image optimize and the library links are not actions. Each moves with the part that runs it.
+  - Until the Authored World Store lands, a call reads the world lists, the dirty flag and the save queue from the last commit.
   - A call that pairs the lists with the world's id, load or saved copy reads all of them from the last commit.
 
 **Authored World Store**
@@ -150,7 +152,7 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
 
 A good test does what an author does and asserts on what the author sees, or counts redraws. It never asserts on a store's internals.
 
-**The redraw test.** It mounts the real editor in the existing World Editor Bench setup, over real providers. It counts runs of each part's own function, inside its memo, as the game view's panel redraw test does. A child's own redraw does not count. The editor's root counts as the shell, from the first row on. It runs on desktop and on mobile.
+**The redraw test.** It mounts the real editor in the existing World Editor Bench setup, over real providers. It counts runs of each part's own function, inside its memo, as the game view's panel redraw test does. A child's own redraw does not count. The editor's root counts as the shell, from the first row on. A part that must not redraw has zero runs; a listed part commits exactly once, because React can run a part and discard that run. It runs on desktop and on mobile.
 
 | Change | Parts that redraw, once each |
 |---|---|

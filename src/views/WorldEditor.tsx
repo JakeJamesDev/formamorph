@@ -23,17 +23,11 @@ import {
   authoringTourFirstVisitBody, AUTHORING_TOUR_OFFER_ID, EDITOR_MODE_TUTORIAL_ID, markTutorialSeen, useTutorial,
   useTutorialSeen,
 } from '@/lib/tutorials';
+import { entityRootCount, newBlankWorld } from '@/lib/blankWorld';
 import {
-  entityRootCount, newBlankWorld, newEntity,
-} from '@/lib/blankWorld';
-import { randomUUID } from '@/lib/uuid';
-import type { EntityDraft } from '@/lib/formaquestion/entityBlock';
-import { chipsFromText } from '@/lib/formaquestion/worldIndex';
-import { WORLD_KINDS } from '@/lib/formaquestion/worldKinds';
-import {
-  TOUR_STEPS, replayTourSteps, tourStepIndex, type TourItems, type TourStep,
+  TOUR_STEPS, replayTourSteps, tourStepIndex, type TourItems,
 } from '@/lib/authoringTour/steps';
-import { readTourRecord, useTourRecord } from '@/lib/authoringTour/progress';
+import { useTourRecord } from '@/lib/authoringTour/progress';
 import { useAuthoringTour } from '@/lib/authoringTour/useAuthoringTour';
 import { focusTourField } from '@/lib/authoringTour/useTourAnchor';
 import { TourOffer } from '@/components/authoringTour/TourOffer';
@@ -44,10 +38,12 @@ import { TourInPlay } from '@/components/authoringTour/InPlayPane';
 import { worldUsesAdvancedFeatures } from '@/lib/editorAdvancedData';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useListEditor, type ListEditorParts } from '@/components/listEditorHooks';
-import { createEditorViewStore, perTabKey } from '@/lib/editorViewState';
+import { createEditorViewStore } from '@/lib/editorViewState';
 import {
-  EditorViewStoreContext, useEditorListSearch, useEditorSelections, useEditorTreeCollapse, useEditorView, useEditorViewSetter, useEditorViewStore,
+  EditorViewStoreContext, useEditorListSearch, useEditorSelections, useEditorTreeCollapse, useEditorView, useEditorViewSetter,
 } from '@/contexts/editorViewStore';
+import { useEditorActions, useProvideEditorActions } from '@/contexts/editorActionsHost';
+import { EditorActionsProvider } from '@/contexts/EditorActionsProvider';
 import { useWorldTraitsAdapter } from '../managers/useWorldTraitsAdapter';
 import { useWorldPlaceholdersAdapter } from '../managers/useWorldPlaceholdersAdapter';
 import { Button } from "@/components/ui/button";
@@ -78,16 +74,8 @@ import { PanelErrorBoundary } from '@/components/PanelErrorBoundary';
 import { BenchPopover } from '@/components/editor/BenchPopover';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { CodeCardNavigationContext, type CodeCardNavigation } from '@/lib/codeCardNavigation';
-import type { CodeUse } from '@/lib/codeUses';
-import { clearCodeUseReveal, requestCodeUseReveal } from '@/lib/codeUseReveal';
-import { scriptEntryKey } from '@/lib/worldScripts';
-import type { CodeCardItem } from '@/lib/codeCards';
 import { useTestBench } from '@/lib/testBench/useTestBench';
 import { OpeningPickProvider } from '@/contexts/OpeningPickContext';
-import type { SearchMatch } from '@/lib/worldSearch';
-import {
-  revealEditorMatch, revealEditorChip, clearEditorMatch, revealSelectedRow, cancelEditorReveals,
-} from '@/lib/editorFieldFocus';
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelGroupHandle } from 'react-resizable-panels';
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ListDetail } from "@/components/ui/list-detail";
@@ -115,7 +103,7 @@ import { useWorldMediaEditor } from '../managers/useWorldMediaEditor';
 import type { OptimizeControl } from '../managers/MediaHeader';
 import { LOCATION_VIEWS, type LocationView } from './locationViews';
 import {
-  OVERVIEW_PANEL_TABS, overviewPanelTabsFor, overviewPlaceFor, overviewPlaceForField, overviewOriginValue,
+  OVERVIEW_PANEL_TABS, overviewPanelTabsFor, overviewOriginValue,
   type OverviewPanelTab, type OverviewPlace,
 } from './overviewPanelTabs';
 import { placeholderPanelTabsFor, type PlaceholderPanelTab } from './placeholderPanelTabs';
@@ -151,15 +139,13 @@ import { resolveOwnerKey, WORLD_OWNER_KEY } from '@/lib/openingsTab';
 import { UnsavedChangesDialog } from "@/components/UnsavedChangesDialog";
 import { APP_VERSION } from '@/lib/version';
 import type { Entity, Dictionary, World } from '@/types';
-import { mediaHolds, type MediaParent } from '@/lib/mediaIndex';
-import { mediaParentSpec } from '@/lib/mediaParents';
+import { mediaHolds } from '@/lib/mediaIndex';
 import { useDownscalePrompt } from '@/lib/useDownscalePrompt';
 import { SelectedContentActions } from '@/components/ContentLinkStatus';
 import { useLibraryLinking } from '@/lib/useLibraryLinking';
 import { Tip } from '@/components/ui/tooltip';
 import { editorToolSnapshot } from '@/lib/tools/editorToolSnapshot';
 import { useHelpWorldSource, useWorldIndexWarmup } from '@/lib/formaquestion/helpWorld';
-import type { WorldSource } from '@/lib/formaquestion/helpWorldSource';
 
 // The editor also shows the authoring tours and the play panels, so it waits for their text too.
 const editorNamespaces: readonly LazyNamespace[] = ['editor', 'help', 'play'];
@@ -343,8 +329,12 @@ const WorldEditorInner = ({
   const requestKey = useRequestKey(landingKey);
   const activeTab = useEditorView('activeTab');
   const setActiveTab = useEditorViewSetter('activeTab');
+  const actions = useEditorActions();
+  const {
+    select, showTab, navigateToItem, openFind,
+  } = actions;
   const [sectionsOpen, setSectionsOpen] = useState(false);
-  useEffect(() => { if (initialTab) setActiveTab(initialTab); }, [initialTab, requestKey, setActiveTab]);
+  useEffect(() => { if (initialTab) showTab(initialTab as RevealTab); }, [initialTab, requestKey, showTab]);
   // The Bench's drawer on mobile and its popover sit outside the editor's own tree, so the lookup is page-wide.
   const landTarget = useRouteLanding();
   useEffect(() => { if (initialTarget) landTarget(initialTarget); }, [initialTarget, requestKey, landTarget]);
@@ -525,22 +515,9 @@ const WorldEditorInner = ({
   const { clear: clearSearch } = search;
   // Each tab's collapsed tree groups, kept for the visit.
   const treeCollapse = useEditorTreeCollapse();
-  const { requestReveal } = treeCollapse;
   // Each tab keeps its own selection, so leaving a tab and coming back reopens what it showed.
   const selections = useEditorSelections();
-  const viewStore = useEditorViewStore();
-  const selectIn = useCallback((tab: string, id: string | null) => {
-    viewStore.set(perTabKey('selection', tab as RevealTab), id);
-  }, [viewStore]);
-  // The same call, typed so a literal tab id reads as an id.
-  const select: (tab: RevealTab, id: string | null) => void = selectIn;
-  const showTab = useCallback((tab: RevealTab) => setActiveTab(tab), [setActiveTab]);
   const collapseFor = (tab: RevealTab) => treeCollapse.stateFor(tab);
-  // A selection made from outside the list opens the closed groups above it, even when it is already selected.
-  const selectFromOutside = useCallback((tab: string, id: string) => {
-    selectIn(tab, id);
-    requestReveal(tab);
-  }, [selectIn, requestReveal]);
   // And over the Items tab, where `equipment` and `currencies` open their pinned entries.
   useEffect(() => {
     if (import.meta.env.DEV && devRoute?.tab === 'items' && (devSubtab === EQUIPMENT_ID || devSubtab === CURRENCIES_ID)) select('items', devSubtab);
@@ -550,10 +527,7 @@ const WorldEditorInner = ({
   const isMobile = useIsMobile();
   // Mobile's floating bar. Desktop's docked field is always there, so the shortcuts never open this.
   const findOpen = useEditorView('findOpen');
-  const setFindOpen = useEditorViewSetter('findOpen');
-  const setFindWithReplace = useEditorViewSetter('findWithReplace');
   // Desktop: each Ctrl+F focuses the docked field, and Ctrl+H also expands it.
-  const setDockedFocusSignal = useEditorViewSetter('dockedFocusSignal');
   const setDockedExpanded = useEditorViewSetter('dockedExpanded');
   useEffect(() => {
     if (import.meta.env.DEV && devRoute?.find === 'expanded') setDockedExpanded(true);
@@ -562,47 +536,7 @@ const WorldEditorInner = ({
   // Overview's fields sit in the list pane and every other tab's in the detail pane, so the hit lookup
   // spans the whole editor and skips the two boxes that aren't world text (the find bar, the list filter).
   const editorRootRef = useRef<HTMLDivElement>(null);
-  // Where focus was when Find opened, so closing it puts the author back in the field they were typing in.
-  const findOpenerRef = useRef<HTMLElement | null>(null);
-  const openFind = useCallback((withReplace: boolean) => {
-    const active = document.activeElement;
-    const control = active instanceof HTMLElement && active !== document.body ? active : null;
-    if (!isMobile) {
-      // A shortcut pressed inside the search keeps the control recorded before it.
-      if (!dockedSearchRef.current?.contains(active)) findOpenerRef.current = control;
-      if (withReplace) setDockedExpanded(true);
-      setDockedFocusSignal((n) => n + 1);
-      return;
-    }
-    // Only the first press records: Ctrl+H over an open bar would otherwise capture the bar's own field.
-    if (!findOpenerRef.current) findOpenerRef.current = control;
-    setFindWithReplace(withReplace);
-    setFindOpen(true);
-  }, [isMobile, setDockedExpanded, setDockedFocusSignal, setFindOpen, setFindWithReplace]);
   const findField = useEditorView('findField');
-  const setFindField = useEditorViewSetter('findField');
-  const endDockedSearch = useCallback(() => {
-    clearEditorMatch();
-    setFindField(null);
-    setDockedExpanded(false);
-    const opener = findOpenerRef.current;
-    findOpenerRef.current = null;
-    // Otherwise focus stays in the emptied field.
-    if (opener?.isConnected) opener.focus();
-  }, [setDockedExpanded, setFindField]);
-  const dropFindOpener = useCallback(() => { findOpenerRef.current = null; }, []);
-  const closeFind = useCallback(() => {
-    setFindOpen(false);
-    clearEditorMatch();
-    // Dropped with the bar: a panel that opens the hit's own tab must not re-open it the next time the
-    // author selects that item themselves.
-    setFindField(null);
-    const opener = findOpenerRef.current;
-    findOpenerRef.current = null;
-    // Before the unmount, not after: focus has to leave the bar's field while that field still exists,
-    // or removing it drops focus on the body. A navigated hit can unmount the opener, hence the fallback.
-    (opener?.isConnected ? opener : editorRootRef.current)?.focus();
-  }, [setFindOpen, setFindField]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey)) return;
@@ -616,59 +550,6 @@ const WorldEditorInner = ({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [openFind]);
-  // A fresh object per navigation, not the bare key: a panel with its own tabs has to re-open the right one
-  // even when two consecutive hits sit in the same field and the author flipped tabs between them.
-  // `itemId` says which item the hit belongs to — null for Overview's own fields, which sit in no item.
-  // The deferred reveal of the latest navigation, held so a newer one or the unmount can drop it.
-  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const deferReveal = useCallback((reveal: () => void) => {
-    if (revealTimerRef.current !== null) clearTimeout(revealTimerRef.current);
-    revealTimerRef.current = setTimeout(() => {
-      revealTimerRef.current = null;
-      reveal();
-    }, 0);
-  }, []);
-  const navigateToMatch = useCallback((match: SearchMatch | null) => {
-    if (!match) { setFindField(null); clearEditorMatch(); return; }
-    setActiveTab(match.target.tab);
-    // Same reason as a Bench finding's Open: the list filter would hide the row the hit lives on.
-    clearSearch();
-    if (match.target.itemId) selectFromOutside(match.target.tab, match.target.itemId);
-    else selectIn(match.target.tab, match.target.itemId);
-    // A panel that hides some of its fields behind its own tabs (the Readme pair) needs telling which one
-    // was asked for; text alone can't reach a field that isn't rendered.
-    setFindField({ fieldKey: match.target.fieldKey, itemId: match.target.itemId });
-    // Here, not in the panel: a panel effect would replay the hit each time Overview remounts.
-    if (match.target.tab === 'overview') {
-      setOverviewPlace((held) => overviewPlaceForField(match.target.fieldKey, held.kind) ?? held);
-    }
-    const hit = {
-      value: match.target.value,
-      matchText: match.target.value.slice(match.start, match.end),
-      start: match.start,
-      fieldLabel: match.target.fieldLabel,
-      inChipList: match.target.inChipList,
-    };
-    deferReveal(() => {
-      // A chip hit rings the chip itself; a text hit marks the field holding it. The field marker is
-      // dropped first either way, so a chip hit never leaves the previous field's ring behind.
-      if (match.chip) {
-        clearEditorMatch();
-        revealEditorChip(match.chip);
-      } else {
-        revealEditorMatch(editorRootRef.current, hit);
-      }
-      // The list is the other half of "go to this hit": without it the detail pane jumps and the tree
-      // stays wherever it was, with the selected row off screen.
-      revealSelectedRow(editorRootRef.current);
-    });
-  }, [deferReveal, clearSearch, selectIn, selectFromOutside, setActiveTab, setFindField, setOverviewPlace]);
-  useEffect(() => () => {
-    if (revealTimerRef.current !== null) clearTimeout(revealTimerRef.current);
-    cancelEditorReveals();
-    clearCodeUseReveal();
-    clearEditorMatch();
-  }, []);
   // An unmeasured card (0) has room: the rail never flashes collapsed before the first layout.
   const [listCardRef, listCardSize] = useElementSize();
   const railAutoCollapsed = listCardSize.width > 0 && listCardSize.width < RAIL_ROOM_PX;
@@ -685,94 +566,8 @@ const WorldEditorInner = ({
   const setResumePicker = useEditorViewSetter('resumePicker');
 
   // ── Test Bench ────────────────────────────────────────────────────────────
-  // A finding's item is a place in the editor: open its tab with it selected, and scroll the list to it
-  // the same way a search hit does. A filter left in the list box would hide the very row being navigated to.
-  // `entityTab` is for a caller that means one of the entity panel's own tabs — the Placeholders tab's owner
-  // node opens the entity where its placeholders are. A finding names none and keeps the author's tab.
-  const navigateToBenchItem = useCallback((section: RevealTab, itemId: string, entityTab?: EntityPanelTab) => {
-    setActiveTab(section);
-    clearSearch();
-    selectFromOutside(section, itemId);
-    if (entityTab) setEntityTab(entityTab);
-    deferReveal(() => revealSelectedRow(editorRootRef.current));
-  }, [deferReveal, clearSearch, selectFromOutside, setActiveTab, setEntityTab]);
-  // A code card's Open. An entity's own stat or trait opens on the entity's tab with its row selected.
-  const openCodeCardItem = useCallback((item: CodeCardItem) => {
-    switch (item.kind) {
-      case 'stat':
-        if (!item.entityId) return navigateToBenchItem('stats', item.statId);
-        setEntityStatId(item.statId);
-        return navigateToBenchItem('entities', item.entityId, 'stats');
-      case 'trait':
-        if (!item.entityId) return navigateToBenchItem('traits', item.traitId);
-        setEntityTraitId(item.traitId);
-        return navigateToBenchItem('entities', item.entityId, 'traits');
-      case 'placeholder': return navigateToBenchItem('placeholders', item.placeholderId);
-      case 'entity': return navigateToBenchItem('entities', item.entityId);
-      case 'dictionary': return navigateToBenchItem('dictionary', item.dictionaryId);
-      case 'location': return navigateToBenchItem('locations', item.locationId);
-    }
-  }, [navigateToBenchItem, setEntityStatId, setEntityTraitId]);
-  // An owned placeholder opens under its owner; a shared one on the Placeholders tab.
-  const openPlaceholder = useCallback((id: string) => {
-    const owner = placeholderOwners.get(id);
-    if (!owner) return navigateToBenchItem('placeholders', id);
-    switch (owner.kind) {
-      case 'entity':
-        setEntityPlaceholderId(id);
-        return navigateToBenchItem('entities', owner.id, 'placeholders');
-      case 'item':
-        setItemPlaceholderId(id);
-        setItemTab('placeholders');
-        return navigateToBenchItem('items', owner.id);
-      case 'dictionary':
-        setBookPlaceholderId(id);
-        setBookTab('placeholders');
-        return navigateToBenchItem('dictionary', owner.id);
-    }
-  }, [placeholderOwners, navigateToBenchItem, setBookPlaceholderId, setBookTab, setEntityPlaceholderId, setItemPlaceholderId, setItemTab]);
-  // A Formaquestion world source opens its item; an entity's own stat or trait opens on the entity.
-  const openWorldSource = useCallback(({ worldKind, id }: WorldSource) => WORLD_KINDS[worldKind].open(id, {
-    entities: () => getWorldData().entities,
-    // A source on a tab Simple hides is a request for Advanced, for this visit only. The tour keeps Simple.
-    showAdvanced: () => { if (!touring) setMode('advanced', { store: false }); },
-    openPlaceholder,
-    select: navigateToBenchItem,
-    selectOwned: (kind, entityId, ownedId) => openCodeCardItem(kind === 'stat' ? { kind, statId: ownedId, entityId } : { kind, traitId: ownedId, entityId }),
-    overviewPlace,
-    showOverview: (place) => {
-      setOverviewPlace(place);
-      // eslint-disable-next-line i18next/no-literal-string -- a tab id, not text
-      setActiveTab('overview');
-    },
-  }), [getWorldData, openCodeCardItem, navigateToBenchItem, openPlaceholder, setMode, touring, overviewPlace, setActiveTab, setOverviewPlace]);
-  // An entity card's Add: a blank entity at the root with the block's two fields, shown on the Entities tab.
-  const addEntityDraft = useCallback(({ name, aiDescription }: EntityDraft) => {
-    const world = getWorldData();
-    const chips = chipsFromText(world);
-    const entity = { ...newEntity(randomUUID(), entityRootCount(world), chips(name)), aiDescription: chips(aiDescription) };
-    addEntity(entity);
-    navigateToBenchItem('entities', entity.id);
-  }, [getWorldData, addEntity, navigateToBenchItem]);
+  const { openCodeCardItem, goToCodeUse, openWorldSource, addEntityDraft } = actions;
   useHelpWorldSource(editorToolWorld, getWorldData, { lean: 'editor', world: getWorldData, open: openWorldSource, addEntity: addEntityDraft, supporterCopy: () => supporterCopy });
-  // A Find All Uses row: select the box's stat or trait; its panel opens the Scripts tab and the box takes the caret.
-  const goToCodeUse = useCallback(({ entityId, rowId, trait, world, tool, item, effect, skill, timing, scriptId, line }: CodeUse) => {
-    requestCodeUseReveal({
-      entityId, rowId, ...(trait && { trait }), ...(world && { world }), ...(tool && { tool }), ...(item && { item }), ...(effect && { effect }),
-      ...(skill && { skill }), timing, scriptId, line,
-    });
-    // A world script's one place is its row on the Scripts tab, and a World Tool's is its row on the Tools tab.
-    if (world) return navigateToBenchItem('scripts', scriptEntryKey({ kind: 'world' }, scriptId));
-    if (tool) return navigateToBenchItem('tools', rowId);
-    if (effect) return navigateToBenchItem('effects', rowId);
-    if (skill) return navigateToBenchItem('skills', rowId);
-    if (item) return navigateToBenchItem('items', rowId);
-    const tab: RevealTab = trait ? 'traits' : 'stats';
-    if (!entityId) return navigateToBenchItem(tab, rowId);
-    if (trait) setEntityTraitId(rowId);
-    else setEntityStatId(rowId);
-    navigateToBenchItem('entities', entityId, tab);
-  }, [navigateToBenchItem, setEntityStatId, setEntityTraitId]);
   const codeCardNavigation = useMemo<CodeCardNavigation>(
     () => ({ open: openCodeCardItem, goToUse: goToCodeUse }),
     [openCodeCardItem, goToCodeUse],
@@ -786,7 +581,7 @@ const WorldEditorInner = ({
     requestedTab: initialBenchTab,
     requestedLocationId: initialBenchLocation,
     requestKey,
-    navigateToItem: navigateToBenchItem,
+    navigateToItem,
     // The tour's In Game pane holds the Bench's desktop slot while the tour runs.
     panelSuspended: touring && !isMobile,
   });
@@ -897,31 +692,14 @@ const WorldEditorInner = ({
     linking.clearPendingLinks();
     then();
   });
-  /** Runs `then` now, or after the unsaved-changes prompt. */
-  const askToLeave = (then: () => void) => {
-    if (!isWorldDirty) { then(); return; }
+  const promptLeave = (then: () => void) => {
     afterLeave.current = then;
     setShowExitPrompt(true);
   };
-  const askToLeaveRef = useRef(askToLeave);
-  askToLeaveRef.current = askToLeave;
   // The two-tab dialog replaces the prompt, in the render it opens in: after its answer, the question is stale.
   if (worldChangedElsewhere && showExitPrompt) setShowExitPrompt(false);
   const { afterSavesRender } = autoSave;
-  /**
-   * Runs `then` now, or after the running saves and the prompt. False when `then` did not run now. A clean
-   * world waits, so the store matches disk when the editor closes; the render after the save decides.
-   */
-  const leaveWorld = useCallback((then: () => void) => {
-    if (isWorldDirty) {
-      askToLeaveRef.current(then);
-      return false;
-    }
-    let ranNow = false;
-    afterSavesRender(() => { ranNow = true; askToLeaveRef.current(then); });
-    return ranNow;
-  }, [isWorldDirty, afterSavesRender]);
-  const requestClose = useCallback(() => { leaveWorld(onClose); }, [leaveWorld, onClose]);
+  const { leaveWorld, requestClose } = actions;
   useEffect(() => {
     if (!leaveRef) return;
     leaveRef.current = leaveWorld;
@@ -963,41 +741,21 @@ const WorldEditorInner = ({
   // The lists are built below and read only after a move's commit.
   const listHoldsRef = useRef<(tab: RevealTab, id: string) => boolean>(() => false);
   const listHolds = useCallback((tab: RevealTab, id: string) => listHoldsRef.current(tab, id), []);
-  // A sub-tab the mode doesn't offer opens the tab's first one, which the held choice follows.
-  const showSubTab = useCallback((tab: string, subTab: string) => {
-    const offered = <T extends string>(tabs: readonly { value: T }[], fallback: T): T =>
-      tabs.find((t) => t.value === subTab)?.value ?? fallback;
-    switch (tab) {
-      case 'overview': setOverviewPlace((held) => overviewPlaceFor(subTab, held.kind)); break;
-      case 'entities': setEntityTab(offered(entityTabs, 'profile')); break;
-      case 'items': setItemTab(offered(itemTabs, 'profile')); break;
-      case 'effects': setEffectTab(offered(effectTabs, 'profile')); break;
-      case 'skills': setSkillTab(offered(skillTabs, 'profile')); break;
-      case 'locations': setLocationTab(offered(locationTabs, 'details')); break;
-      case 'stats': setStatTab(offered(statTabs, 'details')); break;
-      case 'traits': setTraitTab(offered(traitTabs, 'details')); break;
-      case 'placeholders': setPlaceholderTab(offered(placeholderTabs, 'details')); break;
-      case 'dictionary': {
-        // One tab strip shows at a time, so the value goes to whichever panel offers it.
-        const entry = entryTabs.some((t) => t.value === subTab);
-        const book = bookTabs.some((t) => t.value === subTab);
-        if (entry) setEntryTab(subTab as DictionaryPanelTab);
-        if (book) setBookTab(subTab as DictionaryBookPanelTab);
-        if (!entry && !book) { setEntryTab('details'); setBookTab('details'); }
-        break;
-      }
-    }
-  }, [entityTabs, itemTabs, effectTabs, skillTabs, locationTabs, statTabs, traitTabs, placeholderTabs, entryTabs, bookTabs, setBookTab, setEffectTab, setEntityTab, setEntryTab, setItemTab, setLocationTab, setOverviewPlace, setPlaceholderTab, setSkillTab, setStatTab, setTraitTab]);
   // A folded Connection row has no field to land on, so a reveal into one, or the tour's example, opens it.
   const connectionOpen = useEditorView('connectionOpen');
   const setConnectionOpen = useEditorViewSetter('connectionOpen');
   const clearConnectionOpen = useCallback(() => setConnectionOpen(null), [setConnectionOpen]);
   const openConnection = useCallback((id: string) => setConnectionOpen({ id }), [setConnectionOpen]);
+  // Before useHistoryReveal: its layout effect navigates, and must read this commit.
+  useProvideEditorActions({
+    isMobile, touring, isWorldDirty, worldId, getWorldData, placeholderOwners, addEntity, setMode, subTabs: tabTables,
+    afterSavesRender, promptLeave, onClose, editorRoot: editorRootRef, dockedSearch: dockedSearchRef,
+  });
   const {
     connectionReveal, clearConnectionReveal, selectionReveal, clearSelectionReveal, fieldReveal, presenceReveal, clearPresenceReveal,
   } = useHistoryReveal({
-    onMove: historyMoves.onMove, touring, visibleTabs, holds: listHolds, setActiveTab, clearSearch, setLocationView,
-    showSubTab, navigateToItem: navigateToBenchItem, showConnectionRow: setConnectionOpen,
+    onMove: historyMoves.onMove, touring, visibleTabs, holds: listHolds, setActiveTab: showTab, clearSearch, setLocationView,
+    showSubTab: actions.showSubTab, navigateToItem, showConnectionRow: setConnectionOpen,
   });
   const { place: historyPlace } = historyMoves;
   // Only the canvas selects several locations; the open one leads. HistoryPlaceRecorder publishes the place,
@@ -1010,30 +768,6 @@ const WorldEditorInner = ({
   }, []);
 
   // ── Authoring Tour ────────────────────────────────────────────────────────
-  // A step's field comes on screen the way a search hit does: its tab, a clear list filter, then focus once
-  // the tab has rendered it.
-  const showTourStep = useCallback((step: TourStep) => {
-    if (step.tab) {
-      setActiveTab(step.tab);
-      clearSearch();
-    }
-    const itemId = step.item ? readTourRecord(worldId)?.items[step.item] : undefined;
-    if (step.tab && itemId) selectFromOutside(step.tab, itemId);
-    // Mobile's pushed detail covers the list's +, so a step that points at it goes back to the list.
-    else if (step.tab && isMobile && step.anchor === 'list-add') select(step.tab, null);
-    if (step.tab === 'locations' && step.item) {
-      setLocationTab(LOCATION_PANEL_TABS.find((t) => t.value === step.panelTab)?.value ?? 'details');
-    }
-    if (step.tab === 'entities' && step.item) {
-      setEntityTab(ENTITY_PANEL_TABS.find((t) => t.value === step.panelTab)?.value ?? 'profile');
-    }
-    if (step.tab === 'stats' && step.item) setStatTab('details');
-    if (step.tab === 'traits' && step.item) {
-      setTraitTab(TRAIT_PANEL_TABS.find((t) => t.value === step.panelTab)?.value ?? 'details');
-    }
-    if (step.tab === 'dictionary' && step.item) setEntryTab('details');
-    deferReveal(() => focusTourField(step.anchor));
-  }, [deferReveal, worldId, clearSearch, select, selectFromOutside, isMobile, setActiveTab, setEntityTab, setEntryTab, setLocationTab, setStatTab, setTraitTab]);
   const tourApi = useMemo(
     () => ({
       updateWorldOverview, addLocation, updateLocation, addConnection, updateConnection, openConnection, addEntity,
@@ -1047,7 +781,7 @@ const WorldEditorInner = ({
   const tourWorld = useMemo(() => getWorldData(), [getWorldData]);
   const playWorld = useMemo(() => (onPlay && worldId ? () => onPlay(worldId) : undefined), [onPlay, worldId]);
   const tour = useAuthoringTour({
-    worldId, world: tourWorld, api: tourApi, save: saveWorld, showStep: showTourStep, onPlay: playWorld,
+    worldId, world: tourWorld, api: tourApi, save: saveWorld, showStep: actions.showTourStep, onPlay: playWorld,
   });
   // The editor's part of the Surface. Each detail panel and the Bench report their own tabs after these.
   useSurfaceTab('worldEditor', activeTab);
@@ -1124,7 +858,7 @@ const WorldEditorInner = ({
     selectedId: selections.traits ?? null,
     onSelect: selectTrait,
     collapse: collapseFor('traits'),
-    navigate: navigateToBenchItem,
+    navigate: navigateToItem,
     tab: shownTraitTab,
     onTabChange: setTraitTab,
     focusField: findField,
@@ -1142,17 +876,17 @@ const WorldEditorInner = ({
     tab: shownPlaceholderTab,
     onTabChange: setPlaceholderTab,
     onOpenOwner: (owner) => (owner.kind === 'dictionary'
-      ? navigateToBenchItem('dictionary', owner.id)
-      : navigateToBenchItem(owner.kind === 'entity' ? 'entities' : 'items', owner.id, 'placeholders')),
+      ? navigateToItem('dictionary', owner.id)
+      : navigateToItem(owner.kind === 'entity' ? 'entities' : 'items', owner.id, 'placeholders')),
   });
   // A panel copy's Edit Blueprint: the blueprint opens on this tab, and the panel keeps its own row.
-  const openWorldPlaceholder = useCallback((id: string) => navigateToBenchItem('placeholders', id), [navigateToBenchItem]);
+  const openWorldPlaceholder = useCallback((id: string) => navigateToItem('placeholders', id), [navigateToItem]);
   const placeholdersParts = useListEditor(placeholdersEditor.adapter, {
     selectedId: selections.placeholders ?? null, onSelect: selectPlaceholder, search,
   });
   const selectStat = useCallback((id: string | null) => select('stats', id), [select]);
   const { adapter: statsAdapter, dialog: removeWorldStatDialog } = useWorldStatsAdapter({
-    selectedId: selections.stats ?? null, onSelect: selectStat, collapse: collapseFor('stats'), navigate: navigateToBenchItem, search, tab: shownStatTab,
+    selectedId: selections.stats ?? null, onSelect: selectStat, collapse: collapseFor('stats'), navigate: navigateToItem, search, tab: shownStatTab,
     onTabChange: setStatTab, focusField: findField,
   });
   const statsParts = useListEditor(statsAdapter, { selectedId: selections.stats ?? null, onSelect: selectStat, search });
@@ -1244,7 +978,7 @@ const WorldEditorInner = ({
     revealSelection: selectionReveal,
     onSelectionRevealed: clearSelectionReveal,
     onCanvasSelection,
-    onOpenEntityRoutine: (id) => navigateToBenchItem('entities', id, 'presence'),
+    onOpenEntityRoutine: (id) => navigateToItem('entities', id, 'presence'),
     connectionOpen,
     onConnectionOpened: clearConnectionOpen,
   });
@@ -1272,19 +1006,8 @@ const WorldEditorInner = ({
     selectedId: selections.dictionary ?? null, onSelect: selectDictionaryItem, search,
   });
   const selectMediaItem = useCallback((id: string | null) => select('media', id), [select]);
-  const goToMediaParent = useCallback((parent: MediaParent) => {
-    const target = mediaParentSpec(parent.kind).goTo;
-    if (target.to === 'overview') showTab('overview');
-    else if (target.to === 'equipment') {
-      showTab('items');
-      select('items', EQUIPMENT_ID);
-    } else if (target.to === 'canvas') {
-      showTab('locations');
-      setLocationView('canvas');
-    } else navigateToBenchItem(target.tab, parent.id);
-  }, [navigateToBenchItem, select, showTab, setLocationView]);
   const mediaParts = useWorldMediaEditor({
-    selectedId: selections.media ?? null, onSelect: selectMediaItem, search, onGoTo: goToMediaParent,
+    selectedId: selections.media ?? null, onSelect: selectMediaItem, search, onGoTo: actions.goToMediaParent,
     publishBytes: bench.publishBytes,
     optimize: { progress: optimizeProgress, onRun: () => { void optimizeImages(); }, blocked: optimizeBlock },
   });
@@ -1296,8 +1019,8 @@ const WorldEditorInner = ({
     collapse: collapseFor('openings'),
     shown: activeTab === 'openings',
     defaultToWorld: !isMobile,
-    onOpenEntity: (id) => navigateToBenchItem('entities', id, 'openings'),
-    onOpenLocation: (id) => { navigateToBenchItem('locations', id); setLocationTab('openings'); },
+    onOpenEntity: (id) => navigateToItem('entities', id, 'openings'),
+    onOpenLocation: (id) => { navigateToItem('locations', id); setLocationTab('openings'); },
   });
   // The active tab's List Editor parts, on a tab that runs on it.
   const partsByTab: Partial<Record<string, ListEditorParts>> = {
@@ -1525,7 +1248,7 @@ const WorldEditorInner = ({
       )}
       center={(
         <div ref={dockedSearchRef} className="contents">
-          <FindBarPart layout="docked" onLeave={dropFindOpener} onNavigate={navigateToMatch} onClose={endDockedSearch} />
+          <FindBarPart layout="docked" onLeave={actions.dropFindOpener} onNavigate={actions.navigateToMatch} onClose={actions.endDockedSearch} />
         </div>
       )}
       end={(
@@ -1541,7 +1264,7 @@ const WorldEditorInner = ({
     />
   );
   const tourBar = tour.running && (
-    <TourBar tour={tour} onBackToTour={() => { if (tour.step) showTourStep(tour.step); }} />
+    <TourBar tour={tour} onBackToTour={() => { if (tour.step) actions.showTourStep(tour.step); }} />
   );
   // One panel per tab so every trigger's `aria-controls` resolves. Only the active tab has a body, so the
   // rest render empty; `contents` keeps that body a direct flex child of its column.
@@ -1612,7 +1335,7 @@ const WorldEditorInner = ({
         // so a keyboard author who closed Find can see where focus went.
         tabIndex={-1}
       >
-        {findOpen && isMobile && <FindBarPart layout="floating" onNavigate={navigateToMatch} onClose={closeFind} />}
+        {findOpen && isMobile && <FindBarPart layout="floating" onNavigate={actions.navigateToMatch} onClose={actions.closeFind} />}
         {isMobile ? (
           <div className="h-full w-full">
             <Card className="h-full flex flex-col rounded-none border-x-0 border-t-0">
@@ -1885,7 +1608,9 @@ const WorldEditor = (props: Parameters<typeof WorldEditorInner>[0]) => {
           {/* Above the panels, so a rename committed on any of them reaches the one offer and its dialog. */}
           <CodeRenameProvider>
             <EditorViewStoreContext.Provider value={viewStore}>
-              <WorldEditorInner {...props} />
+              <EditorActionsProvider store={viewStore}>
+                <WorldEditorInner {...props} />
+              </EditorActionsProvider>
             </EditorViewStoreContext.Provider>
           </CodeRenameProvider>
         </EditorPreviewRollsProvider>

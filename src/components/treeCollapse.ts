@@ -98,6 +98,11 @@ function afterUpdate(state: TreeKeyState, next: (prev: TreeCollapseState) => Tre
   return { mode: 'manual', collapsed: now.collapsed, revealed: now.revealed };
 }
 
+/** Drops the last reveal, so the tree reveals its selection again, even one it already revealed. */
+export function forgetReveal(state: TreeKeyState): TreeKeyState {
+  return state.revealed === null ? state : { ...state, revealed: null };
+}
+
 function afterReveal(state: TreeKeyState, keys: readonly string[], selectedId?: string): TreeKeyState {
   if (state.mode === 'manual') {
     const was = valueOf(state);
@@ -162,10 +167,7 @@ export function useTreeCollapseOver(
       fit: { auto: state.mode === 'auto', stamp: state.mode === 'auto' ? state.stamp : null, refit, apply },
     };
   }, [states, actionsFor]);
-  // Forgetting the last reveal makes the tree reveal its selection again, even one it already revealed.
-  const requestReveal = useCallback((key: string) => {
-    actionsFor(key).update((prev) => (prev.revealed === null ? prev : { ...prev, revealed: null }));
-  }, [actionsFor]);
+  const requestReveal = useCallback((key: string) => change(key, forgetReveal), [change]);
   return { stateFor, requestReveal };
 }
 
