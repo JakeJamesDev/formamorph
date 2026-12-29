@@ -9,6 +9,7 @@ import { DOCS_LOOKUP } from '@/lib/formaquestion/docsLookup';
 import { HELP_FACE } from '@/lib/formaquestion/helpFace';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import { sseFrame, sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
+import { cssValue } from '@/test/cssValue';
 import { openDocs } from '@/lib/formaquestion/docsOpener';
 import { helpAi } from '@/test/helpAiFixture';
 import { stubReducedMotion } from '@/test/reducedMotion';
@@ -34,6 +35,8 @@ const BOX_KEY ='formamorph.formaquestion.window';
 const PLACEMENT_KEY = 'formamorph.formaquestion.mascotPlacement';
 /** The default base is 888 by 1184. */
 const ASPECT = 0.75;
+/** Sums of inline pixel values, which the page keeps to six significant digits. */
+const PX_DIGITS = 2;
 
 const helpWindow = () => screen.getByRole('dialog', { name: 'Formaquestion' });
 const conversation = () => screen.getByRole('log', { name: 'Conversation' });
@@ -157,18 +160,18 @@ describe('the minimal chrome', () => {
     expect(mascot()).toHaveClass('cursor-move');
     fireEvent.pointerDown(mascot()!, { button: 0, pointerId: 1, clientX: 900, clientY: 400 });
     fireEvent.pointerMove(mascot()!, { pointerId: 1, clientX: 850, clientY: 400 });
-    expect(parseFloat(helpWindow().style.left)).toBe(herLeft - 50 - NARROW_WIDTH);
+    expect(parseFloat(helpWindow().style.left)).toBeCloseTo(herLeft - 50 - NARROW_WIDTH, PX_DIGITS);
     expect(column().compareDocumentPosition(mascot()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     // Her center crosses the middle going left: she keeps her place under the pointer, and the column crosses to her right.
     fireEvent.pointerMove(mascot()!, { pointerId: 1, clientX: 300, clientY: 400 });
     expect(mascot()!.compareDocumentPosition(column()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(parseFloat(helpWindow().style.left)).toBe(herLeft - 600);
+    expect(parseFloat(helpWindow().style.left)).toBeCloseTo(herLeft - 600, PX_DIGITS);
     // The flip remounted her in the other slot, so the release lands on the window, and the drag still ends there.
     fireEvent.pointerUp(window, { pointerId: 1 });
-    expect(JSON.parse(localStorage.getItem(BOX_KEY)!).x).toBe(herLeft - 600 + parseFloat(mascot()!.style.width));
+    expect(JSON.parse(localStorage.getItem(BOX_KEY)!).x).toBeCloseTo(herLeft - 600 + parseFloat(mascot()!.style.width), PX_DIGITS);
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 500, clientY: 400 });
-    expect(parseFloat(helpWindow().style.left)).toBe(herLeft - 600);
+    expect(parseFloat(helpWindow().style.left)).toBeCloseTo(herLeft - 600, PX_DIGITS);
   });
 
   it('moves both pieces by the pill, and the stored box is the column, which survives a remount', async () => {
@@ -338,7 +341,7 @@ describe('the Mascot scale', () => {
     expect(mascot()!.style.height).toBe('592px');
     expect(mascot()!.style.width).toBe('444px');
     // The default column is 60% of the screen height; the shared box grows upward to the Mascot's height.
-    expect(column().style.height).toBe(`${window.innerHeight * 0.6}px`);
+    expect(column().style.height).toBe(cssValue('height', `${window.innerHeight * 0.6}px`));
     expect(helpWindow().style.height).toBe('592px');
     await userEvent.click(within(pill()).getByRole('button', { name: 'Show Head Only' }));
     loadBase();
@@ -551,7 +554,7 @@ describe('the Mascot below', () => {
     const columnHeight = px(column().style.height);
     expect(columnHeight).toBeLessThanOrEqual(window.innerHeight * MASCOT_BELOW_CAP);
     expect(px(group.top) + px(group.height)).toBe(window.innerHeight - MARGIN);
-    expect(px(mascot()!.style.height)).toBe(px(group.height) - columnHeight);
+    expect(px(mascot()!.style.height)).toBeCloseTo(px(group.height) - columnHeight, PX_DIGITS);
     expect(px(mascot()!.style.width)).toBeCloseTo(px(mascot()!.style.height) * ASPECT);
     expect(column().compareDocumentPosition(mascot()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

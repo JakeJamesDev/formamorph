@@ -222,7 +222,7 @@ describe('MobilePanelStage', () => {
     // 120px past the end, after the first step takes hold.
     expect(offset()).toBeCloseTo(-643.8, 1);
     drag(-3000, { end: false, from: stage() });
-    expect(offset()).toBeGreaterThan(-600 - WIDTH * 0.3);
+    expect(offset()).toBeGreaterThanOrEqual(-600 - WIDTH * 0.3);
     fireEvent.pointerUp(stage(), { pointerId: 1, pointerType: 'touch', clientX: 0, clientY: 200 });
     expect(shown()).toEqual(['status']);
   });

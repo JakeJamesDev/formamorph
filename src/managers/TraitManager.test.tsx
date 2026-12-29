@@ -8,6 +8,7 @@ import { EditorModeContext } from '@/lib/editorMode';
 import TraitManager from './TraitManager';
 import type { TraitPanelTab } from '@/views/traitPanelTabs';
 
+import { cssValue } from '@/test/cssValue';
 import { phValueId, phValues } from '@/test/placeholderValues';
 // A trait pinning a hair color — the row the pin editor exists for.
 const sedgeBorn = {
@@ -132,8 +133,8 @@ describe('the availability rule', () => {
   it('sizes the two-option rows to the three-option row, so every segment is as wide', () => {
     renderManager('availability');
     expect(group('Mode').style.width).toBe('');
-    expect(group('Starts').style.width).toBe(`${(2 / 3) * 100}%`);
-    expect(group('In Game').style.width).toBe(`${(2 / 3) * 100}%`);
+    expect(group('Starts').style.width).toBe(cssValue('width', `${(2 / 3) * 100}%`));
+    expect(group('In Game').style.width).toBe(cssValue('width', `${(2 / 3) * 100}%`));
   });
 
   it('reads as Mode, Starts and In Game rows, each bound to its stored field', async () => {

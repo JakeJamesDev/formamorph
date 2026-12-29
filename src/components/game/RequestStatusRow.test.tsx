@@ -3,6 +3,9 @@ import { act, render, screen } from '@testing-library/react';
 import { RequestStatusRow } from './RequestStatusRow';
 import { BackgroundPassStatus } from './BackgroundPassStatus';
 
+/** Long enough for jsdom's own frame timer, which the fake clock counts too, to end. */
+const FRAME_MS = 20;
+
 describe('RequestStatusRow glyph', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
@@ -120,6 +123,7 @@ describe('RequestStatusRow timer', () => {
   it('stops ticking on unmount', () => {
     const { unmount } = render(<RequestStatusRow label="Generating Narration…" glyph="sparkles" startedAt={Date.now()} />);
     unmount();
+    advance(FRAME_MS);
     expect(vi.getTimerCount()).toBe(0);
   });
 });

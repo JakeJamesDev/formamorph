@@ -20,7 +20,7 @@ describe('LocationBackdrop', () => {
   // The fix: sharing a layer with the UI is what made a complex SVG re-rasterize on every keystroke.
   it('promotes the image to its own compositor layer', () => {
     render(<LocationBackdrop image="scene.svg" overlay={0} overlayHidden={false} />);
-    expect(imageLayer().style.transform).toBe('translateZ(0)');
+    expect(imageLayer().style.transform).toBe('translateZ(0px)');
     expect(imageLayer().style.willChange).toBe('transform');
   });
 
@@ -62,7 +62,7 @@ describe('LocationBackdrop', () => {
   it('draws a Layered Image’s stack inside the same compositor layer, with the fade beside it', () => {
     const stack: LayeredPicture = { kind: 'layered', entryId: 'rig', canvas: 'room.png', layers: [{ id: 'room', opacity: 1, blend: 'normal', transition: DEFAULT_LAYER_TRANSITION, data: 'room.png' }, { id: 'rain', opacity: 0.5, blend: 'normal', transition: DEFAULT_LAYER_TRANSITION, data: 'rain.png' }] };
     render(<LocationBackdrop image={stack} overlay={0.4} overlayHidden={false} />);
-    expect(imageLayer().style.transform).toBe('translateZ(0)');
+    expect(imageLayer().style.transform).toBe('translateZ(0px)');
     expect(imageLayer().style.backgroundImage).toBe('');
     expect([...imageLayer().querySelectorAll('[data-layer]')].map((l) => l.getAttribute('data-layer'))).toEqual(['room', 'rain']);
     expect(overlayLayer()).not.toBe(null);

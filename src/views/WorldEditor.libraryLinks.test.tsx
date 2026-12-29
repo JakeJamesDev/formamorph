@@ -304,6 +304,8 @@ describe('Link to Library Item', () => {
 
     await waitFor(() => expect(ctx().dictionaries[0].link?.libraryId).toBe('lib-a'));
     expect(ctx().dictionaries[0].link?.localReplacement).toBeUndefined();
+    // The press closed the tip that opened when the dialog gave its focus back. It stays closed until the pointer leaves.
+    fireEvent.mouseLeave(screen.getByRole('button', { name: 'Open in Library' }).parentElement!);
     focusLinkFace();
     expect(await screen.findByText('Link pending save · Marsh Lore')).toBeTruthy();
   });

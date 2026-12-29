@@ -8,6 +8,7 @@ import { useLibraryTiles } from '@/lib/useLibraryTiles';
 import { entityLibraryPredicate } from '@/lib/entityLibraryFilter';
 import { LibraryTileGrid } from './LibraryTileGrid';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { cssValue } from '@/test/cssValue';
 
 /**
  * The Entities tab's Personas filter: a view over the saved arrangement that never rewrites it.
@@ -158,7 +159,7 @@ describe('a folder face in a filtered view', () => {
     const cellWidth = (1000 - 7 * gap) / 8;
     const side = (span: number) => span * cellWidth + (span - 1) * gap;
     const board = document.querySelector<HTMLElement>('[data-folder-face] > div');
-    expect(board?.style.transform).toBe(`scale(${side(2) / side(4)})`);
+    expect(board?.style.transform).toBe(cssValue('transform', `scale(${side(2) / side(4)})`));
 
     await userEvent.click(screen.getByText('Mixed Folder'));
     expect(cells('[data-tile-id]', 'data-tile-id')).toEqual(face);

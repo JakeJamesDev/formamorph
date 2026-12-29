@@ -84,7 +84,7 @@ Pick a world that comes with Formamorph, import one, or build your own in the Wo
 ## 🚀 Getting started
 <!-- keywords: run from source, build it myself, developer setup, clone repository, compile -->
 
-Prerequisites: **Node.js 24 (or 22.12+)** and npm.
+Prerequisites: **Node.js 24.15+ (or 22.22.2+)** and npm.
 
 ```bash
 npm install

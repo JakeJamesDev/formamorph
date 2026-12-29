@@ -39,7 +39,7 @@ const rowTexts = (testId = 'choice-rows') => {
 /** Each word's animation delay in ms in the named row, or null for a word that shows at once. */
 const wordDelays = (name: string) => [...screen.getByRole('button', { name }).querySelectorAll<HTMLElement>('span[style]')]
   .filter((s) => s.style.animation)
-  .map((s) => parseFloat(s.style.animation.split(' ').at(-2)!));
+  .map((s) => parseFloat(s.style.animation.match(/[\d.]+ms/g)![1])); // duration, then delay
 
 describe('choice rows streaming', () => {
   it('streams the first row word by word at the narration pace, and holds later rows back', () => {

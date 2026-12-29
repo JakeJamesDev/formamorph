@@ -36,6 +36,8 @@ const SIDEBAR = '- [Home](Home)\n- [Stats](Stats)\n- [Traits](Traits)\n';
 const fixtureIndex = () => createDocsIndex({ pages: PAGES, sidebar: SIDEBAR });
 const loadFixture = () => Promise.resolve(fixtureIndex());
 
+/** Long enough for jsdom's own frame timer, which the fake clock counts too, to end. */
+const FRAME_MS = 20;
 const helpTab = () => screen.queryByRole('button', { name: 'Help' });
 const helpWindow = () => screen.queryByRole('dialog', { name: 'Formaquestion' });
 const pressF1 = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'F1' });
@@ -644,8 +646,10 @@ describe('unmount', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close Formaquestion' }));
     // The window waits for its close animation, on a timed backstop.
     expect(helpWindow()).not.toBeNull();
+    vi.advanceTimersByTime(FRAME_MS);
     expect(vi.getTimerCount()).toBe(1);
     view.unmount();
+    vi.advanceTimersByTime(FRAME_MS);
     expect(vi.getTimerCount()).toBe(0);
   });
 

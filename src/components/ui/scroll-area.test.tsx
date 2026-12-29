@@ -23,11 +23,7 @@ describe('ScrollArea marks', () => {
     const ticks = [...container.querySelectorAll('[data-scroll-mark]')] as HTMLElement[];
     expect(ticks).toHaveLength(3);
     // A tick's offset is its fraction of the track, less its own height so the last one stays inside.
-    expect(ticks.map((t) => t.style.top)).toEqual([
-      'calc(0 * (100% - 3px))',
-      'calc(0.5 * (100% - 3px))',
-      'calc(1 * (100% - 3px))',
-    ]);
+    expect(ticks.map((t) => t.style.top)).toEqual(['calc(0% + 0px)', 'calc(50% - 1.5px)', 'calc(100% - 3px)']);
   });
 
   it('marks the current tick apart from the rest', () => {

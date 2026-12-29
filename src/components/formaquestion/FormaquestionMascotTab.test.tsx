@@ -24,6 +24,7 @@ import { buildMascotCardData } from '@/lib/formaquestion/mascotCard';
 import { readMascotCard } from '@/lib/formaquestion/mascotCardFile';
 import { mascotImageIds } from '@/lib/formaquestion/mascotRigEdits';
 import { tinyWebp as webp } from '@/test/webpFixture';
+import { cssValue } from '@/test/cssValue';
 
 /** Holds an import's store step until a test lets it go, and records the rigs it stored. */
 const importGate = vi.hoisted(() => ({ wait: Promise.resolve(), stored: [] as MascotRig[] }));
@@ -675,7 +676,7 @@ describe('the Mask', () => {
     fireEvent.pointerCancel(target, { pointerId: 1 });
     expect(drafted().mask).toEqual(CORNER_MASK);
     expect(head().style.width).toBe('96px');
-    expect(box().style.top).toBe(`${(984 / 1184) * 100}%`);
+    expect(box().style.top).toBe(cssValue('top', `${(984 / 1184) * 100}%`));
   });
 
   it('keeps the Mask through a press outside it that wobbles a pixel', () => {

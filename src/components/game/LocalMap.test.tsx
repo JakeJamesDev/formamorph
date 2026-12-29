@@ -5,6 +5,7 @@ import { CANVAS_NODE_HEIGHT, CANVAS_NODE_WIDTH } from '@/lib/locationCanvas';
 import { frameLocalMap, localMapMinZoom } from '@/lib/localMapFrame';
 import { LocalMap, type LocalMapProps } from './LocalMap';
 import type { Connection, GameLocation } from '@/types';
+import { cssValue } from '@/test/cssValue';
 
 /**
  * The Local Map as a player or a screen reader meets it. jsdom measures nothing, so the page gets a size and
@@ -291,7 +292,7 @@ describe('LocalMap', () => {
     const transform = () => document.querySelector<HTMLElement>('.react-flow__viewport')?.style.transform ?? '';
     const expected = (id: string) => {
       const v = frameLocalMap({ placeId: id, locations, connections, view: VIEW, minZoom: localMapMinZoom(false) })!;
-      return `translate(${v.x}px,${v.y}px) scale(${v.zoom})`;
+      return cssValue('transform', `translate(${v.x}px,${v.y}px) scale(${v.zoom})`);
     };
     await waitFor(() => expect(transform()).toBe(expected('dock')));
     view.rerender(

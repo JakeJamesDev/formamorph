@@ -16,11 +16,11 @@ describe('our glyphs', () => {
     // The dot rides the branch's own path, so the path it is on is the branch the player sees it take.
     const route = () => (document.querySelector('circle') as SVGElement).style.offsetPath;
     await waitReal(250);
-    expect(route()).toContain('L3 3');
+    expect(route()).toContain('L 3 3');
     await waitReal(1250);
-    expect(route()).toContain('L21 3');
+    expect(route()).toContain('L 21 3');
     await waitReal(1300);
-    expect(route()).toContain('L3 3');
+    expect(route()).toContain('L 3 3');
   });
 
   it('moves the quill, the masks and the thought cloud', async () => {
