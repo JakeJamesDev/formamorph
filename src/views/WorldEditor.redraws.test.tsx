@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { asMobile, benchEditorWorld, openEditorTab, renderOnHeldClock } from '@/test/worldEditorBench';
 import { passTime } from '@/test/fakeClock';
 import { commitsOf, countedParts, resetRedraws, runsOf, type Layout, type RedrawRow } from '@/test/redraws';
+import { reloadTourProgress } from '@/lib/authoringTour/progress';
 import { markTutorialSeen, TUTORIALS } from '@/lib/tutorials';
 
 /** One change redraws only the parts that show it, on both layouts. Rows live in `src/test/redrawRows/`, one file per area. */
@@ -58,6 +59,7 @@ vi.mock('@/views/worldEditor/listParts', async (real) => (await import('@/test/r
   MobileTabs: 'mobile list holder',
   MobileFooter: 'mobile footer',
 }));
+vi.mock('@/views/worldEditor/TourHost', async (real) => (await import('@/test/redraws')).countedModule(await real(), { TourHost: 'tour run' }));
 vi.mock('@/views/worldEditor/benchParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
   BenchPanel: 'bench panel',
   BenchDock: 'bench dock',
@@ -93,6 +95,7 @@ const WORLD = benchEditorWorld({});
 
 beforeEach(() => {
   localStorage.clear();
+  reloadTourProgress();
   TUTORIALS.forEach((tutorial) => markTutorialSeen(tutorial.id));
 });
 
@@ -135,7 +138,22 @@ describe.each<Layout>(['desktop', 'mobile'])('redraws on %s', (layout) => {
     expect(runsOf('add from library'), layout).toBe(0);
   });
 
-  // The Bench and tour values renew on a tab switch, so their parts run. A row lists parts that commit once.
+  // The Bench reads the selection when it opens, and is not subscribed to it.
+  it('Select a location without running the Bench', async () => {
+    renderOnHeldClock(WORLD, 'simple');
+    await passTime(2000);
+    openEditorTab(/Locations/);
+    await passTime(2000);
+    resetRedraws();
+    fireEvent.click(screen.getByText('Harbor Steps'));
+    await passTime(1000);
+    expect(commitsOf('palette'), layout).toBeGreaterThan(0);
+    for (const part of ['bench run', 'bench button', 'bench panel', 'bench dock', 'bench drawer']) {
+      expect(runsOf(part), `${part}, ${layout}`).toBe(0);
+    }
+  });
+
+  // A tab switch renews values the Bench reads, so its run part runs. A row lists parts that commit once.
   it('Switch to another tab leaves the layout and the app bar alone', async () => {
     renderOnHeldClock(WORLD, 'simple');
     await passTime(2000);

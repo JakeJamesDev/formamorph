@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { benchEditorWorld, findFirstTip, renderOnHeldClock, renderWorldEditorBench } from '@/test/worldEditorBench';
+import { benchEditorWorld, findFirstTip, renderOnHeldClock, renderWorldEditorBench, shownEditorTab } from '@/test/worldEditorBench';
 import { AUTHORING_TOUR_OFFER_ID, resetTutorials, seenTutorials } from '@/lib/tutorials';
-import { readTourRecord, reloadTourProgress } from '@/lib/authoringTour/progress';
+import { readTourRecord, reloadTourProgress, writeTourRecord } from '@/lib/authoringTour/progress';
 import { TOUR_STEPS } from '@/lib/authoringTour/steps';
+import { passTime } from '@/test/fakeClock';
 import WorldStorageService from '../services/WorldStorageService';
 import type { World } from '@/types';
 
@@ -62,6 +63,18 @@ beforeEach(() => {
   reloadTourProgress();
   vi.clearAllMocks();
   getWorldMetadata.mockResolvedValue([]);
+});
+
+describe('a resumed tour', () => {
+  it('opens its own step over the tab the host asks for', async () => {
+    writeTourRecord(LIBRARY_WORLD.id, { step: TOUR_STEPS[0].id, items: {} });
+    const editor = renderOnHeldClock(LIBRARY_WORLD, 'simple');
+    await passTime(2000);
+    // Mounted again over the loaded world, as the app opens the editor.
+    editor.reopen({ initialTab: 'entities' });
+    await passTime(2000);
+    expect(shownEditorTab()).toBe('Overview');
+  });
 });
 
 describe('first-visit offer', () => {

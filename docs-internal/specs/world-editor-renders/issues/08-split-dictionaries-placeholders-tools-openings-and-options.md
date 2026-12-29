@@ -12,6 +12,7 @@ Model rationale: Default rule: a repeat of ticket 06's pattern on five tabs; the
 - [ ] Each of the five adapters has a list half and a detail half, and neither runs while its tab is hidden.
 - [ ] The Tool draft lives in the Editor View Store, and the Tools rule counts it as a valid selection.
 - [ ] The Openings rule falls back to This World.
+- [ ] Each tab's rule file holds its own rule instead of the interim check.
 - [ ] The Landed section lists every state in the five adapters and says where it went (D3).
 - [ ] Rows for the five tabs in both layouts: fold a group where the tab has one, select another item, open the tab for the first time, open it again.
 - [ ] Every existing World Editor and panel test passes with its steps and assertions unchanged; the Landed section lists each test helper and mock that changed.

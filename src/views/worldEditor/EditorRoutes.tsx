@@ -7,7 +7,7 @@ import { useHistoryChords } from '@/components/editor/useHistoryChords';
 import { useDevRoute } from '@/lib/devRouter';
 import { useRouteLanding } from '@/lib/surface/useLanding';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
-import { useTourRecord } from '@/lib/authoringTour/progress';
+import { useTouring } from '@/lib/authoringTour/progress';
 import { useHelpWorldSource, useWorldIndexWarmup } from '@/lib/formaquestion/helpWorld';
 import { editorToolSnapshot } from '@/lib/tools/editorToolSnapshot';
 import type { RevealTab } from '@/lib/historyReveal';
@@ -187,7 +187,7 @@ export function EditorRoutesBody({ initialTab, initialOverviewTab, initialTarget
   // The stack belongs to one visit: either host closes the editor by unmounting it.
   const clearHistory = historyMoves.clear;
   useEffect(() => clearHistory, [clearHistory]);
-  const touring = useTourRecord(worldId) !== null;
+  const touring = useTouring(worldId);
   // The in-game host's dialog is the editor's own.
   useHistoryChords(historyMoves, editorRoot, { hostDialog: 'worldEditor', paused: touring });
   return null;

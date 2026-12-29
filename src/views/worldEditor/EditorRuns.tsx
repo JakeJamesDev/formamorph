@@ -13,7 +13,7 @@ import { UnsavedChangesDialog } from '@/components/UnsavedChangesDialog';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { useDownscalePrompt } from '@/lib/useDownscalePrompt';
 import { useWorldExport } from '@/lib/useWorldExport';
-import { useTourRecord } from '@/lib/authoringTour/progress';
+import { useTouring } from '@/lib/authoringTour/progress';
 import { useLeavePrompt } from '@/hooks/useLeavePrompt';
 import { useBackStop } from '@/hooks/useBackStop';
 import { toastError } from '@/lib/linkToast';
@@ -34,7 +34,7 @@ export function AutoSaveRunBody() {
   const store = useEditorViewStore();
   const commands = useEditorCommands();
   const { editorAutoSave, editorAutoSaveIdleSeconds } = useSettings();
-  const touring = useTourRecord(worldId) !== null;
+  const touring = useTouring(worldId);
   const exportWorldBlock = openWorldBlock(supporterCopy, 'exportWorld');
   // The Save face walks every save through its states, the tour's and autosaves included.
   const saveStatus = useSaveStatus(isWorldDirty);

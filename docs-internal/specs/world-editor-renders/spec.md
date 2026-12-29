@@ -139,6 +139,8 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
   - Openings falls back to This World. Media falls back to the gallery's last image, or to nothing. Every other tab clears.
   - History and jumps ask about a hidden tab through the same rules.
   - One always-mounted part applies the rules to every tab, in an effect after the commit. It never runs inside a store write, because a write to several lists is half done there.
+  - Until a tab is split, its rule file holds an interim check. The check asks the tab's mounted adapter, and runs after each commit of the interim host. The selection and the adapter's answer come from the same commit.
+  - The composed List Editor keeps its own clearing for the library editors. In the World Editor, only the always-mounted part clears a selection.
   - An effect that reacts to a changed selection must also work when its tab mounts with that selection. Scripts keeps its last shown selection in the Editor View Store, so a jump from another tab still opens the right view.
   - A tab's confirm dialog is its own part and reads the item when it opens.
 - **D12. Memo.** The parts in D10 are wrapped in `memo`. Their children get no blanket memo; a child gets one only when a measurement shows it is slow.

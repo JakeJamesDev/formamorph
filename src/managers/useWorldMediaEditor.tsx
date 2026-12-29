@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
@@ -32,13 +32,13 @@ import { useDevRoute } from '@/lib/devRouter';
  * filter. A search matches a card's parent and slot names. It builds the parts itself rather
  * than through `useListEditor`, whose rows and search list don't fit a card grid.
  */
-export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publishBytes, optimize }: {
+export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publishMeter, optimize }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   search: ListSearch;
   onGoTo: (parent: MediaParent) => void;
-  /** The worker-measured Publish Size, or null until the first measure lands. */
-  publishBytes: number | null;
+  /** The header's Publish Size meter. */
+  publishMeter: ReactNode;
   /** The Optimize Images run: its progress, and the click that starts it. */
   optimize: OptimizeControl;
 }): ListEditorParts {
@@ -189,7 +189,7 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
         {importMedia.input}
         {importMedia.dialog}
         <MediaHeader
-          publishBytes={publishBytes}
+          publishMeter={publishMeter}
           grouping={grouping}
           onGroupingChange={setGrouping}
           largestFirst={largestFirst}

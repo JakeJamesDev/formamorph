@@ -1,14 +1,14 @@
 import { createContext, useContext, useMemo, type MutableRefObject, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { useTestBench } from '@/lib/testBench/useTestBench';
 import type { useLibraryLinking } from '@/lib/useLibraryLinking';
-import type { useAuthoringTour } from '@/lib/authoringTour/useAuthoringTour';
-import type { TutorialEntry, TutorialNav } from '@/lib/tutorials';
 import type { ListEditorParts } from '@/components/listEditorHooks';
 import type { FieldReveal } from '../useHistoryReveal';
 import type { OverviewPlace } from '../overviewPanelTabs';
 import type { Dictionary, Entity, FocusFieldHint } from '@/types';
 import { useEditorMode } from '@/lib/editorMode';
+import { useEditorView } from '@/contexts/editorViewStore';
+import { useEditorCommands } from '@/contexts/editorCommandsHost';
+import type { TutorialNav } from '@/lib/tutorials';
 import { editorTabGroupsFor, editorTabsFor } from '../worldEditorTabs';
 import { overviewPanelTabsFor } from '../overviewPanelTabs';
 import { placeholderPanelTabsFor } from '../placeholderPanelTabs';
@@ -24,25 +24,7 @@ import { dictionaryBookPanelTabsFor } from '../dictionaryBookPanelTabs';
 
 /** The values the editor's parts hand to each other, and the tab tables they share. */
 
-export type BenchHandle = ReturnType<typeof useTestBench>;
 export type LinkingHandle = ReturnType<typeof useLibraryLinking>;
-export type TourHandle = ReturnType<typeof useAuthoringTour>;
-
-export interface TourParts {
-  tour: TourHandle;
-  worldId: string | null;
-  testLineEdit: string | null;
-  onTestLineEdit: (text: string) => void;
-  /** Mobile's In Game sheet. */
-  effectShown: boolean;
-  openEffect: () => void;
-  closeEffect: () => void;
-  offerPending: boolean;
-  tutorial: TutorialEntry | null;
-  tutorialNav: TutorialNav;
-  dismissModeNote: () => void;
-  takeOffer: () => void;
-}
 
 export interface TabParts {
   list: ListEditorParts | null;
@@ -74,11 +56,9 @@ export interface EditorRefs {
   dockedSearch: MutableRefObject<HTMLDivElement | null>;
 }
 
-export const BenchContext = createContext<BenchHandle | null>(null);
 export const LinkingContext = createContext<LinkingHandle | null>(null);
 /** The links' add call alone, stable for the editor's life, for the closed Add From Library dialogs. */
 export const BeginAddContext = createContext<LinkingHandle['beginAdd'] | null>(null);
-export const TourContext = createContext<TourParts | null>(null);
 export const TabContext = createContext<TabParts | null>(null);
 export const TabShapeContext = createContext<TabShape | null>(null);
 
@@ -87,10 +67,8 @@ const required = <T,>(value: T | null): T => {
   return value;
 };
 
-export const useBench = () => required(useContext(BenchContext));
 export const useLinking = () => required(useContext(LinkingContext));
 export const useBeginAdd = () => required(useContext(BeginAddContext));
-export const useTourParts = () => required(useContext(TourContext));
 export const useTabParts = () => required(useContext(TabContext));
 
 export const useTabShape = () => required(useContext(TabShapeContext));
@@ -118,4 +96,12 @@ export function useEditorTabTables() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the tables read catalog names, so the language renews them
     [advanced, language],
   );
+}
+
+/** The first-visit note's controls, over the values its run publishes. */
+export function useTutorialNav(): TutorialNav {
+  const step = useEditorView('tutorialStep');
+  const total = useEditorView('tutorialTotal');
+  const { nextTutorial, prevTutorial } = useEditorCommands();
+  return { step, total, next: nextTutorial, prev: prevTutorial };
 }

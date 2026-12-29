@@ -20,7 +20,7 @@ import { RAIL_ROOM_PX } from '../worldEditorTabs';
 import { BenchPanel } from './benchParts';
 import { SaveStatusButton, SectionRail, SectionsBarPart } from './chromeParts';
 import { DetailPanel } from './detailParts';
-import { useBench, useEditorTabTables, useLinking, useTabParts, useTabShape } from './editorParts';
+import { useEditorTabTables, useLinking, useTabParts, useTabShape } from './editorParts';
 
 /** The open tab's list, its toolbar and actions, and the layouts that hold the list. */
 
@@ -134,7 +134,7 @@ export const MobileFooter = memo(MobileFooterBody);
 export function ListPaneBody() {
   const activeTab = useEditorView('activeTab');
   const setActiveTab = useEditorViewSetter('activeTab');
-  const { embedded } = useBench();
+  const embedded = useEditorView('benchEmbedded');
   const { hasList, ownsSlot, back } = useTabShape();
   const [cardRef, cardSize] = useElementSize();
   const railAutoCollapsed = cardSize.width > 0 && cardSize.width < RAIL_ROOM_PX;

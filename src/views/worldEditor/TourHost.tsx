@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useEditorViewStore } from '@/contexts/editorViewStore';
+import { useEditorView, useEditorViewStore } from '@/contexts/editorViewStore';
 import { useEditorActions } from '@/contexts/editorActionsHost';
-import { useEditorCommands } from '@/contexts/editorCommandsHost';
+import { useEditorCommands, useRegisterEditorCommands } from '@/contexts/editorCommandsHost';
 import { useDevRoute } from '@/lib/devRouter';
 import { useIsMobile } from '@/lib/useIsMobile';
 import {
@@ -11,10 +12,9 @@ import {
 } from '@/lib/tutorials';
 import { newBlankWorld } from '@/lib/blankWorld';
 import { replayTourSteps, tourStepIndex, type TourItems } from '@/lib/authoringTour/steps';
-import { useTourRecord } from '@/lib/authoringTour/progress';
+import { useTouring } from '@/lib/authoringTour/progress';
 import { useAuthoringTour } from '@/lib/authoringTour/useAuthoringTour';
 import { APP_VERSION } from '@/lib/version';
-import { TourContext, useBench, type TourParts } from './editorParts';
 
 export interface TourHostProps {
   /** The world is one New World just made. The editor offers the Authoring Tour on it. */
@@ -25,11 +25,10 @@ export interface TourHostProps {
   startTourOnOpen: boolean;
   /** Enters the world through the host's normal entry flow. The tour's last step offers it. */
   onPlay?: (worldId: string) => void;
-  children: ReactNode;
 }
 
-/** Runs the Authoring Tour and the editor's first-visit notes. It draws its children, not itself. */
-export function TourHost({ newWorld, inGame, startTourOnOpen, onPlay, children }: TourHostProps) {
+/** Runs the Authoring Tour and the editor's first-visit notes, and publishes what their parts show. It draws nothing. */
+export function TourHostBody({ newWorld, inGame, startTourOnOpen, onPlay }: TourHostProps) {
   const {
     worldId, getWorldData, loadWorldData, updateWorldOverview, addMedia, addLocation, updateLocation, addConnection,
     updateConnection, addEntity, updateEntity, addStat, updateStat, addTrait, updateTrait, addDictionaryEntry,
@@ -38,12 +37,13 @@ export function TourHost({ newWorld, inGame, startTourOnOpen, onPlay, children }
   const store = useEditorViewStore();
   const actions = useEditorActions();
   const commands = useEditorCommands();
-  const bench = useBench();
+  const benchOpen = useEditorView('benchOpen');
+  useTranslation(); // Runs again on a language change.
   const isMobile = useIsMobile();
   const devRoute = useDevRoute();
   // The tour offer shows alone. The mode note waits while the offer or the tour is up, since the tour locks
   // the switch it explains.
-  const touring = useTourRecord(worldId) !== null;
+  const touring = useTouring(worldId);
   useLayoutEffect(() => { store.set('touring', touring); }, [store, touring]);
   const offerSeen = useTutorialSeen(AUTHORING_TOUR_OFFER_ID);
   // The offer is about the first world the editor shows. A world loaded over it from a file gets none.
@@ -85,7 +85,7 @@ export function TourHost({ newWorld, inGame, startTourOnOpen, onPlay, children }
   const [testLine, setTestLine] = useState<{ worldId: string | null; text: string } | null>(null);
   // Mobile's In Game sheet. It closes for good when the Bench opens, so the two sheets are never open together.
   const [effectOpen, setEffectOpen] = useState(false);
-  const effectShown = effectOpen && isMobile && !!tour.step && !bench.open;
+  const effectShown = effectOpen && isMobile && !!tour.step && !benchOpen;
   if (effectOpen && !effectShown) setEffectOpen(false);
   const openEffect = useCallback(() => setEffectOpen(true), []);
   const closeEffect = useCallback(() => setEffectOpen(false), []);
@@ -130,20 +130,44 @@ export function TourHost({ newWorld, inGame, startTourOnOpen, onPlay, children }
   };
   const takeOffer = () => (newWorld ? startTour() : actions.leaveWorld(startTourOnNewWorld));
 
-  const parts: TourParts = {
-    tour,
-    worldId,
-    testLineEdit: testLine !== null && testLine.worldId === worldId ? testLine.text : null,
-    onTestLineEdit,
-    effectShown,
-    openEffect,
-    closeEffect,
-    offerPending,
-    tutorial: tutorial?.id !== AUTHORING_TOUR_OFFER_ID || newWorld
-      ? tutorial : { ...tutorial, body: authoringTourFirstVisitBody() },
-    tutorialNav,
+  useRegisterEditorCommands({
+    endTour: tour.end,
+    prevTourStep: tour.prev,
+    nextTourStep: () => { void tour.next(); },
+    playTour: () => { void tour.play?.(); },
+    applyTourExample: tour.applyExample,
+    dismissTourSaveNote: tour.dismissSaveNote,
+    takeTourOffer: takeOffer,
+    openTourEffect: openEffect,
+    closeTourEffect: closeEffect,
+    editTourTestLine: onTestLineEdit,
     dismissModeNote,
-    takeOffer,
-  };
-  return <TourContext.Provider value={parts}>{children}</TourContext.Provider>;
+    nextTutorial: tutorialNav.next,
+    prevTutorial: tutorialNav.prev,
+  });
+  // The offer's note says something else on a world New World did not make. The text follows the language.
+  const firstVisitBody = authoringTourFirstVisitBody();
+  const shownTutorial = useMemo(
+    () => (tutorial?.id !== AUTHORING_TOUR_OFFER_ID || newWorld ? tutorial : { ...tutorial, body: firstVisitBody }),
+    [tutorial, newWorld, firstVisitBody],
+  );
+  const testLineEdit = testLine !== null && testLine.worldId === worldId ? testLine.text : null;
+  useLayoutEffect(() => {
+    store.set('tourStep', tour.step);
+    store.set('tourStepNumber', tour.stepNumber);
+    store.set('tourComplete', tour.complete);
+    store.set('tourCanUseExample', tour.canUseExample);
+    store.set('tourCanPlay', !!tour.play);
+    store.set('tourSaving', tour.saving);
+    store.set('tourSaveNote', tour.showSaveNote);
+    store.set('tourWorldId', worldId);
+    store.set('tourTestLine', testLineEdit);
+    store.set('tourEffectShown', effectShown);
+    store.set('tourOffer', offerPending);
+    store.set('tutorial', shownTutorial);
+    store.set('tutorialStep', tutorialNav.step);
+    store.set('tutorialTotal', tutorialNav.total);
+  });
+  return null;
 }
+export const TourHost = memo(TourHostBody);

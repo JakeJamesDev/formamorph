@@ -5,7 +5,8 @@ import AddDictionaryModal from '@/components/modals/AddDictionaryModal';
 import AddEntityModal from '@/components/modals/AddEntityModal';
 import ReplaceSourceModal from '@/components/modals/ReplaceSourceModal';
 import { useDevRoute } from '@/lib/devRouter';
-import { useBeginAdd, useBench } from './editorParts';
+import { useEditorCommands } from '@/contexts/editorCommandsHost';
+import { useBeginAdd } from './editorParts';
 
 /** The dialogs the editor itself opens. */
 
@@ -37,7 +38,8 @@ export const AddFromLibraryDialogs = memo(AddFromLibraryDialogsBody);
 /** The Bench's Replace From Library repair. It lives here because the Bench is a hook and the picker is a
  *  modal; the Bench only says which copy is being repaired. */
 export function ReplaceSourceDialogsBody() {
-  const { replaceSource, onReplaceCancel, onReplacePicked } = useBench();
+  const replaceSource = useEditorView('benchReplace');
+  const commands = useEditorCommands();
   const devRoute = useDevRoute();
   const [devDone, setDevDone] = useState(false);
   return (
@@ -45,10 +47,10 @@ export function ReplaceSourceDialogsBody() {
       {replaceSource && (
         <ReplaceSourceModal
           open
-          onOpenChange={(open) => { if (!open) onReplaceCancel(); }}
+          onOpenChange={(open) => { if (!open) commands.cancelReplace(); }}
           kind={replaceSource.kind}
           name={replaceSource.name}
-          onReplace={onReplacePicked}
+          onReplace={commands.pickReplacement}
         />
       )}
       {/* DEV: the picker over a canned copy, since in the app it opens only from an Issues row. */}

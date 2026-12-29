@@ -6,7 +6,7 @@ import { useTourAnchor } from '@/lib/authoringTour/useTourAnchor';
 import type { AuthoringTour } from '@/lib/authoringTour/useAuthoringTour';
 
 /** The one-time note on the Save button, after the tour's first save. It counts as no step. */
-export function TourSaveNote({ tour }: { tour: AuthoringTour }) {
+export function TourSaveNote({ tour }: { tour: Pick<AuthoringTour, 'showSaveNote' | 'dismissSaveNote'> }) {
   const { t } = useTranslation('help');
   const onTop = useTutorialScreenOnTop('worldEditor');
   // eslint-disable-next-line i18next/no-literal-string -- tour anchor id

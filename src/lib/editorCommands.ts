@@ -1,3 +1,5 @@
+import type { ReplacementPick } from '@/lib/sourceChecks';
+
 /** The calls that belong to one part of the editor and run from another. Each part registers its own. */
 export interface EditorCommands {
   save: () => Promise<boolean>;
@@ -10,6 +12,24 @@ export interface EditorCommands {
   exportWorld: () => void;
   /** Drops the pending marks of the links made this visit. */
   clearPendingLinks: () => void;
+  /** The flask's one button. */
+  toggleBench: () => void;
+  closeBench: () => void;
+  cancelReplace: () => void;
+  pickReplacement: (pick: ReplacementPick) => void;
+  endTour: () => void;
+  prevTourStep: () => void;
+  nextTourStep: () => void;
+  playTour: () => void;
+  applyTourExample: () => void;
+  dismissTourSaveNote: () => void;
+  takeTourOffer: () => void;
+  openTourEffect: () => void;
+  closeTourEffect: () => void;
+  editTourTestLine: (text: string) => void;
+  dismissModeNote: () => void;
+  nextTutorial: () => void;
+  prevTutorial: () => void;
 }
 
 /** One object for one mounted editor. A call before its part committed is a bug, so it throws. */
@@ -27,6 +47,23 @@ export function createEditorCommands() {
     promptLeave: (then) => run('promptLeave')(then),
     exportWorld: () => run('exportWorld')(),
     clearPendingLinks: () => run('clearPendingLinks')(),
+    toggleBench: () => run('toggleBench')(),
+    closeBench: () => run('closeBench')(),
+    cancelReplace: () => run('cancelReplace')(),
+    pickReplacement: (pick) => run('pickReplacement')(pick),
+    endTour: () => run('endTour')(),
+    prevTourStep: () => run('prevTourStep')(),
+    nextTourStep: () => run('nextTourStep')(),
+    playTour: () => run('playTour')(),
+    applyTourExample: () => run('applyTourExample')(),
+    dismissTourSaveNote: () => run('dismissTourSaveNote')(),
+    takeTourOffer: () => run('takeTourOffer')(),
+    openTourEffect: () => run('openTourEffect')(),
+    closeTourEffect: () => run('closeTourEffect')(),
+    editTourTestLine: (text) => run('editTourTestLine')(text),
+    dismissModeNote: () => run('dismissModeNote')(),
+    nextTutorial: () => run('nextTutorial')(),
+    prevTutorial: () => run('prevTutorial')(),
   };
   return { commands, register: (part: Partial<EditorCommands>) => { Object.assign(registered, part); } };
 }

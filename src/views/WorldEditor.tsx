@@ -52,9 +52,9 @@ const WorldEditor = ({ initialBenchTab, initialBenchLocation, ...shell }: WorldE
             <EditorViewStoreContext.Provider value={viewStore}>
               <EditorActionsProvider store={viewStore}>
                 <EditorCommandsContext.Provider value={commandsHost}>
-                  <BenchRun requestKey={shell.requestKey} initialBenchTab={initialBenchTab} initialBenchLocation={initialBenchLocation}>
-                    <EditorShell {...shell} />
-                  </BenchRun>
+                  {/* Before the shell, so the Bench's commands and values exist when the parts commit. */}
+                  <BenchRun requestKey={shell.requestKey} initialBenchTab={initialBenchTab} initialBenchLocation={initialBenchLocation} />
+                  <EditorShell {...shell} />
                 </EditorCommandsContext.Provider>
               </EditorActionsProvider>
             </EditorViewStoreContext.Provider>

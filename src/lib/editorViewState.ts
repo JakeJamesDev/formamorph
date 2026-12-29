@@ -17,6 +17,11 @@ import type { DictionaryPanelTab } from '@/views/dictionaryPanelTabs';
 import type { DictionaryBookPanelTab } from '@/views/dictionaryBookPanelTabs';
 import type { ConnectionOpen } from '@/managers/LocationConnections';
 import type { SaveStatus } from '@/components/editor/useSaveStatus';
+import type { BenchPopoverProps, TestBenchProps } from '@/lib/testBench/benchProps';
+import type { OpeningPickHandle } from '@/lib/testBench/useOpeningPick';
+import type { MissingSource } from '@/lib/sourceChecks';
+import type { TourStep } from '@/lib/authoringTour/steps';
+import type { TutorialEntry } from '@/lib/tutorials';
 
 // Object keys, so a RevealTab without one fails to type.
 const TABS: Record<RevealTab, true> = {
@@ -73,6 +78,43 @@ export type EditorViewState = PerTab<'selection', string | null> & PerTab<'folds
   autoSaved: boolean;
   /** The Authoring Tour runs on the open world. */
   touring: boolean;
+  /** The full Test Bench panel shows, and where it sits on desktop. */
+  benchOpen: boolean;
+  benchDocked: boolean;
+  benchEmbedded: boolean;
+  /** The flask: pressed, its two totals, and a failed rule pass. */
+  benchActive: boolean;
+  benchCount: number;
+  benchNewCount: number;
+  benchFailed: boolean;
+  /** The findings and their actions, as the popover and panel draw them. Held while neither shows. */
+  benchIssues: TestBenchProps['issues'] | null;
+  /** The popover's own list, so the flask does not redraw for the panel's. */
+  benchPopoverIssues: TestBenchProps['issues'] | null;
+  benchPopover: Omit<BenchPopoverProps, 'issues'> | null;
+  benchPanel: Omit<TestBenchProps, 'issues'> | null;
+  /** The copy waiting on a Replace From Library pick. */
+  benchReplace: MissingSource | null;
+  openingPick: OpeningPickHandle | null;
+  /** The world's measured publish size, or null until the first measure. */
+  publishBytes: number | null;
+  /** The tour's current step, or null while it does not run, and what its controls show. */
+  tourStep: TourStep | null;
+  tourStepNumber: number;
+  tourComplete: boolean;
+  tourCanUseExample: boolean;
+  tourCanPlay: boolean;
+  tourSaving: boolean;
+  tourSaveNote: boolean;
+  tourWorldId: string | null;
+  tourTestLine: string | null;
+  tourEffectShown: boolean;
+  /** The tour offer waits on the open world. */
+  tourOffer: boolean;
+  /** The editor's first-visit note on screen, and its place in its run. */
+  tutorial: TutorialEntry | null;
+  tutorialStep: number;
+  tutorialTotal: number;
 };
 
 export type EditorViewStore = SliceStore<EditorViewState>;
@@ -115,5 +157,33 @@ export function createEditorViewStore(initialTab: string = WORLD_EDITOR_TABS[0].
     saveStatus: 'clean',
     autoSaved: false,
     touring: false,
+    benchOpen: false,
+    benchDocked: false,
+    benchEmbedded: false,
+    benchActive: false,
+    benchCount: 0,
+    benchNewCount: 0,
+    benchFailed: false,
+    benchIssues: null,
+    benchPopoverIssues: null,
+    benchPopover: null,
+    benchPanel: null,
+    benchReplace: null,
+    openingPick: null,
+    publishBytes: null,
+    tourStep: null,
+    tourStepNumber: 1,
+    tourComplete: false,
+    tourCanUseExample: false,
+    tourCanPlay: false,
+    tourSaving: false,
+    tourSaveNote: false,
+    tourWorldId: null,
+    tourTestLine: null,
+    tourEffectShown: false,
+    tourOffer: false,
+    tutorial: null,
+    tutorialStep: 1,
+    tutorialTotal: 0,
   });
 }

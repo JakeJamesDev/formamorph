@@ -63,6 +63,11 @@ export function useTourRecord(worldId: string | null): TourRecord | null {
   return useSyncExternalStore(subscribe, () => readTourRecord(worldId), () => null);
 }
 
+/** Whether a tour runs on this world. A step change does not redraw the reader. */
+export function useTouring(worldId: string | null): boolean {
+  return useSyncExternalStore(subscribe, () => readTourRecord(worldId) !== null, () => false);
+}
+
 export function writeTourRecord(worldId: string, record: TourRecord) {
   publish({ ...snapshot, [worldId]: record });
 }

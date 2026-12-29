@@ -4,6 +4,8 @@ import { useGameData } from '@/contexts/GameDataContext';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { DetailFooterScope } from '@/components/ui/detail-footer';
 import { useEditorActions } from '@/contexts/editorActionsHost';
+import { useEditorView } from '@/contexts/editorViewStore';
+import { OpeningPickProvider } from '@/contexts/OpeningPickContext';
 import { CodeCardNavigationContext, type CodeCardNavigation } from '@/lib/codeCardNavigation';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { OpenWorldIdProvider, SupporterCopyProvider } from '@/lib/useSupporterCopyBlock';
@@ -65,6 +67,11 @@ function WorldProviders({ children }: { children: ReactNode }) {
   );
 }
 
+/** The Test Bench's Opening pick, for every Test Code box. A new pick redraws only its readers. */
+function OpeningPickHost({ children }: { children: ReactNode }) {
+  return <OpeningPickProvider value={useEditorView('openingPick')}>{children}</OpeningPickProvider>;
+}
+
 /** The editor's layout. It reads only the screen size; each part reads its own values. */
 export function EditorShellBody({
   onClose, embedded = false, backButton, newWorld = false, inGame = false, startTour = false, onPlay,
@@ -76,9 +83,9 @@ export function EditorShellBody({
   const dockedSearch = useRef<HTMLDivElement>(null);
   const panelGroup = useRef<ImperativePanelGroupHandle>(null);
   return (
-    <WorldProviders>
-      <LinkingHost>
-        <TourHost newWorld={newWorld} inGame={inGame} startTourOnOpen={startTour} onPlay={onPlay}>
+    <OpeningPickHost>
+      <WorldProviders>
+        <LinkingHost>
           <TabHost editorRoot={editorRoot} dockedSearch={dockedSearch} onClose={onClose}>
             <TourSurface />
             <div className={`${embedded ? 'h-full' : 'app-viewport pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'} flex flex-col overflow-hidden`}>
@@ -152,11 +159,13 @@ export function EditorShellBody({
               />
               <TourNotes />
               <LeaveRun leaveRef={leaveRef} exitRef={exitRef} editorRoot={editorRoot} />
+              {/* After the routes, so a resumed tour's step wins over the tab the host asks for. */}
+              <TourHost newWorld={newWorld} inGame={inGame} startTourOnOpen={startTour} onPlay={onPlay} />
             </div>
           </TabHost>
-        </TourHost>
-      </LinkingHost>
-    </WorldProviders>
+        </LinkingHost>
+      </WorldProviders>
+    </OpeningPickHost>
   );
 }
 export const EditorShell = memo(EditorShellBody);

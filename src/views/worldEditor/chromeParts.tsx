@@ -24,7 +24,7 @@ import { EDITOR_MODE_TUTORIAL_ID } from '@/lib/tutorials';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { openWorldBlock } from '@/lib/supporterCopy';
 import { useIsMobile } from '@/lib/useIsMobile';
-import { useBench, useEditorTabTables, useTourParts } from './editorParts';
+import { useTutorialNav, useEditorTabTables } from './editorParts';
 
 /** The controls of the app bar, the mobile header and the section rail. */
 
@@ -42,7 +42,9 @@ function useHasHiddenData(): boolean {
 export function ModeSwitchBody() {
   const { t } = useTranslation('editor');
   const { mode, setMode } = useEditorMode();
-  const { tutorial, tutorialNav, dismissModeNote } = useTourParts();
+  const tutorial = useEditorView('tutorial');
+  const tutorialNav = useTutorialNav();
+  const { dismissModeNote } = useEditorCommands();
   const touring = useEditorView('touring');
   const hasHiddenData = useHasHiddenData();
   // Using the control is itself the lesson, so it retires the tutorial as surely as the button does.
@@ -101,18 +103,17 @@ export const HistoryPart = memo(HistoryPartBody);
 
 /** The flask's first stop is quick triage; the full panel is one button inside it. */
 export function BenchButtonBody() {
-  const bench = useBench();
+  const popover = useEditorView('benchPopover');
+  const issues = useEditorView('benchPopoverIssues');
+  const count = useEditorView('benchCount');
+  const newCount = useEditorView('benchNewCount');
+  const failed = useEditorView('benchFailed');
+  const active = useEditorView('benchActive');
+  const { toggleBench } = useEditorCommands();
+  const button = <TestBenchButton count={count} newCount={newCount} failed={failed} open={active} onClick={toggleBench} />;
   return (
     <span data-tour-anchor="test-bench" className="inline-flex">
-      <BenchPopover {...bench.popoverProps}>
-        <TestBenchButton
-          count={bench.count}
-          newCount={bench.newCount}
-          failed={bench.failed}
-          open={bench.active}
-          onClick={bench.toggleFlask}
-        />
-      </BenchPopover>
+      {popover && issues ? <BenchPopover {...popover} issues={issues}>{button}</BenchPopover> : button}
     </span>
   );
 }
@@ -152,7 +153,7 @@ export function SectionRailBody({ autoCollapsed }: { autoCollapsed: boolean }) {
   const { t } = useTranslation('editor');
   const { tabGroups } = useEditorTabTables();
   const activeTab = useEditorView('activeTab');
-  const bench = useBench();
+  const embedded = useEditorView('benchEmbedded');
   return (
     <NavRail
       label={t(($) => $.editor.worldEditor.editorSections)}
@@ -160,7 +161,7 @@ export function SectionRailBody({ autoCollapsed }: { autoCollapsed: boolean }) {
       value={activeTab}
       storageKey={RAIL_STORAGE_KEY}
       autoCollapsed={autoCollapsed}
-      disabled={bench.embedded}
+      disabled={embedded}
     />
   );
 }

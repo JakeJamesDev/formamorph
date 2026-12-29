@@ -134,8 +134,9 @@ function OptimizeButton({ progress, onRun, blocked }: OptimizeControl) {
 }
 
 /** The Media tab's header row: the Publish Size meter, then grouping, Largest First, the filter and Optimize Images. */
-export function MediaHeader({ publishBytes, grouping, onGroupingChange, largestFirst, onLargestFirstChange, filter, onFilterChange, optimize }: {
-  publishBytes: number | null;
+export function MediaHeader({ publishMeter, grouping, onGroupingChange, largestFirst, onLargestFirstChange, filter, onFilterChange, optimize }: {
+  /** The Publish Size meter. */
+  publishMeter: ReactNode;
   grouping: MediaGrouping;
   onGroupingChange: (grouping: MediaGrouping) => void;
   largestFirst: boolean;
@@ -148,7 +149,7 @@ export function MediaHeader({ publishBytes, grouping, onGroupingChange, largestF
   const byType = grouping === 'type';
   return (
     <div className="flex flex-shrink-0 items-center gap-1" data-media-header>
-      <MediaPublishMeter bytes={publishBytes} />
+      {publishMeter}
       <IconToggle
         label={t(($) => $.editor.mediaHeader.groupByType)}
         pressed={byType}

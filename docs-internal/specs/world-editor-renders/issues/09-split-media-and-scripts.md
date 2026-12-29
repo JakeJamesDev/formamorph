@@ -13,6 +13,7 @@ Model rationale: Default rule: the spec settles each exception of these two tabs
 - [ ] The image optimize run also outlives the tab, and its progress is a value in the Editor View Store.
 - [ ] The Media filter and its empty frame, the search folds, a refused script edit, the script to focus and the last shown script live in the Editor View Store.
 - [ ] The Media rule reads the filter, so a blank card stays selected under No Images. A deleted image falls back to the gallery's last image, or to nothing.
+- [ ] Each of the two rule files holds its own rule. No interim check is left in any tab. History and the Media rule give the same answer for a hidden Media tab, or the Landed section says why they differ.
 - [ ] The Landed section lists every state in the two adapters and says where it went (D3).
 - [ ] The interim host and every hidden-tab run are gone.
 - [ ] Rows for the two tabs in both layouts: fold a group, select another item, open the tab for the first time, open it again; and Find moving to a hit on another tab.

@@ -10,10 +10,8 @@ const rename = async () => {
   await passTime(100);
 };
 
-// Both layouts. The Bench and tour parts read values whose holders renew on a mode switch.
-const ADVANCED = [
-  'bench run', 'mode switch', 'bench button', 'tour bar', 'palette', 'bench drawer', 'replace source', 'routes', 'tour notes',
-];
+// Both layouts. `bench run` owns the mode's effect on the Bench and draws nothing.
+const ADVANCED = ['bench run', 'mode switch', 'palette', 'routes'];
 
 export const rows: RedrawRow[] = [{
   change: 'Saved fades to the muted Save',
@@ -47,8 +45,7 @@ export const rows: RedrawRow[] = [{
   layouts: ['desktop'],
   redraws: [
     ...ADVANCED,
-    'find bar', 'list pane', 'section rail', 'detail footer', 'bench dock',
-    'in game panel',
+    'find bar', 'section rail', 'detail footer',
   ],
   prepare: () => passTime(100),
   act: async () => { pickEditorMode('Advanced'); await passTime(100); },
@@ -57,7 +54,7 @@ export const rows: RedrawRow[] = [{
   layouts: ['mobile'],
   redraws: [
     ...ADVANCED,
-    'mobile list holder', 'sections bar', 'in game sheet',
+    'mobile list holder', 'sections bar',
   ],
   prepare: () => passTime(100),
   act: async () => { pickEditorMode('Advanced'); await passTime(100); },

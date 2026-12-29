@@ -11,7 +11,7 @@ import { useSurfaceTab } from '@/components/ui/surface';
 import { useListEditor, type ListEditorParts } from '@/components/listEditorHooks';
 import { useEditorMode } from '@/lib/editorMode';
 import { useIsMobile } from '@/lib/useIsMobile';
-import { useTourRecord } from '@/lib/authoringTour/progress';
+import { useTouring } from '@/lib/authoringTour/progress';
 import { useDownscalePrompt } from '@/lib/useDownscalePrompt';
 import { terminateWorker as terminateJsonWorker } from '@/lib/jsonFileWorkerUtils';
 import { openWorldBlock } from '@/lib/supporterCopy';
@@ -37,6 +37,7 @@ import { useEntityPick } from '../../managers/useEntityPick';
 import { useWorldDictionaryAdapter } from '../../managers/useWorldDictionaryAdapter';
 import { useWorldMediaEditor } from '../../managers/useWorldMediaEditor';
 import type { OptimizeControl } from '../../managers/MediaHeader';
+import { PublishMeterPart } from './benchParts';
 import { useWorldOpeningsEditor } from '../../managers/useWorldOpeningsEditor';
 import { useHistoryReveal } from '../useHistoryReveal';
 import { HistoryPlaceRecorder } from '../HistoryPlaceRecorder';
@@ -51,7 +52,9 @@ import type { StatPanelTab } from '../statPanelTabs';
 import type { TraitPanelTab } from '../traitPanelTabs';
 import type { DictionaryPanelTab } from '../dictionaryPanelTabs';
 import type { DictionaryBookPanelTab } from '../dictionaryBookPanelTabs';
-import { TabContext, TabShapeContext, useBench, useEditorTabTables, useLinking, type EditorRefs, type TabParts, type TabShape } from './editorParts';
+import { TabContext, TabShapeContext, useEditorTabTables, useLinking, type EditorRefs, type TabParts, type TabShape } from './editorParts';
+
+const PUBLISH_METER = <PublishMeterPart />;
 
 /**
  * Runs the unsplit tab adapters, hidden tabs included, and hands the open tab's list and detail to the parts
@@ -71,11 +74,10 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   const actions = useEditorActions();
   const commands = useEditorCommands();
   const linking = useLinking();
-  const bench = useBench();
   const historyMoves = useWorldHistoryMoves();
   const { setMode } = useEditorMode();
   const isMobile = useIsMobile();
-  const touring = useTourRecord(worldId) !== null;
+  const touring = useTouring(worldId);
   const tabTables = useEditorTabTables();
   const { visibleTabs } = tabTables;
   const { select, showTab, navigateToItem } = actions;
@@ -402,7 +404,7 @@ export function TabHost({ editorRoot: editorRootRef, dockedSearch: dockedSearchR
   const selectMediaItem = useCallback((id: string | null) => select('media', id), [select]);
   const mediaParts = useWorldMediaEditor({
     selectedId: selections.media ?? null, onSelect: selectMediaItem, search, onGoTo: actions.goToMediaParent,
-    publishBytes: bench.publishBytes,
+    publishMeter: PUBLISH_METER,
     optimize: { progress: optimizeProgress, onRun: () => { void optimizeImages(); }, blocked: optimizeBlock },
   });
   const selectOpeningsOwner = useCallback((id: string | null) => select('openings', id), [select]);
