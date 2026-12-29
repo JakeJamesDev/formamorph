@@ -75,7 +75,7 @@ const tutorialNoteButton = () => [...document.querySelectorAll<HTMLElement>('[ro
 
 /**
  * Closes what the last request opened, the way a player does: Cancel on a leave prompt, a tutorial note's
- * own button, Escape on the rest. A note shows 600 ms after its screen opens, and takes Escape while it shows.
+ * own button, Escape on the rest. A note shows 600 ms after its screen opens.
  * It reads the registry, not the DOM, where a closed dialog can linger: a restart that depends on timing
  * would change what the next rows carry over.
  */

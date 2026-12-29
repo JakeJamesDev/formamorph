@@ -257,7 +257,6 @@ describe('Authoring Tour steps', () => {
     const back = document.querySelector('svg.lucide-arrow-left')?.closest('button');
     fireEvent.click(back!);
     await screen.findByRole('alertdialog');
-    // Wait for the note to leave before Escape: a note still on top would take the key itself.
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'World Name' })).not.toBeInTheDocument());
 
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });

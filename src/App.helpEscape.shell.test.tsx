@@ -3,7 +3,7 @@ import { renderAppShell } from '@/test/appShell';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StoredWorldRecord } from '@/services/WorldStorageService';
-import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
+import { resetTutorials } from '@/lib/tutorials';
 
 /** Escape with the help window open over each screen, driven through the whole App. */
 
@@ -37,8 +37,6 @@ const helpWindow = () => document.getElementById('formaquestion-window');
 
 async function openHelpOver({ label, id }: (typeof SCREENS)[number]) {
   const shell = await renderAppShell({ worlds: [harborWorld] });
-  // An open tutorial note is a popover, which takes Escape first.
-  act(() => TUTORIALS.forEach((tutorial) => markTutorialSeen(tutorial.id)));
   await waitFor(() => expect(shell.surfaces().screen).toBe('mainMenu'));
   await shell.settle();
   if (id === 'worldEditor') {

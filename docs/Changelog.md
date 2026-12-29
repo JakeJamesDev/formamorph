@@ -166,6 +166,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Keep Mine on an entity or dictionary now holds through later world updates.** Before, a second update could replace it without asking. Two copies of one item also get their own answers.
   - **The World Editor puts your library Avatars that a world's entities use into the world, so other players see them.** It checks each time you open a world, and a message says how many. Save the world to keep them. If this device doesn't have an Avatar, its entity keeps the pick.
   - **In a World Editor code box, Escape right after you type now closes only the suggestion list.** Before, it could also close the window or full screen the box was in.
+  - **Escape now closes Settings and other windows while a tutorial note shows.** Before, it did nothing until you closed the note. In the World Editor and Community Creations, it goes back as usual.
   - **A World Option a script sets now counts for the rest of the turn.** After the AI scripts read the new value. Later prompts, the placeholders the Option pins, and Skill results use it too.
   - **A weather that a script sets now counts for later scripts and requirements in the same turn.** A trait or item that requires Storm works at once. Regenerate Stats counts that weather, and so does Regenerate Choices unless a trait that an item gives set it. Both need a turn played from this version on.
 - **🛠️ Developer tooling**

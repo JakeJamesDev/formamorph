@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { useTranslation } from 'react-i18next';
-import { Popover, PopoverAnchor, PopoverArrow, PopoverContent } from '@/components/ui/popover';
+import { NotePopover, NotePopoverAnchor, NotePopoverArrow, NotePopoverContent } from '@/components/ui/note-popover';
 import { Button } from '@/components/ui/button';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { useAnchorCovered } from '@/lib/useAnchorCovered';
@@ -15,8 +15,8 @@ type Align = 'start' | 'center' | 'end';
  * The tutorial layer's note: an explanation beside a control, with the buttons its caller supplies.
  *
  * It anchors either to `children`, which it wraps, or to an `anchor` element found elsewhere in the page.
- * `open` is fully controlled with no `onOpenChange`, so Radix's own dismissals (outside click, Escape) can't
- * close it, and a stray click can't silently retire a note the user never read.
+ * Only `open` closes it: a stray click can't retire a note the user never read, and Escape goes to the dialog
+ * or screen under it.
  */
 export function TutorialNote({ open, title, body, points, action, footer, anchor, within, side = 'bottom', align = 'end', width = 'w-72', children }: {
   open: boolean;
@@ -47,16 +47,16 @@ export function TutorialNote({ open, title, body, points, action, footer, anchor
   const shown = open && !!target && !covered;
   useEffect(() => (shown ? registerShownTutorialNote() : undefined), [shown]);
   return (
-    <Popover open={shown}>
+    <NotePopover>
       {anchor === undefined ? (
-        <PopoverAnchor asChild>
+        <NotePopoverAnchor asChild>
           <Slot ref={setWrapped}>{children}</Slot>
-        </PopoverAnchor>
+        </NotePopoverAnchor>
       ) : (
-        <PopoverAnchor virtualRef={virtualRef} />
+        <NotePopoverAnchor virtualRef={virtualRef} />
       )}
       {shown && (
-        <PopoverContent
+        <NotePopoverContent
           side={side}
           align={align}
           sideOffset={8}
@@ -64,15 +64,13 @@ export function TutorialNote({ open, title, body, points, action, footer, anchor
           // The app's <body> is a zero-height fixed-layout shell, so the default clipping-ancestor
           // boundary reports no room anywhere and flips the popover off the top of the screen.
           collisionBoundary={[...(within ? [within] : []), ...(typeof document === 'undefined' ? [] : [document.documentElement])]}
-          role="dialog"
           aria-label={title}
-          onOpenAutoFocus={(e) => e.preventDefault()}
           // Radix portals this to <body>, but React events bubble the React tree, not the DOM — so a
           // tutorial anchored inside a clickable ancestor hands it every click on Next.
           onClick={(e) => e.stopPropagation()}
           className={`${width} space-y-2 ${reduceMotion ? 'animate-none' : ''}`}
         >
-          <PopoverArrow />
+          <NotePopoverArrow />
           <p className="font-medium leading-none">{title}</p>
           {body && <Hint>{body}</Hint>}
           {points && (
@@ -86,9 +84,9 @@ export function TutorialNote({ open, title, body, points, action, footer, anchor
           )}
           {action && <div className="pt-1">{action}</div>}
           <div className="flex items-center justify-end gap-2 pt-1">{footer}</div>
-        </PopoverContent>
+        </NotePopoverContent>
       )}
-    </Popover>
+    </NotePopover>
   );
 }
 

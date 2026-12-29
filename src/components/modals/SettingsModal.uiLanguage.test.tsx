@@ -42,11 +42,8 @@ function openSettings() {
 
 const picker = () => screen.queryByRole('combobox', { name: /App Language/ });
 
-/** The timed tutorial swallows Escape if it lands over an open picker, so the picker opens after it. */
 async function openPicker(user: ReturnType<typeof userEvent.setup>) {
-  const tip = await screen.findByRole('dialog', { name: 'Simple vs. Advanced' });
   await user.click(picker()!);
-  await waitFor(() => expect(tip).not.toBeInTheDocument());
   return screen.findByRole('listbox');
 }
 

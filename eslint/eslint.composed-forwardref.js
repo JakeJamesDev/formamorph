@@ -34,6 +34,7 @@ export const REF_SAFE_COMPOSED_CHILDREN = [
   'PopoverTrigger',
   'ContextMenuTrigger', // src/components/ui/context-menu.tsx chains the handlers it wraps
   'DialogClose', // src/components/ui/dialog.tsx — Radix's Close itself
+  'PopoverArrowShape', // src/components/ui/popover.tsx
   // lucide-react icons forward refs
   'ChevronDown',
   // Radix's own Slot — merging the ref it is handed into its child is the whole job.
