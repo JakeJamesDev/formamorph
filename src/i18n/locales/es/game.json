@@ -6079,6 +6079,7 @@
     "noEffect": "No existe el efecto {{id}}",
     "started": "{{name}} empezó",
     "ended": "{{name}} terminó",
+    "tooWeak": "{{name}} era demasiado débil para aplicarse",
     "change": "{{stat}} {{amount}}",
     "named": "{{name}}: {{change}}"
   },

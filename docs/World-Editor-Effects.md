@@ -97,7 +97,7 @@ A preset makes an Effect with one stat row and a **Duration** already filled in.
 Each dose has a power, 1 unless an item or a script sets another. Power multiplies every stat row: at power 2, "Strength +2" gives +4. Trait and Skill rows ignore it.
 
 - ⬆️ Under **Refresh** and **Extend**, an equal or higher power takes over the held Effect's power and time.
-- 🚫 A lower power is refused and changes nothing, so a weak dose never cuts a strong one short.
+- 🚫 A lower power is refused and changes nothing, so a weak dose never cuts a strong one short. The log says the dose was too weak to apply.
 - 📚 Under **Stack**, each copy keeps its own power.
 
 ## Modifiers

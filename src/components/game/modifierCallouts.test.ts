@@ -71,6 +71,10 @@ describe('calloutsOf', () => {
     expect(views(applied.events)).toEqual({ [hero]: [{ name: 'Healing Tonic' }, '+24 Vital'] });
   });
 
+  it('shows nothing for a refused weaker dose', () => {
+    expect(calloutsOf([{ kind: 'tooWeak', effectName: 'Vigor', holderId: 'hero' }], (text) => text, () => 'k').size).toBe(0);
+  });
+
   it('gives every callout a fresh key, so the same change shown again starts over', () => {
     const events = apply({ holderId: 'hero', effectId: 'tonic' }).events;
     const first = calloutsOf(events, resolve, nextKey).get(hero)?.key;

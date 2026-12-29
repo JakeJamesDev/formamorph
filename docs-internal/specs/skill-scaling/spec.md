@@ -103,7 +103,7 @@ From the grill of 2026-12-28. R-numbers without a prefix are the Skills spec's (
 - A Skill's stat row gains one optional **scale** object: its terms, its direction (raise or lower), an optional At Least, an optional At Most, and a flag that turns rounding off. Absent = a plain amount, exactly as today.
 - A Skill's Apply Effect row gains the same object without the direction and the rounding flag, since power has neither.
 - With a scale, the row's `amount` or `power` is the **base**. It is a strength, not a signed change: the direction holds the sign. It can be 0 or negative, so "0.5 × Strength − 10" is possible. The Skill parser must keep a base power of 0 or less when a scale is present; today it drops one. An absent power with a scale is a base of 1.
-- A scale with no terms is not stored. The parser drops one, and drops a term it can't read. When no readable term is left, a stat row falls back to a plain amount: the base, stopped at 0, with the direction's sign. An Apply Effect row falls back to its base as a plain power. A base power of 0 or less has no plain form, so the parser drops that row. It never becomes full power.
+- A scale with no terms is not stored. The parser drops one, and drops a term it can't read. When no readable term is left, a stat row falls back to a plain amount: the base, stopped at 0, with the direction's sign. An Apply Effect row falls back to its base as a plain power. A base power of 0 or less has no plain form, so the parser drops that row. It never becomes full power. A scale that is not an object counts as absent, so the row stays plain. A stat row with readable terms but no readable direction reads its amount as a signed one, as the editor's first term does: −20 becomes Lower and 20, and 0 becomes Raise.
 - At Least is 0 or more. At Most is above 0 and at or above At Least. The parser drops a limit that is out of range. When At Most is below At Least, it keeps At Least and drops At Most. In the editor, a limit that breaks these rules stays in its box unsaved, as an unusable power does today.
 - Only a Skill's rows get a scale. The shared row types that items, traits and Effects use do not change.
 - No migration. Every new field is absent in existing worlds.
@@ -136,8 +136,8 @@ From the grill of 2026-12-28. R-numbers without a prefix are the Skills spec's (
 
 **Effects**
 
-- The Modifier settle reports a refused weaker application as an Effect event, beside started and ended, for every applier: items, Skills and scripts. The player's line names the Effect as its "started" line does. Placeholders are filled in, an unidentified or hidden item keeps its cover name, and no id shows. A Hidden Effect's event stays out of the player's log. The event makes no stat callout.
-- The Test Bench's line for a renewed Effect must not show for a refused one.
+- The Modifier settle reports a refused weaker application as an Effect event, beside started and ended, for every applier: items, Skills and scripts. The player's line names the Effect as its "started" line does. Like that line, it names no holder. It uses the name of the refused dose, not of the held copy. Placeholders are filled in, an unidentified or hidden item keeps its cover name, and no id shows. A Hidden Effect's event stays out of the player's log. The event makes no stat callout.
+- The Test Bench's line for a renewed Effect must not show for a refused one. It still shows when the same use also landed an accepted dose of that Effect on that holder.
 - The strength rule itself does not change.
 
 **World Editor**

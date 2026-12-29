@@ -85,6 +85,15 @@ describe('a use in the Bench', () => {
     expect(data.refusal).toBe('Wren doesn’t have enough Mana');
   });
 
+  it('says a weaker dose was too weak, and not that the held Effect now lasts', async () => {
+    const venom: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'time', hours: 3 }, modifiers: [] };
+    const dose = (id: string, power: number) => skill(id, id, { rows: [row({ kind: 'effect', effectId: 'venom', power })] });
+    const from = world([dose('strong', 2), dose('weak', 1)], { effects: [venom] });
+    let session = await sessionAfterUse(start(from), { skillId: 'strong' }, host);
+    session = await sessionAfterUse(session, { skillId: 'weak' }, host);
+    expect(buildSkillBench(session, {}).uses[0].changes).toEqual([{ holderId: 'wren', name: 'Wren', lines: ['Venom was too weak to apply'] }]);
+  });
+
   it('starts the cooldown, on a miss too', async () => {
     const missed = await after(world([skill('lunge', 'Lunge', { successChance: 0, cooldown: 1.5, rows: [vigor(-1)] })]));
     expect(missed.uses[0]).toMatchObject({ hit: false, changes: [], notes: [] });

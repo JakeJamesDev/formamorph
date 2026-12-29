@@ -6168,6 +6168,7 @@
     "noEffect": "Нет эффекта {{id}}",
     "started": "{{name}}: начало",
     "ended": "{{name}}: конец",
+    "tooWeak": "{{name}}: слишком слабо, не действует",
     "change": "{{stat}} {{amount}}",
     "named": "{{name}}: {{change}}"
   },

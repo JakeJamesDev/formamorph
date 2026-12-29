@@ -320,16 +320,19 @@ function titleOf({ skill, user, targets }: SkillUse, names: Names): string {
     : i18n.t(($) => $.editor.bench.skills.usedOn, { ...parts, targets: formatList(targets.map((one) => names.nameOf(idOf(one)))) });
 }
 
-/** A line for each applied Effect its holder already had, which starts nothing new: how long the copy lasts now. */
+/** A line for each applied Effect its holder already had and accepted, which starts nothing new: how long the copy lasts now. */
 function renewedLines(
   use: SkillUse, effects: readonly Effect[], landed: Pick<InventorySettleResult, 'changes' | 'modifiers'>, names: Names,
 ): { holderId: string; line: string }[] {
   const byId = effectsById(effects);
   return use.applications.flatMap(({ holderId, effectId }) => {
     const effect = byId.get(effectId);
-    const started = landed.changes.some((event) => event.kind === 'started' && event.holderId === holderId && event.effectName === effect?.name);
+    const events = landed.changes.filter((event) => event.holderId === holderId && event.effectName === effect?.name);
+    const started = events.some((event) => event.kind === 'started');
+    const refusedCount = events.filter((event) => event.kind === 'tooWeak').length;
+    const allRefused = refusedCount >= use.applications.filter((one) => one.holderId === holderId && one.effectId === effectId).length;
     const held = effect && heldEffectRows(landed.modifiers[holderId] ?? [], byId, NOW).find((row) => row.name === effect.name);
-    if (!held || started) return [];
+    if (!held || started || allRefused) return [];
     const name = names.resolve(held.name);
     return [{
       holderId,

@@ -401,6 +401,19 @@ describe('the rows on their holders', () => {
   });
 });
 
+describe('a Skill\'s weaker dose of a held Effect', () => {
+  it('logs that it was too weak', () => {
+    const might = effect('might', { name: 'Might' });
+    const world = { items: [], effects: [might], traits: TRAIT_WORLD };
+    const landAt = (power: number, state: Parameters<typeof landSkillUse>[1]) => landSkillUse(
+      oneUse(skill({ rows: [applyRow('might', { power })] })), state, world,
+    );
+    const first = landAt(2, { instances: [], traits: traitState(HERO_STATS), ledger: undefined, modifiers: {}, now: 0 });
+    const second = landAt(1, { instances: [], traits: first.traits, ledger: first.ledger, modifiers: first.modifiers, now: 1 });
+    expect(second.log).toEqual(['Might was too weak to apply']);
+  });
+});
+
 describe('cooldowns', () => {
   it('reads the hours left per holder and Skill, ready at the exact time', () => {
     const held = withCooldown({ wren: { mend: 5 } }, { holderId: 'hero', skillId: 'mend', readyAt: 14 });

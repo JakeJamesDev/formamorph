@@ -6138,6 +6138,7 @@
     "noEffect": "No Effect {{id}}",
     "started": "{{name}} started",
     "ended": "{{name}} ended",
+    "tooWeak": "{{name}} was too weak to apply",
     "change": "{{stat}} {{amount}}",
     "named": "{{name}}: {{change}}"
   },

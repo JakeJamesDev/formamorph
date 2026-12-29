@@ -5990,6 +5990,7 @@
     "noEffect": "Kein Effekt {{id}}",
     "started": "{{name}} begonnen",
     "ended": "{{name}} beendet",
+    "tooWeak": "{{name}} war zu schwach, um zu wirken",
     "change": "{{stat}} {{amount}}",
     "named": "{{name}}: {{change}}"
   },

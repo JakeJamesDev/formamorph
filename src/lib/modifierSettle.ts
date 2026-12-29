@@ -130,7 +130,7 @@ export type HolderStatTraits = (holderId: string) => readonly Trait[];
 
 /** One thing a settle did, in order, for the log. `hidden` marks a Hidden Effect's, which the player's log drops. */
 export type EffectEvent = { effectName: string; hidden?: true } & (
-  | { kind: 'started' | 'ended'; holderId: string }
+  | { kind: 'started' | 'ended' | 'tooWeak'; holderId: string }
   | {
     kind: 'change'; holderId: string; statId: string; statName: string; facet: ItemStatFacet; amount: number; source?: InstantSource;
     /** A copy's end reversing what it moved. */
@@ -544,7 +544,10 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     if (held) {
       const heldPower = powerOf(held);
       // A weaker application is refused.
-      if (power < heldPower) return;
+      if (power < heldPower) {
+        events.push({ kind: 'tooWeak', ...face, holderId });
+        return;
+      }
       let next: ModifierCopy = held;
       if (held.endsAt !== undefined) {
         const end = effect.stackMode === 'extend' ? durationEnd(duration, held.endsAt) : endsAt;
@@ -703,8 +706,10 @@ export function retimeCopies(
 /** The log line for one event: "Blessed started", "Blessed: Strength +2". Null when a change rounds to nothing. */
 export function effectEventLine(event: EffectEvent, resolve: (text: string) => string = (text) => text): string | null {
   const name = resolve(event.effectName);
-  if (event.kind !== 'change') {
-    return event.kind === 'started' ? i18n.t(($) => $.game.modifierSettle.started, { name }) : i18n.t(($) => $.game.modifierSettle.ended, { name });
+  switch (event.kind) {
+    case 'started': return i18n.t(($) => $.game.modifierSettle.started, { name });
+    case 'ended': return i18n.t(($) => $.game.modifierSettle.ended, { name });
+    case 'tooWeak': return i18n.t(($) => $.game.modifierSettle.tooWeak, { name });
   }
   const amount = formatStatDelta(event.amount);
   if (amount === null) return null;

@@ -104,13 +104,22 @@ describe('the strength rule', () => {
   const start = () => statsOf(stat('strength', 5, 100), stat('health', 10, 10));
   const modes = [['Refresh', undefined], ['Extend', 'extend' as const]] as const;
 
-  it.each(modes)('refuses a weaker application under %s: nothing changes and nothing is logged', (_label, stackMode) => {
+  it.each(modes)('refuses a weaker application under %s: nothing changes and the log says it was too weak', (_label, stackMode) => {
     const curse = effect('curse', { modifiers: rows, ...(stackMode && { stackMode }) });
     const play = run([curse], start(), [0, { effectId: 'curse', power: 2 }], [1, { effectId: 'curse', power: 1 }]);
     const [first, second] = play.results;
     expect(second.ledger).toEqual(first.ledger);
     expect(second.entityStats).toEqual(first.entityStats);
-    expect(second.events).toEqual([]);
+    expect(second.events).toEqual([{ kind: 'tooWeak', effectName: 'Curse', holderId: 'hero' }]);
+    expect(effectLog(second)).toEqual(['Curse was too weak to apply']);
+  });
+
+  it('keeps a Hidden Effect\'s refusal out of the player\'s log, and fills the name\'s placeholders in a shown one', () => {
+    const [hidden, shown] = [effect('curse', { name: '{who} Curse', modifiers: rows, hidden: true }), effect('curse', { name: '{who} Curse', modifiers: rows })].map((curse) =>
+      run([curse], start(), [0, { effectId: 'curse', power: 2 }], [1, { effectId: 'curse', power: 1 }]).results[1]);
+    const resolve = (text: string) => text.replace('{who}', 'Witch');
+    expect(effectLog(hidden, resolve)).toEqual([]);
+    expect(effectLog(shown, resolve)).toEqual(['Witch Curse was too weak to apply']);
   });
 
   it.each(modes)('takes an equal application\'s time under %s without moving values', (label, stackMode) => {
@@ -155,6 +164,7 @@ describe('the strength rule', () => {
     const bleed = effect('bleed', { stackMode: 'stack', modifiers: [row('strength', 1)] });
     const play = run([bleed], start(), [0, { effectId: 'bleed', power: 3 }], [1, { effectId: 'bleed', power: 1 }]);
     expect(play.ledger.hero.map((copy) => copy.power ?? 1)).toEqual([3, 1]);
+    expect(play.results[1].events.map((event) => event.kind)).not.toContain('tooWeak');
     expect(heroStat(play.entityStats, 'strength').value).toBe(9);
   });
 });

@@ -77,6 +77,44 @@ describe('an item use that applies an Effect', () => {
     expect(strength(play)).toBe(7);
   });
 
+  describe('with a stronger dose already held', () => {
+    const strong = (play: Play): Play => {
+      const settled = settleInventory({
+        instances: play.instances, previous: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, now: 0,
+        effectWrites: [{ kind: 'apply', effectId: 'might', holder: { kind: 'you' }, power: 2 }],
+      }, world);
+      return { ...play, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers };
+    };
+
+    it('logs that an item\'s weaker dose was too weak', () => {
+      const play = strong(act(start(), [gain('tonic')]));
+      expect(act(play, [use(play, 'tonic')], 1).log).toEqual(['Might was too weak to apply']);
+    });
+
+    it('logs that a script\'s weaker dose was too weak', () => {
+      const play = strong(start());
+      const settled = settleInventory({
+        instances: [], traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, now: 1,
+        effectWrites: [{ kind: 'apply', effectId: 'might', holder: { kind: 'you' } }],
+      }, world);
+      expect(settled.log).toEqual(['Might was too weak to apply']);
+    });
+
+    it.each([
+      ['an unidentified', { state: { unidentified: true as const } }, 'Murky Vial was too weak to apply'],
+      ['a hidden', { visibility: 'hidden' as const }, 'An item was too weak to apply'],
+    ])('keeps %s item\'s cover name', (_label, face, line) => {
+      const covered = { ...tonic, unidentifiedName: 'Murky Vial' };
+      const play = strong(act(start(), [gain('tonic')]));
+      const instances = play.instances.map((one) => ({ ...one, ...face }));
+      const settled = settleInventory({
+        instances, previous: instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, now: 1,
+        itemUses: applyInventoryOps(instances, [use(play, 'tonic')], { world: { items }, source: 'script', newId: () => 'n', runtimeItems: [] }).itemUses,
+      }, { ...world, items: [covered, draught, charm] });
+      expect(settled.log).toEqual([line]);
+    });
+  });
+
   it('takes the row\'s duration override', () => {
     let play = act(start(), [gain('draught')]);
     play = act(play, [use(play, 'draught')], 1);
