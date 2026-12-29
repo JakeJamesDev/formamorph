@@ -13,11 +13,54 @@ import { holdsPlaceholder, placeholderPanel } from './placeholders/rules';
 import { ToolDetail, ToolFooter, ToolList, ToolToolbar } from './tools/ToolsTab';
 import { lookupDictionaryItem } from '@/managers/useWorldDictionaryAdapter';
 import { holdsTool } from '@/managers/useWorldToolsAdapter';
+import { ItemDetail, ItemList, ItemToolbar } from './items/ItemsTab';
+import { holdsItem } from './items/rules';
+import { LocationDetail, LocationList, LocationToolbar } from './locations/LocationsTab';
+import { holdsLocation } from './locations/rules';
+import { StatDetail, StatFooter, StatList, StatToolbar } from './stats/StatsTab';
+import { holdsStat } from './stats/rules';
+import { TraitDetail, TraitFooter, TraitList, TraitToolbar } from './traits/TraitsTab';
+import { holdsTrait } from './traits/rules';
+import { shownLocation } from '@/managers/useWorldLocationsAdapter';
+import { statFills } from '@/managers/useWorldStatsAdapter';
+import { traitFills } from '@/managers/useWorldTraitsAdapter';
 import type { RevealTab } from '@/lib/historyReveal';
 import type { SplitTab } from './types';
 
 // Each tabbed panel fills the pane; a group's panel scrolls.
 const SPLIT_TABS: Partial<Record<RevealTab, SplitTab>> = {
+  stats: {
+    Toolbar: StatToolbar,
+    List: StatList,
+    Detail: StatDetail,
+    Footer: StatFooter,
+    layout: (id, data, { search, advanced }) => ({ held: holdsStat(id, data, advanced), fills: statFills(id, data, search, advanced) }),
+  },
+  traits: {
+    Toolbar: TraitToolbar,
+    List: TraitList,
+    Detail: TraitDetail,
+    Footer: TraitFooter,
+    layout: (id, data, { advanced }) => ({ held: holdsTrait(id, data, advanced), fills: traitFills(id, data, advanced) }),
+  },
+  items: {
+    Toolbar: ItemToolbar,
+    List: ItemList,
+    Detail: ItemDetail,
+    layout: (id, data) => ({ held: holdsItem(id, data), fills: data.items.some((item) => item.id === id) }),
+  },
+  locations: {
+    Toolbar: LocationToolbar,
+    List: LocationList,
+    Detail: LocationDetail,
+    layout: (id, data, { search }) => ({
+      held: holdsLocation(id, data),
+      fills: !!shownLocation(id, data.locations, search.term, {
+        placeholders: data.placeholders, letters: data.placementLetters, owners: data.placeholderOwners,
+      }),
+    }),
+    ownsSlot: (locationView) => locationView === 'canvas',
+  },
   entities: {
     Toolbar: EntityToolbar,
     List: EntityList,

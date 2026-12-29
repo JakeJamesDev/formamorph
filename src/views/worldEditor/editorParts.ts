@@ -1,4 +1,4 @@
-import { createContext, use, useContext, useMemo, type MutableRefObject, type ReactNode } from 'react';
+import { createContext, use, useContext, useMemo, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { useLibraryLinking } from '@/lib/useLibraryLinking';
 import type { ListEditorParts } from '@/components/listEditorHooks';
@@ -28,8 +28,6 @@ export type LinkingHandle = ReturnType<typeof useLibraryLinking>;
 
 export interface TabParts {
   list: ListEditorParts | null;
-  /** The unsplit adapters' confirm dialogs, drawn with the list. */
-  dialogs: ReactNode;
   findField: FocusFieldHint | null;
   fieldReveal: FieldReveal | null;
   overviewPlace: OverviewPlace;

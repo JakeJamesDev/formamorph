@@ -151,6 +151,7 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
   - A rule may also read the editor's mode, because Simple hides some rows. A change of mode runs the rules again.
   - A tab's toolbar reads only what it draws: the search, the add menu and the folds. It does not run the list half a second time, because that repeats the list's work and gives its local state two copies.
   - All tabs share one toolbar function, which the composed List Editor also calls. It takes no selection and never reads the rows or the tree.
+    - Openings is the exception. Its Collapse All needs the parents of a search result, so its toolbar reads the tree. It still does not run the list half.
 - **D12. Memo.** The parts in D10 are wrapped in `memo`. Their children get no blanket memo; a child gets one only when a measurement shows it is slow.
 
 **Order and records**

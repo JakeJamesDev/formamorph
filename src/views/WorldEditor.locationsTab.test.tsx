@@ -125,6 +125,16 @@ describe('the Locations tab', () => {
       expect(canvasShown()).toBe(false);
       expect(treeRow('Hollow')).toBeTruthy();
     });
+
+    it('returns to the canvas after a visit to another tab', () => {
+      renderWorldEditorBench(WORLD, 'advanced');
+      openEditorTab(/Locations/);
+      openCanvas();
+      openEditorTab(/Stats/);
+      expect(canvasShown()).toBe(false);
+      openEditorTab(/Locations/);
+      expect(canvasShown()).toBe(true);
+    });
   });
 
   describe('in the Canvas view', () => {

@@ -13,8 +13,10 @@ export interface RuleContext {
   world: ReturnType<ReturnType<typeof useGameData>['getWorldData']>;
   /** The tab state a rule reads beside the world. */
   view: Pick<EditorViewStore, 'get'>;
-  /** Unset for a split tab, whose rules read the world and the tab state. */
+  /** Unset for a split tab, whose rules need no mounted tab. */
   mounted?: MountedTab;
+  /** The editor mode, which decides which rows a tree draws. */
+  advanced: boolean;
 }
 
 export interface TabRules {
@@ -26,9 +28,11 @@ export interface TabRules {
   replacement: (id: string, context: RuleContext) => string | null;
 }
 
-/** A split tab's rules: the world and tab state answer, and nothing replaces what it dropped. */
-export function worldRules(holds: (id: string, world: RuleContext['world'], view: RuleContext['view']) => boolean): TabRules {
-  const kept: TabRules['keeps'] = (id, { world, view }) => holds(id, world, view);
+/** A split tab's rules: the world, tab state and editor mode answer, and nothing replaces what it dropped. */
+export function worldRules(
+  holds: (id: string, world: RuleContext['world'], view: RuleContext['view'], advanced: boolean) => boolean,
+): TabRules {
+  const kept: TabRules['keeps'] = (id, { world, view, advanced }) => holds(id, world, view, advanced);
   return { opens: kept, keeps: kept, replacement: () => null };
 }
 

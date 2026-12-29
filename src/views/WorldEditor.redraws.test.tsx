@@ -130,6 +130,28 @@ vi.mock('@/views/worldEditor/tabs/openings/OpeningsTab', async (real) => (await 
   OpeningList: 'opening list',
   OpeningDetail: 'opening detail',
 }));
+vi.mock('@/views/worldEditor/tabs/stats/StatsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  StatToolbar: 'stat toolbar',
+  StatList: 'stat list',
+  StatDetail: 'stat detail',
+  StatFooter: 'stat footer',
+}));
+vi.mock('@/views/worldEditor/tabs/traits/TraitsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  TraitToolbar: 'trait toolbar',
+  TraitList: 'trait list',
+  TraitDetail: 'trait detail',
+  TraitFooter: 'trait footer',
+}));
+vi.mock('@/views/worldEditor/tabs/items/ItemsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  ItemToolbar: 'item toolbar',
+  ItemList: 'item list',
+  ItemDetail: 'item detail',
+}));
+vi.mock('@/views/worldEditor/tabs/locations/LocationsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  LocationToolbar: 'location toolbar',
+  LocationList: 'location list',
+  LocationDetail: 'location detail',
+}));
 
 const rows = Object.values(import.meta.glob<{ rows: RedrawRow[] }>('../test/redrawRows/*.rows.ts', { eager: true }))
   .flatMap((file) => file.rows);
@@ -191,7 +213,7 @@ describe.each<Layout>(['desktop', 'mobile'])('redraws on %s', (layout) => {
     fireEvent.click(screen.getByText('Harbor Steps'));
     await passTime(1000);
     // The part that draws the detail proves the click landed.
-    expect(commitsOf(layout === 'desktop' ? 'detail footer' : 'mobile list holder'), layout).toBeGreaterThan(0);
+    expect(commitsOf(layout === 'desktop' ? 'location detail' : 'mobile list holder'), layout).toBeGreaterThan(0);
     for (const part of ['bench run', 'bench button', 'bench panel', 'bench dock', 'bench drawer']) {
       expect(runsOf(part), `${part}, ${layout}`).toBe(0);
     }

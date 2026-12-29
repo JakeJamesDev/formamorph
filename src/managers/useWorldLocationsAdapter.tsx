@@ -3,7 +3,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 import { Copy, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { EmptyListHint } from '@/components/EmptyListHint';
-import type { ListEditorAdapter, ListEditorRow } from '@/components/listEditorHooks';
+import type { DetailSideAdapter, ListEditorAdapter, ListEditorRow, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import type { ListSearch } from '@/components/listToolbarHooks';
 import { useGameData } from '@/contexts/GameDataContext';
 import { newLocation } from '@/lib/blankWorld';
@@ -12,7 +12,7 @@ import { matchesListSearch } from '@/lib/listSearch';
 import { locationRows } from '@/lib/locationTree';
 import { treeParentIds, type TreeCollapse } from '@/components/treeCollapse';
 import { randomUUID } from '@/lib/uuid';
-import type { FocusFieldHint } from '@/types';
+import type { FocusFieldHint, GameLocation } from '@/types';
 import { focusFieldForItem } from '@/views/findFocus';
 import type { LocationPanelTab } from '@/views/locationPanelTabs';
 import type { LocationView } from '@/views/locationViews';
@@ -22,23 +22,14 @@ import LocationManager from './LocationManager';
 import type { ConnectionOpen } from './LocationConnections';
 import LocationTree from './LocationTree';
 import type { EntityPick } from './useEntityPick';
+import { holdsLocation } from '@/views/worldEditor/tabs/locations/rules';
 
-/** The World Editor's Locations tab as a List Editor adapter: the tree or the canvas, a flat sortable search, and the location panel. */
-export function useWorldLocationsAdapter({
-  selectedId, onSelect, search, collapse, view, tab, onTabChange, focusField, revealConnection, onConnectionRevealed,
-  revealSelection, onSelectionRevealed, onCanvasSelection, onOpenEntityRoutine, connectionOpen, onConnectionOpened,
-  entityPick,
-}: {
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
-  /** The World Editor's shared search, which hides the open location while it leaves the location out. */
-  search: ListSearch;
+type LocationsSelection = { selectedId: string | null; onSelect: (id: string | null) => void };
+
+export type LocationsListOptions = LocationsSelection & {
   /** The tree's collapsed groups, held by the World Editor for the visit. */
   collapse: TreeCollapse;
   view: LocationView;
-  tab: LocationPanelTab;
-  onTabChange: (tab: LocationPanelTab) => void;
-  focusField: FocusFieldHint | null;
   /** A connection the canvas should select, as an undo brings it back. */
   revealConnection?: ConnectionReveal | null;
   onConnectionRevealed?: () => void;
@@ -47,25 +38,63 @@ export function useWorldLocationsAdapter({
   onSelectionRevealed?: () => void;
   /** Every selection the canvas reports. */
   onCanvasSelection?: (ids: string[]) => void;
+  /** The World Editor's entity pick, which the canvas picks and shows. */
+  entityPick?: EntityPick;
+};
+
+export type LocationsDetailOptions = {
+  /** The World Editor's shared search, which hides the open location while it leaves the location out. */
+  search: ListSearch;
+  tab: LocationPanelTab;
+  onTabChange: (tab: LocationPanelTab) => void;
+  focusField: FocusFieldHint | null;
   /** Opens an entity's Routine tab from the Presence tab. */
   onOpenEntityRoutine?: (entityId: string) => void;
   /** A Connection row the open location's Connections tab should open. */
   connectionOpen?: ConnectionOpen | null;
   onConnectionOpened?: () => void;
-  /** The World Editor's entity pick, which the canvas picks and shows. */
   entityPick?: EntityPick;
-}): ListEditorAdapter {
-  const { t } = useTranslation(['editor', 'shared']);
-  const { locations, placeholders, placementLetters, placeholderOwners, addLocation, removeLocation, setLocations } = useGameData();
-  const names = { placeholders, letters: placementLetters, owners: placeholderOwners };
+};
+
+/** The location whose panel shows: a search that leaves it out blanks its detail, in either view (drift log #2). */
+export function shownLocation(
+  id: string | null, locations: readonly GameLocation[], term: string, names: Parameters<typeof matchesListSearch>[2],
+) {
+  const location = id ? locations.find((l) => l.id === id) : undefined;
+  return location && matchesListSearch(location.name, term, names) ? location : undefined;
+}
+
+/** What the Locations toolbar draws: the + control and the folds. */
+export function useWorldLocationsToolbar({ onSelect, collapse, view }: Pick<LocationsListOptions, 'onSelect' | 'collapse' | 'view'>): ListToolbarAdapter {
+  const { t } = useTranslation('editor');
+  const { locations, addLocation } = useGameData();
   const treeRows = useMemo(() => locationRows(locations), [locations]);
   const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
+  const canvas = view === 'canvas';
 
   const handleAdd = (typed: string) => {
     const id = randomUUID();
     addLocation(newLocation(id, typed || undefined));
     onSelect(id);
   };
+  return {
+    ownsSlot: canvas,
+    collapse: { noun: 'locations', parents: canvas ? null : parents, rows: canvas ? undefined : treeRows, state: collapse },
+    add: { label: t(($) => $.editor.useWorldLocationsAdapter.addMenu), onAdd: handleAdd },
+    placeholder: t(($) => $.editor.useWorldLocationsAdapter.filter),
+    isEmpty: locations.length === 0,
+  };
+}
+
+/** The Locations tab's list side: the tree or the canvas, and a flat sortable search. */
+export function useWorldLocationsList({
+  selectedId, onSelect, collapse, view, revealConnection, onConnectionRevealed, revealSelection, onSelectionRevealed,
+  onCanvasSelection, entityPick,
+}: LocationsListOptions): ListSideAdapter {
+  const { t } = useTranslation(['editor', 'shared']);
+  const { locations, placeholders, placementLetters, placeholderOwners, removeLocation, setLocations } = useGameData();
+  const bar = useWorldLocationsToolbar({ onSelect, collapse, view });
+
   // The copy lands right after its original.
   const handleDuplicate = (id: string) => {
     const { list, copy } = duplicateAfter(locations, id, copyWithFreshRolls);
@@ -92,12 +121,6 @@ export function useWorldLocationsAdapter({
     setLocations(arrayMove(locations, oldIndex, newIndex));
   };
 
-  // A search that leaves the open location out blanks its detail, in either view (drift log #2).
-  const shown = (id: string | null) => {
-    const location = id ? locations.find((l) => l.id === id) : undefined;
-    return location && matchesListSearch(location.name, search.term, names) ? location : undefined;
-  };
-
   const canvas = view === 'canvas';
   return {
     tree: canvas
@@ -116,11 +139,25 @@ export function useWorldLocationsAdapter({
         </PanelErrorBoundary>
       )
       : <LocationTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} />,
-    ownsSlot: canvas,
-    collapse: { noun: 'locations', parents: canvas ? null : parents, rows: canvas ? undefined : treeRows, state: collapse },
+    ...bar,
     rows,
-    names,
+    names: { placeholders, letters: placementLetters, owners: placeholderOwners },
     noun: 'locations',
+    onReorder,
+    holds: (id) => holdsLocation(id, { locations }),
+    emptyHint: <EmptyListHint noun="locations" />,
+  };
+}
+
+/** The Locations tab's detail side: the location panel. */
+export function useWorldLocationsDetail({
+  search, tab, onTabChange, focusField, onOpenEntityRoutine, connectionOpen, onConnectionOpened, entityPick,
+}: LocationsDetailOptions): DetailSideAdapter {
+  const { locations, placeholders, placementLetters, placeholderOwners } = useGameData();
+  const names = { placeholders, letters: placementLetters, owners: placeholderOwners };
+  const shown = (id: string | null) => shownLocation(id, locations, search.term, names);
+
+  return {
     detail: (id) => {
       const location = shown(id);
       return location && (
@@ -139,11 +176,13 @@ export function useWorldLocationsAdapter({
     },
     // The tabbed panel keeps its strip above a body that scrolls itself.
     fills: (id) => !!shown(id),
-    onReorder,
-    add: { label: t(($) => $.editor.useWorldLocationsAdapter.addMenu), onAdd: handleAdd },
-    placeholder: t(($) => $.editor.useWorldLocationsAdapter.filter),
-    holds: (id) => locations.some((l) => l.id === id),
-    isEmpty: locations.length === 0,
-    emptyHint: <EmptyListHint noun="locations" />,
+    holds: (id) => holdsLocation(id, { locations }),
   };
+}
+
+/** The World Editor's Locations tab as one List Editor adapter. */
+export function useWorldLocationsAdapter(options: LocationsListOptions & LocationsDetailOptions): ListEditorAdapter {
+  const list = useWorldLocationsList(options);
+  const detail = useWorldLocationsDetail(options);
+  return { ...list, ...detail };
 }

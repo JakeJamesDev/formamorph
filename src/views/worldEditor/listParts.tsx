@@ -7,13 +7,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ListDetail } from '@/components/ui/list-detail';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Tip } from '@/components/ui/tooltip';
 import { isSurfaceTarget, routeText, TARGET_ATTRIBUTE, type TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useElementSize } from '@/lib/useElementSize';
 import { cn } from '@/lib/utils';
 import WorldOverviewManager from '../../managers/WorldOverviewManager';
-import { LOCATION_VIEWS, type LocationView } from '../locationViews';
 import { RAIL_ROOM_PX } from '../worldEditorTabs';
 import { BenchPanel } from './benchParts';
 import { SaveStatusButton, SectionRail, SectionsBarPart } from './chromeParts';
@@ -30,30 +27,6 @@ function listToolbarTarget(tab: string): TargetAttribute | undefined {
   return isSurfaceTarget(surface, 'list-toolbar') ? { [TARGET_ATTRIBUTE]: routeText(surface, 'list-toolbar') } : undefined;
 }
 
-/** The Locations toolbar's List/Canvas switch, icon buttons past the search box. */
-function LocationViewToggle() {
-  const { t } = useTranslation('editor');
-  const locationView = useEditorView('locationView');
-  const setLocationView = useEditorViewSetter('locationView');
-  return (
-    <ToggleGroup
-      type="single"
-      value={locationView}
-      onValueChange={(v) => { if (v) setLocationView(v as LocationView); }}
-      aria-label={t(($) => $.editor.worldEditor.locationsView)}
-      className="flex-shrink-0"
-    >
-      {LOCATION_VIEWS.map((v) => (
-        <Tip key={v.value} tip={v.label}>
-          <ToggleGroupItem value={v.value} className="px-2">
-            <v.icon className="h-4 w-4" />
-          </ToggleGroupItem>
-        </Tip>
-      ))}
-    </ToggleGroup>
-  );
-}
-
 /** A tab with no list (Overview) renders no row. */
 function ListToolbar() {
   const activeTab = useEditorView('activeTab');
@@ -66,19 +39,13 @@ function UnsplitToolbar() {
   const { list } = useTabParts();
   const activeTab = useEditorView('activeTab');
   if (!list) return null;
-  const after = activeTab === 'locations' ? <LocationViewToggle /> : false;
-  return <>{list.toolbar('', { after, target: listToolbarTarget(activeTab) })}</>;
+  return <>{list.toolbar('', { after: false, target: listToolbarTarget(activeTab) })}</>;
 }
 
-/** The list, or the Overview's first form, with the unsplit adapters' confirm dialogs. */
+/** The list, or the Overview's first form. */
 function ListContent() {
   const split = splitTab(useEditorView('activeTab'));
-  return (
-    <>
-      {split ? <split.List /> : <UnsplitList />}
-      <HostDialogs />
-    </>
-  );
+  return split ? <split.List /> : <UnsplitList />;
 }
 
 function UnsplitList() {
@@ -90,10 +57,6 @@ function UnsplitList() {
       <EditorRowDeselectProvider value={list?.onBack ?? null}>{list?.list}</EditorRowDeselectProvider>
     </>
   );
-}
-
-function HostDialogs() {
-  return <>{useTabParts().dialogs}</>;
 }
 
 /** One panel per tab so every trigger's `aria-controls` resolves. Only the active tab has a body, so the
