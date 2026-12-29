@@ -1516,22 +1516,22 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     now = next;
     plan = undefined;
   };
-  /** Settles the traits against what `now` holds; true when one moved. */
-  const settleNowTraits = () => {
-    const settled = traitSettled(now, began);
-    for (const step of settled.steps) {
+  const keepSettled = (settled: readonly StatCodeTurnResult[]) => {
+    for (const step of settled) {
       action.runsSoFar.push(step);
       keep(step, afterRun(now, step));
     }
+  };
+  /** Settles the traits against what `now` holds; true when one moved. */
+  const settleNowTraits = () => {
+    const settled = traitSettled(now, began);
+    keepSettled(settled.steps);
     return settled.steps.length > 0;
   };
   /** Takes off the items whose Requirements broke; their When Unequipped events. */
   const settleNowItems = () => {
     const settled = requirementSettled(now, began, action.root, action.runsSoFar, action.itemUses);
-    for (const step of settled.steps) {
-      action.runsSoFar.push(step);
-      keep(step, afterRun(now, step));
-    }
+    keepSettled(settled.steps);
     return settled.events;
   };
   /** The nested runs of the switches made since `from`, then of the item `events`. An output run's switches wait. */

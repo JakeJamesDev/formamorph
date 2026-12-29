@@ -61,7 +61,6 @@ export type PendingLosses = Scoped<Readonly<Record<string, { loss: number; from:
 
 /** The authored world, for exclusive-group lookups and gates. Absent `entities` or `persona`, no "playing
  *  as" Condition holds. */
-
 export type TraitWorld = {
   traits: Trait[];
   groups: TraitGroup[];

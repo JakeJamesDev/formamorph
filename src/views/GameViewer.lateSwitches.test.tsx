@@ -186,6 +186,13 @@ describe('a switch Script an earlier Timing’s landing fires', () => {
     landed();
     await rerollStats(landed);
   });
+
+  it.each(['', 'clock.advance(60);'])('leaves the clock of During AI Output where it was, with "%s" in the switch Script of On Call', async (advance) => {
+    const base = worldOf([script('o', 'output', 'if (narration.index === 0) stats.Noted.value = clock.elapsedHours * 60;')], onCall(APPLY));
+    const timed: Trait = { ...blessed, scripts: [script('sw', 'switch', `${advance} stats.Seen.value += 7;`)] };
+    await playTurn({ ...base, entities: base.entities.map((e) => (e.id === 'ash' ? { ...e, traits: [timed] } : e)) });
+    expect([valueOf('seen'), valueOf('noted'), live().gameTime * 60]).toEqual([7, 0, 60]);
+  });
 });
 
 describe('a Stop while After the AI waits for a switch Script', () => {

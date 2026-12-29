@@ -15,7 +15,7 @@ import {
 import { landSwitchRun } from '@/lib/switchRunLanding';
 import { filledScriptsAt, hasCode } from '@/lib/scripts';
 import { switchedTraitOf } from '@/lib/sandboxSnapshot';
-import { baseWritesOf, mergeWorldWrites, withoutEffects, withoutWeather } from '@/lib/worldWrites';
+import { baseWritesOf, mergeWorldWrites, withoutEffects, withoutMinutes, withoutWeather } from '@/lib/worldWrites';
 import type { EffectCodeWrite } from '@/lib/modifierSettle';
 import { appliedStatDeltas } from '@/lib/statChanges';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
@@ -159,7 +159,8 @@ export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: Scri
   step.set('statDeltas', (prev) => deltasAdded(prev, null, appliedStatDeltas(resolveStatNames(latest.stats, resolvePH), resolveStatNames(landed.stats, resolvePH))));
   // A trait or Body change settles at once between turns, as a Traits tab toggle does (Q56). A running turn settles at its commit.
   if (baseWrites || (landed !== latest && !context.turnRunning())) settleBodyWrites(at, step, totals, baseWrites);
-  at.heard?.(result);
+  // A run between turns moves no story time, so the reply's Scripts do not hear its minutes.
+  at.heard?.({ ...result, worldWrites: withoutMinutes(result.worldWrites) });
   const left = withoutEffects(withoutBodies(withoutInventory(result.worldWrites)));
   return weatherLands ? withoutWeather(left) : left;
 }

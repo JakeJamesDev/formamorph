@@ -460,6 +460,18 @@ describe.each(['live', 'replay', 'quiet'] as const)('a write that breaks a requi
 
 const strong: Condition = { kind: 'stat', id: 'strength', owner: YOU, operator: '>=', value: 5, unit: 'raw' };
 
+it('settles the traits by themselves: gives Regenerate Choices the same trait and the same switch run', async () => {
+  const world = switchingWorld(strong, TALLY);
+  const run = await play(world, {
+    mode: 'quiet', start: { traits: [targetOf(world)], stats: [strength(9), RUNS] },
+    input: { before: [strength(9), RUNS, ...probes], afterAsks: [strength(1), RUNS, ...probes] },
+    scripts: ['stats.Switched.value = traits.Target.enabled ? 2 : 1;'],
+  });
+  const stats = Object.fromEntries(run.quiet!.stats.map((s) => [s.id, s.value]));
+  expect(stats).toMatchObject({ Switched: 1, Runs: 1 });
+  expect(run.quiet!.traits?.disabledTraitIds).toContain('target');
+});
+
 describe.each(['live', 'replay'] as const)('the traits settle by themselves (%s)', (mode) => {
   it('turns a trait off and runs its Scripts before the first Script, over the AI’s stat change', async () => {
     const world = switchingWorld(strong, `${TALLY} clock.advance(60);`);
@@ -482,18 +494,6 @@ describe.each(['live', 'replay'] as const)('the traits settle by themselves (%s)
     });
     expect(run.readings()).toMatchObject({ Layer: 60 });
     expect(run.run?.world?.minutes).toBe(60);
-  });
-
-  it('gives Regenerate Choices the same trait and the same switch run', async () => {
-    const world = switchingWorld(strong, TALLY);
-    const run = await play(world, {
-      mode: 'quiet', start: { traits: [targetOf(world)], stats: [strength(9), RUNS] },
-      input: { before: [strength(9), RUNS, ...probes], afterAsks: [strength(1), RUNS, ...probes] },
-      scripts: ['stats.Switched.value = traits.Target.enabled ? 2 : 1;'],
-    });
-    const stats = Object.fromEntries(run.quiet!.stats.map((s) => [s.id, s.value]));
-    expect(stats).toMatchObject({ Switched: 1, Runs: 1 });
-    expect(run.quiet!.traits?.disabledTraitIds).toContain('target');
   });
 
   it('turns on an Automatic trait that a Script’s write allows, before the next Script', async () => {

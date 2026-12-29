@@ -314,7 +314,7 @@ export const clampClockEdit = (target: number, now: number, mergedFrom?: number)
 /** The daypart after `elapsed` story hours, read off the rounded minute the clock stamp and scripts share. */
 export const daypartAt = (elapsed: number, calendar?: WorldCalendar): Daypart => clockReading(elapsed, calendar).daypart;
 
-/** The story hours `clock` stands at. */
+/** The story hours `clock` reads. */
 export const clockHours = (clock: StatClock): number => clock.elapsedHours ?? clock.deltaHours ?? FLAT_HOURS_PER_TURN;
 
 /** `clock` after a script advances it by `minutes`. The advances replace the turn's own duration, as the commit lands

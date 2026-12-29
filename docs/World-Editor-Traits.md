@@ -404,7 +404,7 @@ This applies to Starting Location conditions and Presets too.
 
 #### When the game checks
 
-The game reads the stats after the turn's stat changes have landed, and again after a script moves a stat that a condition reads. A trait that requires a stat then follows it:
+The game reads the stats after the turn's stat changes have landed, and again after a script sets a stat that a condition reads. A trait that requires a stat then follows it:
 
 - The trait turns off when its condition stops holding. Its stat changes reverse, and the log says *Trait switched off: Berserk*.
 - The trait returns when its condition holds again.
