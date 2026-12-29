@@ -1,5 +1,5 @@
 /** Stat Terms: an amount or a power that starts from a base and grows with stats. Pure. */
-import type { AmountScale, PowerScale, StatTerm } from '@/types';
+import type { AmountScale, PowerScale, SkillEffectRow, SkillStatRow, StatTerm } from '@/types';
 
 /* eslint-disable no-restricted-syntax -- term field ids */
 export const STAT_TERM_SIDES = ['user', 'target'] as const satisfies readonly StatTerm['of'][];
@@ -48,6 +48,22 @@ export const signedAmount = (direction: AmountScale['direction'], strength: numb
 /** A plain signed amount as the direction and base a scale starts from. */
 export const directedAmount = (amount: number): { direction: AmountScale['direction']; base: number } =>
   (amount < 0 ? { direction: 'lower', base: -amount } : { direction: 'raise', base: amount });
+
+/** A stat row's amount and scale once it holds `terms`. The first term gives the amount a direction; with none left, the
+ *  base is a plain amount again, stopped at 0. */
+export function amountWithTerms({ amount, scale }: Pick<SkillStatRow, 'amount' | 'scale'>, terms: StatTerm[]): Pick<SkillStatRow, 'amount' | 'scale'> {
+  if (!terms.length) return { amount: scale ? signedAmount(scale.direction, Math.max(0, amount)) : amount };
+  if (scale) return { amount, scale: { ...scale, terms } };
+  const { direction, base } = directedAmount(amount);
+  return { amount: base, scale: { terms, direction } };
+}
+
+/** An Apply Effect row's power and scale once it holds `terms`. Full power starts from a base of 1; with none left, a base
+ *  of 0 or less is full power. */
+export function powerWithTerms({ power, scale }: Pick<SkillEffectRow, 'power' | 'scale'>, terms: StatTerm[]): Pick<SkillEffectRow, 'power' | 'scale'> {
+  if (terms.length) return { power: power ?? 1, scale: { ...scale, terms } };
+  return power !== undefined && power > 0 ? { power } : {};
+}
 
 /** The signed amount `scale` gives from `base`. */
 export const scaledAmount = (base: number, scale: AmountScale, statOf: TermStatOf): number =>

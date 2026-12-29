@@ -196,7 +196,7 @@ const DEVELOPER_CALLEES = [
   '(local|session)Storage\\.\\w+', 'getItem', 'setItem', 'removeItem',
   'includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith', 'split', 'replace(All)?', 'match(All)?', 'search', 'padStart', 'padEnd',
   'JSON\\.\\w+', 'RegExp', 'URL', 'URLSearchParams', 'DOMException', 'Intl\\.\\w+', 'Symbol', 'Symbol\\.for', 'fetch\\w*', 'matchMedia',
-  'Object\\.getOwnPropertyDescriptor', 'fieldPath', 'getData',
+  'Object\\.getOwnPropertyDescriptor', 'fieldPath', 'fieldFrame', 'getData',
   // Analytics step ids.
   'sendFunnelStep',
   // A request's query parameters.

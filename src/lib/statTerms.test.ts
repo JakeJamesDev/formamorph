@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AmountScale, StatTerm } from '@/types';
-import { directedAmount, scaledAmount, scaledPower, signedAmount, type TermStat } from './statTerms';
+import { amountWithTerms, powerWithTerms, directedAmount, scaledAmount, scaledPower, signedAmount, type TermStat } from './statTerms';
 
 const term = (multiplier: number, over: Partial<StatTerm> = {}): StatTerm => ({ id: 't', of: 'user', statId: 'might', part: 'value', multiplier, ...over });
 const raise = (terms: StatTerm[], over: Partial<AmountScale> = {}): AmountScale => ({ terms, direction: 'raise', ...over });
@@ -87,5 +87,29 @@ describe('a plain amount and its direction', () => {
       const { direction, base } = directedAmount(plain);
       expect(signedAmount(direction, base)).toBe(plain);
     }
+  });
+});
+
+describe('the first and the last term of a row', () => {
+  const terms = [term(0.5)];
+
+  it('gives a plain amount its direction, and keeps a scaled one as it is', () => {
+    expect(amountWithTerms({ amount: -20 }, terms)).toEqual({ amount: 20, scale: { direction: 'lower', terms } });
+    expect(amountWithTerms({ amount: 0 }, terms)).toEqual({ amount: 0, scale: { direction: 'raise', terms } });
+    expect(amountWithTerms({ amount: -3, scale: { direction: 'lower', terms: [], atMost: 9 } }, terms))
+      .toEqual({ amount: -3, scale: { direction: 'lower', terms, atMost: 9 } });
+  });
+
+  it('turns the base back into a signed amount, stopped at 0', () => {
+    expect(amountWithTerms({ amount: 20, scale: { direction: 'lower', terms, atLeast: 1 } }, [])).toEqual({ amount: -20 });
+    expect(amountWithTerms({ amount: -10, scale: { direction: 'lower', terms } }, [])).toEqual({ amount: 0 });
+  });
+
+  it('starts full power from 1, and gives it back for a base of 0 or less', () => {
+    expect(powerWithTerms({}, terms)).toEqual({ power: 1, scale: { terms } });
+    expect(powerWithTerms({ power: 2 }, terms)).toEqual({ power: 2, scale: { terms } });
+    expect(powerWithTerms({ power: 0.5, scale: { terms } }, [])).toEqual({ power: 0.5 });
+    expect(powerWithTerms({ power: 0, scale: { terms } }, [])).toEqual({});
+    expect(powerWithTerms({ power: -2, scale: { terms } }, [])).toEqual({});
   });
 });

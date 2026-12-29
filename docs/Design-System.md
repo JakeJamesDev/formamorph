@@ -2144,6 +2144,7 @@ Open `#dev?modal=designSystem&tab=connection-widget` for both values of the mark
 - 🔁 **Flip.** A yes-or-no part, such as *has* / *doesn't have*, flips on one click with no popover.
 - 📋 **List.** A part picked from a list opens a searchable pick list; a pick closes it.
 - ⚠️ **Broken.** A part that points at nothing reads red with a warning icon, and its tooltip says why.
+- ↩️ **Long.** A token as long as an equation wraps across lines with the sentence. Where only one piece is broken, that piece alone reads red.
 - 🪟 **Modal.** The Requires field's token popovers are always modal, so the wheel scrolls them inside another popover or a dialog.
 - ➕ **Muted.** An add control in the sentence, such as *and…*, uses the muted token look.
 
@@ -2227,6 +2228,7 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 - ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Skill** does the same for the Skills tab, and shows only under the Whens that act all the time. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly. An Effect offers no **Add Effect**.
 - 🗑️ **Delete.** A Quiet Trash Button ends each sentence.
 - 🪄 **Whom lead.** On a Skill, a two-way token starts each sentence: *On the target* or *On the user*. A click switches it. A Skill also has *remove Poison* and *remove every Effect tagged "curse"*, and its menu token reads **Add a result…**.
+- 🧮 **Scaled strength.** A Skill's amount or power can grow with stats. The [Stat Term editor](#stat-term-editor) below covers it.
 - 🎚️ **One kind.** An Option value's Stat Changes hold stat rows only, so **Add a modifier…** adds one on a click, with no menu. Its stat token names an entity's stat with the owner (*Wolf: Health*), and **Starting Value** is the unnamed part, as Value is on an item.
 
 | Need | Component |
@@ -2240,6 +2242,26 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 | Isolated reference | [`ModifierSentencesReference.tsx`](../src/components/design-system/ModifierSentencesReference.tsx) |
 
 Open `#dev?modal=designSystem&tab=modifier-sentences` for an item with rows in three Whens and a Skill with four results, in local state.
+
+### Stat Term editor
+
+A Skill result's amount or power is a plain number, or a base number plus stats. The same token opens both.
+
+- 📝 **Sentence.** The token reads as an equation: *modify Vigor by −(20 + 0.5 × user's Strength)* or *apply Poison at power (1 + 0.02 × user's Focus)*. Limits follow it: *, at least 1, at most 40*. The sign outside the brackets is the direction. A base of 0 is left out.
+- ⚠️ **Deleted stat.** Its piece of the equation reads *unknown stat* in red with the warning icon. The tooltip says that it counts as 0.
+- 🎯 **Several targets.** When a result on the user reads the target's stat and the Skill can reach more than one target, the sentence says what lands. An amount ends with *for each target*. A power ends with *using the strongest result*.
+- 🔢 **No stats yet.** The popover holds the number box and a muted **Add a stat…**, which is the stat picker itself. The first pick turns -20 into **Lower** and 20.
+- 🧱 **With stats.** The popover shows, top to bottom: **Raise** / **Lower** and **Base**, one row per stat, **Add a stat…**, **At Least** and **At Most**, **Round to a Whole Number**, then **Preview**. A power has no direction and no rounding.
+- ➕ **Stat row.** Multiplier, whose stat, the stat, its part, then a Quiet Trash Button. On a mobile-size screen the four controls take two lines.
+- 🚧 **Limits.** A blank box means no limit. A limit that breaks the rules stays in its box with a red border and a line that says why. It saves once it fits.
+- 🔍 **Preview.** One number box per stat and side, filled with the stat's starting value. The numbers are for trying things out, so they never save. A deleted stat gets no box.
+
+| Need | Component |
+| --- | --- |
+| The amount and power tokens with their popovers | `useStrengthTokens` in [`StatTermEditor.tsx`](../src/managers/StatTermEditor.tsx) |
+| Turn it on for a Skill's results | `scaling` on `SkillResultsField` in [`SkillResultsField.tsx`](../src/managers/SkillResultsField.tsx) |
+
+The same page shows it under **Scaled Amounts** and **Scaled Powers**: no stats, one, several with both limits, a deleted one, and a result on the user that reads the target.
 
 ## Pattern: Quiet Trash Button
 

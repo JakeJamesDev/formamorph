@@ -14,6 +14,7 @@ import { AddModifierMenu } from './AddModifierMenu';
 import type { FacetSet } from './ItemEffectsFields';
 import { ModifierSentence } from './ModifierSentence';
 import { useModifierWorld } from './modifierWorld';
+import { useStrengthTokens } from './StatTermEditor';
 
 const FACETS: FacetSet = {
   choices: SKILL_FACETS.map((value) => ({
@@ -101,14 +102,17 @@ function RemoveSentence({ row, lead, onChange, onRemove }: {
 }
 
 /** A Skill's result rows as sentences, each led by whom it acts on; "Add a result…" ends the list. */
-export function SkillResultsField({ rows, onChange, onOpenEffects }: {
+export function SkillResultsField({ rows, onChange, onOpenEffects, scaling }: {
   rows: readonly SkillRow[];
   onChange: (rows: SkillRow[]) => void;
   /** Opens the World Editor's Effects tab; absent, the Add menu names it without a link. */
   onOpenEffects?: () => void;
+  /** Lets amounts and powers grow with stats. `manyTargets` = the Skill can reach more than one target. */
+  scaling?: { manyTargets: boolean };
 }) {
   const { t } = useTranslation('editor');
   const { effects } = useModifierWorld();
+  const strength = useStrengthTokens(scaling?.manyTargets ?? false);
   const replace = (id: string, next: SkillRow | null) => onChange(rows.flatMap((row) => (row.id === id ? (next ? [next] : []) : [row])));
 
   const leadOf = (row: SkillRow): ReactNode => {
@@ -133,8 +137,8 @@ export function SkillResultsField({ rows, onChange, onOpenEffects }: {
     const shared = { ...edits, list: 'rows' };
     // A stat row acts at once and has no duration; an Apply Effect row has its power and duration.
     return row.kind === 'stat'
-      ? <ModifierSentence key={row.id} row={row} once={false} facets={FACETS} {...shared} />
-      : <ModifierSentence key={row.id} row={row} once {...shared} />;
+      ? <ModifierSentence key={row.id} row={row} once={false} facets={FACETS} {...shared} strength={scaling && strength.amount(row, shared.onChange)} />
+      : <ModifierSentence key={row.id} row={row} once {...shared} strength={scaling && strength.power(row, shared.onChange)} />;
   };
 
   return (

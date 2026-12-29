@@ -526,6 +526,72 @@
   "skillScripts": {
     "scripts": "Scripts"
   },
+  "statTerms": {
+    "raiseBy": "+({{equation}})",
+    "lowerBy": "−({{equation}})",
+    "powerOf": "power ({{equation}})",
+    "withAtLeast": "{{equation}}, at least {{atLeast, number}}",
+    "withAtMost": "{{equation}}, at most {{atMost, number}}",
+    "withBoth": "{{equation}}, at least {{atLeast, number}}, at most {{atMost, number}}",
+    "base": "{{base, number}}",
+    "minusBase": "−{{base, number}}",
+    "term": {
+      "first": "{{multiplier, number}} × {{stat}}",
+      "minusFirst": "−{{multiplier, number}} × {{stat}}",
+      "plus": "{{before}} + {{multiplier, number}} × {{stat}}",
+      "minus": "{{before}} − {{multiplier, number}} × {{stat}}"
+    },
+    "userStat": {
+      "value": "user's {{name}}",
+      "max": "user's {{name}} Max",
+      "missing": "user's missing {{name}}",
+      "percent": "user's {{name}} %"
+    },
+    "targetStat": {
+      "value": "target's {{name}}",
+      "max": "target's {{name}} Max",
+      "missing": "target's missing {{name}}",
+      "percent": "target's {{name}} %"
+    },
+    "unknownStat": "unknown stat",
+    "brokenReason": "This stat was deleted. It counts as 0.",
+    "direction": "Direction",
+    "raise": "Raise",
+    "lower": "Lower",
+    "baseLabel": "Base",
+    "addStat": "Add a stat…",
+    "noStats": "No stats yet",
+    "multiplier": "Multiplier",
+    "side": "Whose Stat",
+    "sides": {
+      "user": "User's",
+      "target": "Target's"
+    },
+    "part": "Part",
+    "parts": {
+      "value": "Value",
+      "max": "Max",
+      "missing": "Missing",
+      "percent": "Percent Full"
+    },
+    "removeStat": "Remove Stat",
+    "atLeast": "At Least",
+    "atMost": "At Most",
+    "noLimit": "None",
+    "atLeastProblem": "At Least must be 0 or more.",
+    "atMostProblem": "At Most must be above 0.",
+    "limitsCross": "At Most can't be lower than At Least.",
+    "round": "Round to a Whole Number",
+    "preview": "Preview",
+    "previewStat": {
+      "user": "User's {{name}}",
+      "target": "Target's {{name}}",
+      "userMax": "User's {{name}} Max",
+      "targetMax": "Target's {{name}} Max"
+    },
+    "amountResult": "Amount: {{amount}}",
+    "powerResult": "Power: {{power, number}}"
+  },
   "skillRows": {
     "noResultsYet": "No results yet",
     "addResult": "Add a result…",
@@ -1397,7 +1463,8 @@
       "plain": "Modify <stat/> by <amount/>.",
       "lasting": "Modify <stat/> by <amount/> <duration/>.",
       "led": "<lead/>modify <stat/> by <amount/>.",
-      "ledLasting": "<lead/>modify <stat/> by <amount/> <duration/>."
+      "ledLasting": "<lead/>modify <stat/> by <amount/> <duration/>.",
+      "ledEachTarget": "<lead/>modify <stat/> by <amount/> for each target."
     },
     "trait": {
       "plain": "Give <trait/>.",
@@ -1415,7 +1482,8 @@
       "plain": "Apply <effect/> at <power/>.",
       "lasting": "Apply <effect/> at <power/> <duration/>.",
       "led": "<lead/>apply <effect/> at <power/>.",
-      "ledLasting": "<lead/>apply <effect/> at <power/> <duration/>."
+      "ledLasting": "<lead/>apply <effect/> at <power/> <duration/>.",
+      "ledStrongest": "<lead/>apply <effect/> at <power/> <duration/>, using the strongest result."
     },
     "skill": {
       "plain": "Give <skill/>.",
