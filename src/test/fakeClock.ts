@@ -23,9 +23,14 @@ export function startFakeClock() {
 /** A user whose pauses pass on the fake clock once it runs. */
 export const setupClockUser = () => userEvent.setup({ advanceTimers: (ms) => { if (vi.isFakeTimers()) vi.advanceTimersByTime(ms); } });
 
+const TIMERS_AND_DATE = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] as const;
+
+/** Holds the timers and the date until `passTime` skips ahead. `vi.useRealTimers` undoes it. */
+export const holdClock = () => vi.useFakeTimers({ toFake: [...TIMERS_AND_DATE] });
+
 /** Fakes the timers, which still move with real time so an awaited load can end. `passTime` skips ahead. */
 export const useMovingClock = () => vi.useFakeTimers({
-  toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'], shouldAdvanceTime: true,
+  toFake: [...TIMERS_AND_DATE], shouldAdvanceTime: true,
 });
 
 /** Lets work outside the faked timers, such as a refused request, take its next steps. */

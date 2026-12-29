@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { benchEditorWorld, renderWorldEditorBench } from '@/test/worldEditorBench';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { benchEditorWorld, findFirstTip, renderOnHeldClock, renderWorldEditorBench } from '@/test/worldEditorBench';
 import { AUTHORING_TOUR_OFFER_ID, resetTutorials, seenTutorials } from '@/lib/tutorials';
 import { readTourRecord, reloadTourProgress } from '@/lib/authoringTour/progress';
 import { TOUR_STEPS } from '@/lib/authoringTour/steps';
@@ -44,12 +44,17 @@ const NEW_WORLD: World = benchEditorWorld({
 
 const OFFER = 'Take the Authoring Tour?';
 const MODE_NOTE = 'Simple vs. Advanced';
-/** Tutorial notes wait out the appear delay; the full suite runs these files in parallel, so allow for load. */
+/** A note that is due at once. The first note after a mount goes through `findFirstTip`. */
 const findNote = (name: string) => screen.findByRole('dialog', { name });
 const findStepNote = () => findNote(TOUR_STEPS[0].title);
 const queryNote = (name: string) => screen.queryByRole('dialog', { name });
 const worldNameField = () => document.getElementById('worldName') as HTMLInputElement;
 const storedIds = () => storeWorld.mock.calls.map(([record]) => record.id);
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   localStorage.clear();
@@ -61,8 +66,8 @@ beforeEach(() => {
 
 describe('first-visit offer', () => {
   it('offers the tour on a world that is not new, before the mode note', async () => {
-    renderWorldEditorBench(LIBRARY_WORLD, 'simple');
-    const offer = await findNote(OFFER);
+    renderOnHeldClock(LIBRARY_WORLD, 'simple');
+    const offer = await findFirstTip(OFFER);
     expect(offer).toHaveTextContent('Build a new world one field at a time');
     expect(queryNote(MODE_NOTE)).not.toBeInTheDocument();
 
@@ -72,21 +77,21 @@ describe('first-visit offer', () => {
   });
 
   it('keeps the new-world wording on a new world', async () => {
-    renderWorldEditorBench(NEW_WORLD, 'simple', { newWorld: true });
-    expect(await findNote(OFFER)).toHaveTextContent('Build this world one field at a time');
+    renderOnHeldClock(NEW_WORLD, 'simple', { newWorld: true });
+    expect(await findFirstTip(OFFER)).toHaveTextContent('Build this world one field at a time');
   });
 
   it('holds the offer in the in-game editor without spending it', async () => {
-    renderWorldEditorBench(LIBRARY_WORLD, 'simple', { inGame: true });
+    renderOnHeldClock(LIBRARY_WORLD, 'simple', { inGame: true });
     // The mode note is next in line, so its arrival shows the offer had its chance and stayed away.
-    await findNote(MODE_NOTE);
+    await findFirstTip(MODE_NOTE);
     expect(queryNote(OFFER)).not.toBeInTheDocument();
     expect(seenTutorials()).not.toContain(AUTHORING_TOUR_OFFER_ID);
   });
 
   it('Start Tour builds a new world and leaves the open one unchanged', async () => {
-    const { ctx } = renderWorldEditorBench(LIBRARY_WORLD, 'simple');
-    fireEvent.click(within(await findNote(OFFER)).getByRole('button', { name: 'Start Tour' }));
+    const { ctx } = renderOnHeldClock(LIBRARY_WORLD, 'simple');
+    fireEvent.click(within(await findFirstTip(OFFER)).getByRole('button', { name: 'Start Tour' }));
 
     await findStepNote();
     const tourWorldId = ctx().worldId!;
@@ -103,8 +108,8 @@ describe('first-visit offer', () => {
 
 describe('first-visit offer over unsaved edits', () => {
   const editThenStart = async () => {
-    const view = renderWorldEditorBench(LIBRARY_WORLD, 'simple');
-    const offer = await findNote(OFFER);
+    const view = renderOnHeldClock(LIBRARY_WORLD, 'simple');
+    const offer = await findFirstTip(OFFER);
     fireEvent.change(worldNameField(), { target: { value: 'Sedge Landing, Revised' } });
     fireEvent.click(within(offer).getByRole('button', { name: 'Start Tour' }));
     return { ...view, prompt: await screen.findByRole('alertdialog', { name: 'Unsaved changes' }) };
@@ -145,44 +150,44 @@ describe('first-visit offer over unsaved edits', () => {
 
 describe('shared offer seen-state', () => {
   it('declining the first-visit offer retires the new-world offer', async () => {
-    const first = renderWorldEditorBench(LIBRARY_WORLD, 'simple');
-    fireEvent.click(within(await findNote(OFFER)).getByRole('button', { name: 'No Thanks' }));
+    const first = renderOnHeldClock(LIBRARY_WORLD, 'simple');
+    fireEvent.click(within(await findFirstTip(OFFER)).getByRole('button', { name: 'No Thanks' }));
     first.unmount();
 
-    renderWorldEditorBench(NEW_WORLD, 'simple', { newWorld: true });
-    await findNote(MODE_NOTE);
+    renderOnHeldClock(NEW_WORLD, 'simple', { newWorld: true });
+    await findFirstTip(MODE_NOTE);
     expect(queryNote(OFFER)).not.toBeInTheDocument();
   });
 
   it('declining the new-world offer retires the first-visit offer', async () => {
-    const first = renderWorldEditorBench(NEW_WORLD, 'simple', { newWorld: true });
-    fireEvent.click(within(await findNote(OFFER)).getByRole('button', { name: 'No Thanks' }));
+    const first = renderOnHeldClock(NEW_WORLD, 'simple', { newWorld: true });
+    fireEvent.click(within(await findFirstTip(OFFER)).getByRole('button', { name: 'No Thanks' }));
     first.unmount();
 
-    renderWorldEditorBench(LIBRARY_WORLD, 'simple');
-    await findNote(MODE_NOTE);
+    renderOnHeldClock(LIBRARY_WORLD, 'simple');
+    await findFirstTip(MODE_NOTE);
     expect(queryNote(OFFER)).not.toBeInTheDocument();
   });
 
   it('taking the new-world offer retires the first-visit offer', async () => {
-    const first = renderWorldEditorBench(NEW_WORLD, 'simple', { newWorld: true });
-    fireEvent.click(within(await findNote(OFFER)).getByRole('button', { name: 'Start Tour' }));
+    const first = renderOnHeldClock(NEW_WORLD, 'simple', { newWorld: true });
+    fireEvent.click(within(await findFirstTip(OFFER)).getByRole('button', { name: 'Start Tour' }));
     await findStepNote();
     first.unmount();
 
-    renderWorldEditorBench(LIBRARY_WORLD, 'simple');
-    await findNote(MODE_NOTE);
+    renderOnHeldClock(LIBRARY_WORLD, 'simple');
+    await findFirstTip(MODE_NOTE);
     expect(queryNote(OFFER)).not.toBeInTheDocument();
   });
 
   it('taking the first-visit offer retires the new-world offer', async () => {
-    const first = renderWorldEditorBench(LIBRARY_WORLD, 'simple');
-    fireEvent.click(within(await findNote(OFFER)).getByRole('button', { name: 'Start Tour' }));
+    const first = renderOnHeldClock(LIBRARY_WORLD, 'simple');
+    fireEvent.click(within(await findFirstTip(OFFER)).getByRole('button', { name: 'Start Tour' }));
     await findStepNote();
     first.unmount();
 
-    renderWorldEditorBench(NEW_WORLD, 'simple', { newWorld: true });
-    await findNote(MODE_NOTE);
+    renderOnHeldClock(NEW_WORLD, 'simple', { newWorld: true });
+    await findFirstTip(MODE_NOTE);
     expect(queryNote(OFFER)).not.toBeInTheDocument();
   });
 });

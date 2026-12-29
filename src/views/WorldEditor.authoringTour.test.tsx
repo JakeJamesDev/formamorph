@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { benchEditorWorld, editorModeSelect, renderWorldEditorBench } from '@/test/worldEditorBench';
+import { benchEditorWorld, editorModeSelect, findFirstTip, renderOnHeldClock, renderWorldEditorBench } from '@/test/worldEditorBench';
 import { AUTHORING_TOUR_SAVE_NOTE_ID, markTutorialSeen, resetTutorials } from '@/lib/tutorials';
 import { reloadTourProgress } from '@/lib/authoringTour/progress';
 import { TOUR_STEPS } from '@/lib/authoringTour/steps';
@@ -62,11 +62,13 @@ const UNNAMED_WORLD: World = benchEditorWorld({
   },
 } as unknown as Partial<World>);
 
-/** The offer waits out the tutorial layer's appear delay. */
-const findOffer = () => screen.findByRole('dialog', { name: 'Take the Authoring Tour?' });
+/** The offer, which waits out the tutorial layer's appear delay. */
+const findOffer = () => findFirstTip('Take the Authoring Tour?');
+/** The mode note, as the first tip of a mount that has no offer. */
+const findModeNote = () => findFirstTip('Simple vs. Advanced');
 
 const openTourOn = async (world: World, mode: 'simple' | 'advanced' = 'simple') => {
-  const view = renderWorldEditorBench(world, mode, { newWorld: true });
+  const view = renderOnHeldClock(world, mode, { newWorld: true });
   fireEvent.click(within(await findOffer()).getByRole('button', { name: 'Start Tour' }));
   await screen.findByRole('dialog', { name: TOUR_STEPS[0].title });
   return view;
@@ -78,6 +80,11 @@ const note = (title: string) => screen.getByRole('dialog', { name: title });
 const tourBar = () => screen.queryByRole('region', { name: 'Authoring Tour' });
 // By id: the step note carries the field's name too, so a label lookup finds both.
 const worldNameField = () => document.getElementById('worldName') as HTMLInputElement;
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   localStorage.clear();
@@ -91,7 +98,7 @@ beforeEach(() => {
 
 describe('Authoring Tour offer', () => {
   it('offers the tour on a new world with Start Tour and No Thanks', async () => {
-    renderWorldEditorBench(NEW_WORLD, 'simple', { newWorld: true });
+    renderOnHeldClock(NEW_WORLD, 'simple', { newWorld: true });
     const offer = await findOffer();
     expect(within(offer).getByRole('button', { name: 'Start Tour' })).toBeInTheDocument();
     expect(within(offer).getByRole('button', { name: 'No Thanks' })).toBeInTheDocument();
@@ -101,28 +108,28 @@ describe('Authoring Tour offer', () => {
 
   // The first-visit offer, which builds a new world rather than touring this one (WorldEditor.tourStart.test).
   it('offers a world from the library a tour on a new world', async () => {
-    renderWorldEditorBench(benchEditorWorld({}), 'simple');
+    renderOnHeldClock(benchEditorWorld({}), 'simple');
     expect(await findOffer()).toHaveTextContent('Build a new world one field at a time');
   });
 
   it('does not offer the tour on a world loaded over the new one', async () => {
-    const { ctx } = renderWorldEditorBench(NEW_WORLD, 'simple', { newWorld: true });
-    await waitFor(() => expect(ctx().worldId).toBe('w1'));
+    const { ctx } = renderOnHeldClock(NEW_WORLD, 'simple', { newWorld: true });
+    expect(ctx().worldId).toBe('w1');
     act(() => { ctx().loadWorldData({ ...NEW_WORLD, id: 'imported' }); });
-    await screen.findByRole('dialog', { name: 'Simple vs. Advanced' });
+    await findModeNote();
     expect(screen.queryByRole('dialog', { name: 'Take the Authoring Tour?' })).not.toBeInTheDocument();
   });
 
   it('never comes back after No Thanks', async () => {
-    const first = renderWorldEditorBench(NEW_WORLD, 'simple', { newWorld: true });
+    const first = renderOnHeldClock(NEW_WORLD, 'simple', { newWorld: true });
     fireEvent.click(within(await findOffer()).getByRole('button', { name: 'No Thanks' }));
     expect(screen.queryByRole('dialog', { name: 'Take the Authoring Tour?' })).not.toBeInTheDocument();
     expect(tourBar()).not.toBeInTheDocument();
     first.unmount();
 
-    renderWorldEditorBench(NEW_WORLD, 'simple', { newWorld: true });
+    renderOnHeldClock(NEW_WORLD, 'simple', { newWorld: true });
     // The mode note is next in line, so its arrival shows the offer had its chance and stayed away.
-    await screen.findByRole('dialog', { name: 'Simple vs. Advanced' });
+    await findModeNote();
     expect(screen.queryByRole('dialog', { name: 'Take the Authoring Tour?' })).not.toBeInTheDocument();
   });
 
@@ -314,8 +321,8 @@ describe('Authoring Tour mode, End Tour and resume', () => {
     expect(screen.queryByRole('dialog', { name: 'World Name' })).not.toBeInTheDocument();
     first.unmount();
 
-    renderWorldEditorBench(NEW_WORLD, 'simple');
-    await screen.findByRole('dialog', { name: 'Simple vs. Advanced' });
+    renderOnHeldClock(NEW_WORLD, 'simple');
+    await findModeNote();
     expect(tourBar()).not.toBeInTheDocument();
   });
 
@@ -352,8 +359,8 @@ describe('Authoring Tour mode, End Tour and resume', () => {
     await act(async () => { await Promise.resolve(); });
     other.unmount();
 
-    renderWorldEditorBench(NEW_WORLD, 'simple');
-    await screen.findByRole('dialog', { name: 'Simple vs. Advanced' });
+    renderOnHeldClock(NEW_WORLD, 'simple');
+    await findModeNote();
     expect(tourBar()).not.toBeInTheDocument();
   });
 });
