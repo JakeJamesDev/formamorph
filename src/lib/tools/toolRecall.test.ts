@@ -81,6 +81,12 @@ describe('recall, lexical', () => {
     ]);
   });
 
+  it('names the character by the name they have now', async () => {
+    const memory = source([{ diaries: { Bell: 'I promised the ferryman my lantern.' } }]);
+    const storedName = (name: string, turnId: string | undefined) => (name === 'Bell' && turnId === 't1' ? 'Orla' : name);
+    expect((await recall('lantern', { ...memory, storedName })).map((m) => m.character)).toEqual(['Orla']);
+  });
+
   it('skips the turns inside the verbatim floor and keeps the newest turn outside it', async () => {
     const memory = source([
       { summary: 'Wren hid the key under the pier.' },

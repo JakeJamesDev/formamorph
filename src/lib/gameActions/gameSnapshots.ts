@@ -53,7 +53,7 @@ export const gameSnapshotsOver = (deps: GameSnapshotsDeps) => {
     const { memoryDigests, narrationVerbatimTurns, stripLinksAndImages, characterDiaries } = settingsNow();
     const state = playStore.getSnapshot();
     return memoryDigests ? {
-      history: state.fullMessageHistory, overrides: turnReads.memoryOverrides(state), verbatimFloor: narrationVerbatimTurns,
+      history: state.fullMessageHistory, overrides: turnReads.memoryOverrides(state), storedName: readsNow().storedName(), verbatimFloor: narrationVerbatimTurns,
       stripMedia: stripLinksAndImages, meaning: { embed: turnReads.embedQuery, vectors: book.embedVectors.current, diaries: characterDiaries },
     } : null;
   };

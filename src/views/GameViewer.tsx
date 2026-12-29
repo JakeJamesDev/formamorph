@@ -30,10 +30,9 @@ import { saveActionsOver, type SaveActionsPort } from "@/lib/gameActions/saveAct
 import { saveEffectsOver } from "@/lib/saveWriter";
 import { watchBetweenTurnsCleanup } from "@/lib/gameActions/betweenTurnsCleanup";
 import type { GameActions } from "@/lib/gameActions/gameActions";
-import { playReadsFrom } from "@/lib/gameActions/playReadsFrom";
+import { playReadsFrom, storedNamesFrom } from "@/lib/gameActions/playReadsFrom";
 import { gameSnapshotsOver } from "@/lib/gameActions/gameSnapshots";
 import { watchChangeDots, type ChangeDotsWatch } from "@/lib/gameActions/changeDotsWatch";
-import { pastNamesOver } from "@/lib/gameActions/pastNames";
 import { RUN_SLICES, slicesExcept } from "@/lib/gameActions/storeWatch";
 import { useStoreLayoutWatch, useStoreWatch } from "@/lib/useStoreWatch";
 import { clockPanelOver } from "@/lib/gameActions/clockPanelActions";
@@ -471,7 +470,8 @@ export const GameViewerView = ({
     gates: play.gates,
     // Read at each use, so reads kept from a render see the turn running now.
     latest: () => latestOf(runningTurnRef.current),
-  }), [playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches, runningTurnRef, play]);
+    storedNames: (cast) => storedNamesFrom(state, play, runControl, cast),
+  }), [playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches, runningTurnRef, runControl, play]);
   // Names resolve when a callout shows, under the pins of that moment.
   const resolveNow = useCallback((text: string) => readsNow().names().text(text), [readsNow]);
   const { announce: announceCallouts } = useModifierCalloutHost(resolveNow, (holderId, statId) =>
@@ -1065,13 +1065,13 @@ export const GameViewerView = ({
   const buildDigestRequestRef = useRef(buildDigestRequest);
   buildDigestRequestRef.current = buildDigestRequest;
 
-  /** The diary request for one participant of a stored turn. It sends the entity's text as it stands,
+  /** The diary request for one participant of a stored turn, under the name its narration uses. It sends the entity's text as it stands,
    *  resolved with its owner; a name no entity backs carries none. */
   const buildDiaryRequest = (target: DiaryTarget) => {
     const at = readsNow();
     const allEntities = at.allEntities();
     const { resolveEntityText } = at.resolvers();
-    const found = findEntityByCharacterName(target.name, allEntities);
+    const found = findEntityByCharacterName(at.storedName()(target.name, target.turnId), allEntities);
     return diaryPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), {
       ...emptyTurnMaterial({ action: "", effectiveAction: "", turnId: target.turnId, baseCtx: turnReads.contextValues(), destinations: [] }),
       narration: target.narration,
@@ -1290,7 +1290,6 @@ export const GameViewerView = ({
   // reads the history as the turn found it and re-derives once the turn ends. The names it reads follow the
   // slices a run does not write, and the play inputs.
   const settledHistoryRef = useRef(playStore.get('fullMessageHistory'));
-  const [pastNames] = useState(() => pastNamesOver(play));
   useStoreWatch(() => {
     const state = playStore.getSnapshot();
     if (!state.isWaitingForAI) settledHistoryRef.current = state.fullMessageHistory;
@@ -1313,14 +1312,15 @@ export const GameViewerView = ({
       characterDiaries: characterDiaries && thinkingMode === "staged",
       entityNames: allEntities.map((e) => e.name),
       suppressedNames: state.suppressedCharacterNames,
-      namesAtTurn: (turnId) => pastNames(state, turnId),
+      namesAtTurn: (turnId) => play.past?.namesAt(play, state, turnId) ?? [],
+      storedName: storedNamesFrom(state, play, runControl, allEntities),
       runtimeItems: state.runtimeItems,
       readingNames,
       memoryNarration,
       textEdits: state.turnTextEdits,
     });
     turnWork.notify();
-  }, [passQueue, awaitsModel, turnReads, pastNames, concurrentTurnRequests, memoryDigests, describeCharacters, characterDiaries, thinkingMode, settings.characterMentions]);
+  }, [passQueue, awaitsModel, turnReads, play, runControl, concurrentTurnRequests, memoryDigests, describeCharacters, characterDiaries, thinkingMode, settings.characterMentions]);
   // DEV-only: expose window.__baseline for the test harness; its settle waits behind the pass queue's watch, which reads a settled turn.
   useBaselineTestHook(sendGameAction, runControl, viewStore, playStore);
 
@@ -1438,7 +1438,8 @@ export const GameViewerView = ({
     const fallback = selectRegenFallback({ characterDiaries, memoryDigests });
     // Read at start: a pass that ran first may have written the digests and diaries this reads.
     const history = playStore.get('fullMessageHistory');
-    const appearances = collectAppearances(history, name, record?.sourceTurnId, playStore.get('turnTextEdits'));
+    const storedName = readsNow().storedName();
+    const appearances = collectAppearances(history, name, record?.sourceTurnId, playStore.get('turnTextEdits'), storedName);
 
     // The closest memories rank against who the character is now.
     const queryVec = await embedForRewrite({
@@ -1454,7 +1455,7 @@ export const GameViewerView = ({
       appearances,
       sourceTurnId: record?.sourceTurnId,
       fallback,
-      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, name, -1, playStore.get('turnTextEdits')) : undefined,
+      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, name, -1, playStore.get('turnTextEdits'), storedName) : undefined,
       semantic: queryVec && { queryVec, vectorsByKey: embedVectorsRef.current },
     });
 
@@ -1469,7 +1470,7 @@ export const GameViewerView = ({
     });
     if (signal.aborted) return null;
     return cleanDiscoveredDescription(response ?? "", name) || null;
-  }, [characterDiaries, memoryDigests, playStore, sendAiRequest]);
+  }, [characterDiaries, memoryDigests, playStore, readsNow, sendAiRequest]);
 
   const regenerateDiscoveredDescription = useCallback(
     async (entity: Entity, signal: AbortSignal): Promise<string | null | undefined> => {

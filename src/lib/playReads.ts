@@ -91,8 +91,8 @@ export interface PlayContext {
   session: PinSession;
   /** A Running Turn's latest values, read by gates and runs in place of those in `state`. */
   latest?: () => LatestValues;
-  /** The current name of the character a turn of the history stored as `name`, while a Running Turn renames some. */
-  storedName?: StoredName;
+  /** Finds the name in `cast` of each character a turn of the history stored. Absent, names read as stored. */
+  storedNames?: (cast: readonly Entity[]) => StoredName;
   /** The narration verbatim-turns setting, which memory states read. */
   verbatimTurns: number;
   /** The Character Mentions setting, whose readings join the turns presence reads. */
@@ -558,13 +558,18 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   const readings = () => correctedReadingsOf(state.mentionReadings, state.mentionCorrections);
   const presence = () => {
     const on = inPlay();
-    return presenceAt(presenceCast(on, namesOf(on)), on, liveMomentOf(state), context.characterMentions, readings(), context.storedName);
+    const names = namesOf(on);
+    return presenceAt(
+      presenceCast(on, names), on, liveMomentOf(state), context.characterMentions, readings(), context.storedNames?.(allEntities(on, names)),
+    );
   };
   /** Who was in scene when the latest turn was sent, with the player at `locationId` and the cast placed as `book`. */
   const inSceneBeforeTurn = (locationId: string | undefined, book: FollowerState) => {
     const on = inPlay();
+    const names = namesOf(on);
     return inSceneIdsOf(presenceAt(
-      presenceCast(on, namesOf(on)), on, momentBeforeTurn(state, locationId, book), context.characterMentions, readings(),
+      presenceCast(on, names), on, momentBeforeTurn(state, locationId, book), context.characterMentions, readings(),
+      context.storedNames?.(allEntities(on, names)),
     ));
   };
   /** The stranger labels of `of` (the cast in play when absent) plus the discovered characters. */
@@ -614,6 +619,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     const traitState = traitStateFrom(state, globalStats, chosenTraits(names));
     const { locations, connections } = placesOf(on, names);
     const runtime = discovered(on);
+    const everyone = castWithDiscovered(held.entities, runtime);
     const bodies = inventoryWorld(held);
     const bodyPicks = bodyPicksInPlay(state.bodies, traitState, gated, { items: world.items, effects: world.effects });
     return {
@@ -637,9 +643,9 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
       connections,
       canEnter: on.canEnter,
       entities: held.entities,
-      allEntities: castWithDiscovered(held.entities, runtime),
+      allEntities: everyone,
       standings: standingsOf(state),
-      participants: recentParticipants(state.fullMessageHistory, IN_SCENE_TURNS, context.storedName),
+      participants: recentParticipants(state.fullMessageHistory, IN_SCENE_TURNS, context.storedNames?.(everyone)),
       notes: state.playerNotes,
       time: chipTimeOf(state, calendar(), context.switches),
       weather: chipWeatherOf(state, world.worldOverview, context.switches),
@@ -660,8 +666,10 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
       ),
     };
   };
+  /** Finds the current name of each character a turn of the history stored. */
+  const storedName = (): StoredName => context.storedNames?.(allEntities()) ?? ((name) => name);
   return {
-    calendar, optionValues, weather, opening, inPlay, cast, chosenTraits, traitState, gatedWorld, discovered, allEntities, liveItems,
+    calendar, optionValues, weather, opening, inPlay, cast, chosenTraits, traitState, gatedWorld, discovered, allEntities, storedName, liveItems,
     inventoryWorld, settleWorldOf, inventoryReads, metTest, metIds, presentIdsAt, exclusions, everyOwnerTree,
     pinSet, pinsFor, resolvers, names: namesOf, presence, inSceneBeforeTurn, strangerLabels, chipSceneSources, sceneWrites,
     chipScene: (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(chipSceneSources(), location, box),

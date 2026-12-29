@@ -5,6 +5,7 @@
  * The AI's original stays on the turn; readers resolve this layer when they read, so clearing a change
  * restores the original. Every writer hands back the same object when it changes nothing.
  */
+import type { StoredName } from './turnDigest';
 
 /** One change to one piece of AI text. `text` absent: the AI's text stands, as with a delete-only change.
  *  `source` separates a player rewrite (intent) from a kept regenerate (fresher AI text). */
@@ -144,21 +145,26 @@ export function withDiaryDeleted(layer: TurnTextEdits, turnId: string, name: str
   return withDiary(layer, turnId, name, deletedAs(was, deleted));
 }
 
-/** Whether `turnId`'s diary entry for `name` is deleted. Names match without case. */
-export function isDiaryDeleted(layer: TurnTextEdits | undefined, turnId: string, name: string): boolean {
-  return Object.entries(layer?.[turnId]?.diaries ?? {}).some(([key, edit]) => edit.deleted && sameDiary(key, name));
+/** Whether `turnId` keeps a diary under `key` for the character now named `name`. Names match without case. */
+const isDiaryOf = (key: string, turnId: string, name: string, storedName?: StoredName): boolean =>
+  sameDiary(storedName?.(key, turnId) ?? key, name);
+
+/** Whether `turnId`'s diary entry for the character now named `name` is deleted. */
+export function isDiaryDeleted(layer: TurnTextEdits | undefined, turnId: string, name: string, storedName?: StoredName): boolean {
+  return Object.entries(layer?.[turnId]?.diaries ?? {}).some(([key, edit]) => edit.deleted && isDiaryOf(key, turnId, name, storedName));
 }
 
-/** Whether the diary `name` carries a change on any turn. Names match without case. */
-export const hasDiaryChanges = (layer: TurnTextEdits, name: string): boolean =>
-  Object.values(layer).some((record) => Object.keys(record.diaries ?? {}).some((key) => sameDiary(key, name)));
+/** Whether the diary of the character now named `name` carries a change on any turn. */
+export const hasDiaryChanges = (layer: TurnTextEdits, name: string, storedName?: StoredName): boolean =>
+  Object.entries(layer).some(([turnId, record]) => Object.keys(record.diaries ?? {}).some((key) => isDiaryOf(key, turnId, name, storedName)));
 
-/** Every change to the diary `name` gone, on every turn and spelling. Memory and other diaries' changes stay. */
-export function withoutDiaryChanges(layer: TurnTextEdits, name: string): TurnTextEdits {
+/** Every change to the diary of the character now named `name` gone, on every turn and spelling. Memory and other
+ *  diaries' changes stay. */
+export function withoutDiaryChanges(layer: TurnTextEdits, name: string, storedName?: StoredName): TurnTextEdits {
   let out = layer;
   for (const [turnId, record] of Object.entries(layer)) {
     for (const key of Object.keys(record.diaries ?? {})) {
-      if (sameDiary(key, name)) out = withDiary(out, turnId, key, undefined);
+      if (isDiaryOf(key, turnId, name, storedName)) out = withDiary(out, turnId, key, undefined);
     }
   }
   return out;

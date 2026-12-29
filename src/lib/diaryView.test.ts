@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage } from '@/types';
-import type { TurnTextEdits } from '@/lib/turnTextEdits';
+import { collectCharacterDiary } from '@/lib/turnDigest';
+import { hasDiaryChanges, withoutDiaryChanges, type TurnTextEdits } from '@/lib/turnTextEdits';
 import { diaryTurn } from '@/test/diaryTurns';
 import { buildDiaries, diaryCounts, isReadEntry, readEntryCount, visibleDiaryEntries } from './diaryView';
 
@@ -162,5 +163,31 @@ describe('a diary entry the player can change', () => {
     const layer: TurnTextEdits = { t2: { diaries: { Bram: { source: 'player', deleted: true } } } };
     const [{ entries }] = buildDiaries(history, layer);
     expect(entries.map((e) => [e.turnId, e.text, e.deleted, e.aiEntry])).toEqual([['t1', 'One.', false, true], ['t2', '', true, true]]);
+  });
+});
+
+describe('a diary whose character has a new name', () => {
+  // Bram became Orla after t1, and Wick took the name Bram.
+  const nameNow = (name: string, turnId: string | undefined) => (turnId === 't1' ? { Bram: 'Orla', Wick: 'Bram' }[name] ?? name : name);
+  const history = [...turn('t1', { Bram: 'I ran.', Wick: 'I hid.' }), ...turn('t2', { Orla: 'I slept.' })];
+
+  it('holds the entries of both names, each under the name its turn stored', () => {
+    const diaries = buildDiaries(history, undefined, nameNow);
+    expect(diaries.map((d) => [d.name, d.entries.map((e) => [e.turnId, e.name])])).toEqual([
+      ['Orla', [['t1', 'Bram'], ['t2', 'Orla']]], ['Bram', [['t1', 'Wick']]],
+    ]);
+  });
+
+  it('is what the character reads', () => {
+    expect(collectCharacterDiary(history, 'Orla', -1, undefined, nameNow)).toEqual(['I ran.', 'I slept.']);
+    expect(collectCharacterDiary(history, 'Bram', -1, undefined, nameNow)).toEqual(['I hid.']);
+  });
+
+  it('resets the changes of that character only', () => {
+    const layer: TurnTextEdits = {
+      t1: { diaries: { Bram: { source: 'player', text: 'I fled.' }, Wick: { source: 'player', text: 'I waited.' } } },
+    };
+    expect(hasDiaryChanges(layer, 'Orla', nameNow)).toBe(true);
+    expect(withoutDiaryChanges(layer, 'Orla', nameNow)).toEqual({ t1: { diaries: { Wick: { source: 'player', text: 'I waited.' } } } });
   });
 });

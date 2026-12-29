@@ -1,8 +1,8 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { callingTool, offerToolsToNarration, playTurn as playOneTurn, resetMoveTurnStorage, stubMoveEndpoint, type MoveReplies } from '@/test/moveTurns';
-import { sseReply } from '@/test/aiTextFixtures';
+import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { phValues } from '@/test/placeholderValues';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 
@@ -10,7 +10,9 @@ import { encodePlaceholderToken } from '@/lib/placeholders';
 import { useSettings } from '@/contexts/SettingsContext';
 import { turnWork } from '@/lib/turnActivity';
 import { parseTurnContent } from '@/lib/turnDigest';
-import type { BooleanWorldOption, Entity, GameLocation, Script, World } from '@/types';
+import type { Presence } from '@/lib/presence';
+import { usePresence } from '@/lib/usePresence';
+import type { BooleanWorldOption, Entity, GameLocation, PlayerStat, Script, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A character or place that Before the AI or On Call renames is found in the reply of the same turn. */
@@ -62,7 +64,8 @@ const WAYS: [string, Partial<World>][] = [
 
 let play: TestGameplay;
 let settings: ReturnType<typeof useSettings>;
-const Probe = () => { play = useTestGameplay(); settings = useSettings(); return null; };
+let presence: Presence;
+const Probe = () => { play = useTestGameplay(); settings = useSettings(); presence = usePresence(); return null; };
 const storedTurn = () => parseTurnContent(play.fullMessageHistory.filter((m) => m.role === 'assistant').at(-1)!.content)!;
 const seen = () => play.visibleEntities.map(({ name, revealed }) => [name, revealed]);
 /** The bodies of the requests sent since the endpoint was stubbed, by a text their system prompt holds. */
@@ -71,8 +74,8 @@ const bodiesWith = (text: string) => vi.mocked(fetch).mock.calls.map(([, init]) 
 /** The request that describes a character the game does not know. */
 const DESCRIBES = 'You are writing the lasting reference note';
 
-beforeEach(() => {
-  resetMoveTurnStorage();
+beforeEach(async () => {
+  await resetMoveTurnStorage();
   localStorage.setItem('FORMAMORPH_describeCharacters', 'true');
 });
 
@@ -314,5 +317,139 @@ describe('a character renamed after a turn named them', () => {
     expect(described()).toEqual(['Doctor Vance']);
     expect(storedTurn().entities).toEqual(['Grumald', 'Doctor Vance']);
     expect(seen()).toContainEqual(['Grumald', true]);
+  });
+});
+
+describe('a turn stored before a rename between turns', () => {
+  const nerve: PlayerStat = { id: 'nerve', name: 'Nerve', type: 'number', description: 'Courage.', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
+  const cast = [
+    character('guard', chip('who'), { aiDescription: 'A quiet guard.', stats: [nerve] }),
+    character('other', chip('second'), { aiDescription: 'A loud baker.', stats: [nerve] }),
+  ];
+  const inScene = () => presence.inScene.map(({ entity }) => entity.id);
+  /** The guard becomes Vexora, and the baker takes the name Grumald. */
+  const swap = () => act(() => { play.setWorldOptionValues((values) => ({ ...values, renamed: true, taken: true })); });
+  /** The user message of every diary request since the endpoint was stubbed. */
+  const diariesAsked = () => bodiesWith('writing a private diary')
+    .map((body) => (JSON.parse(body) as { messages: { role: string; content: string }[] }).messages.findLast((m) => m.role === 'user')!.content);
+  const idle = () => waitFor(() => expect(turnWork.get()).toBe(false));
+
+  it('keeps its character In Scene, in the next turn and in its re-rolls', async () => {
+    const world = worldOf({ entities: cast });
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    swap();
+    expect(inScene()).toEqual(['guard']);
+    const { after } = await turn(world, 'The wind drops.');
+    expect(inScene()).toEqual(['guard']);
+    expect(after.choices).toContain('**Vexora**');
+    expect(after.choices).not.toContain('**Grumald**');
+    const again = stubMoveEndpoint('', {}, 'Square');
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Choices' }));
+    await waitFor(() => expect(again.after.choices).toContain('**Vexora**'));
+    expect(again.after.choices).not.toContain('**Grumald**');
+  });
+
+  it('asks about its character in its own choices re-roll', async () => {
+    const world = worldOf({ entities: cast });
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    swap();
+    const { after } = stubMoveEndpoint('', {}, 'Square');
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Choices' }));
+    await waitFor(() => expect(after.choices).toContain('**Vexora**'));
+  });
+
+  it("asks for its character's stats again, by the name before its own After the AI", async () => {
+    const world = worldOf({ entities: cast, scripts: [script('a', 'after', OPTION)] });
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    expect(storedTurn().entities).toEqual(['Vexora']);
+    stubMoveEndpoint('', {}, 'Square');
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Stats' }));
+    await waitFor(() => expect(bodiesWith('stat tracker')).toHaveLength(1));
+    expect(bodiesWith('stat tracker')[0]).toContain('**Grumald**');
+    expect(bodiesWith('stat tracker')[0]).not.toContain('**Thessaly**');
+  });
+
+  it.each([['', true], [' when nobody took the name', false]])('gets its missing diary once, from its own character%s', async (_when, taken) => {
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'staged');
+    const world = worldOf({ entities: cast });
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    act(() => { play.setWorldOptionValues((values) => ({ ...values, renamed: true, taken })); });
+    await turn(world, 'The wind drops.');
+    expect(diariesAsked()).toEqual([]);
+    act(() => { settings.setCharacterDiaries(true); });
+    await waitFor(() => expect(diariesAsked()).toHaveLength(1));
+    await idle();
+    expect(diariesAsked()).toHaveLength(1);
+    expect(diariesAsked()[0]).toContain('A quiet guard.');
+    expect(diariesAsked()[0]).not.toContain('A loud baker.');
+  });
+
+  it('keeps its diary with its character, and asks for no second one', async () => {
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'staged');
+    localStorage.setItem('FORMAMORPH_characterDiaries', 'true');
+    const world = worldOf({ entities: cast });
+    await mount(world);
+    /** Plays a turn whose diary requests get `entry`. */
+    const diaryTurn = async (narration: string, entry: string) => {
+      stubMoveEndpoint(narration, { narrated: 'Square' }, 'Square');
+      const others = vi.mocked(fetch);
+      vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => (
+        String(init?.body).includes('writing a private diary') ? sseResponse(sseReply(entry)) : others(url, init)
+      )));
+      await playOneTurn(() => play, 'I wait.');
+    };
+    await diaryTurn('Grumald lifts the lantern.', 'I kept my watch.');
+    await waitFor(() => expect(Object.keys(storedTurn().diaries ?? {})).toEqual(['Grumald']));
+    await idle();
+    swap();
+    // The narration answers the director too, so its Cast calls on both characters.
+    await diaryTurn('The wind drops.\nCast:\n- Vexora - by the well\n- Grumald - at the oven', 'I felt the wind.');
+    await idle();
+    const [guard, baker] = ['A quiet guard.', 'A loud baker.'].map((who) => bodiesWith('You ARE').filter((body) => body.includes(who) && body.includes('decide what I want')));
+    expect(guard).toHaveLength(1);
+    expect(guard[0]).toContain('I kept my watch.');
+    expect(baker).toHaveLength(1);
+    expect(baker[0]).not.toContain('I kept my watch.');
+    expect(diariesAsked().filter((asked) => asked.includes('lifts the lantern'))).toEqual([]);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Memory' }), { button: 0 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Memories' }));
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: "Vexora's Diary" }), { button: 0 });
+    const manager = within(screen.getByRole('dialog', { name: /Memories/ }));
+    expect(manager.getByText('I kept my watch.')).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: "Grumald's Diary" }), { button: 0 });
+    expect(manager.queryByText('I kept my watch.')).toBeNull();
+  });
+
+  it.each(['true', 'false'])('stays out of the story of a new character who took the name, with Character Diaries %s', async (diaries) => {
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'staged');
+    localStorage.setItem('FORMAMORPH_characterDiaries', diaries);
+    const world = worldOf({ entities: cast });
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    await idle();
+    act(() => { play.setWorldOptionValues((values) => ({ ...values, renamed: true })); });
+    const introduced = 'The baker waves. Grumald nods and says, "I am Grumald." The baker thanks Grumald, then Grumald smiles at the baker.';
+    await turn(world, introduced);
+    await waitFor(() => expect(play.discoveredEntities.map((d) => d.entity.name)).toEqual(['Grumald']));
+    await idle();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Entities' }), { button: 0 });
+    const panel = await screen.findByRole('tabpanel', { name: 'Entities' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Vexora' }));
+    await screen.findByRole('dialog');
+    expect(screen.queryAllByRole('button', { name: "Vexora's diary · 1 entry" })).toHaveLength(diaries === 'true' ? 1 : 0);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // The first click selects the row, and the second opens it.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Grumald' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Grumald' }));
+    stubMoveEndpoint('A tall stranger.', {}, 'Square');
+    fireEvent.click(await screen.findByRole('button', { name: 'Regenerate' }));
+    await waitFor(() => expect(bodiesWith(DESCRIBES)).toHaveLength(1));
+    expect(bodiesWith(DESCRIBES)[0]).toContain('The baker thanks Grumald');
+    expect(bodiesWith(DESCRIBES)[0]).not.toContain('lifts the lantern');
   });
 });

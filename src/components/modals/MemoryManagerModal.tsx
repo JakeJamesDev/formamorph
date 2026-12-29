@@ -24,6 +24,7 @@ import {
   deletedMemoryIds, diaryKey, hasDiaryChanges, hasMemoryChanges, withDiaryDeleted, withDiaryText, withMemoryDeleted, withMemoryText,
   withoutDiaryChanges, withoutDiaryText, withoutMemoryChanges, withoutMemoryText,
 } from '@/lib/turnTextEdits';
+import type { StoredName } from '@/lib/turnDigest';
 import { buildDiaries, diaryCounts, visibleDiaryEntries, type DiaryEntry } from '@/lib/diaryView';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -81,11 +82,14 @@ export const MemoryManagerModal = ({
   onRegenerate,
   onRegenerateDiary,
   initialDiary,
+  storedName,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   /** The diary to open on, by name; Story when absent or when the save has no such diary. */
   initialDiary?: string;
+  /** Finds the current name of each diary's character. Absent ⇒ as stored. */
+  storedName?: StoredName;
   /** Re-run the digest prompt for a turn, waiting behind other AI work; `signal` cancels it. Resolves the new
    *  text, null when there's nothing to summarize or it failed, and undefined when it was canceled. */
   onRegenerate?: (turnId: string, signal: AbortSignal) => Promise<string | null | undefined>;
@@ -165,7 +169,9 @@ export const MemoryManagerModal = ({
     });
   }, [ledger.rows, filter, query, preview?.id]);
 
-  const diaries = useMemo(() => buildDiaries(fullMessageHistory, turnTextEdits), [fullMessageHistory, turnTextEdits]);
+  const diaries = useMemo(
+    () => buildDiaries(fullMessageHistory, turnTextEdits, storedName), [fullMessageHistory, turnTextEdits, storedName],
+  );
 
   // The turn can vanish while the preview is open (undo, re-roll): the preview closes and nothing is written.
   useEffect(() => {
@@ -302,7 +308,7 @@ export const MemoryManagerModal = ({
   const resetAll = () => {
     if (diary) {
       const { name } = diary;
-      setTurnTextEdits((prev) => withoutDiaryChanges(prev, name));
+      setTurnTextEdits((prev) => withoutDiaryChanges(prev, name, storedName));
     } else {
       setMemoryNotes((prev) => restoreAll(prev, deletedMemoryIds(turnTextEdits)).notes);
       setTurnTextEdits(withoutMemoryChanges);
@@ -310,7 +316,7 @@ export const MemoryManagerModal = ({
     }
     setConfirmReset(false);
   };
-  const canReset = diary ? hasDiaryChanges(turnTextEdits, diary.name) : hasChanges;
+  const canReset = diary ? hasDiaryChanges(turnTextEdits, diary.name, storedName) : hasChanges;
 
   const counter = (
     <span className={cn('text-[10px]', !diary && draft.length > MEMORY_SOFT_LIMIT ? 'text-amber-500' : 'text-muted-foreground')}>

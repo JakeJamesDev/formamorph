@@ -8,6 +8,7 @@ import type { StrangerLabels } from '@/lib/locationContext';
 import { followerIds } from '@/lib/positionPlay';
 import { NO_HIDES } from '@/lib/entityHides';
 import { pageAssistantIndex } from '@/lib/turnHistory';
+import { useStoredName } from '@/lib/useStoredName';
 import { presencePositionsOf, presenceRuntimeOf, sceneTurnsOf } from '@/lib/playScene';
 import { useCorrectedReadings, useEntityFollowers, usePlayPage } from '@/contexts/usePlayView';
 
@@ -58,8 +59,10 @@ export function usePresence(viewedPage?: number): Presence {
   const locationId = snapshot?.locationId ?? currentLocation?.id;
   const personaEntity = persona?.entity ?? null;
 
+  const everyone = useMemo(() => [...cast, ...runtime], [cast, runtime]);
+  const storedName = useStoredName(everyone);
   // Presence reads only these turns, so a history write that leaves them equal must not rebuild it.
-  const sceneTurns = useContentKeyed(sceneTurnsOf(history, characterMentions, correctedReadings, [...cast, ...runtime]));
+  const sceneTurns = useContentKeyed(sceneTurnsOf(history, characterMentions, correctedReadings, everyone, storedName));
 
   return useMemo(() => computePresence({
     entities: cast, runtime, positions, generics, hides, followers, locationId, locations, connections,

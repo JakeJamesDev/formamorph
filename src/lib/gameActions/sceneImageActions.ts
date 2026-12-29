@@ -251,8 +251,9 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
     const stored = playStore.get('fullMessageHistory').find((m) => m.role === 'assistant' && parseTurnContent(m.content)?.turnId === turnId);
     const turn = stored ? parseTurnContent(stored.content) : null;
     if (!turn) return null;
+    const nameNow = reads().storedName();
     return {
-      turnId, narration: turn.narration ?? '', participants: turn.entities ?? [], locationId: turn.locationId, playerInFrame: turn.playerInFrame,
+      turnId, narration: turn.narration ?? '', participants: (turn.entities ?? []).map((name) => nameNow(name, turnId)), locationId: turn.locationId, playerInFrame: turn.playerInFrame,
       tagsOnly: opts.tagsOnly, tags: sceneDrawTags(opts, turn.sceneTags),
     };
   };

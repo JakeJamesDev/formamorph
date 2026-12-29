@@ -4,7 +4,10 @@ import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState
 import type { PlayWorld } from '@/lib/playReads';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
 import type { TurnPlanInput } from '@/lib/turnPipeline/turnPlan';
-import type { ChatMessage, Entity, GameLocation } from '@/types';
+import type { BooleanWorldOption, ChatMessage, Entity, GameLocation } from '@/types';
+import { encodePlaceholderToken } from '@/lib/placeholders';
+import { buildStateSnapshot } from '@/lib/saveCodec';
+import { phValues } from '@/test/placeholderValues';
 import { waitSoon } from '@/test/waitSoon';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
@@ -47,7 +50,7 @@ const gate = (): Gate => {
   return { promise, resolve };
 };
 
-const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; waiting?: boolean } = {}) => {
+const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; waiting?: boolean; world?: PlayWorld } = {}) => {
   const playStore = createPlaythroughStore({
     ...emptyPlaythrough(), currentLocation: harbor, isGameStarted: true, gameTime: 8,
     fullMessageHistory: options.history ?? turn('t1'), isWaitingForAI: options.waiting ?? false,
@@ -55,8 +58,8 @@ const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; w
   const viewStore = createGameViewStore();
   const { play, set } = createPlayContext();
   set({
-    gameData: {}, libraryPersona: { libraryPersona: null, personaPending: false }, placeholderSession: {}, listRunner: null, listLanding: {}, passQueue: null,
-    playWorld: world, playSession: { placeholders: [], rolls: { world: {} } }, narrationVerbatimTurns: 1, characterMentions: false,
+    gameData: { locations: [harbor] }, libraryPersona: { libraryPersona: null, personaPending: false }, placeholderSession: {}, listRunner: null, listLanding: {}, passQueue: null,
+    playWorld: options.world ?? world, playSession: { placeholders: options.world?.placeholders ?? [], rolls: { world: {} } }, narrationVerbatimTurns: 1, characterMentions: false,
     sceneSwitches: { timeContext: false, aiClock: false, startWeatherSet: false },
   } as unknown as PlayInputs);
   const run = createRunControl();
@@ -109,6 +112,26 @@ describe('draw', () => {
     // The job reads tags during the pass and image during the render, then clears.
     expect(ctx.jobsSeen).toEqual(['tags', 'image']);
     expect(ctx.viewStore.get('sceneImageProgress')).toBeNull();
+  });
+
+  it('draws the character an older turn stored under a name they lost since', async () => {
+    const who = { id: 'who', name: 'Who', values: phValues(['Grumald', 'Vexora']) };
+    const guard = { ...mira, id: 'guard', name: encodePlaceholderToken({ id: 'who', mode: 'world', placementId: 'p-who' }) };
+    const pinned = (value: string) => [{ placeholderId: 'who', value }];
+    const renamed: BooleanWorldOption = {
+      id: 'renamed', name: 'Renamed', type: 'boolean', shownToPlayer: true, midGame: true, default: false, onPins: pinned('Vexora'), offPins: pinned('Grumald'),
+    };
+    const ctx = setup({
+      history: turn('t1', ['Grumald']),
+      world: { ...world, playEntities: [guard, wenna], options: [renamed], worldPlaceholders: [who], placeholders: [who] },
+    });
+    const then = { ...ctx.playStore.snapshot(), worldOptionValues: { renamed: false } };
+    ctx.playStore.set('gameStates', [buildStateSnapshot(then, { timestamp: 'then', gameplayText: '', currentPage: 1 })]);
+    ctx.playStore.set('worldOptionValues', { renamed: true });
+    ctx.actions.onSceneImage();
+    await settled(ctx);
+    expect(tagsOf(ctx)).toContain('red hair');
+    expect(ctx.derived).toEqual([]);
   });
 
   it('renders an explicit line verbatim and skips the tag pass', async () => {

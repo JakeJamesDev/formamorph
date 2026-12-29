@@ -1,6 +1,6 @@
 import type { ChatMessage, RuntimeItem } from '@/types';
 import type { TransportRequest } from '@/lib/aiRequest/requestTransport';
-import { applyDiary, applyDigest, parseTurnContent } from '@/lib/turnDigest';
+import { applyDiary, applyDigest, parseTurnContent, type StoredName } from '@/lib/turnDigest';
 import { sameCharacterName, sameNameSpelling } from '@/lib/entityMatch';
 import { isDiaryDeleted, type TurnTextEdits } from '@/lib/turnTextEdits';
 import { cleanDiscoveredDescription } from '@/lib/runtimeCharacters';
@@ -40,6 +40,8 @@ export interface QueueSnapshot {
   suppressedNames: readonly string[];
   /** The names the cast had when a stored turn played; a character renamed since is nobody new. Absent ⇒ none. */
   namesAtTurn?: (turnId: string) => readonly string[];
+  /** Finds the current name of each character a stored turn names. Absent ⇒ as stored. */
+  storedName?: StoredName;
   /** The save's runtime items; one with no description is due for one. Absent ⇒ none. */
   runtimeItems?: readonly RuntimeItem[];
   /** A stored turn's participants from its Mention Reading, beside its stored ones. Absent ⇒ none. */
@@ -67,7 +69,7 @@ export interface DiscoverTarget extends TurnTarget {
   locationId?: string;
 }
 
-/** One participant of a stored turn who has no diary entry yet. */
+/** One participant of a stored turn who has no diary entry yet, by the name that turn stored. */
 export interface DiaryTarget extends TurnTarget {
   name: string;
 }
@@ -202,8 +204,9 @@ function narrationOf(history: ChatMessage[], turnId: string): string | undefined
 
 const isKnown = (name: string, names: readonly string[]) => names.some((known) => sameCharacterName(name, known));
 
-/** The assistant turns a pass can read: an id, narration and participants, `readingNames` among them. Oldest first. */
-function participantTurns(history: ChatMessage[], readingNames?: ReadingNames) {
+/** The assistant turns a pass can read: an id, narration and participants, `readingNames` among them. Oldest first.
+ *  `storedName` keeps a renamed participant from counting again under the current name its reading gives. */
+function participantTurns(history: ChatMessage[], readingNames?: ReadingNames, storedName?: StoredName) {
   const turns: Array<{
     turnId: string; narration: string; names: string[]; diaries: Record<string, string> | undefined; locationId?: string;
     spellings?: ReadonlyMap<string, string>;
@@ -224,7 +227,8 @@ function participantTurns(history: ChatMessage[], readingNames?: ReadingNames) {
       return pooled !== undefined && sameNameSpelling(name, pooled) ? pooled : name;
     };
     const stored = [...new Set((turn.entities ?? []).map(pooledAs))];
-    const added = readingNames?.(turn.turnId, narration, prior, turn.hiddenEntityIds).filter((name) => !stored.some((s) => sameCharacterName(s, name))) ?? [];
+    const held = stored.map((name) => storedName?.(name, turn.turnId) ?? name);
+    const added = readingNames?.(turn.turnId, narration, prior, turn.hiddenEntityIds).filter((name) => !held.some((s) => sameCharacterName(s, name))) ?? [];
     prior.push({ turnId: turn.turnId, narration });
     const names = added.length ? [...stored, ...added] : stored;
     if (!names.length) continue;
@@ -253,11 +257,17 @@ export function dueDiscoveries(
 }
 
 /** Every (turn, name) pair still missing a diary entry the player didn't delete, oldest turn first. */
-export function dueDiaries(history: ChatMessage[], readingNames?: ReadingNames, textEdits?: TurnTextEdits): DiaryTarget[] {
+export function dueDiaries(
+  history: ChatMessage[], readingNames?: ReadingNames, textEdits?: TurnTextEdits, storedName?: StoredName,
+): DiaryTarget[] {
   const due: DiaryTarget[] = [];
-  for (const turn of participantTurns(history, readingNames)) {
-    for (const name of turn.names) {
-      if (turn.diaries?.[name] === undefined && !isDiaryDeleted(textEdits, turn.turnId, name)) due.push({ turnId: turn.turnId, name, narration: turn.narration });
+  for (const { turnId, narration, names, diaries } of participantTurns(history, readingNames, storedName)) {
+    const nameNow = (name: string) => storedName?.(name, turnId) ?? name;
+    const written = new Set(Object.keys(diaries ?? {}).map(nameNow));
+    for (const name of names) {
+      if (written.has(nameNow(name)) || isDiaryDeleted(textEdits, turnId, nameNow(name), storedName)) continue;
+      written.add(nameNow(name));
+      due.push({ turnId, name, narration });
     }
   }
   return due;
@@ -324,10 +334,10 @@ function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
     });
   }
   if (snapshot.characterDiaries) {
-    for (const target of dueDiaries(snapshot.history, snapshot.readingNames, snapshot.textEdits)) {
+    for (const target of dueDiaries(snapshot.history, snapshot.readingNames, snapshot.textEdits, snapshot.storedName)) {
       // A new name waits until its entity shows in a snapshot, so the request reads the description. A name
       // no entity backs and no discover is coming for never gets one.
-      if (!isKnown(target.name, snapshot.entityNames)) continue;
+      if (!isKnown(snapshot.storedName?.(target.name, target.turnId) ?? target.name, snapshot.entityNames)) continue;
       items.push({
         kind: 'diary',
         key: `diary:${target.turnId}:${target.name}`,

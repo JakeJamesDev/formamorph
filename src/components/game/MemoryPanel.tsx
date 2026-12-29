@@ -6,6 +6,7 @@ import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, type MemoryFilter } from '@/lib/memoryView';
 import { MemoryManagerModal } from '@/components/modals/MemoryManagerModal';
+import type { StoredName } from '@/lib/turnDigest';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SlidersHorizontal } from 'lucide-react';
@@ -48,12 +49,14 @@ export interface MemoriesRequest {
   diary?: string;
 }
 
-export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesRequest, onMemoriesOpened }: {
+export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesRequest, onMemoriesOpened, storedName }: {
   onRegenerateMemory?: (turnId: string, signal: AbortSignal) => Promise<string | null | undefined>;
   onRegenerateDiary?: (turnId: string, name: string, signal: AbortSignal) => Promise<string | null | undefined>;
   memoriesRequest?: MemoriesRequest | null;
   /** The request opened the manager; the host clears it, so a later visit to the tab doesn't open it again. */
   onMemoriesOpened?: () => void;
+  /** Finds the current name of each diary's character. Absent ⇒ as stored. */
+  storedName?: StoredName;
 }) => {
   const { t } = useTranslation('play');
   const calendar = useCalendar();
@@ -114,7 +117,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
     </Button>
   );
   const manager = (
-    <MemoryManagerModal isOpen={managerOpen} onOpenChange={setManagerOpen} onRegenerate={onRegenerateMemory} onRegenerateDiary={onRegenerateDiary} initialDiary={managerDiary} />
+    <MemoryManagerModal isOpen={managerOpen} onOpenChange={setManagerOpen} onRegenerate={onRegenerateMemory} onRegenerateDiary={onRegenerateDiary} initialDiary={managerDiary} storedName={storedName} />
   );
 
   const rows = ledger.rows.filter((r) => matchesMemoryFilter(r, filter));

@@ -63,6 +63,12 @@ describe('collectAppearances', () => {
     expect(collectAppearances(history, 'Grey Mouse', 't1').map((a) => a.turnId)).toEqual(['t3']);
   });
 
+  it('leaves out the turns of a character who had the name before', () => {
+    const nameNow = (name: string, turnId: string | undefined) => (turnId === 't1' && name === 'Grey Mouse' ? 'Old Mouse' : name);
+    expect(collectAppearances(history, 'Grey Mouse', undefined, undefined, nameNow).map((a) => a.turnId)).toEqual(['t3']);
+    expect(collectAppearances(history, 'Old Mouse', undefined, undefined, nameNow).map((a) => a.turnId)).toEqual(['t1']);
+  });
+
   it('carries the digest when the turn has one, and leaves it undefined otherwise', () => {
     const [first, third] = collectAppearances(history, 'Grey Mouse');
     expect(first.summary).toBeUndefined();

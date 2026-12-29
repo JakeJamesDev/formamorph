@@ -1,6 +1,6 @@
 import { heldPersonaPick, readPersonaPick } from './libraryPersona';
-import { stateAtSend, stateAtSnapshot } from './pastNames';
-import { playReadsFrom } from './playReadsFrom';
+import { stateAtSend } from './pastNames';
+import { playReadsFrom, storedNamesFrom } from './playReadsFrom';
 import { presentEntitiesOf, turnReadsOver } from './turnReads';
 import { playSignalOf } from './runControl';
 import type { SendOptions, TurnActionsDeps } from './turnActions';
@@ -8,7 +8,6 @@ import { endViewTurn } from './viewLifetimes';
 import { i18n } from '@/i18n/instance';
 import { latestTurnAttachments, pageTurnId, turnAttachments } from '@/lib/actionAttachments';
 import { type ActionSnapshot, reopenSent, usedSkillsOf } from '@/lib/actionList';
-import { castNamesAtSend, followCast, storedNameNow } from '@/lib/castNames';
 import { parseChoices } from '@/lib/choices';
 import { gateCastOf, type PlayState } from '@/lib/playReads';
 import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
@@ -102,12 +101,6 @@ export const turnRerollsOver = (
   };
   /** The state a re-roll of the turn on `page` starts from: the state at send, its listed actions applied (Q53). */
   const preTurnStateOf = (page: number) => stateAtSend(playStore.snapshot(), page);
-
-  /** The cast as the turn on `page` was sent, under its names then. */
-  const castAtSend = (page: number) => {
-    const sent = preTurnStateOf(page);
-    return (sent ? readsOf(stateAtSnapshot(playStore.snapshot(), sent, play)) : committedReads()).allEntities();
-  };
 
   // Drops the discarded turns' discoveries, scene images and Redo; suppressed names stay whole.
   const rewindHistoryToPage = (page: number) => {
@@ -467,9 +460,12 @@ export const turnRerollsOver = (
           const askPins = optionValues && reads.pinsFor(target.state().codePins, { optionValues }).world;
           const resolve = askPins ? (text: string) => pins.resolveFor(askPins, text) : pins.resolvePH;
           const askedStats = resolveStatNames(asked.globalStats ?? [], resolve);
+          const { entities } = liveReads.liveScene(null, codeView);
+          const nameNow = storedNamesFrom(target.state(), play, run, entities);
+          const tookPart = (prev.entities ?? []).map((name) => nameNow(name, prev.turnId));
           const snapshotOf = (picked?: readonly StatRequestTarget[]) => liveReads.statRequestFor(playStore.snapshot(),
             enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
-            presentEntitiesOf(splitParticipants(prev.entities ?? [], liveReads.liveScene(null, codeView).entities, []).diary),
+            presentEntitiesOf(splitParticipants(tookPart, entities, []).diary),
             owners, { statsOff: gates.sent, resolve, picked },
           );
           const snapshot = snapshotOf();
@@ -563,10 +559,8 @@ export const turnRerollsOver = (
       run.choicesReroll.current = reroll;
       const history = playStore.get('fullMessageHistory');
       const cast = committedReads().allEntities();
-      const names = followCast(castNamesAtSend(prev.turnId ?? '', { characters: castAtSend(page), places: [] }), { characters: cast, places: [] });
-      const presentNames = new Set([
-        ...(prev.entities ?? []), ...recentParticipants(history, IN_SCENE_TURNS - 1, (name, storedBy) => storedNameNow(names, name, storedBy)),
-      ]);
+      // The window's newest turn is the one drawn again.
+      const presentNames = new Set(recentParticipants(history, IN_SCENE_TURNS - 1, committedReads().storedName()));
       const sceneEntities = cast.filter((e) => presentNames.has(e.name));
       try {
         const response = await requestChoices(

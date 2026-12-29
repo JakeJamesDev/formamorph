@@ -2,7 +2,7 @@ import { changeLocationOver } from './changeLocation';
 import type { FamilyShape } from './familyShape';
 import { meetNamedOver } from './narrationToolActions';
 import type { PlayContext } from './playContext';
-import { playReadsFrom } from './playReadsFrom';
+import { playReadsFrom, storedNamesFrom } from './playReadsFrom';
 import { playSignalOf, type RunControl } from './runControl';
 import { type LandedQueue, type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
 import { type HistoryTurnView, type TurnReadBook, type TurnReadsDeps, narrationBudgetOf, presentEntitiesOf, turnReadsOver } from './turnReads';
@@ -16,7 +16,7 @@ import { setTurnAttachments } from '@/lib/actionAttachments';
 import { type ActionSnapshot, clockOffsetOf, closeList, isWaiting, recordSent, sendsEmptyBox, tellsList, toldActions, usedSkillsOf } from '@/lib/actionList';
 import { narrationOf } from '@/lib/aiResponse';
 import {
-  castNamesAtSend, followCast, formsOf, joinExclusions, nameAcross, nameNow, placeNamed, storedNameNow, storedNamesOf,
+  castNamesAtSend, followCast, formsOf, joinExclusions, nameAcross, nameNow, placeNamed, type CastNames,
 } from '@/lib/castNames';
 import { entityStatsField, playerEffectLines } from '@/lib/chipValues/chipValues';
 import type { SceneWrites } from '@/lib/chipValues/liveScene';
@@ -413,7 +413,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const metCheckFor = startReads.metTest;
     /** Recall searches the history the turn was sent with; digests off, no memory. */
     const toolMemorySource = (): ToolMemorySource | null => (memoryDigests ? {
-      history: fullMessageHistory, overrides: turnReads.memoryOverrides(sentStore), verbatimFloor: narrationVerbatimTurns, stripMedia,
+      history: fullMessageHistory, overrides: turnReads.memoryOverrides(sentStore), storedName: startReads.storedName(), verbatimFloor: narrationVerbatimTurns, stripMedia,
       meaning: { embed: turnReads.embedQuery, vectors: book.embedVectors.current, diaries: characterDiaries },
     } : null);
     /** The present items whose stat effects the game applies, which the stat request names (Q53). */
@@ -788,13 +788,16 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         };
       };
 
+      /** Finds the name in `names` of each character an earlier turn stored. */
+      const storedNameIn = ({ current }: CastNames) => storedNamesFrom(sentStore, start.play, run, current.characters);
+
       /** One character's own diary, as their motivation pass is fed it. */
       const diaryFor = (name: string): string[] => {
         if (!characterDiaries) return [];
         const { newest, relevant } = limitDiaryEntries
           ? splitLimit('diaryEntries', diaryEntryLimit, diaryPriority)
           : { newest: Infinity, relevant: 0 };
-        return selectDiary(collectCharacterDiary(fullMessageHistory, storedNamesOf(castNames, name), -1, target.state().turnTextEdits), {
+        return selectDiary(collectCharacterDiary(fullMessageHistory, name, -1, target.state().turnTextEdits, storedNameIn(castNames)), {
           newest,
           relevant: { queryVec: actionVec, vectorsByKey: book.embedVectors.current, count: relevant },
         });
@@ -856,7 +859,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         const sceneEntities = presentSceneEntities(
           named.allEntities,
           turnParticipants,
-          recentParticipants(fullMessageHistory, IN_SCENE_TURNS - 1, (name, storedBy) => storedNameNow(castNames, name, storedBy)),
+          recentParticipants(fullMessageHistory, IN_SCENE_TURNS - 1, storedNameIn(castNames)),
         );
         return {
           sceneEntityTokens: turnReads.sceneEntityOverride(turnLocation, sceneEntities, { action: effectiveAction, narration: turnNarration }, sceneBox()),

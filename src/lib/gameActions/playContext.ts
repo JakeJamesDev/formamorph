@@ -6,6 +6,7 @@ import type { ActionListRunner } from '@/lib/actionListRunner';
 import type { BackgroundPassQueue } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 import type { PlayContext as ReadsContext, PlayWorld } from '@/lib/playReads';
 import { createGateMemo, type GateMemo } from '@/lib/gateMemo';
+import { createPastNames, type PastNames } from './pastNames';
 
 /** The inputs an action reads that are in no store. */
 export interface PlayInputs {
@@ -37,6 +38,10 @@ export interface PlayContext {
   subscribe?: (listener: () => void) => () => void;
   /** The game's gate memo, which every play read and In-Play World hook shares. */
   gates?: GateMemo;
+  /** The names the cast had at each stored turn. */
+  past?: PastNames;
+  /** Whether the game view has supplied its inputs; its first render runs before that. */
+  ready?: () => boolean;
 }
 
 const sameInputs = (a: PlayInputs, b: PlayInputs): boolean =>
@@ -57,6 +62,8 @@ export const createPlayContext = (): { play: PlayContext; set: (inputs: PlayInpu
         return () => { listeners.delete(listener); };
       },
       gates: createGateMemo(),
+      past: createPastNames(),
+      ready: () => inputs !== null,
     },
     set: (next) => {
       // Equal inputs keep the held object, so a watch keyed on `read()` sees no change.

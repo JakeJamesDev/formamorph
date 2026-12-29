@@ -689,6 +689,16 @@ describe('the due selectors', () => {
     expect(dueDiaries(history, undefined, textEdits)).toEqual([{ turnId: 't1', name: 'Kael', narration: 'One.' }]);
   });
 
+  it('knows a diary written or deleted under a name from before a rename', () => {
+    const nameNow = (name: string, turnId: string | undefined) => (turnId === 't1' && name === 'Kael' ? 'Orla' : name);
+    const history = [rawTurn({ turnId: 't1', narration: 'One.', entities: ['Kael', 'Mira'], diaries: { Kael: 'I watched.' } })];
+    expect(dueDiaries(history, undefined, undefined, nameNow)).toEqual([{ turnId: 't1', name: 'Mira', narration: 'One.' }]);
+    const missing = [rawTurn({ turnId: 't1', narration: 'One.', entities: ['Kael'] })];
+    expect(dueDiaries(missing, undefined, undefined, nameNow)).toEqual([{ turnId: 't1', name: 'Kael', narration: 'One.' }]);
+    const deleted: TurnTextEdits = { t1: { diaries: { Kael: { source: 'player', deleted: true } } } };
+    expect(dueDiaries(missing, undefined, deleted, nameNow)).toEqual([]);
+  });
+
   it("sends a diary regenerate the pass's bracketed narration, and scrubs its reply", () => {
     const history = [rawTurn({ turnId: 't1', narration: 'She waved.', entities: ['Mira'] })];
     const view = (_turnId: string, narration: string) => ({ text: `[Mira] ${narration}`, scrub: (r: string) => r.replace('[Mira]', 'Mira') });

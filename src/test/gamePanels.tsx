@@ -109,7 +109,7 @@ function recordingHost(latest: () => ActionSpies, settle: () => InventoryPanelSe
       commit: () => {},
     },
   };
-  set({ listRunner, listLanding } as unknown as PlayInputs);
+  set({ listRunner, listLanding, playWorld: { playEntities: [] } } as unknown as PlayInputs);
   return { actions, runControl: createRunControl(), play, provide: () => {}, setInputs: () => {} };
 }
 
