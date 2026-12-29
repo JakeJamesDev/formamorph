@@ -15,6 +15,7 @@ import { deriveEffectiveStats, setTraitEnabled } from './traitRuntime';
 import { applyStatResponse } from './statRequest';
 import { boxScripts } from '@/test/scriptFixtures';
 import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixture';
+import { onSteppedClock } from '@/test/steppedClock';
 
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
@@ -158,9 +159,9 @@ describe('runStatCodeTurn', () => {
   });
 
   it('discards a write when the code times out after making it', async () => {
-    const out = await runStatCodeTurn(turn({
+    const out = await onSteppedClock(20, () => runStatCodeTurn(turn({
       stats: [stat({ id: 'a', value: 50, scripts: boxScripts({ after: 'self.value = 9; while (true) {}' }) })],
-    }));
+    })));
     expect(valueOf(out.stats, 'a')).toBe(50);
   });
 

@@ -166,11 +166,21 @@ describe('installWindowChrome', () => {
     });
 
     it('runs no corner check while narration streams into the page', async () => {
+      // The test before may have left a frame, which would check the corner while this one counts.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
       install();
+      // Each frame is drawn by hand, once the page changes before it were seen.
+      const frames: FrameRequestCallback[] = [];
+      const request = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+      const nextFrame = async () => {
+        await new Promise((resolve) => { setImmediate(resolve); });
+        for (const draw of frames.splice(0)) draw(performance.now());
+      };
       const panel = document.createElement('div');
       // Mounting the panel is a body change, so let its check run before counting.
       document.body.append(panel);
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await nextFrame();
+      expect(hits).toHaveBeenCalled();
       hits.mockClear();
       for (let i = 0; i < 50; i += 1) {
         const word = document.createElement('span');
@@ -178,8 +188,9 @@ describe('installWindowChrome', () => {
         panel.append(word);
         word.dispatchEvent(new Event('animationend', { bubbles: true }));
         word.dispatchEvent(new Event('transitionend', { bubbles: true }));
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await nextFrame();
       }
+      request.mockRestore();
       expect(hits).not.toHaveBeenCalled();
     });
   });

@@ -12,6 +12,7 @@ import { buildToolSnapshot, type ToolSnapshot } from './toolSnapshot';
 import { sampleToolSnapshot } from './sampleToolSnapshot';
 import { runToolCall } from './toolRunner';
 import { argChipToken } from './argChips';
+import { onSteppedClock } from '@/test/steppedClock';
 import type { Tool, ToolHandler, ToolParam } from '@/types';
 
 // Nicknames the Sedge fixture doesn't author; "ferry-folk" is shared so a lookup can be ambiguous.
@@ -418,7 +419,7 @@ describe('runToolCall: Script', () => {
   });
 
   it('stops a script that runs too long', async () => {
-    const result = await runToolCall(script('while (true) {}', []), '{}', s);
+    const result = await onSteppedClock(20, () => runToolCall(script('while (true) {}', []), '{}', s));
     expect(result.failure).toBe('timeout');
     expect(errorOf(result.text)).toMatch(/too long/);
   });

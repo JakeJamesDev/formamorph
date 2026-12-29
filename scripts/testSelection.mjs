@@ -92,6 +92,7 @@ export const GRAPH_COVERED = {
   'electron/profileMergeModels.test.mjs': 'reads only its own temp folder',
   'electron/samePath.test.mjs': 'reads only its own temp folder',
   'scripts/slowTestReporter.test.mjs': 'reads only its own temp folder',
+  'scripts/stripSeededWorlds.test.ts': 'reads only its own temp folder',
   'scripts/slowTestHistory.test.mjs': 'reads only its own temp folder',
   'scripts/slowTestHistory.mjs': 'reads the timing history in the git folder, which no source change alters',
   'scripts/slowTestReporter.mjs': 'reads the timing history and git history, which no source change alters',

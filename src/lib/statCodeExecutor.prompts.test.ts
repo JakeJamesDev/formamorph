@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { executeStatCode } from './statCodeExecutor';
 import { createScriptPromptStore, PromptCanceled, type ScriptPromptHost, type ScriptPromptRequest } from './scriptPrompts';
 import { runInSandbox } from './scriptSandbox';
+import { onSteppedClock } from '@/test/steppedClock';
 import type { Stat } from '@/types';
 
 vi.mock(import('./scriptSandbox'), { spy: true });
@@ -121,12 +122,14 @@ describe('executeStatCode on the async engine', () => {
   });
 
   it('does not time out while a prompt is held open past one second, and still times out a loop after the answer', async () => {
-    const { prompts } = host(() => true, 1300);
+    const held = (skip: (ms: number) => void) => host(() => { skip(1300); return true; }).prompts;
     // Enough work after the answer to reach the interrupt check, which fires every so many instructions.
     const work = 'let n = 0; for (let i = 0; i < 300000; i++) n += i % 3;';
-    await expect(executeStatCode(`const ok = player.confirm("Wait?"); ${work} return ok && n > 0 ? 5 : 0;`, [], makeStat({}), { prompts }))
-      .resolves.toEqual({ value: 5, error: null });
-    const result = await executeStatCode('player.confirm("Wait?"); while (true) {}', [], makeStat({}), { prompts });
+    const answered = await onSteppedClock(0, (skip) =>
+      executeStatCode(`const ok = player.confirm("Wait?"); ${work} return ok && n > 0 ? 5 : 0;`, [], makeStat({}), { prompts: held(skip) }));
+    expect(answered).toEqual({ value: 5, error: null });
+    const result = await onSteppedClock(20, (skip) =>
+      executeStatCode('player.confirm("Wait?"); while (true) {}', [], makeStat({}), { prompts: held(skip) }));
     expect(result).toMatchObject({ value: null, kind: 'timeout' });
   });
 

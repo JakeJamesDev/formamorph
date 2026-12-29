@@ -179,7 +179,8 @@ describe('an item event a script fires', () => {
 describe('a loop of item events and switch runs', () => {
   it('stays bounded when each run branches, and logs one line past the total', async () => {
     // Three levels of a broad tree: 1 + 12 + 144 runs without the total.
-    const fan = item('fan', 'Fan', { scripts: scripts('gained', 'stats.Echo.value += 1; for (let i = 0; i < 12; i += 1) items.Fan.give(persona);') });
+    // Stackable, so the runs share one copy and none carries 1,200 of them.
+    const fan = item('fan', 'Fan', { stackable: true, scripts: scripts('gained', 'stats.Echo.value += 1; for (let i = 0; i < 12; i += 1) items.Fan.give(persona);') });
     const out = await runStatCodeTurn(turnOf({ items: [fan], worldScripts: scripts('after', 'items.Fan.give(persona);', 'stats.Echo.value = stats.Echo.value + 0;') }));
     expect(echoOf(out)).toBe(ITEM_RUN_TOTAL);
     expect(out.items?.log.filter((line) => line.includes(`${ITEM_RUN_TOTAL} runs`))).toHaveLength(1);

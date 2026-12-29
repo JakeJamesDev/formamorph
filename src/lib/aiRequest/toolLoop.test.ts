@@ -12,6 +12,7 @@ import { TOOL_CATALOG } from '@/lib/tools/toolCatalog';
 import { runToolCall } from '@/lib/tools/toolRunner';
 import { toolSchema } from '@/lib/tools/toolSchema';
 import { buildToolSnapshot } from '@/lib/tools/toolSnapshot';
+import { onSteppedClock } from '@/test/steppedClock';
 import type { AssistantToolCallMessage, RequestMessage, Tool, ToolResultMessage, WireMessage } from '@/types';
 import type { AiRequestBody, AiRequestSpec } from './aiRequestSpec';
 import { AiStreamError } from './aiStream';
@@ -530,7 +531,7 @@ describe('streamAiToolLoop: Stop', () => {
     // The script blocks the thread, so the Stop press queued behind it is seen once the deadline returns.
     const stopping: AiToolLoopOptions['execute'] = async (tool, args) => {
       setTimeout(() => controller.abort(), 0);
-      const result = await runToolCall(tool, args, snapshot);
+      const result = await onSteppedClock(20, () => runToolCall(tool, args, snapshot));
       await new Promise((resolve) => setTimeout(resolve, 0));
       return result;
     };

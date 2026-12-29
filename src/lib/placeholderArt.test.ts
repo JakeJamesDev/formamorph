@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Placeholder } from '@/types';
 import { encodePlaceholderToken } from './placeholders';
 import { phValues } from '@/test/placeholderValues';
-import { generateMorphArt, morphLetter, MORPH_HUES, type LetterMask, type MorphArt } from './placeholderArt';
+import { generateMorphArt, morphHue, morphLetter, MORPH_HUES, type LetterMask, type MorphArt } from './placeholderArt';
 
 const W = 200, H = 300;
 const CX = 100, CY = 190, OUTER = 45, INNER = 31;
@@ -59,8 +59,10 @@ describe('generateMorphArt', () => {
 
   it('spreads random ids evenly across all 8 hues', () => {
     const counts = new Map<number, number>();
+    const sample = crypto.randomUUID();
+    expect(art(sample, 'Slime', EMPTY_MASK).hue).toBe(morphHue(sample));
     for (let i = 0; i < 8000; i++) {
-      const hue = generateMorphArt({ idSeed: crypto.randomUUID(), nameSeed: 'Slime', letter: 'S', readMask: () => EMPTY_MASK }).hue;
+      const hue = morphHue(crypto.randomUUID());
       counts.set(hue, (counts.get(hue) ?? 0) + 1);
     }
     expect([...counts.keys()].sort((a, b) => a - b)).toEqual([...MORPH_HUES].sort((a, b) => a - b));

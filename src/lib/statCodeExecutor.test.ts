@@ -8,6 +8,7 @@ import { phMap, phNode, phUnpin, phWrite } from '@/test/sandboxPlaceholders';
 import { PLACEHOLDER_ENTRY_MEMBERS } from './statCodePaths';
 import type { Stat } from '@/types';
 import { codeAt } from '@/test/scriptFixtures';
+import { onSteppedClock } from '@/test/steppedClock';
 import { migrateWorld } from './version';
 
 const makeStat = (over: Partial<Stat>): Stat => ({
@@ -78,7 +79,7 @@ describe('executeStatCode', () => {
   });
 
   it('kills a runaway loop via the interrupt handler instead of hanging', async () => {
-    const res = await executeStatCode('while (true) {}', [], makeStat({}));
+    const res = await onSteppedClock(20, () => executeStatCode('while (true) {}', [], makeStat({})));
     expect(res.value).toBeNull();
     expect(res.error).toMatch(/timed out/i);
   });

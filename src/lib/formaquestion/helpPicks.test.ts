@@ -68,7 +68,10 @@ describe('pickList', () => {
     expect(lines.length).toBeGreaterThan(100);
     expect(sections.every((parts) => parts.length > 0)).toBe(true);
     expect(new Set(lines).size).toBe(lines.length);
-    lines.forEach((line, at) => expect(readPicks(line, lines)).toEqual([at]));
+    const at = lines.map((_, i) => i);
+    for (let i = 0; i < lines.length; i += HELP_PICK_LIMIT) {
+      expect(readPicks(lines.slice(i, i + HELP_PICK_LIMIT).join('\n'), lines)).toEqual(at.slice(i, i + HELP_PICK_LIMIT));
+    }
   });
 });
 

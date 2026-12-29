@@ -35,16 +35,13 @@ const timeMs = (target: RuleWorld) => {
   return performance.now() - started;
 };
 
-const median = (times: number[]) => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)];
-
-/** The median time of each world, the worlds taking turns so a load spike hits both. */
-function medianPair(worlds: readonly RuleWorld[], runs = 5): number[] {
-  for (const target of worlds) timeMs(target);
+/** The fastest time of each world, the worlds taking turns so a load spike hits both. Load only adds time. */
+function fastestPair(worlds: readonly RuleWorld[], runs = 2): number[] {
   const times = worlds.map((): number[] => []);
   for (let run = 0; run < runs; run++) {
     for (const [at, target] of worlds.entries()) times[at].push(timeMs(target));
   }
-  return times.map(median);
+  return times.map((runTimes) => Math.min(...runTimes));
 }
 
 describe('placeholder-pin-conflict on the pin world', () => {
@@ -55,8 +52,9 @@ describe('placeholder-pin-conflict on the pin world', () => {
 
   it('grows with the square of Mood\'s pins, not faster', () => {
     const big = scaled(world, 4);
+    // Also the warm-up for the timed runs.
     const [moodRows] = rule.check(big).map((f) => f.items.length - 1);
-    const [small, large] = medianPair([world, big]);
+    const [small, large] = fastestPair([world, big]);
     console.info(`pin conflict: 551 rows ${small.toFixed(1)} ms, ${moodRows} rows ${large.toFixed(1)} ms`);
     // 3.8x the rows ran 8.6x the time; a walk of every trait per pair ran 54x.
     expect(large).toBeLessThan(25 * small);
