@@ -329,7 +329,9 @@ function renewedLines(
     const effect = byId.get(effectId);
     const events = landed.changes.filter((event) => event.holderId === holderId && event.effectName === effect?.name);
     const started = events.some((event) => event.kind === 'started');
-    const refusedCount = events.filter((event) => event.kind === 'tooWeak').length;
+    // A dropped dose logs the same event and was never one of the applications. Events carry the name, so match by it.
+    const droppedCount = use.dropped.filter((one) => one.holderId === holderId && byId.get(one.effectId)?.name === effect?.name).length;
+    const refusedCount = events.filter((event) => event.kind === 'tooWeak').length - droppedCount;
     const allRefused = refusedCount >= use.applications.filter((one) => one.holderId === holderId && one.effectId === effectId).length;
     const held = effect && heldEffectRows(landed.modifiers[holderId] ?? [], byId, NOW).find((row) => row.name === effect.name);
     if (!held || started || allRefused) return [];

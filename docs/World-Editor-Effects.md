@@ -94,7 +94,9 @@ A preset makes an Effect with one stat row and a **Duration** already filled in.
 ### Power
 <!-- keywords: power, strength, weak poison, strong poison, multiply, stronger dose, weaker dose -->
 
-Each dose has a power, 1 unless an item or a script sets another. Power multiplies every stat row: at power 2, "Strength +2" gives +4. Trait and Skill rows ignore it.
+Each dose has a power, 1 unless an item, a Skill or a script sets another. Power multiplies every stat row: at power 2, "Strength +2" gives +4. Trait and Skill rows ignore it.
+
+A world file can also make a Skill's power grow or shrink with stats. If it comes out at 0, the Effect does not apply, and the log says the dose was too weak.
 
 - ⬆️ Under **Refresh** and **Extend**, an equal or higher power takes over the held Effect's power and time.
 - 🚫 A lower power is refused and changes nothing, so a weak dose never cuts a strong one short. The log says the dose was too weak to apply.

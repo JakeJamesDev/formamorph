@@ -7,7 +7,7 @@ import type { SlotOwner } from '@/lib/bodies';
 import { rowsByHolder, statOwnerOf, statRowOwnerOf, type ItemEffectWorld } from '@/lib/inventory/effects';
 import { settleInventory, type InventorySettleResult, type InventorySettleState, type InventorySettleWorld } from '@/lib/inventory/settle';
 import {
-  effectLog, settleModifiers, skillNoStatLine, type EffectApplication, type EffectWrite, type InstantSource, type InstantWrite, type ModifierSettleState,
+  effectLog, settleModifiers, skillNoStatLine, type EffectApplication, type EffectEvent, type EffectWrite, type InstantSource, type InstantWrite, type ModifierSettleState,
 } from '@/lib/modifierSettle';
 import { mapConditions } from '@/lib/requirements';
 import { playedEntityIds } from '@/lib/scope';
@@ -16,11 +16,11 @@ import { cooldownLeft, type SkillCooldownStart } from '@/lib/skillCooldowns';
 import { grantedSkillIds, type SkillGrantSources } from '@/lib/skillGrants';
 import { skillRoll } from '@/lib/skillRoll';
 import { skillChance, skillWhere } from '@/lib/skills';
-import { FLOAT_TOLERANCE, scaledAmount } from '@/lib/statTerms';
+import { FLOAT_TOLERANCE, scaledAmount, scaledPower, type TermStatOf } from '@/lib/statTerms';
 import { statsOffFor, type StatGatesOff } from '@/lib/traitEffects';
 import { conditionOwnerOf, ruleStates, withConditionOwner, type GateInput, type RequirementState } from '@/lib/traitGates';
 import { entityStatTraitsInForce } from '@/lib/traitRuntime';
-import type { EntityStatValues, PersonaRef, PlayerStat, Skill, SkillCooldowns, SkillStatRow } from '@/types';
+import type { EntityStatValues, PersonaRef, PlayerStat, PowerScale, Skill, SkillCooldowns, SkillEffectRow, SkillStatRow } from '@/types';
 
 /** The game as a Skill Use reads it. */
 export interface SkillPlay {
@@ -59,6 +59,12 @@ export interface HeldSkill {
   refusal: SkillRefusal | null;
 }
 
+/** An Effect a use does not apply to one holder. */
+export interface DroppedEffect {
+  holderId: string;
+  effectId: string;
+}
+
 /** What a use writes once its targets and outcome are known, before anything lands. */
 export interface SkillUseWrites {
   skill: Skill;
@@ -74,6 +80,8 @@ export interface SkillUseWrites {
   /** Each Remove Effects row, per holder. Empty on a miss, as the next two are. */
   removals: EffectWrite[];
   applications: EffectApplication[];
+  /** Each Effect not applied because its scaled power is 0. Empty on a miss. */
+  dropped: DroppedEffect[];
   /** The stat rows, one write per holder. */
   instants: InstantWrite[];
   /** Whether the Skill has a When Used script to queue, which runs on a miss too. */
@@ -207,17 +215,32 @@ function termStat(owner: SlotOwner, statId: string, play: SkillPlay): PlayerStat
   return (play.termStatsOff ? statsOffFor(play.termStatsOff, holderId).has(statId) : off) ? undefined : stat;
 }
 
+const readsTarget = (scale: PowerScale): boolean => scale.terms.some((term) => term.of === 'target');
+
+/** Reads each Stat Term of a use by `user` on `target`. */
+const termReader = (user: SlotOwner, target: SlotOwner, play: SkillPlay): TermStatOf =>
+  (term) => termStat(term.of === 'user' ? user : target, term.statId, play);
+
 /** The changes `row` makes. A scaled row works out one result per target, or one in all when it acts on the user and
  *  reads no target. A scaled result of 0 makes none. */
 function statChanges(row: SkillStatRow, user: SlotOwner, targets: readonly SlotOwner[], play: SkillPlay): StatChange[] {
   const { statId, facet, amount, scale } = row;
   const onUser = row.on === 'user';
   if (!scale) return (onUser ? [user] : targets).map((owner) => ({ owner, statId, facet, amount }));
-  const once = onUser && !scale.terms.some((term) => term.of === 'target');
+  const once = onUser && !readsTarget(scale);
   return (once ? [user] : targets).flatMap((target) => {
-    const scaled = scaledAmount(amount, scale, (term) => termStat(term.of === 'user' ? user : target, term.statId, play));
+    const scaled = scaledAmount(amount, scale, termReader(user, target, play));
     return scaled ? [{ owner: onUser ? user : target, statId, facet, amount: scaled }] : [];
   });
+}
+
+/** The power `row` applies to `holder`, where a scaled 0 applies nothing. An On the User row with a target term takes
+ *  the strongest of its targets' results, so their order never matters. */
+function rowPower(row: SkillEffectRow, user: SlotOwner, holder: SlotOwner, targets: readonly SlotOwner[], play: SkillPlay): number | undefined {
+  const { on, power, scale } = row;
+  if (!scale) return power;
+  const readAt = on === 'user' && readsTarget(scale) ? targets : [holder];
+  return Math.max(...readAt.map((target) => scaledPower(power ?? 1, scale, termReader(user, target, play))));
 }
 
 /** Stat id → summed amount for one facet's changes. */
@@ -241,6 +264,12 @@ export function skillUseWrites(
   const world = statWorld(play);
   const instants = [...rowsByHolder(changes, ({ owner, statId }) => statRowOwnerOf(owner, statId, world, play.entityStats))]
     .map(([holderId, own]): InstantWrite => ({ holderId, source, maxes: amountsOf(own, 'max'), values: amountsOf(own, 'value') }));
+  const doses = landing.flatMap(({ row, owner }) => (row.kind === 'effect' && row.effectId
+    ? [{ row, holderId: holderIdOf(owner, play), power: rowPower(row, user, owner, targets, play) }]
+    : []));
+  // Only a scaled row is dropped at power 0. A plain row keeps its power as it is.
+  const isDropped = ({ row, power }: (typeof doses)[number]) => !!row.scale && power === 0;
+  const dropped = new Map(doses.filter(isDropped).map(({ row, holderId }) => [`${holderId}\n${row.effectId}`, { holderId, effectId: row.effectId }]));
   return {
     skill, user, userId, targets, hit,
     ...(skill.cost && {
@@ -252,10 +281,11 @@ export function skillUseWrites(
       const holderId = holderIdOf(owner, play);
       return [row.pick.kind === 'effect' ? { kind: 'remove', holderId, effectId: row.pick.effectId } : { kind: 'removeTag', holderId, tag: row.pick.tag }];
     }),
-    applications: landing.flatMap(({ row, owner }) => (row.kind === 'effect' && row.effectId ? [{
-      holderId: holderIdOf(owner, play), effectId: row.effectId, from: userId,
-      ...(row.duration && { duration: row.duration }), ...(row.power !== undefined && { power: row.power }),
-    }] : [])),
+    applications: doses.filter((dose) => !isDropped(dose)).map(({ row, holderId, power }) => ({
+      holderId, effectId: row.effectId, from: userId,
+      ...(row.duration && { duration: row.duration }), ...(power !== undefined && { power }),
+    })),
+    dropped: [...dropped.values()],
     instants,
     runsScript: filledScriptsAt(skill, 'used').length > 0,
   };
@@ -294,10 +324,15 @@ export function landSkillUse(use: SkillUseWrites, state: InventorySettleState, w
   const rows = settleInventory(
     { ...state, modifiers: ledger, traits: { ...state.traits, entityStats }, applications: use.applications, instants: use.instants }, world,
   );
+  // The settle reads a power of 0 as full power, so a dropped Effect never reaches it and is reported here.
+  const droppedEvents = use.dropped.flatMap(({ holderId, effectId }): EffectEvent[] => {
+    const effect = world.effects?.find((one) => one.id === effectId);
+    return effect ? [{ kind: 'tooWeak', effectName: effect.name, holderId, ...(effect.hidden && { hidden: true as const }) }] : [];
+  });
   return {
     ...rows,
-    changes: [...settled.flatMap((done) => done.events), ...rows.changes],
-    log: [...settled.flatMap((done) => effectLog(done, world.resolve)), ...rows.log],
+    changes: [...settled.flatMap((done) => done.events), ...rows.changes, ...droppedEvents],
+    log: [...settled.flatMap((done) => effectLog(done, world.resolve)), ...rows.log, ...effectLog({ events: droppedEvents, playerDiagnostics: [] }, world.resolve)],
     notes: [...settled.flatMap((done) => done.diagnostics), ...rows.notes],
   };
 }
