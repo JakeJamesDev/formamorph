@@ -20,7 +20,12 @@ import { AutoSaveRun, ChangedElsewhere, ExitPrompt, LeaveRun, WorldExportDialogs
 import { EditorRoutes } from './EditorRoutes';
 import { LinkingDialogs, LinkingHost } from './LinkingHost';
 import { ListPane, MobileFooter, MobileTabs } from './listParts';
-import { TabHost } from './TabHost';
+import { HistoryHost } from './HistoryHost';
+import { ShapeHost } from './ShapeHost';
+import { JsonWorkerRun, SurfaceRun, ViewPrefsRun } from './TabRuns';
+import { ImportMediaRun, OptimizeImagesRun } from './tabs/media/MediaRuns';
+import { ScriptsRun } from './tabs/scripts/ScriptsRun';
+import { SelectionRun } from './tabs/SelectionRun';
 import { TourHost } from './TourHost';
 import { InPlayPanel, InPlaySheet, TourBarPart, TourNotes, TourSurface } from './TourViews';
 
@@ -86,83 +91,93 @@ export function EditorShellBody({
     <OpeningPickHost>
       <WorldProviders>
         <LinkingHost>
-          <TabHost editorRoot={editorRoot} dockedSearch={dockedSearch} onClose={onClose}>
-            <TourSurface />
-            <div className={`${embedded ? 'h-full' : 'app-viewport pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'} flex flex-col overflow-hidden`}>
-              <div
-                className={cn('relative flex-grow flex overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', !isMobile && 'flex-col')}
-                ref={editorRoot}
-                // Focusable only as Find's fallback target, never in the tab order — and it shows a ring there,
-                // so a keyboard author who closed Find can see where focus went.
-                tabIndex={-1}
-              >
-                <FloatingFind />
-                {isMobile ? (
-                  <div className="h-full w-full">
-                    <Card className="h-full flex flex-col rounded-none border-x-0 border-t-0">
-                      <CardHeader className="space-y-0 px-3 py-2">
-                        <MobileHeader showBackButton={showBackButton} />
-                        <TourBarPart />
-                      </CardHeader>
-                      <MobileTabs />
-                      <MobileFooter />
-                    </Card>
-                  </div>
-                ) : (
-                  <>
-                    {/* The app bar spans the window above the panels, with the tour bar under it. */}
-                    <div className="shrink-0 border-b">
-                      <AppBar showBackButton={showBackButton} dockedSearch={dockedSearch} />
-                      <TourBarPart padded />
+          <SurfaceRun />
+          <HistoryHost editorRoot={editorRoot} dockedSearch={dockedSearch} onClose={onClose}>
+            <ShapeHost>
+              <TourSurface />
+              <div className={`${embedded ? 'h-full' : 'app-viewport pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'} flex flex-col overflow-hidden`}>
+                <div
+                  className={cn('relative flex-grow flex overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', !isMobile && 'flex-col')}
+                  ref={editorRoot}
+                  // Focusable only as Find's fallback target, never in the tab order — and it shows a ring there,
+                  // so a keyboard author who closed Find can see where focus went.
+                  tabIndex={-1}
+                >
+                  <FloatingFind />
+                  {isMobile ? (
+                    <div className="h-full w-full">
+                      <Card className="h-full flex flex-col rounded-none border-x-0 border-t-0">
+                        <CardHeader className="space-y-0 px-3 py-2">
+                          <MobileHeader showBackButton={showBackButton} />
+                          <TourBarPart />
+                        </CardHeader>
+                        <MobileTabs />
+                        <MobileFooter />
+                      </Card>
                     </div>
-                    <div className="min-h-0 flex-1">
-                      <PanelGroup direction="horizontal" ref={panelGroup}>
-                        {/* The Bench comes and goes, so every panel carries an id+order for the group to track it. */}
-                        <Panel id="editor-list" order={1} defaultSize={50} minSize={30}>
-                          <div className="h-full p-3"><ListPane /></div>
-                        </Panel>
-                        <PanelResizeHandle className="w-1 bg-secondary cursor-col-resize" />
-                        <Panel id="editor-detail" order={2} minSize={30}>
-                          <div className="h-full p-3">
-                            <Card className="h-full flex flex-col">
-                              <DetailFooterScope>
-                                <CardContent className="flex-1 min-h-0 p-0">
-                                  <div data-detail-fill className="h-full flex flex-col"><DetailPanel frozen capped /></div>
-                                </CardContent>
-                                <DetailFooterPart />
-                              </DetailFooterScope>
-                            </Card>
-                          </div>
-                        </Panel>
-                        <BenchDock />
-                        <InPlayPanel panelGroup={panelGroup} />
-                      </PanelGroup>
-                    </div>
-                  </>
-                )}
+                  ) : (
+                    <>
+                      {/* The app bar spans the window above the panels, with the tour bar under it. */}
+                      <div className="shrink-0 border-b">
+                        <AppBar showBackButton={showBackButton} dockedSearch={dockedSearch} />
+                        <TourBarPart padded />
+                      </div>
+                      <div className="min-h-0 flex-1">
+                        <PanelGroup direction="horizontal" ref={panelGroup}>
+                          {/* The Bench comes and goes, so every panel carries an id+order for the group to track it. */}
+                          <Panel id="editor-list" order={1} defaultSize={50} minSize={30}>
+                            <div className="h-full p-3"><ListPane /></div>
+                          </Panel>
+                          <PanelResizeHandle className="w-1 bg-secondary cursor-col-resize" />
+                          <Panel id="editor-detail" order={2} minSize={30}>
+                            <div className="h-full p-3">
+                              <Card className="h-full flex flex-col">
+                                <DetailFooterScope>
+                                  <CardContent className="flex-1 min-h-0 p-0">
+                                    <div data-detail-fill className="h-full flex flex-col"><DetailPanel frozen capped /></div>
+                                  </CardContent>
+                                  <DetailFooterPart />
+                                </DetailFooterScope>
+                              </Card>
+                            </div>
+                          </Panel>
+                          <BenchDock />
+                          <InPlayPanel panelGroup={panelGroup} />
+                        </PanelGroup>
+                      </div>
+                    </>
+                  )}
+                </div>
+                <BenchDrawer />
+                {isMobile && <InPlaySheet />}
+                <AutoSaveRun />
+                <ExitPrompt onClose={onClose} />
+                <ChangedElsewhere onClose={onClose} />
+                <WorldExportDialogs />
+                <AddFromLibraryDialogs />
+                <ReplaceSourceDialogs />
+                <LinkingDialogs />
+                <ImportMediaRun />
+                <OptimizeImagesRun />
+                <ScriptsRun />
+                <ViewPrefsRun />
+                <JsonWorkerRun />
+                <EditorRoutes
+                  initialTab={initialTab}
+                  initialOverviewTab={initialOverviewTab}
+                  initialTarget={initialTarget}
+                  requestKey={requestKey}
+                  editorRoot={editorRoot}
+                />
+                <TourNotes />
+                <LeaveRun leaveRef={leaveRef} exitRef={exitRef} editorRoot={editorRoot} />
+                {/* After the routes, so a resumed tour's step wins over the tab the host asks for. */}
+                <TourHost newWorld={newWorld} inGame={inGame} startTourOnOpen={startTour} onPlay={onPlay} />
               </div>
-              <BenchDrawer />
-              {isMobile && <InPlaySheet />}
-              <AutoSaveRun />
-              <ExitPrompt onClose={onClose} />
-              <ChangedElsewhere onClose={onClose} />
-              <WorldExportDialogs />
-              <AddFromLibraryDialogs />
-              <ReplaceSourceDialogs />
-              <LinkingDialogs />
-              <EditorRoutes
-                initialTab={initialTab}
-                initialOverviewTab={initialOverviewTab}
-                initialTarget={initialTarget}
-                requestKey={requestKey}
-                editorRoot={editorRoot}
-              />
-              <TourNotes />
-              <LeaveRun leaveRef={leaveRef} exitRef={exitRef} editorRoot={editorRoot} />
-              {/* After the routes, so a resumed tour's step wins over the tab the host asks for. */}
-              <TourHost newWorld={newWorld} inGame={inGame} startTourOnOpen={startTour} onPlay={onPlay} />
-            </div>
-          </TabHost>
+              {/* Last, so its check runs after every part's effects. */}
+              <SelectionRun />
+            </ShapeHost>
+          </HistoryHost>
         </LinkingHost>
       </WorldProviders>
     </OpeningPickHost>

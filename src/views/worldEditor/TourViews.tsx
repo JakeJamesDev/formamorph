@@ -20,7 +20,7 @@ import { useTutorialNav } from './editorParts';
 
 /** The Authoring Tour's parts. Each draws nothing while the tour is not up. */
 
-/** The tour step, as help reads it. It renders inside `TabHost`, so the step ranks over the open tab. */
+/** The tour step, as help reads it. It renders after `SurfaceRun`, so the step ranks over the open tab. */
 export function TourSurface() {
   const step = useEditorView('tourStep');
   return <SurfaceTab ledger="worldEditorTour" tab={step?.id ?? null} />;

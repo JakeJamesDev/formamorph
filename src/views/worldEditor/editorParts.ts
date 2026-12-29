@@ -1,10 +1,7 @@
-import { createContext, use, useContext, useMemo, type MutableRefObject } from 'react';
+import { createContext, useContext, useMemo, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { useLibraryLinking } from '@/lib/useLibraryLinking';
-import type { ListEditorParts } from '@/components/listEditorHooks';
 import type { FieldReveal } from '../useHistoryReveal';
-import type { OverviewPlace } from '../overviewPanelTabs';
-import type { FocusFieldHint } from '@/types';
 import { useEditorMode } from '@/lib/editorMode';
 import { useEditorView } from '@/contexts/editorViewStore';
 import { useEditorCommands } from '@/contexts/editorCommandsHost';
@@ -26,14 +23,6 @@ import { dictionaryBookPanelTabsFor } from '../dictionaryBookPanelTabs';
 
 export type LinkingHandle = ReturnType<typeof useLibraryLinking>;
 
-export interface TabParts {
-  list: ListEditorParts | null;
-  findField: FocusFieldHint | null;
-  fieldReveal: FieldReveal | null;
-  overviewPlace: OverviewPlace;
-  setOverviewPlace: (place: OverviewPlace | ((held: OverviewPlace) => OverviewPlace)) => void;
-}
-
 /** The open tab's layout facts. Renewed only when one changes, so a selection alone redraws no holder of it. */
 export interface TabShape {
   hasList: boolean;
@@ -52,7 +41,8 @@ export interface EditorRefs {
 export const LinkingContext = createContext<LinkingHandle | null>(null);
 /** The links' add call alone, stable for the editor's life, for the closed Add From Library dialogs. */
 export const BeginAddContext = createContext<LinkingHandle['beginAdd'] | null>(null);
-export const TabContext = createContext<TabParts | null>(null);
+/** The field a History move asks the Overview panel to flash. */
+export const FieldRevealContext = createContext<FieldReveal | null>(null);
 export const TabShapeContext = createContext<TabShape | null>(null);
 /** The held selection's panel fills the pane, so it takes a flex column instead of a scroll. */
 export const DetailFillsContext = createContext(false);
@@ -66,11 +56,12 @@ const required = <T,>(value: T | null): T => {
 
 export const useLinking = () => required(useContext(LinkingContext));
 export const useBeginAdd = () => required(useContext(BeginAddContext));
-export const useTabParts = () => required(useContext(TabContext));
-/** The interim host's parts, or null on a split tab, which then doesn't redraw when the host does. */
-export const useUnsplitParts = (split: object | undefined) => (split ? null : required(use(TabContext)));
 
 export const useTabShape = () => required(useContext(TabShapeContext));
+
+/** The panel tab to show: the kept one, or `fallback` while the editor mode hides it. */
+export const shownSubTab = <T extends string>(tabs: readonly { value: string }[], kept: T, fallback: T): T =>
+  (tabs.some((tab) => tab.value === kept) ? kept : fallback);
 
 /** The tab tables hold catalog names, so they follow the UI Language as well as the mode. */
 export function useEditorTabTables() {

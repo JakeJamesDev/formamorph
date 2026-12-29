@@ -12,6 +12,7 @@ import { Meta } from '@/components/ui/typography';
 import { MEDIA_FILTERS, type MediaFilter, type MediaGrouping } from '@/lib/mediaIndex';
 import { formatPublishBytes, PUBLISH_LIMITS, publishSizeBand } from '@/lib/publishLimits';
 import { cn } from '@/lib/utils';
+import type { OptimizeProgress } from '@/lib/editorViewState';
 
 /** The world's worker-measured publish size against the limit, thin enough for the header row. */
 export function MediaPublishMeter({ bytes }: { bytes: number | null }) {
@@ -99,9 +100,9 @@ function FilterMenu({ filter, onChange }: { filter: MediaFilter; onChange: (filt
   );
 }
 
-/** Null = idle; 'scanning' = measuring before the choice dialog; then the live per-image encode progress. */
+/** The Optimize Images button's state and click. */
 export interface OptimizeControl {
-  progress: { done: number; total: number } | 'scanning' | null;
+  progress: OptimizeProgress;
   onRun: () => void;
   /** Why the action is blocked, or null when it is allowed. */
   blocked?: string | null;

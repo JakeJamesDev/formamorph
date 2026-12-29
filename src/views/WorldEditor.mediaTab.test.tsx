@@ -75,6 +75,54 @@ describe('the Media tab and the editor', () => {
     });
   });
 
+  // Each change below moves no selection and leaves the world alone, so only the check's own read can see it.
+  describe('Media tab selection under a narrower view', () => {
+    const search = (value: string) => fireEvent.change(screen.getByPlaceholderText('Search media'), { target: { value } });
+    const pick = (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name: /^Filter/ }));
+      fireEvent.click(screen.getByRole('button', { name }));
+    };
+    const toggleGrouping = () => fireEvent.click(screen.getByRole('button', { name: 'Group by Type' }));
+    /** The first section's header, which selects the folder. */
+    const header = () => screen.getAllByRole('region')[0].querySelector('button')!;
+
+    it('drops a blank card when the filter leaves No Images', () => {
+      openMedia('advanced');
+      // The panel shows nothing for a blank card under All Media either way, so ask again under No Images.
+      const blank = () => document.querySelector<HTMLElement>('[data-media-card="blank"]')!;
+      pick('No Images');
+      fireEvent.click(blank());
+      expect(panel()).not.toBeNull();
+      pick('All Media');
+      pick('No Images');
+      expect(panel()).toBeNull();
+    });
+
+    it('drops a folder that the search empties', () => {
+      // With no Avatar in the world, the Avatars folder holds no items.
+      const world = mediaFixtureWorld();
+      delete world.worldOverview.vrmStore;
+      renderWorldEditorBench(world, 'advanced');
+      openEditorTab(/^Media$/);
+      const avatars = () => within(section('World › Avatars')).getAllByRole('button')[0];
+      fireEvent.click(avatars());
+      expect(avatars()).toHaveAttribute('aria-pressed', 'true');
+      search('zzz');
+      search('');
+      expect(avatars()).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('drops a folder that the grouping takes away', () => {
+      openMedia('advanced');
+      toggleGrouping();
+      fireEvent.click(header());
+      expect(header()).toHaveAttribute('aria-pressed', 'true');
+      toggleGrouping();
+      toggleGrouping();
+      expect(header()).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
   describe('Media tab header', () => {
     const header = () => document.querySelector<HTMLElement>('[data-media-header]')!;
     const headerMeter = () => within(header()).getByRole('meter', { name: 'Publish Size' });
@@ -259,6 +307,38 @@ describe('the Media tab image panel and the editor', () => {
       expect(screen.getByRole('button', { name: 'Image 2' })).toBeInTheDocument();
       expect(document.querySelectorAll('[data-image-rule-button]')).toHaveLength(2);
     });
+  });
+});
+
+describe('Import Media away from its tab', () => {
+  const pick = (files: File[]) => fireEvent.change(document.querySelector<HTMLInputElement>('input[data-media-import]')!, { target: { files } });
+  const names = (bench: ReturnType<typeof renderWorldEditorBench>) =>
+    Object.values(bench.ctx().worldOverview.mediaList ?? {}).map((e) => e.name);
+  const picture = () => new File(['pier-picture'], 'Pier at Dusk.webp', { type: 'image/webp' });
+
+  it('keeps the files when the author leaves Media before the import ends', async () => {
+    const bench = renderWorldEditorBench(mediaFixtureWorld(), 'advanced');
+    openEditorTab(/^Media$/);
+    pick([picture()]);
+    openEditorTab(/^Entities$/);
+
+    await waitFor(() => expect(names(bench)).toContain('Pier at Dusk'));
+    openEditorTab(/^Media$/);
+    expect(screen.getByLabelText('Image Name')).toHaveValue('Pier at Dusk');
+  });
+
+  it('asks about a large image only on the Media tab', async () => {
+    vi.mocked(measureInWorker).mockResolvedValue({ w: 5000, h: 5000, bytes: 5_000_000 });
+    const bench = renderWorldEditorBench(mediaFixtureWorld(), 'advanced');
+    openEditorTab(/^Media$/);
+    pick([picture()]);
+    openEditorTab(/^Entities$/);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+
+    openEditorTab(/^Media$/);
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /keep as-is/i }));
+    await waitFor(() => expect(names(bench)).toContain('Pier at Dusk'));
   });
 });
 

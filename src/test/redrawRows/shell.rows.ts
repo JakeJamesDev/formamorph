@@ -45,7 +45,7 @@ export const rows: RedrawRow[] = [{
   layouts: ['desktop'],
   redraws: [
     ...ADVANCED,
-    'find bar', 'section rail', 'detail footer',
+    'find bar', 'section rail',
   ],
   prepare: () => passTime(100),
   act: async () => { pickEditorMode('Advanced'); await passTime(100); },

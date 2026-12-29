@@ -11,7 +11,7 @@ ADR-0023 gave play state and game UI state each a slice store with per-value hoo
 
 ## Decision
 
-The **Editor View Store** is a third store on the same slice-store module. It holds what the World Editor remembers but never saves.
+The **Editor View Store** is a third store on the same slice-store module. It holds what the World Editor remembers. The world never holds these values. The device keeps three of them, which one always-mounted part writes back.
 
 - **One per mounted editor.** No module-level store. Two editors share nothing.
 - **One value per thing that changes alone.** Each tab's selection and folds have their own key, so one tab's change wakes no other reader.

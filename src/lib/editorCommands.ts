@@ -10,6 +10,9 @@ export interface EditorCommands {
   /** Opens the unsaved-changes prompt, which runs `then` after its answer. */
   promptLeave: (then: () => void) => void;
   exportWorld: () => void;
+  /** Raises Import Media's file picker. */
+  importMedia: () => void;
+  optimizeImages: () => void;
   /** Drops the pending marks of the links made this visit. */
   clearPendingLinks: () => void;
   /** The flask's one button. */
@@ -46,6 +49,8 @@ export function createEditorCommands() {
     afterSavesRender: (then) => run('afterSavesRender')(then),
     promptLeave: (then) => run('promptLeave')(then),
     exportWorld: () => run('exportWorld')(),
+    importMedia: () => run('importMedia')(),
+    optimizeImages: () => run('optimizeImages')(),
     clearPendingLinks: () => run('clearPendingLinks')(),
     toggleBench: () => run('toggleBench')(),
     closeBench: () => run('closeBench')(),

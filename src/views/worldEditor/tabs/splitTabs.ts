@@ -1,3 +1,7 @@
+import { MediaActions, MediaDetail, MediaList, MediaToolbar } from './media/MediaTab';
+import { holdsMedia } from './media/rules';
+import { ScriptDetail, ScriptFooter, ScriptList, ScriptToolbar } from './scripts/ScriptsTab';
+import { holdsScript } from '@/managers/useWorldScriptsAdapter';
 import { EffectDetail, EffectList, EffectToolbar } from './effects/EffectsTab';
 import { holdsEffect } from './effects/rules';
 import { EntityActions, EntityDetail, EntityList, EntityToolbar } from './entities/EntitiesTab';
@@ -28,7 +32,21 @@ import type { RevealTab } from '@/lib/historyReveal';
 import type { SplitTab } from './types';
 
 // Each tabbed panel fills the pane; a group's panel scrolls.
-const SPLIT_TABS: Partial<Record<RevealTab, SplitTab>> = {
+const SPLIT_TABS: Record<Exclude<RevealTab, 'overview'>, SplitTab> = {
+  media: {
+    Toolbar: MediaToolbar,
+    List: MediaList,
+    Detail: MediaDetail,
+    Actions: MediaActions,
+    layout: (id, data, { get }) => ({ held: holdsMedia(id, data.getWorldData(), { get }), fills: false }),
+  },
+  scripts: {
+    Toolbar: ScriptToolbar,
+    List: ScriptList,
+    Detail: ScriptDetail,
+    Footer: ScriptFooter,
+    layout: (id, data) => ({ held: holdsScript(id, data.getWorldData()), fills: false }),
+  },
   stats: {
     Toolbar: StatToolbar,
     List: StatList,
@@ -127,5 +145,5 @@ const SPLIT_TABS: Partial<Record<RevealTab, SplitTab>> = {
   },
 };
 
-/** The open tab's parts, or undefined for a tab the interim host still runs. */
-export const splitTab = (tab: string): SplitTab | undefined => SPLIT_TABS[tab as RevealTab];
+/** The open tab's parts, or undefined for Overview, which has no list. */
+export const splitTab = (tab: string): SplitTab | undefined => (SPLIT_TABS as Partial<Record<string, SplitTab>>)[tab];

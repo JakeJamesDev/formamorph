@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
@@ -6,59 +6,48 @@ import { ListToolbar } from '@/components/ListToolbar';
 import { SearchField } from '@/components/ui/search-field';
 import { Hint } from '@/components/ui/typography';
 import type { ListEditorParts } from '@/components/listEditorHooks';
-import type { MountedTab } from '@/views/worldEditor/tabs/rules';
 import type { ListSearch } from '@/components/listToolbarHooks';
 import { matchesListSearch } from '@/lib/listSearch';
 import { cn } from '@/lib/utils';
 import {
-  blankSections, canStack, ENTRY_ITEM_PREFIX, galleryParentKeyOf, filterSections, groupSections, isAvatarSection, mediaParentKey, mediaSections, sectionSelection, sectionTitle, sortSectionsLargestFirst, withAvatarsSection,
-  type MediaFilter, type MediaParent,
+  blankSections, canStack, ENTRY_ITEM_PREFIX, isAvatarSection, mediaParentKey, mediaSections, sectionTitle,
+  type MediaFilter, type MediaGrouping, type MediaParent,
 } from '@/lib/mediaIndex';
-import { useMediaViewPrefs } from '@/lib/useMediaViewPrefs';
+import { mediaFallback, selectedSection, shownMediaSections, type MediaEmptyFrame } from '@/lib/mediaSelection';
 import { mediaEntryItems, searchSections } from '@/lib/mediaEntries';
 import { AvatarStoreControls } from './AvatarStore';
 import { MediaGallery } from './MediaGallery';
-import { MediaHeader, MediaListActions, type OptimizeControl } from './MediaHeader';
+import { MediaHeader, type OptimizeControl } from './MediaHeader';
 import { MediaItemPanel, MediaSummaryPanel } from './MediaPanels';
 import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { MediaImagePanel } from './MediaImagePanel';
 import { MediaEntryPanel } from './MediaEntryPanel';
-import { useImportMedia } from './useImportMedia';
 import { useMediaStep } from './useMediaItemActions';
 import { newLayeredEntry } from '@/lib/layeredEdit';
 import { useDevRoute } from '@/lib/devRouter';
 
-/**
- * The Media tab's List Editor parts: a gallery of every media item in the world, and the panel for the
- * selected card or section, under a header row with the Publish Size meter, grouping, Largest First and a
- * filter. A search matches a card's parent and slot names. It builds the parts itself rather
- * than through `useListEditor`, whose rows and search list don't fit a card grid.
- */
-export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publishMeter, optimize, clearsStale = true }: {
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
+/** The values that choose what the gallery shows. */
+export interface MediaViewValues {
+  filter: MediaFilter;
+  grouping: MediaGrouping;
+  largestFirst: boolean;
   search: ListSearch;
-  onGoTo: (parent: MediaParent) => void;
-  /** The header's Publish Size meter. */
-  publishMeter: ReactNode;
-  /** The Optimize Images run: its progress, and the click that starts it. */
-  optimize: OptimizeControl;
-  /** Off where the host clears the selection by its own rules. */
-  clearsStale?: boolean;
-}): ListEditorParts & { selection: MountedTab } {
-  const { worldOverview, entities, entityGroups, locations, dictionaries, bodies, items: worldItems, placeholders, addMedia } = useGameData();
-  const { t } = useTranslation('editor');
+}
+
+/** New Layered Image: adds the entry as one Step and selects its card. */
+export function useNewLayeredImage(onSelect: (id: string | null) => void) {
+  const { worldOverview, addMedia } = useGameData();
   const step = useMediaStep();
-  const newLayered = () => {
+  return () => {
     const entry = newLayeredEntry(worldOverview.mediaList);
     void step(i18n.t(($) => $.editor.useWorldMediaEditor.newLayeredStep, { name: entry.name }), () => addMedia({ [entry.id]: entry }));
     onSelect(`${ENTRY_ITEM_PREFIX}${entry.id}`);
   };
-  // DEV: the `layeredEditor` route opens the world's first Layered Image in its full-screen editor.
-  const devRoute = useDevRoute();
-  const devLayered = devRoute?.modal === 'layeredEditor'
-    ? Object.values(worldOverview.mediaList ?? {}).find((e) => e.kind === 'layered')?.id : undefined;
-  useEffect(() => { if (devLayered) onSelect(`${ENTRY_ITEM_PREFIX}${devLayered}`); }, [devLayered, onSelect]);
+}
+
+/** The gallery's sections and items, which the list and the detail both read. */
+function useMediaGalleryIndex({ filter, grouping, largestFirst, search }: MediaViewValues) {
+  const { worldOverview, entities, entityGroups, locations, dictionaries, bodies, items: worldItems, placeholders } = useGameData();
   const allSections = useMemo(
     () => mediaSections({ worldOverview, entities, entityGroups, locations, dictionaries, bodies }),
     [worldOverview, entities, entityGroups, locations, dictionaries, bodies],
@@ -68,45 +57,115 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
     () => mediaEntryItems({ worldOverview, entities, locations, dictionaries, bodies, items: worldItems }),
     [worldOverview, entities, locations, dictionaries, bodies, worldItems],
   );
-  const importMedia = useImportMedia(onSelect);
-  const { grouping, setGrouping, largestFirst, setLargestFirst } = useMediaViewPrefs();
-  // The filter lasts while the editor is open.
-  const [filter, setFilter] = useState<MediaFilter>('all');
-  // Blank cards show under No Images and nowhere else.
   const blankOnly = filter === 'noImages';
   const blankSource = useMemo(
     () => (blankOnly ? blankSections({ worldOverview, entities, entityGroups, locations, dictionaries, bodies }) : []),
     [blankOnly, worldOverview, entities, entityGroups, locations, dictionaries, bodies],
   );
-  // What the gallery lays out, before the search narrows it.
-  const shownSections = useMemo(() => {
-    const filtered = filterSections(groupSections(blankOnly ? blankSource : allSections, grouping, blankOnly ? [] : entryItems), filter);
-    const sorted = largestFirst ? sortSectionsLargestFirst(filtered) : filtered;
-    // Unfiltered, the Avatars section always shows, so the first Avatar has a way in.
-    return filter === 'all' ? withAvatarsSection(sorted, grouping) : sorted;
-  }, [allSections, entryItems, blankSource, blankOnly, grouping, filter, largestFirst]);
+  const shownSections = useMemo(
+    () => shownMediaSections({ allSections, blankSource, entryItems, grouping, filter, largestFirst }),
+    [allSections, blankSource, entryItems, grouping, filter, largestFirst],
+  );
   const term = search.term.trim();
   const sections = useMemo(() => {
     if (!term) return shownSections;
     const names = { placeholders };
     return searchSections(shownSections, entryItems, (text) => matchesListSearch(text, term, names));
   }, [shownSections, entryItems, term, placeholders]);
-
   const allItems = useMemo(() => allSections.flatMap((s) => s.items), [allSections]);
   const selectable = useMemo(() => [...allItems, ...entryItems], [allItems, entryItems]);
   // Uses already count a linked entry's bytes, so only Unused entries add to the world's totals.
   const totalItems = useMemo(() => [...allItems, ...entryItems.filter((e) => e.unused)], [allItems, entryItems]);
   // A blank card's id is the one its filled slot takes, so an upload hands the selection to the real item.
   const blankItems = useMemo(() => blankSource.flatMap((s) => s.items), [blankSource]);
+  return { blankOnly, shownSections, sections, term, allItems, selectable, totalItems, blankItems, placeholders };
+}
+
+/** The Media tab's header and search rows. `children` leads them. */
+export function MediaBar({ className, extras, view, publishMeter, onGroupingChange, onLargestFirstChange, onFilterChange, optimize, children }: {
+  className?: string;
+  extras?: Parameters<ListEditorParts['toolbar']>[1];
+  view: MediaViewValues;
+  publishMeter: ReactNode;
+  onGroupingChange: (grouping: MediaGrouping) => void;
+  onLargestFirstChange: (largestFirst: boolean) => void;
+  onFilterChange: (filter: MediaFilter) => void;
+  optimize: OptimizeControl;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation('editor');
+  const { filter, grouping, largestFirst, search } = view;
+  return (
+    <div className={cn('flex flex-shrink-0 flex-col gap-2', className)}>
+      {children}
+      <MediaHeader
+        publishMeter={publishMeter}
+        grouping={grouping}
+        onGroupingChange={onGroupingChange}
+        largestFirst={largestFirst}
+        onLargestFirstChange={onLargestFirstChange}
+        filter={filter}
+        onFilterChange={onFilterChange}
+        optimize={optimize}
+      />
+      <ListToolbar target={extras?.target}>
+        {extras?.children}
+        <SearchField
+          data-editor-find-skip
+          placeholder={t(($) => $.editor.useWorldMediaEditor.searchMedia)}
+          value={search.term}
+          onChange={search.setTerm}
+          onClear={search.clear}
+          className="flex-1"
+        />
+        {extras?.after}
+      </ListToolbar>
+    </div>
+  );
+}
+
+/**
+ * The Media tab's list: a gallery of every media item in the world. A search matches a card's parent and slot
+ * names. The tab builds its own parts, since `useListEditor`'s rows and search list don't fit a card grid.
+ */
+export function useWorldMediaList({ selectedId, onSelect, view }: {
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  view: MediaViewValues;
+}): ReactNode {
+  const { t } = useTranslation('editor');
+  const { blankOnly, sections, term, totalItems, placeholders } = useMediaGalleryIndex(view);
+  if (!sections.length) {
+    return <Hint className="p-2">{term ? t(($) => $.editor.useWorldMediaEditor.noSearchMatches, { term: view.search.typed }) : t(($) => $.editor.useWorldMediaEditor.noFilterMatches)}</Hint>;
+  }
+  return (
+    // The list pane deselects on a bubbled click; cards select through their own handlers.
+    <div onClick={(e) => e.stopPropagation()}>
+      {!totalItems.length && !blankOnly && <Hint className="p-2">{t(($) => $.editor.useWorldMediaEditor.noMediaYet)}</Hint>}
+      <MediaGallery sections={sections} selectedId={selectedId} onSelect={onSelect} placeholders={placeholders} />
+    </div>
+  );
+}
+
+/** The selected card's or section's panel, or the world's summary. */
+export function useWorldMediaDetail({ selectedId, onSelect, view, onGoTo, emptyFrame, setEmptyFrame }: {
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  view: MediaViewValues;
+  onGoTo: (parent: MediaParent) => void;
+  emptyFrame: MediaEmptyFrame | null;
+  setEmptyFrame: (frame: MediaEmptyFrame | null) => void;
+}): { detail: ReactNode; held: boolean; fallback: string | null } {
+  const { t } = useTranslation('editor');
+  const { worldOverview, entities } = useGameData();
+  const { blankOnly, shownSections, term, allItems, selectable, totalItems, blankItems, placeholders } = useMediaGalleryIndex(view);
   const item = selectedId ? selectable.find((i) => i.id === selectedId) ?? blankItems.find((i) => i.id === selectedId) : undefined;
-  const section = selectedId && !item ? shownSections.find((s) => sectionSelection(s.id) === selectedId && (s.items.length || !term)) : undefined;
-  const held = !!item || !!section;
-  // An undo or a removal elsewhere can take the selected item away.
-  const stale = !!selectedId && !held;
-  // A gallery that loses its framed last image keeps its frame, on the new last one.
-  const galleryKey = stale ? galleryParentKeyOf(selectedId) : undefined;
-  const fallback = galleryKey ? allItems.filter((i) => canStack(i) && mediaParentKey(i.parent) === galleryKey).at(-1)?.id : undefined;
-  useEffect(() => { if (clearsStale && stale) onSelect(fallback ?? null); }, [clearsStale, stale, fallback, onSelect]);
+  const section = selectedId && !item ? selectedSection(shownSections, selectedId, term) : undefined;
+  // DEV: the `layeredEditor` route opens the world's first Layered Image in its full-screen editor.
+  const devRoute = useDevRoute();
+  const devLayered = devRoute?.modal === 'layeredEditor'
+    ? Object.values(worldOverview.mediaList ?? {}).find((e) => e.kind === 'layered')?.id : undefined;
+  useEffect(() => { if (devLayered) onSelect(`${ENTRY_ITEM_PREFIX}${devLayered}`); }, [devLayered, onSelect]);
 
   // A gallery's image opens its parent's image panel, framed on that image.
   const panelParent = item && canStack(item) ? item.parent : undefined;
@@ -116,7 +175,6 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
     [allItems, panelKey],
   );
   // The add tile frames an empty slot, which no item holds yet. It lasts until the selection moves.
-  const [emptyFrame, setEmptyFrame] = useState<{ selectedId: string; index: number } | null>(null);
   const openFrame = emptyFrame && emptyFrame.selectedId === selectedId ? emptyFrame.index : undefined;
   // An image landing in the empty slot takes the selection, so the frame follows it.
   const landed = openFrame !== undefined ? panelImages[openFrame] : undefined;
@@ -178,54 +236,5 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
         )
         : null;
 
-  const list = !sections.length
-    ? <Hint className="p-2">{term ? t(($) => $.editor.useWorldMediaEditor.noSearchMatches, { term: search.typed }) : t(($) => $.editor.useWorldMediaEditor.noFilterMatches)}</Hint>
-    : (
-      // The list pane deselects on a bubbled click; cards select through their own handlers.
-      <div onClick={(e) => e.stopPropagation()}>
-        {!totalItems.length && !blankOnly && <Hint className="p-2">{t(($) => $.editor.useWorldMediaEditor.noMediaYet)}</Hint>}
-        <MediaGallery sections={sections} selectedId={selectedId} onSelect={onSelect} placeholders={placeholders} />
-      </div>
-    );
-
-  return {
-    search,
-    toolbar: (className, extras) => (
-      <div className={cn('flex flex-shrink-0 flex-col gap-2', className)}>
-        {importMedia.input}
-        {importMedia.dialog}
-        <MediaHeader
-          publishMeter={publishMeter}
-          grouping={grouping}
-          onGroupingChange={setGrouping}
-          largestFirst={largestFirst}
-          onLargestFirstChange={setLargestFirst}
-          filter={filter}
-          onFilterChange={setFilter}
-          optimize={optimize}
-        />
-        <ListToolbar target={extras?.target}>
-          {extras?.children}
-          <SearchField
-            data-editor-find-skip
-            placeholder={t(($) => $.editor.useWorldMediaEditor.searchMedia)}
-            value={search.term}
-            onChange={search.setTerm}
-            onClear={search.clear}
-            className="flex-1"
-          />
-          {extras?.after}
-        </ListToolbar>
-      </div>
-    ),
-    list,
-    detail,
-    footer: undefined,
-    listActions: <MediaListActions onImport={importMedia.open} onNewLayered={newLayered} />,
-    fills: false,
-    ownsSlot: false,
-    showDetail: held,
-    onBack: () => onSelect(null),
-    selection: { holds: (id) => id !== selectedId || !stale, replacement: () => fallback ?? null },
-  };
+  return { detail, held: !!item || !!section, fallback: selectedId ? mediaFallback(allItems, selectedId) : null };
 }

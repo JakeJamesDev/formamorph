@@ -152,6 +152,18 @@ vi.mock('@/views/worldEditor/tabs/locations/LocationsTab', async (real) => (awai
   LocationList: 'location list',
   LocationDetail: 'location detail',
 }));
+vi.mock('@/views/worldEditor/tabs/media/MediaTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  MediaToolbar: 'media toolbar',
+  MediaList: 'media list',
+  MediaDetail: 'media detail',
+  MediaActions: 'media actions',
+}));
+vi.mock('@/views/worldEditor/tabs/scripts/ScriptsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  ScriptToolbar: 'script toolbar',
+  ScriptList: 'script list',
+  ScriptDetail: 'script detail',
+  ScriptFooter: 'script footer',
+}));
 
 const rows = Object.values(import.meta.glob<{ rows: RedrawRow[] }>('../test/redrawRows/*.rows.ts', { eager: true }))
   .flatMap((file) => file.rows);

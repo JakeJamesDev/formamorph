@@ -24,6 +24,10 @@ import type { TourStep } from '@/lib/authoringTour/steps';
 import type { TutorialEntry } from '@/lib/tutorials';
 import type { OpeningsSearchFolds } from '@/lib/openingsTab';
 import type { WorldToolDraft } from '@/lib/tools/worldToolDraft';
+import { editorPrefs, readPref, type ScriptsView } from '@/lib/editorViewPrefs';
+import type { MediaFilter, MediaGrouping } from '@/lib/mediaIndex';
+import type { MediaEmptyFrame } from '@/lib/mediaSelection';
+import type { ScriptRefusal } from '@/lib/worldScripts';
 
 // Object keys, so a RevealTab without one fails to type.
 const TABS: Record<RevealTab, true> = {
@@ -40,7 +44,7 @@ export const perTabKey = <Prefix extends 'selection' | 'folds'>(prefix: Prefix, 
 
 type PerTab<Prefix extends string, T> = { [K in RevealTab as `${Prefix}:${K}`]: T };
 
-/** What the World Editor remembers but never saves. */
+/** What the World Editor remembers. The world never holds these values; the device keeps the `editorPrefs` ones. */
 export type EditorViewState = PerTab<'selection', string | null> & PerTab<'folds', TreeKeyState> & {
   activeTab: string;
   locationView: LocationView;
@@ -66,6 +70,18 @@ export type EditorViewState = PerTab<'selection', string | null> & PerTab<'folds
   toolDraft: WorldToolDraft | null;
   /** The Openings tab's folds during a search. */
   openingsSearchFolds: OpeningsSearchFolds;
+  mediaFilter: MediaFilter;
+  mediaEmptyFrame: MediaEmptyFrame | null;
+  mediaGrouping: MediaGrouping;
+  mediaLargestFirst: boolean;
+  optimizeProgress: OptimizeProgress;
+  scriptsView: ScriptsView;
+  /** Why the last script drop was refused. */
+  scriptRefused: ScriptRefusal | null;
+  /** The added script whose box takes the focus. */
+  scriptFocus: string | null;
+  /** The script selection the Scripts view last followed. */
+  scriptShown: string | null;
   /** Mobile's floating find bar, and whether it opens with the replace row. */
   findOpen: boolean;
   findWithReplace: boolean;
@@ -125,6 +141,9 @@ export type EditorViewState = PerTab<'selection', string | null> & PerTab<'folds
 
 export type EditorViewStore = SliceStore<EditorViewState>;
 
+/** The Optimize Images run: null while idle, 'scanning' while it measures for the choice, then the encode count. */
+export type OptimizeProgress = { done: number; total: number } | 'scanning' | null;
+
 const perTab = <Prefix extends 'selection' | 'folds', T>(prefix: Prefix, value: T) =>
   Object.fromEntries(EDITOR_VIEW_TABS.map((tab) => [perTabKey(prefix, tab), value])) as PerTab<Prefix, T>;
 
@@ -154,6 +173,15 @@ export function createEditorViewStore(initialTab: string = WORLD_EDITOR_TABS[0].
     listFilter: '',
     toolDraft: null,
     openingsSearchFolds: { query: '', collapsed: new Set<string>() },
+    mediaFilter: 'all',
+    mediaEmptyFrame: null,
+    mediaGrouping: readPref(editorPrefs.mediaGrouping),
+    mediaLargestFirst: readPref(editorPrefs.mediaLargestFirst),
+    optimizeProgress: null,
+    scriptsView: readPref(editorPrefs.scriptsView),
+    scriptRefused: null,
+    scriptFocus: null,
+    scriptShown: null,
     findOpen: false,
     findWithReplace: false,
     dockedFocusSignal: 0,

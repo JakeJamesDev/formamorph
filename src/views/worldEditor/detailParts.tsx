@@ -1,5 +1,5 @@
-import { memo, useContext } from 'react';
-import { useEditorView } from '@/contexts/editorViewStore';
+import { memo, useContext, useMemo } from 'react';
+import { useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
 import { PanelErrorBoundary } from '@/components/PanelErrorBoundary';
 import { ChipInsertTargetProvider } from '@/components/prompt/ChipInsertTarget';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -9,7 +9,7 @@ import type { RevealTab } from '@/lib/historyReveal';
 import { DetailFooter } from '@/components/ui/detail-footer';
 import { cn } from '@/lib/utils';
 import { DetailPalette } from './DetailPalette';
-import { DetailFillsContext, useEditorTabTables, useTabParts, useUnsplitParts } from './editorParts';
+import { DetailFillsContext, FieldRevealContext, shownSubTab, useEditorTabTables } from './editorParts';
 import { splitTab } from './tabs/splitTabs';
 
 /** The open item's detail and its frozen footer. */
@@ -18,8 +18,7 @@ import { splitTab } from './tabs/splitTabs';
 export function DetailFooterPartBody() {
   const activeTab = useEditorView('activeTab');
   const split = splitTab(activeTab);
-  const parts = useUnsplitParts(split);
-  return <DetailFooter actions={split?.Footer ? <split.Footer /> : parts?.list?.footer} />;
+  return <DetailFooter actions={split?.Footer ? <split.Footer /> : undefined} />;
 }
 export const DetailFooterPart = memo(DetailFooterPartBody);
 
@@ -28,28 +27,28 @@ function DetailBody() {
   const split = splitTab(useEditorView('activeTab'));
   return (
     <div className={cn('p-3 [--panel-gutter:theme(spacing.3)]', detailFills && 'flex flex-1 min-h-0 flex-col')}>
-      {split ? <split.Detail /> : <UnsplitDetail />}
+      {split ? <split.Detail /> : <OverviewDetail />}
     </div>
   );
 }
 
-function UnsplitDetail() {
-  const { list, findField, fieldReveal, overviewPlace, setOverviewPlace } = useTabParts();
+/** The Overview's right column. */
+function OverviewDetail() {
   const { overviewTabs } = useEditorTabTables();
-  const activeTab = useEditorView('activeTab');
+  const kept = useEditorView('overviewPlace');
+  // Simple mode shows Details; the kept place returns with Advanced.
+  const place = useMemo(() => {
+    const tab = shownSubTab(overviewTabs, kept.tab, 'details');
+    return tab === kept.tab ? kept : { ...kept, tab };
+  }, [overviewTabs, kept]);
   return (
-    <>
-      {activeTab === 'overview' && (
-        <WorldDetailsManager
-          focusField={findField}
-          fieldReveal={fieldReveal}
-          place={overviewPlace}
-          onPlaceChange={setOverviewPlace}
-          tabs={overviewTabs}
-        />
-      )}
-      {list?.detail}
-    </>
+    <WorldDetailsManager
+      focusField={useEditorView('findField')}
+      fieldReveal={useContext(FieldRevealContext)}
+      place={place}
+      onPlaceChange={useEditorViewSetter('overviewPlace')}
+      tabs={overviewTabs}
+    />
   );
 }
 

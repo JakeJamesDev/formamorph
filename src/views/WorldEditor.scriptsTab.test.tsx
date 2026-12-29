@@ -389,6 +389,15 @@ describe('the Scripts tab views', () => {
     expect(segment('Owners')).toHaveAttribute('data-state', 'on');
   });
 
+  it('keeps the view a selection opened on this device', () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openScripts();
+    showView('Items');
+    fireEvent.change(screen.getByPlaceholderText('Search scripts'), { target: { value: 'Brave' } });
+    selectRow('Brave · After the AI');
+    expect(localStorage.getItem('fm-scripts-view')).toBe('turn');
+  });
+
   it('opens Turn when a search picks a script the shown view does not list', () => {
     renderWorldEditorBench(WORLD, 'advanced');
     openScripts();
@@ -620,6 +629,19 @@ describe('the Scripts tab views', () => {
       const goToUse = navigations.get(`Code ${anyRow[view]}`)?.goToUse;
       expect(goToUse).toBeTypeOf('function');
       act(() => goToUse!({ entityId: null, rowId: 'weather', world: true, timing: 'after', scriptId: 'weather', name: 'World', line: 1, noOwners: false }));
+      expect(segment(landsIn(view))).toHaveAttribute('data-state', 'on');
+      await waitFor(() => expect(codeBox('World · After the AI')).toBeInTheDocument());
+    });
+
+    it.each(SHOWN)('opens the script a jump from another tab names, the Scripts tab left on %s', async (view) => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      showView(view);
+      selectRow(anyRow[view]);
+      const goToUse = navigations.get(`Code ${anyRow[view]}`)!.goToUse!;
+      openEditorTab(/^Stats$/);
+      act(() => goToUse({ entityId: null, rowId: 'weather', world: true, timing: 'after', scriptId: 'weather', name: 'World', line: 1, noOwners: false }));
+      expect(shownEditorTab()).toBe('Scripts');
       expect(segment(landsIn(view))).toHaveAttribute('data-state', 'on');
       await waitFor(() => expect(codeBox('World · After the AI')).toBeInTheDocument());
     });

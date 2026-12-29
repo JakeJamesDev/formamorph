@@ -1,7 +1,6 @@
 import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
-import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { PanelErrorBoundary } from '@/components/PanelErrorBoundary';
 import { Card, CardContent } from '@/components/ui/card';
 import { ListDetail } from '@/components/ui/list-detail';
@@ -15,7 +14,7 @@ import { RAIL_ROOM_PX } from '../worldEditorTabs';
 import { BenchPanel } from './benchParts';
 import { SaveStatusButton, SectionRail, SectionsBarPart } from './chromeParts';
 import { DetailPanel } from './detailParts';
-import { useEditorTabTables, useTabParts, useTabShape, useUnsplitParts } from './editorParts';
+import { useEditorTabTables, useTabShape } from './editorParts';
 import { splitTab } from './tabs/splitTabs';
 
 /** The open tab's list, its toolbar and actions, and the layouts that hold the list. */
@@ -31,32 +30,13 @@ function listToolbarTarget(tab: string): TargetAttribute | undefined {
 function ListToolbar() {
   const activeTab = useEditorView('activeTab');
   const split = splitTab(activeTab);
-  if (split) return <split.Toolbar target={listToolbarTarget(activeTab)} />;
-  return <UnsplitToolbar />;
-}
-
-function UnsplitToolbar() {
-  const { list } = useTabParts();
-  const activeTab = useEditorView('activeTab');
-  if (!list) return null;
-  return <>{list.toolbar('', { after: false, target: listToolbarTarget(activeTab) })}</>;
+  return split ? <split.Toolbar target={listToolbarTarget(activeTab)} /> : null;
 }
 
 /** The list, or the Overview's first form. */
 function ListContent() {
   const split = splitTab(useEditorView('activeTab'));
-  return split ? <split.List /> : <UnsplitList />;
-}
-
-function UnsplitList() {
-  const { list } = useTabParts();
-  const activeTab = useEditorView('activeTab');
-  return (
-    <>
-      {activeTab === 'overview' && <WorldOverviewManager />}
-      <EditorRowDeselectProvider value={list?.onBack ?? null}>{list?.list}</EditorRowDeselectProvider>
-    </>
-  );
+  return split ? <split.List /> : <WorldOverviewManager />;
 }
 
 /** One panel per tab so every trigger's `aria-controls` resolves. Only the active tab has a body, so the
@@ -71,15 +51,10 @@ function TabPanels({ children }: { children?: ReactNode }) {
   ));
 }
 
-/** The tab's own actions: a split tab's, or the List Editor's. */
+/** The tab's own actions, where it has some. */
 function TabActions() {
   const split = splitTab(useEditorView('activeTab'));
-  if (split) return split.Actions ? <split.Actions /> : null;
-  return <UnsplitActions />;
-}
-
-function UnsplitActions() {
-  return <>{useTabParts().list?.listActions}</>;
+  return split?.Actions ? <split.Actions /> : null;
 }
 
 const footerRow = (actions: ReactNode) => <div className="p-3 border-t flex flex-wrap gap-2">{actions}</div>;
@@ -87,9 +62,7 @@ const footerRow = (actions: ReactNode) => <div className="p-3 border-t flex flex
 /** Desktop's world actions live in the app bar, so its footer draws only on a tab with actions of its own. */
 export function DesktopFooterBody() {
   const split = splitTab(useEditorView('activeTab'));
-  const parts = useUnsplitParts(split);
-  if (split) return split.Actions ? footerRow(<split.Actions />) : null;
-  return parts?.list?.listActions ? footerRow(<UnsplitActions />) : null;
+  return split?.Actions ? footerRow(<split.Actions />) : null;
 }
 export const DesktopFooter = memo(DesktopFooterBody);
 
@@ -150,12 +123,7 @@ export const ListPane = memo(ListPaneBody);
 /** The footer of mobile's pushed detail. */
 function ListFooterActions() {
   const split = splitTab(useEditorView('activeTab'));
-  if (!split) return <UnsplitDetailActions />;
-  return split.Footer ? <split.Footer /> : null;
-}
-
-function UnsplitDetailActions() {
-  return <>{useTabParts().list?.footer}</>;
+  return split?.Footer ? <split.Footer /> : null;
 }
 
 /** Mobile's holder of the list and the detail. A selection redraws it only when the detail opens or closes. */

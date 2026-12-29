@@ -1,3 +1,4 @@
-import { interimRules, type TabRules } from '../rules';
+import { holdsScript } from '@/managers/useWorldScriptsAdapter';
+import { worldRules } from '../rules';
 
-export const scriptsRules: TabRules = interimRules;
+export const scriptsRules = worldRules((id, world) => holdsScript(id, world));

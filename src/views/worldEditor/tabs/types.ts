@@ -11,7 +11,7 @@ export interface SplitView extends Pick<EditorViewStore, 'get'> {
   advanced: boolean;
 }
 
-/** A tab whose list and detail run only while it is open. Each part reads its own values. */
+/** A tab's list and detail, which run only while it is open. Each part reads its own values. */
 export interface SplitTab {
   Toolbar: ComponentType<{ target?: TargetAttribute }>;
   List: ComponentType;

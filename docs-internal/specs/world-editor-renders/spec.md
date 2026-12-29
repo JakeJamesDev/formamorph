@@ -105,6 +105,7 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
   - the list filter, the field a jump asks for, and the find bar's state that another part reads. The query, its options and the replace text stay in the find bar;
   - the Test Bench and tour values that a part shows, the save status, and which dialog is open;
   - a tab's own state that lasts through a tab change today: Tool drafts, the Media filter and its empty frame, search folds, a refused script edit, and the script to focus. Each tab ticket lists every state in its adapter and says where it goes.
+  - The Media grouping, Largest First and the Scripts view are store values too, although the device keeps them between visits. The store starts from the saved values, and one place writes each change back. The saved keys and forms stay the same.
   - Each tab's selection, sub-tab and folds are separate values. A part that follows the open tab gets the new tab's value in the same render.
   - State that a component sets while it renders stays React state in that component. The opened world's id and the exit prompt are the two cases.
   - The save status, and whether a tour runs, move with ticket 04. The Test Bench values and the other tour values move with ticket 05. The library links hand out single values from ticket 11 on. The image optimize progress moves with ticket 09, and its run outlives the Media tab as Import Media does. An adapter's own state moves when its tab is split.
