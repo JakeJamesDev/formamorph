@@ -53,6 +53,12 @@ The author gets one rule: a Script reads what the Scripts above it wrote, and so
 - **Q14.** A turn saves the weather and the minutes that an On Call or During AI Output Script sets, so a re-roll can lay them on again. This adds two optional fields to the saved writes. Script Run Order Q48 is the precedent.
 - **Q15.** Q8 holds for the whole turn. The turn's later prompts and Skill results also read an Option that an earlier Script of the turn set.
 - **Q16.** When the player stops a turn and keeps the text, weather and time a Script set are lost, as today. A trait that only that write allowed stays on until the next settle, which turns it off. This is accepted.
+- **Q17.** (2026-12-28, triage) One last ticket fixes G1, G2, G4 and G5, and G6 is corrected in the changelog. G3 and G7 to G11 stay as they are.
+- **Ticket 07 answers from the spec session (2026-12-28):**
+  - A live Stop while the landing waits for switch Scripts keeps Turn Landing Q30. It closes any open Script question, the landing completes whole with After the AI, and then the game accepts the next turn. A Stop of a stat re-roll in the same wait lands nothing from After the AI and puts the turn back.
+  - When the On Call fault reproduces, the Tool call's answer waits for the switch Scripts that its writes start.
+  - Only a rename from Before the AI or On Call counts in its own turn. One from During AI Output counts from the next turn.
+  - In the turn of a rename, the turn finds a character or place by the new name and by the old one, because the history and the player's own message still hold the old name. A name that now belongs to another one goes to that one. A character who is in the scene through earlier turns stays.
 
 Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it, and a second agent checked each claim against the code.
 
@@ -127,6 +133,7 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 - A switch or unequip from the settle fires its nested runs under the present depth caps and action totals.
 - A settle caused by a write other than an inventory write unequips an item only for a broken requirement. An item that no longer fits the Body waits for the commit (Script Run Order Q65). An inventory write settles in full, as today. A Script's own Body write also stays as today: with no inventory write beside it, the items it leaves without a slot come off when the run lands, not before the next Script.
 - An item's own effects still never count toward its own requirement.
+- After an item write or use in a run, the unequip settle reads the stats without the item effects it would move. An inventory write's settle does this today, and every settle in the chain now follows it.
 - During AI Output updates the Gate World and settles traits for the next sentence's Scripts. It fires no switch Script and no unequip until the landing (Script Run Order Q36 and Q42 stand).
 
 **The first settle (Q10)**
@@ -188,6 +195,7 @@ One ticket carries each kind of requirement whole, live and replay together. If 
 4. Time: requirements, cooldowns, Effect hours and the clock across Timings, with its saved field (Q4, Q6, Q14, Q16).
 5. The trait settle between Scripts and before the first After the AI Script (Q5, Q10). It comes after 2 to 4, because a settle over old values would drop a trait that an earlier Timing allowed.
 6. The unequip between Scripts (Q11), and the last check that live and replay agree (Q7).
+7. The gaps that the triage chose (Q17).
 
 ## Testing Decisions
 
@@ -234,10 +242,16 @@ One ticket carries each kind of requirement whole, live and replay together. If 
 - **Origin.** This is card 2 of the 2026-12-28 architecture review. The card named items and Options. The weather and time columns came from the test described above.
 - **Measured on 2026-12-28 at b5d0df1d0,** with throwaway tests at the stat code turn, since removed: both tables' live After the AI cases, and the Skill cooldown after an advance.
 - **Earlier partial fixes:** 1ef2efd08 gave image rules the chain's traits and stats, and 1497b6be1 gave image rules and pins the chain's Options. Neither covered items, weather or time.
-- **Gaps for the triage at the end of this spec,** from landed tickets, none ruled yet:
-  - Names in a request's lists are resolved at send (ticket 02).
-  - Regenerate Choices does not run a switch Script that a landing fires, for example from a trait that an equipped item grants. Its Option and weather writes are missing there. The Option half is older than this spec (ticket 03).
-  - The player switches a trait during a turn, and its Script sets a weather. The turn reads that weather, but a re-roll does not, because no saved field holds it (ticket 03).
-  - A queued Skill's weather counts for its turn, but its `clock.advance` is dropped. Counting it needs a third saved field, which the user has not approved (ticket 04).
-  - A switch Script that a landing fires in the middle of a turn loses its `clock.advance`. Ticket 05 fixes the After the AI cases. The rest stay: the During AI Output landing, and the item, Effect and Body landings. After the AI does read the Options, weather and stats that the During AI Output landing's switch Script wrote. The docs say that its advance moves no story time (tickets 04 and 05).
-  - After the AI advances the clock, and an entity's `action`, `held` and routine place still show the old end. The docs say so (ticket 04).
+- **Gaps for the triage at the end of this spec.** An independent agent checked them against `ce7213e0e` by reading, on 2026-12-28. The spec session checked G1, G2 and G4 to G6 again in the code. Q17 rules on them: ticket 07 fixes G1, G2, G4 and G5.
+  - **G1.** After the AI does not wait for a switch Script that the story's item changes or Skill Uses fire, for example from a trait that a ring grants. It can start without that Script's Options and weather. A stat re-roll can read them, so it can differ from the turn. Only the During AI Output landing waits (ticket 05). Older than this spec. About 20 to 40 lines, no save field.
+  - **G2.** Lists of character and place names are resolved at send, but prompts now read an Option that Before the AI set (Q15). When that Option renames a character, the prompt can hold the new name while the turn looks for the old one, and can miss that the character took part. The mix is new with ticket 02. The miss is not reproduced. About 20 to 40 lines, no save field.
+  - **G3.** Regenerate Choices runs no switch Script and no When Unequipped Script that a landing fires, so all of their writes are missing there. Older. About 40 to 60 lines, no save field.
+  - **G4.** A trait that a During AI Output Script switches itself does move story time when its switch Script calls `clock.advance`. A stat re-roll does not know of that time, so an After the AI advance replaces it there for later Scripts. The Scripts Reference says that such a switch moves none. That sentence follows a wrong answer from the spec session to ticket 05, whose test covers only a trait that an item grants.
+  - **G5.** The Scripts Reference says that a requirement does not count an item's stat effects until the turn ends. After an item write, an equip requirement does count them. In one chain a sword can come off because its belt's Strength is gone, while the next Script still reads the old Strength.
+  - **G6.** The changelog says that Regenerate Choices counts weather that a Script set. It does not when G3 applies.
+  - **G7.** A queued Skill's `clock.advance` is dropped, though its weather counts (ticket 04). A fix needs a save field. The docs say so.
+  - **G8.** A switch or item Script that a landing fires in the middle of a turn loses its `clock.advance`. Older. A fix probably needs a save field. The docs say so.
+  - **G9.** After the AI advances the clock, and an entity's `action`, `held` and routine place still show the old end. Older. About 20 to 40 lines.
+  - **G10.** After a kept Stop, a trait that only the lost weather or time allowed stays on until the next settle. Q16 accepted this. One settle on Stop is about 10 lines.
+  - **G11.** A long chain is slower when an equipped item has an equip requirement and gives a bonus to a stat that traits read. Medians on one PC, before and after ticket 06: 44 ms and 90 ms for 10 Scripts, 40 gated traits, 20 stats and 4 equipped items; 530 ms and 1,440 ms for 50 Scripts, 100 traits and 60 stats; 3,100 ms and 9,390 ms with 300 traits. These replace the times in the ticket. A fix is about 20 to 50 lines, not measured.
+  - Closed: a trait that the player switches during a turn (ticket 03). The Traits tab is locked while the AI runs, so no player can reach it.

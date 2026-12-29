@@ -1,0 +1,218 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { harborWorld, renderGameViewer } from '@/test/gameViewer';
+import { callingTool, offerToolsToNarration, playTurn as playOneTurn, resetMoveTurnStorage, stubMoveEndpoint, type MoveReplies } from '@/test/moveTurns';
+import { sseReply } from '@/test/aiTextFixtures';
+import { phValues } from '@/test/placeholderValues';
+import { scriptWorldTool } from '@/test/worldToolFixtures';
+
+import { encodePlaceholderToken } from '@/lib/placeholders';
+import { parseTurnContent } from '@/lib/turnDigest';
+import type { BooleanWorldOption, Entity, GameLocation, Script, World } from '@/types';
+import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
+
+/** A character or place that Before the AI or On Call renames is found in the reply of the same turn. */
+
+vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
+vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
+vi.mock('react-toastify', () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
+  ToastContainer: () => null,
+}));
+
+const chip = (id: string) => encodePlaceholderToken({ id, mode: 'world', placementId: `p-${id}` });
+const renamed: BooleanWorldOption = {
+  id: 'renamed', name: 'Renamed', type: 'boolean', shownToPlayer: true, midGame: true, default: false,
+  onPins: [{ placeholderId: 'who', value: 'Vexora' }, { placeholderId: 'place', value: 'Skyhall' }],
+  offPins: [{ placeholderId: 'who', value: 'Grumald' }, { placeholderId: 'place', value: 'Mudhut' }],
+};
+const taken: BooleanWorldOption = {
+  ...renamed, id: 'taken', name: 'Taken',
+  onPins: [{ placeholderId: 'second', value: 'Grumald' }], offPins: [{ placeholderId: 'second', value: 'Thessaly' }],
+};
+// Only the fields the turn reads.
+const character = (id: string, name: string, over: Partial<Entity> = {}) =>
+  ({ id, name, aiDescription: 'A quiet guard.', locations: ['square'], ...over }) as unknown as Entity;
+const SQUARE = { id: 'square', name: 'Square', isStarting: true } as GameLocation;
+const HALL = { id: 'hall', name: chip('place'), parentId: 'square' } as GameLocation;
+const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });
+
+const worldOf = (over: Partial<World> = {}): World => ({
+  ...harborWorld({ entities: [character('guard', chip('who')), character('other', chip('second'))] }),
+  locations: [SQUARE, HALL], options: [renamed, taken],
+  placeholders: [
+    { id: 'who', name: 'Who', values: phValues(['Grumald', 'Vexora']) }, { id: 'place', name: 'Place', values: phValues(['Mudhut', 'Skyhall']) },
+    { id: 'second', name: 'Second', values: phValues(['Thessaly', 'Grumald']) },
+  ],
+  ...over,
+} as unknown as World);
+
+const OPTION = 'options.Renamed = true;';
+const PIN = 'placeholders.Who.pin("Vexora"); placeholders.Place.pin("Skyhall");';
+const before = (code: string): Partial<World> => ({ scripts: [script('b', 'before', code)] });
+const onCall = (code: string): Partial<World> => ({
+  tools: [{ ...scriptWorldTool('call', 'call', code, 'call'), offeredTo: ['narration'] }],
+});
+const WAYS: [string, Partial<World>][] = [
+  ['an Option from Before the AI', before(OPTION)], ['an Option from an On Call Tool', onCall(OPTION)],
+  ['a pin from Before the AI', before(PIN)], ['a pin from an On Call Tool', onCall(PIN)],
+];
+
+let play: TestGameplay;
+const Probe = () => { play = useTestGameplay(); return null; };
+const storedTurn = () => parseTurnContent(play.fullMessageHistory.filter((m) => m.role === 'assistant').at(-1)!.content)!;
+const seen = () => play.visibleEntities.map(({ name, revealed }) => [name, revealed]);
+/** The bodies of the requests sent since the endpoint was stubbed, by a text their system prompt holds. */
+const bodiesWith = (text: string) => vi.mocked(fetch).mock.calls.map(([, init]) => String(init?.body ?? '')).filter((body) => body.includes(text));
+
+/** The request that describes a character the game does not know. */
+const DESCRIBES = 'You are writing the lasting reference note';
+
+beforeEach(() => {
+  resetMoveTurnStorage();
+  localStorage.setItem('FORMAMORPH_describeCharacters', 'true');
+});
+
+async function mount(world: World) {
+  if (world.tools) offerToolsToNarration();
+  renderGameViewer(world, { inGameplay: <Probe /> });
+  await screen.findByPlaceholderText(/Type your action/);
+}
+async function turn(world: World, narration: string, replies: MoveReplies = { narrated: 'Square' }, action = 'I wait.') {
+  const endpoint = stubMoveEndpoint(narration, replies, 'Square');
+  if (world.tools) callingTool('call');
+  await playOneTurn(() => play, action);
+  return endpoint;
+}
+
+/** The endpoint answers each narration request with `reply`, and the rest as usual. */
+function answerNarration(reply: (init: RequestInit) => Response) {
+  stubMoveEndpoint('', {}, 'Square');
+  const others = vi.mocked(fetch);
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => (
+    init && String(init.body).includes('You are the narrator stage') ? reply(init) : others(url, init)
+  )));
+}
+function send() {
+  fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I wait.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+}
+
+describe('a character renamed in the turn', () => {
+  it.each(WAYS)('takes part and is on screen under the new name, by %s', async (_way, over) => {
+    const world = worldOf(over);
+    await mount(world);
+    const { after } = await turn(world, 'Vexora lifts the lantern.');
+    expect(storedTurn().entities).toEqual(['Vexora']);
+    expect(seen()).toEqual([['Vexora', true]]);
+    expect(after.choices).toContain('**Vexora**');
+    // The game knows them, so the turn describes nobody new.
+    expect(play.discoveredEntities).toEqual([]);
+    expect(bodiesWith(DESCRIBES)).toEqual([]);
+  });
+
+  it.each(WAYS)('takes part under the new name when the reply uses the old one, by %s', async (_way, over) => {
+    const world = worldOf(over);
+    await mount(world);
+    const { after } = await turn(world, 'Grumald lifts the lantern.');
+    expect(storedTurn().entities).toEqual(['Vexora']);
+    expect(seen()).toEqual([['Vexora', true]]);
+    expect(after.choices).toContain('**Vexora**');
+    expect(play.discoveredEntities).toEqual([]);
+  });
+
+  it('gives an old name that another character took to that one', async () => {
+    const world = worldOf(before(`${OPTION} options.Taken = true;`));
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern. Doctor Vance nods at Grumald.');
+    expect(storedTurn().entities).toEqual(['Grumald', 'Doctor Vance']);
+    expect(seen()).toEqual([['Grumald', true], ['Doctor Vance', true]]);
+    // Only the stranger the reply made up is new to the game.
+    expect(bodiesWith(DESCRIBES)).toHaveLength(1);
+  });
+
+  it('stays in the scene through the turns before, under the new name', async () => {
+    const world = worldOf(before(`if (turn.number === 2) { ${OPTION} }`));
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    expect(storedTurn().entities).toEqual(['Grumald']);
+    const { after } = await turn(world, 'The wind drops.');
+    expect(storedTurn().entities).toEqual([]);
+    expect(after.choices).toContain('**Vexora**');
+    expect(after.choices).not.toContain('**Thessaly**');
+  });
+
+  it('stays in the scene of a choices re-roll through the turns before', async () => {
+    const world = worldOf(before(`if (turn.number === 2) { ${OPTION} }`));
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    await turn(world, 'The wind drops.');
+    const { after } = stubMoveEndpoint('', {}, 'Square');
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Choices' }));
+    await waitFor(() => expect(after.choices).toContain('**Vexora**'));
+    expect(after.choices).not.toContain('**Thessaly**');
+  });
+
+  it('is on screen once when a Stop keeps the reply so far', async () => {
+    const world = worldOf(before(`if (turn.number === 2) { ${OPTION} }`));
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    answerNarration((init) => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const frame of sseReply('Vexora lifts the lantern. The wind').slice(0, -1)) controller.enqueue(new TextEncoder().encode(frame));
+        init.signal?.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')));
+      },
+    })));
+    send();
+    await waitFor(() => expect(play.fullMessageHistory.at(-1)?.content).toContain('Vexora'));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
+    await waitFor(() => expect(screen.getByPlaceholderText(/Type your action/)).toBeEnabled());
+    expect(seen()).toEqual([['Vexora', true]]);
+  });
+
+  it('is on screen under the old name again when the turn fails', async () => {
+    const world = worldOf({ ...onCall(`if (turn.number === 2) { ${OPTION} }`) });
+    await mount(world);
+    await turn(world, 'Grumald lifts the lantern.');
+    const failed = vi.fn(() => new Response('no', { status: 400 }));
+    answerNarration(failed);
+    callingTool('call');
+    send();
+    await waitFor(() => expect(failed).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Stop generating' })).toBeNull());
+    expect(play.worldOptionValues.renamed).toBeFalsy();
+    expect(seen()).toEqual([['Grumald', true]]);
+  });
+
+  it('is met by the name the reply gives', async () => {
+    const world = worldOf({ ...before(OPTION), entities: [character('guard', chip('who'), { strangerName: 'a hooded figure' })] });
+    await mount(world);
+    await turn(world, 'Vexora lifts the lantern.');
+    expect(play.metEntities).toEqual(['guard']);
+  });
+});
+
+describe('a place renamed in the turn', () => {
+  it.each(WAYS)('is where a narrated move takes the player, by %s', async (_way, over) => {
+    const world = worldOf(over);
+    await mount(world);
+    await turn(world, 'You climb into the hall.', { narrated: 'Skyhall' });
+    await waitFor(() => expect(play.currentLocation?.id).toBe('hall'));
+    expect(bodiesWith('You keep track of where the player character is')[0]).toContain('Skyhall');
+  });
+
+  it('is where a narrated move takes the player when the answer has the old name', async () => {
+    const world = worldOf(before(OPTION));
+    await mount(world);
+    await turn(world, 'You climb into the hall.', { narrated: 'Mudhut' });
+    await waitFor(() => expect(play.currentLocation?.id).toBe('hall'));
+  });
+
+  it('is where the router takes the player, and where the story starts from', async () => {
+    const world = worldOf(before(`if (turn.number === 2) { ${OPTION} }`));
+    await mount(world);
+    await turn(world, 'The wind drops.');
+    await turn(world, 'The wind drops.', { router: 'Skyhall', narrated: 'Skyhall' }, 'I go up.');
+    await waitFor(() => expect(play.currentLocation?.id).toBe('hall'));
+  });
+});

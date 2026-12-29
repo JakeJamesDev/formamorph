@@ -1,13 +1,13 @@
 import type { useSettings } from '@/contexts/SettingsContext';
 import { outputCaps, type AiSettingsSnapshot } from '@/lib/aiRequest/aiRequestSpec';
 import { wearableSlots } from '@/lib/bodies';
+import { castNamesIn, storedNamesOf } from '@/lib/castNames';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import type { SceneMention } from '@/lib/chipValues/chipScene';
 import { liveChipScene, sceneRosterValues, type LiveSceneSources, type SceneWrites } from '@/lib/chipValues/liveScene';
 import { currenciesSettle } from '@/lib/currency';
 import { embedTexts, isEmbeddingModelReady } from '@/lib/embeddingWorkerClient';
 import { embeddingModelNeeds, needsEmbeddingModel } from '@/lib/embeddingModelNeeds';
-import { findEntityNames } from '@/lib/entityMatch';
 import { personaStatOwners, statOwnerEntities, statRequestOwners } from '@/lib/entityStats';
 import { buildStamper, hoursByPosition } from '@/lib/gameClock';
 import { planHistoryRecall, type HistoryPicks } from '@/lib/historyRecall';
@@ -165,6 +165,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
     const now = [
       inputs.playWorld, inputs.libraryPersona.libraryPersona, inputs.playSession,
       inputs.narrationVerbatimTurns, inputs.characterMentions, inputs.sceneSwitches, run.runningTurn.current?.reads.options?.(),
+      run.runningTurn.current?.reads.names,
     ];
     if (now.some((value, i) => value !== cachedInputs[i])) {
       resolvedCache = new WeakMap();
@@ -197,6 +198,17 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
     if (!sources) sourcesCache.set(state, sources = readsOf(state).chipSceneSources());
     return sources;
   };
+  /** `mention` with the names the running turn's characters had before a rename. */
+  const withFormer = (mention: SceneMention): SceneMention => {
+    const former = run.runningTurn.current?.reads.names?.former.characters;
+    return former?.length ? { ...mention, former } : mention;
+  };
+  /** The names the history holds for the characters `action` names. */
+  const actionNames = (action: string, allEntities: Entity[]): string[] => {
+    const names = run.runningTurn.current?.reads.names;
+    const found = castNamesIn(action, allEntities, names?.former.characters, { requireCapital: false });
+    return names ? [...new Set(found.flatMap((name) => storedNamesOf(names, name)))] : found;
+  };
   /** The Chip Scene a turn, a run and a landing read over the target, at a turn's location and under a before box in flight. */
   const liveScene = (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(sourcesOf(target()), location, box);
 
@@ -211,7 +223,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
     mention?: SceneMention,
   ): TokenValues => {
     const live = liveScene(locationOverride, box);
-    const base = mention ? { ...live, mention } : live;
+    const base = mention ? { ...live, mention: withFormer(mention) } : live;
     const scene = statRequest ? keyedScene(base, statRequest) : base;
     // Lore activates per turn inside the narration prompt builder, so the scene-level lore blocks are
     // dropped here. The lore chip is the one in-game token the Preview tab reads from the pool's samples.
@@ -222,7 +234,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
 
   /** Scene-roster override for the entity chips: choices and re-roll prompts see who is in the scene, and whom `mention` names. */
   const sceneEntityOverride = (sceneLoc: GameLocation | null, sceneEntities: Entity[], mention: SceneMention, box?: SceneWrites | null): TokenValues =>
-    sceneRosterValues(liveScene(sceneLoc, box), sceneLoc, sceneEntities, mention);
+    sceneRosterValues(liveScene(sceneLoc, box), sceneLoc, sceneEntities, withFormer(mention));
 
   /** The lore a running turn's prompts read under its code's lore writes; the entries of `at` when they changed none. */
   const turnLore = (at: PlayState, over: TurnCodeState | null, view: SceneWrites | null): DictionaryEntry[] => {
@@ -268,7 +280,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       const { dictionary, allEntities, location } = resolved(at);
       const keywords = extractKeywords(action, turnView.dictionary ?? dictionary);
       // Entities the action references (case-insensitive — actions are lowercase) drive participation rehydration.
-      const actionEntities = findEntityNames(action, allEntities, { requireCapital: false });
+      const actionEntities = actionNames(action, allEntities);
       const rehydrateCap = Math.round(Math.max(0, contextWindow - promptTokens - reserveTokens) * 0.25);
       // Scene Recall offers the old scenes this action returns to; the floor and band split approximates buildBandedHistory's.
       const select = settings.sceneRecall && actionVec ? (blocked: ReadonlySet<string>, take: TakeScene) => {

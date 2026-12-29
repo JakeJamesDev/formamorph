@@ -9,9 +9,12 @@ import {
   runEffectTick, runItemScripts, runSkillUse, runSwitchScripts, withoutBodies, withoutInventory, withPinWrites,
   type ActionTotals, type ChainedItems, type ItemRunsResult, type StatCodeTurn, type StatCodeTurnResult,
 } from '@/lib/statCodeTurn';
-import { causedSwitches, traitSwitchEvents, type CausedSwitch, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
+import {
+  causedSwitches, traitSwitchEvents, type CausedSwitch, type TraitRuntimeState, type TraitSwitchEvent, type TraitWorld,
+} from '@/lib/traitRuntime';
 import { landSwitchRun } from '@/lib/switchRunLanding';
-import { hasCode } from '@/lib/scripts';
+import { filledScriptsAt, hasCode } from '@/lib/scripts';
+import { switchedTraitOf } from '@/lib/sandboxSnapshot';
 import { baseWritesOf, mergeWorldWrites, withoutEffects, withoutWeather } from '@/lib/worldWrites';
 import type { EffectCodeWrite } from '@/lib/modifierSettle';
 import { appliedStatDeltas } from '@/lib/statChanges';
@@ -156,24 +159,47 @@ export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: Scri
   step.set('statDeltas', (prev) => deltasAdded(prev, null, appliedStatDeltas(resolveStatNames(latest.stats, resolvePH), resolveStatNames(landed.stats, resolvePH))));
   // A trait or Body change settles at once between turns, as a Traits tab toggle does (Q56). A running turn settles at its commit.
   if (baseWrites || (landed !== latest && !context.turnRunning())) settleBodyWrites(at, step, totals, baseWrites);
+  at.heard?.(result);
   const left = withoutEffects(withoutBodies(withoutInventory(result.worldWrites)));
   return weatherLands ? withoutWeather(left) : left;
 }
 
-/** The When a Trait Switches runs of every trait an in-play action switched from `from` to `to`, over the state the
- *  action left; their writes land at once (Q12, Q47). `world` is the one `to` holds under; a persona change passes
- *  the one `from` held under as `fromWorld`. `toggled` is the trait the player switched, which reads `'player'`. */
-export async function fireSwitchRuns(
-  at: ScriptLanding, from: TraitRuntimeState, to: TraitRuntimeState, world: TraitWorld, totals: ActionTotals,
-  { fromWorld = world, toggled }: { fromWorld?: TraitWorld; toggled?: CausedSwitch } = {},
-): Promise<void> {
-  const { context } = at;
+/** What a commit switched: the traits before and after, the world the later ones hold under, and the action's totals.
+ *  A persona change passes the world the earlier ones held under as `fromWorld`. `toggled` is the trait the player
+ *  switched, which reads `'player'`. */
+type SwitchCommit = [
+  from: TraitRuntimeState, to: TraitRuntimeState, world: TraitWorld, totals: ActionTotals,
+  switched?: { fromWorld?: TraitWorld; toggled?: CausedSwitch },
+];
+
+/** The When a Trait Switches runs of every trait an in-play action switched, over the state the action left; their
+ *  writes land at once (Q12, Q47). */
+export const fireSwitchRuns = async (at: ScriptLanding, ...commit: SwitchCommit): Promise<void> => startSwitchRuns(at, ...commit);
+
+/** Whether `events` have a Script to run over `turn`: a switched trait's own, the world's or a stat's. */
+const firesScript = ({ worldScripts, state }: StatCodeTurn, events: readonly TraitSwitchEvent[], worlds: readonly TraitWorld[]): boolean =>
+  [
+    { scripts: worldScripts }, ...state.stats, ...(state.owners ?? []).flatMap((owner) => owner.stats),
+    ...events.flatMap((event) => worlds.flatMap((world) => switchedTraitOf(event, world) ?? [])),
+  ].some((home) => filledScriptsAt(home, 'switch').length > 0);
+
+/** `fireSwitchRuns` for a caller that waits only for a run that started: undefined when no Script runs. */
+export function startSwitchRuns(
+  at: ScriptLanding, ...[from, to, world, totals, { fromWorld = world, toggled } = {}]: SwitchCommit
+): Promise<void> | undefined {
   const events = causedSwitches(traitSwitchEvents(from, to, world, fromWorld), 'player', toggled ? [toggled] : []);
-  if (!events.length) return;
+  if (!events.length) return undefined;
   const state = at.target.state();
   // The run reads `world`, which a persona change's gates differ from the state's in.
-  const run = context.assemble(to.stats, liveBaseOf(state, to), 'switch', { deltaHours: 0, ...clockOf(at, state) }, world);
-  if (!run) return;
+  const run = at.context.assemble(to.stats, liveBaseOf(state, to), 'switch', { deltaHours: 0, ...clockOf(at, state) }, world);
+  if (!run || !firesScript(run.turn, events, [world, fromWorld])) return undefined;
+  return runSwitches(at, run, events, fromWorld === world ? undefined : fromWorld, totals);
+}
+
+async function runSwitches(
+  at: ScriptLanding, run: ScriptAssembly, events: readonly TraitSwitchEvent[], switchedFrom: TraitWorld | undefined, totals: ActionTotals,
+): Promise<void> {
+  const { context } = at;
   const reroll = context.reroll();
   const play = context.playSignal();
   const stopped = () => !context.mounted() || play.aborted || !!reroll?.signal.aborted;
@@ -181,7 +207,7 @@ export async function fireSwitchRuns(
     try {
       // No action caused a player's switch, so it reads none, even while a turn runs.
       const played = uncausedTurn(at, run, stopped);
-      const turn = fromWorld === world ? played : { ...played, switchedFrom: fromWorld };
+      const turn = switchedFrom ? { ...played, switchedFrom } : played;
       const result = await runSwitchScripts(turn, events, totals);
       if (!result || stopped()) return;
       at.target.land((step) => landOnLatest(at, step, landBetweenTurnsRun(at, step, run, result, totals), reroll));
@@ -202,7 +228,7 @@ function startOnceLanded(at: ScriptLanding, start: () => Promise<void> | undefin
 /** A commit of Item Instances in `step`; its switch scripts fire once the step landed. Hands back its item events. */
 export function commitItems(at: ScriptLanding, step: LandStep, totals: ActionTotals, ...commit: ItemCommitArgs): readonly ItemScriptEvent[] {
   const committed = commitItemInstances(step, at.reads(step.state), at.port, ...commit);
-  startOnceLanded(at, () => fireSwitchRuns(at, committed.from, committed.to, committed.world, totals));
+  startOnceLanded(at, () => startSwitchRuns(at, committed.from, committed.to, committed.world, totals));
   return committed.events;
 }
 
@@ -377,7 +403,7 @@ export function settleBodyWrites(at: ScriptLanding, step: LandStep, totals: Acti
   if (!settled) return;
   const events = commitGatedTraits(step, reads, at.port, settled.result, { kind: 'script' }, settled.from);
   startOnceLanded(at, () => runCommittedEvents(at, events, totals));
-  if (settled.result.state !== settled.from) startOnceLanded(at, () => fireSwitchRuns(at, settled.from, settled.result.state, settled.world, totals));
+  if (settled.result.state !== settled.from) startOnceLanded(at, () => startSwitchRuns(at, settled.from, settled.result.state, settled.world, totals));
 }
 
 /** A panel write committed: the panel's own events and the commit's automatic unequips run in one batch. */

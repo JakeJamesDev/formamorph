@@ -1,6 +1,7 @@
 import type { Entity, GameLocation, SceneEntity } from "@/types";
 import { idsAt, positionsIn } from "../entityPlaces";
-import { findEntityNames, matchNames, matchNamesLoose, sameCharacterName, stripQuotedSpeech } from "../entityMatch";
+import { castNamesIn, looseNamesIn } from "../castNames";
+import { matchNames, matchNamesLoose, sameCharacterName, stripQuotedSpeech } from "../entityMatch";
 import { extractCharacterCandidates, collectCandidateEvidence, type CandidateExclusions } from "../characterCandidates";
 import { buildSceneList, type DirectorCastMember } from "../stagedPlanning";
 import { selectReachableVisitors } from "../runtimeCharacters";
@@ -28,6 +29,8 @@ export interface NarrationReadingInput {
   mentionReading?: MentionReading | null;
   /** Whom the player hid when the narration was requested: named or not, they take no part in the turn. */
   hiddenEntityIds?: readonly string[];
+  /** Characters the turn renamed, as they read before. The narration can still use those names. */
+  former?: readonly Entity[];
 }
 
 export interface NarrationReading {
@@ -55,15 +58,15 @@ export interface NarrationReading {
  * governs.
  */
 export function readNarration(input: NarrationReadingInput): NarrationReading {
-  const { narration, priorNarration, entities, directorCandidates, adHocCandidates, exclusions, sceneCast, mentionReading } = input;
+  const { narration, priorNarration, entities, directorCandidates, adHocCandidates, exclusions, sceneCast, mentionReading, former } = input;
   const isHidden = hiddenNameCheck(input.hiddenEntityIds, entities);
 
   const prose = stripQuotedSpeech(narration);
   const narratedNames = extractCharacterCandidates(prose, exclusions, collectCandidateEvidence(priorNarration));
   const participants = [
     ...new Set([
-      ...findEntityNames(prose, entities),
-      ...matchNamesLoose(narration, directorCandidates),
+      ...castNamesIn(prose, entities, former),
+      ...looseNamesIn(narration, directorCandidates, entities, former),
       ...matchNames(narration, adHocCandidates),
       ...narratedNames,
       ...readingParticipants(narration, mentionReading, entities),
@@ -75,7 +78,7 @@ export function readNarration(input: NarrationReadingInput): NarrationReading {
   // too: buildSceneList resolves against KNOWN entities, so a character being discovered this very turn would
   // otherwise be missing from the panel until the next turn — the describe request lands moments later and the
   // row goes live in place.
-  const sceneList = buildSceneList({ cast: sceneCast, entities, narrationSoFar: narration, priorNarration });
+  const sceneList = buildSceneList({ cast: sceneCast, entities, former, narrationSoFar: narration, priorNarration });
   const sceneNames = new Set(sceneList.map((se) => se.name.toLowerCase()));
   const visibleEntities = [
     ...sceneList,
@@ -126,6 +129,8 @@ export interface VisitorInput {
   entities: Entity[];
   /** Every entity the turn can resolve against, authored plus discovered. */
   allEntities: Entity[];
+  /** Characters the turn renamed, as they read before. */
+  former?: readonly Entity[];
   location: GameLocation;
   /** Where each tracked character stands after the turn's moves, and its engine state. */
   book: PositionBook;
@@ -144,8 +149,8 @@ export interface VisitorInput {
  * spoken about, and a full name inside dialogue still hits.
  */
 export function selectVisitorAdditions(input: VisitorInput): PositionBook {
-  const { prose, entities, allEntities, location, book, world } = input;
-  const visitorParticipants = findEntityNames(prose, allEntities, { partial: false });
+  const { prose, entities, allEntities, former, location, book, world } = input;
+  const visitorParticipants = castNamesIn(prose, allEntities, former, { partial: false });
   const presentIds = idsAt(location.id, allEntities, positionsIn(book));
   const { scene } = withPlayerAt(world, location.id);
   const nearby = nearbyPlaces(location.id, scene.locations, scene.connections);

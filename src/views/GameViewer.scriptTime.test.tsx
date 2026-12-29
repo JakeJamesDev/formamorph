@@ -178,6 +178,19 @@ describe('time a Script advances', () => {
     await rerollBoth(same);
   });
 
+  it('adds an After the AI advance to one a During AI Output switch makes, live and in both re-rolls', async () => {
+    const slow: Trait = { id: 'slow', name: 'Slow', modifiers: [], scripts: [script('sl', 'switch', 'if (trait.enabled) clock.advance(60);')] };
+    await playTurn(worldOf(
+      [OUTPUT_ONCE('traits.Slow.enabled = true;'), say('a'), script('b', 'after', 'clock.advance(60);'), say('c')], { traits: [slow] },
+    ));
+    const same = () => {
+      expect(pushed()).toEqual(['1/1', '2/2']);
+      expect([live().gameTime, storedTurn().timeDelta]).toEqual([2, 2]);
+    };
+    same();
+    await rerollBoth(same);
+  });
+
   it('reaches Before the AI from At Game Start, live and in a stat re-roll', async () => {
     const before = script('b', 'before', 'stats.Seen.value = Math.round(clock.elapsedHours) * 10 + (traits.Dark.available ? 1 : 2); traits.Dark.enabled = true;');
     await playTurn(worldOf([script('w', 'start', TO_NIGHT), before]));

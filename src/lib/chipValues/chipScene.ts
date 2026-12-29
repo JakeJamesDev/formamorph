@@ -33,6 +33,8 @@ export interface ChipSelection {
 export interface SceneMention {
   action: string;
   narration: string;
+  /** Characters the turn renamed, as they read before, so the text can name them so. None when absent. */
+  former?: readonly Entity[];
 }
 
 /** The story clock as the Time chip reads it: the hours elapsed since the opening, on the world's calendar. */

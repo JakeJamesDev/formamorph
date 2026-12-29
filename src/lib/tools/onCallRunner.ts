@@ -3,7 +3,7 @@
  * once, so the next run, and every prompt built after it, reads them (Q38, Q40).
  */
 import type { Tool } from '@/types';
-import { runStatCodeTurn, type StatCodeTurn, type StatCodeTurnResult } from '@/lib/statCodeTurn';
+import { runStatCodeTurn, type SavedScriptWrites, type StatCodeTurn, type StatCodeTurnResult } from '@/lib/statCodeTurn';
 import type { ToolArgs } from './toolRunner';
 import type { OnCallOutcome, OnCallRunner } from './worldToolTurn';
 import { landsNothingOn, reportChainFailure } from '@/lib/chainFailure';
@@ -18,7 +18,7 @@ export interface OnCallRun {
 
 /** Runs each On Call script over a fresh `prepare`; a failed script applies no write (Q3). */
 export function onCallRunner(prepare: () => OnCallRun): OnCallRunner {
-  return async (tool: Tool, code: string, args: ToolArgs): Promise<OnCallOutcome> => {
+  return async (tool: Tool, code: string, args: ToolArgs, landing?: (writes: SavedScriptWrites) => void): Promise<OnCallOutcome> => {
     const { turn, land, holdActions } = prepare();
     const release = holdActions?.();
     try {
@@ -28,8 +28,11 @@ export function onCallRunner(prepare: () => OnCallRun): OnCallRunner {
       if ('error' in reply) {
         return { reply: { text: JSON.stringify({ error: `The script failed: ${reply.error.split('\n')[0]}` }), failure: 'script' } };
       }
-      await land(result);
       const { triggerWrites: writes } = result;
+      const landed = land(result);
+      // A Stop during the wait saves the turn's calls, with what they wrote.
+      if (writes) landing?.(writes);
+      await landed;
       return { reply: { text: reply.text?.trim() ? reply.text : tool.emptyResult }, ...(writes ? { writes } : {}) };
     } catch (error) {
       // A stopped chain lands nothing; the request it answers has stopped too. A failed sandbox lands nothing as well.

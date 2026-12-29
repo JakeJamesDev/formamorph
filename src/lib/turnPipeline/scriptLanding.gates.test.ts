@@ -734,6 +734,63 @@ describe.each(['live', 'replay'] as const)('what an unequip between Scripts leav
     });
     expect(run.readings()).toMatchObject({ Equipped: 1 });
   });
+
+  describe('an item’s stat bonus that a Script’s item write brings or ends', () => {
+    /** The blade needs Strength 5, and a belt beside it gives 5. */
+    const belted = (held: ItemInstance[], strengthNow: number) => {
+      const world = worldOf(strong);
+      const belt: Item = { ...world.items.find((i) => i.id === 'blade')!, id: 'belt', name: 'Belt', equipRequires: [], modifiers: bonus('strength', 5) };
+      const items = [...world.items, belt];
+      return { world: { ...world, items, bodies: [humanoid] }, start: committed(held, items, [strength(strengthNow)]) };
+    };
+    /** Equipped is 2 while the blade is worn. The stats and the trait's `available` read beside it. */
+    const READ_BLADE = `stats.Equipped.value = persona.items[0].equipped ? 2 : 1; stats.Usable.value = persona.stats.Strength.value;
+      stats.Available.value = traits.Target.available ? 2 : 1;`;
+
+    const inBag = [instance('c-blade', 'blade'), instance('c-belt', 'belt')];
+
+    it('is what the equip needs', async () => {
+      const { world, start } = belted(inBag, 1);
+      const run = await play(world, { mode, start, scripts: ['persona.items[0].equip();', READ_BLADE] });
+      expect(run.readings()).toMatchObject({ Equipped: 1 });
+    });
+
+    it('counts for an equip in the next Script, while stats and available wait', async () => {
+      const { world, start } = belted(inBag, 1);
+      const run = await play(world, { mode, start, scripts: ['persona.items[1].equip();', 'persona.items[0].equip();', READ_BLADE] });
+      expect(run.readings()).toMatchObject({ Equipped: 2, Usable: 1, Available: 1 });
+      run.settleTurn();
+      expect(run.equipped()).toEqual(['c-blade', 'c-belt']);
+      expect(run.ownedValue('mira', 'Strength')).toBe(6);
+    });
+
+    it('counts for a trait the item grants too, while the trait still reads off', async () => {
+      const made = worldOf({ kind: 'trait', id: 'bold', owner: YOU });
+      const belt: Item = {
+        ...made.items.find((i) => i.id === 'blade')!, id: 'belt', name: 'Belt', equipRequires: [], modifiers: [{ id: 'grant', kind: 'trait', traitId: 'bold', when: 'equipped' }],
+      };
+      const world = {
+        ...made, items: [...made.items, belt], bodies: [humanoid], traits: made.traits.filter((t) => t.id !== 'bold'),
+        entities: made.entities.map((e) => (e.id === 'mira' ? { ...e, traits: [bold] } : e)),
+      };
+      const run = await play(world, {
+        mode, start: committed(inBag, world.items, [strength(1)]),
+        scripts: ['persona.items[1].equip();', 'persona.items[0].equip();', `${READ_BLADE} stats.Switched.value = persona.traits.Bold.enabled ? 2 : 1;`],
+      });
+      expect(run.readings()).toMatchObject({ Equipped: 2, Switched: 1, Available: 1 });
+      run.settleTurn();
+      expect(run.equipped()).toEqual(['c-blade', 'c-belt']);
+    });
+
+    it('takes off the item that needed it before the next Script, while stats and available still have it', async () => {
+      const { world, start } = belted([WORN[0], instance('c-belt', 'belt', { equipped: { slotId: 'hand', order: 2 } })], 1);
+      const run = await play(world, { mode, start, scripts: ['persona.items[1].unequip();', READ_BLADE] });
+      expect(run.readings()).toMatchObject({ Equipped: 1, Usable: 6, Available: 2 });
+      run.settleTurn();
+      expect(run.equipped()).toEqual([]);
+      expect(run.ownedValue('mira', 'Strength')).toBe(1);
+    });
+  });
 });
 
 describe('the caps on unequips', () => {

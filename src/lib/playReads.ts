@@ -37,7 +37,7 @@ import {
   sharedPlaceholdersOf, strangerLabelsIn, type PresenceCast, type SceneSwitches,
 } from '@/lib/playScene';
 import { liveChipScene, type LiveSceneSources, type SceneWrites } from '@/lib/chipValues/liveScene';
-import { recentParticipants } from '@/lib/turnDigest';
+import { recentParticipants, type StoredName } from '@/lib/turnDigest';
 import { playthroughPlaceholderSet } from '@/lib/statCodeTurn';
 import { libraryBooksInPlay } from '@/lib/dictionarySelection';
 import type { FollowerState } from '@/lib/entityFollowing';
@@ -91,6 +91,8 @@ export interface PlayContext {
   session: PinSession;
   /** A Running Turn's latest values, read by gates and runs in place of those in `state`. */
   latest?: () => LatestValues;
+  /** The current name of the character a turn of the history stored as `name`, while a Running Turn renames some. */
+  storedName?: StoredName;
   /** The narration verbatim-turns setting, which memory states read. */
   verbatimTurns: number;
   /** The Character Mentions setting, whose readings join the turns presence reads. */
@@ -480,10 +482,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     const at = resolvers(on);
     return playNamesOf(at.pinSet, at);
   };
-  const places = () => {
-    const on = inPlay();
-    return placesOf(on, namesOf(on));
-  };
+  const places = (on: InPlayWorld = inPlay(), names: PlayNames = namesOf(on)) => placesOf(on, names);
   const cast = (on: InPlayWorld = inPlay(), names: PlayNames = namesOf(on)) => playCastOf(state, world, context.libraryPersona, names, on);
   const chosenTraits = (names: PlayNames = namesOf()) => refreshChosenTraits(state.globalTraits, names.traits(world.traits));
   const traitState = () => {
@@ -501,10 +500,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     });
   };
   const discovered = (on: InPlayWorld = inPlay()) => on.discoveredOn(state.discoveredEntities);
-  const allEntities = () => {
-    const on = inPlay();
-    return castWithDiscovered(cast(on).entities, discovered(on));
-  };
+  const allEntities = (on: InPlayWorld = inPlay(), names: PlayNames = namesOf(on)) => castWithDiscovered(cast(on, names).entities, discovered(on));
   const liveItems = () => liveItemsOf(state);
   const inventoryWorld = (held: PlayCast = cast()) => inventoryWorldOf(world, held.entities, held.worldPersonas, held.customPersona);
   const settleWorldOf = (gated: TraitWorld, nameOf?: (trait: Trait) => string, previousPersona?: PersonaRef) => {
@@ -527,9 +523,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   /** The ids of everyone at `locationId`, runtime characters included. */
   const presentIdsAt = (locationId: string | null | undefined) => presentEntityIds(allEntities(), standingsOf(state), locationId);
   /** What a capitalized narration word might be other than a new character. */
-  const exclusions = () => {
-    const on = inPlay();
-    const names = namesOf(on);
+  const exclusions = (on: InPlayWorld = inPlay(), names: PlayNames = namesOf(on)) => {
     const held = cast(on, names);
     const runtime = discovered(on);
     return worldNameExclusions({
@@ -564,7 +558,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   const readings = () => correctedReadingsOf(state.mentionReadings, state.mentionCorrections);
   const presence = () => {
     const on = inPlay();
-    return presenceAt(presenceCast(on, namesOf(on)), on, liveMomentOf(state), context.characterMentions, readings());
+    return presenceAt(presenceCast(on, namesOf(on)), on, liveMomentOf(state), context.characterMentions, readings(), context.storedName);
   };
   /** Who was in scene when the latest turn was sent, with the player at `locationId` and the cast placed as `book`. */
   const inSceneBeforeTurn = (locationId: string | undefined, book: FollowerState) => {
@@ -645,7 +639,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
       entities: held.entities,
       allEntities: castWithDiscovered(held.entities, runtime),
       standings: standingsOf(state),
-      participants: recentParticipants(state.fullMessageHistory, IN_SCENE_TURNS),
+      participants: recentParticipants(state.fullMessageHistory, IN_SCENE_TURNS, context.storedName),
       notes: state.playerNotes,
       time: chipTimeOf(state, calendar(), context.switches),
       weather: chipWeatherOf(state, world.worldOverview, context.switches),

@@ -50,6 +50,13 @@ export const deltasAdded = (s: StatDeltaState, owner: OwnerId, changes: Changes)
   chipsOpen: true,
 });
 
+/** What the player's bands gained from `before` to `after`. */
+export const changesSince = (before: ScopedStatDeltas, after: ScopedStatDeltas): Changes => {
+  const was = partOf(before, null) ?? {};
+  return Object.fromEntries(Object.entries(partOf(after, null) ?? {})
+    .map(([key, value]): [string, number] => [key, value - (was[key] ?? 0)]).filter(([, moved]) => moved !== 0));
+};
+
 /** `owner`'s bands replaced by `changes`. */
 export const deltasHeld = (s: StatDeltaState, owner: OwnerId, changes: Changes): StatDeltaState =>
   ({ ...s, held: withPart(s.held, owner, changes) });

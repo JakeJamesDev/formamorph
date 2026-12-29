@@ -9,7 +9,7 @@ import type { StrangerLabels } from '@/lib/locationContext';
 import { discoveredAsEntities } from '@/lib/runtimeCharacters';
 import { followerIds } from '@/lib/positionPlay';
 import { runtimePositions, type FollowerState } from '@/lib/entityFollowing';
-import { recentSceneTurns } from '@/lib/turnDigest';
+import { recentSceneTurns, type StoredName } from '@/lib/turnDigest';
 import { storyMinute, type WorldCalendar } from '@/lib/gameClock';
 import { hasWeather } from '@/lib/weather';
 import type { Course } from '@/lib/positionEngine';
@@ -48,9 +48,9 @@ export const correctedReadingsOf = (readings: MentionReadings, corrections: Ment
 
 /** The recent turns presence reads, each joined by those its Mention Reading adds while Character Mentions is on. */
 export function sceneTurnsOf(
-  history: ChatMessage[], characterMentions: boolean, readings: MentionReadings, entities: readonly Entity[],
+  history: ChatMessage[], characterMentions: boolean, readings: MentionReadings, entities: readonly Entity[], storedName?: StoredName,
 ) {
-  return recentSceneTurns(history, IN_SCENE_TURNS, readingNamesFor(characterMentions, readings, entities));
+  return recentSceneTurns(history, IN_SCENE_TURNS, readingNamesFor(characterMentions, readings, entities), storedName);
 }
 
 /** The cast and places presence resolves against: names resolved, the played persona apart. */
@@ -79,14 +79,14 @@ export interface PresenceMoment {
 /** The Presence for one moment of play. */
 export function presenceAt(
   cast: PresenceCast, inPlay: Pick<InPlayGateView, 'discoveredOn'>, at: PresenceMoment, characterMentions: boolean,
-  readings: MentionReadings,
+  readings: MentionReadings, storedName?: StoredName,
 ): Presence {
   const runtime = presenceRuntimeOf(inPlay, at.discovered);
   return computePresence({
     entities: cast.entities, runtime: runtime.entities, positions: presencePositionsOf(runtime.source, at.positions),
     generics: at.generics, hides: at.hides, followers: at.followers, locationId: at.locationId, locations: cast.locations,
     connections: cast.connections, persona: cast.persona, met: at.met, strangerAliases: at.aliases,
-    turns: sceneTurnsOf(at.history, characterMentions, readings, [...cast.entities, ...runtime.entities]),
+    turns: sceneTurnsOf(at.history, characterMentions, readings, [...cast.entities, ...runtime.entities], storedName),
   });
 }
 

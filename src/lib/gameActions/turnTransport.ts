@@ -281,13 +281,15 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
 
   /**
    * The scene list, rebuilt per completed sentence: a name flips from its alias to the real name the moment
-   * the narration says it. The turn reapplies it authoritatively at the end. `entities` is the cast as the request sent.
+   * the narration says it. The turn reapplies it authoritatively at the end. `sent` is the cast as the request sent,
+   * which a rename during the narration replaces.
    */
-  const sceneListListenerOver = (entities: ReturnType<ReturnType<typeof playReadsFrom>['allEntities']>): NarrationListener => (event) => {
+  const sceneListListenerOver = (sent: ReturnType<ReturnType<typeof playReadsFrom>['allEntities']>): NarrationListener => (event) => {
     if (event.type !== 'display' || !event.boundary) return;
-    const { cast, prior, hidden } = run.sceneListContext.current;
+    const { cast, prior, hidden, names } = run.sceneListContext.current;
+    const entities = names ? [...names.current.characters] : sent;
     const isHidden = hiddenNameCheck(hidden, entities);
-    playStore.set('visibleEntities', (previous) => buildSceneList({ cast, entities, narrationSoFar: event.text, priorNarration: prior, previous })
+    playStore.set('visibleEntities', (previous) => buildSceneList({ cast, entities, former: names?.former.characters, narrationSoFar: event.text, priorNarration: prior, previous })
       .filter((row) => !isHidden(row.name)));
   };
 

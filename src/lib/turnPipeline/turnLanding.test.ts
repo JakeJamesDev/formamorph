@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { landTurn, statRerollInput } from './turnLanding';
 import { fakeTurnLandingPort, landingCommit, landingInput, OPEN_GATES, rerollLandingInput, STORED_TURN, type FakeCodeState, type FakePort, type FakePortOptions } from '@/test/turnLandingFakePort';
 import { scoped, partOf } from '@/lib/scope';
+import { deltasAdded, deltasShown } from '@/lib/statDeltaState';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { positionWorld } from '@/lib/positionPlay';
 import { castCourses, ungatedPick } from '@/lib/entityKind';
@@ -318,6 +319,42 @@ describe('landTurn — stat re-roll mode', () => {
     expect(landed).toBeNull();
     expect(fake.steps().at(-1)).toBe('statCode:wait');
     expect(fake.changesOf('fullMessageHistory')).toEqual([]);
+  });
+
+  it('starts After the AI once the switch runs end, unless a Stop of a re-roll comes first', async () => {
+    const stopped = async (asReroll: boolean) => {
+      const controller = new AbortController();
+      const switchRuns = async () => { await Promise.resolve(); controller.abort(); return { label: 'switched' }; };
+      const fake = fakeTurnLandingPort(fullOptions({ switchRuns }));
+      const input = fullInput(fullCommit(), controller.signal);
+      const landed = asReroll
+        ? await landTurn(rerollLandingInput(input), fake.landing, fake.scripts)
+        : await landTurn(input, fake.landing, fake.scripts);
+      return { fake, landed };
+    };
+    const live = await stopped(false);
+    expect(live.landed).not.toBeNull();
+    // After the AI starts over the state the switch runs left.
+    expect(live.fake.steps().slice(live.fake.steps().indexOf('switchRuns'))).toContain('applyStatChanges');
+    expect(live.fake.argsOf('applyStatChanges')?.[2]).toEqual({ label: 'switched' });
+    const reroll = await stopped(true);
+    expect(reroll.landed).toBeNull();
+    expect(reroll.fake.steps().at(-1)).toBe('switchRuns');
+  });
+
+  it('keeps the bar change of a switch run that ends while a re-roll asks for its stats', async () => {
+    const fake = fakeTurnLandingPort(fullOptions({
+      switchRuns: async () => ({ label: 'switched' }), statResponse: REROLLED,
+      whileStatsRequested: () => fake.store.set('statDeltas', (prev) => deltasAdded(prev, null, { strength: 7 })),
+    }));
+    const apply = fake.scripts.applyStatChanges;
+    // The response's own change to the stat, shown as the real landing shows it.
+    Object.assign(fake.scripts, { applyStatChanges: (...args: Parameters<typeof apply>) => {
+      fake.store.set('statDeltas', (prev) => deltasShown(prev, null, { strength: 3 }));
+      return apply(...args);
+    } });
+    await landTurn(rerollLandingInput(fullInput(fullCommit())), fake.landing, fake.scripts);
+    expect(partOf(fake.store.get('statDeltas').held, null)).toMatchObject({ strength: 10 });
   });
 
   it.each(['runEffectTicks', 'runSettleRuns', 'runItemEvents', 'runSkillUses'] as const)('lands nothing past %s when a Stop comes during it, where the live turn lands on', async (step) => {

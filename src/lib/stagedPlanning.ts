@@ -4,7 +4,8 @@ import { layerValues, type TokenValues } from "./promptValues";
 import { collectCharacterDiary } from "./turnDigest";
 import type { TurnTextEdits } from "./turnTextEdits";
 import { selectDiary, type DiarySelection } from "./semanticDiary";
-import { sameCharacterName, matchNames, findEntityNames, stripQuotedSpeech, distinctiveWords } from "./entityMatch";
+import { sameCharacterName, matchNames, stripQuotedSpeech, distinctiveWords } from "./entityMatch";
+import { castNamesIn, formsOf } from "./castNames";
 import { escapeRegExp } from "./utils";
 import { NONE_PLACEHOLDER } from "./promptFallbacks";
 
@@ -234,14 +235,16 @@ export function buildSceneList(args: {
   entities: Entity[];
   narrationSoFar: string;
   priorNarration: string;
+  /** Characters the turn renamed, as they read before: the narration can use those names, and one read before is revealed. */
+  former?: readonly Entity[];
   /** The list on screen, for the no-planner parse to add to. */
   previous?: SceneEntity[];
 }): SceneEntity[] {
-  const { cast, entities, narrationSoFar, priorNarration, previous = [] } = args;
+  const { cast, entities, former, narrationSoFar, priorNarration, previous = [] } = args;
   if (!cast) {
     // A partial parse only adds to the list; the end-of-narration read removes who left.
     const kept = new Set(previous.map((se) => se.name.toLowerCase()));
-    const found = findEntityNames(stripQuotedSpeech(narrationSoFar), entities).filter((name) => !kept.has(name.toLowerCase()));
+    const found = castNamesIn(stripQuotedSpeech(narrationSoFar), entities, former).filter((name) => !kept.has(name.toLowerCase()));
     return [...previous, ...found.map((name) => ({ name, revealed: true }))];
   }
   const revealedIn = `${priorNarration}\n${narrationSoFar}`;
@@ -257,7 +260,7 @@ export function buildSceneList(args: {
     out.push({
       name,
       ...(member.alias ? { alias: member.alias } : {}),
-      revealed: matchNames(revealedIn, [name]).length > 0,
+      revealed: matchNames(revealedIn, formsOf(name, entities, former)).length > 0,
     });
   }
   return out;

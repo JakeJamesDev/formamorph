@@ -70,3 +70,4 @@ The render counts of the game-view-renders spec showed that UI state in one Game
 - **The read-aloud line stands, and the code now matches it.** Playback keeps one owner, the engine, in a small context that exposes stable calls only. Its position, duration, paused and ended flags, active sentence and sentence texts are Game View Store fields.
 - **"Never on the rest" holds** after the slice hook fix: a reader renders once on a write to its slice and never on another.
 
+**Amended 2026-12-28:** The names in a send's reads follow its scripts. Before the AI and each On Call landing can rename an entity or a place, so the turn reads both names again after them. The Running Turn keeps the names at send beside the current ones, because the history and the player's message still hold the old ones. Who is in the scene stays as the send found it. A discard puts the old names back on screen.

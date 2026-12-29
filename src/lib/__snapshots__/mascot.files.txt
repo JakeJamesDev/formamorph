@@ -77,6 +77,7 @@ src/lib/canonicalStringify.ts
 src/lib/canvasEdgePath.ts
 src/lib/carriedBinding.ts
 src/lib/cascadeReason.ts
+src/lib/castNames.ts
 src/lib/catalogKinds.ts
 src/lib/chainFailure.ts
 src/lib/chainedWorld.ts

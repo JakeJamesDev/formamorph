@@ -25,8 +25,9 @@ export interface OnCallOutcome {
   writes?: SavedScriptWrites;
 }
 
-/** Runs an On Call World Tool's script now, on the full script surface, and returns its value as text. */
-export type OnCallRunner = (tool: Tool, code: string, args: ToolArgs) => Promise<OnCallOutcome>;
+/** Runs an On Call World Tool's script now, on the full script surface, and returns its value as text. `landing` takes
+ *  the writes as they land, before the runs they fire end. */
+export type OnCallRunner = (tool: Tool, code: string, args: ToolArgs, landing?: (writes: SavedScriptWrites) => void) => Promise<OnCallOutcome>;
 
 export interface WorldToolTurn {
   /** `fallback` with this turn's Script World Tools taken over: each call arms a trigger or runs On Call. */
@@ -67,8 +68,7 @@ export function openWorldToolTurn(worldTools: readonly Tool[], onCall: OnCallRun
       const call: MadeCall = { tool: mine, args: parsed.args };
       calls.push(call);
       if (armsTrigger(script.timing)) return { text: script.reply?.trim() ? script.reply : DEFAULT_REPLY };
-      const { reply, writes } = await onCall(mine, script.code, parsed.args);
-      if (writes) call.writes = writes;
+      const { reply } = await onCall(mine, script.code, parsed.args, (writes) => { call.writes = writes; });
       return reply;
     },
     armed,

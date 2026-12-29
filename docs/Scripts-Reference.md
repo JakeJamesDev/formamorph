@@ -828,7 +828,7 @@ Change the inventory through verbs. A target is an entity, the persona or a loca
 - **The next script reads the Item Instances with these writes applied.** A `give` in one script is in `items` and `persona.items` in the scripts below it. So is an equip, and any item that unequips as a result.
 - **The item scripts a write fires run before the next script.** **When Gained** and the other item timings run at once, up to 3 levels deep. One action runs item scripts at most 100 times in all, counting the runs it starts between turns. Past either limit, the write still applies and no item script runs. The log says so.
 - **During AI Output waits.** Scripts read the Item Instances from sentence to sentence, but item scripts run once, when the reply ends. A stopped reply applies none of it.
-- **An item's stat effects and granted traits wait for the end of the turn.** A later script reads the new Item Instance, but not the effects it brings.
+- **An item's stat effects and granted traits wait for the end of the turn.** A later script reads the new Item Instance, but not the effects it brings. Only equip requirements count those effects at once. See [Order of Effects](#order-of-effects).
 - **An equip's requirement reads what the scripts above it wrote.** A script can raise a stat, and the next script can equip the item that needs it.
 - **An equip fits the Body that a script above it wrote.** A script can set `persona.body`, then equip an item in a slot of that Body. That equip also unequips the items the new Body has no slot for.
 - **Bound stops the player only.** A script can remove or move a **Bound** Item Instance.
@@ -1334,7 +1334,9 @@ Two scripts that each write `stats.Health.value -= 5` take 10 from Health.
 
 Note these cases for requirements:
 
-- **An item's granted traits and stat effects wait for the end of the turn.** A requirement does not count them until then.
+- **`stats` and traits wait for an item's effects until the turn ends.** After a script equips a belt that gives 5 Strength, the next script still reads the old Strength. Trait `available` reads it too, and a trait that the belt gives reads as off.
+- **Equip requirements count an item's effects at once.** The next script can equip a sword that needs the belt's Strength, or a trait that the belt gives.
+- **An item can unequip because another item's bonus is gone.** A script unequips the belt, and the sword that needed its Strength unequips before the next script. That script still reads the Strength with the belt's bonus.
 - **`stats` shows Health before the loss from low Hunger.** When Hunger is 20 or less, the turn takes Health. Requirements count that loss at once.
 - **A trait's Body does not unequip items between scripts.** Items that no longer fit stay equipped until the turn ends. A script's item write or Body write unequips them sooner.
 - **Enabled** and **Unlocked** requirements of stats, entities and locations keep their result for the whole turn.
@@ -1357,6 +1359,7 @@ A bound that a stat writes applies at the written number, after that script's tr
 - **A World Tool's writes come first.** On a re-roll, its saved writes apply before the list, and every script reads them.
 - **During AI Output scripts read an On Call Tool's writes.** When the AI calls a Tool during the reply, the Tool's writes apply at once, and scripts on later sentences read them. Item scripts and Currency payments read them too.
 - **A switch runs its When a Trait Switches scripts at once.** They run before the next script in the list, and the next script reads their result. A World Tool's switch does the same. Two scripts that switch one trait on and then off run these scripts twice, in that order.
+- **The story's own switches come before After the AI.** The story can give an item or use a Skill that switches a trait. That trait's **When a Trait Switches** scripts finish first, so the After the AI scripts read their Options, weather and stats. A choices re-roll does not run those switch scripts.
 - **During AI Output switches wait.** A switch in this timing runs its scripts once, with After the AI. A later script on the sentence doesn't read their result.
 - **An inventory write runs its item scripts at once.** They run before the next script in the list, and the next script reads their result. See [Items](#items).
 - **A later script reads the earlier scripts' Body, location, clock, memory, discovery and entity writes.** `location` with its `present` and `exits`, `clock`, `memories`, `entities` and `body` read as the earlier scripts left them.
@@ -1402,7 +1405,7 @@ The timings run in order against each other. Everything a Before the AI script w
 - **After the AI runs after Regen and the loss from low Hunger apply.** A call there that shortens the turn takes none of them back. One that makes it longer adds them for the extra hours. A call in an earlier timing sets the hours for both.
 - **A Skill used from the Skills tab doesn't change how long the turn takes.** When its script calls `clock.advance`, only later scripts of that same use read the new time.
 - **Between turns, a call moves no story time.** The same is true after the After the AI scripts. That late, these scripts run: **Each Turn** scripts, item scripts that the story's item changes start, scripts of Skills the story used, and **When a Trait Switches** scripts for traits that switch at the turn's end.
-- **A When a Trait Switches script moves story time only when it runs with a timing's own scripts.** A switch that a script in At Game Start, Before the AI, an On Call Tool or After the AI makes counts. So does one from the settle before the first After the AI script. A switch from During AI Output, from the turn's end or from between turns moves none. A trait that an item or Effect gives switches too late to count.
+- **A When a Trait Switches script moves story time only when it runs with a timing's own scripts.** A switch that a script in At Game Start, Before the AI, an On Call Tool or After the AI makes counts. So does a switch that a During AI Output script makes, and one from the settle before the first After the AI script. A switch from the turn's end or from between turns moves none. Neither does the switch of a trait that an item or Effect gives.
 - **The number must be 0 or more.** A negative or non-finite number stops the script with an error, and its writes are discarded.
 
 ```js

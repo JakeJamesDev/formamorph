@@ -35,7 +35,7 @@ import type { GateMoment, TurnStatGates } from '@/lib/statGates';
 import type { StatGatesOff } from '@/lib/traitEffects';
 import type { InventorySettleWorld } from '@/lib/inventory/settle';
 import {
-  assembleScriptRun, castAtStart, executeReplayRun, heldItemsOf, landScriptRun, replayQuietly, runScriptRun, worldHolding,
+  assembleScriptRun, castAtStart, executeReplayRun, heldItemsOf, landAndFollow, replayQuietly, runScriptRun, worldHolding,
   type AuthoredData, type HeldItems, type PlaythroughRead, type PreTurnCodeState, type QuietReplayInput, type ReplayView, type RunReads,
   type ScriptAssembly, type ScriptLanding, type ScriptRunInput, type TurnCodeState,
 } from './scriptLanding';
@@ -706,7 +706,8 @@ async function replayLandedToAfter(
       .catch(landsNothing('Error processing stat code:'));
     if (signal.aborted) return null;
     if (!call || !called) continue;
-    const landed = landScriptRun(port.script, call, called, { mode: 'replay' });
+    const landed = await landAndFollow(port.script, call, called, { mode: 'replay' });
+    if (signal.aborted) return null;
     settled = landed.settled ?? (landed.written ? undefined : settled);
     onCalled = landed.written ?? onCalled;
     optionValues = withOptionWrites(optionValues, landed.optionWrites);

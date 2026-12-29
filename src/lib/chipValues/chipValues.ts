@@ -332,8 +332,12 @@ interface RosterTiers {
 }
 
 /** The ids of `records` that the scene's action or narration names. */
-const mentionedIds = ({ mention }: ChipScene, records: readonly Entity[]): string[] =>
-  (mention ? [...namedRecordIds(mention.action, records), ...namedRecordIds(mention.narration, records)] : []);
+const mentionedIds = ({ mention }: ChipScene, records: readonly Entity[]): string[] => {
+  if (!mention) return [];
+  const ids = new Set(records.map((e) => e.id));
+  const rows = [...records, ...(mention.former ?? []).filter((e) => ids.has(e.id))];
+  return [...namedRecordIds(mention.action, rows), ...namedRecordIds(mention.narration, rows)];
+};
 
 /** The Roster's tiers cut to `listedIds`, whoever a relationship pulls in, and whoever the turn names. */
 function involvedTierIds(scene: ChipScene, roster: RosterTiers, listedIds: readonly string[], pulledIds: readonly string[]): RosterTiers {

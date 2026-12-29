@@ -58,6 +58,8 @@ export interface FakePortOptions {
   inventory?: { kept: InventoryPassOp[]; landed: { state: FakeCodeState; events: ItemScriptEvent[] } | null };
   /** What the turn's Skill Uses did. */
   skillUses?: LandedSkillUses<FakeCodeState>;
+  /** The switch runs the passes fired, and the state they left. Absent, none started. */
+  switchRuns?: (store: PlaythroughStore) => Promise<FakeCodeState>;
   /** A stat re-roll's response, and what runs while it is asked for. */
   statResponse?: StatResponse;
   whileStatsRequested?: () => void;
@@ -175,7 +177,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
   let turn: SandboxTurn | null = TURN_READ;
   let book: ScriptBook | null = null;
   const turnReads: TurnScriptReads = {
-    location: null, scene: null, memories: null, clock: null, copiesBefore: null, options: null, weather: null, weatherLanded: false,
+    location: null, scene: null, memories: null, clock: null, copiesBefore: null, options: null, weather: null, weatherLanded: false, names: null,
     get turn() { return turn; },
     set turn(value) { turn = record('patchTurnRead', [value], value); },
     get book() { return book; },
@@ -195,6 +197,8 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
       return record('landInventoryPass', args, options.inventory ?? { kept: [], landed: null });
     },
     landSkillUses: (...args) => record('landSkillUses', args, options.skillUses ?? { kept: [], cooldowns: [], landed: null }),
+    // Recorded only when a run started, which is when the landing waits.
+    switchRuns: () => (options.switchRuns ? record('switchRuns', [], options.switchRuns(store)) : null),
     statGates: () => record('statGates', [], gates),
     resolvePH: (text) => text,
     // Not recorded: it changes nothing and the landing reads it at every await.

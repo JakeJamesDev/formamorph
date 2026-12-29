@@ -7,6 +7,7 @@ import { endViewTurn } from './viewLifetimes';
 import { i18n } from '@/i18n/instance';
 import { latestTurnAttachments, pageTurnId, turnAttachments } from '@/lib/actionAttachments';
 import { type ActionSnapshot, reopenSent, usedSkillsOf } from '@/lib/actionList';
+import { castNamesAtSend, followCast, storedNameNow } from '@/lib/castNames';
 import { parseChoices } from '@/lib/choices';
 import { gateCastOf, type PlayState } from '@/lib/playReads';
 import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
@@ -22,7 +23,7 @@ import type { TokenValues } from '@/lib/promptValues';
 import { setLiveReasoning } from '@/lib/reasoningStreamStore';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { pruneDiscoveredToHistory } from '@/lib/runtimeCharacters';
-import { stateBeforePageOne } from '@/lib/saveCodec';
+import { stateBeforePageOne, stateSlicesOf } from '@/lib/saveCodec';
 import { pruneSceneImages } from '@/lib/sceneImages';
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
@@ -102,6 +103,12 @@ export const turnRerollsOver = (
   const preTurnStateOf = (page: number) => {
     const state = playStore.snapshot();
     return sentListOf(state, page)?.after?.state ?? regenerateState(state.gameStates, stateBeforePageOne(state), page);
+  };
+
+  /** The cast as the turn on `page` was sent, under its names then. */
+  const castAtSend = (page: number) => {
+    const sent = preTurnStateOf(page);
+    return (sent ? readsOf({ ...playStore.snapshot(), ...stateSlicesOf(sent, play.read().gameData.locations) }) : committedReads()).allEntities();
   };
 
   // Drops the discarded turns' discoveries, scene images and Redo; suppressed names stay whole.
@@ -557,8 +564,12 @@ export const turnRerollsOver = (
       };
       run.choicesReroll.current = reroll;
       const history = playStore.get('fullMessageHistory');
-      const presentNames = new Set([...(prev.entities ?? []), ...recentParticipants(history, IN_SCENE_TURNS - 1)]);
-      const sceneEntities = committedReads().allEntities().filter((e) => presentNames.has(e.name));
+      const cast = committedReads().allEntities();
+      const names = followCast(castNamesAtSend(prev.turnId ?? '', { characters: castAtSend(page), places: [] }), { characters: cast, places: [] });
+      const presentNames = new Set([
+        ...(prev.entities ?? []), ...recentParticipants(history, IN_SCENE_TURNS - 1, (name, storedBy) => storedNameNow(names, name, storedBy)),
+      ]);
+      const sceneEntities = cast.filter((e) => presentNames.has(e.name));
       try {
         const response = await requestChoices(
           liveReads.contextValues(),

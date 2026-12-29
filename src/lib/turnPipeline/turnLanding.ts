@@ -28,7 +28,7 @@ import { sameCharacterName } from '@/lib/entityMatch';
 import { applyRegen } from '@/lib/statChanges';
 import { activeStatEnabled, type StatGatesOff } from '@/lib/traitEffects';
 import { withEntityRegen } from '@/lib/entityStats';
-import { deltasAdded, deltasHeld, deltasSettled } from '@/lib/statDeltaState';
+import { changesSince, deltasAdded, deltasHeld, deltasSettled, type Changes } from '@/lib/statDeltaState';
 import { settleTraitsWithItems } from '@/lib/inventory';
 import type { PlayState } from '@/lib/playReads';
 import type { SandboxTurn, WorldWrites } from '@/lib/statCodeExecutor';
@@ -98,6 +98,9 @@ export interface TurnLandingContext<S> {
   /** The turn's Skill Uses over what the Inventory pass left. A live turn's come from the Skill pass, a saved one's from
    *  its record. */
   landSkillUses(source: SkillUseSource, base: S | null, totals: ActionTotals): LandedSkillUses<S>;
+  /** Waits for the switch runs that the Inventory pass and the Skill Uses fired, and answers the state they left; null
+   *  when none started. */
+  switchRuns(): Promise<S | null> | null;
   /** The gates as they stand, which a live turn lands under. */
   statGates(): TurnStatGates;
   resolvePH(text: string): string;
@@ -240,6 +243,8 @@ export interface LandingFacts {
   onCallWorld?: WorldWrites;
   entities: Entity[];
   allEntities: Entity[];
+  /** Characters the turn renamed, as they read before. */
+  former?: readonly Entity[];
   locations: readonly GameLocation[];
 }
 
@@ -555,6 +560,9 @@ export async function landTurn<S>(
   if (output.world?.minutes !== undefined) {
     commit = withCodeWrites(commit, { minutes: output.world.minutes }, context);
     moveEnd(commit);
+  } else if (output.advanced) {
+    // After the AI's own advance adds to the saved hours in place of replacing them.
+    commit = { ...commit, clock: { ...commit.clock, advancedHours: commit.turnHours } };
   }
   // The settles from here on read the turn's end.
   if (turnReads) turnReads.clock = lastEnd;
@@ -571,7 +579,7 @@ export async function landTurn<S>(
   /** `book` with the characters the prose names called over to `location`. */
   const calledOver = (book: FollowerState, location: GameLocation | null | undefined, world: PositionWorld) =>
     (location && input.prose
-      ? selectVisitorAdditions({ prose: input.prose, entities: callable, allEntities, location, book, world })
+      ? selectVisitorAdditions({ prose: input.prose, entities: callable, allEntities, former: input.former, location, book, world })
       : book);
   /** Where everyone stands for the pass: after the turn's moves, with the characters the prose calls over (Q100). */
   const ownerPositions = () => {
@@ -608,13 +616,24 @@ export async function landTurn<S>(
     : { found: [], scene: { present: [] }, ...commit.skillUses, location: input.location, owners: inventoryOwners };
   const skills = ('stored' in skillSource ? skillSource.stored : skillSource.found).length
     ? at.context.landSkillUses(skillSource, inventory?.state ?? outputWritten, totals) : null;
-  const outputBase = skills?.landed?.state ?? inventory?.state ?? outputWritten;
+  let outputBase = skills?.landed?.state ?? inventory?.state ?? outputWritten;
 
   // Stat changes and regen below re-fill the bar deltas; the before box's share is laid straight back.
   target.land((step) => step.set('statDeltas', (prev) => deltasHeld(prev, null, step.state.beforeBoxShare)));
 
+  // Read before the request, which a switch run can end during.
+  const { statDeltas } = target.state();
   const answered = steps.statResponseFromCommit || !reroll ? commit.statResponse : await reroll.requestStats(outputBase);
   if (stopped()) return null;
+  // After the AI reads what the switch Scripts of the item changes and Skill Uses wrote.
+  const switching = at.context.switchRuns();
+  let switchMoves: Changes = {};
+  if (switching) {
+    outputBase = await switching ?? outputBase;
+    if (stopped()) return null;
+    switchMoves = changesSince(statDeltas.held, target.state().statDeltas.held);
+    target.land((step) => step.set('statDeltas', statDeltas));
+  }
   // What the turn's Skill Uses already moved does not move again (R51).
   const statResponse = answered && withoutRepeats(answered, [...input.queuedMoves ?? [], ...skills?.landed?.moves ?? []]);
   /** The stat changes the turn saves: what lands. */
@@ -629,6 +648,8 @@ export async function landTurn<S>(
   const statCode = statResponse
     ? scripts.applyStatChanges(statResponse, commit.clock, outputBase, afterTriggers, thresholdStats, gates)
     : scripts.runStatCode(commit.clock, outputBase, afterTriggers, thresholdStats, gates);
+  // The stat changes replace the bars' chips, so the switch Scripts' own join them after.
+  if (Object.keys(switchMoves).length) target.land((step) => step.set('statDeltas', (prev) => deltasAdded(prev, null, switchMoves)));
 
   // Advance the clock by what this turn actually took (the flat hour when unmeasured).
   passTime(at, commit.turnHours, regen, steps.advanceClock);

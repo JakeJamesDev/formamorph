@@ -105,7 +105,7 @@ describe('the turn commit', () => {
     ctx.run.currentTurnId.current = 't1';
     const facts = landingInput(landingCommit(), { location: harbor });
     const turn: CommitTurn = {
-      signal: ctx.run.abortController.current.signal, location: harbor, participants: [], destinations: [harbor, hall], written: false,
+      signal: ctx.run.abortController.current.signal, location: harbor, participants: [], destinationNamed: (name) => [harbor, hall].find((place) => place.name === name), written: false,
       isNewTurn: true, context: facts.context, entityMove: facts.entityMove, prose: '', told: [], action: 'wave', running,
       start: ctx.playStore.snapshot(),
       // Records where the snapshot step falls: after the opening flag, before the scene draw.

@@ -2,7 +2,7 @@
  * The Script Landing (ADR-0020): builds what one Script Chain run reads from one playthrough read, runs it and
  * lands what it leaves through the view's effects port.
  */
-import { deltasAdded } from '@/lib/statDeltaState';
+import { changesSince, deltasAdded } from '@/lib/statDeltaState';
 import { bodyPicksInPlay, hasBrokenEquip, settleInventory, type InventoryWorld } from '@/lib/inventory';
 import type { InventorySettleWorld } from '@/lib/inventory/settle';
 import {
@@ -764,6 +764,8 @@ export type ScriptLandingContext = LandingStops & BetweenTurnsContext & ChainCon
 export type ScriptLanding = PlayLanding<ScriptLandingPort, ScriptLandingContext> & {
   /** Takes each run a land step fires, for a caller whose next read needs what it writes. */
   follow?: (run: Promise<void>) => void;
+  /** Takes the result of each run between turns as it lands. */
+  heard?: (result: StatCodeTurnResult) => void;
 };
 
 /** What a landed run left, for the caller's next step. */
@@ -876,6 +878,32 @@ export function landScriptRun(
   return landed;
 }
 
+/** Waits for the runs a land fired, and for the runs those fire in turn. Answers the state they left; null when none started. */
+export async function followed(at: Pick<ScriptLanding, 'target' | 'reads'>, runs: readonly Promise<void>[]): Promise<TurnCodeState | null> {
+  if (!runs.length) return null;
+  for (let i = 0; i < runs.length; i += 1) await runs[i];
+  const state = at.target.state();
+  return codeStateOf(at.reads(state).traitState(), state);
+}
+
+/** `landScriptRun`, then waits for the runs its land fires, which the turn's next Timing and prompt read. The answer
+ *  holds their writes. */
+export async function landAndFollow(
+  at: ScriptLanding, run: ScriptAssembly, result: StatCodeTurnResult, how: { mode: ScriptLandingMode },
+): Promise<LandedScriptRun> {
+  const runs: Promise<void>[] = [];
+  const landed = landScriptRun({ ...at, follow: (started) => { runs.push(started); } }, run, result, how);
+  const { worldOptionValues: options, statDeltas: { held } } = at.target.state();
+  const left = await followed(at, runs);
+  if (!left) return landed;
+  const { worldOptionValues, statDeltas } = at.target.state();
+  const set = Object.entries(worldOptionValues).flatMap(([id, value]) => (value === options[id] ? [] : [{ id, value }]));
+  // The commit clears the bars and lays the share of the runs before it again, so what these runs moved joins it.
+  const moved = changesSince(held, statDeltas.held);
+  if (Object.keys(moved).length) at.target.land((step) => step.set('beforeBoxShare', (prev) => sumDeltas(prev, moved)));
+  return { ...landed, written: left, settled: left, ...(set.length && { optionWrites: [...landed.optionWrites ?? [], ...set] }) };
+}
+
 /** How a run executes and lands. `signal` is a re-roll's; a replay also takes its run inputs. */
 export type ScriptRunOptions = { signal?: { readonly aborted: boolean } } & ({ mode: 'live' } | { mode: 'replay'; input?: ReplayRunInput });
 
@@ -892,7 +920,7 @@ export async function runScriptRun(at: ScriptLanding, run: ScriptAssembly, how: 
     try {
       const result = await (SCRIPT_MODE_STEPS[mode].assembledOnly || how.mode !== 'replay' ? runStatCodeTurn(paced.turn) : executeReplayRun(paced, how.input));
       if (stopped()) return null;
-      return landScriptRun(at, run, result, { mode });
+      return await (readsTurnStart(timing) ? landAndFollow(at, run, result, { mode }) : landScriptRun(at, run, result, { mode }));
     } catch (error) {
       reportChainFailure("Error processing stat code:", error);
       return null;

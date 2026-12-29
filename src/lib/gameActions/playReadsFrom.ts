@@ -1,4 +1,5 @@
 import { createPlayReads, type PlayContext as ReadsContext, type PlayReads, type PlayState } from '@/lib/playReads';
+import { storedNameNow } from '@/lib/castNames';
 import type { PlayContext } from './playContext';
 import { latestOf } from '@/lib/turnPipeline/runningTurn';
 import type { RunControl } from './runControl';
@@ -19,6 +20,10 @@ export const playReadsFrom = (
     gates: play.gates,
     // Read at each use, so reads kept from a call see the turn running now.
     latest: () => latestOf(run.runningTurn.current),
+    storedName: (name, turnId) => {
+      const names = run.runningTurn.current?.reads.names;
+      return names ? storedNameNow(names, name, turnId) : name;
+    },
     ...over,
   });
 };

@@ -255,7 +255,7 @@ export function introducedIds(narration: string, entities: readonly Entity[], he
   const here = new Set(hereIds);
   const present = entities.filter((e) => here.has(e.id));
   const named = new Set(findNameMatches(narration, present.map((e) => e.name)).map((m) => m.name));
-  return present.filter((e) => named.has(e.name)).map((e) => e.id);
+  return [...new Set(present.filter((e) => named.has(e.name)).map((e) => e.id))];
 }
 
 /** `aliases` with the alias each cast member carries for an unmet entity with a Stranger Name. The same record

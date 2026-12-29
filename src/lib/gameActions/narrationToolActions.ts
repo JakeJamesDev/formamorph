@@ -113,10 +113,12 @@ export const generateVoiceOver = async (deps: Pick<NarrationToolDeps, 'viewStore
 /** Meets each entity at `locationId` that `narration` names. Followers count as here before their move renders. `at` reads the cast and positions as of an earlier moment, such as a turn's start. */
 export const meetNamedOver = (
   deps: Pick<NarrationToolDeps, 'playStore' | 'play' | 'run'>, narration: string, locationId: string | null | undefined, at?: PlayReads,
+  /** The cast to find names in, in place of `at`'s own. */
+  named?: readonly Entity[],
 ) => {
   const { playStore, play, run } = deps;
   const reads = at ?? playReadsFrom(playStore.snapshot(), play, run);
-  const ids = introducedIds(narration, reads.allEntities(), [...reads.presentIdsAt(locationId), ...followerBook.currentFollowers(playStore)]);
+  const ids = introducedIds(narration, named ?? reads.allEntities(), [...reads.presentIdsAt(locationId), ...followerBook.currentFollowers(playStore)]);
   if (ids.length) playStore.set('metEntities', (met) => withMet(met, ids));
 };
 

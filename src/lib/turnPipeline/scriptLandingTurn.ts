@@ -23,7 +23,7 @@ import { runEffectTickRuns, runItemEventRuns, runSkillUseRuns, runTurnSettleRuns
 import type { PlayLanding } from './playEffects';
 import type { LandTarget } from './landTarget';
 import {
-  codeStateOf, executeReplayRun, landScriptRun, runScriptRun, type LandedScriptRun, type ScriptAssembly, type ScriptLanding, type ScriptLandingMode,
+  executeReplayRun, landAndFollow, runScriptRun, type LandedScriptRun, type ScriptAssembly,
   type ScriptLandingPort, type ScriptRunInput, type ScriptLandingContext, type TurnCodeState,
 } from './scriptLanding';
 import type { EntityStatValues, PlayerStat, TurnSkillUse } from '@/types';
@@ -42,6 +42,8 @@ export interface StatCodeLanding {
 export interface OutputLanding<S> {
   written: S | null;
   world?: WorldWrites;
+  /** A replayed run advanced the clock, a switch run it started included. The turn's saved hours hold the minutes. */
+  advanced?: boolean;
   writes?: readonly ReplayedTrigger[];
 }
 
@@ -151,18 +153,6 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     return run ? runScriptRun(landing, run, { mode, signal }) : Promise.resolve(null);
   };
 
-  /** Lands an output run and waits for the runs its land fires, which After the AI reads. `followed` is the state
-   *  they left; absent when none fired. */
-  const landOutput = async (at: ScriptLanding, run: ScriptAssembly, result: StatCodeTurnResult, how: ScriptLandingMode) => {
-    const runs: Promise<void>[] = [];
-    const landed = landScriptRun({ ...at, follow: (started) => { runs.push(started); } }, run, result, { mode: how });
-    if (!runs.length) return { landed };
-    // A run waited for here can fire more, which join the list.
-    for (let i = 0; i < runs.length; i += 1) await runs[i];
-    const state = at.target.state();
-    return { landed, followed: codeStateOf(at.reads(state).traitState(), state) };
-  };
-
   const landLiveOutput = async (live: LiveOutputSource): Promise<OutputLanding<TurnCodeState>> => {
     const held = live.takeOutputRun();
     const play = context.playSignal();
@@ -172,11 +162,13 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     if (!held || !result || !context.mounted() || play.aborted) return { written: onCalled };
     const run = onCalled ? live.assembleOutput(onCalled) : held.assembly;
     if (!run) return { written: onCalled };
-    const { landed, followed } = await landOutput({ ...landing, target: live.target }, run, result, 'live');
-    return { written: followed ?? landed.written ?? onCalled, world: landed.world, writes: result.outputWrites };
+    const landed = await landAndFollow({ ...landing, target: live.target }, run, result, { mode: 'live' });
+    return { written: landed.written ?? onCalled, world: landed.world, writes: result.outputWrites };
   };
 
-  const landReplayedOutput = async (replayed: ReplayedOutputSource, saved: { base: TurnCodeState; writes: readonly ReplayedTrigger[] }) => {
+  const landReplayedOutput = async (
+    replayed: ReplayedOutputSource, saved: { base: TurnCodeState; writes: readonly ReplayedTrigger[] },
+  ): Promise<OutputLanding<TurnCodeState>> => {
     const run = replayed.assembleOutput();
     if (!run || signal?.aborted) return { written: saved.base };
     const play = context.playSignal();
@@ -184,11 +176,11 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     const result = await executeReplayRun(run, { prompts: replayed.prompts, outputWrites: saved.writes, stop })
       .catch(landsNothing('Error processing stat code:'));
     if (!result || signal?.aborted) return { written: saved.base };
-    const { landed, followed } = await landOutput(landing, run, result, mode);
+    const landed = await landAndFollow(landing, run, result, { mode });
     // The After batch starts from the run's Effect settle too, as the live batch reads it from the store (Q29).
-    const left = followed ?? landed.settled ?? landed.written ?? saved.base;
+    const left = landed.settled ?? landed.written ?? saved.base;
     replayed.landed(left);
-    return { written: left };
+    return { written: left, advanced: landed.world?.minutes !== undefined };
   };
 
   return {

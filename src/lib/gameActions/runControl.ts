@@ -1,5 +1,6 @@
 import type { ActionSnapshot, ListedAction, SentActionMap } from '@/lib/actionList';
 import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
+import type { CastNames } from '@/lib/castNames';
 import type { DirectorCastMember } from '@/lib/stagedPlanning';
 import type { DrawnOpening } from '@/lib/openings';
 import type { DictionaryDebug } from '@/lib/turnPipeline/narrationPrompt';
@@ -83,8 +84,8 @@ export interface RunControl {
   turnReasoning: Handle<{ text: string; ms: number }>;
   /** The turn's dictionary activation, which the narration request's capture carries. */
   pendingDictionaryDebug: Handle<DictionaryDebug | null>;
-  /** The scene list's inputs for this turn's narration: the planner cast, the prior narration, the hidden ids. */
-  sceneListContext: Handle<{ cast: DirectorCastMember[] | null; prior: string; hidden?: readonly string[] }>;
+  /** The scene list's inputs for this turn's narration: the planner cast, the prior narration, the hidden ids and the names. */
+  sceneListContext: Handle<{ cast: DirectorCastMember[] | null; prior: string; hidden?: readonly string[]; names?: CastNames }>;
   /** The running turn's id, stamped into its assistant message. */
   currentTurnId: Handle<string>;
   /** The slash-command preview's pending replay step. */

@@ -3,6 +3,7 @@
  * discarded. Between turns there is none, and runs read the live game. A stat re-roll runs as one of its own.
  */
 import { advancedStatClock, clockHours } from '@/lib/gameClock';
+import type { CastNames } from '@/lib/castNames';
 import type { LatestValues } from '@/lib/gateWorld';
 import type { OutputRun } from '@/lib/outputRun';
 import type { SandboxMemory, SandboxTurn, StatClock } from '@/lib/statCodeExecutor';
@@ -43,6 +44,8 @@ export interface TurnScriptReads {
   weather: WeatherKind | null;
   /** The commit landed the turn's weather, so a later run's weather waits for the turn's end. */
   weatherLanded: boolean;
+  /** The names of the cast and the places, which the turn's Scripts can change. Null when no turn follows them. */
+  names: CastNames | null;
 }
 
 /** Each slice the turn's runs wrote, with its value from before their first write (Q17). */
@@ -100,7 +103,7 @@ let itemPutBacks = 0;
 export function startRunningTurn(kind: RunningTurnKind, reads: Partial<TurnScriptReads> = {}): RunningTurn {
   return {
     kind,
-    reads: { location: null, book: null, scene: null, turn: null, memories: null, clock: null, copiesBefore: null, options: null, weather: null, weatherLanded: false, ...reads },
+    reads: { location: null, book: null, scene: null, turn: null, memories: null, clock: null, copiesBefore: null, options: null, weather: null, weatherLanded: false, names: null, ...reads },
     carried: { beforeBox: null, onCall: null, output: null, worldTools: null },
   };
 }
