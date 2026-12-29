@@ -26,6 +26,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A Skill can run a script after each use, on a hit or a miss.** Write it on the Skill's new **Scripts** tab in Advanced mode. Any script can also read which Skills an entity has and whether they're ready. **Test Code** and the Test Bench run it.
     - **Emberwatch's classes now give Skills, such as Smite, Mend Wounds, Firebolt and Sneak Attack.** Nearly every entity there has Health, so a Skill can heal or hurt it. The barrow dead have a Skill too. A game you already started gets the Skills.
     - **The assault drone world's chassis and modules now give Skills, such as Barrage, Brace and Siege Shell.** Every drone has Cannon Shot and Overdrive Burst. Eight of its fighters now have Health, and most have a Skill. At high Firepower, the cannon Skills hit harder. A game you already started gets the Skills.
+    - **A Skill's stat changes can now grow with the user's and the target's stats.** A world file can add half the user's Strength to a blow, or heal the Health its target is missing. It can also set a smallest and a largest result.
 - **🛠️ Developer tooling**
   - **Skills:**
     - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same.

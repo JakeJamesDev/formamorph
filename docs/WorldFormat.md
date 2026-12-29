@@ -833,7 +833,7 @@ Editor-only groups for Effects.
 | `order` | | Number | The order among the Effects and groups with the same parent |
 
 ## Skills
-<!-- keywords: skill object, skill cost key, skill cooldown, result rows, removeEffects, skillGroups, skill groupId, successChance -->
+<!-- keywords: skill object, skill cost key, skill cooldown, result rows, removeEffects, skillGroups, skill groupId, successChance, scale, stat terms, multiplier, atLeast, atMost -->
 
 A Skill is a named action an entity can take. See [World Editor: Skills](World-Editor-Skills) for how each field behaves. The user is whoever uses the Skill.
 
@@ -865,11 +865,55 @@ The app drops a row of any other kind, a `"stat"` row with a `"time"` or `"perma
 | `on` | | `"user"` | The row acts on the user. Absent = the target |
 | `statId` | | String | `"stat"` only: the stat with this `id` |
 | `facet` | | `"value"` \| `"max"` | `"stat"` only: the part of the stat it changes |
-| `amount` | | Number | `"stat"` only: the amount to add. Negative subtracts |
+| `amount` | | Number | `"stat"` only: the amount to add. Negative subtracts. With a `scale`, the base |
 | `effectId` | | String | `"effect"` only: the [Effect](#effects) it applies |
-| `power` | | Number | `"effect"` only: multiplies the Effect's stat amounts. Absent = 1 |
+| `power` | | Number | `"effect"` only: multiplies the Effect's stat amounts. Absent = 1. With a `scale`, the base |
+| `scale` | | Object | `"stat"` and `"effect"` only: how the result grows with stats. See [Skill Scales](#skill-scales). Absent = a fixed amount or power |
 | `duration` | | Object | `"effect"` only: `{ "kind": "time", "hours": N }`, `{ "kind": "instant" }` or `{ "kind": "permanent" }`. Absent = the Effect's own duration |
 | `pick` | | Object | `"removeEffects"` only: `{ "kind": "effect", "effectId": "…" }` ends one Effect, and `{ "kind": "tag", "tag": "…" }` ends every Effect with the tag |
+
+### Skill Scales
+
+A `scale` works out a row's amount or power from stats each time the Skill hits.
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `terms` | ✓ | Object[] | What the result reads, as below. With no readable term, the app keeps the base as a fixed amount or power, and drops an Effect row whose base is 0 or less |
+| `direction` | ✓ | `"raise"` \| `"lower"` | `"stat"` rows only: whether the result adds to the stat or subtracts from it |
+| `round` | | `false` | `"stat"` rows only: keeps the fraction. Absent = rounds to a whole number |
+| `atLeast` | | Number | The smallest result, from 0. Absent = no limit |
+| `atMost` | | Number | The largest result, above 0 and not below `atLeast`. Absent = no limit |
+
+Each term reads one stat:
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `id` | ✓ | String | Unique id |
+| `of` | ✓ | `"user"` \| `"target"` | Whose stat it reads |
+| `statId` | ✓ | String | The stat with this `id`. A global stat, a stat it doesn't have and a stat that is switched off count as 0 |
+| `part` | ✓ | `"value"` \| `"max"` \| `"missing"` \| `"percent"` | What it reads: the value, the max, the max minus the value, or how full the stat is from 0 to 100 |
+| `multiplier` | ✓ | Number | What the reading is multiplied by. Negative lowers the result |
+
+The app works out a result in this order:
+
+1. Adds every term to the base. The base can be 0 or negative.
+2. Raises a sum below 0 to 0.
+3. Rounds a stat amount, with halves up.
+4. Applies `atLeast`, then `atMost`.
+
+Every row reads the stats from before the Skill's cost. Each target gets its own result.
+
+This row takes half the user's Strength from the target's Health, and 10 more:
+
+```json
+{
+  "id": "…", "kind": "stat", "statId": "<health id>", "facet": "value", "amount": 10,
+  "scale": {
+    "direction": "lower",
+    "terms": [{ "id": "…", "of": "user", "statId": "<strength id>", "part": "value", "multiplier": 0.5 }]
+  }
+}
+```
 
 ### Skill Groups
 

@@ -536,8 +536,8 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
         inventoryOwnersAt: pass.ownersAt,
         landInventoryPass: (ops, location, owners, base, totals, told, gates, story, sent) =>
           pass.land(ops, location, owners, base, { ...readsNow().liveItems(), runtimeItems: runtimeItemsBefore }, totals, told, gates, story, sent),
-        landSkillUses: (source, base, totals) =>
-          skillUses(following).land(source, base, { ...readsNow().liveItems(), runtimeItems: target.state().runtimeItems }, totals),
+        landSkillUses: (source, base, totals, sent) =>
+          skillUses(following).land(source, base, { ...readsNow().liveItems(), runtimeItems: target.state().runtimeItems }, totals, sent),
         switchRuns: () => (switches.length ? followed(scriptLanding, switches) : null),
         statGates: () => ({ player: statsOffFor(readsNow().inPlay().offStats, null), sent: sentOff }),
         resolvePH: (text) => pinsNow().resolvePH(text),

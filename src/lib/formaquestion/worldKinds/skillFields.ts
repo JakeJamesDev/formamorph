@@ -15,6 +15,7 @@ import { skip } from './skips';
 import { parenthetical, usedByText } from './usedBy';
 
 const ID = skip('An id');
+const SCALE = skip('The page prints the base only');
 
 const on = (row: SkillRow) => (row.on === 'user' ? 'On the user:' : 'On the target:');
 
@@ -26,6 +27,7 @@ const SKILL_ROW_FIELDS: VariantTables<SkillRow> = {
     statId: (row, page) => FACET_LABEL[row.facet](page.statName(row.statId)),
     facet: { in: 'statId' },
     amount: signed,
+    scale: SCALE,
   },
   effect: {
     id: ID,
@@ -33,6 +35,7 @@ const SKILL_ROW_FIELDS: VariantTables<SkillRow> = {
     kind: { in: 'effectId' },
     effectId: (row, page) => `apply ${effectWord(row, page)}`,
     power: powerWord,
+    scale: SCALE,
     // The game uses the row's duration, else the Effect's own.
     duration: (row, page) => {
       const duration = row.duration ?? page.world.effects?.find((effect) => effect.id === row.effectId)?.duration;

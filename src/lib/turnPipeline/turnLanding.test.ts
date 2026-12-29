@@ -409,7 +409,9 @@ describe('landTurn — stat re-roll mode', () => {
     const used = { label: 'after the uses' };
     const events = [{ name: 'item' }, { name: 'skill' }] as unknown as ItemScriptEvent[];
     const stored: TurnSkillUse = { user: { kind: 'you' }, skillId: 'mend', targets: [], hit: true };
+    const sent: TurnStatGates['sent'] = { global: new Set(['calm']), owners: {} };
     const over: FakePortOptions = {
+      gates: { player: new Set(), sent },
       inventory: { kept: [], landed: { state: passed, events: [events[0]] } },
       skillUses: { kept: [stored], cooldowns: [], landed: { state: used, events: [events[1]], moves: [] } },
     };
@@ -420,9 +422,11 @@ describe('landTurn — stat re-roll mode', () => {
 
     const steps = fake.steps();
     expect(steps.indexOf('landSkillUses')).toBe(steps.indexOf('landInventoryPass') + 1);
-    const [source, base] = fake.argsOf('landSkillUses') ?? [];
+    const [source, base, , gates] = fake.argsOf('landSkillUses') ?? [];
     expect(source).toMatchObject(mode === 'live' ? { found, scene } : { stored: [stored] });
     expect(base).toBe(passed);
+    // A re-roll reads its saved turn's switches.
+    expect(gates).toBe(mode === 'live' ? sent : OPEN_GATES.sent);
     expect(fake.argsOf('applyStatChanges')?.[2]).toBe(used);
     if (mode === 'reroll') expect(fake.argsOf('requestStats')).toEqual([used]);
     expect(fake.argsOf('runItemEvents')?.[0]).toEqual(events);

@@ -34,7 +34,7 @@ const worldOf = (stats: PlayerStat[], entities: Entity[], extras: WorldExtras): 
 const inputsOf = (stats: PlayerStat[], scripts: Script[], entities: Entity[], extras: WorldExtras) => ({
   gameData: {
     worldOverview: overview, worldScripts: scripts, stats, statGroups: [], traits: [], traitGroups: [], placeholders: [], items: [],
-    dictionaries: [], worldTools: [],
+    dictionaries: [], worldTools: [], locations: extras.locations ?? [harbor],
   },
   libraryPersona: { libraryPersona: null, personaPending: false }, placeholderSession: {}, listRunner: null, listLanding: {},
   passQueue: null, playWorld: worldOf(stats, entities, extras), playSession: { placeholders: [], rolls: { world: {} } }, narrationVerbatimTurns: 4,

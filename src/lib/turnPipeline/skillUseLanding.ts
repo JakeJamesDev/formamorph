@@ -23,6 +23,7 @@ import {
 } from '@/lib/skillUse';
 import { appliedStatDeltas } from '@/lib/statChanges';
 import type { ActionTotals } from '@/lib/statCodeTurn';
+import type { StatGatesOff } from '@/lib/traitEffects';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import type { GameLocation, InventoryOwner, Skill, TurnSkillUse } from '@/types';
 import { liveCode, type InventoryPassEffects, type InventoryPassFrom, type InventoryPassInputs } from './inventoryPassLanding';
@@ -53,6 +54,16 @@ export interface LandedSkillUses<S> {
   /** The state the stat deltas start from, the item events the caller fires and what the uses moved; null when no
    *  use landed. */
   landed: { state: S; events: ItemScriptEvent[]; moves: StatMove[] } | null;
+}
+
+/** What a chain of uses reads in place of the live game. */
+interface UsesUnder {
+  /** Absent = the live world under its gates. */
+  gated?: TraitWorld;
+  /** Whom the turn discovered. */
+  arrivals?: readonly InventoryOwner[];
+  /** The stat gates the turn was sent with, which its Stat Terms read. Absent = the gates as they stand. */
+  sent?: StatGatesOff;
 }
 
 /** What a chain of uses left, with nothing committed. */
@@ -183,9 +194,10 @@ export function skillUsesOf(
     return null;
   };
 
-  /** `uses` through the Skill Use module, one over what the last left, with nothing committed. Null when none can land. */
+  /** `uses` through the Skill Use module, one over what the last left, with nothing committed. Every Stat Term reads the
+   *  stats the first one starts from. Null when none can land. */
   const over = (
-    uses: readonly TurnSkillUse[], base: TurnCodeState | null, from: InventoryPassFrom, gated?: TraitWorld, arrivals?: readonly InventoryOwner[],
+    uses: readonly TurnSkillUse[], base: TurnCodeState | null, from: InventoryPassFrom, { gated, arrivals, sent }: UsesUnder = {},
   ): SettledUses | null => {
     if (!uses.length) return null;
     const r = reads();
@@ -193,7 +205,7 @@ export function skillUsesOf(
     const settleWorld = r.settleWorldOf(gatedNow);
     const names = naming(arrivals);
     const before = codeStateOver(base, r.traitState(), r.names().traits(world.traits));
-    const play = { ...r.skillPlay([]), entityStats: before.entityStats ?? {} };
+    const play: SkillPlay = { ...r.skillPlay([]), entityStats: before.entityStats ?? {}, ...(sent && { termStatsOff: sent }) };
     let left: SettledUses['left'] = {
       instances: from.instances, runtimeItems: from.runtimeItems, traits: before, ledger: from.effects, modifiers: from.modifierCopies,
       bodies: from.bodies, now: settleNow(target.state()),
@@ -218,8 +230,10 @@ export function skillUsesOf(
   };
 
   /** The uses committed before the stat deltas. The caller starts the cooldowns once the turn's end is known. */
-  const land = (source: SkillUseSource, base: TurnCodeState | null, from: InventoryPassFrom, totals: ActionTotals): LandedSkillUses<TurnCodeState> => {
-    const settled = 'stored' in source ? over(source.stored, base, from) : over(resolved(source), base, from, undefined, source.owners);
+  const land = (
+    source: SkillUseSource, base: TurnCodeState | null, from: InventoryPassFrom, totals: ActionTotals, sent?: StatGatesOff,
+  ): LandedSkillUses<TurnCodeState> => {
+    const settled = 'stored' in source ? over(source.stored, base, from, { sent }) : over(resolved(source), base, from, { arrivals: source.owners, sent });
     if (!settled) return { kept: [], cooldowns: [], landed: null };
     const { before, left, state, events } = settled;
     const { resolvePH } = reads().resolvers();

@@ -908,17 +908,49 @@ interface SkillRowOn {
   on?: 'user';
 }
 
+/** One stat that a scaled amount or power reads, times a number. */
+export interface StatTerm {
+  id: string;
+  /** Whose stat it reads. */
+  of: 'user' | 'target';
+  statId: string;
+  /** What it reads of the stat. Missing is max minus value; percent is the value's place from min to max. */
+  part: 'value' | 'max' | 'missing' | 'percent';
+  /** Negative weakens the result. */
+  multiplier: number;
+}
+
+/** How an Effect's power grows from its base. */
+export interface PowerScale {
+  /** Never empty. */
+  terms: StatTerm[];
+  /** 0 or more. Absent = no limit. */
+  atLeast?: number;
+  /** Above 0, and at or above `atLeast`. Absent = no limit. */
+  atMost?: number;
+}
+
+/** How a stat amount grows from its base. */
+export interface AmountScale extends PowerScale {
+  direction: 'raise' | 'lower';
+  /** Absent = rounds to a whole number. */
+  round?: false;
+}
+
 /** A result row that changes a stat's value or max once. */
 export interface SkillStatRow extends SkillRowOn {
   id: string;
   kind: 'stat';
   statId: string;
   facet: Extract<ItemStatFacet, 'value' | 'max'>;
+  /** Signed. With a `scale`, the base strength, whose sign the direction gives. */
   amount: number;
+  /** Absent = a plain amount. */
+  scale?: AmountScale;
 }
 
-/** A result row that applies an Effect. */
-export type SkillEffectRow = EffectModifierRow & SkillRowOn;
+/** A result row that applies an Effect. With a `scale`, `power` is the base and can be 0 or less. */
+export type SkillEffectRow = EffectModifierRow & SkillRowOn & { scale?: PowerScale };
 
 /** What a Remove Effects row removes: every copy of one Effect, or of every Effect with a tag. */
 export type SkillRemovePick = { kind: 'effect'; effectId: string } | { kind: 'tag'; tag: string };

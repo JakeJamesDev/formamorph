@@ -96,8 +96,8 @@ export interface TurnLandingContext<S> {
     totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates, story?: TurnStory, sent?: StatGatesOff,
   ): { kept: InventoryPassOp[]; landed: { state: S; events: ItemScriptEvent[] } | null };
   /** The turn's Skill Uses over what the Inventory pass left. A live turn's come from the Skill pass, a saved one's from
-   *  its record. */
-  landSkillUses(source: SkillUseSource, base: S | null, totals: ActionTotals): LandedSkillUses<S>;
+   *  its record. `sent` is the gates the turn was sent with. */
+  landSkillUses(source: SkillUseSource, base: S | null, totals: ActionTotals, sent: StatGatesOff): LandedSkillUses<S>;
   /** Waits for the switch runs that the Inventory pass and the Skill Uses fired, and answers the state they left; null
    *  when none started. */
   switchRuns(): Promise<S | null> | null;
@@ -600,10 +600,11 @@ export async function landTurn<S>(
   // The After batch and item scripts read the Inventory pass's cast at the minute it was placed for (Q218, Q227, Q234).
   setScriptBook({ book: scriptBook, now: endWorld(moveFrom ? commit.turnHours : 0).scene.now });
   const totals = port.startTotals();
+  const { sent } = saved?.gates ?? at.context.statGates();
   const { kept: inventoryKept, landed: inventory } = at.context.landInventoryPass(
     commit.inventoryOps, input.location, inventoryOwners, outputWritten, totals, input.told, saved?.gates,
     input.action === undefined ? undefined : { action: input.action, narration: commit.turn.narration },
-    saved ? undefined : at.context.statGates().sent,
+    saved ? undefined : sent,
   );
   // What the pass landed and validated against, which the turn keeps for its re-roll.
   const inventoryRecord: Pick<AITurnResult, 'inventoryOps' | 'inventoryOwners' | 'inventoryLocationId'> = commit.inventoryOps.length ? {
@@ -615,7 +616,7 @@ export async function landTurn<S>(
   const skillSource: SkillUseSource = saved ? { stored: commit.turn.skillUses ?? [] }
     : { found: [], scene: { present: [] }, ...commit.skillUses, location: input.location, owners: inventoryOwners };
   const skills = ('stored' in skillSource ? skillSource.stored : skillSource.found).length
-    ? at.context.landSkillUses(skillSource, inventory?.state ?? outputWritten, totals) : null;
+    ? at.context.landSkillUses(skillSource, inventory?.state ?? outputWritten, totals, sent) : null;
   let outputBase = skills?.landed?.state ?? inventory?.state ?? outputWritten;
 
   // Stat changes and regen below re-fill the bar deltas; the before box's share is laid straight back.

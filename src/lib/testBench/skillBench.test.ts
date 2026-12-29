@@ -78,6 +78,14 @@ describe('a use in the Bench', () => {
     expect(from).toEqual(before);
   });
 
+  it('works out an amount that reads a stat, from what the use before left', async () => {
+    const terms = [{ id: 't', of: 'user' as const, statId: 'mana', part: 'value' as const, multiplier: 0.5 }];
+    const drain = skill('drain', 'Drain', { target: 'one', cost: { statId: 'mana', amount: 2 }, rows: [vigor(0, { scale: { direction: 'lower', terms } })] });
+    const data = await after(world([drain]), { targetId: 'bram' }, 2);
+    // The newest use is first.
+    expect(data.uses.map((use) => use.changes[1].lines)).toEqual([['Drain: Vigor -2'], ['Drain: Vigor -3']]);
+  });
+
   it('builds each use on the one before until the cost runs out', async () => {
     const data = await after(world([mend]), {}, 5);
     expect(data.uses.map((use) => use.turn)).toEqual([3, 2, 1]);

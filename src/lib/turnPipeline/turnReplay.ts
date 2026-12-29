@@ -127,7 +127,7 @@ export interface TurnReplayPort {
   ) => { state: TurnCodeState; settled: Parameters<typeof heldItemsOf>[0] } | null;
   /** The turn's saved Skill Uses over what its Inventory pass left, which commits nothing; null when none can land. */
   skillUses: (
-    uses: readonly TurnSkillUse[], base: TurnCodeState, from: InventoryPassFrom, world: TraitWorld,
+    uses: readonly TurnSkillUse[], base: TurnCodeState, from: InventoryPassFrom, world: TraitWorld, gates: TurnStatGates,
   ) => { state: TurnCodeState; items: HeldItems } | null;
   playedSideFor: (
     global: readonly PlayerStat[], owned: NonNullable<LiveSnapshot['entityStats']>, resolveName: (entity: Entity, text: string) => string,
@@ -593,7 +593,7 @@ export async function rerunChoiceScripts(
   const passed = { state: pass?.state ?? replay.base, items: pass ? heldItemsOf(pass.settled) : replay.items };
   const { state: base, items: used } = port.skillUses(
     prev.skillUses ?? [], passed.state, { ...passed.items, runtimeItems: port.runtimeItems() },
-    worldHolding(worldWithRecords(port.gatedWorld(), passed.state.ownedTraits), passed.items, latest),
+    worldHolding(worldWithRecords(port.gatedWorld(), passed.state.ownedTraits), passed.items, latest), gates,
   ) ?? passed;
   // Both settled at the live clock, and their copies start at the batch's.
   const items: HeldItems = {

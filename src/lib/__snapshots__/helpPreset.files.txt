@@ -573,6 +573,7 @@ src/lib/statLinks.ts
 src/lib/statLookupMigration.ts
 src/lib/statOwners.ts
 src/lib/statRequest.ts
+src/lib/statTerms.ts
 src/lib/statTextPrompts.ts
 src/lib/statToggleMigration.ts
 src/lib/statWriteReaders.ts

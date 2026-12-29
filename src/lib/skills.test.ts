@@ -90,6 +90,91 @@ describe('a world file’s Skills', () => {
   });
 });
 
+describe('a scale on a Skill’s row', () => {
+  const TERMS = [
+    { id: 't1', of: 'user', statId: 'might', part: 'value', multiplier: 0.5 }, { id: 't2', of: 'target', statId: 'vigor', part: 'max', multiplier: -1 },
+    { id: 't3', of: 'target', statId: 'vigor', part: 'missing', multiplier: 2 }, { id: 't4', of: 'user', statId: 'focus', part: 'percent', multiplier: 0 },
+  ];
+  const [term] = TERMS;
+  const hit = (over: object) => ({ id: 'hit', kind: 'stat', statId: 'vigor', facet: 'value', amount: 6, ...over });
+  const curse = (over: object) => ({ id: 'curse', kind: 'effect', effectId: 'venom', ...over });
+
+  it('keeps every field of both kinds', () => {
+    const rows = [
+      hit({ scale: { direction: 'lower', terms: TERMS, round: false, atLeast: 0, atMost: 12.5 } }),
+      hit({ id: 'whole', amount: -3, scale: { direction: 'raise', terms: TERMS, atMost: 4 } }),
+      curse({ power: 0.5, duration: { kind: 'time', hours: 3 }, scale: { terms: TERMS, atLeast: 1, atMost: 1 } }),
+    ];
+    expect(rowsOf(JSON.parse(JSON.stringify(rows)))).toStrictEqual(rows);
+  });
+
+  it('drops an unreadable term and keeps the rest', () => {
+    const bad = [
+      null, 'term', { ...term, id: 7 }, { ...term, of: 'nobody' }, { ...term, statId: undefined }, { ...term, part: 'regen' },
+      { ...term, multiplier: '2' }, { ...term, multiplier: Infinity },
+    ];
+    expect(rowsOf([hit({ scale: { direction: 'raise', terms: [...bad, term] } })])).toStrictEqual([hit({ scale: { direction: 'raise', terms: [term] } })]);
+  });
+
+  it('drops a limit out of range, and an At Most below At Least', () => {
+    const limits = (over: object) => {
+      const [row] = rowsOf([curse({ scale: { terms: [term], ...over } })]);
+      const { atLeast, atMost } = row.kind === 'effect' && row.scale ? row.scale : {};
+      return [atLeast, atMost];
+    };
+    expect(limits({ atLeast: -1, atMost: 0 })).toEqual([undefined, undefined]);
+    expect(limits({ atLeast: '1', atMost: NaN })).toEqual([undefined, undefined]);
+    expect(limits({ atLeast: 5, atMost: 4 })).toEqual([5, undefined]);
+    expect(limits({ atLeast: 5, atMost: 5 })).toEqual([5, 5]);
+  });
+
+  it('makes a stat row with no readable term a plain amount: its base, stopped at 0, with the direction’s sign', () => {
+    const plain = (amount: number, scale: object) => rowsOf([hit({ amount, scale })]);
+    expect(plain(6, { direction: 'lower', terms: [] })).toStrictEqual([hit({ amount: -6 })]);
+    expect(plain(6, { direction: 'raise', terms: [{ ...term, part: 'min' }], atMost: 2 })).toStrictEqual([hit({ amount: 6 })]);
+    for (const direction of ['raise', 'lower']) expect(plain(-6, { direction, terms: 'none' })).toStrictEqual([hit({ amount: 0 })]);
+  });
+
+  it('makes an Apply Effect row with no readable term a plain power, and drops one whose base is 0 or less', () => {
+    const plain = (over: object) => rowsOf([curse({ ...over, scale: { terms: [] } })]);
+    expect(plain({ power: 2 })).toStrictEqual([curse({ power: 2 })]);
+    expect(plain({})).toStrictEqual([curse({})]);
+    expect([plain({ power: 0 }), plain({ power: -1 })]).toEqual([[], []]);
+  });
+
+  it('keeps a power of 0 or less only beside a scale, and leaves an absent one absent', () => {
+    const scale = { terms: [term] };
+    const rows = [curse({ power: 0, scale }), curse({ power: -2, scale }), curse({ scale })];
+    expect(rowsOf(rows)).toStrictEqual(rows);
+    expect(rowsOf([curse({ power: 0 }), curse({ power: -2 })])).toStrictEqual([curse({}), curse({})]);
+  });
+
+  it('reads a scale with no readable direction from the amount’s own sign', () => {
+    const read = (amount: number, direction?: string) => rowsOf([hit({ amount, scale: { direction, terms: [term] } })]);
+    expect(read(-20)).toStrictEqual([hit({ amount: 20, scale: { terms: [term], direction: 'lower' } })]);
+    expect(read(20, 'up')).toStrictEqual([hit({ amount: 20, scale: { terms: [term], direction: 'raise' } })]);
+    expect(read(0)).toStrictEqual([hit({ amount: 0, scale: { terms: [term], direction: 'raise' } })]);
+    // A direction it can read leaves a base below 0 alone.
+    expect(read(-20, 'raise')).toStrictEqual([hit({ amount: -20, scale: { terms: [term], direction: 'raise' } })]);
+  });
+
+  it('reads a scale that is not a record as none', () => {
+    for (const scale of [null, 3, 'half', [term]]) {
+      expect(rowsOf([hit({ amount: -6, scale }), curse({ power: 2, scale })])).toStrictEqual([hit({ amount: -6 }), curse({ power: 2 })]);
+      expect(rowsOf([curse({ power: 0, scale })])).toStrictEqual([curse({})]);
+    }
+  });
+
+  it('gives a copy its own Stat Term ids', () => {
+    const [source] = parseSkills([{ ...PLAIN, rows: [hit({ scale: { direction: 'raise', terms: TERMS } }), curse({ scale: { terms: TERMS } })] }]);
+    const scaled = (rows: readonly SkillRow[]) => rows.flatMap((row) => (row.kind === 'removeEffects' ? [] : row.scale?.terms ?? []));
+    const before = scaled(source.rows);
+    const after = scaled(remintSkillCopy(source).rows);
+    expect(new Set([...before, ...after].map(({ id }) => id)).size).toBe(4 + 8);
+    expect(after.map((copy, i) => ({ ...copy, id: before[i].id }))).toEqual(before);
+  });
+});
+
 describe('references to a Skill and its Effects', () => {
   it('drops the rows that apply or remove a deleted Effect, and keeps a tag row and the other Skills', () => {
     const next = withoutSkillEffect([DRAIN, PLAIN], 'venom');

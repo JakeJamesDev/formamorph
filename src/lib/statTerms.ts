@@ -1,0 +1,57 @@
+/** Stat Terms: an amount or a power that starts from a base and grows with stats. Pure. */
+import type { AmountScale, PowerScale, StatTerm } from '@/types';
+
+/* eslint-disable no-restricted-syntax -- term field ids */
+export const STAT_TERM_SIDES = ['user', 'target'] as const satisfies readonly StatTerm['of'][];
+export const STAT_TERM_PARTS = ['value', 'max', 'missing', 'percent'] as const satisfies readonly StatTerm['part'][];
+export const STAT_TERM_DIRECTIONS = ['raise', 'lower'] as const satisfies readonly AmountScale['direction'][];
+/* eslint-enable no-restricted-syntax */
+
+/** The stat a term reads. */
+export interface TermStat {
+  value: number;
+  min: number;
+  max: number;
+}
+
+/** Finds a term's stat. Undefined for one that isn't there, which counts as 0. */
+export type TermStatOf = (term: StatTerm) => TermStat | undefined;
+
+/** What float steps can add to or take from a sum that should come out exact. */
+export const FLOAT_TOLERANCE = 1e-9;
+
+function partOf(part: StatTerm['part'], { value, min, max }: TermStat): number {
+  switch (part) {
+    case 'value': return value;
+    case 'max': return max;
+    case 'missing': return max - value;
+    case 'percent': return max === min ? 0 : ((value - min) / (max - min)) * 100;
+  }
+}
+
+/** The base plus every term, stopped at 0, then rounded, then held to the author's limits. */
+function strengthOf(base: number, { terms, atLeast = 0, atMost = Infinity }: PowerScale, rounds: boolean, statOf: TermStatOf): number {
+  const sum = terms.reduce((total, term) => {
+    const stat = statOf(term);
+    return stat ? total + term.multiplier * partOf(term.part, stat) : total;
+  }, base);
+  const stopped = sum > FLOAT_TOLERANCE ? sum : 0;
+  const strength = rounds ? Math.floor(stopped + 0.5 + FLOAT_TOLERANCE) : stopped;
+  return Math.min(Math.max(strength, atLeast), atMost);
+}
+
+/** `strength` with the sign `direction` gives it. */
+export const signedAmount = (direction: AmountScale['direction'], strength: number): number =>
+  // A plain 0, never -0.
+  (direction === 'lower' && strength !== 0 ? -strength : strength);
+
+/** A plain signed amount as the direction and base a scale starts from. */
+export const directedAmount = (amount: number): { direction: AmountScale['direction']; base: number } =>
+  (amount < 0 ? { direction: 'lower', base: -amount } : { direction: 'raise', base: amount });
+
+/** The signed amount `scale` gives from `base`. */
+export const scaledAmount = (base: number, scale: AmountScale, statOf: TermStatOf): number =>
+  signedAmount(scale.direction, strengthOf(base, scale, scale.round !== false, statOf));
+
+/** The power `scale` gives from `base`. It never rounds. */
+export const scaledPower = (base: number, scale: PowerScale, statOf: TermStatOf): number => strengthOf(base, scale, false, statOf);

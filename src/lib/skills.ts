@@ -2,9 +2,11 @@
 import { i18n } from '@/i18n/instance';
 import { parseDuration, parseTimedScript } from '@/lib/effects';
 import { grantsSkill } from '@/lib/grantRows';
+import { directedAmount, signedAmount, STAT_TERM_DIRECTIONS, STAT_TERM_PARTS, STAT_TERM_SIDES } from '@/lib/statTerms';
 import { randomUUID } from '@/lib/uuid';
 import type {
-  EffectModifierRow, Entity, ItemEffectDuration, ModifierRow, Skill, SkillCost, SkillRemovePick, SkillRow, SkillStatRow, SkillTargetKind, SkillWhere, Trait, TraitLink, Requirement, TraitRow,
+  Entity, ItemEffectDuration, ModifierRow, PowerScale, Skill, SkillCost, SkillEffectRow, SkillRemovePick, SkillRow, SkillStatRow, SkillTargetKind,
+  SkillWhere, StatTerm, Trait, TraitLink, Requirement, TraitRow,
 } from '@/types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
@@ -24,10 +26,42 @@ export const DEFAULT_SKILL_TARGET: SkillTargetKind = 'one';
 
 const oneOf = <T extends string>(choices: readonly T[], value: unknown): T | undefined => choices.find((choice) => choice === value);
 
-/** The rest of an Apply Effect row: a readable duration, and a power above 0. */
-function applyFields(raw: Record<string, unknown>): Pick<EffectModifierRow, 'duration' | 'power'> {
-  const duration = parseDuration(raw.duration, undefined);
-  return { ...(duration && { duration }), ...(isNumber(raw.power) && raw.power > 0 && { power: raw.power }) };
+const parseTerm = (raw: unknown): StatTerm[] => {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.statId !== 'string' || !isNumber(raw.multiplier)) return [];
+  const of = oneOf(STAT_TERM_SIDES, raw.of);
+  const part = oneOf(STAT_TERM_PARTS, raw.part);
+  return of && part ? [{ id: raw.id, of, statId: raw.statId, part, multiplier: raw.multiplier }] : [];
+};
+
+const scaleRecord = (raw: unknown): Record<string, unknown> | undefined => (isRecord(raw) && !Array.isArray(raw) ? raw : undefined);
+
+/** A scale's terms and limits, each unusable one dropped. */
+function parseScale(raw: Record<string, unknown>): PowerScale {
+  const atLeast = isNumber(raw.atLeast) && raw.atLeast >= 0 ? raw.atLeast : undefined;
+  const atMost = isNumber(raw.atMost) && raw.atMost > 0 && raw.atMost >= (atLeast ?? 0) ? raw.atMost : undefined;
+  return { terms: listOf(raw.terms).flatMap(parseTerm), ...(atLeast !== undefined && { atLeast }), ...(atMost !== undefined && { atMost }) };
+}
+
+/** A stat row's amount and scale. With no readable term, the base becomes a plain amount. */
+function amountFields(amount: number, rawScale: unknown): Pick<SkillStatRow, 'amount' | 'scale'> {
+  const raw = scaleRecord(rawScale);
+  if (!raw) return { amount };
+  const known = oneOf(STAT_TERM_DIRECTIONS, raw.direction);
+  const { direction, base } = known ? { direction: known, base: amount } : directedAmount(amount);
+  const scale = parseScale(raw);
+  if (!scale.terms.length) return { amount: signedAmount(direction, Math.max(0, base)) };
+  return { amount: base, scale: { ...scale, direction, ...(raw.round === false && { round: false }) } };
+}
+
+/** An Apply Effect row's power and scale. Null for a base with no readable term and no plain form: it never becomes full power. */
+function powerFields(rawPower: unknown, rawScale: unknown): Pick<SkillEffectRow, 'power' | 'scale'> | null {
+  const base = isNumber(rawPower) ? { power: rawPower } : {};
+  const usable = base.power === undefined || base.power > 0;
+  const raw = scaleRecord(rawScale);
+  if (!raw) return usable ? base : {};
+  const scale = parseScale(raw);
+  if (scale.terms.length) return { ...base, scale };
+  return usable ? base : null;
 }
 
 function parsePick(raw: unknown): SkillRemovePick | undefined {
@@ -48,10 +82,12 @@ const parseRow = (raw: unknown): SkillRow[] => {
   if (raw.kind === 'stat') {
     const facet = oneOf(SKILL_FACETS, raw.facet);
     return typeof raw.statId === 'string' && facet && isNumber(raw.amount) && parseDuration(raw.duration, INSTANT).kind === 'instant'
-      ? [{ ...base, kind: 'stat', statId: raw.statId, facet, amount: raw.amount }] : [];
+      ? [{ ...base, kind: 'stat', statId: raw.statId, facet, ...amountFields(raw.amount, raw.scale) }] : [];
   }
   if (raw.kind === 'effect') {
-    return typeof raw.effectId === 'string' ? [{ ...base, kind: 'effect', effectId: raw.effectId, ...applyFields(raw) }] : [];
+    const duration = parseDuration(raw.duration, undefined);
+    const power = powerFields(raw.power, raw.scale);
+    return typeof raw.effectId === 'string' && power ? [{ ...base, kind: 'effect', effectId: raw.effectId, ...(duration && { duration }), ...power }] : [];
   }
   const pick = raw.kind === 'removeEffects' ? parsePick(raw.pick) : undefined;
   return pick ? [{ ...base, kind: 'removeEffects', pick }] : [];
@@ -122,10 +158,19 @@ export const skillChance = (skill: Pick<Skill, 'successChance'>): number => skil
 export const blankSkill = (name?: string): Skill =>
   ({ id: randomUUID(), name: name ?? i18n.t(($) => $.game.skills.newSkill), description: '', target: DEFAULT_SKILL_TARGET, rows: [] });
 
-/** A Skill copy with fresh row and script ids, so neither shares an id with its source's. */
+const remintTerms = <S extends PowerScale>(scale: S): S => ({ ...scale, terms: scale.terms.map((term) => ({ ...term, id: randomUUID() })) });
+
+/** `row` with a fresh id, and fresh ids for its Stat Terms. */
+const remintRow = (row: SkillRow): SkillRow => {
+  const id = randomUUID();
+  if (row.kind === 'stat') return { ...row, id, ...(row.scale && { scale: remintTerms(row.scale) }) };
+  return row.kind === 'effect' ? { ...row, id, ...(row.scale && { scale: remintTerms(row.scale) }) } : { ...row, id };
+};
+
+/** A Skill copy with fresh row, Stat Term and script ids, so none shares an id with its source's. */
 export const remintSkillCopy = (skill: Skill): Skill => ({
   ...skill,
-  rows: skill.rows.map((row) => ({ ...row, id: randomUUID() })),
+  rows: skill.rows.map(remintRow),
   ...(skill.scripts && { scripts: skill.scripts.map((script) => ({ ...script, id: randomUUID() })) }),
 });
 

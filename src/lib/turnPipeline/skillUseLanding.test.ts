@@ -4,6 +4,7 @@ import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from 
 import type { FoundSkillUse } from '@/lib/skillPass';
 import { resolveSkillUse } from '@/lib/skillUse';
 import { actionTotals } from '@/lib/statCodeTurn';
+import type { StatGatesOff } from '@/lib/traitEffects';
 import { seedStatBases } from '@/lib/traitRuntime';
 import { stat } from '@/test/scriptLandingFixture';
 import type { Effect, Entity, GameLocation, PersonaRef, Skill, TurnSkillUse } from '@/types';
@@ -53,7 +54,8 @@ function setup({ skills = [mend, ward, gust], state = {}, entities }: { skills?:
   const uses = skillUsesOf(storeLandTarget(store), readsOf, world, { strangerAliases: () => store.get('strangerAliases') }, {
     log: (line) => log.push(line), systemLog: () => {}, callouts: () => {}, switchRuns: () => {},
   });
-  const land = (source: SkillUseSource) => uses.land(source, null, { ...readsOf(store.snapshot()).liveItems(), runtimeItems: [] }, actionTotals(() => {}));
+  const land = (source: SkillUseSource, sent?: StatGatesOff) =>
+    uses.land(source, null, { ...readsOf(store.snapshot()).liveItems(), runtimeItems: [] }, actionTotals(() => {}), sent);
   /** Lands what the pass found in a scene at the dock with Bram and Wren. */
   const story = (found: FoundSkillUse[], over: Partial<Extract<SkillUseSource, { found: unknown }>> = {}) => {
     const present = [{ id: 'bram', name: 'Bram' }, { id: 'wren', name: 'Wren' }];
@@ -204,6 +206,52 @@ describe('whom a Skill Use reaches', () => {
     const moved = ids(targetsOf(gust, ['Mara'], { owners, location: mill }).kept);
     expect(moved).toEqual(expect.arrayContaining(['bram', 'wren']));
     expect(moved).not.toContain('mara');
+  });
+});
+
+describe('a Skill Use whose amount reads a stat', () => {
+  /** Restores the user's Mana times 0.5 in Health, for 4 Mana. */
+  const channel: Skill = {
+    ...mend, id: 'channel', name: 'Channel',
+    rows: [{
+      id: 'r', kind: 'stat', statId: 'health', facet: 'value', amount: 0,
+      scale: { direction: 'raise', terms: [{ id: 't', of: 'user', statId: 'mana', part: 'value', multiplier: 0.5 }] },
+    }],
+  };
+  const use = (target: string): TurnSkillUse => ({ user: YOU, skillId: 'channel', targets: [at(target)], hit: true });
+
+  it('reads one starting stat for every use of a story turn', () => {
+    const t = setup({ skills: [channel] });
+    t.story([found(YOU, channel, ['Bram']), found(YOU, channel, ['Wren'])]);
+    expect([t.valueOf('bram', 'health'), t.valueOf('wren', 'health'), t.valueOf('aria', 'mana')]).toEqual([7, 7, 0]);
+  });
+
+  it('reads what the last one left for uses that land one at a time', () => {
+    const t = setup({ skills: [channel] });
+    t.land({ stored: [use('bram')] });
+    t.land({ stored: [use('wren')] });
+    expect([t.valueOf('bram', 'health'), t.valueOf('wren', 'health')]).toEqual([7, 5]);
+  });
+
+  it('reads the stat switches the turn was sent with, and the ones as they stand without them', () => {
+    const manaOff = { global: new Set<string>(), owners: { aria: new Set(['mana']) } };
+    const stored = [use('bram')];
+    const healed = (sent?: typeof manaOff) => {
+      const t = setup({ skills: [channel] });
+      t.land({ stored }, sent);
+      return t.valueOf('bram', 'health');
+    };
+    expect([healed(manaOff), healed()]).toEqual([4, 7]);
+  });
+
+  it('reads the sent switches for what a live turn found too, and for a choices rerun', () => {
+    const manaOff = { global: new Set<string>(), owners: { aria: new Set(['mana']) } };
+    const live = setup({ skills: [channel] });
+    live.land({ found: [found(YOU, channel, ['Bram'])], scene: { locationId: 'dock', present: [{ id: 'bram', name: 'Bram' }] }, location: dock, owners: [] }, manaOff);
+    expect(live.valueOf('bram', 'health')).toBe(4);
+    const t = setup({ skills: [channel] });
+    const over = t.uses.over([use('bram')], null, { ...t.readsOf(t.store.snapshot()).liveItems(), runtimeItems: [] }, { sent: manaOff });
+    expect(over?.state.entityStats?.bram[0].value).toBe(4);
   });
 });
 

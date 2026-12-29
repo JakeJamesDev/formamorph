@@ -77,6 +77,7 @@ describe('the scripted choices rerun', () => {
     const { port } = fakeReplayPort(WORLD, { inventoryPass: () => ({ state: passed, settled: { instances: [], ledger: {}, bodies: { base: {} } } }), skillUses });
     expect(await rerun(port, turnWith({ skillUses: [use] }))).toMatchObject({ choices: ['Trace 1', 'Nerve 0', 'Mark 90'] });
     expect(skillUses.mock.calls[0].slice(0, 2)).toEqual([[use], passed]);
+    expect(skillUses.mock.calls[0][4]).toEqual({ player: new Set(), sent: { global: new Set(), owners: {} } });
   });
 
   it('cannot run without a pre-turn state', async () => {

@@ -8,7 +8,7 @@ import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnCh
 import { parseTurnContent } from '@/lib/turnDigest';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { harbor, hanging, setupTurnActions as setup, type Sent } from '@/test/turnActionsFixture';
-import type { Entity, PlayerStat, Script, Skill, SkillRow } from '@/types';
+import type { Entity, PlayerStat, Requirement, Script, Skill, SkillRow } from '@/types';
 
 /** A Skill the player queued in the Skills tab, through a whole turn and what comes after it. */
 
@@ -30,6 +30,8 @@ interface Options {
   skills?: Skill[];
   scripts?: Script[];
   mana?: number;
+  /** Mana is switched on only at this much or more. */
+  manaFrom?: number;
   /** The stat pass's reply. */
   stats?: string;
   /** The Skill pass's reply. */
@@ -41,8 +43,10 @@ interface Options {
   dara?: boolean;
 }
 /** The player plays Wren, who holds `skills`; Bram stands beside. */
-const game = ({ skills = [mend], scripts = [], mana = 10, stats = '{}', uses = '{"uses":[]}', narration, opening = false, dara = false }: Options = {}) => {
-  const wren = [statOf('mana', 'Mana', mana), statOf('health', 'Health', 50)];
+const game = ({ skills = [mend], scripts = [], mana = 10, manaFrom, stats = '{}', uses = '{"uses":[]}', narration, opening = false, dara = false }: Options = {}) => {
+  const enabledWhen: Requirement[] | undefined = manaFrom === undefined ? undefined
+    : [{ all: [{ kind: 'stat', id: 'mana', operator: '>=', value: manaFrom, unit: 'raw' }] }];
+  const wren = [{ ...statOf('mana', 'Mana', mana), ...(enabledWhen && { enabledWhen }) }, statOf('health', 'Health', 50)];
   const bram = [statOf('health', 'Health', 50)];
   // Partial fixtures: a send reads only these fields.
   const cast = [
@@ -104,6 +108,23 @@ describe('a queued Skill at Send', () => {
     expect(t.sentOutcomes()).toEqual(['hit']);
     expect(t.playStore.get('actionList')).toEqual([]);
     expect(t.log()).toContain('You used Mend on Bram');
+  });
+
+  it('reads the stats and the switches the last use left', async () => {
+    const terms = [{ id: 't', of: 'user' as const, statId: 'mana', part: 'value' as const, multiplier: 1 }];
+    // Mana is off below 3: the first use reads 10, the second 6, and the third finds it off at 2.
+    const pour = ['a', 'b', 'c'].map((id): Skill => ({
+      id, name: `Pour ${id}`, description: '', target: 'one',
+      rows: [
+        { id: 'h', kind: 'stat', statId: 'health', facet: 'value', amount: 0, scale: { direction: 'raise', terms } },
+        { id: 'd', kind: 'stat', on: 'user', statId: 'mana', facet: 'value', amount: -4 },
+      ],
+    }));
+    const t = game({ skills: pour, manaFrom: 3 });
+    for (const one of pour) t.queue(one);
+    await t.actions.send('I step back.');
+    expect(t.sentOutcomes()).toEqual(['hit', 'hit', 'hit']);
+    expect(t.readings()[1]).toBe(50 + 10 + 6);
   });
 
   it('tells the narrator of a miss, which costs and changes nothing else', async () => {

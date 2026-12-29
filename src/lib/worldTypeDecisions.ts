@@ -32,5 +32,6 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '0904af9747a30cbf', decision: 'format', format: 16, note: 'Skills: a world gains `skills` and `skillGroups`, and an entity gains its `skills` id list. An older reader would drop the authored Skills on its next save.' },
   { hash: '8ee89f9d5e29df5e', decision: 'format', format: 16, note: 'Grant Skill: a trait, item or Effect row may be of kind `skill` with a `skillId`. An older reader drops one on an Effect and shows one on a trait or an item as an Apply Effect row.' },
   { hash: '88d69d2de9703543', decision: 'additive', note: 'Rename: a Gate holds `Requirement`s and a Requirement holds `Condition`s. Type names only; the stored keys and values are unchanged.' },
+  { hash: '3d69ed327ef696d5', decision: 'format', format: 16, note: 'Stat Terms: a Skill\'s stat row and Apply Effect row gain the optional `scale`, which reads the row\'s amount or power as a base. The Skills signal covers it; no release stored Skills.' },
 ];
 /* eslint-enable no-restricted-syntax */

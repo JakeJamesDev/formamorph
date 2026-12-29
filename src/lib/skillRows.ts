@@ -4,7 +4,7 @@ import { formatNumber } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
 import { cooldownLeft } from '@/lib/skillCooldowns';
-import { heldSkills, holderIdOf, skillConditionStates, skillCostStat, usableSkills, type SkillPlay, type SkillRefusal } from '@/lib/skillUse';
+import { heldSkills, holderIdOf, skillConditionStates, skillStat, usableSkills, type SkillPlay, type SkillRefusal } from '@/lib/skillUse';
 import { requiresLine } from '@/lib/traitGateLine';
 import type { Entity, Skill, Stat } from '@/types';
 
@@ -43,7 +43,7 @@ export const worldStatIn = (world: { stats?: readonly Stat[]; entities?: readonl
 
 /** The stat a cost names to the player: null when they must not see it. */
 function costStatName(user: SlotOwner, statId: string, play: SkillPlay, { text, worldStat }: SkillRowOptions): string | null {
-  const { stat, off } = skillCostStat(user, statId, play);
+  const { stat, off } = skillStat(user, statId, play);
   const shown = stat ?? worldStat(statId);
   return shown && !shown.hidden && !off ? text(shown.name) || null : null;
 }
@@ -77,7 +77,7 @@ function withWaitingCosts(user: SlotOwner, play: SkillPlay, waiting: readonly st
   const entityStats = { ...play.entityStats };
   for (const { cost } of heldSkills(user, play).filter((skill) => waiting.includes(skill.id))) {
     if (!cost) continue;
-    const { holderId } = skillCostStat(user, cost.statId, play);
+    const { holderId } = skillStat(user, cost.statId, play);
     entityStats[holderId] = (entityStats[holderId] ?? []).map((stat) => (stat.id === cost.statId ? { ...stat, value: stat.value - cost.amount } : stat));
   }
   return { ...play, entityStats };

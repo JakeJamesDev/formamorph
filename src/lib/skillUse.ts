@@ -16,9 +16,11 @@ import { cooldownLeft, type SkillCooldownStart } from '@/lib/skillCooldowns';
 import { grantedSkillIds, type SkillGrantSources } from '@/lib/skillGrants';
 import { skillRoll } from '@/lib/skillRoll';
 import { skillChance, skillWhere } from '@/lib/skills';
+import { FLOAT_TOLERANCE, scaledAmount } from '@/lib/statTerms';
+import { statsOffFor, type StatGatesOff } from '@/lib/traitEffects';
 import { conditionOwnerOf, ruleStates, withConditionOwner, type GateInput, type RequirementState } from '@/lib/traitGates';
 import { entityStatTraitsInForce } from '@/lib/traitRuntime';
-import type { EntityStatValues, PersonaRef, Skill, SkillCooldowns, SkillRow } from '@/types';
+import type { EntityStatValues, PersonaRef, PlayerStat, Skill, SkillCooldowns, SkillStatRow } from '@/types';
 
 /** The game as a Skill Use reads it. */
 export interface SkillPlay {
@@ -35,6 +37,8 @@ export interface SkillPlay {
   now: number;
   /** What a Condition reads. */
   gates: GateInput;
+  /** The stats that are off for a Stat Term. Absent = those off in `gates`. */
+  termStatsOff?: StatGatesOff;
   /** What can grant a Skill. */
   grants: SkillGrantSources;
 }
@@ -153,9 +157,9 @@ export function skillConditionStates(user: SlotOwner, skill: Skill, play: SkillP
 const conditionHolds = (user: SlotOwner, skill: Skill, play: SkillPlay): boolean =>
   !skill.requires?.length || skillConditionStates(user, skill, play).some((requirement) => requirement.holds);
 
-/** The stat `user` pays `statId` from: the player's is a played entity's. `off` for a stat that is switched off. */
-export function skillCostStat(user: SlotOwner, statId: string, play: SkillPlay) {
-  const holderId = statRowOwnerOf(ownerIn(user, play), statId, statWorld(play), play.entityStats)!;
+/** `owner`'s stat as a cost or a Stat Term reads it: the player's is a played entity's. `off` for a stat that is switched off. */
+export function skillStat(owner: SlotOwner, statId: string, play: SkillPlay) {
+  const holderId = statRowOwnerOf(ownerIn(owner, play), statId, statWorld(play), play.entityStats)!;
   return {
     holderId,
     stat: play.entityStats[holderId]?.find((one) => one.id === statId),
@@ -163,19 +167,16 @@ export function skillCostStat(user: SlotOwner, statId: string, play: SkillPlay) 
   };
 }
 
-/** What float steps can add to a sum that should come out exact. */
-const ROUNDING = 1e-9;
-
 function costRefusal(user: SlotOwner, skill: Skill, play: SkillPlay): SkillRefusal | null {
   if (!skill.cost) return null;
   const { statId, amount } = skill.cost;
-  const { holderId, stat, off } = skillCostStat(user, statId, play);
+  const { holderId, stat, off } = skillStat(user, statId, play);
   const refused: Extract<SkillRefusal, { reason: 'cost' }> = { reason: 'cost', statId };
   if (!stat) return { ...refused, diagnostic: skillNoStatLine(skill.name, holderId, statId) };
   if (off) {
     return { ...refused, diagnostic: i18n.t(($) => $.game.modifierSettle.skillStatOff, { skill: skill.name, holder: holderId, stat: statId }) };
   }
-  return stat.value - amount >= stat.min - ROUNDING ? null : refused;
+  return stat.value - amount >= stat.min - FLOAT_TOLERANCE ? null : refused;
 }
 
 /** The first check that fails, in a fixed order: Where, target, Condition, cooldown, cost. */
@@ -195,30 +196,51 @@ export function usableSkills(user: SlotOwner, play: SkillPlay): HeldSkill[] {
   return heldSkills(owner, play).map((skill) => ({ skill, refusal: refusalOf(owner, skill, targetsOf(owner, skill, [owner], play).length > 0, play) }));
 }
 
-/** Stat id → summed amount for one facet's rows. */
-const amountsOf = (rows: readonly Extract<SkillRow, { kind: 'stat' }>[], facet: 'value' | 'max'): Record<string, number> | undefined => {
+/** One change a stat row makes. */
+interface StatChange extends Pick<SkillStatRow, 'statId' | 'facet' | 'amount'> {
+  owner: SlotOwner;
+}
+
+/** The stat a Stat Term reads on `owner`; undefined for one it lacks or that is switched off. */
+function termStat(owner: SlotOwner, statId: string, play: SkillPlay): PlayerStat | undefined {
+  const { holderId, stat, off } = skillStat(owner, statId, play);
+  return (play.termStatsOff ? statsOffFor(play.termStatsOff, holderId).has(statId) : off) ? undefined : stat;
+}
+
+/** The changes `row` makes. A scaled row works out one result per target, or one in all when it acts on the user and
+ *  reads no target. A scaled result of 0 makes none. */
+function statChanges(row: SkillStatRow, user: SlotOwner, targets: readonly SlotOwner[], play: SkillPlay): StatChange[] {
+  const { statId, facet, amount, scale } = row;
+  const onUser = row.on === 'user';
+  if (!scale) return (onUser ? [user] : targets).map((owner) => ({ owner, statId, facet, amount }));
+  const once = onUser && !scale.terms.some((term) => term.of === 'target');
+  return (once ? [user] : targets).flatMap((target) => {
+    const scaled = scaledAmount(amount, scale, (term) => termStat(term.of === 'user' ? user : target, term.statId, play));
+    return scaled ? [{ owner: onUser ? user : target, statId, facet, amount: scaled }] : [];
+  });
+}
+
+/** Stat id → summed amount for one facet's changes. */
+const amountsOf = (rows: readonly StatChange[], facet: 'value' | 'max'): Record<string, number> | undefined => {
   const out: Record<string, number> = {};
   for (const row of rows) if (row.facet === facet) out[row.statId] = (out[row.statId] ?? 0) + row.amount;
   return Object.keys(out).length ? out : undefined;
 };
 
-/** What `user` using `skill` on `targets` writes when it turns out as `hit`. It checks nothing: the caller already did. */
+/** What `user` using `skill` on `targets` writes when it turns out as `hit`. It checks nothing: the caller already did.
+ *  Every Stat Term reads the stats in `play`, before the cost. */
 export function skillUseWrites(
   { user: asked, skill, targets, hit }: { user: SlotOwner; skill: Skill; targets: SlotOwner[]; hit: boolean }, play: SkillPlay,
 ): SkillUseWrites {
   const user = ownerIn(asked, play);
   const userId = holderIdOf(user, play);
   const source: InstantSource = { kind: 'skill', name: skill.name };
-  // A row on the user lands once, whatever the number of targets.
+  // An Effect or Remove Effects row on the user lands once, whatever the number of targets.
   const landing = hit ? skill.rows.flatMap((row) => (row.on === 'user' ? [user] : targets).map((owner) => ({ row, owner }))) : [];
-
-  const statRows = landing.flatMap(({ row, owner }) => (row.kind === 'stat' ? [{ row, owner }] : []));
+  const changes = hit ? skill.rows.flatMap((row) => (row.kind === 'stat' ? statChanges(row, user, targets, play) : [])) : [];
   const world = statWorld(play);
-  const instants = [...rowsByHolder(statRows, ({ row, owner }) => statRowOwnerOf(owner, row.statId, world, play.entityStats))]
-    .map(([holderId, own]): InstantWrite => {
-      const rows = own.map(({ row }) => row);
-      return { holderId, source, maxes: amountsOf(rows, 'max'), values: amountsOf(rows, 'value') };
-    });
+  const instants = [...rowsByHolder(changes, ({ owner, statId }) => statRowOwnerOf(owner, statId, world, play.entityStats))]
+    .map(([holderId, own]): InstantWrite => ({ holderId, source, maxes: amountsOf(own, 'max'), values: amountsOf(own, 'value') }));
   return {
     skill, user, userId, targets, hit,
     ...(skill.cost && {

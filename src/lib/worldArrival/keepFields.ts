@@ -78,10 +78,10 @@ export function keepFields(walk: Walk) {
 
   const skillRows = (target: SkillTargetKind) => rows<SkillRow>({
     stat: {
-      id: null, kind: null, facet: null, amount: null, on: null,
+      id: null, kind: null, facet: null, amount: null, scale: null, on: null,
       statId: (id, row) => (row.on === 'user' || target === 'self' ? walk.holderStat(id) : walk.part('stat', id)),
     },
-    effect: { id: null, kind: null, duration: null, power: null, on: null, effectId: effect },
+    effect: { id: null, kind: null, duration: null, power: null, scale: null, on: null, effectId: effect },
     // Removes nothing when the Effect is not in the world.
     removeEffects: { id: null, kind: null, pick: null, on: null },
   });

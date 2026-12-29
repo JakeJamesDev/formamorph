@@ -7,7 +7,9 @@ import type { GateInput } from '@/lib/traitGates';
 import { settleInventory, type InventorySettleState, type InventorySettleWorld } from '@/lib/inventory/settle';
 import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import type { SlotOwner } from '@/lib/bodies';
-import type { Effect, EntityStatValues, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, SkillRow, Trait, Condition } from '@/types';
+import type {
+  AmountScale, Condition, Effect, EntityStatValues, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, SkillRow, StatTerm, Trait,
+} from '@/types';
 import { heldSkills, landSkillUse, resolveSkillUse, usableSkills, type SkillPlay, type SkillUse } from './skillUse';
 
 const YOU: SlotOwner = { kind: 'you' };
@@ -411,6 +413,89 @@ describe('a Skill\'s weaker dose of a held Effect', () => {
     const first = landAt(2, { instances: [], traits: traitState(HERO_STATS), ledger: undefined, modifiers: {}, now: 0 });
     const second = landAt(1, { instances: [], traits: first.traits, ledger: first.ledger, modifiers: first.modifiers, now: 1 });
     expect(second.log).toEqual(['Might was too weak to apply']);
+  });
+});
+
+describe('a stat row that scales', () => {
+  const term = (of: StatTerm['of'], statId: string, multiplier = 1, part: StatTerm['part'] = 'value'): StatTerm => ({ id: `t${r++}`, of, statId, part, multiplier });
+  const scaled = (statId: string, terms: StatTerm[], over: Partial<Extract<SkillRow, { kind: 'stat' }>> = {}, scale: Partial<AmountScale> = {}) =>
+    statRow(statId, 0, { scale: { direction: 'raise', terms, ...scale }, ...over });
+  /** Each holder's Health, Mana and Rage after `rows` land from `user` on everyone they reach. */
+  const after = (rows: SkillRow[], play: SkillPlay, over: Partial<Skill> = {}, user: SlotOwner = YOU, chosen: SlotOwner[] = [user]) =>
+    land(oneUse(skill({ rows, ...over }), play, user, chosen), play);
+  const ROOMY: EntityStatValues = {
+    hero: seedStatBases([stat('health', 50, 100), stat('mana', 6, 20), stat('rage', 0, 100)]),
+    wren: seedStatBases([stat('health', 40, 100), stat('mana', 3, 20), stat('rage', 0, 100)]),
+    bram: seedStatBases([stat('health', 80, 100), stat('rage', 0, 100)]),
+  };
+  const roomy = playOf({ entityStats: ROOMY });
+  /** The hero's Mana is switched off, and Doom is a Global Stat. */
+  const manaOff = (): GateInput => {
+    const gates = gatesFor(ROOMY);
+    const { hero, ...others } = gates.stats!.owners;
+    const doom = { name: 'doom', value: 9, min: 0, max: 9 };
+    return { ...gates, stats: { global: { doom }, owners: { ...others, hero: { ...hero, mana: { ...hero.mana, inert: true } } } } };
+  };
+
+  it('reads the user’s stat from before the cost', () => {
+    const { entityStats } = after([scaled('rage', [term('user', 'mana', 10)])], roomy, { cost: { statId: 'mana', amount: 4 } });
+    expect([valueOf(entityStats, 'hero', 'mana'), valueOf(entityStats, 'hero', 'rage')]).toEqual([2, 60]);
+  });
+
+  it('feeds no row into a later one', () => {
+    const { entityStats } = after([scaled('health', [term('user', 'mana', 5)]), scaled('rage', [term('user', 'health')])], roomy);
+    expect([valueOf(entityStats, 'hero', 'health'), valueOf(entityStats, 'hero', 'rage')]).toEqual([80, 50]);
+  });
+
+  it('gives each target its own result, the user among them', () => {
+    const { entityStats } = after([scaled('health', [term('target', 'health', 0.5), term('user', 'mana')], {}, { direction: 'lower' })], roomy, { target: 'everyone' });
+    expect(['hero', 'wren', 'bram'].map((id) => valueOf(entityStats, id, 'health'))).toEqual([50 - 31, 40 - 26, 80 - 46]);
+  });
+
+  it('lands an On the User row once per target when a term reads the target, and once without one', () => {
+    const drain = (terms: StatTerm[], scale?: Partial<AmountScale>) => valueOf(after([scaled('rage', terms, { on: 'user' }, scale)], roomy, { target: 'everyone' }).entityStats, 'hero', 'rage');
+    expect(drain([term('target', 'health', 0.1)])).toBe(5 + 4 + 8);
+    // Each result rounds and meets its limits before they add up: 3.5, 2.8 and 5.6 here.
+    expect(drain([term('target', 'health', 0.07)])).toBe(4 + 3 + 6);
+    expect(drain([term('target', 'health', 0.1)], { atMost: 6 })).toBe(5 + 4 + 6);
+    expect(drain([term('user', 'health', 0.1)])).toBe(5);
+  });
+
+  it('moves a max by a scaled amount too', () => {
+    const { entityStats } = after([scaled('health', [term('user', 'mana')], { facet: 'max' })], roomy);
+    expect(entityStats.hero.find(({ id }) => id === 'health')?.max).toBe(106);
+  });
+
+  it('counts a stat that is missing, switched off or global as 0, with no line about it', () => {
+    const play = playOf({ entityStats: ROOMY, gates: manaOff() });
+    for (const statId of ['mana', 'gone', 'doom']) {
+      const { entityStats, log } = after([statRow('rage', 7, { scale: { direction: 'raise', terms: [term('user', statId, 10)] } })], play);
+      expect(valueOf(entityStats, 'hero', 'rage')).toBe(7);
+      expect(log.join('\n')).not.toMatch(/no stat|switched off/);
+    }
+  });
+
+  it('reads the switches it is given over the ones as they stand', () => {
+    const rage = (play: SkillPlay) => valueOf(after([scaled('rage', [term('user', 'mana', 10)])], play).entityStats, 'hero', 'rage');
+    expect(rage(playOf({ entityStats: ROOMY, gates: manaOff() }))).toBe(0);
+    expect(rage(playOf({ entityStats: ROOMY, gates: manaOff(), termStatsOff: { global: new Set(), owners: {} } }))).toBe(60);
+    expect(rage(playOf({ entityStats: ROOMY, termStatsOff: { global: new Set(), owners: { hero: new Set(['mana']) } } }))).toBe(0);
+  });
+
+  it('writes nothing for a result of 0, and says nothing of a stat the target lacks', () => {
+    const terms = [term('user', 'gone')];
+    const zero = oneUse(skill({ rows: [scaled('mana', terms)] }), roomy, YOU, [at('bram')]);
+    expect(zero.instants).toEqual([]);
+    const lines = (row: SkillRow) => after([row], roomy, { target: 'one' }, YOU, [at('bram')]).log.filter((line) => line.includes('no stat'));
+    expect(lines(scaled('mana', terms))).toEqual([]);
+    // A result that is not 0, and a plain 0, both still say the stat is not there.
+    expect(lines(scaled('mana', [term('user', 'health')]))).toHaveLength(1);
+    expect(lines(statRow('mana', 0))).toHaveLength(1);
+  });
+
+  it('scales nothing on a miss', () => {
+    const { use } = resolveSkillUse({ user: YOU, skill: skill({ rows: [scaled('rage', [term('user', 'mana')])] }), outcome: 'miss' }, roomy, ROLL) as { use: SkillUse };
+    expect(use.instants).toEqual([]);
   });
 });
 

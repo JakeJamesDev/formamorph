@@ -414,8 +414,8 @@ export const turnRerollsOver = (
     runClock: () => run.runningTurn.current?.reads.clock ?? playStore.get('gameTime'),
     inventoryPass: (ops, location, owners, base, from, world, gates) =>
       family.inventoryPass().over(ops, location, owners, base, from, world, [], gates)?.moved ?? null,
-    skillUses: (uses, base, from, world) => {
-      const settled = family.skillUses().over(uses, base, from, world);
+    skillUses: (uses, base, from, world, gates) => {
+      const settled = family.skillUses().over(uses, base, from, { gated: world, sent: gates.sent });
       return settled && { state: settled.state, items: heldItemsOf(settled.left) };
     },
     playedSideFor: (global, owned, resolveName) => {
