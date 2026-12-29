@@ -38,29 +38,29 @@ function stackText({ stackMode, maxCopies }: Effect): string {
 const applies = (effectId: string) => <R extends TraitRow | ItemModifierRow | SkillRow>(row: R): row is R & EffectModifierRow =>
   row.kind === 'effect' && row.effectId === effectId;
 
-const itemGivers = (effectId: string, items: readonly Item[]): string[] => items.flatMap((item) =>
+const itemGivers = (effectId: string, items: readonly Item[], page: PageContext): string[] => items.flatMap((item) =>
   item.modifiers.filter(applies(effectId)).map((row) =>
-    `Item ${item.name}${parenthetical(ITEM_WHEN_PROMPT_LABEL[row.when], powerWord(row), actsOnce(row) && row.duration ? spanWord(row.duration) : undefined)}`));
+    `Item ${item.name}${parenthetical(ITEM_WHEN_PROMPT_LABEL[row.when], powerWord(row, page), actsOnce(row) && row.duration ? spanWord(row.duration) : undefined)}`));
 
-const traitGivers = (effectId: string, traits: readonly Trait[], owner?: string): string[] => traits.flatMap((trait) =>
-  trait.modifiers.filter(applies(effectId)).map((row) => `Trait ${trait.name}${owner ? ` of ${owner}` : ''}${parenthetical(powerWord(row))}`));
+const traitGivers = (effectId: string, traits: readonly Trait[], page: PageContext, owner?: string): string[] => traits.flatMap((trait) =>
+  trait.modifiers.filter(applies(effectId)).map((row) => `Trait ${trait.name}${owner ? ` of ${owner}` : ''}${parenthetical(powerWord(row, page))}`));
 
 /** The rows a Link overrides on the traits it brings; the rows it reads live are the original's. */
-const linkGivers = (effectId: string, entity: Entity, { traitName }: PageContext): string[] => (entity.traitLinks ?? []).flatMap((link) =>
+const linkGivers = (effectId: string, entity: Entity, page: PageContext): string[] => (entity.traitLinks ?? []).flatMap((link) =>
   Object.entries(link.overrides ?? {}).flatMap(([id, { modifiers }]) => (modifiers?.value ?? []).filter(applies(effectId))
-    .map((row) => `Trait ${traitName(id)}, linked on ${entity.name}${parenthetical(powerWord(row))}`)));
+    .map((row) => `Trait ${page.traitName(id)}, linked on ${entity.name}${parenthetical(powerWord(row, page))}`)));
 
-const skillGivers = (effectId: string, skills: readonly Skill[]): string[] => skills.flatMap((skill) =>
-  skill.rows.filter(applies(effectId)).map((row) => `Skill ${skill.name}${parenthetical(powerWord(row), row.duration && spanWord(row.duration))}`));
+const skillGivers = (effectId: string, skills: readonly Skill[], page: PageContext): string[] => skills.flatMap((skill) =>
+  skill.rows.filter(applies(effectId)).map((row) => `Skill ${skill.name}${parenthetical(powerWord(row, page), row.duration && spanWord(row.duration))}`));
 
 /** Each row that gives the Effect: items, Skills, world traits, then each entity's own traits and Link overrides. */
 function giversOf({ id }: Effect, page: PageContext): string[] {
   const { world } = page;
   return [
-    ...itemGivers(id, world.items ?? []),
-    ...skillGivers(id, world.skills ?? []),
-    ...traitGivers(id, world.traits),
-    ...world.entities.flatMap((entity) => [...traitGivers(id, entity.traits ?? [], entity.name), ...linkGivers(id, entity, page)]),
+    ...itemGivers(id, world.items ?? [], page),
+    ...skillGivers(id, world.skills ?? [], page),
+    ...traitGivers(id, world.traits, page),
+    ...world.entities.flatMap((entity) => [...traitGivers(id, entity.traits ?? [], page, entity.name), ...linkGivers(id, entity, page)]),
   ];
 }
 

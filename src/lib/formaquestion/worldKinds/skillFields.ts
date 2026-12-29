@@ -7,7 +7,7 @@ import { SKILL_PANEL_TABS, type SkillPanelTab } from '@/views/skillPanelTabs';
 import { grantsSkill } from '@/lib/grantRows';
 import type { Entity, Skill, SkillRow, SkillTargetKind, SkillWhere, Trait } from '@/types';
 import { block, fact, rows, text, variantText, type FieldTable, type VariantTables } from './fieldTable';
-import { effectWord, powerWord, spanWord } from './modifierText';
+import { effectWord, equationText, limitWords, powerWord, spanWord } from './modifierText';
 import type { PageContext } from './pageContext';
 import { bullets, signed } from './pageText';
 import { scriptsText } from './scriptFields';
@@ -15,7 +15,6 @@ import { skip } from './skips';
 import { parenthetical, usedByText } from './usedBy';
 
 const ID = skip('An id');
-const SCALE = skip('The page prints the base only');
 
 const on = (row: SkillRow) => (row.on === 'user' ? 'On the user:' : 'On the target:');
 
@@ -26,8 +25,13 @@ const SKILL_ROW_FIELDS: VariantTables<SkillRow> = {
     kind: { in: 'statId' },
     statId: (row, page) => FACET_LABEL[row.facet](page.statName(row.statId)),
     facet: { in: 'statId' },
-    amount: signed,
-    scale: SCALE,
+    amount: (row) => (row.scale ? undefined : signed(row)),
+    scale: ({ amount, scale }, page) => scale && [
+      `${scale.direction === 'lower' ? '-' : '+'}(${equationText(amount, scale, page)})`,
+      // The game rounds first, then holds the result to the limits.
+      scale.round === false ? 'not rounded' : 'rounded to a whole number',
+      limitWords(scale),
+    ].filter(Boolean).join(', '),
   },
   effect: {
     id: ID,
@@ -35,7 +39,7 @@ const SKILL_ROW_FIELDS: VariantTables<SkillRow> = {
     kind: { in: 'effectId' },
     effectId: (row, page) => `apply ${effectWord(row, page)}`,
     power: powerWord,
-    scale: SCALE,
+    scale: { in: 'power' },
     // The game uses the row's duration, else the Effect's own.
     duration: (row, page) => {
       const duration = row.duration ?? page.world.effects?.find((effect) => effect.id === row.effectId)?.duration;

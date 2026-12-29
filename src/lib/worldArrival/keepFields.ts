@@ -1,8 +1,8 @@
 // Each table names every field and row kind the Keep walk reads, so a new one fails the type check. `null` = not followed here.
 
 import type {
-  Backdrop, Body, BodyEntry, BodyPick, Dictionary, Effect, EffectRow, Entity, Placeholder, PlaceholderPin, Skill, SkillCost, SkillRow,
-  SkillTargetKind, Slot, Stat, StatDescriptor, StatGroup, StatLink, StatLinkOverrides, Trait, TraitGroup, TraitLink, TraitLinkOverrides, TraitRow,
+  Backdrop, Body, BodyEntry, BodyPick, Dictionary, Effect, EffectRow, Entity, Placeholder, PlaceholderPin, PowerScale, Skill, SkillCost, SkillRow,
+  SkillTargetKind, Slot, Stat, StatDescriptor, StatGroup, StatLink, StatLinkOverrides, StatTerm, Trait, TraitGroup, TraitLink, TraitLinkOverrides, TraitRow,
 } from '@/types';
 import type { PartKind } from './keepWalk';
 
@@ -76,15 +76,18 @@ export function keepFields(walk: Walk) {
     skill: { id: null, kind: null, skillId: skill },
   });
 
-  const skillRows = (target: SkillTargetKind) => rows<SkillRow>({
-    stat: {
-      id: null, kind: null, facet: null, amount: null, scale: null, on: null,
-      statId: (id, row) => (row.on === 'user' || target === 'self' ? walk.holderStat(id) : walk.part('stat', id)),
-    },
-    effect: { id: null, kind: null, duration: null, power: null, scale: null, on: null, effectId: effect },
-    // Removes nothing when the Effect is not in the world.
-    removeEffects: { id: null, kind: null, pick: null, on: null },
-  });
+  const skillRows = (target: SkillTargetKind) => {
+    /** A stat of the user is the holder's own, as is one of the target of a Self Skill. */
+    const sideStat = (of: StatTerm['of'], id: string) => (of === 'user' || target === 'self' ? walk.holderStat(id) : walk.part('stat', id));
+    // A term's own side decides, not the side its row acts on.
+    const scale = ({ terms }: PowerScale) => terms.forEach((term) => sideStat(term.of, term.statId));
+    return rows<SkillRow>({
+      stat: { id: null, kind: null, facet: null, amount: null, scale, on: null, statId: (id, row) => sideStat(row.on ?? 'target', id) },
+      effect: { id: null, kind: null, duration: null, power: null, scale, on: null, effectId: effect },
+      // Removes nothing when the Effect is not in the world.
+      removeEffects: { id: null, kind: null, pick: null, on: null },
+    });
+  };
 
   const trait: Follow<Trait> = {
     id: null, name: null, playerDescription: null, aiDescription: null, modifiers: traitRows, groupId: null, isDefault: null,

@@ -6,7 +6,7 @@ import { offeredWorldTraits } from '@/lib/traitTree';
 import { migrateWorld } from '@/lib/version';
 import { blueprintWorld, CONTENT_KINDS, MASK, OGG, PNG, type ContentKind } from '@/test/worldArrivalKinds';
 import type {
-  Body, Dictionary, Effect, EffectRow, Entity, MediaFileEntry, Placeholder, PlaceholderGroup, Skill, SkillRow, Stat, Trait, TraitGroup,
+  Body, Dictionary, Effect, EffectRow, Entity, MediaFileEntry, Placeholder, PlaceholderGroup, Skill, SkillRow, StatTerm, Stat, Trait, TraitGroup,
   TraitRow, World, WorldOverview, WorldVrm,
 } from '@/types';
 import { applyArrivals, loadArrivals, type ArrivalWorld, type ProtectedCopy } from './index';
@@ -768,6 +768,10 @@ describe('a kept copy in the new world', () => {
   });
 });
 
+const term = (of: 'user' | 'target', statId: string): StatTerm => ({ id: `t-${of}-${statId}`, of, statId, part: 'value', multiplier: 1 });
+const scaled = (base: ReturnType<typeof changes>, [of, statId]: ['user' | 'target', string]) =>
+  ({ ...base, scale: { direction: 'raise' as const, terms: [term(of, statId)] } });
+
 /** A previous world whose Skills, Effects and Bodies use one another, and parts nothing uses. */
 const fightWorld = (...entities: Entity[]): ArrivalWorld => ({
   entities,
@@ -787,6 +791,11 @@ const fightWorld = (...entities: Entity[]): ArrivalWorld => ({
     skill('k-fx', [applies('f-stat')]),
     skill('k-cure', [{ id: 'r', kind: 'removeEffects', pick: { kind: 'effect', effectId: 'f-unused' } }]),
     skill('k-unused'),
+    skill('k-user-term', [scaled(changes('s-other'), ['user', 's-user'])]),
+    skill('k-target-term', [scaled(changes('s-cost', 'user'), ['target', 's-user'])]),
+    skill('k-self-term', [scaled(changes('s-cost'), ['target', 's-user'])], { target: 'self' }),
+    skill('k-power-term', [{ ...applies('f-loop'), scale: { terms: [term('user', 's-user'), term('target', 's-other')] } }]),
+    skill('k-gone-term', [scaled(changes('s-cost', 'user'), ['target', 's-gone'])]),
   ],
   effects: [
     effect('f-loop', [grants('k-loop')]),
@@ -817,6 +826,16 @@ describe('the walk to Skills, Effects and Bodies', () => {
     ['an owned stat that an Effect changes', { skills: ['k-fx'], stats: [stat('s-fx')] },
       { skills: ['k-fx'], effects: ['f-stat'], ...stats('s-fx') }],
     ['nothing for a Remove Effects row', { skills: ['k-cure'] }, { skills: ['k-cure'] }],
+    ['the Blueprint stats a user term and its row read', { skills: ['k-user-term'] }, { skills: ['k-user-term'], ...stats('s-user', 's-other') }],
+    ['no owned stat that a user term on a row on others reads', { skills: ['k-user-term'], stats: [stat('s-user')] },
+      { skills: ['k-user-term'], ...stats('s-other') }],
+    ['an owned stat that a target term on a row on the user reads', { skills: ['k-target-term'], stats: [stat('s-user'), stat('s-cost')] },
+      { skills: ['k-target-term'], ...stats('s-user') }],
+    ['no owned stat that a target term of a Self Skill reads', { skills: ['k-self-term'], stats: [stat('s-user'), stat('s-cost')] },
+      { skills: ['k-self-term'] }],
+    ['only the target term’s owned stat of an Apply Effect row', { skills: ['k-power-term'], stats: [stat('s-user'), stat('s-other')] },
+      { skills: ['k-loop', 'k-power-term'], effects: ['f-loop'], ...stats('s-other') }],
+    ['nothing for a term whose stat is gone', { skills: ['k-gone-term'], stats: [stat('s-cost')] }, { skills: ['k-gone-term'] }],
     ['the rows of its own trait', own([grants('k-cost'), applies('f-loop'), setsBody('b-trait')]), {
       skills: ['k-loop', 'k-cost'], effects: ['f-loop'], bodies: ['new-def', 'b-trait'], slots: ['head'], ...stats('s-cost'),
     }],
