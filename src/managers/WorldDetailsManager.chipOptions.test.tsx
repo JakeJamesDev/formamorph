@@ -28,6 +28,7 @@ vi.mock('@/contexts/GameDataContext', () => {
   });
   return { useGameData: data, useGameDataOptional: data };
 });
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 vi.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({
     paragraphLimit: 'single', maxTokens: 800, markdownOutput: true,

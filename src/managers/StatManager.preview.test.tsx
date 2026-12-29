@@ -47,6 +47,7 @@ vi.mock('@/contexts/GameDataContext', () => {
   });
   return { useGameData: data, useGameDataOptional: data };
 });
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 vi.mock('@/components/prompt/PlaceholderField', () => ({
   PlaceholderNameField: (props: { value: string }) => <input readOnly value={props.value} />,
 }));

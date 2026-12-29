@@ -13,6 +13,7 @@ Model rationale: Default rule: a mechanical move of readers to the hooks that ti
 - [ ] This covers the editor's own components that read the world, such as the code rename offer and the image rule controls.
 - [ ] A delete confirm in Dictionaries or Placeholders opens without a redraw of the list (spec, D11). A row shows it.
 - [ ] The Placeholders footer does not run the detail half a second time.
+- [ ] The Scripts toolbar and list share one pass over the open view's groups. Today each builds them.
 - [ ] A test covers Openings on mobile when the open Opening's owner disappears. The result matches the code before ticket 08 (`82a50d294`).
 - [ ] Rows for these tabs in both layouts: type one letter in a field where the tab has one, and write to a list that the tab does not show.
 - [ ] Every existing World Editor and panel test passes with its steps and assertions unchanged; the Landed section lists each test helper and mock that changed.

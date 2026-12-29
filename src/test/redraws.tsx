@@ -1,4 +1,5 @@
-import { memo, useLayoutEffect, type ReactNode } from 'react';
+import { memo, Profiler, useLayoutEffect, type ReactNode } from 'react';
+import type { useGameData } from '@/contexts/GameDataContext';
 import type { World } from '@/types';
 
 /** The redraw test's counter: how often each part's own function ran and committed, and the rows that state which parts may. */
@@ -13,17 +14,21 @@ export interface RedrawRow {
   redraws: readonly string[];
   /** Listed parts that commit twice: a tree records its reveal or its fit after the first draw. */
   twice?: readonly string[];
+  /** Parts in which nothing may commit, a child that redraws alone included. */
+  still?: readonly string[];
   /** The world the editor opens over, for a change that needs its own content. */
   world?: World;
   /** The editor mode; Simple when absent. */
   mode?: 'simple' | 'advanced';
   /** Brings the mounted editor to where the change starts; its runs do not count. */
   prepare?: (layout: Layout) => void | Promise<void>;
-  act: (layout: Layout) => void | Promise<void>;
+  /** `game` is the open world's current value, for a write no control on the open tab makes. */
+  act: (layout: Layout, game: ReturnType<typeof useGameData>) => void | Promise<void>;
 }
 
 const runs = new Map<string, number>();
 const commits = new Map<string, number>();
+const innerCommits = new Map<string, number>();
 
 /** Counts one part's runs and commits. A run React discards as unchanged commits nothing. */
 export function useRedrawCount(part: string) {
@@ -33,16 +38,21 @@ export function useRedrawCount(part: string) {
 
 export const resetRedraws = () => {
   for (const part of runs.keys()) { runs.set(part, 0); commits.set(part, 0); }
+  innerCommits.clear();
 };
 export const runsOf = (part: string) => runs.get(part) ?? 0;
 export const commitsOf = (part: string) => commits.get(part) ?? 0;
+/** Commits anywhere in the part, its children's own included. */
+export const innerCommitsOf = (part: string) => innerCommits.get(part) ?? 0;
 export const countedParts = () => [...runs.keys()];
 
-/** `Body` inside its memo, counted: a child that redraws alone does not count. */
+const countInner = (part: string) => { innerCommits.set(part, innerCommitsOf(part) + 1); };
+
+/** `Body` inside its memo, counted: a child that redraws alone counts in `innerCommitsOf` only. */
 export function counted<P extends object>(part: string, Body: (props: P) => ReactNode) {
   return memo(function Counted(props: P) {
     useRedrawCount(part);
-    return Body(props);
+    return <Profiler id={part} onRender={countInner}>{Body(props)}</Profiler>;
   });
 }
 

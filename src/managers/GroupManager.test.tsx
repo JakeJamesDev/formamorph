@@ -6,6 +6,7 @@ import GroupManager from './GroupManager';
 const data = vi.hoisted(() => ({ placeholders: [], updateTraitGroup: vi.fn() }));
 // Both readers of the one context, as the real module has: a placeholder field reads the optional one.
 vi.mock('@/contexts/GameDataContext', () => ({ useGameData: () => data, useGameDataOptional: () => data }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 // Radix Select never opens its listbox in jsdom, so the count picker stands in as a native select with the
 // same value and onValueChange.
 vi.mock('@/components/ui/select', () => ({

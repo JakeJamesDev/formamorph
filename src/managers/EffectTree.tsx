@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
+import { useGameDataActions } from '@/contexts/GameDataContext';
 import { applyEffectDrop, effectDropDepth, visibleEffectRows, type FlatEffectNode } from '@/lib/effectGroupTree';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
 import { chipInput } from './chipInput';
@@ -21,7 +22,10 @@ const EffectTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveEffec
   /** The text at the end of an Effect's row. */
   effectMeta: (effect: Effect) => ReactNode;
 }) => {
-  const { effects, effectGroups, setEffects, setEffectGroups, placeholders } = useGameData();
+  const effects = useAuthoredWorld('effects');
+  const effectGroups = useAuthoredWorld('effectGroups');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { setEffects, setEffectGroups } = useGameDataActions();
 
   const counts = useMemo(
     () => childCounts([...effectGroups.map((g) => g.parentId), ...effects.map((l) => l.groupId)]),

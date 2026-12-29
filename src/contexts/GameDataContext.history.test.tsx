@@ -166,6 +166,28 @@ describe('the world history', () => {
     expect(history().canUndo).toBe(false);
   });
 
+  it('restores every list one delete wrote with one undo', async () => {
+    const { ctx, history } = await open(world('w-lists', {
+      locations: [location('harbor', 'Harbor Steps'), location('docks', 'Docks')],
+      entities: [entity('wick', { name: 'Wick', locations: ['harbor'] })],
+      connections: [{ id: 'pier', a: 'harbor', b: 'docks', aToB: {}, bToA: {} }],
+      items: [{ id: 'lamp', name: 'Lamp', description: '' }],
+      placements: [{ id: 'p1', where: { kind: 'location', id: 'harbor' }, quantity: 1, source: { kind: 'item', itemId: 'lamp' } }],
+    } as unknown as Partial<World>));
+    const lists = () => ({
+      locations: ctx().locations, entities: ctx().entities, connections: ctx().connections, placements: ctx().placements,
+    });
+    const before = lists();
+    expect(before.placements).toHaveLength(1);
+    await act1(() => ctx().removeLocation('harbor'));
+    expect(lists()).toMatchObject({ connections: [], placements: [] });
+    expect(ctx().entities[0].locations ?? []).toEqual([]);
+
+    await act1(() => history().undo());
+    expect(lists()).toEqual(before);
+    expect(history().canUndo).toBe(false);
+  });
+
   it('folds two commits in one tick into one Step', async () => {
     const { ctx, history } = await open();
     await act1(() => {

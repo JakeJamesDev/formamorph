@@ -1,0 +1,44 @@
+/**
+ * The per-value world hooks over a suite's own `useGameData` mock, so both ways of reading give one world:
+ * `vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'))`.
+ */
+import { useRef } from 'react';
+import * as gameDataModule from '@/contexts/GameDataContext';
+import type * as Real from '@/contexts/authoredWorldStore';
+import type { WorldSlices } from '@/lib/editorHistory';
+
+type Slice = keyof WorldSlices;
+type Derived = keyof Real.DerivedWorld;
+type Fields = Record<string, unknown>;
+
+/** The whole-world hook's name for each slice and derived value, where the two differ. */
+const FIELD: Partial<Record<Slice | Derived, string>> = {
+  placeholders: 'worldPlaceholders', scripts: 'worldScripts', tools: 'worldTools', allPlaceholders: 'placeholders',
+};
+
+/** A suite mocks the hooks its panel reads: the optional one, the throwing one, or both. */
+const useWorld = (): Fields | null => {
+  const optional = Object.hasOwn(gameDataModule, 'useGameDataOptional');
+  const world: unknown = optional ? gameDataModule.useGameDataOptional() : gameDataModule.useGameData();
+  return (world as Fields | null | undefined) ?? null;
+};
+const fieldOf = (world: Fields | null, key: Slice | Derived) => world?.[FIELD[key] ?? key];
+
+const useRead = (key: Slice | Derived) => fieldOf(useWorld(), key) as never;
+export const useAuthoredWorld = useRead;
+export const useAuthoredWorldOptional = useRead;
+export const useDerivedWorld = useRead;
+export const useDerivedWorldOptional = useRead;
+export const useGameDataActionsOptional = useWorld;
+
+export const slicesToRead = (...keys: Slice[]) => keys;
+
+export function useAuthoredWorldPick(keys: readonly Slice[]) {
+  const world = useWorld();
+  const next: Fields | null = world && Object.fromEntries(keys.map((key) => [key, fieldOf(world, key)]));
+  const held = useRef(next);
+  const before = held.current;
+  // One identity while each field is equal, as the real hook keeps.
+  if (!next || !before || keys.some((key) => !Object.is(next[key], before[key]))) held.current = next;
+  return held.current;
+}

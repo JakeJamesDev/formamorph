@@ -1,5 +1,5 @@
 import { randomUUID } from "@/lib/uuid";
-import { createContext, useContext, useState, useCallback, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useCallback, useRef, type ReactNode } from 'react';
 import { markEdited } from '@/lib/linkedContent';
 import { followedLibraryId } from '@/lib/publishLinks';
 import type { Dictionary, DictionaryEntry } from '@/types';
@@ -28,12 +28,13 @@ export interface DictionaryStore {
 }
 
 /**
- * Local-state implementation of a `DictionaryStore`. The single source of the book/entry CRUD, reused by
- * `GameDataContext` (bound to the world's books) and the standalone dictionary editor (an isolated book).
+ * The single source of the book/entry CRUD, over books its caller holds: `GameDataContext` its world's, the
+ * standalone dictionary editor an isolated book. `setDictionaries` must keep one identity.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
-export function useDictionaryStoreState(initial: Dictionary[] = []): DictionaryStore {
-  const [dictionaries, setDictionaries] = useState<Dictionary[]>(initial);
+export function useDictionaryStoreState([dictionaries, setDictionaries]: readonly [
+  Dictionary[], DictionaryStore['setDictionaries'],
+]): DictionaryStore {
   // A ref, not state: read inside the edit callbacks and never rendered.
   const ownedLibraryIds = useRef(new Set<string>());
   const setOwnedLibraryIds = useCallback((ids: Iterable<string>) => {
@@ -46,7 +47,7 @@ export function useDictionaryStoreState(initial: Dictionary[] = []): DictionaryS
 
   const addDictionary = useCallback((book: Dictionary) => {
     setDictionaries(prev => [...prev, book]);
-  }, []);
+  }, [setDictionaries]);
 
   // An edit to a book that follows a source makes it a local replacement, unless the author owns the
   // source. A caller that hands over a different `link` is managing the link itself (linking, unlinking,
@@ -56,7 +57,7 @@ export function useDictionaryStoreState(initial: Dictionary[] = []): DictionaryS
     setDictionaries(prev => prev.map(book => (
       book.id === updated.id ? (book.link === updated.link ? edited(updated) : updated) : book
     )));
-  }, [edited]);
+  }, [edited, setDictionaries]);
 
   // Deleting the last book reseeds an empty "Default" so a collection always has ≥1 book.
   const removeDictionary = useCallback((bookId: string) => {
@@ -64,13 +65,13 @@ export function useDictionaryStoreState(initial: Dictionary[] = []): DictionaryS
       const next = prev.filter(book => book.id !== bookId);
       return next.length ? next : [makeDefaultBook()];
     });
-  }, []);
+  }, [setDictionaries]);
 
   const addDictionaryEntry = useCallback((bookId: string, newEntry: DictionaryEntry) => {
     setDictionaries(prev => prev.map(book =>
       book.id === bookId ? edited({ ...book, entries: [...book.entries, newEntry] }) : book
     ));
-  }, [edited]);
+  }, [edited, setDictionaries]);
 
   // Entry ids are globally unique, so update/remove search across all books — no book context needed.
   // The book holding the changed entry is what a source follows, so the edit lands on the book's record.
@@ -83,7 +84,7 @@ export function useDictionaryStoreState(initial: Dictionary[] = []): DictionaryS
         })
         : book
     )));
-  }, [edited]);
+  }, [edited, setDictionaries]);
 
   const removeDictionaryEntry = useCallback((entryId: string) => {
     setDictionaries(prev => prev.map(book => (
@@ -91,7 +92,7 @@ export function useDictionaryStoreState(initial: Dictionary[] = []): DictionaryS
         ? edited({ ...book, entries: book.entries.filter(entry => entry.id !== entryId) })
         : book
     )));
-  }, [edited]);
+  }, [edited, setDictionaries]);
 
   return {
     dictionaries, setDictionaries,

@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { asMobile, benchEditorWorld, openEditorTab, renderOnHeldClock } from '@/test/worldEditorBench';
 import { passTime } from '@/test/fakeClock';
-import { commitsOf, countedParts, resetRedraws, runsOf, type Layout, type RedrawRow } from '@/test/redraws';
+import { commitsOf, countedParts, innerCommitsOf, resetRedraws, runsOf, type Layout, type RedrawRow } from '@/test/redraws';
 import { reloadTourProgress } from '@/lib/authoringTour/progress';
 import { markTutorialSeen, TUTORIALS } from '@/lib/tutorials';
 
@@ -186,18 +186,19 @@ describe.each<Layout>(['desktop', 'mobile'])('redraws on %s', (layout) => {
   afterEach(() => { restoreViewport?.(); restoreViewport = undefined; });
 
   it.each(rows.filter((row) => !row.layouts || row.layouts.includes(layout)))('$change', async (row) => {
-    renderOnHeldClock(row.world ?? WORLD, row.mode ?? 'simple');
+    const view = renderOnHeldClock(row.world ?? WORLD, row.mode ?? 'simple');
     await passTime(2000);
     await row.prepare?.(layout);
     // A part that lost its counter would pass every row.
     expect(runsOf('shell')).toBeGreaterThan(0);
     resetRedraws();
-    await row.act(layout);
+    await row.act(layout, view.ctx());
     for (const part of new Set([...countedParts(), ...row.redraws])) {
       const message = `${part}, ${layout}, ${row.change}`;
       if (row.redraws.includes(part)) expect(commitsOf(part), message).toBe(row.twice?.includes(part) ? 2 : 1);
       else expect(runsOf(part), message).toBe(0);
     }
+    for (const part of row.still ?? []) expect(innerCommitsOf(part), `inside ${part}, ${layout}, ${row.change}`).toBe(0);
   });
 
   // The open tab reads the links, so its list and footer run too.

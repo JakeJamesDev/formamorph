@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { benchEditorWorld, openEditorTab, renderWorldEditorBench, shownEditorTab } from '@/test/worldEditorBench';
 import { markTutorialSeen, TUTORIALS } from '@/lib/tutorials';
 import { newEntity } from '@/lib/blankWorld';
+import type { EditorActions } from '@/lib/editorActions';
 import WorldStorageService from '@/services/WorldStorageService';
 
 const handed = vi.hoisted(() => new Set<unknown>());
@@ -63,6 +64,17 @@ describe('Editor Actions', () => {
     expect(view.ctx().worldOverview.author).not.toBe('A');
 
     expect(handed.size).toBe(1);
+  });
+
+  it('find the owner of a placeholder that the same event added', () => {
+    const view = renderWorldEditorBench(worldWith('first', 'Sedge'), 'advanced');
+    const [actions] = [...handed] as EditorActions[];
+    act(() => {
+      view.ctx().addEntity({ ...newEntity('bramble', 1, 'Bramble'), placeholders: [{ id: 'mood', name: 'Mood', values: [] }] });
+      actions.openPlaceholder('mood');
+    });
+
+    expect(shownEditorTab()).toMatch(/Entities/);
   });
 
   // The id and the lists must stay one world's.

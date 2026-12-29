@@ -52,6 +52,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
   }),
   useGameData: () => ({ stats: store.stats, traits: [], placeholders: store.list }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 
 const Harness = () => {
   const [, setTick] = useState(0);

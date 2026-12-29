@@ -14,6 +14,7 @@ const effectGroups = [{ id: 'poisons', name: 'Poisons', parentId: null, order: 0
 vi.mock('@/contexts/GameDataContext', () => ({
   useGameDataOptional: () => ({ locations, connections, effects, effectGroups, playStats: [], stats: [], statGroups: [], entities: [], worldPlaceholders: [] }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 vi.mock('./useStatEditorWorld', () => ({
   useStatEditorWorld: () => ({
     placeholders: [], placeholderGroups: [], placeholderOwners: undefined, traits: [], traitGroups: [], playEntities: [], entityGroups: [], dictionaries: [],

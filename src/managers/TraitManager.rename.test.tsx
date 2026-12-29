@@ -43,6 +43,7 @@ vi.mock('@/contexts/GameDataContext', () => {
   // Both readers of the one context, as the real module has.
   return { useGameData: world, useGameDataOptional: world };
 });
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 
 // The real name field is a Lexical editor; a plain input over the same value and the same commit handlers
 // is what this test drives.

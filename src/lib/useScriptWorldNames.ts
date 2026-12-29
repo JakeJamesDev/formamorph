@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorldPick, useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
 import { openingNamesOf } from './openingNameCode';
 import type { OpeningFoldWorld } from './openingState';
 import type { CodeTraitPlace } from './statCodeAnalysis';
@@ -15,25 +15,26 @@ export interface ScriptWorldNames {
   world: OpeningFoldWorld;
 }
 
+const reads = slicesToRead(
+  'worldOverview', 'stats', 'statGroups', 'locations', 'connections', 'entities', 'placeholders', 'items', 'slots', 'placements', 'currencies',
+  'effects', 'effectGroups', 'skills', 'skillGroups', 'options',
+);
+
 /** The world's names as script boxes read them. Off world, only the placeholders the item carries. */
 export function useScriptWorldNames(): ScriptWorldNames {
   const { placeholders, placeholderGroups, placeholderOwners, traits, traitGroups, playEntities, entityGroups, dictionaries } = useStatEditorWorld();
-  const gameData = useGameDataOptional();
-  const playStats = gameData?.playStats;
-  const locations = gameData?.locations;
-  const items = gameData?.items;
-  const currencies = gameData?.currencies;
-  const effects = gameData?.effects;
-  const effectGroups = gameData?.effectGroups;
-  const skills = gameData?.skills;
-  const skillGroups = gameData?.skillGroups;
-  const options = gameData?.options;
-  const worldEntities = gameData?.entities;
-  const worldOpenings = gameData?.worldOverview?.openings;
+  const authored = useAuthoredWorldPick(reads);
+  const playStats = useDerivedWorldOptional('playStats');
+  const {
+    worldOverview, stats, statGroups, locations, connections, entities, placeholders: worldPlaceholders, items, slots, placements, currencies,
+    effects, effectGroups, skills, skillGroups, options,
+  } = authored ?? {};
+  const onWorld = !!authored;
+  const worldOpenings = worldOverview?.openings;
   // Off world there are no Openings to check a name against.
   const openingNames = useMemo(
-    () => (gameData ? openingNamesOf({ worldOpenings, entities: worldEntities ?? [], locations: locations ?? [] }) : undefined),
-    [gameData, worldOpenings, worldEntities, locations],
+    () => (onWorld ? openingNamesOf({ worldOpenings, entities: entities ?? [], locations: locations ?? [] }) : undefined),
+    [onWorld, worldOpenings, entities, locations],
   );
   // `stats` is the world's play stats in every box.
   const names = useMemo(() => statCodeWorldNames({
@@ -43,14 +44,6 @@ export function useScriptWorldNames(): ScriptWorldNames {
     () => worldPlaceholderPlaces({ list: placeholders, owners: placeholderOwners, groups: placeholderGroups }),
     [placeholders, placeholderOwners, placeholderGroups],
   );
-  const stats = gameData?.stats;
-  const statGroups = gameData?.statGroups;
-  const entities = gameData?.entities;
-  const worldPlaceholders = gameData?.worldPlaceholders;
-  const connections = gameData?.connections;
-  const placements = gameData?.placements;
-  const slots = gameData?.slots;
-  const onWorld = !!gameData;
   const world = useMemo<OpeningFoldWorld>(() => (onWorld ? {
     stats, statGroups, traits, traitGroups, entities, entityGroups, placeholders: worldPlaceholders, placeholderGroups, dictionaries, locations, connections,
     items, placements, slots, currencies, options, effects, skills,

@@ -4,6 +4,7 @@ import { renderHook, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { GameDataProvider, useGameData } from './GameDataContext';
 import type { Requirement, Stat, Tool, World } from '@/types';
+import { slicesToRead, useAuthoredWorld, useAuthoredWorldPick, useDerivedWorld } from './authoredWorldStore';
 import { useWorldHistory } from './worldRecorder';
 import { everyGateWorld } from '@/test/everyGateWorld';
 import { worldGates, type GateWorld } from '@/lib/gates';
@@ -29,6 +30,75 @@ const world = (id: string, overview: Record<string, unknown>): World => ({
 } as unknown as World);
 
 const wrapper = ({ children }: { children: ReactNode }) => <GameDataProvider>{children}</GameDataProvider>;
+
+describe('the per-value hooks', () => {
+  const useValues = () => ({
+    game: useGameData(),
+    entities: useAuthoredWorld('entities'),
+    derived: [useDerivedWorld('allPlaceholders'), useDerivedWorld('placeholderOwners'), useDerivedWorld('playStats'), useDerivedWorld('playEntities')],
+  });
+  const loaded = () => {
+    const hook = renderHook(useValues, { wrapper });
+    act(() => {
+      hook.result.current.game.loadWorldData({
+        ...world('w', {}),
+        stats: [{ id: 'grit', name: 'Grit', type: 'number', value: 1 }],
+        statGroups: [{ id: 'body', name: 'Body', parentId: null, order: 0 }],
+        entities: [{ id: 'ash', name: 'Ash', placeholders: [{ id: 'mood', name: 'Mood', values: [] }] }],
+        items: [{ id: 'rope', name: 'Rope', aiDescription: '' }],
+      } as unknown as World);
+    });
+    return hook.result;
+  };
+
+  it('keep each derived value while a write to a list behind it leaves it equal', () => {
+    const result = loaded();
+    const before = result.current;
+    expect(before.derived.map((value) => ('size' in value ? value.size : value.length))).toEqual([1, 1, 1, 1]);
+    act(() => {
+      result.current.game.updateItem({ ...before.game.items[0], aiDescription: 'Frayed.' });
+      result.current.game.updateStatGroup({ ...before.game.statGroups[0], name: 'Frame' });
+    });
+    expect(result.current.game.items).not.toBe(before.game.items);
+    expect(result.current.game.statGroups).not.toBe(before.game.statGroups);
+    result.current.derived.forEach((value, i) => expect(value).toBe(before.derived[i]));
+  });
+
+  it('keep a pick while its own lists are equal', () => {
+    const reads = slicesToRead('stats', 'entities');
+    const { result, rerender } = renderHook(() => ({ game: useGameData(), pick: useAuthoredWorldPick(reads) }), { wrapper });
+    const { pick } = result.current;
+    act(() => { result.current.game.addItemGroup({ id: 'g', name: 'Rope', parentId: null, order: 0 }); });
+    rerender();
+    expect(result.current.game.itemGroups).toHaveLength(1);
+    expect(result.current.pick).toBe(pick);
+    act(() => { result.current.game.addEntity({ id: 'ash', name: 'Ash' }); });
+    expect(result.current.pick).not.toBe(pick);
+    expect(result.current.pick).toEqual({ stats: [], entities: result.current.game.entities });
+  });
+
+  it('change nothing after two writes in one event that cancel out', () => {
+    const result = loaded();
+    const { game } = result.current;
+    act(() => {
+      game.setStats([]);
+      game.setStats(game.stats);
+    });
+    expect(result.current.game).toBe(game);
+  });
+
+  it('read one world with the whole-world hook in every render', () => {
+    const renders: boolean[] = [];
+    const { result } = renderHook(() => {
+      const values = useValues();
+      renders.push(values.entities === values.game.entities && values.derived[0] === values.game.placeholders);
+      return values;
+    }, { wrapper });
+    act(() => { result.current.game.addEntity({ id: 'ash', name: 'Ash', placeholders: [{ id: 'mood', name: 'Mood', values: [] }] }); });
+    expect(result.current.entities).toHaveLength(1);
+    expect(renders).not.toContain(false);
+  });
+});
 
 describe('entity stats in the world store', () => {
   const trust: Stat = {

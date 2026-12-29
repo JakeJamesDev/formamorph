@@ -36,11 +36,15 @@ export function useStoreSlice<S extends object, K extends keyof S>(
   return scheduled.current.value;
 }
 
-/** Several slices as one array, with one identity while each slice is equal. `keys` must be a constant. */
-export function useStoreSlices<S extends object, K extends keyof S>(store: SliceStore<S>, keys: readonly K[]): readonly S[K][] {
-  const [held, setHeld] = useState(() => keys.map((key) => store.get(key)));
+const NO_SLICES: readonly never[] = [];
+
+/** Several slices as one array, with one identity while each slice is equal; empty for a null store. `keys` must be a
+ *  constant, and the store the same for the reader's life. */
+export function useStoreSlices<S extends object, K extends keyof S>(store: SliceStore<S> | null, keys: readonly K[]): readonly S[K][] {
+  const [held, setHeld] = useState<readonly S[K][]>(() => (store ? keys.map((key) => store.get(key)) : NO_SLICES));
   const scheduled = useRef(held);
   useLayoutEffect(() => {
+    if (!store) return;
     const read = () => {
       const next = keys.map((key) => store.get(key));
       if (next.every((value, i) => Object.is(value, scheduled.current[i]))) return;

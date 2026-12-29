@@ -11,7 +11,9 @@ Model rationale: Default rule: D7 and D8 settle how each value travels; ticket 1
 - [ ] Each derived value in D7 that ticket 10 did not move reaches its readers from the provider's own render, in its own context, and keeps its identity while it is equal. No effect publishes one.
 - [ ] The world's id, its load, its stored flag, the change from another browser tab and the world metadata get per-value reads.
 - [ ] Every hook that two or more tabs share, or that the game and the editor share, takes per-value reads. The game's result stays the same. Ticket 10 moved the ones that Effects runs. The Landed section lists all of them, so tickets 12 to 14 only use them.
-- [ ] The root, the app bar, the save status, the history pill, Find, the Test Bench run, the tour host, the library links and the selection check hold no whole-world read.
+- [ ] The root, the app bar, the save status, the history pill, Find, the Test Bench run, the tour host, the library links and the selection check hold no whole-world read. Neither do the parts that took over the interim host's jobs in ticket 09: the History reveals and place, the open tab's layout, the entity pick, the editor actions' inputs, and the Import Media and Optimize Images runs.
+- [ ] The redraw test counts every always-mounted part and run, those from ticket 09 included. It fails when one runs for a value it does not read.
+- [ ] A test shows that the selection check runs when only the Tool draft changes. Ticket 09 proved this for the filters only.
 - [ ] The library links hand out single values. A row shows that a typed letter does not redraw a closed Add From Library dialog.
 - [ ] Rows for Effects in both layouts: one typed letter redraws the detail, the list, the history pill, and the save status when its state changes. An open Test Bench and a running search may redraw too.
 - [ ] Typing the world's name redraws the app bar.

@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
-import type { useGameData } from '@/contexts/GameDataContext';
+import type { AuthoredWorldStore } from '@/contexts/authoredWorldStore';
+import type { GameDataActions } from '@/contexts/GameDataContext';
 import type { CodeUse } from '@/lib/codeUses';
 import type { CodeCardItem } from '@/lib/codeCards';
 import { clearCodeUseReveal, requestCodeUseReveal } from '@/lib/codeUseReveal';
@@ -18,6 +19,7 @@ import { readTourRecord } from '@/lib/authoringTour/progress';
 import type { TourStep } from '@/lib/authoringTour/steps';
 import { focusTourField } from '@/lib/authoringTour/useTourAnchor';
 import { mediaParentSpec } from '@/lib/mediaParents';
+import { placeholderOwners } from '@/lib/placeholderHomes';
 import type { MediaParent } from '@/lib/mediaIndex';
 import { forgetReveal } from '@/components/treeCollapse';
 import { perTabKey, type EditorViewStore } from '@/lib/editorViewState';
@@ -36,8 +38,6 @@ import { TRAIT_PANEL_TABS, type traitPanelTabsFor } from '@/views/traitPanelTabs
 import type { DictionaryPanelTab, dictionaryPanelTabsFor } from '@/views/dictionaryPanelTabs';
 import type { DictionaryBookPanelTab, dictionaryBookPanelTabsFor } from '@/views/dictionaryBookPanelTabs';
 
-type GameData = ReturnType<typeof useGameData>;
-
 /** The sub-tabs each panel offers in the current mode. */
 export interface EditorSubTabs {
   entityTabs: ReturnType<typeof entityPanelTabsFor>;
@@ -52,15 +52,15 @@ export interface EditorSubTabs {
   bookTabs: ReturnType<typeof dictionaryBookPanelTabsFor>;
 }
 
-/** What the editor's last commit holds that no store does. */
+/** What the editor's last commit holds that no store does, and the world's store. */
 export interface EditorActionInputs {
   isMobile: boolean;
   touring: boolean;
   isWorldDirty: boolean;
   worldId: string | null;
-  getWorldData: GameData['getWorldData'];
-  placeholderOwners: GameData['placeholderOwners'];
-  addEntity: GameData['addEntity'];
+  /** Read when an action runs, so a list written in the same event reads new. */
+  world: AuthoredWorldStore;
+  addEntity: GameDataActions['addEntity'];
   setMode: (mode: EditorMode, options?: { store: boolean }) => void;
   subTabs: EditorSubTabs;
   afterSavesRender: (then: () => void) => void;
@@ -75,8 +75,8 @@ export interface EditorActionInputs {
 export type EditorActions = ReturnType<typeof createEditorActions>['actions'];
 
 /**
- * One mounted editor's calls, with one identity for its life. Each reads the store when it runs, and the
- * rest from the inputs of the last commit.
+ * One mounted editor's calls, with one identity for its life. Each reads the view store and the world's lists
+ * when it runs, and the rest from the inputs of the last commit.
  */
 export function createEditorActions(store: EditorViewStore) {
   let current: EditorActionInputs | null = null;
@@ -221,7 +221,7 @@ export function createEditorActions(store: EditorViewStore) {
 
   // An owned placeholder opens under its owner; a shared one on the Placeholders tab.
   const openPlaceholder = (id: string) => {
-    const owner = inputs().placeholderOwners.get(id);
+    const owner = placeholderOwners(inputs().world.getSnapshot()).get(id);
     if (!owner) return navigateToItem('placeholders', id);
     switch (owner.kind) {
       case 'entity':
@@ -240,7 +240,7 @@ export function createEditorActions(store: EditorViewStore) {
 
   // A Formaquestion world source opens its item; an entity's own stat or trait opens on the entity.
   const openWorldSource = ({ worldKind, id }: WorldSource) => WORLD_KINDS[worldKind].open(id, {
-    entities: () => inputs().getWorldData().entities,
+    entities: () => inputs().world.get('entities'),
     // A source on a tab Simple hides is a request for Advanced, for this visit only. The tour keeps Simple.
     showAdvanced: () => { if (!inputs().touring) inputs().setMode('advanced', { store: false }); },
     openPlaceholder,
@@ -255,7 +255,7 @@ export function createEditorActions(store: EditorViewStore) {
 
   // An entity card's Add: a blank entity at the root with the block's two fields, shown on the Entities tab.
   const addEntityDraft = ({ name, aiDescription }: EntityDraft) => {
-    const world = inputs().getWorldData();
+    const world = inputs().world.getSnapshot();
     const chips = chipsFromText(world);
     const entity = { ...newEntity(randomUUID(), entityRootCount(world), chips(name)), aiDescription: chips(aiDescription) };
     inputs().addEntity(entity);

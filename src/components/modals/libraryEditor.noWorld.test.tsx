@@ -6,6 +6,10 @@ import EntityEditorModal from './EntityEditorModal';
 import DictionaryEditorModal from './DictionaryEditorModal';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { GameDataProvider, NoWorld, useGameData } from '@/contexts/GameDataContext';
+import {
+  slicesToRead, useAuthoredWorld, useAuthoredWorldOptional, useAuthoredWorldPick, useDerivedWorld, useDerivedWorldOptional,
+  useGameDataActionsOptional,
+} from '@/contexts/authoredWorldStore';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
@@ -137,6 +141,8 @@ beforeEach(() => { vi.clearAllMocks(); });
 describe('the no-world boundary', () => {
   it.each([
     ['useGameData', useGameData],
+    ['useAuthoredWorldStore', () => useAuthoredWorld('stats')],
+    ['useDerivedWorld', () => useDerivedWorld('playStats')],
     ['useDictionaryStore', useDictionaryStore],
     ['usePlaceholderStore', usePlaceholderStore],
   ])('still fails a widget that requires the world through %s', (name, hook) => {
@@ -148,6 +154,22 @@ describe('the no-world boundary', () => {
     } finally {
       quiet.mockRestore();
     }
+  });
+
+  it('hides the world from each per-value hook', () => {
+    const reads = slicesToRead('stats', 'entities');
+    const seen: Record<string, unknown[]> = {};
+    const ReadWorld = ({ place }: { place: string }) => {
+      seen[place] = [
+        useGameDataActionsOptional(), useAuthoredWorldOptional('stats'), useAuthoredWorldPick(reads),
+        useDerivedWorldOptional('allPlaceholders'), useDerivedWorldOptional('placeholderOwners'),
+        useDerivedWorldOptional('playStats'), useDerivedWorldOptional('playEntities'),
+      ];
+      return null;
+    };
+    render(<GameDataProvider><ReadWorld place="world" /><NoWorld><ReadWorld place="library" /></NoWorld></GameDataProvider>);
+    expect(seen.world.every(Boolean)).toBe(true);
+    expect(seen.library.map((value) => value ?? null)).toEqual(seen.world.map(() => null));
   });
 
   it('letters no chip from the world', () => {

@@ -63,6 +63,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
     },
   }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 
 /** A name field reduced to what the offer reads: a value, and the commit handlers the real fields wire. */
 const NameField = ({ root, initial, otherNames, chips, renamed }: {

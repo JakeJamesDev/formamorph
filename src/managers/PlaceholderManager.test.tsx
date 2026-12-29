@@ -49,6 +49,7 @@ let latest: TestWorld;
 vi.mock('@/contexts/GameDataContext', () => ({
   useGameDataOptional: () => gameData,
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 // Radix Select never opens its listbox in jsdom, so the Pins section's source pickers stand in as native
 // selects — the options stay genuinely under test. The trigger's own aria-label names the select and its
 // focus handlers ride on it; text the trigger shows in place of the picked item shows as the picked option.

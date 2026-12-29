@@ -46,6 +46,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
   useGameDataOptional: () => world,
   NoWorld: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 
 // jsdom has no matchMedia; SettingsProvider reads it on mount for the theme.
 if (typeof window.matchMedia !== 'function') {

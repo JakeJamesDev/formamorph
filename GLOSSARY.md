@@ -642,6 +642,10 @@ _Avoid_: UI context, view state
 The module outside React that holds what one mounted World Editor remembers but never saves: the open tab, each tab's selection and sub-tab, the Locations view, the folds of each tree, the list filter, the find bar's open state, the field a jump asks for and the open dialog. It also holds what the Test Bench and the Authoring Tour publish for their parts, such as findings, the publish size and the tour step. It holds no authored world data; an unsaved Tool draft stays here until Save Tool writes it to the world. Each mounted editor makes its own. Parts of the editor read it through per-value hooks.
 _Avoid_: editor context, editor state
 
+**Authored World Store**:
+The module outside React that holds the open world as its author wrote it: the overview and each world list, one value each. A write applies at once, and the parts that read that value redraw together. The world's id, its last saved copy and the unsaved-changes flag are not in it. One exists for each loaded-world provider. World Editor parts read it through per-value hooks; the game reads the whole world through one hook. Undo, save and the unsaved-changes check read the world as last drawn, not the store. A library editor hides it from everything inside.
+_Avoid_: world store, world state, game data store
+
 **View Lifetime**:
 How long one value of the **Game View Store**, or one run handle of the **Game Actions**, lasts: the session, the play or the turn. A session value stays until the player leaves the game. A play value ends when a load replaces the playthrough. A turn value ends when its turn stops being the latest one: at the next send, a roll back, a regenerate or a load. Every value has exactly one.
 _Avoid_: reset scope, clear list, slice scope

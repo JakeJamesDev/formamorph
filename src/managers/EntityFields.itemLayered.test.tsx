@@ -33,6 +33,10 @@ vi.mock('@/contexts/GameDataContext', async (importOriginal) => ({
   useGameData: () => ({ worldOverview: { mediaList: LIST }, addMedia: vi.fn(), entities: [{ id: 'keeper', name: 'Keeper' }], placeholders: [] }),
   useGameDataOptional: () => ({ worldOverview: { mediaList: LIST } }),
 }));
+vi.mock('@/contexts/authoredWorldStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/contexts/authoredWorldStore')>()),
+  useAuthoredWorldOptional: (key: string) => (key === 'worldOverview' ? { mediaList: LIST } : undefined),
+}));
 vi.mock('@/lib/useDownscalePrompt', () => ({
   useDownscalePrompt: () => ({ promptImage: async (url: string) => url, promptImagesBatch: async () => 'off', dialog: null, promptWorld: vi.fn() }),
 }));

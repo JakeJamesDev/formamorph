@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -17,7 +18,7 @@ const book = (entryCount: number): Dictionary => ({
 
 /** The tree as its hosts mount it: real stores, and a real ScrollArea viewport for the virtualizer. */
 function Harness({ books, placeholders = [], hideBookRow }: { books: Dictionary[]; placeholders?: Placeholder[]; hideBookRow?: boolean }) {
-  const store = useDictionaryStoreState(books);
+  const store = useDictionaryStoreState(useState(books));
   return (
     <DictionaryStoreProvider value={store}>
       <PlaceholderStoreProvider value={placeholderStore(placeholders, () => {})}>

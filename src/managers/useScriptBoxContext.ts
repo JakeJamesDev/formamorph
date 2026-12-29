@@ -1,13 +1,20 @@
 import { useMemo } from 'react';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorldPick, useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
+import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
 import { codeBoxOwnerOf } from '@/lib/codeBoxOwner';
-import { statBoxLookups, traitBoxSelf } from '@/lib/codeWorldLookup';
+import { statBoxLookups, traitBoxSelf, type CodeCardWorld } from '@/lib/codeWorldLookup';
 import { ownerOfHome } from '@/lib/sandboxSnapshot';
 import { ownerStatsOf, scriptHomeOf, type ScriptBoxWorld } from '@/lib/scriptBoxHome';
 import { useScriptWorldNames } from '@/lib/useScriptWorldNames';
 import type { ScriptHomeRef } from '@/lib/worldScripts';
 import type { ScriptTiming } from '@/types';
 import type { ScriptBoxContext } from './ScriptBox';
+
+/** Every list a box's cards, its home and its owner's stats read. */
+const reads = slicesToRead(
+  'worldOverview', 'stats', 'statGroups', 'locations', 'connections', 'entities', 'entityGroups', 'traits', 'traitGroups', 'dictionaries',
+  'placeholderGroups', 'scripts', 'tools', 'items', 'slots', 'bodies', 'placements', 'effects', 'effectGroups', 'skills', 'skillGroups', 'options',
+);
 
 const NO_WORLD: ScriptBoxWorld = { stats: [], statGroups: [], traits: [], traitGroups: [], entities: [] };
 
@@ -18,10 +25,18 @@ const NO_WORLD: ScriptBoxWorld = { stats: [], statGroups: [], traits: [], traitG
  * Pass a stable `home`.
  */
 export function useScriptBoxContext(home: ScriptHomeRef, offWorld?: ScriptBoxWorld): ScriptBoxContext {
-  const gameData = useGameDataOptional();
+  const slices = useAuthoredWorldPick(reads);
+  const placeholders = useDerivedWorldOptional('allPlaceholders');
+  const placeholderOwners = useDerivedWorldOptional('placeholderOwners');
+  const placementLetters = usePlacementLetters();
+  const authored = useMemo((): (CodeCardWorld & ScriptBoxWorld) | null => {
+    if (!slices || !placeholders) return null;
+    const { scripts, tools, ...lists } = slices;
+    return { ...lists, worldScripts: scripts, worldTools: tools, placeholders, placeholderOwners, placementLetters };
+  }, [slices, placeholders, placeholderOwners, placementLetters]);
   const { names, placeholderPlaces, world: foldWorld } = useScriptWorldNames();
-  const lookups = useMemo(() => gameData && statBoxLookups(gameData), [gameData]);
-  const world = gameData ?? offWorld ?? NO_WORLD;
+  const lookups = useMemo(() => authored && statBoxLookups(authored), [authored]);
+  const world = authored ?? offWorld ?? NO_WORLD;
 
   return useMemo(() => {
     const placeholders = names.placeholders.list;

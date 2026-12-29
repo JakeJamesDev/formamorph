@@ -110,6 +110,9 @@ export type ListEditorParts = {
 /** The adapter's list side: what the toolbar and the list draw. */
 export type ListSideAdapter = Omit<ListEditorAdapter, 'detail' | 'footer' | 'fills' | 'onDropStale'>;
 
+/** What the list alone draws from, without what only its toolbar reads. */
+export type ListRowsAdapter = Omit<ListSideAdapter, 'add' | 'placeholder'>;
+
 /** The adapter's detail side: what the selected item's panel draws. */
 export type DetailSideAdapter = Pick<ListEditorAdapter, 'detail' | 'footer' | 'fills' | 'holds'>;
 
@@ -144,11 +147,18 @@ export function listEditorToolbar(
   return toolbar;
 }
 
-/** The toolbar and the list: the search, and the switch between the tree and the flat search list. */
+/** The toolbar and the list. */
 export function useListEditorList(
-  adapter: ListSideAdapter,
-  { selectedId, onSelect, search }: Selection & { search: ListSearch },
+  adapter: ListSideAdapter, options: Selection & { search: ListSearch },
 ): Pick<ListEditorParts, 'toolbar' | 'list' | 'ownsSlot'> {
+  return { toolbar: listEditorToolbar(adapter, options), ...useListEditorRows(adapter, options) };
+}
+
+/** The list alone: the switch between the tree and the flat search list. */
+export function useListEditorRows(
+  adapter: ListRowsAdapter,
+  { selectedId, onSelect, search }: Selection & { search: ListSearch },
+): Pick<ListEditorParts, 'list' | 'ownsSlot'> {
   const { t } = useTranslation('game');
   const { names } = adapter;
   const heldId = heldSelection(adapter.holds, selectedId);
@@ -200,7 +210,6 @@ export function useListEditorList(
   const tree = collapse?.rows && adapter.tree ? <TreeFit collapse={collapse} selectedId={heldId}>{adapter.tree}</TreeFit> : adapter.tree;
 
   return {
-    toolbar: listEditorToolbar(adapter, { search }),
     list: ownsSlot ? adapter.tree : withPinned(matches ? searchList(matches) : adapter.isEmpty ? adapter.emptyHint : tree ?? searchList(adapter.rows())),
     ownsSlot,
   };

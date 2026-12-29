@@ -1,3 +1,4 @@
+import { useAuthoredWorldStore } from '@/contexts/authoredWorldStore';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useProvideEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorCommands } from '@/contexts/editorCommandsHost';
@@ -12,14 +13,15 @@ export function useProvideActionInputs({ editorRoot, dockedSearch, onClose }: {
   dockedSearch: EditorRefs['dockedSearch'];
   onClose: () => void;
 }) {
-  const { worldId, isWorldDirty, getWorldData, placeholderOwners, addEntity } = useGameData();
+  const { worldId, isWorldDirty, addEntity } = useGameData();
+  const world = useAuthoredWorldStore();
   const commands = useEditorCommands();
   const { setMode } = useEditorMode();
   const isMobile = useIsMobile();
   const touring = useTouring(worldId);
   const subTabs = useEditorTabTables();
   useProvideEditorActions({
-    isMobile, touring, isWorldDirty, worldId, getWorldData, placeholderOwners, addEntity, setMode, subTabs,
+    isMobile, touring, isWorldDirty, worldId, world, addEntity, setMode, subTabs,
     afterSavesRender: commands.afterSavesRender, promptLeave: commands.promptLeave, onClose, editorRoot, dockedSearch,
   });
 }

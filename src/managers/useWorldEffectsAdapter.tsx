@@ -3,9 +3,11 @@ import { Copy, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { Hint } from '@/components/ui/typography';
-import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter } from '@/components/listEditorHooks';
+import type { DetailSideAdapter, ListEditorAdapter, ListRowsAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { treeParentIds, type TreeCollapse } from '@/components/treeCollapse';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
+import { useGameDataActions } from '@/contexts/GameDataContext';
+import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
 import { presetEffect } from '@/lib/effectPresets';
 import { blankEffect } from '@/lib/effects';
 import { duplicateEffectNode, effectRootCount, flattenEffectTree } from '@/lib/effectGroupTree';
@@ -46,7 +48,9 @@ export type EffectsDetailOptions = {
 };
 
 function useDuplicateEffect(onSelect: (id: string | null) => void) {
-  const { effects, effectGroups, setEffects, setEffectGroups } = useGameData();
+  const effects = useAuthoredWorld('effects');
+  const effectGroups = useAuthoredWorld('effectGroups');
+  const { setEffects, setEffectGroups } = useGameDataActions();
   return (id: string) => {
     const next = duplicateEffectNode(effectGroups, effects, id);
     if (next.groups !== effectGroups) setEffectGroups(next.groups);
@@ -55,17 +59,26 @@ function useDuplicateEffect(onSelect: (id: string | null) => void) {
   };
 }
 
-/** The Effects tab's list side: the folder tree and a flat search over Effects. */
-export function useWorldEffectsList({ selectedId, onSelect, collapse }: EffectsListOptions): ListSideAdapter {
-  const { t } = useTranslation(['editor', 'shared']);
-  const {
-    effects, effectGroups, setEffects, addEffectGroup, removeEffect, placeholders, placementLetters, placeholderOwners,
-  } = useGameData();
-  const { advanced } = useEditorMode();
-  const { known: knownStats } = useStatOwners();
+/** The folders and Effects as the tree lists them, and the tree's folds. */
+function useEffectRows(collapse: TreeCollapse) {
+  const effects = useAuthoredWorld('effects');
+  const effectGroups = useAuthoredWorld('effectGroups');
   const tree = useMemo(() => flattenEffectTree(effectGroups, effects), [effectGroups, effects]);
   const parents = useMemo(() => treeParentIds(tree), [tree]);
-  const duplicate = useDuplicateEffect(onSelect);
+  const list: Pick<ListRowsAdapter, 'collapse' | 'isEmpty'> = {
+    collapse: { noun: 'effects', parents, rows: tree, state: collapse },
+    isEmpty: effects.length === 0 && effectGroups.length === 0,
+  };
+  return { effects, effectGroups, tree, list };
+}
+
+/** The bar above the Effects list: its + menu, its filter and its collapse button. */
+export function useWorldEffectsToolbar({ onSelect, collapse }: Pick<EffectsListOptions, 'onSelect' | 'collapse'>): ListToolbarAdapter {
+  const { t } = useTranslation('editor');
+  const { effects, effectGroups, list } = useEffectRows(collapse);
+  const { setEffects, addEffectGroup } = useGameDataActions();
+  const { advanced } = useEditorMode();
+  const { known: knownStats } = useStatOwners();
 
   // New Effects and groups append at the root; the author drags them into folders.
   const append = (made: Effect) => {
@@ -78,16 +91,42 @@ export function useWorldEffectsList({ selectedId, onSelect, collapse }: EffectsL
     addEffectGroup({ id, name: typed || i18n.t(($) => $.editor.useWorldEffectsAdapter.newGroupName), parentId: null, order: effectRootCount(effectGroups, effects) });
     onSelect(id);
   };
+
+  return {
+    ...list,
+    add: {
+      label: t(($) => $.editor.useWorldEffectsAdapter.addMenu),
+      menu: (
+        <EffectsAddMenu
+          onAddGroup={advanced ? addGroup : undefined}
+          onAddEffect={(typed) => append(blankEffect(typed || undefined))}
+          onAddPreset={(preset, statId, typed) => append(presetEffect(preset, statId, typed, regenUnitOf(knownStats.get(statId) ?? {})))}
+        />
+      ),
+    },
+    placeholder: t(($) => $.editor.useWorldEffectsAdapter.filter),
+  };
+}
+
+/** The Effects tab's list side: the folder tree and a flat search over Effects. */
+export function useWorldEffectsList({ selectedId, onSelect, collapse }: EffectsListOptions): ListRowsAdapter {
+  const { t } = useTranslation(['editor', 'shared']);
+  const { effects, effectGroups, tree, list } = useEffectRows(collapse);
+  const { removeEffect } = useGameDataActions();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = usePlacementLetters();
+  const duplicate = useDuplicateEffect(onSelect);
   const remove = (id: string) => {
     removeEffect(id);
     if (selectedId === id) onSelect(null);
   };
 
   return {
+    ...list,
     tree: (
       <EffectTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} onDuplicate={duplicate} onRemoveEffect={remove} effectMeta={durationMeta} />
     ),
-    collapse: { noun: 'effects', parents, rows: tree, state: collapse },
     // The search results, in tree order. They don't drag: only the tree reorders.
     rows: () => tree.flatMap(({ leaf }) => (leaf ? [{
       id: leaf.id,
@@ -100,19 +139,7 @@ export function useWorldEffectsList({ selectedId, onSelect, collapse }: EffectsL
     }] : [])),
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
     noun: 'effects',
-    add: {
-      label: t(($) => $.editor.useWorldEffectsAdapter.addMenu),
-      menu: (
-        <EffectsAddMenu
-          onAddGroup={advanced ? addGroup : undefined}
-          onAddEffect={(typed) => append(blankEffect(typed || undefined))}
-          onAddPreset={(preset, statId, typed) => append(presetEffect(preset, statId, typed, regenUnitOf(knownStats.get(statId) ?? {})))}
-        />
-      ),
-    },
-    placeholder: t(($) => $.editor.useWorldEffectsAdapter.filter),
     holds: (id) => holdsEffect(id, { effects, effectGroups }),
-    isEmpty: effects.length === 0 && effectGroups.length === 0,
     emptyHint: <Hint className="p-3">{t(($) => $.editor.useWorldEffectsAdapter.emptyHint)}</Hint>,
   };
 }
@@ -120,7 +147,9 @@ export function useWorldEffectsList({ selectedId, onSelect, collapse }: EffectsL
 /** The Effects tab's detail side: the group or Effect panel. */
 export function useWorldEffectsDetail({ onSelect, tab, onTabChange, onOpenSkills, focusField }: EffectsDetailOptions): DetailSideAdapter {
   const { t } = useTranslation('editor');
-  const { effects, effectGroups, removeEffectGroup } = useGameData();
+  const effects = useAuthoredWorld('effects');
+  const effectGroups = useAuthoredWorld('effectGroups');
+  const { removeEffectGroup } = useGameDataActions();
   const byId = useMemo(() => new Map(effects.map((item) => [item.id, item])), [effects]);
   const groupById = useMemo(() => new Map(effectGroups.map((group) => [group.id, group])), [effectGroups]);
   const duplicate = useDuplicateEffect(onSelect);
@@ -159,5 +188,5 @@ export function useWorldEffectsDetail({ onSelect, tab, onTabChange, onOpenSkills
 
 /** The World Editor's Effects tab as one List Editor adapter. The panel's tab is held by the host, so it survives a switch between Effects. */
 export function useWorldEffectsAdapter(options: EffectsListOptions & EffectsDetailOptions): ListEditorAdapter {
-  return { ...useWorldEffectsList(options), ...useWorldEffectsDetail(options) };
+  return { ...useWorldEffectsToolbar(options), ...useWorldEffectsList(options), ...useWorldEffectsDetail(options) };
 }

@@ -45,6 +45,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
     },
   }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 // The pin section is what is under test; the rest of the panel pulls in editors and pickers it has no use for.
 vi.mock('@/components/prompt/PlaceholderField', () => ({
   default: (props: { label: string; value: string }) => <input readOnly aria-label={props.label} value={props.value} />,

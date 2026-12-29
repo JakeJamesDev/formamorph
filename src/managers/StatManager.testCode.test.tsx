@@ -57,6 +57,7 @@ vi.mock('@/contexts/GameDataContext', () => {
   });
   return { useGameData: world, useGameDataOptional: () => (noWorld.current ? null : world()) };
 });
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 vi.mock('@/lib/useBodyMorphNames', () => ({
   useRowMorphSources: () => ({ sources: [], loading: false, load: vi.fn() }),
 }));

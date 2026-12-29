@@ -1,11 +1,12 @@
 import { createContext, useContext, useMemo } from 'react';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorldPick, useDerivedWorldOptional, useGameDataActionsOptional } from '@/contexts/authoredWorldStore';
 import { useOpeningPickContext } from '@/contexts/OpeningPickContext';
 import { editorGateInput } from '@/lib/owners';
 import { blueprintGateStats, startingGateStats } from '@/lib/gateStats';
 import type { GateInput } from '@/lib/traitGates';
 import type { ConditionMap } from '@/lib/gates';
 import type { PinEditorWorld } from '@/lib/placeholderPins';
+import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
 import type { PlacementLetters } from '@/lib/placementLetters';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import type { Body, Entity, Placeholder, Stat, StatGroup, Trait, TraitGroup } from '@/types';
@@ -72,19 +73,21 @@ export function useTraitStore(): TraitStore {
   return store;
 }
 
+const reads = slicesToRead(
+  'worldOverview', 'stats', 'statGroups', 'locations', 'entities', 'traits', 'traitGroups', 'placeholderGroups', 'items', 'bodies', 'options',
+);
+
 /** The trait store in scope, or null where there is neither a provided one nor a world. */
 export function useOptionalTraitStore(): TraitStore | null {
   const provided = useContext(TraitStoreContext);
-  const world = useGameDataOptional();
-  const traits = world?.traits;
-  const traitGroups = world?.traitGroups;
-  const entities = world?.entities;
-  const stats = world?.stats;
-  const statGroups = world?.statGroups;
-  const items = world?.items;
-  const options = world?.options;
-  const weather = world?.worldOverview?.weather;
-  const defaultTime = world?.worldOverview?.defaultTime;
+  const world = useAuthoredWorldPick(reads);
+  const actions = useGameDataActionsOptional();
+  const placeholders = useDerivedWorldOptional('allPlaceholders');
+  const placeholderOwners = useDerivedWorldOptional('placeholderOwners');
+  const placementLetters = usePlacementLetters();
+  const { worldOverview, stats, statGroups, locations, entities, traits, traitGroups, placeholderGroups, items, bodies, options } = world ?? {};
+  const weather = worldOverview?.weather;
+  const defaultTime = worldOverview?.defaultTime;
   // The World Editor's shared Opening pick: what an Opening Condition reads, and the Openings it offers.
   const openingPick = useOpeningPickContext();
   const opening = openingPick?.pick;
@@ -97,27 +100,31 @@ export function useOptionalTraitStore(): TraitStore | null {
     ),
     [traits, traitGroups, entities, items, options, weather, defaultTime, opening, openings, stats, statGroups],
   );
+  // The pin facts are cached by this object, so it keeps one identity while its lists are equal.
+  const pinWorld = useMemo<PinEditorWorld | null>(() => (placeholders ? {
+    traits, traitGroups, entities, locations, stats, statGroups, placeholders, placeholderOwners, placeholderGroups, options, placementLetters,
+  } : null), [traits, traitGroups, entities, locations, stats, statGroups, placeholders, placeholderOwners, placeholderGroups, options, placementLetters]);
   if (provided) return provided;
-  if (!world) return null;
+  if (!world || !actions || !placeholders) return null;
   return {
     traits: world.traits,
     traitGroups: world.traitGroups,
     entities: world.entities,
-    placeholders: world.placeholders,
+    placeholders,
     stats: world.stats,
     statGroups: world.statGroups,
-    placementLetters: world.placementLetters,
-    placeholderOwners: world.placeholderOwners,
-    setTraits: world.setTraits,
-    setTraitGroups: world.setTraitGroups,
-    updateTrait: world.updateTrait,
-    updateTraitGroup: world.updateTraitGroup,
-    removeTrait: world.removeTrait,
-    removeTraitGroup: world.removeTraitGroup,
-    editEntity: world.editEntity,
-    retargetConditions: world.retargetConditions,
+    placementLetters,
+    placeholderOwners,
+    setTraits: actions.setTraits,
+    setTraitGroups: actions.setTraitGroups,
+    updateTrait: actions.updateTrait,
+    updateTraitGroup: actions.updateTraitGroup,
+    removeTrait: actions.removeTrait,
+    removeTraitGroup: actions.removeTraitGroup,
+    editEntity: actions.editEntity,
+    retargetConditions: actions.retargetConditions,
     gateInput,
-    bodies: world.bodies,
-    pinWorld: world,
+    bodies,
+    pinWorld,
   };
 }
