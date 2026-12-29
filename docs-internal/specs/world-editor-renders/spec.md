@@ -61,7 +61,7 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
 
 ## User Stories
 
-1. As an author, I want a typed letter to redraw only the field, its list row and the save status, so that typing stays fast in a large world.
+1. As an author, I want a typed letter to redraw only the field, its list, the history pill and the save status, so that typing stays fast in a large world.
 2. As an author, I want a tab change to draw only the new tab, so that the editor answers at once.
 3. As an author, I want a click into a field to redraw no panel, so that focus never costs a wait.
 4. As an author, I want a folded tree group to redraw only its tree, so that folding is quick in a long list.
@@ -80,12 +80,13 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
 17. As an author who edits a world over a running game, I want the game behind the editor to keep its own redraw rules.
 18. As a player, I want the game to read the authored world as it does today.
 19. As an author with many placeholders, I want an edit elsewhere to leave every chip field alone, so that a panel full of fields stays quick.
-20. As an author, I want a rename to show at once in every open part that prints the name, as today.
-21. As an author, I want a change from another browser tab to raise the same prompt, as today.
-22. As an author who uses the library editors, I want them to look and behave as they do today.
-23. As a developer, I want a test that names the part, the layout and the change when a part redraws too often, so that I find the cause at once.
-24. As a developer, I want lint to refuse a whole-world read in an editor file, so that the problem cannot return through a new panel.
-25. As a developer, I want the editor's test files to run faster, so that the gates and server-pc finish sooner.
+20. As an author, I want an import to finish when I leave the Media tab, as today.
+21. As an author, I want a rename to show at once in every open part that prints the name, as today.
+22. As an author, I want a change from another browser tab to raise the same prompt, as today.
+23. As an author who uses the library editors, I want them to look and behave as they do today.
+24. As a developer, I want a test that names the part, the layout and the change when a part redraws too often, so that I find the cause at once.
+25. As a developer, I want lint to refuse a whole-world read in an editor file, so that the problem cannot return through a new panel.
+26. As a developer, I want the editor's test files to run faster, so that the gates and server-pc finish sooner.
 
 ## Implementation Decisions
 
@@ -102,33 +103,45 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
   - tree folds, one value per tree, so one tree's fit redraws only that tree;
   - the list filter, the find bar's state and the field a jump asks for;
   - the Test Bench and tour values that a part shows, the save status, and which dialog is open;
-  - a tab's own state that lasts through a tab change today: tool and option drafts, the media filter, search folds, a refused script edit.
+  - a tab's own state that lasts through a tab change today: Tool drafts, the Media filter and its empty frame, search folds, a refused script edit, and the script to focus. Each tab ticket lists every state in its adapter and says where it goes.
+  - Each tab's selection, sub-tab and folds are separate values. A part that follows the open tab gets the new tab's value in the same render.
+  - State that a component sets while it renders stays React state in that component. The opened world's id and the exit prompt are the two cases.
   - Refs stay refs. State that one small part alone uses stays in that part.
 - **D4. Actions.** The editor's calls (show a tab, select, navigate to a finding or a hit, open Find, leave) read both stores when they run. One context gives them out as one object that is stable for the editor's life. **Game Actions** is the pattern.
+  - A call that pairs the lists with the world's id, load or saved copy reads all of them from the last commit.
 
 **Authored World Store**
 
-- **D5. The lists live in the store.** Each world list the data provider holds as React state becomes one slice, and the slice's setter replaces the state setter. A write applies at once and schedules its readers' redraw in the same batch, so one edit is still one commit. A copy that is published after each commit was rejected: it draws every edit twice and can show old and new values together.
+- **D5. The lists live in the store.** Each world list and the overview become one slice each, and the slice's setter replaces the state setter. The dictionaries' state hook takes its state from outside, so the library Dictionary Editor keeps its own. A write applies at once and schedules its readers' redraw in the same batch, so one edit is still one commit. A copy that is published after each commit was rejected: it draws every edit twice and can show old and new values together.
 - **D6. The provider stays the owner.** Load, save, the recorder, the dirty check and the per-record writes keep their code and order. The recorder still compares committed values. "Read off the last commit" calls keep that meaning unless a test shows that nothing depends on it.
-- **D7. Derived values.** The combined placeholders, their letters and owners, the play lists, the dirty flag and the marker are derived once in the provider. Each gets its own per-value read and keeps its identity while it is equal, as today.
+- **D7. Derived values.** The combined placeholders, their letters and owners, the play lists, the dirty flag and the marker are derived once in the provider. Each reaches its readers from the provider's own render, in its own context, and keeps its identity while it is equal. No effect publishes one.
+  - The world's id, its load, its stored flag, the change from another browser tab and the world metadata get per-value reads the same way.
 - **D8. Two ways to read.** Editor files use per-value hooks. The game keeps the whole-world hook, which keeps its shape. A component moves over completely in one step and never mixes the two. A lint rule refuses the whole-world hook in editor files once the last one has moved.
   - A file that only writes uses the stable actions context from Large World Performance, and never redraws for the world.
   - A hook that the game and the editor share takes per-value reads too. The game's result stays the same.
-- **D9. The placeholder and dictionary stores.** Each splits into stable calls and per-value reads. A field reads the vocabulary it shows; the placeholder tree and the dictionary tree read the lists. The library editors provide their own stores through the same interface, so their fields work as today (Q3).
+- **D9. The placeholder and dictionary stores.** Each splits into stable calls and per-value reads. A field reads the vocabulary it shows; the placeholder tree and the dictionary tree read the lists. The library editors provide their own stores through the same interface, so their fields work as today (Q3). The ticket also updates the Placeholder Store entry in the glossary, which names only the write side.
 - Gameplay still never writes the authored world. A library editor still hides the world from everything under it.
 
 **The editor's parts**
 
 - **D10. The shell.** The editor's root draws the layout only: the app bar slot, the section rail, the panels and their sizes, and the mobile layout. These are parts that read their own values: the app bar, the save status, the history pill, the section rail, the find bar, the list, the detail with its palette and footer, the Test Bench, the tour bar, note and In Game pane, and the dialogs.
+  - Work that has no face of its own runs in always-mounted parts that draw nothing: the Test Bench run, Import Media, the library links, Auto Save and leaving. Each hands out only the values that a part shows.
+  - Import Media keeps running when the author leaves the Media tab. Its prompt still shows only on that tab.
+  - The list part draws its toolbar and its footer. On mobile, the shell also reads whether a detail is open.
+  - "This world has hidden data" is a derived yes or no.
 - **D11. The open tab only.** Each tab's adapter splits into a list half and a detail half, and only the open tab's halves are mounted. The **List Editor** keeps its composed form for the library editors (Q3).
-  - "Does this list hold this item" becomes a pure read of the world lists, so history and jumps can ask about a hidden tab.
-  - A store watch clears a selection whose item is gone, on hidden tabs too.
+  - Each tab supplies two pure rules: whether a selection is still valid, and what replaces it. The rules read the world lists and the tab state they need, such as the Media filter or a Tool draft.
+  - Openings falls back to This World. Media falls back to the gallery's last image, or to nothing. Every other tab clears.
+  - History and jumps ask about a hidden tab through the same rules.
+  - One always-mounted part applies the rules to every tab, in an effect after the commit. It never runs inside a store write, because a write to several lists is half done there.
+  - An effect that reacts to a changed selection must also work when its tab mounts with that selection. Scripts keeps its last shown selection in the Editor View Store, so a jump from another tab still opens the right view.
   - A tab's confirm dialog is its own part and reads the item when it opens.
 - **D12. Memo.** The parts in D10 are wrapped in `memo`. Their children get no blanket memo; a child gets one only when a measurement shows it is slow.
 
 **Order and records**
 
 - **D13. Order.** Small fixes; the Editor View Store with the redraw test; the shell and its parts; the tabs, in small groups; the Authored World Store with one tab moved to prove it; the other readers, in batches; the placeholder and dictionary stores; then the lint rule. Each step lands alone with the editor's tests green. The redraw test starts with the parts that are done and grows with each ticket.
+  - Until a tab is split, one host for the open tab calls its unsplit adapter and draws its list and detail. Hidden tabs keep running until their own ticket. The redraw test adds a tab's list and detail rows when that tab is split.
 - The ticket that adds a store also adds its glossary entry. A new ADR that extends ADR-0023 records both stores and D5's rejected copy.
 
 ## Testing Decisions
@@ -141,15 +154,17 @@ A good test does what an author does and asserts on what the author sees, or cou
 |---|---|
 | Click into another field | none |
 | Fold a tree group | the list |
-| Select another item | the list, the detail |
+| Select another item | the list, the detail, and on mobile the shell when the detail opens or closes |
 | Change a sub-tab | the detail |
-| Change the tab | the section rail, the list, the detail, and the shell when the layout differs |
-| Type one letter in a field | the detail, the list that shows the item, and the save status and history pill when their state changes |
-| Type in Find | the find bar |
+| Change to a tab already visited | the section rail, the list, the detail, and the shell when the layout differs |
+| Change to a tab for the first time | the same; the list may draw once more to fit its tree |
+| Type one letter in a field | the detail, the list that shows the item, the history pill, and the save status when its state changes. Also the open Test Bench, the find bar while a search runs, and the app bar for the world's name |
+| Type in Find, before the search runs | the find bar |
+| Find moves to a hit | the find bar, and the parts that the new tab, selection or field changes |
 | New Test Bench findings | the Test Bench and its badge |
 | Change between Simple and Advanced | every part that differs between the modes |
 | Type an entity's name while a placeholder field shows | that field does not redraw, unless its vocabulary changes |
-| A write to a world list the open tab does not show | none |
+| A write to a world list the open tab does not show | the history pill, and the save status when its state changes |
 
 - A part that reads a derived value, such as the combined placeholders, may redraw when that value changes. The ticket that moves the part adds its row.
 - A failure names the part, the layout and the change.
@@ -157,7 +172,16 @@ A good test does what an author does and asserts on what the author sees, or cou
 
 **Existing tests are the parity net.** The editor's 93 view test files (1,199 tests) and the panels' own tests keep their steps and assertions. A test helper may change behind the same member names, and a mock may change its target; 36 test files mock the world data module. Each ticket lists what it touched. A test that breaks is a regression, not a test to adjust.
 
-**Risky spots that need their own test before the code moves,** where none exists: the caret in a field in the middle of its text, a write on blur with the history place, undo across several lists at once, and a deleted item on a hidden tab.
+**Risky spots that need their own test before the code moves,** where none exists:
+
+- the caret in a field in the middle of its text
+- a write on blur with the history place
+- undo across several lists at once
+- a deleted item on a hidden tab
+- an import that finishes after the author leaves Media
+- an unsaved Tool draft kept through a tab change and an edit elsewhere
+- a placeholder moved between owners while it is selected
+- a jump from another tab to a script in another Scripts view
 
 **Reports (Q1).** Each ticket reports the ten profiled test files on server-pc, before and after, run at the same time. A ticket that changes typing also reports the `typing` step of the editor-speed harness. The last recorded typing result there was 264 to 288 ms (p95) at 6x CPU slowdown.
 
