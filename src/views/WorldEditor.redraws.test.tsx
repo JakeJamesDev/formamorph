@@ -1,5 +1,6 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { asMobile, benchEditorWorld, renderOnHeldClock } from '@/test/worldEditorBench';
+import { asMobile, benchEditorWorld, openEditorTab, renderOnHeldClock } from '@/test/worldEditorBench';
 import { passTime } from '@/test/fakeClock';
 import { commitsOf, countedParts, resetRedraws, runsOf, type Layout, type RedrawRow } from '@/test/redraws';
 import { markTutorialSeen, TUTORIALS } from '@/lib/tutorials';
@@ -26,24 +27,64 @@ vi.mock('react-toastify', () => ({
 vi.mock('@/services/ModelStorageService', () => ({ default: { getModelMetadata: vi.fn().mockResolvedValue([]) } }));
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 
-/** The editor root is the shell: it calls this hook once per run of its function, and nothing else calls it. */
-vi.mock('@/lib/authoringTour/useAuthoringTour', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/authoringTour/useAuthoringTour')>();
-  const { useRedrawCount } = await import('@/test/redraws');
-  return {
-    ...real,
-    useAuthoringTour: function useCountedAuthoringTour(...args: Parameters<typeof real.useAuthoringTour>) {
-      useRedrawCount('editor root');
-      return real.useAuthoringTour(...args);
-    },
-  };
-});
-
-vi.mock('@/components/editor/FindBarPart', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/components/editor/FindBarPart')>();
-  const { counted } = await import('@/test/redraws');
-  return { ...real, FindBarPart: counted('find bar', real.FindBarPartBody) };
-});
+/** Each part of the shell, counted at its own function. `shell` is the layout; `mode gate` and `bench run` sit
+ *  above it. A tab's list and detail are counted when that tab is split. */
+vi.mock('@/views/worldEditor/ModeGate', async (real) => (await import('@/test/redraws')).countedModule(await real(), { ModeGate: 'mode gate' }));
+vi.mock('@/views/worldEditor/BenchRun', async (real) => (await import('@/test/redraws')).countedModule(await real(), { BenchRun: 'bench run' }));
+vi.mock('@/views/worldEditor/EditorShell', async (real) => (await import('@/test/redraws')).countedModule(await real(), { EditorShell: 'shell' }));
+vi.mock('@/views/worldEditor/AppBar', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  AppBar: 'app bar',
+  MobileHeader: 'mobile header',
+}));
+vi.mock('@/views/worldEditor/chromeParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  ModeSwitch: 'mode switch',
+  HistoryPart: 'history pill',
+  BenchButton: 'bench button',
+  SaveStatusButton: 'save status',
+  FindButton: 'find button',
+  FloatingFind: 'floating find',
+  SectionRail: 'section rail',
+  SectionsBarPart: 'sections bar',
+}));
+vi.mock('@/views/worldEditor/DetailPalette', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  DetailPalette: 'palette',
+}));
+vi.mock('@/views/worldEditor/detailParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  DetailFooterPart: 'detail footer',
+}));
+vi.mock('@/views/worldEditor/listParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  ListPane: 'list pane',
+  DesktopFooter: 'desktop footer',
+  MobileTabs: 'mobile list holder',
+  MobileFooter: 'mobile footer',
+}));
+vi.mock('@/views/worldEditor/benchParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  BenchPanel: 'bench panel',
+  BenchDock: 'bench dock',
+  BenchDrawer: 'bench drawer',
+}));
+vi.mock('@/views/worldEditor/TourViews', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  TourBarPart: 'tour bar',
+  TourNotes: 'tour notes',
+  InPlayPanel: 'in game panel',
+  InPlaySheet: 'in game sheet',
+}));
+vi.mock('@/views/worldEditor/dialogParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  AddFromLibraryDialogs: 'add from library',
+  ReplaceSourceDialogs: 'replace source',
+}));
+vi.mock('@/views/worldEditor/LinkingHost', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  LinkingDialogs: 'link dialogs',
+}));
+vi.mock('@/views/worldEditor/EditorRuns', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  AutoSaveRun: 'auto save',
+  WorldExportDialogs: 'export dialogs',
+  ExitPrompt: 'exit prompt',
+  ChangedElsewhere: 'changed elsewhere',
+  LeaveRun: 'leave',
+}));
+vi.mock('@/views/worldEditor/EditorRoutes', async (real) => (await import('@/test/redraws')).countedModule(await real(), { EditorRoutes: 'routes' }));
+vi.mock('@/components/editor/FindBarPart', async (real) => (await import('@/test/redraws')).countedModule(await real(), { FindBarPart: 'find bar' }));
 
 const rows = Object.values(import.meta.glob<{ rows: RedrawRow[] }>('../test/redrawRows/*.rows.ts', { eager: true }))
   .flatMap((file) => file.rows);
@@ -69,13 +110,41 @@ describe.each<Layout>(['desktop', 'mobile'])('redraws on %s', (layout) => {
     await passTime(2000);
     await row.prepare?.(layout);
     // A part that lost its counter would pass every row.
-    expect(runsOf('editor root')).toBeGreaterThan(0);
+    expect(runsOf('shell')).toBeGreaterThan(0);
     resetRedraws();
     await row.act(layout);
     for (const part of new Set([...countedParts(), ...row.redraws])) {
       const message = `${part}, ${layout}, ${row.change}`;
       if (row.redraws.includes(part)) expect(commitsOf(part), message).toBe(1);
       else expect(runsOf(part), message).toBe(0);
+    }
+  });
+
+  // The open tab reads the links, so its list and footer run too.
+  it('Open the link picker leaves Add From Library alone', async () => {
+    renderOnHeldClock(WORLD, 'simple');
+    await passTime(2000);
+    openEditorTab(/Entities/);
+    fireEvent.click(screen.getByText('Odd Wick'));
+    await passTime(2000);
+    fireEvent.click(screen.getByRole('button', { name: 'More library actions' }));
+    resetRedraws();
+    fireEvent.click(screen.getByRole('button', { name: 'Link to Library Item…' }));
+    await passTime(100);
+    expect(runsOf('link dialogs')).toBeGreaterThan(0);
+    expect(runsOf('add from library'), layout).toBe(0);
+  });
+
+  // The Bench and tour values renew on a tab switch, so their parts run. A row lists parts that commit once.
+  it('Switch to another tab leaves the layout and the app bar alone', async () => {
+    renderOnHeldClock(WORLD, 'simple');
+    await passTime(2000);
+    resetRedraws();
+    openEditorTab(/Stats/);
+    await passTime(100);
+    expect(runsOf('routes')).toBeGreaterThan(0);
+    for (const part of ['shell', 'mode gate', 'app bar', 'mobile header', 'history pill', 'save status', 'add from library', 'exit prompt']) {
+      expect(runsOf(part), `${part}, ${layout}`).toBe(0);
     }
   });
 });

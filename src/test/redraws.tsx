@@ -38,3 +38,12 @@ export function counted<P extends object>(part: string, Body: (props: P) => Reac
     return Body(props);
   });
 }
+
+/** A part module with each named export counted. `parts` maps an export to the part's name; the module also
+ *  exports the part's own function as `<export>Body`. */
+export function countedModule<M extends object>(real: M, parts: Partial<Record<keyof M & string, string>>): M {
+  const exports = real as Record<string, unknown>;
+  const counters = Object.entries(parts as Record<string, string>)
+    .map(([name, part]) => [name, counted(part, exports[`${name}Body`] as (props: object) => ReactNode)]);
+  return { ...real, ...Object.fromEntries(counters) };
+}

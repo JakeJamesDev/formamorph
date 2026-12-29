@@ -6,7 +6,7 @@ import { createHelpLineScan, helpCapFailures, type HelpExemption } from '@/test/
 /** The Writing Guide's help-line cap. */
 const MAX_WORDS = 12;
 
-const FOLDERS = ['src/managers', 'src/components/editor'];
+const FOLDERS = ['src/managers', 'src/components/editor', 'src/views/worldEditor'];
 
 /** Dialogs and fields the World Editor shares with other surfaces. */
 const SHARED = [

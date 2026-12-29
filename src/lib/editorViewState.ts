@@ -16,6 +16,7 @@ import type { TraitPanelTab } from '@/views/traitPanelTabs';
 import type { DictionaryPanelTab } from '@/views/dictionaryPanelTabs';
 import type { DictionaryBookPanelTab } from '@/views/dictionaryBookPanelTabs';
 import type { ConnectionOpen } from '@/managers/LocationConnections';
+import type { SaveStatus } from '@/components/editor/useSaveStatus';
 
 // Object keys, so a RevealTab without one fails to type.
 const TABS: Record<RevealTab, true> = {
@@ -66,6 +67,12 @@ export type EditorViewState = PerTab<'selection', string | null> & PerTab<'folds
   openDialog: 'addEntity' | 'addDictionary' | null;
   /** The picker reopens on the picks already made. */
   resumePicker: boolean;
+  /** What the Save face shows. */
+  saveStatus: SaveStatus;
+  /** An autosave wrote the open world during this visit. */
+  autoSaved: boolean;
+  /** The Authoring Tour runs on the open world. */
+  touring: boolean;
 };
 
 export type EditorViewStore = SliceStore<EditorViewState>;
@@ -105,5 +112,8 @@ export function createEditorViewStore(initialTab: string = WORLD_EDITOR_TABS[0].
     connectionOpen: null,
     openDialog: null,
     resumePicker: false,
+    saveStatus: 'clean',
+    autoSaved: false,
+    touring: false,
   });
 }

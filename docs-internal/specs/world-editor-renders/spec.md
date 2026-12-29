@@ -107,7 +107,7 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
   - a tab's own state that lasts through a tab change today: Tool drafts, the Media filter and its empty frame, search folds, a refused script edit, and the script to focus. Each tab ticket lists every state in its adapter and says where it goes.
   - Each tab's selection, sub-tab and folds are separate values. A part that follows the open tab gets the new tab's value in the same render.
   - State that a component sets while it renders stays React state in that component. The opened world's id and the exit prompt are the two cases.
-  - The Test Bench values move with ticket 05. The tour values and the save status move with ticket 04. The image optimize progress moves with ticket 09, and its run outlives the Media tab as Import Media does. An adapter's own state moves when its tab is split.
+  - The save status, and whether a tour runs, move with ticket 04. The Test Bench values and the other tour values move with ticket 05. The library links hand out single values from ticket 11 on. The image optimize progress moves with ticket 09, and its run outlives the Media tab as Import Media does. An adapter's own state moves when its tab is split.
   - Refs stay refs. State that one small part alone uses stays in that part.
 - **D4. Actions.** The editor's calls (show a tab, select, navigate to a finding or a hit, open Find, leave) read both stores when they run. One context gives them out as one object that is stable for the editor's life. **Game Actions** is the pattern.
   - Save, Auto Save, discard, export, image optimize and the library links are not actions. Each moves with the part that runs it.
@@ -131,8 +131,9 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
 - **D10. The shell.** The editor's root draws the layout only: the app bar slot, the section rail, the panels and their sizes, and the mobile layout. These are parts that read their own values: the app bar, the save status, the history pill, the section rail, the find bar, the list, the detail with its palette and footer, the Test Bench, the tour bar, note and In Game pane, and the dialogs.
   - Work that has no face of its own runs in always-mounted parts that draw nothing: the Test Bench run, Import Media, the library links, Auto Save and leaving. Each hands out only the values that a part shows.
   - Import Media keeps running when the author leaves the Media tab. Its prompt still shows only on that tab.
-  - The list part draws its toolbar and its footer. On mobile, the shell also reads whether a detail is open.
+  - The list part draws its toolbar and its footer. On mobile, one part holds the list and the detail and reads whether a detail is open; the shell does not.
   - "This world has hidden data" is a derived yes or no.
+  - Until ticket 05, the Test Bench hook runs in a small provider around the shell, not in the root. A part that shows a Test Bench value reads it from that provider's context.
 - **D11. The open tab only.** Each tab's adapter splits into a list half and a detail half, and only the open tab's halves are mounted. The **List Editor** keeps its composed form for the library editors (Q3).
   - Each tab supplies two pure rules: whether a selection is still valid, and what replaces it. The rules read the world lists and the tab state they need, such as the Media filter or a Tool draft.
   - Openings falls back to This World. Media falls back to the gallery's last image, or to nothing. Every other tab clears.
@@ -158,7 +159,7 @@ A good test does what an author does and asserts on what the author sees, or cou
 |---|---|
 | Click into another field | none |
 | Fold a tree group | the list |
-| Select another item | the list, the detail, and on mobile the shell when the detail opens or closes |
+| Select another item | the list, the detail, and on mobile the part that holds them when the detail opens or closes |
 | Change a sub-tab | the detail |
 | Change to a tab already visited | the section rail, the list, the detail, and the shell when the layout differs |
 | Change to a tab for the first time | the same; the list may draw once more to fit its tree |

@@ -47,7 +47,7 @@ Each area of the Catalog Move writes into one namespace:
 | The main menu, `src/components/menu/` | 10 | `game` |
 | The community browser, `src/components/community/`, `src/components/events/`, publishing | 11 | `shared` for the files the account site reaches (`shared.community`, `shared.feedback`, `shared.events`); `game` for the rest |
 | The other views, `src/components/library/`, `road/`, `whatsNew/`, `presetHeader/` | 12 | `game` |
-| `src/views/WorldEditor.tsx`, `src/components/editor/` | 13 | `editor` |
+| `src/views/WorldEditor.tsx`, `src/views/worldEditor/`, `src/components/editor/` | 13 | `editor` |
 | `src/managers/` | 14, 15 | `editor` |
 | `src/components/prompt/`, `src/lib/chipValues/` | 16 | `game`; `editor` for `PlaceholderField` and `PlaceholderPaletteBar` |
 | Formaquestion, the authoring tours, `src/lib/docs/` | 17 | `help`; `game` (`game.formaquestion`, `game.modelDownloadBar`) for the files an import path reaches outside the help gates |
