@@ -254,3 +254,66 @@ describe('an entity’s Skills', () => {
     expect(document.body.textContent).toMatch(/Skills tab/);
   });
 });
+
+describe('a Skill’s Stat Terms', () => {
+  const hit: Skill = {
+    id: 'hit', name: 'Hit', description: '', target: 'enemies',
+    rows: [
+      { id: 'hurt', kind: 'stat', statId: 'vigor', facet: 'value', amount: -8 },
+      { id: 'curse', kind: 'effect', effectId: 'venom' },
+    ],
+  };
+  const openResults = (skill: Skill, mode: 'simple' | 'advanced' = 'simple') => {
+    const bench = renderSkillsTab(world({ skills: [skill] }), mode);
+    selectSkillRow(skill.name);
+    openSkillFieldsTab('Results');
+    return bench;
+  };
+  const popover = (part: 'Amount' | 'Power') => {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${part}: `) }));
+    return within(screen.getByRole('dialog'));
+  };
+  const close = () => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  const rowsOf = (bench: ReturnType<typeof openResults>) => bench.ctx().getWorldData().skills![0].rows;
+
+  it.each(['simple', 'advanced'] as const)('adds, edits and removes a term on both row kinds in %s mode', (mode) => {
+    const bench = openResults(hit, mode);
+    for (const part of ['Amount', 'Power'] as const) {
+      const editor = popover(part);
+      pickOption('Add a stat…', 'Vigor');
+      fireEvent.change(editor.getByRole('spinbutton', { name: 'Multiplier' }), { target: { value: '0.5' } });
+      fireEvent.change(editor.getByRole('spinbutton', { name: 'At Most' }), { target: { value: '40' } });
+      close();
+    }
+    const round = popover('Amount').getByRole('checkbox', { name: 'Round to a Whole Number' });
+    fireEvent.click(round);
+    close();
+    expect(rowsOf(bench)).toMatchObject([
+      { amount: 8, scale: { direction: 'lower', round: false, atMost: 40, terms: [{ statId: 'vigor', multiplier: 0.5 }] } },
+      { power: 1, scale: { atMost: 40, terms: [{ statId: 'vigor', multiplier: 0.5 }] } },
+    ]);
+    for (const part of ['Amount', 'Power'] as const) {
+      fireEvent.click(popover(part).getByRole('button', { name: 'Remove Stat' }));
+      close();
+    }
+    expect(rowsOf(bench)).toEqual([hit.rows[0], { ...hit.rows[1], power: 1 }]);
+  });
+
+  it('says what lands only when the Skill can reach more than one target', () => {
+    const scale = { direction: 'lower' as const, terms: [{ id: 'a', of: 'target' as const, statId: 'vigor', part: 'value' as const, multiplier: 1 }] };
+    const onUser: Skill['rows'] = [{ id: 'hurt', kind: 'stat', on: 'user', statId: 'vigor', facet: 'value', amount: 8, scale }];
+    openResults({ ...hit, rows: onUser });
+    expect(sentences()[0]).toMatch(/ for each target\.$/);
+    cleanup();
+    openResults({ ...hit, target: 'one', rows: onUser });
+    expect(sentences()[0]).not.toContain('for each target');
+  });
+
+  it('keeps a term whose stat is deleted, and shows it as broken', () => {
+    const scale = { direction: 'lower' as const, terms: [{ id: 'a', of: 'user' as const, statId: 'vigor', part: 'value' as const, multiplier: 1 }] };
+    const bench = openResults({ ...hit, rows: [{ id: 'hurt', kind: 'stat', statId: 'vigor', facet: 'value', amount: 8, scale }] });
+    act(() => { bench.ctx().updateEntity({ ...hero, stats: [] }); });
+    expect(rowsOf(bench)).toMatchObject([{ scale }]);
+    expect(sentences()[0]).toContain('unknown stat');
+  });
+});

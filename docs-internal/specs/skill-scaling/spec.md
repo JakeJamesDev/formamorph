@@ -142,7 +142,7 @@ From the grill of 2026-12-28. R-numbers without a prefix are the Skills spec's (
 
 **World Editor**
 
-- The amount and power tokens show the equation when the row has a scale. At Least and At Most follow the equation in the sentence. Rounding that is turned off shows only in the popover. The equation wraps inside the sentence on a narrow panel.
+- The amount and power tokens show the equation when the row has a scale. At Least and At Most follow the equation in the sentence. Rounding that is turned off shows only in the popover. A base of 0 is left out of the sentence. The equation wraps inside the sentence on a narrow panel.
 - A click opens the popover. With no terms, it holds today's number box and one quiet "Add a stat…" control. With terms, it also holds the direction switch (stat rows), a row per term, At Least, At Most, the rounding switch (stat rows) and the preview. With terms, the base box takes any number, 0 and negative included, for an amount and for a power.
 - The first term turns a signed amount into a direction and a strength: −20 becomes Lower and 20. An amount of 0 starts as Raise. Removing the last term turns the base back into a plain amount, stopped at 0, and drops the limits and the rounding flag. So Lower with a base of −10 becomes 0, never +10. A base power above 0 stays as the plain power. A base power of 0 or less goes back to full power, and the sentence says so at once.
 - The first term on an Effect at full power starts from a base of 1.

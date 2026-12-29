@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BROKEN_CLASS, MUTED_SENTENCE_TOKEN_CLASS, brokenMark } from '@/components/ui/sentence-token';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { FieldError, SectionTitle } from '@/components/ui/typography';
-import { fieldFrame } from '@/lib/historyField';
+import { fieldFrame, fieldHolds } from '@/lib/historyField';
 import {
   STAT_TERM_DIRECTIONS, STAT_TERM_PARTS, STAT_TERM_SIDES, amountWithTerms, powerWithTerms, scaledAmount, scaledPower, type TermStatOf,
 } from '@/lib/statTerms';
@@ -27,15 +27,18 @@ type T = TFunction<'editor'>;
 type Limits = Pick<PowerScale, 'atLeast' | 'atMost'>;
 type Frame = ReturnType<typeof fieldFrame>;
 
-/** The history frames of a row's `scale`: one of its own fields, or a field of one term. */
+/** The history frames of a row's `scale`: one of its own fields, one term, or a field of one term. */
 interface ScaleFrames {
   field: (field: keyof AmountScale) => Frame;
-  term: (termId: string, field: keyof StatTerm) => Frame;
+  term: (termId: string, field?: keyof StatTerm) => Frame;
+  /** The add control, which also stands in for a term that is gone. */
+  addTerm: () => Frame;
 }
 
 const scaleFrames = (rowId: string): ScaleFrames => ({
   field: (field) => fieldFrame('rows', rowId, 'scale', field),
-  term: (termId, field) => fieldFrame('rows', rowId, 'scale', 'terms', termId, field),
+  term: (termId, field) => fieldFrame('rows', rowId, 'scale', 'terms', termId, ...(field ? [field] : [])),
+  addTerm: () => ({ ...fieldFrame('rows', rowId, 'scale', 'terms'), ...fieldHolds('rows', rowId, 'scale', 'terms') }),
 });
 
 /** Stands for the equation while the words around it are looked up. */
@@ -130,14 +133,14 @@ export function useStrengthTokens(manyTargets: boolean) {
 }
 
 /** "Add a stat…": a stat picker that adds a term on the picked stat. */
-function AddStatTerm({ onAdd, triggerRef }: { onAdd: (term: StatTerm) => void; triggerRef?: Ref<HTMLButtonElement> }) {
+function AddStatTerm({ onAdd, frame, triggerRef }: { onAdd: (term: StatTerm) => void; frame: Frame; triggerRef?: Ref<HTMLButtonElement> }) {
   const { t } = useTranslation('editor');
   const { owners } = useStatOwners();
   return (
     // The value stays empty, so the same stat can be picked twice.
     <Select value="" onValueChange={(statId) => { if (statId) onAdd({ id: randomUUID(), of: 'user', statId, part: 'value', multiplier: 1 }); }}>
       <SelectTrigger
-        ref={triggerRef} aria-label={owners.length ? t(($) => $.editor.statTerms.addStat) : undefined} disabled={!owners.length}
+        ref={triggerRef} {...frame} aria-label={owners.length ? t(($) => $.editor.statTerms.addStat) : undefined} disabled={!owners.length}
         className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'inline-flex h-auto w-auto border-0 bg-transparent px-0.5 py-0 text-label [&>svg]:hidden')}
       >
         <SelectValue placeholder={owners.length ? t(($) => $.editor.statTerms.addStat) : t(($) => $.editor.statTerms.noStats)} />
@@ -164,7 +167,7 @@ function TermRow({ term, onChange, onRemove, frames }: { term: StatTerm; onChang
     }
   };
   return (
-    <div role="group" aria-label={termStatText(t, term, stat ? label(stat.name) : t(($) => $.editor.statTerms.unknownStat))} className="flex items-center gap-1">
+    <div role="group" {...frames.term(term.id)} aria-label={termStatText(t, term, stat ? label(stat.name) : t(($) => $.editor.statTerms.unknownStat))} className="flex items-center gap-1">
       <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-[6rem_7rem_minmax(0,1fr)_8.5rem]">
         <div className="flex items-center gap-2">
           <AmountInput
@@ -352,6 +355,13 @@ function ScaleEditor({ baseLine, scale, onTerms, onLimits, frames, result, took,
   const { terms } = scale;
   const ref = useTakeFocus(took);
   const addRef = useRef<HTMLButtonElement>(null);
+  const removed = useRef(false);
+  // After the commit, so the removal's undo step keeps the term's field and not the add control's.
+  useEffect(() => {
+    if (!removed.current) return;
+    removed.current = false;
+    addRef.current?.focus();
+  }, [terms.length]);
   return (
     <ScrollArea className="-mr-3 max-h-[calc(var(--radix-popover-content-available-height)-2rem)] w-[min(36rem,calc(100vw-4rem))]">
       <div ref={ref} className="space-y-3 p-0.5">
@@ -362,12 +372,12 @@ function ScaleEditor({ baseLine, scale, onTerms, onLimits, frames, result, took,
               key={term.id} term={term} frames={frames}
               onChange={(next) => onTerms(terms.map((each) => (each.id === term.id ? next : each)))}
               onRemove={() => {
-                addRef.current?.focus();
+                removed.current = true;
                 onTerms(terms.filter((each) => each.id !== term.id));
               }}
             />
           ))}
-          <AddStatTerm triggerRef={addRef} onAdd={(term) => onTerms([...terms, term])} />
+          <AddStatTerm triggerRef={addRef} frame={frames.addTerm()} onAdd={(term) => onTerms([...terms, term])} />
         </div>
         <LimitFields limits={scale} onChange={onLimits} frames={frames} />
         {children}
@@ -378,9 +388,9 @@ function ScaleEditor({ baseLine, scale, onTerms, onLimits, frames, result, took,
 }
 
 /** The box a plain amount or power has, with the control that adds its first term. */
-function PlainEditor({ children, onAdd, took }: { children: ReactNode; onAdd: (term: StatTerm) => void; took: boolean }) {
+function PlainEditor({ children, onAdd, frames, took }: { children: ReactNode; onAdd: (term: StatTerm) => void; frames: ScaleFrames; took: boolean }) {
   const ref = useTakeFocus(took);
-  return <div ref={ref} className="flex items-center gap-3">{children}<AddStatTerm onAdd={onAdd} /></div>;
+  return <div ref={ref} className="flex items-center gap-3">{children}<AddStatTerm frame={frames.addTerm()} onAdd={onAdd} /></div>;
 }
 
 /** `scale` with `limits`, each absent one left out. */
@@ -404,7 +414,7 @@ function AmountEditor({ row, onChange }: { row: SkillStatRow; onChange: (row: Sk
     onChange({ ...rest, ...amountWithTerms(row, terms) });
   };
   if (!scale) {
-    return <PlainEditor took={swapped} onAdd={(term) => setTerms([term])}><AmountInput amount={amount} frame={amountFrame} onChange={(next) => onChange({ ...row, amount: next })} /></PlainEditor>;
+    return <PlainEditor took={swapped} frames={frames} onAdd={(term) => setTerms([term])}><AmountInput amount={amount} frame={amountFrame} onChange={(next) => onChange({ ...row, amount: next })} /></PlainEditor>;
   }
   const setScale = (next: AmountScale) => onChange({ ...row, scale: next });
   const setRound = (on: boolean) => {
@@ -472,7 +482,7 @@ function PowerEditor({ row, onChange }: { row: SkillEffectRow; onChange: (row: S
   };
   if (!scale) {
     return (
-      <PlainEditor took={swapped} onAdd={(term) => setTerms([term])}>
+      <PlainEditor took={swapped} frames={frames} onAdd={(term) => setTerms([term])}>
         <PowerInput
           power={power} frame={powerFrame}
           onChange={(next) => {

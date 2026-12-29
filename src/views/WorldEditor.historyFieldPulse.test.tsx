@@ -41,6 +41,13 @@ const WORLD: World = benchEditorWorld({
     aiDescription: 'Keeps the lamps.', aiSummary: 'A lamp-keeper.', locations: ['harbor'],
   }],
   placeholders: [{ id: 'weather', name: 'Weather', values: [{ id: 'v-fog', text: 'fog' }] }],
+  skills: [{
+    id: 'hit', name: 'Hit', description: '', target: 'one',
+    rows: [{
+      id: 'hurt', kind: 'stat', statId: 's-mood', facet: 'value', amount: 2,
+      scale: { direction: 'lower', terms: [{ id: 'a', of: 'user', statId: 's-mood', part: 'value', multiplier: 1 }] },
+    }],
+  }],
 } as Partial<World>);
 
 /** One author action, then the event loop moves on as it does between two presses. */
@@ -125,6 +132,60 @@ afterEach(() => {
 });
 
 describe('the field pulse after undo and redo', () => {
+  const amountToken = () => screen.getByRole('button', { name: /^Amount: / });
+  const openHit = () => {
+    openEditorTab(/Skills/);
+    fireEvent.click(screen.getByText('Hit', { exact: true }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Results/ }));
+  };
+  const multiplierBox = () => within(screen.getByRole('dialog')).getByRole('spinbutton', { name: 'Multiplier' });
+  const editMultiplier = async () => {
+    await step(() => { fireEvent.click(amountToken()); });
+    await typeIn(multiplierBox() as HTMLInputElement, '3');
+  };
+
+  it('pulses the term the author edited while its popover is open, one step per part', async () => {
+    const { ctx } = renderWorldEditorBench(WORLD, 'advanced');
+    openHit();
+    await editMultiplier();
+    await typeIn(within(screen.getByRole('dialog')).getByRole('spinbutton', { name: 'Base' }) as HTMLInputElement, '9');
+
+    await undo();
+    expect(ctx().skills[0].rows[0]).toMatchObject({ amount: 2, scale: { terms: [{ multiplier: 3 }] } });
+    await undo();
+    expect(ctx().skills[0].rows[0]).toMatchObject({ scale: { terms: [{ multiplier: 1 }] } });
+    expect(ringed()).toContainElement(multiplierBox());
+  });
+
+  it('pulses the term that an undo brings back', async () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openHit();
+    await step(() => { fireEvent.click(amountToken()); });
+    const remove = within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove Stat' });
+    // The release and the click are two events, so the field in use is set before the write.
+    await step(() => { fireEvent.pointerUp(remove); });
+    await step(() => { fireEvent.click(remove); });
+
+    await undo();
+    expect(ringed()).toContainElement(multiplierBox());
+
+    // The redone term is gone, so the add control stands in for it.
+    await redo();
+    expect(screen.getByRole('dialog')).toContainElement(ringed());
+    expect(ringed()).toHaveAttribute('data-history-field', 'rows/hurt/scale/terms');
+  });
+
+  it('pulses the equation in the sentence when the popover is closed', async () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openHit();
+    await editMultiplier();
+    await step(() => { fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }); });
+    await leaveFor(/Stats/);
+
+    await undo();
+    expect(ringed()).toContainElement(amountToken());
+  });
+
   it('pulses the text field the author edited, after undo and after redo', async () => {
     const { ctx } = renderWorldEditorBench(WORLD, 'advanced');
     openWick();

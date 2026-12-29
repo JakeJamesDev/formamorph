@@ -22,6 +22,9 @@ export const SKILL_WHERES = ['both', 'combat', 'outOfCombat'] as const satisfies
 export const SKILL_FACETS = ['value', 'max'] as const satisfies readonly SkillStatRow['facet'][];
 /** The target a new Skill takes, and one whose target can't be read. */
 export const DEFAULT_SKILL_TARGET: SkillTargetKind = 'one';
+
+/** Whether one use can reach more than one target. */
+export const reachesManyTargets = (target: SkillTargetKind): boolean => target === 'allies' || target === 'enemies' || target === 'everyone';
 /* eslint-enable no-restricted-syntax */
 
 const oneOf = <T extends string>(choices: readonly T[], value: unknown): T | undefined => choices.find((choice) => choice === value);

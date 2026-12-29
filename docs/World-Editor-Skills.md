@@ -98,7 +98,7 @@ To add a row, select **Add a result…**, then pick **Add Stat**, **Add Effect**
 
 | Row | Reads | What it does |
 |---|---|---|
-| 📈 **Stat** | *On the target, modify Vigor by +5* | Changes a stat's **Value** or **Max** by an amount, for good |
+| 📈 **Stat** | *On the target, modify Vigor by +5* | Changes a stat's **Value** or **Max** by an amount, for good. The amount can [scale with stats](#scale-a-skill-with-stats). |
 | ⏳ **Effect** | *On the target, apply Poison* | Applies an [Effect](World-Editor-Effects). It can set its own duration and power. |
 | 🧹 **Remove Effects** | *On the target, remove Poison* | Ends one Effect, or every Effect with a tag |
 
@@ -106,6 +106,40 @@ To add a row, select **Add a result…**, then pick **Add Stat**, **Add Effect**
 - ⏱️ For a change that wears off, use an Effect with a duration.
 - 🛡️ **Remove Effects** doesn't end an Effect that an item or a trait gives.
 - 🗑️ Deleting an Effect also removes every row that applies or removes it. A row that removes a tag stays.
+
+## Scale a Skill with Stats
+<!-- keywords: scaling, scale with stats, stronger with strength, damage formula, attack minus defense, armor, resist, heal percent, missing health, at least, at most, rounding, add a stat -->
+<!-- route: worldEditorSkill.results -->
+
+A stat change or an Effect's power can grow with stats. Firebolt can hit harder for a caster with more Mana, and less against high Armor.
+
+1. On the **Results** tab, select the amount or the power in the sentence.
+2. Pick a stat in **Add a stat…**.
+3. Set **Multiplier**, **Whose Stat**, and **Part**.
+
+| Part | What it reads |
+|---|---|
+| **Value** | The stat now |
+| **Max** | The stat's maximum |
+| **Missing** | The maximum minus the value |
+| **Percent Full** | How full the stat is, from 0 to 100 |
+
+- ⬇️ Pick **Raise** or **Lower** for a stat change. A plus number always makes the change stronger, and a minus number makes it weaker.
+- 🧱 A result never goes below 0, so high Armor can't make an attack heal.
+- 📏 **At Least** and **At Most** hold the result in a range. Stat changes round to a whole number unless you turn **Round to a Whole Number** off.
+- 🎯 A term that reads the target gives each target its own result. A stat change on the user then lands once per target. An Effect on the user applies once, at the strongest result.
+- ❓ A stat that the user or target doesn't have counts as 0.
+- 🧪 **Preview** shows the result for test numbers you type. They're never saved.
+
+### Example: Attack Against Armor
+
+A blow that starts at 20, grows with the user's Strength and shrinks with the target's Armor:
+
+> On the target, modify Health by −(20 + 0.5 × user's Strength − 0.25 × target's Armor)
+
+With 30 Strength against 40 Armor, the target loses 25 Health. Against no Armor, it loses 35.
+
+> ⚠️ An Effect that scales with the stat its Skill costs may be too weak to renew. A second use has less of that stat, so its power is lower. **Refresh** and **Extend** refuse a lower power. Scale with that stat's **Max** instead.
 
 ## Scripts
 <!-- keywords: skill scripts, when used, code on a skill, summon, teleport, spell code, on hit, on miss -->

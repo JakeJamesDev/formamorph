@@ -4,7 +4,7 @@ import { i18n } from '@/i18n/instance';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { QuietTrashButton } from '@/components/ui/quiet-trash-button';
 import { SentenceToken } from '@/components/ui/sentence-token';
-import { fieldFrame } from '@/lib/historyField';
+import { fieldFrame, fieldHolds } from '@/lib/historyField';
 import { regenUnitOf, rowAmountShown, rowShowing } from '@/lib/regenUnits';
 import { durationLabel } from '@/lib/timedRowMigration';
 import { randomUUID } from '@/lib/uuid';
@@ -104,8 +104,10 @@ export interface StrengthToken {
 /** The row fields a token edits, by their history-frame names. */
 type RowField = 'duration' | 'statId' | 'facet' | 'amount' | 'regenUnit' | 'traitId' | 'pick' | 'effectId' | 'power' | 'skillId';
 
-/** A token wrapped in the history frame of the field it edits. */
-const framed = (list: string, rowId: string, field: RowField, token: ReactNode) => <span {...fieldFrame(list, rowId, field)}>{token}</span>;
+/** A token in the history frame of its field. A `scaled` one also stands in for the row's closed scale fields. */
+const framed = (list: string, rowId: string, field: RowField, token: ReactNode, scaled = false) => (
+  <span {...fieldFrame(list, rowId, field)} {...(scaled && fieldHolds(list, rowId, 'scale'))}>{token}</span>
+);
 
 /** How long a once row lasts, as the words after its action. A plain row's Instant change stays for good; an Apply
  *  Effect row's absent duration is the Effect's own. */
@@ -282,7 +284,7 @@ export function ModifierSentence<T extends ModifierRow>({
             )}
           </div>
         )}>{strength?.equation?.shown ?? amount}</SentenceToken>
-      )),
+      ), !!strength),
       ...duration(false),
     };
   } else if (row.kind === 'trait') {
@@ -357,7 +359,7 @@ export function ModifierSentence<T extends ModifierRow>({
             }}
           />
         )}>{strength?.equation?.shown ?? power}</SentenceToken>
-      )),
+      ), !!strength),
       ...duration(true),
     };
   }

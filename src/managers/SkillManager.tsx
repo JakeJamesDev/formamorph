@@ -15,7 +15,7 @@ import { useEditorMode } from '@/lib/editorMode';
 import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
-import { SKILL_TARGETS, SKILL_WHERES, chanceField, skillChance, skillWhere, whereField } from '@/lib/skills';
+import { SKILL_TARGETS, SKILL_WHERES, chanceField, reachesManyTargets, skillChance, skillWhere, whereField } from '@/lib/skills';
 import { statCodeName } from '@/lib/statCodeNames';
 import { useRenameField } from '@/lib/useCodeRename';
 import { skillPanelTabsFor, skillTabForField, type SkillPanelTab } from '@/views/skillPanelTabs';
@@ -205,7 +205,10 @@ const SkillManager = ({ skill, tab, onTabChange, onOpenEffects, focusField }: {
       <PanelTabContent value="results">
         <div className="space-y-2">
           <InfoLabel field={t(($) => $.editor.skillManager.results)} info={skillResultsInfo()} />
-          <SkillResultsField rows={skill.rows} onOpenEffects={onOpenEffects} onChange={(rows) => onChange({ ...skill, rows })} />
+          <SkillResultsField
+            rows={skill.rows} scaling={{ manyTargets: reachesManyTargets(skill.target) }} onOpenEffects={onOpenEffects}
+            onChange={(rows) => onChange({ ...skill, rows })}
+          />
         </div>
       </PanelTabContent>
 
