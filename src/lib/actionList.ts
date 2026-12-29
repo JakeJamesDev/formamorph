@@ -8,7 +8,8 @@ import type { GameState, ItemRef, PersonaRef, TurnSkillUse } from '@/types';
 import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
 import { fixedEnglish } from '@/lib/fixedEnglish';
-import type { StatMove } from '@/lib/skillRepeats';
+import type { BlockedChange, SkillChanges, StatMove } from '@/lib/skillRepeats';
+import { STAT_TERM_DIRECTIONS } from '@/lib/statTerms';
 import { booleanValueLabel } from '@/lib/worldOptions';
 import { clampClockEdit, daypartAt, formatSpan, sameStoryMinute, type WorldCalendar } from '@/lib/gameClock';
 
@@ -317,6 +318,8 @@ export interface SentActionList<S> {
   before?: S;
   /** What the queued Skills' own rows moved, which a stat re-roll does not count again (R51). Newest turn only. */
   moves?: StatMove[];
+  /** The queued Skills' results of 0, which a stat re-roll does not move either. Newest turn only. Absent = none. */
+  blocked?: BlockedChange[];
 }
 
 /** Sent lists by turn id. */
@@ -327,7 +330,7 @@ export type SentActionMap<S> = Record<string, SentActionList<S>>;
  * dropped (Q34). `uses` is what the queued Skills' landing leaves. An empty list records nothing.
  */
 export function recordSent<S>(
-  map: SentActionMap<S>, turnId: string, list: readonly SentAction<S>[], told: boolean, after?: S, uses?: { before: S; moves: StatMove[] },
+  map: SentActionMap<S>, turnId: string, list: readonly SentAction<S>[], told: boolean, after?: S, uses?: { before: S; changes: SkillChanges },
 ): SentActionMap<S> {
   const next: SentActionMap<S> = {};
   for (const [id, sent] of Object.entries(map)) {
@@ -335,7 +338,13 @@ export function recordSent<S>(
       ? { told: sent.told, entries: sent.entries.map(({ snapshots: _dropped, ...entry }) => entry) }
       : sent;
   }
-  if (list.length > 0) next[turnId] = { told, entries: [...list], ...(after !== undefined ? { after } : {}), ...(uses && { before: uses.before, moves: uses.moves }) };
+  if (list.length > 0) {
+    next[turnId] = {
+      told, entries: [...list], ...(after !== undefined ? { after } : {}),
+      ...(uses && { before: uses.before, moves: [...uses.changes.moves] }),
+      ...(uses?.changes.blocked.length && { blocked: [...uses.changes.blocked] }),
+    };
+  }
   return next;
 }
 
@@ -402,6 +411,12 @@ const isStatMove = (value: unknown): value is StatMove => {
   return !!v && (v.ownerId === null || isText(v.ownerId)) && isText(v.id) && Number.isFinite(v.value) && Number.isFinite(v.max);
 };
 
+const isBlockedChange = (value: unknown): value is BlockedChange => {
+  const v = value as Partial<BlockedChange> | null;
+  return !!v && (v.ownerId === null || isText(v.ownerId)) && isText(v.id) && (v.facet === 'value' || v.facet === 'max')
+    && (STAT_TERM_DIRECTIONS as readonly unknown[]).includes(v.direction);
+};
+
 /** The sent lists a save holds, read back. A save is a file the player can edit, so malformed entries are
  *  left out. Absent ⇒ none. With `isSnapshot`, an entry with a malformed snapshot keeps none. */
 export function restoreSent<S>(raw: unknown, isSnapshot?: (value: unknown) => value is S): SentActionMap<S> {
@@ -418,6 +433,7 @@ export function restoreSent<S>(raw: unknown, isSnapshot?: (value: unknown) => va
     restored[turnId] = {
       told: v.told, entries, ...(kept(v.after) && { after: v.after }), ...(kept(v.before) && { before: v.before }),
       ...(Array.isArray(v.moves) && { moves: v.moves.filter(isStatMove) }),
+      ...(Array.isArray(v.blocked) && { blocked: v.blocked.filter(isBlockedChange) }),
     };
   }
   return restored;
@@ -454,6 +470,7 @@ export function mapSentSnapshots<S, T>(sent: SentActionMap<S>, map: (snapshot: S
       ...(list.after !== undefined ? { after: map(list.after) } : {}),
       ...(list.before !== undefined ? { before: map(list.before) } : {}),
       ...(list.moves && { moves: list.moves }),
+      ...(list.blocked && { blocked: list.blocked }),
       entries: list.entries.map(({ snapshots, ...entry }) => (snapshots ? { ...entry, snapshots: snapshots.map(map) } : entry)),
     };
   }

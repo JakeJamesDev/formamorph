@@ -21,7 +21,7 @@ import { NO_ITEM_REDOS } from '@/lib/inventory/edit';
 import { deltasHeld } from '@/lib/statDeltaState';
 import { NO_BOX_SHARE } from '@/lib/playthroughState';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
-import type { StatMove } from '@/lib/skillRepeats';
+import type { SkillChanges } from '@/lib/skillRepeats';
 import { replayedStatResponse, type StatResponse } from '@/lib/statRequest';
 import { replayedToolEffects } from '@/lib/tools/worldToolTurn';
 import { EMPTY_REPLY, type SandboxMemory, type SandboxTurn, type StatClock, type WorldWrites } from '@/lib/statCodeExecutor';
@@ -107,8 +107,8 @@ export interface TurnReplayPort {
   /** The playthrough recorded its setup, so its opening turn runs the At Game Start scripts. */
   hasOpeningSetup: () => boolean;
   rerolledAction: (action: string) => string;
-  /** What the latest turn's queued Skills moved before its narration. */
-  queuedMoves: () => readonly StatMove[];
+  /** What the latest turn's queued Skills did to stats before its narration. */
+  queuedChanges: () => SkillChanges;
   inSceneBeforeTurn: (locationId: string | undefined, book: ScriptBook['book']) => string[];
   strangerLabels: (cast: Entity[], met: readonly string[], aliases: NonNullable<GameState['strangerAliases']>) => Parameters<typeof namedHidden>[4];
   positionWorldAt: (now: number, playerAt: string | undefined) => PositionWorld;
@@ -866,7 +866,7 @@ async function landStatReroll(
       base: replay.base, owners: prev.inventoryOwners ?? [], gates, book: view.book, bookDifference: view.bookDifference,
       ...(remade && { playerChanges: remade.changes }),
     },
-    diaryNames: land.diaryNames(), replayedWorld: replay.world, advanced: sentHours !== view.sentAt, queuedMoves: port.queuedMoves(),
+    diaryNames: land.diaryNames(), replayedWorld: replay.world, advanced: sentHours !== view.sentAt, queuedChanges: port.queuedChanges(),
   }), {
     ...base,
     target,

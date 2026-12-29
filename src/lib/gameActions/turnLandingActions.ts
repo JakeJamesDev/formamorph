@@ -62,7 +62,7 @@ import { randomUUID } from '@/lib/uuid';
 import { isWaiting, outcomeOf, type ActionList, type ListedAction, type ToldAction } from '@/lib/actionList';
 import { withCooldown } from '@/lib/skillCooldowns';
 import type { SentUse } from '@/lib/skillOutcomes';
-import type { StatMove } from '@/lib/skillRepeats';
+import { joinChanges, type SkillChanges } from '@/lib/skillRepeats';
 import type { EntityStatValues, GameLocation, PlayerStat } from '@/types';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
@@ -122,8 +122,8 @@ export interface CommitTurn {
   prose: string;
   /** The shown Listed Actions the turn was sent with, which the Inventory pass must not repeat (Q7). */
   told: readonly ToldAction[];
-  /** What the queued Skills moved before the narration, which the stat changes must not repeat (R51). */
-  queuedMoves?: readonly StatMove[];
+  /** What the queued Skills did to stats before the narration, which the stat changes must not repeat (R51). */
+  queuedChanges?: SkillChanges;
   /** The action as the Inventory pass was sent it. */
   action: string;
   /** What the turn's On Call runs wrote. */
@@ -140,8 +140,8 @@ export interface LandedQueue<S> {
   /** The list with each queued Skill's outcome. */
   list: ListedAction<S>[];
   uses: SentUse[];
-  /** What the uses' own rows moved, their scripts' writes left out (R51). */
-  moves: StatMove[];
+  /** What the uses' own rows did to stats, their scripts' writes left out (R51). */
+  changes: SkillChanges;
 }
 
 /** The effects the landing needs outside the stores. */
@@ -474,7 +474,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     const queue = skillUsesOf(at.target, readsOf, world(), passInputs, passEffects({ ...at, follow: (started) => { switches.push(started); } }));
     const playAt = playSignal();
     const stopped = () => signal.aborted || playAt.aborted || !port.mounted();
-    const done: LandedQueue<S> = { list: [], uses: [], moves: [] };
+    const done: LandedQueue<S> = { list: [], uses: [], changes: joinChanges() };
     for (const entry of list) {
       if (!isWaiting(entry)) {
         done.list.push(entry);
@@ -493,7 +493,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
       at.target.land((step) => step.set('skillCooldowns', (held) => cooldowns.reduce(
         (all, { hours, ...start }) => withCooldown(all, { ...start, readyAt: step.state.gameTime + hours }), held,
       )));
-      done.moves.push(...landed?.moves ?? []);
+      done.changes = joinChanges(done.changes, landed?.changes);
       await followed(at, switches);
       if (stopped()) return null;
       await runItemEventRuns(at, landed?.events ?? [], totals);
@@ -592,7 +592,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
     const names = readsOf(target.state()).names();
     const landedTurn = await landTurn({
       mode: 'live', commit: turnCommit, signal, location: turn.location, thresholdStats: playedSideAt(r, start), context: turn.context,
-      entityMove: turn.entityMove, prose: turn.prose, told: turn.told, queuedMoves: turn.queuedMoves, action: turn.action, onCallWorld: turn.onCallWorld,
+      entityMove: turn.entityMove, prose: turn.prose, told: turn.told, queuedChanges: turn.queuedChanges, action: turn.action, onCallWorld: turn.onCallWorld,
       entities: r.cast(undefined, names).entities, allEntities: r.allEntities(undefined, names), locations: r.places(undefined, names).locations,
       former: running.reads.names?.former.characters,
     }, landingOf(running, () => toolCalls?.armed('after') ?? [], start.runtimeItems, undefined, start),

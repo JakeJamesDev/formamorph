@@ -29,6 +29,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A Skill's stat changes can now grow with the user's and the target's stats.** A world file can add half the user's Strength to a blow, or heal the Health its target is missing. It can also set a smallest and a largest result.
     - **An Effect a Skill applies can now grow stronger or weaker with stats.** A world file can set this. If the strength comes out at 0, the Effect does not apply, and the log says so.
     - **Formaquestion now shows how a Skill's amount grows with stats.** It lists the rounding and limits too. An entity kept through a world update also brings the stats those amounts use.
+    - **When a Skill's stat change comes out at 0, the AI's stat changes don't add their own.** A target whose armor stops a whole hit loses nothing, even if the story describes a wound. The same goes for an Effect whose strength comes out at 0.
 - **🛠️ Developer tooling**
   - **Skills:**
     - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same.

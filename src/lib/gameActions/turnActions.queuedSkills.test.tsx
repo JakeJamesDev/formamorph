@@ -321,6 +321,32 @@ describe('a queued Skill in a save', () => {
     return playthrough;
   };
 
+  it('keeps a blocked hit through a save, so a stat re-roll of the loaded turn adds no wound; one from before still lets it land', async () => {
+    const blocked: Skill = {
+      ...ember, rows: [{ ...health(20), scale: { direction: 'lower', terms: [{ id: 't', of: 'target', statId: 'health', part: 'value', multiplier: -0.5 }] } } as SkillRow],
+    };
+    const t = game({ skills: [blocked], stats: '{"Player Character": {"Mana": 0, "Health": 0}, "Bram": {"Health": -15}}' });
+    t.queue(blocked);
+    await t.actions.send('I step back.');
+    expect(t.sentOutcomes()).toEqual(['hit']);
+    expect(t.readings()).toEqual([6, 50]);
+
+    const { perSave, state, rollbackStates } = await reload(t);
+    t.playStore.set('fullMessageHistory', state.fullMessageHistory ?? []);
+    t.playStore.set('gameStates', rollbackStates);
+    const sent = perSave.sentActions;
+    const rerollOver = async (sentActions: typeof sent) => {
+      t.playStore.set('sentActions', sentActions);
+      t.actions.handleRegenerateStats();
+      await settled(t);
+      return t.readings();
+    };
+    expect(await rerollOver(sent)).toEqual([6, 50]);
+    const older = Object.fromEntries(Object.entries(sent).map(([id, { blocked: _none, ...list }]) => [id, list]));
+    expect(await rerollOver(older)).toEqual([6, 35]);
+    expect(t.statRequests()).toHaveLength(3);
+  });
+
   it('loads still waiting, and a sent one keeps what it came to and what a regenerate restores', async () => {
     const t = game({ skills: [mend, ember] });
     t.queue(mend);

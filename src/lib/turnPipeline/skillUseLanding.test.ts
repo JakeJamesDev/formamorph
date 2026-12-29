@@ -86,7 +86,7 @@ describe('a story\'s Skill Use', () => {
     expect([t.valueOf('wren', 'mana'), t.valueOf('bram', 'health')]).toEqual([5, 4]);
     expect(result.cooldowns).toHaveLength(1);
     // The cost is all a miss moved, so it is all a stat pass cannot repeat.
-    expect(result.landed?.moves).toEqual([{ ownerId: 'wren', id: 'mana', value: -4, max: 0 }]);
+    expect(result.landed?.changes).toEqual({ moves: [{ ownerId: 'wren', id: 'mana', value: -4, max: 0 }], blocked: [] });
     expect(t.log[0]).toBe('Wren used Mend on Bram, but it missed');
   });
 

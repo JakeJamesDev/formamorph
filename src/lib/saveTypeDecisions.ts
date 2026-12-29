@@ -37,5 +37,6 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: 'd6118128429801ad', decision: 'additive', note: 'Opening record: a save gains the optional `openingRecord`, the setup a new game opened with and the state and persona from before page one was sent. An older reader ignores it; absent reads as neither part.' },
   { hash: 'f353c00df7567fd0', decision: 'additive', note: 'Queued Skills: an Action List entry may be a `skill` use, which waits for Send while it has no `outcome`, and a sent list gains the optional `before` and `moves`; absent, a regenerate restores `after`.' },
   { hash: 'a659df850c5a7758', decision: 'additive', note: 'Rename: a Gate holds `Requirement`s and a Requirement holds `Condition`s. Type names only; the stored keys and values are unchanged.' },
+  { hash: '4ba399d6fcbc5a35', decision: 'additive', note: 'Blocked hit: a sent list gains the optional `blocked`, the queued Skills\' results that came out at 0, which a stat re-roll does not move; absent reads as none.' },
 ];
 /* eslint-enable no-restricted-syntax */

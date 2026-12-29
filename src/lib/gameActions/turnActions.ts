@@ -1229,7 +1229,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         entityMove: { start: moveStart, from: moveFrom, applied: turnJoin ?? moveStart },
         prose: turnProse,
         told,
-        ...(queued && { queuedMoves: queued.moves }),
+        ...(queued && { queuedChanges: queued.changes }),
         action: effectiveAction,
         onCallWorld,
         start: sentStore,

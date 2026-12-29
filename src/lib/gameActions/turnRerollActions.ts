@@ -401,7 +401,10 @@ export const turnRerollsOver = (
     hasOpeningSetup: () => !!playStore.get('openingRecord').setup,
     rerolledAction: (action) =>
       action !== OPENING_STAND_IN ? action.trim() : playStore.get('openingAction') ?? OPENING_STAND_IN,
-    queuedMoves: () => latestSentList()?.moves ?? [],
+    queuedChanges: () => {
+      const { moves = [], blocked = [] } = latestSentList() ?? {};
+      return { moves, blocked };
+    },
     inSceneBeforeTurn: (...args) => readsNow().inSceneBeforeTurn(...args),
     strangerLabels: (...args) => readsNow().strangerLabels(...args),
     positionWorldAt: (now, playerAt) => liveReads.positionWorldAt(playStore.snapshot(), now, playerAt),

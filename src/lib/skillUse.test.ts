@@ -10,7 +10,7 @@ import type { SlotOwner } from '@/lib/bodies';
 import type {
   AmountScale, Condition, Effect, EntityStatValues, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, SkillRow, StatTerm, Trait,
 } from '@/types';
-import { heldSkills, landSkillUse, resolveSkillUse, skillUseWrites, usableSkills, type SkillPlay, type SkillUse } from './skillUse';
+import { blockedChanges, heldSkills, landSkillUse, resolveSkillUse, skillUseWrites, usableSkills, type SkillPlay, type SkillUse } from './skillUse';
 
 const YOU: SlotOwner = { kind: 'you' };
 const at = (id: string): SlotOwner => ({ kind: 'entity', id });
@@ -497,6 +497,29 @@ describe('a stat row that scales', () => {
     const { use } = resolveSkillUse({ user: YOU, skill: skill({ rows: [scaled('rage', [term('user', 'mana')])] }), outcome: 'miss' }, roomy, ROLL) as { use: SkillUse };
     expect(use.instants).toEqual([]);
   });
+
+  it('reports each result of 0 with its holder, stat and direction, and no other result', () => {
+    const gone = [term('user', 'gone')];
+    const rows = [
+      scaled('health', gone, {}, { direction: 'lower' }), scaled('mana', gone, { on: 'user', facet: 'max' }),
+      scaled('health', [term('user', 'mana')]), statRow('health', 0),
+    ];
+    const blocked = (outcome: 'hit' | 'miss') => {
+      const { use } = resolveSkillUse({ user: YOU, skill: skill({ target: 'one', rows }), chosen: [at('bram')], outcome }, roomy, ROLL) as { use: SkillUse };
+      return blockedChanges(use);
+    };
+    expect(blocked('hit')).toEqual([
+      { ownerId: 'bram', id: 'health', facet: 'value', direction: 'lower' }, { ownerId: 'hero', id: 'mana', facet: 'max', direction: 'raise' },
+    ]);
+    expect(blocked('miss')).toEqual([]);
+  });
+
+  it('reports only the target whose result is 0', () => {
+    const wound = scaled('health', [term('target', 'health')], { amount: -5 }, { direction: 'lower' });
+    const use = oneUse(skill({ target: 'everyone', rows: [wound] }), playOf());
+    // Health is 10, 4 and 8, so only Wren's comes out at 0.
+    expect(blockedChanges(use).map(({ ownerId }) => ownerId)).toEqual(['wren']);
+  });
 });
 
 describe('an Apply Effect row that scales', () => {
@@ -565,6 +588,21 @@ describe('an Apply Effect row that scales', () => {
     expect(drain(-9).log).not.toContain('Might was too weak to apply');
     expect(drain(-10).ledger).toEqual({});
     expect(drain(-10).log).toEqual(['Might was too weak to apply']);
+  });
+
+  it('reports the value and max rows of an Effect dropped at power 0, for each holder', () => {
+    const row = (facet: 'value' | 'max' | 'min' | 'regen', amount: number, statId = 'health') => ({ id: `m${r++}`, kind: 'stat' as const, statId, facet, amount });
+    const burn = might({ modifiers: [row('value', -5), row('max', 2), row('regen', -1), row('min', -1), row('value', 0, 'mana')] });
+    const rowsOf = (terms: StatTerm[], outcome: 'hit' | 'miss' = 'hit') => {
+      const one = skill({ target: 'everyone', rows: [scaled(terms, { power: 0 })] });
+      const { use } = resolveSkillUse({ user: YOU, skill: one, outcome }, playOf({ present: ['bram'] }), ROLL) as { use: SkillUse };
+      return blockedChanges(use, [burn]);
+    };
+    expect(rowsOf([term('user', 'gone')])).toEqual(['hero', 'bram'].flatMap((ownerId) => [
+      { ownerId, id: 'health', facet: 'value', direction: 'lower' }, { ownerId, id: 'health', facet: 'max', direction: 'raise' },
+    ]));
+    expect(rowsOf([term('user', 'mana')])).toEqual([]);
+    expect(rowsOf([term('user', 'gone')], 'miss')).toEqual([]);
   });
 
   it('keeps a Hidden Effect’s drop out of the player’s log, and names a dropped one by its filled text', () => {

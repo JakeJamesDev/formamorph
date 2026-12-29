@@ -15,10 +15,10 @@ import type { PlayReads, PlayState, PlayWorld } from '@/lib/playReads';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import type { SkillCooldownStart } from '@/lib/skillCooldowns';
 import { skillStatIds, type FoundSkillUse, type SkillScene } from '@/lib/skillPass';
-import { statMoves, type StatMove } from '@/lib/skillRepeats';
+import { statMoves, type BlockedChange, type SkillChanges } from '@/lib/skillRepeats';
 import { skillReasonText, worldStatIn } from '@/lib/skillRows';
 import {
-  entityOwner, heldSkills, holderIdOf, landSkillUse, resolveSkillUse, sameOwner, skillUseWrites, targetsOf, YOU,
+  blockedChanges, entityOwner, heldSkills, holderIdOf, landSkillUse, resolveSkillUse, sameOwner, skillUseWrites, targetsOf, YOU,
   type SkillPlay, type SkillRefusal, type SkillUse,
 } from '@/lib/skillUse';
 import { appliedStatDeltas } from '@/lib/statChanges';
@@ -51,9 +51,9 @@ export interface LandedSkillUses<S> {
   /** The uses that landed, which the turn keeps for its re-roll. */
   kept: TurnSkillUse[];
   cooldowns: PendingCooldown[];
-  /** The state the stat deltas start from, the item events the caller fires and what the uses moved; null when no
-   *  use landed. */
-  landed: { state: S; events: ItemScriptEvent[]; moves: StatMove[] } | null;
+  /** The state the stat deltas start from, the item events the caller fires and what the uses did to stats; null when
+   *  no use landed. */
+  landed: { state: S; events: ItemScriptEvent[]; changes: SkillChanges } | null;
 }
 
 /** What a chain of uses reads in place of the live game. */
@@ -72,6 +72,7 @@ interface SettledUses {
   cooldowns: PendingCooldown[];
   changes: EffectEvent[];
   events: ItemScriptEvent[];
+  blocked: BlockedChange[];
   before: TraitRuntimeState;
   left: Omit<InventorySettleState, 'ledger' | 'modifiers' | 'bodies'> & Pick<InventorySettleResult, 'ledger' | 'modifiers' | 'bodies'>;
   state: TurnCodeState;
@@ -210,7 +211,7 @@ export function skillUsesOf(
       instances: from.instances, runtimeItems: from.runtimeItems, traits: before, ledger: from.effects, modifiers: from.modifierCopies,
       bodies: from.bodies, now: settleNow(target.state()),
     };
-    const done: Pick<SettledUses, 'uses' | 'cooldowns' | 'changes' | 'events'> = { uses: [], cooldowns: [], changes: [], events: [] };
+    const done: Pick<SettledUses, 'uses' | 'cooldowns' | 'changes' | 'events' | 'blocked'> = { uses: [], cooldowns: [], changes: [], events: [], blocked: [] };
     for (const use of uses) {
       const skill = play.skills.find(({ id }) => id === use.skillId);
       // The world lost the Skill since the turn was saved.
@@ -223,6 +224,7 @@ export function skillUsesOf(
       done.uses.push({ use, log: [lineOf(use, skill, names), ...changeLines([...settled.log, ...settled.bodyLog], use, skill, play, names)] });
       done.changes.push(...settled.changes);
       done.events.push(...settled.events);
+      done.blocked.push(...blockedChanges(writes, settleWorld.effects));
       if (skill.cooldown) done.cooldowns.push({ holderId: writes.userId, skillId: skill.id, hours: skill.cooldown });
     }
     if (!done.uses.length) return null;
@@ -235,14 +237,14 @@ export function skillUsesOf(
   ): LandedSkillUses<TurnCodeState> => {
     const settled = 'stored' in source ? over(source.stored, base, from, { sent }) : over(resolved(source), base, from, { arrivals: source.owners, sent });
     if (!settled) return { kept: [], cooldowns: [], landed: null };
-    const { before, left, state, events } = settled;
+    const { before, left, state, events, blocked } = settled;
     const { resolvePH } = reads().resolvers();
     const moved = appliedStatDeltas(resolveStatNames(before.stats, resolvePH), resolveStatNames(left.traits.stats, resolvePH));
     target.land((step) => writeHeldSettle(step, readsOf(step.state), left, moved));
     for (const line of settled.uses.flatMap(({ log }) => log)) port.log(line);
     port.callouts(settled.changes);
     port.switchRuns(before, left.traits, settled.world, totals);
-    return { kept: settled.uses.map(({ use }) => use), cooldowns: settled.cooldowns, landed: { state, events, moves: statMoves(before, left.traits) } };
+    return { kept: settled.uses.map(({ use }) => use), cooldowns: settled.cooldowns, landed: { state, events, changes: { moves: statMoves(before, left.traits), blocked } } };
   };
 
   return { over, land, resolveWaiting };

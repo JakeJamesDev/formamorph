@@ -6,7 +6,7 @@ import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnCh
 import { parseTurnContent } from '@/lib/turnDigest';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { harbor, setupTurnActions as setup, type Sent } from '@/test/turnActionsFixture';
-import type { Entity, PlayerStat, Script, Skill } from '@/types';
+import type { AmountScale, Effect, Entity, PlayerStat, Script, Skill } from '@/types';
 
 /** A Skill the story uses, through a whole turn: from the request to the store, and again on a stat re-roll. */
 
@@ -66,11 +66,11 @@ const own = () => [wide('health', 'Health', 45), wide('focus', 'Focus', 55)];
 
 /** `caster` throws an Ember Dart at `target`, and the stat pass answers `reply`. Wren is the player's persona when
  *  `played`, so those stats are the player's own. */
-const attack = (target: string, reply: string, { caster = 'Wren', played = false } = {}) => {
+const attack = (target: string, reply: string, { caster = 'Wren', played = false, skill = ember, effects = [] as Effect[] } = {}) => {
   const cast = ['Wren', 'Bram', 'Odette'].map((name) =>
     person(name.toLowerCase(), name, own(), { ...(name === caster && { skills: ['ember'] }), ...(name === 'Wren' && { persona: played }) }));
   const t = setup({
-    skills: [ember], entities: cast,
+    skills: [skill], effects, entities: cast,
     reply: {
       skillUses: () => sseResponse(sseReply(`{"uses":[{"skill":"${caster}/Ember Dart","targets":["${target}"]}]}`)),
       narration: () => sseResponse(sseReply(`A dart of fire leaves ${caster} and catches ${target}, as Bram and Odette watch.`)),
@@ -108,6 +108,37 @@ describe('a stat pass that repeats a Skill\'s change', () => {
     await t.actions.send('I wait.');
     expect(t.read('wren')).toEqual([25, 50]);
     expect(t.turn()?.statAsks).toEqual([{ ownerId: 'wren', id: 'focus', value: -5, max: 0 }]);
+  });
+});
+
+describe('a stat pass that adds to a blocked hit', () => {
+  const burnt: Effect = {
+    id: 'burnt', name: 'Burnt', description: '', duration: { kind: 'instant' }, modifiers: [{ id: 'm', kind: 'stat', statId: 'health', facet: 'value', amount: -20 }],
+  };
+  // The target's Health of 45 stands in for armor: at 0.5 a point it stops all of the 20.
+  const scale: AmountScale = { direction: 'lower', terms: [{ id: 't', of: 'target', statId: 'health', part: 'value', multiplier: -0.5 }] };
+  const row: Skill['rows'][number] = { id: 'r', kind: 'stat', statId: 'health', facet: 'value', amount: 20, scale };
+  const blocked: Skill = { ...ember, rows: [row] };
+  const weak: Skill = { ...ember, rows: [{ id: 'r', kind: 'effect', effectId: 'burnt', power: 1, scale: { terms: scale.terms } }] };
+
+  it.each([['a stat change', blocked], ['an Effect', weak]])('lands no wound on the target of %s that came out at 0, live and on a re-roll', async (_what, skill) => {
+    const t = attack('Bram', saved([-15, -5], [-12, 0]), { skill, effects: [burnt] });
+    // Bram's Focus and Odette's Health are no result of the dart, so both changes land.
+    const once = () => expect([t.read('bram'), t.read('odette')]).toEqual([[45, 50], [33, 55]]);
+    await t.actions.send('I wait.');
+    once();
+    t.actions.handleRegenerateStats();
+    await settled(t);
+    once();
+  });
+
+  it('lands no wound on the player, live and on a re-roll', async () => {
+    const t = attack('Wren', '{"Player Character": {"Health": -15, "Focus": 0}}', { caster: 'Bram', played: true, skill: blocked });
+    await t.actions.send('I wait.');
+    expect(t.read('wren')).toEqual([45, 55]);
+    t.actions.handleRegenerateStats();
+    await settled(t);
+    expect(t.read('wren')).toEqual([45, 55]);
   });
 });
 

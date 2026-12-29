@@ -413,7 +413,7 @@ describe('landTurn — stat re-roll mode', () => {
     const over: FakePortOptions = {
       gates: { player: new Set(), sent },
       inventory: { kept: [], landed: { state: passed, events: [events[0]] } },
-      skillUses: { kept: [stored], cooldowns: [], landed: { state: used, events: [events[1]], moves: [] } },
+      skillUses: { kept: [stored], cooldowns: [], landed: { state: used, events: [events[1]], changes: { moves: [], blocked: [] } } },
     };
     const found = [{ user: { kind: 'you' as const }, skill: {} as Skill, targets: [], outcome: { kind: 'rolled' as const, hit: true } }];
     const scene = { locationId: PIER.id, present: [] };
