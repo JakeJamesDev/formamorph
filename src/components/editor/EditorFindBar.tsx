@@ -42,8 +42,6 @@ interface EditorFindBarProps {
   layout?: 'floating' | 'docked';
   /** Docked: each new value focuses the field (Ctrl+F). */
   focusSignal?: number;
-  /** Docked: true while the field holds text, false again when it empties or unmounts. */
-  onActiveChange?: (active: boolean) => void;
   /** Docked: focus left the search. */
   onLeave?: () => void;
   /** Docked: the full bar, with match options and the replace row, shows in place of the field. */
@@ -51,7 +49,8 @@ interface EditorFindBarProps {
   onExpandedChange?: (expanded: boolean) => void;
   /** Docked: attributes for the field's frame, such as a Take Me There target. */
   fieldAttributes?: Readonly<Record<string, string>>;
-  targets: SearchTarget[];
+  /** The fields to search, or a collector the bar calls only while a search runs. */
+  targets: SearchTarget[] | (() => SearchTarget[]);
   placeholders: Placeholder[];
   /** The document's placement letters, so a chip answers a search by the name it shows. */
   placementLetters: PlacementLetters;
@@ -186,9 +185,12 @@ export function ReplaceAllConfirm({ open, onOpenChange, count, fields, skipped, 
   );
 }
 
-export default function EditorFindBar({
-  layout = 'floating', focusSignal, onActiveChange, onLeave, expanded = false, onExpandedChange, fieldAttributes,
-  targets, placeholders, placementLetters, placeholderOwners, placeholderGroups, allowPlaceholderReplace, startWithReplace = false, onNavigate, onAddPlaceholder, onClose,
+const NO_TARGETS: SearchTarget[] = [];
+
+/** The bar's state and markup. A component that calls this holds that state as its own. */
+export function useFindBarView({
+  layout = 'floating', focusSignal, onLeave, expanded = false, onExpandedChange, fieldAttributes,
+  targets: source, placeholders, placementLetters, placeholderOwners, placeholderGroups, allowPlaceholderReplace, startWithReplace = false, onNavigate, onAddPlaceholder, onClose,
 }: EditorFindBarProps) {
   const { t } = useTranslation('editor');
   const docked = layout === 'docked';
@@ -220,15 +222,13 @@ export default function EditorFindBar({
     const focused = document.activeElement;
     if (!focused || focused === document.body || rootRef.current?.contains(focused)) searchRef.current?.focus();
   }, [docked, expanded]);
-  const active = docked && query !== '';
-  // The cleanup reports the end too, so an unmount never leaves the host collecting for an empty field.
-  useEffect(() => {
-    if (!active) return;
-    onActiveChange?.(true);
-    return () => onActiveChange?.(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the host's callback is a state setter; only the field's own change reports
-  }, [active]);
   useEffect(() => { if (startWithReplace) setShowReplace(true); }, [startWithReplace]);
+  // Floating shows only while the author searches; docked searches while its field holds text.
+  const searching = !docked || query !== '';
+  const targets = useMemo(
+    () => (typeof source !== 'function' ? source : searching ? source() : NO_TARGETS),
+    [source, searching],
+  );
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query), 200);
     return () => clearTimeout(timer);
@@ -682,4 +682,8 @@ export default function EditorFindBar({
       {confirmDialog}
     </div>
   );
+}
+
+export default function EditorFindBar(props: EditorFindBarProps) {
+  return useFindBarView(props);
 }

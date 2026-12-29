@@ -100,13 +100,14 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
 **Editor View Store**
 
 - **D3. Contents.** One store exists for each mounted editor; tests make their own. It holds what the editor remembers but never saves:
-  - the open tab, the selection per tab, each tab's sub-tab, and the Locations view;
+  - the open tab, the selection per tab, each tab's sub-tab, the open trait, stat and placeholder rows, and the Locations view;
   - tree folds, one value per tree, so one tree's fit redraws only that tree;
-  - the list filter, the find bar's state and the field a jump asks for;
+  - the list filter, the field a jump asks for, and the find bar's state that another part reads. The query, its options and the replace text stay in the find bar;
   - the Test Bench and tour values that a part shows, the save status, and which dialog is open;
   - a tab's own state that lasts through a tab change today: Tool drafts, the Media filter and its empty frame, search folds, a refused script edit, and the script to focus. Each tab ticket lists every state in its adapter and says where it goes.
   - Each tab's selection, sub-tab and folds are separate values. A part that follows the open tab gets the new tab's value in the same render.
   - State that a component sets while it renders stays React state in that component. The opened world's id and the exit prompt are the two cases.
+  - The Test Bench values move with ticket 05. The tour values and the save status move with ticket 04. The image optimize progress moves with ticket 09, and its run outlives the Media tab as Import Media does. An adapter's own state moves when its tab is split.
   - Refs stay refs. State that one small part alone uses stays in that part.
 - **D4. Actions.** The editor's calls (show a tab, select, navigate to a finding or a hit, open Find, leave) read both stores when they run. One context gives them out as one object that is stable for the editor's life. **Game Actions** is the pattern.
   - A call that pairs the lists with the world's id, load or saved copy reads all of them from the last commit.
@@ -149,7 +150,7 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
 
 A good test does what an author does and asserts on what the author sees, or counts redraws. It never asserts on a store's internals.
 
-**The redraw test.** It mounts the real editor in the existing World Editor Bench setup, over real providers. It counts runs of each part's own function, inside its memo, as the game view's panel redraw test does. A child's own redraw does not count. It runs on desktop and on mobile.
+**The redraw test.** It mounts the real editor in the existing World Editor Bench setup, over real providers. It counts runs of each part's own function, inside its memo, as the game view's panel redraw test does. A child's own redraw does not count. The editor's root counts as the shell, from the first row on. It runs on desktop and on mobile.
 
 | Change | Parts that redraw, once each |
 |---|---|

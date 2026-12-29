@@ -638,6 +638,10 @@ _Avoid_: game state store, gameplay state (for this module)
 The module outside React that holds one mounted game's UI state: the open tab, the input box and its attachments, the reveal flags, the page the player paged back to, and the read-aloud position and sentences. Nothing in it is saved. One exists for each mounted game; tests and the **Test Bench** make their own. Panels read it through per-value hooks, as they read the **Playthrough Store**.
 _Avoid_: UI context, view state
 
+**Editor View Store**:
+The module outside React that holds what one mounted World Editor remembers but never saves: the open tab, each tab's selection and sub-tab, the Locations view, the folds of each tree, the list filter, the find bar's open state, the field a jump asks for and the open dialog. It holds no world data. Each mounted editor makes its own. Parts of the editor read it through per-value hooks.
+_Avoid_: editor context, editor state
+
 **View Lifetime**:
 How long one value of the **Game View Store**, or one run handle of the **Game Actions**, lasts: the session, the play or the turn. A session value stays until the player leaves the game. A play value ends when a load replaces the playthrough. A turn value ends when its turn stops being the latest one: at the next send, a roll back, a regenerate or a load. Every value has exactly one.
 _Avoid_: reset scope, clear list, slice scope

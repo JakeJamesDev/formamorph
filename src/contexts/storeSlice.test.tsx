@@ -72,3 +72,17 @@ describe('useStoreSlice renders', () => {
     }
   });
 });
+
+describe('useStoreSlice with a key that changes', () => {
+  it("returns the new key's value in the same render", () => {
+    const store = createSliceStore<State>({ left: 1, right: 2 });
+    const seen: [keyof State, number][] = [];
+    function Reader({ slice }: { slice: keyof State }) {
+      seen.push([slice, useStoreSlice(store, slice) as number]);
+      return null;
+    }
+    const view = render(<Reader slice="left" />);
+    view.rerender(<Reader slice="right" />);
+    expect(seen).toEqual([['left', 1], ['right', 2]]);
+  });
+});

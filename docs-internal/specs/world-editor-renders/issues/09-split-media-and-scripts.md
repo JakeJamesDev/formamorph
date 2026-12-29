@@ -10,6 +10,7 @@ Model rationale: Default rule: the spec settles each exception of these two tabs
 
 - [ ] Tests for two risky spots pass before the code moves: an import that finishes after the author leaves Media keeps its files, and a jump from another tab to a script in another Scripts view opens that view.
 - [ ] Import Media runs in an always-mounted part. Its downscale prompt still shows only on the Media tab.
+- [ ] The image optimize run also outlives the tab, and its progress is a value in the Editor View Store.
 - [ ] The Media filter and its empty frame, the search folds, a refused script edit, the script to focus and the last shown script live in the Editor View Store.
 - [ ] The Media rule reads the filter, so a blank card stays selected under No Images. A deleted image falls back to the gallery's last image, or to nothing.
 - [ ] The Landed section lists every state in the two adapters and says where it went (D3).
