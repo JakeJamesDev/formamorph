@@ -1,6 +1,7 @@
 # Spec: Skill Scaling
 
-Status: ready-for-agent
+Status: done
+Status note: Closed on 2026-12-29. Tickets 01–08 landed; the last landing is 5e6fe0b3c. Review: spec text corrected, and the preview start value fixed in 1460054c3. Gates green on 2026-12-29.
 Spec session: skill-scaling — spec
 
 ## Problem Statement
@@ -107,8 +108,8 @@ From the grill of 2026-12-28. R-numbers without a prefix are the Skills spec's (
 - At Least is 0 or more. At Most is above 0 and at or above At Least. The parser drops a limit that is out of range. When At Most is below At Least, it keeps At Least and drops At Most. In the editor, a limit that breaks these rules stays in its box unsaved, as an unusable power does today.
 - Only a Skill's rows get a scale. The shared row types that items, traits and Effects use do not change.
 - No migration. Every new field is absent in existing worlds.
-- **World format.** Skills are a world format 16 signal, and format 16 is not released yet. If this ships in the same release, it needs no new signal, because a world with terms always has a Skill. If Skills are released first, this effort adds format 17 with a Stat Term signal. Prove which case holds with the release tags before landing.
-- An Effect Copy already stores its power, and a turn's stored Skill Uses store no amounts. ⚠️ The save gains one thing: beside what the queued Skills moved, a sent turn keeps the direction of each of their results that came out at 0 (Q18). A stat re-roll does not land queued uses again, so it can't work this out. The queued Skills' saved moves are unreleased too, so this needs no new save format if it ships with them. Prove that with the release tags, as above.
+- **World format.** Skills are a world format 16 signal, and format 16 is not released yet. If this ships in the same release, it needs no new signal, because a world with terms always has a Skill. If Skills are released first, this effort adds format 17 with a Stat Term signal. Proved at the landing: v3.12.0 is the newest tag and holds no Skills, so no signal is added.
+- An Effect Copy already stores its power, and a turn's stored Skill Uses store no amounts. ⚠️ The save gains one thing: beside what the queued Skills moved, a sent turn keeps the direction of each of their results that came out at 0 (Q18). A stat re-roll does not land queued uses again, so it can't work this out. The queued Skills' saved moves are unreleased too, so this needs no new save format if it ships with them. Proved at the landing: no release tag holds the saved moves, so save format 16 stands.
 
 **The equation** (one pure module, shared by play and the preview)
 
@@ -129,7 +130,7 @@ From the grill of 2026-12-28. R-numbers without a prefix are the Skills spec's (
 - An Apply Effect row on the user applies once, at the strongest of its results, whatever the order of the targets. Its stack mode sees one application. It is dropped only when every result is 0 (Q19).
 - A user who is one of the targets counts as a target.
 - A scaled stat result of 0 writes nothing and gives no missing-stat line. A plain row of 0 works as today.
-- A power of 0 drops that application before the Modifier settle, which reads a power of 0 as full power. The use reports the dropped Effect and its holder, and the landing writes the log line, where the Effect's name and Hidden flag are known. The line follows the same naming and Hidden rules as the "too weak" line below. The Test Bench shows it too.
+- A power of 0 drops that application before the Modifier settle, which reads a power of 0 as full power. The use reports the dropped Effect and its holder, and the landing writes the log line, where the Effect's name and Hidden flag are known. It is the same line and the same Effect event as a refused weaker application below. The Test Bench shows it too.
 - A miss lands no rows, so nothing is worked out.
 - A stat re-roll works a story use's amounts out again from the state it restores. Queued uses do not land again, because their results are part of that state. No amount is stored.
 - On a hit, a scaled stat result of 0 still reports its holder, stat and direction. An Effect dropped at power 0 reports each of its value and max rows the same way. The R51 rule drops a stat-pass change that goes in a reported direction, live and on a stat re-roll, for story and queued uses (Q18). A miss reports nothing.

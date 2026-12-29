@@ -1,6 +1,6 @@
 # 06: Edit Stat Terms in the Results Tab
 
-Status: ready-for-human
+Status: done
 Blocked by: 05
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

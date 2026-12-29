@@ -1,6 +1,6 @@
 # 02: Scale a Skill's Stat Changes
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high
