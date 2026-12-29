@@ -99,6 +99,8 @@ One line per gap:
 
 ### Not sorted yet
 
+- 2026-12-28 · server-test-timing · user story 19 · A test file that skips all its tests on server-pc is listed as failed with reason `exit 2`, so the tile's failed count includes two files that are not red (`time_file` in `~/.claude/hooks/timing_worker.py`).
+- 2026-12-28 · server-test-timing · Results, one source for each file · A `not settled` server run replaces the file's latest settled run, so `--slow` falls back to the main PC or suite time (`server_times` in `~/.claude/hooks/timing_slow.py`); read from source, no record has it now.
 - 2026-12-28 · view-lifetimes · Implementation, Order · The cleanup between turns can put an unsent turn's entity Hides and sent list back over a roll back (`cleanupBetweenTurns` in `src/lib/gameActions/turnLandingActions.ts`). It is older than the spec. Read from the source; no reachable path was found.
 - 2026-12-27 · player-stores · Default world marks; Q11 · A default world that is stored and marked as deleted can come back when the player deletes it while startup is still reading the library (`loadDefaultWorlds` in `src/services/WorldStorageService.ts`): the delete adds no new mark, and the old one is then cleared. It needs a second tab or a slow read. Read from the source, not run.
 - 2026-12-27 · player-stores · user story 15; Mascots are two halves · An auto backup does not report a Mascot image whose stored row is gone, so it reads as full and can rotate out an older backup that holds the image (`skipped` counts only `unreadable` in `src/lib/backupWrite.ts`). An Avatar with no file works the same way. Read from the source, not run.

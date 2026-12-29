@@ -1,6 +1,7 @@
 # Spec: Server Test Timing
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-28, tickets 01–09. Last landing `~/.claude` `e8fc3ee`. Review: spec text corrected, fixes in `5ffcd2b`; 2 gaps deferred to the backlog. Gates green on 2026-12-28.
 Spec session: server-test-timing — spec
 Rulings: Q1 to Q4 settled by the user on 2026-12-28, with the four decisions in the request itself (R1 to R4). D1 to D8 are technical decisions made in this spec. Revised the same day after an adversarial review and a mediator check.
 
@@ -110,7 +111,7 @@ The user sees the progress on the server-pc control page and can turn it off the
 - A system service that starts at boot, runs as the lane's user, and restarts after a crash.
 - Its loop: check that the machine is quiet, take the next file, run the timing command on it, store the outcome, repeat.
 - One file, with its up to three runs, is one unit. A file that is cut short goes back to its place. After it is cut three times in a row, it goes to the end of its group.
-- Each file runs in its own control group (cgroup), under the service. It holds every process that the file starts, also one that moves to another process group. The worker or the gate lane can kill all of it.
+- Each file and each setup runs in the worker's job control group (cgroup), under the service. The group is empty before the next one starts. It holds every process that the file starts, also one that moves to another process group. The worker or the gate lane can kill all of it.
 - After every file, whatever its result, the worker kills what is left in the control group.
 - .NET build servers are off for these runs. No file leaves one behind or uses one from a gate.
 - A file stopped for a gate, for other work or by Off counts as cut, never as failed.
@@ -133,14 +134,14 @@ The user sees the progress on the server-pc control page and can turn it off the
 **The gate lane's part**
 
 - After a gate run takes the claim, it kills a running timing file or setup and waits until its processes are gone. Its first gate starts after that.
-- The two sides cannot miss each other. The worker takes its own lock, starts the file's process held, and names its control group. Then it looks at the claim, and lets the process go only when no run holds it. The gate run takes the claim first, and only then looks for a timing run.
+- The two sides cannot miss each other. The worker names its control group once, when it starts. For each file it starts the process held, inside that group. Then it looks at the claim, and lets the process go only when no run holds it. The gate run takes the claim first, and only then looks for processes in that group.
 - The worker reads who holds the claim and never takes a lock on it. Otherwise a gate that asks in that moment would find the lane busy.
 - When the timing processes do not end within a few seconds, the gate run goes on, and the log says so. Timing must never fail or block a gate.
 - The gate lane's claim, frames, worktrees and sweeps do not change. Its tile still shows Idle while only timing runs.
 
 **Sending work and fetching results**
 
-- One new action of the timing command on the main PC does both. It sends each repo's main branch, the timing scripts, the known expectations and the ordered list. It then fetches each repo's server record, the blob ids and the worker's failure list.
+- One new action of the timing command on the main PC does both. It first fetches each repo's server record, the blob ids and the worker's failure list, because the list depends on them. It then sends each repo's main branch, the timing scripts, the known expectations and the ordered list.
 - It sends commits only. Uncommitted work, untracked files and `.env*` files never leave the main PC.
 - It runs by itself after a landing on the main checkout, detached, in the way the graph rebuild does. `--slow` also fetches results before it prints. A session can run it by hand.
 - An unreachable server costs a short check and one line. It never fails a landing or the list.
@@ -187,7 +188,7 @@ The user sees the progress on the server-pc control page and can turn it off the
 - StandAndFight's Godot tests need three more things:
   - The run settings of its game tests name a Windows path for Godot, and that path wins over `GODOT_BIN`. The run uses a corrected copy, as that repo's Godot gate script does.
   - A clone needs a Godot import after its checkout changes.
-  - The service needs `dotnet` on its PATH.
+  - The run needs `dotnet` on its PATH. The timing command adds it.
 - Limits become a value per repo, kind and machine. The main PC's limits stay as they are.
 - The hook that refuses an untimed first run, and the comparison of gates with their past, stay on the main PC only.
 
@@ -202,21 +203,21 @@ The user sees the progress on the server-pc control page and can turn it off the
 
 **The tile**
 
-- States: Off, Waiting with the reason (gate run, GPU busy, CPU busy, Gate Lane is off), Timing with the repo and file, Needs Approval after calibration, Up to Date, and Not Responding when the worker's last sign of life is old. CPU busy names the process that uses the most CPU.
-- Below the state: the group's progress, such as "84 of 327", then the number of files that `--slow` would list from server times, and the count of failed files. Files that are over only in setup, startup or load are in neither number.
+- States: Off, Waiting with the reason (gate run, GPU busy, CPU busy, Gate Lane is off, the first seconds of measuring, processes that do not end, a GPU or list that cannot be read, or a setup that failed), Setting Up or Timing with the repo and file, Needs Approval after calibration, Up to Date, and Not Responding when the worker's last sign of life is old. CPU busy names the process that uses the most CPU.
+- Below the state: the group's progress, such as "84 of 327", then the number of files that `--slow` would list from server times, and the count of failed files. A repo whose setup failed comes first in that line, with the reason. Files that are over only in setup, startup or load are in neither number.
 - Off stops the current file at once. This differs from Gate Lane, which lets a run finish, because a file costs little to repeat.
 - The page reads a small status file that the worker writes. It never reads the records.
 - The page's copy follows its present tiles.
 
 **How long it takes**
 
-These are estimates. They use stored main PC times plus 38%: 8 to 15 s per file, and 25 s for FormamorphServer, which rests on 5 files. The table adds room for files that run three times.
+These are estimates. They use stored main PC times plus 38%: 8 to 15 s per file. The table adds room for files that run three times. FormamorphServer is measured on server-pc (ticket 09): 23 files took 6.9 s each on average, repeats included, with a median of 1.0 s and a longest of 119.8 s.
 
 | Group | Idle time |
 |---|---|
 | 1. Calibration, about 176 files | 1 hour |
 | 2. Likely slow, 327 files | 2 to 4 hours, because an over file runs three times |
-| 3. Untimed, about 290 files, because some join calibration | 1 to 3 hours |
+| 3. Untimed, about 290 files, because some join calibration | About 1 hour |
 | 4. The rest, about 2,340 files | 7 to 13 hours |
 | 5. Keep up, about 170 files a day | Under 1 hour a day |
 
@@ -275,9 +276,38 @@ The proofs that need a control group run on server-pc, because Windows has none.
 
 ## Further Notes
 
-- FormamorphServer probably needs less time than the estimate. On 2026-12-26, 226 of its files ran alone on the main PC in 412 s (Test Timing ticket 13). Those times were not stored, so the files count as untimed. The user chose on 2026-12-28 to keep the repo on server-pc.
+- The user chose on 2026-12-28 to keep FormamorphServer on server-pc, although 226 of its files ran alone on the main PC in 412 s on 2026-12-26 (Test Timing ticket 13, times not stored).
+- **FormamorphServer runs on server-pc (ticket 09).** One test file, `tests/hostedAiDrain.test.js`, failed there because its 2 MB reply did not fill a Linux socket. FormamorphServer `3e2f480` fixes it.
 - The counts in this spec are from 2026-12-28 and move with every landing. The list is made fresh at each send.
-- **Needed before the worker is turned on:** StandAndFight's Godot gate script must stop Godot on every exit. Today it does so only when its own time limit is hit. Two failed gate runs on 2026-12-28 each left a Godot process that filled a core, and the worker would wait for such a process forever. That fix belongs to StandAndFight.
+- **Needed before the worker is turned on:** StandAndFight's Godot gate script must stop Godot on every exit. Today it does so only when its own time limit is hit. Two failed gate runs on 2026-12-28 each left a Godot process that filled a core, and the worker would wait for such a process forever. That fix belongs to StandAndFight. **Landed 2026-12-28** as `da4fc70` there (ticket 01). A StandAndFight branch that does not have this commit yet can still leave a Godot process behind.
+- **Ruling for ticket 01 (2026-12-28):** "no process that it started" includes .NET build servers, so the gate turns them off for its own commands. Only the `test` and `windows` gates change, not the other tools that share their code. The `windows` gate is proven on Windows only, because server-pc has no Godot export templates.
+- **Rulings for ticket 02 (2026-12-28):**
+  - The clones are in `/srv/test-timing/repos/<repo>` and the timing scripts in `/srv/test-timing/hooks`, both owned by the lane's user.
+  - The server's limits are a table of machine, repo and kind that holds only the changed fields. A repo has server limits when it has a row, also an empty one.
+  - The setup table comes with one function that runs the stale steps. The worker calls the same function. A step counts as done only after it succeeded, a cut step starts again from a clean state, and its processes stay in the caller's cgroup.
+  - The Linux load leaves out one cgroup, which the caller can name. The default is the command's own. The worker names the timing service's.
+- **Rulings for ticket 03 (2026-12-28):**
+  - The service lands enabled and running, with its Off flag set. The flag is `/srv/test-timing/ctl/off`, in a folder that the control page can write.
+  - When timing processes do not end within 5 s, the line about it is the first output line of the first gate. The lane's frames do not change.
+  - The worker moves a clone to the commit that the list names, between two files. It sets up a repo only when the next file needs it. Ticket 04 only brings the commit and writes the list.
+  - The list is `/srv/test-timing/list.json`, replaced as a whole. Each file entry carries its expectations, and its kind is required. A group's `done` counts the files that were finished before this list. An entry's optional `after` makes earlier results not count as finished, for a retry or a second run.
+  - A setup that fails or runs over 30 minutes is listed as failed, and the other repos go on. It is tried again after an hour, at most three times in a row, and then only for a new commit, new scripts or an `after`.
+  - A `not settled` result counts as cut. After three in a row at the same content, the file is listed as failed with that reason. A real cut has no such limit.
+  - CPU use outside the service leaves out kernel threads. A GPU that cannot be read counts as busy, and the status says so.
+- **Ticket 03 landed 2026-12-28** as `~/.claude` `ca0fae1`. The service `test-timing` is on server-pc, enabled and off. The docstring of `timing_worker.py` owns the formats of the list, the results, the failures and the status.
+- **Rulings for ticket 04 (2026-12-28):** "It sends commits only" also holds for the timing scripts, so they come from the last commit of `~/.claude`. A retry or second run that a session asked for stays in the list through later sends, until the server has a newer outcome.
+- **Ticket 04 landed 2026-12-28** as `~/.claude` `d0999b8`. `time_test.py --send` fetches the results and sends the work. A landing starts it detached, and its line is in `~/.claude/hooks/timing-state/send.log`. The first list has 121 calibration, 327 likely slow, 311 untimed and 2,380 other files.
+- formamorph tracks `.env` and `.env.example` in its public repo, with API addresses only. They travel with the commit. Untracked `.env*` files, such as `.env.local`, never leave the main PC.
+- **Ruling for tickets 05 and 06 (2026-12-28):** the server makes the tile's count of files over their limit, from its own record and the list. It equals the count of `--slow` right after a send. When the main PC times a file later, the two can differ until the next send.
+- **Ticket 05 landed 2026-12-28** as `~/.claude` `a7b9311`. `--slow` lists both machines, `--failed` lists the failed files with their output, and `<test file> --retry` asks for another run through a send. The list carries what the main PC's record says about each file (`mine`), because a finished file has no entry.
+- **Ticket 06 landed 2026-12-28** as `~/.claude` `0fc2355`. The Test Timing tile is live on the control page. A sign of life older than 20 s shows as Not Responding. Off after a reboot is not tried; the flag is a file on the disk and held after a restart of the service.
+- **Ticket 07 reported 2026-12-28.** 181 files have a time on both machines, and none failed on server-pc. The user approved the proposed server limits on 2026-12-28: formamorph `logic` 38 / 75 ms and `screen` 1,250 / 2,000 ms, FormamorphServer `logic` 125 / 250 ms, all others as on the main PC.
+- An old `over` of the main PC can be out of date although the file did not change. Of 10 files that were over on the main PC only, 7 were fine when timed again.
+- **Ticket 08 landed 2026-12-28** as `~/.claude` `e8fc3ee`. The 327 likely slow files took about 2 hours, and none failed. 316 are over a limit, by 330 s together. The worst 20 files hold 53% of that and the worst 100 hold 87%. The worker went on to the untimed files.
+- "Over a limit" alone is a weak sign in this group. In 94 of the 316 files only the first test is over (23 s together). At least 6 of the 20 worst tests wait for the script sandbox's 1 s deadline on purpose. The `App.*.shell` files render the whole app but are judged as `component`. Sort by the time over the limit, then find the cause of each file.
+- **The tile counted elapsed times from the browser's clock** and showed `-1m` when that clock was behind. `~/.claude` `77a74ca` counts from the server's clock.
+- **The first list finished on 2026-12-28,** all five groups. In formamorph, 2,750 of 2,753 test files have a solo time, and 411 are over a limit by server time. Four files have no server time: `scripts/affectedTests.test.mjs` and `src/managers/StatManager.test.tsx` were red on server-pc, and `mentionReading.gold.test.ts` and `planning-parser-probe.test.ts` skip all their tests.
+- **Fixes outside this effort (R4), on the user's word:** formamorph `8250db075` and `45085ec57` stop long waits in slow tests, `4ce182a8f` moves to jsdom 31, and `e99f6099d` opens the Settings routes once in a game.
 - `~/.claude` has no ticket config, so tickets there run as plain sessions, as in the Gate Server Lane effort (its Q16).
 - The server notes need the new service, its folders and its Off switch when it is deployed.
 - Test Timing's Q6 stays in force. This spec adds a second machine's numbers beside the first and never mixes them.
