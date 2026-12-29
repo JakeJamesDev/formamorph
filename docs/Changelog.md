@@ -182,6 +182,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The World Editor puts your library Avatars that a world's entities use into the world, so other players see them.** It checks each time you open a world, and a message says how many. Save the world to keep them. If this device doesn't have an Avatar, its entity keeps the pick.
   - **In a World Editor code box, Escape right after you type now closes only the suggestion list.** Before, it could also close the window or full screen the box was in.
   - **Escape now closes Settings and other windows while a tutorial note shows.** Before, it did nothing until you closed the note. In the World Editor and Community Creations, it goes back as usual.
+  - **On mobile, the World Editor's Options, Tools, Scripts and Media tabs now show a back arrow.** It returns you from an open item to the list. A new, unsaved Tool has **Cancel** instead.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.

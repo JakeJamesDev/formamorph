@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { mediaParentSpec } from '@/lib/mediaParents';
 import { Label } from '@/components/ui/label';
+import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { Hint, Meta } from '@/components/ui/typography';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import AudioPlayer from '@/components/game/AudioPlayer';
@@ -111,7 +112,9 @@ function AvatarPanel({ item, placeholders, onGoTo }: {
   return (
     <div className="space-y-4" data-media-panel={item.id}>
       <div>
-        <AvatarNameField id={id} name={item.slot} onRename={(name) => void rename(id, name)} />
+        <ListDetailFirstRow align="center">
+          <AvatarNameField id={id} name={item.slot} onRename={(name) => void rename(id, name)} />
+        </ListDetailFirstRow>
         <MediaFacts item={item} className="mt-1">
           <span>{MEDIA_KIND_LABELS[item.kind].one}</span>
           <span aria-hidden>·</span>
@@ -177,15 +180,17 @@ export function MediaItemPanel({ item, placeholders, onGoTo }: {
   return (
     <div className="space-y-4" data-media-panel={item.id}>
       <div>
-        <h2 className="flex min-w-0 items-center gap-1 text-title font-semibold">
-          {titled && (
-            <>
-              <span className="truncate text-muted-foreground"><PlaceholderText text={item.parent.name} placeholders={placeholders} /></span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-            </>
-          )}
-          <span className="truncate">{item.slot}</span>
-        </h2>
+        <ListDetailFirstRow align="center">
+          <h2 className="flex min-w-0 items-center gap-1 text-title font-semibold">
+            {titled && (
+              <>
+                <span className="truncate text-muted-foreground"><PlaceholderText text={item.parent.name} placeholders={placeholders} /></span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              </>
+            )}
+            <span className="truncate">{item.slot}</span>
+          </h2>
+        </ListDetailFirstRow>
         {item.blank
           ? <Hint className="mt-1">{t(($) => $.editor.mediaPanels.noImageYet)}</Hint>
           : (
@@ -221,10 +226,12 @@ export function MediaSummaryPanel({ title, items, placeholders, onSelect, contro
   const { t } = useTranslation('editor');
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <h2 className="text-title font-semibold">{title}</h2>
-        <Meta className="tabular-nums">{t(($) => $.editor.mediaPanels.itemsSize, { count: items.length, size: formatMediaBytes(totalBytes(items)) })}</Meta>
-      </div>
+      <ListDetailFirstRow align="center">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <h2 className="text-title font-semibold">{title}</h2>
+          <Meta className="tabular-nums">{t(($) => $.editor.mediaPanels.itemsSize, { count: items.length, size: formatMediaBytes(totalBytes(items)) })}</Meta>
+        </div>
+      </ListDetailFirstRow>
       {controls}
       <div className="grid grid-cols-[auto_auto_1fr] gap-x-4 gap-y-1 text-label">
         {kindBreakdown(items).map((row) => (

@@ -50,15 +50,14 @@ const SWITCH_ON: Record<Layout, readonly string[]> = {
 
 const TABS = [
   // A book also scopes the palette and has its own library button. `twice` names the parts a tree draws again.
-  { tab: /Dictionary/, label: 'Dictionary', part: 'dictionary', first: 'First Book', second: 'Second Book', fold: /^(collapse|expand) dictionary/i, onSelect: ['palette', 'dictionary actions'], twice: ['toolbar', 'list'], back: true },
-  { tab: /Placeholders/, label: 'Placeholders', part: 'placeholder', first: 'First Placeholder', second: 'Second Placeholder', fold: /^(collapse|expand) group/i, onSelect: [], twice: ['toolbar', 'list'], back: true },
-  // Tools and Options draw no back arrow on the pushed detail, so mobile picks from the list alone.
-  { tab: /Tools/, label: 'Tools', part: 'tool', first: 'first_tool', second: 'second_tool', onSelect: [], twice: [], back: false },
-  { tab: /Options/, label: 'Options', part: 'option', first: 'First Option', second: 'Second Option', onSelect: [], twice: [], back: false },
-  { tab: /Openings/, label: 'Openings', part: 'opening', first: 'First Place', second: 'Second Place', fold: /^(collapse|expand) Region/i, onSelect: [], twice: [], back: true },
+  { tab: /Dictionary/, label: 'Dictionary', part: 'dictionary', first: 'First Book', second: 'Second Book', fold: /^(collapse|expand) dictionary/i, onSelect: ['palette', 'dictionary actions'], twice: ['toolbar', 'list'] },
+  { tab: /Placeholders/, label: 'Placeholders', part: 'placeholder', first: 'First Placeholder', second: 'Second Placeholder', fold: /^(collapse|expand) group/i, onSelect: [], twice: ['toolbar', 'list'] },
+  { tab: /Tools/, label: 'Tools', part: 'tool', first: 'first_tool', second: 'second_tool', onSelect: [], twice: [] },
+  { tab: /Options/, label: 'Options', part: 'option', first: 'First Option', second: 'Second Option', onSelect: [], twice: [] },
+  { tab: /Openings/, label: 'Openings', part: 'opening', first: 'First Place', second: 'Second Place', fold: /^(collapse|expand) Region/i, onSelect: [], twice: [] },
 ];
 
-export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second, fold, onSelect, twice, back: hasBack }): RedrawRow[] => {
+export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second, fold, onSelect, twice }): RedrawRow[] => {
   const [toolbar, list, detail] = [`${part} toolbar`, `${part} list`, `${part} detail`];
   const world = { world: WORLD, mode: 'advanced' as const };
   const selectFirst = async () => { await open(tab); await select(first); await passTime(2000); };
@@ -69,14 +68,7 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second
     prepare: () => open(tab),
     act: () => press(screen.getAllByRole('button', { name: fold })[0]),
   }] : [];
-  const pick = (layout: Layout): RedrawRow => (layout === 'mobile' && !hasBack ? {
-    change: `Select a ${label} row`,
-    layouts: [layout],
-    ...world,
-    redraws: [list, detail, 'mobile list holder'],
-    prepare: () => open(tab),
-    act: () => select(first),
-  } : {
+  const pick = (layout: Layout): RedrawRow => ({
     change: `Select another ${label} row`,
     layouts: [layout],
     ...world,

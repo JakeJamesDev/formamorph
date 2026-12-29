@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Layers, Pin, RefreshCw, Wrench } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { ListDetailBack, ListDetailFirstRow } from '@/components/ui/list-detail';
+import { useListDetailBack } from '@/components/ui/listDetailBack';
 import { CollapsingToggleGroup, type CollapsingToggleOption } from '@/components/ui/collapsing-toggle-group';
 import type { TreeCollapse } from '@/components/treeCollapse';
 import type { TreePlace } from '@/lib/treeFit';
@@ -220,22 +222,27 @@ function WorldScriptDetail({ entry, home, onWrite, autoFocus }: {
   const { script } = entry;
   const context = useScriptBoxContext(home);
   const { placeholders } = useGameData();
+  const back = useListDetailBack();
   useHelpFocus(scriptFocus(entry, placeholders));
   // A stat's, trait's, item's, Effect's or Skill's Find All Uses row opens its owner's tab, so only a world script's lands here.
   const reveal = useCodeUseReveal(script.id, null, 'world');
   const patch = (change: ScriptPatch) => onWrite([{ home, edit: (scripts) => patchScript(scripts, script.id, change) }]);
   const remove = () => onWrite([{ home, edit: (scripts) => scripts.filter((s) => s.id !== script.id) }]);
   return (
-    <ScriptRow
-      script={script}
-      ownerName={entry.ownerName}
-      context={context}
-      onChange={patch}
-      onRemove={remove}
-      reveal={home.kind === 'world' ? reveal : null}
-      autoFocus={autoFocus}
-      timings={timingsOfHome(home)}
-    />
+    <div className="flex flex-col gap-2">
+      {/* The script card's name row has no room for the pushed detail's arrow. */}
+      {back && <div className="flex"><ListDetailBack /></div>}
+      <ScriptRow
+        script={script}
+        ownerName={entry.ownerName}
+        context={context}
+        onChange={patch}
+        onRemove={remove}
+        reveal={home.kind === 'world' ? reveal : null}
+        autoFocus={autoFocus}
+        timings={timingsOfHome(home)}
+      />
+    </div>
   );
 }
 
@@ -255,6 +262,7 @@ function ToolScriptDetail({ entry, toolId, onWrite }: { entry: ScriptEntry; tool
       {...fieldFrame('tools', tool.id, 'code')}
     >
       <div className="flex items-center gap-2">
+        <ListDetailBack />
         <span className="min-w-0 flex-1 truncate font-medium"><PlaceholderText text={entry.label} placeholders={placeholders} /></span>
         <Meta>{SCRIPT_TIMING_LABEL[entry.script.timing]}</Meta>
       </div>
@@ -599,10 +607,12 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     }
     const timing = id ? groupTiming(id) ?? itemGroupTiming(id) : null;
     return (
-      <div className="flex items-center gap-2">
-        <span className="font-medium">{timing ? SCRIPT_TIMING_LABEL[timing] : t(($) => $.editor.useWorldScriptsAdapter.scripts)}</span>
-        <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
-      </div>
+      <ListDetailFirstRow align="center">
+        <div className="flex items-center gap-2">
+          <span className="font-medium">{timing ? SCRIPT_TIMING_LABEL[timing] : t(($) => $.editor.useWorldScriptsAdapter.scripts)}</span>
+          <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
+        </div>
+      </ListDetailFirstRow>
     );
   };
 

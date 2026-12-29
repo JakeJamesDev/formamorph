@@ -20,6 +20,7 @@ import { AvatarStoreControls } from './AvatarStore';
 import { MediaGallery } from './MediaGallery';
 import { MediaHeader, MediaListActions, type OptimizeControl } from './MediaHeader';
 import { MediaItemPanel, MediaSummaryPanel } from './MediaPanels';
+import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { MediaImagePanel } from './MediaImagePanel';
 import { MediaEntryPanel } from './MediaEntryPanel';
 import { useImportMedia } from './useImportMedia';
@@ -152,7 +153,9 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
     : section && blankOnly
       ? (
         <div className="space-y-1">
-          <h2 className="text-title font-semibold">{sectionTitle(section)}</h2>
+          <ListDetailFirstRow align="center">
+            <h2 className="text-title font-semibold">{sectionTitle(section)}</h2>
+          </ListDetailFirstRow>
           <Hint>{t(($) => $.editor.useWorldMediaEditor.cardsWithoutImage, { count: section.items.length })}</Hint>
         </div>
       )

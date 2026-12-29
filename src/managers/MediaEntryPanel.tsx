@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { Hint, Meta } from '@/components/ui/typography';
 import { useGameData } from '@/contexts/GameDataContext';
 import { ENTRY_ITEM_PREFIX, MEDIA_KIND_LABELS, type MediaItem, type MediaKind, type MediaParent } from '@/lib/mediaIndex';
@@ -56,7 +57,9 @@ export function MediaEntryPanel({ item, placeholders, onGoTo, onSelect, openEdit
     <div className="space-y-4" data-media-panel={item.id}>
       {confirm}
       <div>
-        <MediaNameField entry={entry} rename={rename} className="text-title font-semibold" />
+        <ListDetailFirstRow align="center">
+          <MediaNameField entry={entry} rename={rename} className="text-title font-semibold" />
+        </ListDetailFirstRow>
         {file
           ? (
             <MediaFacts item={item} className="mt-1">

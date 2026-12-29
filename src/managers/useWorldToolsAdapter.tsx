@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type Dispatch, type ReactNod
 import { Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { ListDetailBack, ListDetailFirstRow } from '@/components/ui/list-detail';
 import { Hint, Meta } from '@/components/ui/typography';
 import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { HintInfo } from '@/components/SettingsRows';
@@ -61,10 +62,12 @@ function WorldToolDetail({ tool, clash, world, onChange }: {
   useHelpFocus(focusOn('tool', tool));
   return (
     <div className="flex flex-col gap-3 min-w-0">
-      <div className="min-w-0">
-        <h3 className="text-label font-medium font-mono break-all">{tool.name}</h3>
-        <Meta as="p">{toolSummary(tool)}</Meta>
-      </div>
+      <ListDetailFirstRow align="center">
+        <div className="min-w-0">
+          <h3 className="text-label font-medium font-mono break-all">{tool.name}</h3>
+          <Meta as="p">{toolSummary(tool)}</Meta>
+        </div>
+      </ListDetailFirstRow>
       {clash && <Hint role="note">{clash}</Hint>}
       <AvailabilityFields tool={tool} onChange={onChange} offeredTo />
       <Hint className="whitespace-pre-wrap">{tool.description}</Hint>
@@ -208,6 +211,8 @@ export function useWorldToolsDetail({ selectedId, onSelect, snapshot, draft, set
             onEditTabChange={(editTab) => setDraft({ ...openDraft, editTab })}
             userTools={worldTools}
             home="world"
+            // A new draft's row leaves the list with the selection, so only a saved Tool's draft can be left and reopened.
+            back={saved ? <ListDetailBack /> : undefined}
             nameNote={clashFor(tool)}
             worldCode={worldCode}
             editing={saved}

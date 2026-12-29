@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Meta } from '@/components/ui/typography';
+import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { ImageRuleEditor, LOCATION_RULE_HOST, useEntityRuleHost } from '@/components/editor/ImageRuleCog';
 import { useGameData } from '@/contexts/GameDataContext';
@@ -89,13 +90,15 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
   return (
     <div className="space-y-4" data-media-panel={item?.id ?? ''} data-media-image-panel={mediaParentKey(parent)}>
       <div className="space-y-1">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <h2 className="min-w-0 truncate text-title font-semibold"><PlaceholderText text={parent.name} placeholders={placeholders} /></h2>
-          <Meta className="tabular-nums">
-            {t(($) => $.editor.mediaImagePanel.imagesSize, { count: images.length, size: formatMediaBytes(totalBytes(images)) })}
-          </Meta>
-          <span className="ml-auto"><GoToButton parent={parent} placeholders={placeholders} onGoTo={onGoTo} /></span>
-        </div>
+        <ListDetailFirstRow align="center">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h2 className="min-w-0 truncate text-title font-semibold"><PlaceholderText text={parent.name} placeholders={placeholders} /></h2>
+            <Meta className="tabular-nums">
+              {t(($) => $.editor.mediaImagePanel.imagesSize, { count: images.length, size: formatMediaBytes(totalBytes(images)) })}
+            </Meta>
+            <span className="ml-auto"><GoToButton parent={parent} placeholders={placeholders} onGoTo={onGoTo} /></span>
+          </div>
+        </ListDetailFirstRow>
         {entity && <PickedAvatar entity={entity} avatar={avatar} onSelect={onSelect} />}
       </div>
 

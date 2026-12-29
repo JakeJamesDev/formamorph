@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { BreadcrumbPicker, type BreadcrumbPickerNode, type BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -606,17 +607,19 @@ function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (ne
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div
-        className="space-y-2"
-        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
-        {...fieldFrame('name')}
-      >
-        <Label htmlFor={field('name')}>{t(($) => $.editor.useWorldOptionsAdapter.name)}</Label>
-        <Input
-          id={field('name')} value={option.name} onChange={(e) => onChange({ ...option, name: e.target.value })}
-          onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
-        />
-      </div>
+      <ListDetailFirstRow>
+        <div
+          className="space-y-2"
+          // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+          {...fieldFrame('name')}
+        >
+          <Label htmlFor={field('name')}>{t(($) => $.editor.useWorldOptionsAdapter.name)}</Label>
+          <Input
+            id={field('name')} value={option.name} onChange={(e) => onChange({ ...option, name: e.target.value })}
+            onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
+          />
+        </div>
+      </ListDetailFirstRow>
       <div
         className="space-y-2"
         // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
