@@ -3,7 +3,8 @@
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { assembleScriptRun, runScriptRun, type PlaythroughRead, type ScriptRunInput } from './scriptLanding';
+import { openOutputRun } from '@/lib/outputRun';
+import { assembleScriptRun, landScriptRun, replayQuietly, codeStateOf, runScriptRun, type PlaythroughRead, type ScriptRunInput } from './scriptLanding';
 import { latestOf, startRunningTurn } from './runningTurn';
 import { settleBodyWrites } from './scriptLandingBetweenTurns';
 import { asMira, authoredData, instance, lit, livePlaythrough, mira, rook, stat, strength, traitWorld } from '@/test/scriptLandingFixture';
@@ -14,12 +15,14 @@ import { clockHours, daypartAt } from '@/lib/gameClock';
 import { withLatest } from '@/lib/gateWorld';
 import type { StatClock } from '@/lib/statCodeExecutor';
 import type { TraitWorld } from '@/lib/traitRuntime';
-import type { Condition, Effect, Item, ItemInstance, ModifierLedger, PlayerStat, Requirement, Script, Skill, SkillCooldowns, Trait, TraitGroup, WeatherKind, WorldOptionValues } from '@/types';
+import type { Condition, Effect, EntityStatValues, Item, ItemInstance, ModifierLedger, PlayerStat, Requirement, Script, Skill, SkillCooldowns, Trait, TraitGroup, WeatherKind, WorldOptionValues } from '@/types';
 
 const YOU = { kind: 'you' } as const;
 const moods: TraitGroup = { id: 'moods', name: 'Moods', parentId: null };
 const bold: Trait = { id: 'bold', name: 'Bold', modifiers: [] };
 const calm: Trait = { id: 'calm', name: 'Calm', groupId: 'moods', modifiers: [] };
+/** Its own stat row takes 5 from Strength. */
+const weak: Trait = { id: 'weak', name: 'Weak', modifiers: [{ id: 'weak-row', kind: 'stat', statId: 'strength', facet: 'value', amount: -5 }] };
 
 /** What each reader reads: the probe stat its answer lands in. */
 const READERS = [
@@ -56,6 +59,8 @@ interface Start {
   /** The copies held as the turn's landing began. */
   copiesBefore?: ModifierLedger;
   cooldowns?: SkillCooldowns;
+  /** The stats entities own. */
+  owned?: EntityStatValues;
 }
 
 const START: Start = {
@@ -75,7 +80,7 @@ function worldOf(condition: Condition) {
   const mend: Skill = { id: 'mend', name: 'Mend', description: '', target: 'one', rows: [], requires };
   const entities = [{ ...rook, traits: [alert], skills: ['mend'], images: [{ mediaId: 'rig' }] }, { ...mira, skills: ['mend'] }];
   return {
-    traits: [bold, calm, target], traitGroups: [moods], entities, items: [blade, gem], skills: [mend],
+    traits: [bold, calm, weak, target], traitGroups: [moods], entities, items: [blade, gem], skills: [mend],
     mediaList: {
       'm-cap': { id: 'm-cap', name: 'Cap', kind: 'image' as const, data: 'data:cap' },
       rig: { id: 'rig', name: 'Rig', kind: 'layered' as const, layers: [{ id: 'hat', name: 'Hat', variants: [{ mediaId: 'm-cap', requires }] }] },
@@ -96,13 +101,16 @@ interface RunOptions {
   start?: Partial<Start>;
   scripts: string[];
   input?: Partial<ScriptRunInput>;
-  mode?: 'live' | 'replay';
+  mode?: 'live' | 'replay' | 'quiet';
+  /** The reply's sentences: `scripts` then run During AI Output at each one, and the reply lands. */
+  sentences?: string[];
 }
 
 /** One After the AI run over `world`, assembled and landed. */
-async function play(world: GateTestWorld, { start: over, scripts, input, mode = 'live' }: RunOptions) {
+async function play(world: GateTestWorld, { start: over, scripts, input, mode = 'live', sentences }: RunOptions) {
   const start = { ...START, ...over };
-  const written: Script[] = scripts.map((code, i) => ({ id: `after${i}`, timing: 'after', code }));
+  const timing = sentences ? 'output' : 'after';
+  const written: Script[] = scripts.map((code, i) => ({ id: `${timing}${i}`, timing, code }));
   const stats = [...start.stats, ...probes];
   const base = livePlaythrough(stats, start.instances);
   const assemblyWorld = gatedWorldOf(world, start);
@@ -114,12 +122,14 @@ async function play(world: GateTestWorld, { start: over, scripts, input, mode = 
   const liveItems = { ...base.liveItems, modifierCopies: start.copies ?? {} };
   const inventory = base.inventoryAt()!;
   const settleWorldOf = (gated: TraitWorld) => ({ ...inventory.settleWorldOf(gated), items: world.items });
-  const traitState = { ...base.traitState, traits: start.traits };
+  const owned = start.owned ?? {};
+  const traitState = { ...base.traitState, traits: start.traits, entityStats: owned };
   const read: PlaythroughRead = {
     ...base,
     code: { ...base.code, chosenTraits: start.traits, codePins: {}, pins: {}, loreToggles: {} },
     traitState, liveItems, copiesBefore: start.copiesBefore, skillCooldowns: start.cooldowns ?? {}, weather: start.weather, worldOptionValues: start.options, optionsNow: () => start.options, gatedWorld: () => assemblyWorld,
-    inForceOn: (held) => [...held.acquired],
+    inForceOn: (held) => [...held.acquired], entityStats: owned,
+    entityOwnersOf: (values) => Object.entries(values).map(([id, list]) => ({ id, stats: [...list], enabled: {} })),
     inventoryAt: () => ({
       ...inventory, traits: world.traits, items: world.items, world: { ...inventory.world, items: world.items },
       gatedWorld: () => endWorld(start.instances), settleWorldOf, liveTraits: () => traitState, liveItems: () => liveItems,
@@ -128,10 +138,11 @@ async function play(world: GateTestWorld, { start: over, scripts, input, mode = 
   const run = assembleScriptRun(authoredData(written, {
     stats, traits: world.traits, items: world.items, skills: world.skills, mediaList: world.mediaList, effects: start.effects, weather: { allowed: ['clear', 'storm'] },
     entities: { world: world.entities, library: [] },
-  }), read, { before: stats, afterAsks: stats, asks: [], clock: start.clock, timing: 'after', ...input });
+    statEntities: Object.entries(owned).map(([id, list]) => ({ id, name: id, stats: list })),
+  }), read, { before: stats, afterAsks: stats, asks: [], clock: start.clock, timing, ...input });
   const fake = fakeScriptLanding({
     stats, instances: start.instances, traits: world.traits, items: world.items,
-    effects: start.effects, state: { gameTime: start.gameTime, modifiers: start.copies ?? {}, globalTraits: start.traits, worldOptionValues: start.options, weather: start.weather },
+    effects: start.effects, state: { gameTime: start.gameTime, modifiers: start.copies ?? {}, globalTraits: start.traits, entityStats: owned, worldOptionValues: start.options, weather: start.weather },
     context: { runningTurn: () => turn },
   });
   const reads = fake.landing.reads;
@@ -146,14 +157,25 @@ async function play(world: GateTestWorld, { start: over, scripts, input, mode = 
       settleWorldOf,
     }),
   };
-  await runScriptRun(landing, run, { mode });
+  /** What the player's state held after the last sentence, before the reply landed. */
+  let streaming: Record<string, unknown> | null = null;
+  const reply = async (list: string[]) => {
+    const output = openOutputRun(run.turn)!;
+    for (const [index, sentence] of list.entries()) await output.rewrite(sentence, { index, full: list.join(' '), earlier: list.slice(0, index) });
+    streaming = { runs: fake.state().globalStats.find((s) => s.id === 'Runs')?.value, lines: fake.log.length };
+    return landScriptRun(landing, run, (await output.landing())!, { mode: mode as 'live' | 'replay' });
+  };
+  /** A Regenerate Choices run: the same chain, replayed quietly and landed nowhere. */
+  const quietly = async () => (await replayQuietly(landing, run, { over: codeStateOf(traitState, { codePins: {}, loreToggles: {}, mediaOverrides: {} }) }))!.result;
+  const quiet = mode === 'quiet' ? await quietly() : null;
+  const landed = quiet ? null : sentences ? await reply(sentences) : await runScriptRun(landing, run, { mode: mode as 'live' | 'replay' });
   /** The turn's own settle of items and traits, over the landed state. */
   const settleTurn = () => fake.landing.target.land((step) => settleBodyWrites(landing, step, fake.landing.port.startTotals()));
   const readings = () => Object.fromEntries(fake.state().globalStats.flatMap((s) => (
     (READERS as readonly string[]).includes(s.name) ? [[s.name, s.value]] : []
   )));
   const equipped = () => fake.state().itemInstances.filter((c) => c.equipped).map((c) => c.id);
-  return { fake, run, readings, equipped, settleTurn };
+  return { fake, run: landed, quiet, readings, equipped, settleTurn, streaming: () => streaming };
 }
 
 const all = (value: number) => Object.fromEntries(READERS.map((name) => [name, value]));
@@ -246,6 +268,35 @@ describe('a starvation loss the turn has not landed', () => {
     expect((await play(worldOf(needsHealth), { ...starving(100), scripts })).readings()).toEqual(all(1));
   });
 
+  /** `starving`, with Health and Hunger owned by the character the player plays. */
+  const starvingCharacter = (hunger: number) => {
+    const stats = starving(hunger).input.thresholdStats.global;
+    return {
+      start: { stats: [stat({ id: 'Seen', name: 'Seen' })], owned: { mira: stats } },
+      input: { clock: { deltaHours: 2, elapsedHours: 0 }, thresholdStats: { global: [], played: [{ id: 'mira', stats }] } },
+    };
+  };
+
+  it('refuses every reader over the loss on a Health the played character owns', async () => {
+    const hungry = await play(worldOf(healthAt(50)), { ...starvingCharacter(0), scripts: READ_SCRIPTS });
+    expect(hungry.readings()).toEqual(all(0));
+    // Control: fed, the same Health passes every reader.
+    expect((await play(worldOf(healthAt(50)), { ...starvingCharacter(100), scripts: READ_SCRIPTS })).readings()).toEqual(all(1));
+  });
+
+  // 55 less the loss of 10 is 45. The blade’s bonus of 2 makes 47.
+  it.each([[44, 1], [46, 0]])('gives every reader the same answer while an equipped item’s Health bonus waits, at a requirement of %i', async (value, passes) => {
+    const world = worldOf(healthAt(value));
+    const items = world.items.map((item): Item => (item.id === 'blade' ? {
+      ...item, equipRequires: [], modifiers: [{ id: 'vigor', kind: 'stat', statId: 'health', facet: 'value', amount: 2, when: 'equipped' }],
+    } : item));
+    const { start, input } = starvingCharacter(0);
+    const run = await play({ ...world, items }, {
+      start: { ...start, traits: [targetOf(world)] }, input, scripts: ['persona.items[0].equip();', READ_SCRIPTS[0], READ_SCRIPTS[2]],
+    });
+    expect(run.readings()).toMatchObject({ Available: passes, Usable: passes, Layer: passes, Switched: passes });
+  });
+
   // 55, plus 2 hours of regen at 1, less the loss of 10, is 47.
   it.each([[46, 1], [48, 0]])('counts the regen beside the loss for every reader, at a requirement of %i', async (value, passes) => {
     const run = await play(worldOf(healthAt(value)), { ...starving(0, 1), scripts: ['stats.Seen.value = 1;', ...READ_SCRIPTS] });
@@ -330,5 +381,144 @@ describe.each(['live', 'replay'] as const)('the hours a Script reads after an ad
 
   it('adds a second advance to the first, and a cooldown it passes is over', async () => {
     expect(await read(['clock.advance(720);', 'clock.advance(780);'], 38)).toEqual({ Clock: 2340, Usable: 1, Cooldown: 0, RookCooldown: 0, Older: 60, New: 120, RookNew: 120 });
+  });
+});
+
+/** A write that breaks a met requirement, and one that meets it again. */
+const BROKEN: { kind: string; condition: Condition; start: Partial<Start>; write: string; restore: string }[] = [
+  { kind: 'trait', condition: { kind: 'trait', id: 'bold', owner: YOU }, start: { traits: [bold] }, write: 'traits.Bold.enabled = false;', restore: 'traits.Bold.enabled = true;' },
+  { kind: 'group', condition: { kind: 'group', id: 'moods', owner: YOU }, start: { traits: [calm] }, write: 'traits.Calm.enabled = false;', restore: 'traits.Calm.enabled = true;' },
+  {
+    kind: 'stat', condition: { kind: 'stat', id: 'strength', owner: YOU, operator: '>=', value: 5, unit: 'raw' }, start: { stats: [strength(9)] },
+    write: 'stats.Strength.value = 1;', restore: 'stats.Strength.value = 9;',
+  },
+  {
+    kind: 'trait stat row', condition: { kind: 'stat', id: 'strength', owner: YOU, operator: '>=', value: 5, unit: 'raw' }, start: { stats: [strength(9)] },
+    write: 'traits.Weak.enabled = true;', restore: 'traits.Weak.enabled = false;',
+  },
+  { kind: 'option', condition: { kind: 'option', id: lit.id }, start: { options: { [lit.id]: true } }, write: 'options["Lanterns Lit"] = false;', restore: 'options["Lanterns Lit"] = true;' },
+  {
+    kind: 'item', condition: { kind: 'item', id: 'gem', owner: YOU, status: 'owned' }, start: { instances: [...START.instances, instance('c-gem', 'gem')] },
+    write: 'items.Gem.instances[0].lose();', restore: 'items.Gem.give(persona);',
+  },
+  { kind: 'weather', condition: { kind: 'weather', kinds: ['storm'] }, start: { weather: 'storm' }, write: 'world.weather = "clear";', restore: 'world.weather = "storm";' },
+  // From 08:00 to 23:00, then on to 09:00.
+  { kind: 'time', condition: { kind: 'time', dayparts: ['morning'] }, start: {}, write: 'clock.advance(900);', restore: 'clock.advance(600);' },
+];
+
+/** `worldOf`, its global target trait running `code` at each switch, and `mode` on it. */
+function switchingWorld(condition: Condition, code: string, mode?: Trait['mode']) {
+  const world = worldOf(condition);
+  const traits = world.traits.map((trait): Trait => (trait.id === 'target' ? { ...trait, mode, scripts: [{ id: 'on-switch', timing: 'switch', code }] } : trait));
+  return { ...world, traits };
+}
+
+const RUNS = stat({ id: 'Runs', name: 'Runs', max: 9999, baseMax: 9999 });
+const TALLY = 'stats.Runs.value += trait.enabled ? 100 : 1;';
+const valueOf = (run: Awaited<ReturnType<typeof play>>, id: string) => run.fake.state().globalStats.find((s) => s.id === id)?.value;
+const targetOf = (world: GateTestWorld) => world.traits.find((t) => t.id === 'target')!;
+const lines = (run: Awaited<ReturnType<typeof play>>, pattern: RegExp) => run.fake.log.filter((line) => pattern.test(line));
+
+describe.each(['live', 'replay'] as const)('a write that breaks a requirement settles the trait before the next Script (%s)', (mode) => {
+  it.each(BROKEN)('turns it off after a $kind write, and returns it when the requirement holds again', async ({ condition, start, write, restore }) => {
+    const world = switchingWorld(condition, TALLY);
+    const run = await play(world, {
+      mode,
+      start: { ...start, traits: [...start.traits ?? [], targetOf(world)], stats: [...start.stats ?? START.stats, RUNS] },
+      scripts: [
+        write, 'stats.Available.value = traits.Target.available ? 2 : 1; stats.Switched.value = traits.Target.enabled ? 2 : 1;',
+        restore, 'stats.Usable.value = traits.Target.available ? 2 : 1; stats.Layer.value = traits.Target.enabled ? 2 : 1;',
+      ],
+    });
+    expect(run.readings()).toMatchObject({ Available: 1, Switched: 1, Usable: 2, Layer: 2 });
+    expect(valueOf(run, 'Runs')).toBe(101);
+    expect(vi.mocked(console.error).mock.calls).toEqual([]);
+    expect(lines(run, /trait.*Target/i)).toHaveLength(2);
+  });
+});
+
+const strong: Condition = { kind: 'stat', id: 'strength', owner: YOU, operator: '>=', value: 5, unit: 'raw' };
+
+describe.each(['live', 'replay'] as const)('the traits settle by themselves (%s)', (mode) => {
+  it('turns a trait off and runs its Scripts before the first Script, over the AI’s stat change', async () => {
+    const world = switchingWorld(strong, `${TALLY} clock.advance(60);`);
+    const run = await play(world, {
+      mode,
+      start: { traits: [targetOf(world)], stats: [strength(9), RUNS] },
+      input: { before: [strength(9), RUNS, ...probes], afterAsks: [strength(1), RUNS, ...probes] },
+      scripts: ['stats.Switched.value = traits.Target.enabled ? 2 : 1; stats.Usable.value = stats.Runs.value; stats.Layer.value = clock.elapsedHours * 60;'],
+    });
+    expect(run.readings()).toMatchObject({ Switched: 1, Usable: 1, Layer: 60 });
+    // The commit lands the minutes once.
+    expect(run.run?.world?.minutes).toBe(60);
+  });
+
+  it('reads a switch Script’s clock advance in the next Script, and lands the minutes once', async () => {
+    const world = switchingWorld(strong, 'clock.advance(60);');
+    const run = await play(world, {
+      mode, start: { traits: [targetOf(world)], stats: [strength(9), RUNS] },
+      scripts: ['stats.Strength.value = 1;', 'stats.Layer.value = clock.elapsedHours * 60;'],
+    });
+    expect(run.readings()).toMatchObject({ Layer: 60 });
+    expect(run.run?.world?.minutes).toBe(60);
+  });
+
+  it('gives Regenerate Choices the same trait and the same switch run', async () => {
+    const world = switchingWorld(strong, TALLY);
+    const run = await play(world, {
+      mode: 'quiet', start: { traits: [targetOf(world)], stats: [strength(9), RUNS] },
+      input: { before: [strength(9), RUNS, ...probes], afterAsks: [strength(1), RUNS, ...probes] },
+      scripts: ['stats.Switched.value = traits.Target.enabled ? 2 : 1;'],
+    });
+    const stats = Object.fromEntries(run.quiet!.stats.map((s) => [s.id, s.value]));
+    expect(stats).toMatchObject({ Switched: 1, Runs: 1 });
+    expect(run.quiet!.traits?.disabledTraitIds).toContain('target');
+  });
+
+  it('turns on an Automatic trait that a Script’s write allows, before the next Script', async () => {
+    const world = switchingWorld(strong, TALLY, 'alwaysOn');
+    const run = await play(world, {
+      mode, start: { stats: [strength(1), RUNS] },
+      scripts: ['stats.Strength.value = 9;', 'stats.Switched.value = traits.Target.enabled ? 2 : 1; stats.Usable.value = stats.Runs.value;'],
+    });
+    expect(run.readings()).toMatchObject({ Switched: 2, Usable: 100 });
+  });
+
+  it('turns off a trait whose own switch Script breaks its requirement, once', async () => {
+    const world = switchingWorld(strong, `${TALLY} if (trait.enabled) stats.Strength.value = 1;`);
+    const run = await play(world, {
+      mode, start: { stats: [strength(9), RUNS] },
+      scripts: ['traits.Target.enabled = true;', 'stats.Switched.value = traits.Target.enabled ? 2 : 1;'],
+    });
+    expect(run.readings()).toMatchObject({ Switched: 1 });
+    expect(valueOf(run, 'Runs')).toBe(101);
+    expect(lines(run, /switched off.*Target|Target.*switched off/i)).toHaveLength(1);
+  });
+
+  it('stops two traits that switch each other at the depth cap, with a warning', async () => {
+    const calmed: Condition = { kind: 'stat', id: 'strength', owner: YOU, operator: '<', value: 5, unit: 'raw' };
+    const base = switchingWorld(strong, `${TALLY} if (trait.enabled) stats.Strength.value = 1;`, 'alwaysOn');
+    const other: Trait = {
+      id: 'other', name: 'Other', mode: 'alwaysOn', modifiers: [], requires: [{ all: [calmed] }],
+      scripts: [{ id: 'other-switch', timing: 'switch', code: 'if (trait.enabled) stats.Strength.value = 9;' }],
+    };
+    const world = { ...base, traits: [...base.traits, other] };
+    const run = await play(world, { mode, start: { stats: [strength(1), RUNS] }, scripts: ['stats.Strength.value = 9;'] });
+    expect(vi.mocked(console.warn).mock.calls.flat().join('\n')).toContain('Trait switches nested past');
+    expect(run.run).not.toBeNull();
+  });
+});
+
+describe('a trait a During AI Output sentence breaks', () => {
+  const sentences = ['The blow lands.', 'She reels.'];
+  const script = 'if (narration.index === 0) stats.Strength.value = 1; else stats.Switched.value = traits.Target.enabled ? 2 : 1;';
+
+  it('reads off in the next sentence, and runs its switch Script only when the reply lands', async () => {
+    const world = switchingWorld(strong, TALLY);
+    const run = await play(world, { start: { traits: [targetOf(world)], stats: [strength(9), RUNS] }, scripts: [script], sentences });
+    expect(run.readings()).toMatchObject({ Switched: 1 });
+    expect(run.streaming()).toEqual({ runs: 0, lines: 0 });
+    expect(valueOf(run, 'Runs')).toBe(1);
+    expect(lines(run, /switched off.*Target|Target.*switched off/i)).toHaveLength(1);
   });
 });

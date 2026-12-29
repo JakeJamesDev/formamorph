@@ -46,6 +46,25 @@ describe('the on-demand script check', () => {
     expect(await checkScripts(world, { opening: { ownerId: null, openingId: 'o1' } })).toEqual([]);
   });
 
+  it('settles a trait over a script’s give before the next script, and fires no switch script', async () => {
+    const world: RuleWorld = {
+      ...base([stat({ id: 'rage', name: 'Rage' })]),
+      entities: [{ id: 'mira', name: 'Mira', persona: true }],
+      items: [{ id: 'gem', name: 'Gem', stackable: false, modifiers: [], equipRequires: [] }],
+      slots: [{ id: 'hand', name: 'Hand' }],
+      bodies: [{ id: 'human', name: 'Human', entries: [{ slotId: 'hand', boxes: [] }], backdrop: { kind: 'plain' }, aspect: 1 }],
+      traits: [{
+        id: 'keen', name: 'Keen', mode: 'alwaysOn', modifiers: [], requires: [{ all: [{ kind: 'item', id: 'gem', status: 'owned', owner: { kind: 'you' } }] }],
+        scripts: [{ id: 'sw', timing: 'switch', code: 'if (trait.enabled) stats.Rage.value = 50;' }],
+      }],
+      scripts: [
+        { id: 'w1', timing: 'after', code: 'items.Gem.give(persona);' },
+        { id: 'w2', timing: 'after', code: 'if (!traits.Keen.enabled || stats.Rage.value === 50) throw new Error("Keen is off, or its switch Script ran");' },
+      ],
+    };
+    expect(await checkScripts(world, { persona: { ref: { source: 'world', entityId: 'mira' } } })).toEqual([]);
+  });
+
   it('runs a move to a location of the world clean, and fails a move to one it lacks', async () => {
     const world = (code: string): RuleWorld => ({ ...base([]), scripts: [{ id: 'w', timing: 'after', code }] });
     expect(await checkScripts(world('if (location.name === "Harbor Steps") location.move("harbor"); clock.advance(5); discover("Tor");'))).toEqual([]);

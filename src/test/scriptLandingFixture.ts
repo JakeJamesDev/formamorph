@@ -42,8 +42,10 @@ export const lit: WorldOption = { id: 'lit', name: 'Lanterns Lit', type: 'boolea
 export const scripts = (...codes: string[]): Script[] => codes.map((code, i) => ({ id: `after${i}`, timing: 'after', code }));
 
 /** The fixture world's gates over `instances`. */
-export const traitWorld = (instances: readonly ItemInstance[], traits: Trait[] = [bold], worldItems: Item[] = items): TraitWorld => {
-  const entered = [...withPersonaEntry([rook, mira], asMira, undefined)];
+export const traitWorld = (
+  instances: readonly ItemInstance[], traits: Trait[] = [bold], worldItems: Item[] = items, worldEntities: Entity[] = [rook, mira],
+): TraitWorld => {
+  const entered = [...withPersonaEntry(worldEntities, asMira, undefined)];
   return {
     traits, groups: [], entities: entered, persona: asMira, items: worldItems, itemInstances: instances, options: [lit],
     ...inPlayOwners({ traits, traitGroups: [], entities: entered }, asMira, []),
@@ -99,10 +101,10 @@ export function livePlaythrough(stats: PlayerStat[], instances: readonly ItemIns
 }
 
 /** The fixture world's land reads over `state`: its trait state and items as the store holds them. */
-export function fixtureLandReads(state: PlayState, over: { items?: Item[]; effects?: AuthoredData['effects']; traits?: Trait[] } = {}): LandReads {
+export function fixtureLandReads(state: PlayState, over: { items?: Item[]; effects?: AuthoredData['effects']; traits?: Trait[]; entities?: Entity[] } = {}): LandReads {
   const worldItems = over.items ?? items;
   const bodies = { items: worldItems, slots: [hand], bodies: [humanoid, serpent], entities: [] };
-  const gatedWorld = () => ({ ...traitWorld(state.itemInstances, over.traits, worldItems), optionValues: state.worldOptionValues });
+  const gatedWorld = () => ({ ...traitWorld(state.itemInstances, over.traits, worldItems, over.entities), optionValues: state.worldOptionValues });
   const settleWorldOf = (world: TraitWorld) => ({ items: worldItems, effects: over.effects, traits: world, bodies });
   const traitState = () => traitStateFrom(state, state.globalStats, state.globalTraits);
   const liveItems = () => liveItemsOf(state);

@@ -288,8 +288,8 @@ it('drops the time of a stopped turn, and the next settle turns its trait off', 
   holdStats = false;
   send();
   await finishTurn(2);
-  // Its requirement fails for After the AI, and the settle at the turn's end turns it off.
-  expect(pushed()).toEqual(['1 morning shut on']);
+  // The turn's end time breaks its requirement, so the settle before After the AI turns it off.
+  expect(pushed()).toEqual(['1 morning shut off']);
   expect([live().gameTime, isDark()]).toEqual([1, false]);
 });
 

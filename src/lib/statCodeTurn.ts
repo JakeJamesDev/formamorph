@@ -25,7 +25,7 @@ import { recordKey } from './ownedTraitState';
 import type { StatCodeOwners } from './statCodeTraits';
 import {
   applyCodeTraitSwitches, causedSwitches, codeDeltaFor, gateSnapshot, gateStatsOf, ownerStatTraitsInForce, sameCodeDelta, sameHidden, settleTraits, traitForceScope, traitSwitchEvents, withCodeDelta,
-  type AppliedTraitValues, type CodeTraitSwitch, type GatedTraitResult, type TraitForceState, type TraitSwitchEvent, type TraitWorld,
+  type AppliedTraitValues, type CodeTraitSwitch, type GatedTraitResult, type TraitForceState, type TraitRuntimeState, type TraitSwitchEvent, type TraitWorld,
 } from './traitRuntime';
 import { lossesAfter, withGateWrites } from './gateWorld';
 import {
@@ -215,6 +215,8 @@ export interface StatCodeTurn {
   traitNameOf: (trait: Trait) => string;
   /** Who answers `player.*`. Absent, the game's prompt store does. */
   prompts?: ScriptPromptHost;
+  /** An output run's host for the switch runs its landing fires, so their tells read as switch tells. */
+  switchPrompts?: ScriptPromptHost;
   /** Told what each script left as it ends, a failed one's error and each nested run's included. */
   onRun?: (run: { home: UnitHome; timing: RunTiming }, outcome: StatCodeResult) => void;
   /** World Tool calls that run ahead of every script of the timing, in this order (Q4). Absent ⇒ none. */
@@ -1042,7 +1044,8 @@ const scriptSwitchesBetween = (from: StatCodeTurn, to: StatCodeTurn, result: Sta
  *  Tool's call, a sentence and an item event belong to the run that fired it. */
 function switchRunOf(turn: StatCodeTurn, switched: TraitSwitchEvent): StatCodeTurn {
   const { itemEvent: _i, ...rest } = nestedRunBase(turn);
-  return { ...rest, timing: 'switch', switched, rowOrder: turn.switchRowOrder };
+  const prompts = turn.timing === 'output' ? turn.switchPrompts ?? rest.prompts : rest.prompts;
+  return { ...rest, prompts, timing: 'switch', switched, rowOrder: turn.switchRowOrder };
 }
 
 /** `turn` as the item run of `itemEvent` runs over it. Like a switch run, only the state and the turn's readings carry over. */
@@ -1350,6 +1353,20 @@ function afterWrites(turn: StatCodeTurn, began: TimingStart, unit: ScriptUnit, w
   return { step, next: afterRun(turn, step) };
 }
 
+/** `turn` with its traits settled against its Gate World, as steps. A trait that moved can move a stat another
+ *  trait reads, so this settles until none moves. */
+function traitSettled(turn: StatCodeTurn, began: TimingStart): { steps: StatCodeTurnResult[]; next: StatCodeTurn } {
+  const steps: StatCodeTurnResult[] = [];
+  let next = turn;
+  while (steps.length < SWITCH_DEPTH_CAP) {
+    const step = settledStep(next, began, undefined, [], { kind: 'script' }, true);
+    if (!step.traits) break;
+    steps.push(step);
+    next = afterRun(next, step);
+  }
+  return { steps, next };
+}
+
 /** The scripts `turn`'s state would run now, by Scripts tab row. A Blueprint row names its first owner's. */
 export function playedScripts(turn: StatCodeTurn): ReadonlyMap<string, PlannedUnit> {
   const { entities = [], library = [] } = turn.state.ownerTraits;
@@ -1381,14 +1398,19 @@ export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result:
   const { step, next } = afterWrites(turn, beganOf(turn), unit, writes, snapshotOf(turn.state));
   const steps = [...walk.steps, step];
   const ops = writes.world?.inventory;
-  if (!ops?.length) return { ...walk, turn: next, steps };
+  if (!ops?.length) {
+    const settledNext = traitSettled(next, beganOf(turn));
+    return { ...walk, turn: settledNext.next, steps: [...steps, ...settledNext.steps] };
+  }
   const applied = next.inventory.apply(next.state.itemInstances ?? [], ops, chainedResult(root, steps, next), next.state.ownerTraits.world);
   const itemUses = [...walk.itemUses, ...applied.itemUses];
   const at = withInstances(next, applied.instances);
   // A During AI Output write settles with the After batch, as in play (Q36).
   const settled = next.timing === 'output' ? undefined
     : next.inventory.settle?.(applied.instances, itemUses, chainedResult(root, steps, at), at.state.ownerTraits.world);
-  return { root, steps, itemUses, turn: settled ? withInstances(at, settled.instances) : at };
+  const moved = settled ? withInstances(at, settled.instances) : at;
+  const again = traitSettled(moved, beganOf(turn));
+  return { root, steps: [...steps, ...again.steps], itemUses, turn: again.next };
 }
 
 /**
@@ -1438,23 +1460,44 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
   // The plan of `now`, dropped whenever a script's writes change it.
   let plan: RunPlan | undefined;
   const planNow = () => (plan ??= planOf(now, began));
-  const land = async (unit: ScriptUnit, writes: ScriptWrites, snapshot: SandboxSnapshot) => {
-    const { step, next } = afterWrites(now, began, unit, writes, snapshot);
-    action.runsSoFar.push(step);
-    const fired = step.traits && timing !== 'output' ? scriptSwitchesBetween(now, next, step) : [];
-    const ops = writes.world?.inventory;
-    const landed = ops?.length
-      ? landedInventory(next, step, action, { ops, from: now.state.itemInstances ?? [], holdsEvents: timing === 'output' }) : { step, next, events: [] };
-    steps.push(landed.step);
-    now = landed.next;
+  const keep = (step: StatCodeTurnResult, next: StatCodeTurn) => {
+    steps.push(step);
+    now = next;
     plan = undefined;
-    if (!fired.length && !landed.events.length) return;
+  };
+  /** Settles the traits against what `now` holds; true when one moved. */
+  const settleNowTraits = () => {
+    const settled = traitSettled(now, began);
+    for (const step of settled.steps) {
+      action.runsSoFar.push(step);
+      keep(step, afterRun(now, step));
+    }
+    return settled.steps.length > 0;
+  };
+  /** The nested runs of the switches made since `from`, then of the item `events`. An output run's switches wait. */
+  const nestedRuns = async (from: StatCodeTurn, step: StatCodeTurnResult, events: readonly ItemScriptEvent[]) => {
+    const fired = timing !== 'output' ? scriptSwitchesBetween(from, now, step) : [];
+    if (!fired.length && !events.length) return;
     // The nested runs read the choices so far. Their own switches hold under the world they ran in.
     const read = choices && now.state.turn ? { ...now.state, turn: { ...now.state.turn, choices } } : now.state;
     let at: StatCodeTurn = { ...now, state: read, switchedFrom: undefined, chainLoop: loop };
     if (fired.length) at = await switchRuns(at, fired, nesting, steps, action);
-    if (landed.events.length) at = await itemRuns(at, landed.events, nesting, steps, action);
+    if (events.length) at = await itemRuns(at, events, nesting, steps, action);
     now = { ...now, state: at.state };
+    plan = undefined;
+  };
+  const land = async (unit: ScriptUnit, writes: ScriptWrites, snapshot: SandboxSnapshot) => {
+    const from = now;
+    const { step, next } = afterWrites(now, began, unit, writes, snapshot);
+    action.runsSoFar.push(step);
+    const ops = writes.world?.inventory;
+    const landed = ops?.length
+      ? landedInventory(next, step, action, { ops, from: from.state.itemInstances ?? [], holdsEvents: timing === 'output' }) : { step, next, events: [] };
+    keep(landed.step, landed.next);
+    // A moved trait can move a stat, and the items move after the first settle: either can make or break a requirement.
+    const settledAgain = (!!step.traits || !!ops?.length) && settleNowTraits();
+    if (!step.traits && !settledAgain && !landed.events.length) return;
+    await nestedRuns(from, landed.step, landed.events);
   };
   const runUnit = async (unit: ScriptUnit, ownerId: OwnerId) => {
     await between();
@@ -1499,7 +1542,13 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     if (landsAnything(writes)) await land(unit, writes, snapshot);
     loop?.slices?.touch();
   };
-  for (const unit of [...replayed, ...triggers]) await runUnit(unit, null);
+  for (const unit of replayed) await runUnit(unit, null);
+  // After the AI first settles over the AI's changes, the regen and the turn's end, when it has something to run (Q10).
+  if (!parent && timing === 'after' && !turn.triggersOnly && (triggers.length || planNow().entries.length)) {
+    const from = now;
+    if (settleNowTraits()) await nestedRuns(from, steps[steps.length - 1], []);
+  }
+  for (const unit of triggers) await runUnit(unit, null);
   // Every script's place is fixed from the start, so one switched on runs only if it is lower than the one that
   // switched it. A script's own entry is read again at its turn, with the state it runs over.
   let inPlay: { from: RunPlan; keyed: Map<string, PlannedUnit> } | undefined;
@@ -1523,7 +1572,10 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
   };
 }
 
-/** `turn` with one script's writes and trait switches applied, as one run's result. Absent writes change nothing. */
+/** What a trait move replaces. */
+const traitFields: readonly (keyof TraitRuntimeState)[] = ['traits', 'disabledTraitIds', 'ownedTraits', 'cascadeOffTraitIds', 'appliedValues'];
+const movedNoTrait = (a: TraitRuntimeState, b: TraitRuntimeState) => traitFields.every((key) => a[key] === b[key]);
+
 /** A code switch's result with a later settle laid on; a settle line belongs to no one switch. */
 const withSettleOf = (
   switched: ReturnType<typeof applyCodeTraitSwitches>, settled: GatedTraitResult,
@@ -1531,9 +1583,34 @@ const withSettleOf = (
   state: settled.state, log: [...switched.log, ...settled.log], logTraits: [...switched.logTraits, ...settled.log.map(() => null)],
 });
 
+/** The stat ids some Condition under `node` reads. Held by object, so a world's lists are walked once. */
+const STAT_READS = new WeakMap<object, ReadonlySet<string>>();
+function statReadsIn(node: unknown): ReadonlySet<string> {
+  if (!node || typeof node !== 'object') return new Set();
+  const held = STAT_READS.get(node);
+  if (held) return held;
+  const { kind, id } = node as { kind?: unknown; id?: unknown };
+  const found = new Set(kind === 'stat' && typeof id === 'string' ? [id] : []);
+  for (const child of Object.values(node)) for (const read of statReadsIn(child)) found.add(read);
+  STAT_READS.set(node, found);
+  return found;
+}
+
+/** True when a Gate of `state` reads one of the stats that changed. */
+function movedGateStat(
+  { world, entities, library }: StatCodeTurn['state']['ownerTraits'], chosen: readonly Trait[], changed: ChangedStats,
+): boolean {
+  const sources = [chosen, world, entities, library].flatMap((source) => Object.values(source ?? {}));
+  const ids = [...changed.moved, ...changed.boundsChanged, ...changed.hiddenChanged];
+  return ids.length > 0 && sources.map(statReadsIn).some((reads) => ids.some((id) => reads.has(id)));
+}
+
+/** `turn` with one script's writes and trait switches applied, as one run's result. Absent writes change nothing. */
 function settledStep(
   turn: StatCodeTurn, began: TimingStart, writes?: ScriptWrites, switches: readonly CodeTraitSwitch[] = [],
   source: InstantSource = { kind: 'script' },
+  /** Settles though these writes move no Gate value: something before this call moved one. */
+  unsettled = false,
 ): StatCodeTurnResult {
   const { state } = turn;
   const optionWrites = writes?.options ?? [];
@@ -1566,10 +1643,13 @@ function settledStep(
 
   // Trait switches first, so bounds re-derive under them; the code's own bounds and values then go on top.
   const switchedOnly = applyCodeTraitSwitches(before, switches, { ...world, gateStats }, turn.traitNameOf);
-  // A switch settles on its own; an Option write with no switch settles here, so its gates apply at this timing.
-  const switched = optionWrites.length && !switches.length
-    ? withSettleOf(switchedOnly, settleTraits(switchedOnly.state, { ...world, gateStats }, turn.traitNameOf))
-    : switchedOnly;
+  // A moved Gate value settles here, so a broken or newly met requirement applies before the next script.
+  const gatesMoved = unsettled || held !== state.ownerTraits.world || movedGateStat(state.ownerTraits, before.traits, changedStats(state.stats, landedMain))
+    || owned.some((owner) => movedGateStat(state.ownerTraits, before.traits, changedStats(owner.stats, landedOwners[owner.id])));
+  const settled = gatesMoved ? settleTraits(switchedOnly.state, { ...world, gateStats }, turn.traitNameOf) : null;
+  // An Option can carry stat rows, so its settle counts for the bounds alone. Any other one counts when a trait moved.
+  const counts = settled && ((optionWrites.length && !switches.length) || !movedNoTrait(settled.state, switchedOnly.state));
+  const switched = counts ? withSettleOf(switchedOnly, settled) : switchedOnly;
   const active = ownerStatTraitsInForce(switched.state, world, null);
   const traitResult: StatCodeTraitResult | undefined = switched.state === before ? undefined : {
     acquired: switched.state.traits,

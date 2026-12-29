@@ -1177,6 +1177,7 @@ placeholders.Route.pin(path);
 
 - **At Game Start and Before the AI** show it above the turn's narration, while the reply loads.
 - **During AI Output** shows it right after the sentence that just completed. It appears when the reveal reaches that sentence. A sentence inside a quote holds the image until the quote ends.
+- **A When a Trait Switches script** that a script's change starts follows that script's timing. So one that a Before the AI change starts shows above the narration. One that starts at the end of the reply or between turns shows below.
 - **Every other timing** shows it below the narration, in call order with the messages.
 - **An item script** shows it below the narration when the item changes at the end of the reply, or between turns. An item change that a Tool call makes during the turn runs before the narration, so it shows above.
 - **A World Tool's On Call script** follows when it runs. Called during the turn, before the narration starts, it shows above. A Tool set to run After the AI shows below.
@@ -1319,7 +1320,15 @@ Each timing is a separate run. Within one run, scripts run one by one, in the or
 
 Two scripts that each write `stats.Health.value -= 5` take 10 from Health.
 
-**Requirements read the stats, traits, items, Options, weather and time that the scripts above wrote.** Each write counts at once for trait `available`, trait switches, Skill `usable`, image and Layer rules, and equip requirements. Note two cases:
+**Requirements read the stats, traits, items, Options, weather and time that the scripts above wrote.** Each write counts at once for trait `available`, trait switches, Skill `usable`, image and Layer rules, and equip requirements.
+
+**A trait settles between scripts.** When a script's write breaks a requirement, the trait turns off before the next script. It turns on again when the requirement holds. An **Automatic** trait turns on the same way. Each switch runs its **When a Trait Switches** scripts.
+
+- **After the AI settles traits before its first script.** It reads the AI's stat changes, Regen and the time at the turn's end. A turn with no After the AI script settles traits when it ends.
+- **A trait can turn itself off.** When its own **When a Trait Switches** script breaks its requirement, it turns off at once.
+- **During AI Output settles traits for the next sentence.** Their **When a Trait Switches** scripts wait until the reply ends.
+
+Note two cases for requirements:
 
 - **An item's granted traits and stat effects wait for the end of the turn.** A requirement does not count them until then.
 - **`stats` shows Health before the loss from low Hunger.** When Hunger is 20 or less, the turn takes Health. Requirements count that loss at once.
@@ -1387,6 +1396,7 @@ The timings run in order against each other. Everything a Before the AI script w
 - **After the AI runs after Regen and the loss from low Hunger apply.** A call there that shortens the turn takes none of them back. One that makes it longer adds them for the extra hours. A call in an earlier timing sets the hours for both.
 - **A Skill used from the Skills tab doesn't change how long the turn takes.** When its script calls `clock.advance`, only later scripts of that same use read the new time.
 - **Between turns, a call moves no story time.** The same is true after the After the AI scripts. That late, these scripts run: **Each Turn** scripts, item scripts that the story's item changes start, scripts of Skills the story used, and **When a Trait Switches** scripts for traits that switch at the turn's end.
+- **A When a Trait Switches script moves story time only when it runs with a timing's own scripts.** A switch that a script in At Game Start, Before the AI, an On Call Tool or After the AI makes counts. So does one from the settle before the first After the AI script. A switch from During AI Output, from the turn's end or from between turns moves none. A trait that an item or Effect gives switches too late to count.
 - **The number must be 0 or more.** A negative or non-finite number stops the script with an error, and its writes are discarded.
 
 ```js

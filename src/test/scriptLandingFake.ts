@@ -9,7 +9,7 @@ import { asMira, fixtureLandReads, items as fixtureItems } from '@/test/scriptLa
 import { storeLandTarget, type LandTarget } from '@/lib/turnPipeline/landTarget';
 import type { ScriptLandingContext } from '@/lib/turnPipeline/scriptLanding';
 import type { TurnScriptsLanding, TurnScriptsPort } from '@/lib/turnPipeline/scriptLandingTurn';
-import type { Effect, Item, ItemInstance, PlayerStat, Skill, Trait } from '@/types';
+import type { Effect, Entity, Item, ItemInstance, PlayerStat, Skill, Trait } from '@/types';
 
 export interface ScriptLandingCall {
   name: keyof TurnScriptsPort;
@@ -25,6 +25,8 @@ export interface FakeLandingOptions {
   effects?: Effect[];
   skills?: Skill[];
   traits?: Trait[];
+  /** The world's entities over the fixture's, such as a persona that owns traits. */
+  entities?: Entity[];
   mounted?: () => boolean;
   /** The play signal the context hands each run. */
   play?: { readonly aborted: boolean };
@@ -98,7 +100,7 @@ export function fakeScriptLanding(options: FakeLandingOptions = {}): FakeLanding
   const port = Object.fromEntries(
     Object.entries(merged).map(([name, member]) => [name, recorded(name as keyof TurnScriptsPort, member as never)]),
   ) as unknown as TurnScriptsPort; // Each member keeps its own type through `recorded`.
-  const world = { items: options.items, effects: options.effects, traits: options.traits };
+  const world = { items: options.items, effects: options.effects, traits: options.traits, entities: options.entities };
   return {
     landing: { target, reads: (state) => fixtureLandReads(state, world), context, port },
     store, calls, log,

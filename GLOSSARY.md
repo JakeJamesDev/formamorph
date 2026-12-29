@@ -869,7 +869,7 @@ One check in a **Requirement**: a trait, any trait in a group, a **persona** the
 _Avoid_: exclusion, negation, rule, requirement (a Requirement is one or more Conditions)
 
 **Stat Condition**:
-A **Condition** that compares an **owner**'s stat to a number with one of six operators (`>`, `<`, `>=`, `<=`, `=`, `≠`). The number is raw, in the stat's units, or a percent of the stat's min-to-max span; the author picks per Condition. Traits and image **Visibility rules** share it. The game reads stats once per **turn commit**, after the stat pass, and a Condition on an inert or missing stat does not hold.
+A **Condition** that compares an **owner**'s stat to a number with one of six operators (`>`, `<`, `>=`, `<=`, `=`, `≠`). The number is raw, in the stat's units, or a percent of the stat's min-to-max span; the author picks per Condition. Traits and image **Visibility rules** share it. The game reads stats at the **turn commit**, after the stat pass, and again after a **Script** that moves a stat a Condition reads. A Condition on an inert or missing stat does not hold.
 _Avoid_: stat gate, stat requirement, threshold (a descriptor's word)
 
 **Item Condition**:
@@ -877,11 +877,11 @@ A **Condition** that holds while an **owner** has an **Item Instance** of an **i
 _Avoid_: item gate, inventory check
 
 **Time Condition**:
-A **Condition** that holds while the story clock's daypart is one of a set: night, dawn, morning, midday, afternoon, evening. Dayparts split the day by fraction, as the narration's do. With Not it holds in every other daypart. An empty set never holds, Not or not. It has no **owner**, and it never tests the day number or an hour. The game reads it once per **turn commit**, after the turn's time passes. Outside play it reads the opening hour, which is morning. Traits and image **Visibility rules** share it.
+A **Condition** that holds while the story clock's daypart is one of a set: night, dawn, morning, midday, afternoon, evening. Dayparts split the day by fraction, as the narration's do. With Not it holds in every other daypart. An empty set never holds, Not or not. It has no **owner**, and it never tests the day number or an hour. The game reads it at the **turn commit**, after the turn's time passes, and again after a **Script** that changes the time. Outside play it reads the opening hour, which is morning. Traits and image **Visibility rules** share it.
 _Avoid_: time gate, schedule, hour condition
 
 **Weather Condition**:
-A **Condition** that holds while the World Weather is one of a set of kinds, Clear included. With Not it holds under every other kind, over all kinds and not just the allowed ones. An empty set never holds, Not or not. It has no **owner**. It reads the World Weather, not the experienced weather, so a Sheltered player still holds it. The game reads it once per **turn commit**, after the Weather Pass, the nightfall rule and script sets. Outside play it reads Default Weather, or Clear when that is unset. The editor offers it only while Weather is on. Traits and image **Visibility rules** share it.
+A **Condition** that holds while the World Weather is one of a set of kinds, Clear included. With Not it holds under every other kind, over all kinds and not just the allowed ones. An empty set never holds, Not or not. It has no **owner**. It reads the World Weather, not the experienced weather, so a Sheltered player still holds it. The game reads it at the **turn commit**, after the Weather Pass, the nightfall rule and script sets, and again after a **Script** that sets the weather. Outside play it reads Default Weather, or Clear when that is unset. The editor offers it only while Weather is on. Traits and image **Visibility rules** share it.
 _Avoid_: weather gate, climate condition
 
 **Opening Condition**:

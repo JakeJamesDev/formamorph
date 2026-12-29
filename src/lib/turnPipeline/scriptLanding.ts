@@ -371,12 +371,13 @@ export function scriptInventoryStep(
     ),
     // Each write's automatic unequips fire one level below it, settled over what the runs so far left. The
     // chain's Body writes count, and the commit writes their log line.
+    // The chain settles and logs the traits itself.
     settle: (instances, itemUses, so, gate) => {
       const { bodies: heldBodies, effects, modifierCopies: copies } = held();
       return settleInventory({
         instances, runtimeItems: at.liveRuntimeItems(), previous: from, traits: chainTraits(so), ledger: effects, modifiers: copies, itemUses, now: at.effectTime() ?? at.gameTime,
         bodies: { ...heldBodies, base: { ...heldBodies.base, ...baseWritesOf(so.worldWrites) } },
-      }, at.settleWorldOf(gate));
+      }, { ...at.settleWorldOf(gate), quietGateSwitches: true });
     },
   };
 }
@@ -565,6 +566,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     state,
     timing,
     prompts: read.prompts(timing),
+    ...(timing === 'output' && { switchPrompts: read.prompts('switch') }),
     previous: resolveStatText(before, resolveStart), asks, regenApplied, ownerTurns,
     statNameOf: (stat) => read.resolvePH(stat.name),
     traitNameOf: (trait) => read.resolveTraitText(trait, trait.name),
@@ -670,7 +672,7 @@ export interface ReplayRunInput {
 export function executeReplayRun(run: ScriptAssembly, input: ReplayRunInput = {}): Promise<StatCodeTurnResult> {
   const { prompts, replayed, triggersOnly, choicesOnly, outputWrites, stop } = input;
   const turn: StatCodeTurn = {
-    ...run.turn, ...(prompts && { prompts }), ...(replayed && { replayed }), ...(triggersOnly && { triggersOnly }), ...(choicesOnly && { choicesOnly }),
+    ...run.turn, ...(prompts && { prompts }), ...(prompts === silentPrompts && { switchPrompts: prompts }), ...(replayed && { replayed }), ...(triggersOnly && { triggersOnly }), ...(choicesOnly && { choicesOnly }),
     ...(stop && { stop }),
   };
   return outputWrites ? replayOutputRun(turn, outputWrites) : runStatCodeTurn(turn);
@@ -748,7 +750,10 @@ export type ScriptLandingPort = PlayEffects & BetweenTurnsEffects;
 export type ScriptLandingContext = LandingStops & BetweenTurnsContext & ChainControls;
 
 /** What the Script Landing lands through. */
-export type ScriptLanding = PlayLanding<ScriptLandingPort, ScriptLandingContext>;
+export type ScriptLanding = PlayLanding<ScriptLandingPort, ScriptLandingContext> & {
+  /** Takes each run a land step fires, for a caller whose next read needs what it writes. */
+  follow?: (run: Promise<void>) => void;
+};
 
 /** What a landed run left, for the caller's next step. */
 export interface LandedScriptRun {

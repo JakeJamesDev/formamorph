@@ -141,6 +141,7 @@ Q14 to Q16 come from a review of this spec on 2026-12-28: one agent attacked it,
 - From a turn's first Script to its commit, every settle reads the turn's latest Gate World. This includes the On Call and During AI Output landings, the Inventory pass and Skill Uses. The live weather and time are old until the commit.
 - A run between turns settles against its own last Gate World too, so a trait its weather write allowed stays on. `clock.advance` does not move the story clock there, so nothing follows it after that run.
 - A kept Stop adds no settle and lands no weather or time (Q16).
+- What a switch Script shows with `player.show` follows when it runs, as Q8 of the Script Images spec says. One that a settle fires in At Game Start or Before the AI shows its image above the narration, as one that a direct trait write fires does today. It takes the firing Timing's tag. One that a landing or the turn-end settle fires keeps the `switch` tag and shows below. Text messages stay below in every case. A re-roll shows each entry once.
 - The per-turn settle at the commit still reads the latest live values. The Weather Pass's new answer first reaches Gates there.
 
 **Across the Timings of a turn (Q8, Q9)**
@@ -237,3 +238,5 @@ One ticket carries each kind of requirement whole, live and replay together. If 
   - Regenerate Choices does not run a switch Script that a landing fires, for example from a trait that an equipped item grants. Its Option and weather writes are missing there. The Option half is older than this spec (ticket 03).
   - The player switches a trait during a turn, and its Script sets a weather. The turn reads that weather, but a re-roll does not, because no saved field holds it (ticket 03).
   - A queued Skill's weather counts for its turn, but its `clock.advance` is dropped. Counting it needs a third saved field, which the user has not approved (ticket 04).
+  - A switch Script that a landing fires in the middle of a turn loses its `clock.advance`. Ticket 05 fixes the After the AI cases. The rest stay: the During AI Output landing, and the item, Effect and Body landings. After the AI does read the Options, weather and stats that the During AI Output landing's switch Script wrote. The docs say that its advance moves no story time (tickets 04 and 05).
+  - After the AI advances the clock, and an entity's `action`, `held` and routine place still show the old end. The docs say so (ticket 04).

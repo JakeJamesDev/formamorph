@@ -9,14 +9,15 @@ import { turnScripts, type HeldOutputRun, type LiveOutputSource, type TurnRunInp
 import { fakeScriptLanding } from '@/test/scriptLandingFake';
 import type { LandTarget } from './landTarget';
 import { startRunningTurn, turnLandTarget, turnWrites } from './runningTurn';
-import { authoredData, bold, livePlaythrough, scripts, stat, strength, worn } from '@/test/scriptLandingFixture';
+import { authoredData, bold, items, lit, livePlaythrough, mira, rook, scripts, stat, strength, worn } from '@/test/scriptLandingFixture';
+import { liveItemsOf } from '@/lib/playReads';
 import { openOutputRun } from '@/lib/outputRun';
 import { silentPrompts } from '@/lib/scriptPrompts';
 import { phValues } from '@/test/placeholderValues';
 import { runStatCodeTurn } from '@/lib/statCodeTurn';
 import type { StatResponse } from '@/lib/statRequest';
 import type { TurnStatGates } from '@/lib/statGates';
-import type { Script, Trait } from '@/types';
+import type { Item, Script, Trait } from '@/types';
 
 const OPEN: TurnStatGates = { player: new Set(), sent: { global: new Set(), owners: {} } };
 const NO_SIDE = { global: [], played: [] };
@@ -176,5 +177,52 @@ describe('the replayed During AI Output landing', () => {
     expect(fake.state().disabledTraitIds).toEqual(['bold']);
     expect(output.written).toMatchObject({ codePins: { mood: 'angry' }, disabledTraitIds: ['bold'] });
     expect(lefts).toEqual([output.written]);
+  });
+});
+
+describe('the switch runs the During AI Output landing fires', () => {
+  /** The gem grants Blessed, whose switch Script writes an Option, the weather and Strength. */
+  const blessed: Trait = {
+    id: 'blessed', name: 'Blessed', modifiers: [], requires: [],
+    scripts: [{ id: 'blessed-switch', timing: 'switch', code: 'clock.advance(60); options["Lanterns Lit"] = true; world.weather = "storm"; stats.Strength.value = 9;' }],
+  };
+  const granting: Item[] = items.map((item) => (item.id === 'gem' ? { ...item, modifiers: [{ id: 'grant', kind: 'trait' as const, traitId: blessed.id, when: 'owned' as const }] } : item));
+
+  it('lands them before the After the AI batch starts, over the state it starts from', async () => {
+    const entities = [rook, { ...mira, traits: [blessed] }];
+    const world = authoredData([], { items: granting, traits: [], entities: { world: entities, library: [] }, weather: { allowed: ['clear', 'storm'] } });
+    const running = startRunningTurn('live');
+    const fake = fakeScriptLanding({
+      stats: [strength(6)], items: granting, traits: [], entities,
+      context: {
+        turnRunning: () => true,
+        runningTurn: () => running,
+        assemble: (stats, base, timing, clock, traitWorld) => {
+          const state = fake.state();
+          const read = livePlaythrough(stats, state.itemInstances);
+          return assembleScriptRun(
+            world, { ...read, source: 'liveBase', base, ...(traitWorld && { worldOverride: traitWorld }), liveItems: liveItemsOf(state) },
+            { before: stats, afterAsks: stats, asks: [], clock, timing },
+          );
+        },
+      },
+    });
+    const input: ScriptRunInput = { before: [strength(6)], afterAsks: [strength(6)], asks: [], clock: { deltaHours: 0, elapsedHours: 10 }, timing: 'output' };
+    const assembly = assembleScriptRun(
+      { ...world, scripts: [{ id: 'out', timing: 'output', code: 'items.Gem.give(persona);' }], scriptTab: { ...world.scriptTab, scripts: [{ id: 'out', timing: 'output', code: 'items.Gem.give(persona);' }] } },
+      livePlaythrough([strength(6)], []), input,
+    );
+    const landing = turnScripts({
+      landing: fake.landing, mode: 'live', resolvePH: (text) => text, assemblerOver: () => () => null,
+      live: { takeOutputRun: () => ({ landing: () => runStatCodeTurn(assembly.turn), assembly }), readOnCallState: () => null, assembleOutput: () => null, target: fake.landing.target },
+    });
+    const output = await landing.landOutputRun();
+    expect(fake.state().worldOptionValues).toEqual({ [lit.id]: true });
+    expect(running.reads.weather).toBe('storm');
+    expect(output.written?.globalStats).toMatchObject([{ id: 'strength', value: 9 }]);
+    expect(output.written?.ownedTraits?.mira?.granted).toEqual([blessed.id]);
+    // Its `clock.advance` moves no time: After the AI's clock and the landed time stay as they were.
+    expect(running.reads.clock).toBeNull();
+    expect(output.world?.minutes).toBeUndefined();
   });
 });

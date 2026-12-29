@@ -191,10 +191,18 @@ export async function fireSwitchRuns(
   });
 }
 
-/** A commit of Item Instances in `step`; its switch scripts fire detached once the step landed. Hands back its item events. */
+/** Starts the runs `step` fires once it landed, detached unless the landing follows them. */
+function startOnceLanded(at: ScriptLanding, start: () => Promise<void> | undefined): void {
+  at.target.afterLand(() => {
+    const run = start();
+    if (run) at.follow?.(run);
+  });
+}
+
+/** A commit of Item Instances in `step`; its switch scripts fire once the step landed. Hands back its item events. */
 export function commitItems(at: ScriptLanding, step: LandStep, totals: ActionTotals, ...commit: ItemCommitArgs): readonly ItemScriptEvent[] {
   const committed = commitItemInstances(step, at.reads(step.state), at.port, ...commit);
-  at.target.afterLand(() => { void fireSwitchRuns(at, committed.from, committed.to, committed.world, totals); });
+  startOnceLanded(at, () => fireSwitchRuns(at, committed.from, committed.to, committed.world, totals));
   return committed.events;
 }
 
@@ -348,14 +356,14 @@ export function landInventoryWrites(
     ? { instances: items.instances, diagnostics: items.log, itemUses: items.itemUses }
     : applyScriptOps(at.reads(step.state).inventoryReads(() => step.state.effectTime), live, ops, over, undefined, baseWrites);
   const unequips = commitItems(at, step, totals, landed.instances, live, landed.diagnostics, landed.itemUses, over, baseWrites, items.offByBody);
-  if (unequips.length) at.target.afterLand(() => { void runItemEventRuns(at, unequips, totals); });
+  if (unequips.length) startOnceLanded(at, () => runItemEventRuns(at, unequips, totals));
 }
 
 /** A run's Effect writes, settled over the step's state and written; `over` is the state the run wrote. */
 export function landEffectWrites(at: ScriptLanding, step: LandStep, writes: readonly EffectCodeWrite[], totals: ActionTotals, over?: TraitRuntimeState): void {
   const live = step.state.itemInstances;
   const unequips = commitItems(at, step, totals, live, live, [], [], over, undefined, undefined, writes);
-  if (unequips.length) at.target.afterLand(() => { void runItemEventRuns(at, unequips, totals); });
+  if (unequips.length) startOnceLanded(at, () => runItemEventRuns(at, unequips, totals));
 }
 
 /** The step's Item Instances and traits settled at once, with the base Bodies a script wrote: a Body or trait change
@@ -365,8 +373,8 @@ export function settleBodyWrites(at: ScriptLanding, step: LandStep, totals: Acti
   const settled = settleLive(step.state, reads, baseWrites);
   if (!settled) return;
   const events = commitGatedTraits(step, reads, at.port, settled.result, { kind: 'script' }, settled.from);
-  at.target.afterLand(() => { void runCommittedEvents(at, events, totals); });
-  if (settled.result.state !== settled.from) at.target.afterLand(() => { void fireSwitchRuns(at, settled.from, settled.result.state, settled.world, totals); });
+  startOnceLanded(at, () => runCommittedEvents(at, events, totals));
+  if (settled.result.state !== settled.from) startOnceLanded(at, () => fireSwitchRuns(at, settled.from, settled.result.state, settled.world, totals));
 }
 
 /** A panel write committed: the panel's own events and the commit's automatic unequips run in one batch. */

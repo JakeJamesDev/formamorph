@@ -404,12 +404,12 @@ This applies to Starting Location conditions and Presets too.
 
 #### When the game checks
 
-The game reads the stats once per turn, after the turn's stat changes have landed. A trait that requires a stat then follows it:
+The game reads the stats after the turn's stat changes have landed, and again after a script moves a stat that a condition reads. A trait that requires a stat then follows it:
 
 - The trait turns off when its condition stops holding. Its stat changes reverse, and the log says *Trait switched off: Berserk*.
 - The trait returns when its condition holds again.
 - A trait the player switched off by hand stays off, even when its condition holds.
-- One turn settles once. A stat that moves up and down during the turn never flickers the trait.
+- A script sees the change at once: the trait switches before the next script runs. See [Scripts Reference](Scripts-Reference#order-of-effects).
 
 A trait's own stat changes never count toward its own condition, during the game too. The game reads the stat as if the trait were off: its starting value change, min, max and on/off rows are taken out. Every other trait, Option value and change still counts.
 
@@ -469,7 +469,7 @@ A **time condition** checks the story's time of day. *Night Hunter* requires *ev
 - The narration's time of day uses the same split, so the condition matches what the story says.
 - The condition starts with no time of day on, in red, and never holds while it stays empty. Select **Change to "is not"** in its controls to make it **Not**. *It is not night* holds in every other time of day.
 - A requirement holds one time condition. It never checks the day number or an hour.
-- The game checks once per turn, after the turn's time passes, like a [stat condition](#when-the-game-checks). With the AI clock off, each turn is one hour.
+- The game checks after the turn's time passes, and again after a script changes the time, like a [stat condition](#when-the-game-checks). With the AI clock off, each turn is one hour.
 - Outside play, the [Test Bench](#test-bench-checks) reads the time the story opens at, which is morning.
 
 ### Weather conditions
@@ -485,7 +485,7 @@ A **weather condition** checks the world's current weather. *Awning Up* requires
 - The condition starts with no kind on, in red, and never holds while it stays empty. Select **Change to "is not"** in its controls to make it **Not**. *The weather is not Rain or Storm* holds in every other weather, **Clear** included.
 - A requirement holds one weather condition.
 - It checks the world's weather, not what the player feels. A player in a Sheltered location still holds it.
-- The game checks once per turn, after the turn's weather is set.
+- The game checks after the turn's weather is set, and again after a script sets the weather.
 - Outside play, the [Test Bench](#test-bench-checks) reads the world's Default Weather, or Clear when none is set.
 - The same condition works on image visibility rules, so a location image can show only while it rains.
 
