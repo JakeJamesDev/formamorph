@@ -114,14 +114,19 @@ async function openGame(): Promise<Shell> {
 
 const SIDES = { mainMenu: openMenu, gameViewer: openGame } as const;
 
+/** The App draws one Settings dialog over the menu and the game alike, so the game opens one of its routes. */
+const SETTINGS_ROUTE_IN_GAME: SurfaceId = 'settingsPrompts.narration';
+const routesOf = (side: keyof typeof SIDES) => (side === 'mainMenu' ? ROUTES : ROUTES.filter((id) =>
+  id === SETTINGS_ROUTE_IN_GAME || resolveSurface(id)?.dialog !== 'settings'));
+
 // The reference is what the menu and the game opened while each answered its own requests: the parity floor
 // for the App-level router.
 
 describe.each(Object.keys(SIDES) as (keyof typeof SIDES)[])('a surface request on %s', (side) => {
-  it('opens what it opened before the App answered requests, for every route in the table', async () => {
+  it('opens what it opened before the App answered requests, for every route it covers', async () => {
     let shell = await SIDES[side]();
     const outcomes: Record<string, Outcome> = {};
-    for (const id of ROUTES) {
+    for (const id of routesOf(side)) {
       shell.requestSurface({ id });
       outcomes[id] = await outcome(shell);
       // A request that leaves something no key closes (the intro, a full-screen step) starts the next one fresh.
