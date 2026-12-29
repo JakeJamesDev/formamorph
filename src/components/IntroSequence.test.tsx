@@ -6,6 +6,7 @@ import type { IntroScene } from './intro/introScene';
 import type { createPopupBookScene } from './intro/popupBook/popupBookScene';
 import type { createQuillScene } from './intro/quill/quillScene';
 import type { createShapeshifterScene } from './intro/shapeshifter/shapeshifterScene';
+import { waitSoon } from '@/test/waitSoon';
 
 type MakeScene = (...args: Parameters<typeof createQuillScene>) => IntroScene | Promise<IntroScene>;
 /** Stands in for a scene's drawing. Null runs the real one. */
@@ -94,7 +95,7 @@ async function open(ready: boolean, kind: IntroKind = 'quill', onComplete = () =
 /** Opens the intro and waits until its code has loaded. */
 async function openScene(ready: boolean, kind?: IntroKind, onComplete?: () => void) {
   const view = await open(ready, kind, onComplete);
-  await vi.waitFor(() => expect(sceneAsked).toBe(true));
+  await waitSoon(() => expect(sceneAsked).toBe(true));
   await settle();
   return view;
 }
@@ -214,7 +215,7 @@ describe.each(INTRO_KINDS)('the %s intro', (kind) => {
     makeScene = (...args) => { asked.push(args[3] ?? false); return fakeScene(...args); };
     await openScene(true, kind, onComplete);
     lose();
-    await vi.waitFor(() => expect(asked).toEqual([false, true]));
+    await waitSoon(() => expect(asked).toEqual([false, true]));
     await settle();
     expect(disposed).toBe(1);
     play(16, 500);
@@ -228,7 +229,7 @@ describe.each(INTRO_KINDS)('the %s intro', (kind) => {
     let tries = 0;
     makeScene = () => { tries++; throw new Error('cannot draw'); };
     await openScene(true, kind, onComplete);
-    await vi.waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(onComplete).toHaveBeenCalledTimes(1));
     expect(tries).toBe(2);
     expect(frames.size).toBe(0);
   });

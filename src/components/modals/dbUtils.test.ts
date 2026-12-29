@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { promisifyRequest, transactionDone } from '@/lib/idb';
 import { refuseReads } from '@/test/idbRefusal';
+import { waitSoon } from '@/test/waitSoon';
 import type { SaveRecord } from '@/types';
 
 /**
@@ -46,12 +47,12 @@ describe('getAllSaveRecords', () => {
     expect(records.map((r) => r.id)).toEqual(['a', 'c']);
     expect(() => autosavesToTrim(records, null, 'w1', 1)).not.toThrow();
 
-    await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(warn).toHaveBeenCalledTimes(1));
     expect(warn.mock.calls[0][0]).toContain('id b');
     const keyReads = vi.spyOn(IDBObjectStore.prototype, 'getAllKeys');
     await db.getAllSaveRecords();
     // The second read's warn pass has opened its key read; a later readwrite on the store waits for it.
-    await vi.waitFor(() => expect(keyReads).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(keyReads).toHaveBeenCalledTimes(1));
     await transactionDone((await db.initDB()).transaction([db.STORE_NAME], 'readwrite'));
     expect(warn).toHaveBeenCalledTimes(1); // once per key, not on every read
     keyReads.mockRestore();
@@ -72,7 +73,7 @@ describe('a save whose file is lost', () => {
     expect((await db.getAllSaveRecords()).map((r) => r.id)).toEqual(['a', 'c']);
 
     restore();
-    await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(warn).toHaveBeenCalledTimes(1));
     expect(warn.mock.calls[0][0]).toContain('id b');
     warn.mockRestore();
   });

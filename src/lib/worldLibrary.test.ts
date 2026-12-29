@@ -17,6 +17,7 @@ import {
 import { NewerContentError, READABLE_FORMATS } from './contentFormat';
 import { bundledWorlds } from '@/lib/bundledWorldText';
 import { refuseReads } from '@/test/idbRefusal';
+import { waitSoon } from '@/test/waitSoon';
 
 /** Open the library database the way a version 1 build did. */
 function openVersion1(): Promise<IDBDatabase> {
@@ -177,7 +178,7 @@ describe('the version 2 upgrade', () => {
     const v1 = await openVersion1();
     const reading = WorldStorageService.getWorldMetadata();
     try {
-      await vi.waitFor(() => expect(toast.info).toHaveBeenCalledWith('Your world library is waiting to update. Close other Formamorph tabs to finish.', expect.anything()));
+      await waitSoon(() => expect(toast.info).toHaveBeenCalledWith('Your world library is waiting to update. Close other Formamorph tabs to finish.', expect.anything()));
       expect(toast.dismiss).not.toHaveBeenCalled();
     } finally {
       v1.close();
@@ -462,7 +463,7 @@ describe('a library with unreadable rows', () => {
 
     await expect(WorldStorageService.getWorldData('open')).rejects.toBe('World not found');
 
-    await vi.waitFor(() => expect(getUnreadableWorlds()).toEqual([{ id: 'open', foundOnOpen: true }]));
+    await waitSoon(() => expect(getUnreadableWorlds()).toEqual([{ id: 'open', foundOnOpen: true }]));
   });
 
   it('stops reporting a world once a later list read finds it healed', async () => {
@@ -535,7 +536,7 @@ describe('a library with unreadable rows', () => {
 
     await expect(WorldStorageService.getWorldData('open')).rejects.toBe('World not found');
 
-    await vi.waitFor(() => expect(getUnreadableWorlds()).toEqual([
+    await waitSoon(() => expect(getUnreadableWorlds()).toEqual([
       { id: 'open', name: 'Marsh', sourceId: 'listing-1', foundOnOpen: true },
     ]));
   });
@@ -553,7 +554,7 @@ describe('a library with unreadable rows', () => {
     await seedLibrary([world('open', { name: 'Marsh' })]);
     const restore = unreadable(WORLD_STORE, ['open']);
     await expect(WorldStorageService.getWorldData('open')).rejects.toBe('World not found');
-    await vi.waitFor(() => expect(getUnreadableWorlds()).toHaveLength(1));
+    await waitSoon(() => expect(getUnreadableWorlds()).toHaveLength(1));
     restore();
 
     await WorldStorageService.storeWorld(world('open', { name: 'Marsh' }));

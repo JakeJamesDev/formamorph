@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupporterContentSnapshot, SupporterItemRef } from '@/lib/supporterContent/supporterContent';
+import { waitSoon } from '@/test/waitSoon';
 import { defaultMascotRig } from './mascot';
 import { buildMascotCardData } from './mascotCard';
 import { DEFAULT_MASCOT_ID, supporterMascotId, type MascotPreset, type MascotPresetStore } from './mascotPresets';
@@ -63,7 +64,7 @@ describe('the Supporter mascot sync', () => {
     h.serve('nova', card('Nova'));
     const stop = h.sync.start();
     h.publish({ installed: installed(1) });
-    await vi.waitFor(() => expect(h.store().mascots.map((mascot) => mascot.id)).toEqual(['mine', NOVA]));
+    await waitSoon(() => expect(h.store().mascots.map((mascot) => mascot.id)).toEqual(['mine', NOVA]));
     stop();
   });
 
@@ -176,7 +177,7 @@ describe('the Supporter mascot sync', () => {
     h.readItem.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(card('Nova')); }));
     h.publish({ installed: installed(1) });
     const first = h.sync.sync();
-    await vi.waitFor(() => expect(h.readItem).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(h.readItem).toHaveBeenCalledTimes(1));
     h.serve('nova', card('Nova II'));
     h.publish({ installed: installed(2) });
     const second = h.sync.sync();

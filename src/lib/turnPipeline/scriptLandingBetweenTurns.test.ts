@@ -7,6 +7,7 @@ import { assembleScriptRun, landScriptRun, type ScriptRunInput } from './scriptL
 import { fireSwitchRuns, landBetweenTurnsRun, runEffectTickRuns, runItemEventRuns, runPanelCommit, runSkillUseRuns } from './scriptLandingBetweenTurns';
 import { fakeScriptLanding, type FakeLanding, type FakeLandingOptions } from '@/test/scriptLandingFake';
 import { authoredData, bold, instance, items, livePlaythrough, stat, strength, worn } from '@/test/scriptLandingFixture';
+import { waitSoon } from '@/test/waitSoon';
 import { liveItemsOf } from '@/lib/playReads';
 import { actionTotals, ITEM_EVENT_DEPTH, runStatCodeTurn } from '@/lib/statCodeTurn';
 import { discardRunningTurn, endRunningTurn, recordTurnWrites, startRunningTurn } from './runningTurn';
@@ -203,7 +204,7 @@ describe('a detached run', () => {
     expect(fake.lands()).toBe(1);
     // Play moves on after the parent landed, while the switch run executes.
     fake.store.set('globalStats', (prev) => prev.map((s) => (s.id === 'strength' ? strength(4) : s)));
-    await vi.waitFor(() => expect(fake.lands()).toBe(2));
+    await waitSoon(() => expect(fake.lands()).toBe(2));
     expect(fake.state().globalStats.map((s) => [s.id, s.value])).toEqual([['strength', 4], ['health', 1]]);
     expect(gemsOf(fake)).toHaveLength(1);
   });

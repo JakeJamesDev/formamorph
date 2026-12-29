@@ -4,6 +4,7 @@ import { UNKNOWN_REASONING_CAPABILITY, type ReasoningCapability } from '@/lib/re
 import type { Surface } from '@/lib/surface/surfaceRegistry';
 import { sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import { helpTool, isIntentRequest, isPickRequest, openWorld } from '@/test/helpFixtures';
+import { waitSoon } from '@/test/waitSoon';
 import type { Entity, Intent } from '@/types';
 import { DEFAULT_CODE_RIDER, SCRIPT_TAB } from './helpCodeRider';
 import { HELP_CODE_TEST } from './helpCodeTest';
@@ -235,7 +236,7 @@ describe('the classifier request', () => {
       return sseResponse(sseReply('Intent: Chat\nSecond ask: no'));
     });
     const asked = ask(fetchImpl);
-    await vi.waitFor(() => expect(picks).toHaveBeenCalled());
+    await waitSoon(() => expect(picks).toHaveBeenCalled());
     expect(order).toEqual(['classifier', 'pick', 'pick']);
     release();
     await asked;

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { narrationStream, type NarrationEvent } from './narrationStream';
 import { rewriteSentences, type SentenceRewrite } from './narrationRewrite';
 import type { TransportEvent } from './requestTransport';
+import { waitSoon } from '@/test/waitSoon';
 
 const opened: TransportEvent = { type: 'opened' };
 /** The transport's running reply grows token by token; each delta carries all of it so far. */
@@ -115,7 +116,7 @@ describe('rewriteSentences', () => {
       return `<${sentence}>`;
     });
     feed([opened, ...deltas('Hm. Plan')]);
-    await vi.waitFor(() => expect(seen).toHaveLength(1), { timeout: 10_000 });
+    await waitSoon(() => expect(seen).toHaveLength(1), 10_000);
     feed([{ type: 'retract' }, ...deltas('One. Two. Th', 'ree.'), done('One. Two. Three.')]);
     await final();
     expect(seen).toEqual([[], [], ['<One.>'], ['<One.>', '<Two.>']]);

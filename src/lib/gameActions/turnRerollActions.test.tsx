@@ -11,6 +11,7 @@ import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { strength } from '@/test/scriptLandingFixture';
 import { committedTurn, hanging, setupTurnActions as setup } from '@/test/turnActionsFixture';
 import { expectEnded, fillGame } from '@/test/viewLifetimeMap';
+import { waitSoon } from '@/test/waitSoon';
 import type { ChatMessage, Entity, GameState, PersonaRef } from '@/types';
 
 // The turn end waits out the action row's open time; these tests read the order, not the timing.
@@ -24,7 +25,7 @@ const pagesOf = (...ids: string[]) => ids.flatMap((id) => committedTurn(id, `Pag
 /** The store as it stands, as the page snapshot of a played turn. */
 const snapshotNow = (t: Game, over: Partial<ReturnType<Game['playStore']['snapshot']>> = {}): GameState =>
   buildStateSnapshot({ ...t.playStore.snapshot(), ...over }, { timestamp: 'played', gameplayText: '', currentPage: 1 });
-const settled = (t: Game) => vi.waitFor(() => {
+const settled = (t: Game) => waitSoon(() => {
   expect(t.playStore.get('isWaitingForAI')).toBe(false);
   expect(t.run.abortController.current).toBeNull();
 });
@@ -150,7 +151,7 @@ describe('regenerate', () => {
   it('drops the re-sent action on a Stop and leaves the turn\'s start with its choices', async () => {
     const t = setup({ history: pagesOf('t0', 't1'), narration: (signal) => hanging([], signal) });
     t.actions.handleRegenerate();
-    await vi.waitFor(() => expect(t.sent.map((s) => s.kind)).toContain('narration'));
+    await waitSoon(() => expect(t.sent.map((s) => s.kind)).toContain('narration'));
 
     t.actions.abortGeneration();
     await settled(t);
@@ -375,7 +376,7 @@ describe('regenerate choices', () => {
     const t = setup({ history: pagesOf('t0'), reply: { choices: (signal) => hanging([], signal) } });
     const pagesBefore = t.playStore.get('gameStates');
     t.actions.handleRegenerateChoices();
-    await vi.waitFor(() => expect(t.sent.map((s) => s.kind)).toContain('choices'));
+    await waitSoon(() => expect(t.sent.map((s) => s.kind)).toContain('choices'));
     expect(t.playStore.get('choices')).toEqual([]);
 
     t.actions.abortGeneration();
@@ -445,7 +446,7 @@ describe('regenerate stats', () => {
     const t = statGame({ stats: (signal) => hanging([], signal) });
     const pagesBefore = t.playStore.get('gameStates');
     t.actions.handleRegenerateStats();
-    await vi.waitFor(() => expect(t.sent.map((s) => s.kind)).toContain('stats'));
+    await waitSoon(() => expect(t.sent.map((s) => s.kind)).toContain('stats'));
 
     t.actions.abortGeneration();
     await settled(t);

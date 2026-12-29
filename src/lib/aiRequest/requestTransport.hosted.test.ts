@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import { sseFrame, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
+import { waitSoon } from '@/test/waitSoon';
 import { HostedSession } from '@/lib/hostedAi/hostedSession';
 import { HostedTurn } from '@/lib/hostedAi/hostedTurn';
 import { HOSTED_CHAT_URL, HOSTED_STATE_URL, PROMPT_TYPE_HEADER, TURN_HEADER } from '@/lib/hostedAi/hostedUrls';
@@ -193,7 +194,7 @@ describe('Formamorph AI through the Request Transport', () => {
     const first = send(request(), ctx);
     const waiting = send(request({ type: 'choices' }), ctx);
     // The second call is queued on the turn gate; the player signs out before the first call's headers arrive.
-    await vi.waitFor(() => expect(proxy.chatCalls()).toHaveLength(1));
+    await waitSoon(() => expect(proxy.chatCalls()).toHaveLength(1));
     account.token = null;
     openFirst(proxyReply('One.', 'turn-1'));
 
@@ -211,7 +212,7 @@ describe('Formamorph AI through the Request Transport', () => {
 
     const first = send(request(), ctx);
     const waiting = send(request({ type: 'choices', signal: controller.signal }), ctx);
-    await vi.waitFor(() => expect(proxy.chatCalls()).toHaveLength(1));
+    await waitSoon(() => expect(proxy.chatCalls()).toHaveLength(1));
     controller.abort();
 
     expect((await waiting).text).toBe('');
@@ -460,7 +461,7 @@ describe('Formamorph AI through the Request Transport', () => {
       clockAfter(THROTTLE_PASSED);
       const controller = new AbortController();
       const sending = send(request({ signal: controller.signal }), context(proxy.fetchImpl, session));
-      await vi.waitFor(() => expect(proxy.sent.filter((s) => s.url === HOSTED_STATE_URL)).toHaveLength(2));
+      await waitSoon(() => expect(proxy.sent.filter((s) => s.url === HOSTED_STATE_URL)).toHaveLength(2));
       controller.abort();
       const canceled = await sending;
 

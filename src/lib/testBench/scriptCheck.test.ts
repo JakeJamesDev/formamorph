@@ -10,6 +10,7 @@ import { checkedScriptCount, checkScripts, SCRIPT_EXECUTION, SCRIPT_UNKNOWN_NAME
 import { editorPromptRun } from '@/lib/editorScriptPrompts';
 import { groupFindings, ruleScripts, type RuleWorld } from './rules';
 import { boxScripts } from '@/test/scriptFixtures';
+import { waitSoon } from '@/test/waitSoon';
 
 const base = (stats: Stat[]): RuleWorld => ({
   worldOverview: { name: 'Sedge Landing', description: '', systemPrompt: 'Narrate the fen.' } as WorldOverview,
@@ -681,7 +682,7 @@ describe('the on-demand script check', () => {
       const checking = checkScripts(base([
         stat({ id: 's1', name: 'Mood', scripts: boxScripts({ after: 'if (player.confirm("Drink?")) throw new Error("drank");' }) }),
       ]), { prompts: prompts.host });
-      await vi.waitFor(() => expect(prompts.store.pending()).toHaveLength(1), { timeout: 10_000 });
+      await waitSoon(() => expect(prompts.store.pending()).toHaveLength(1), 10_000);
       prompts.store.answer(prompts.store.pending()[0].id, true);
       expect((await checking).map((f) => f.message)).toEqual(['“Mood · After the AI” throws when it runs, so the stat keeps its manual value']);
     });
@@ -700,7 +701,7 @@ describe('the on-demand script check', () => {
       // The sandbox runs one prompting script at a time, so each prompt opens after the last is answered.
       const askers: (string | undefined)[] = [];
       for (let asked = 0; asked < 4; asked += 1) {
-        await vi.waitFor(() => expect(prompts.store.pending()).toHaveLength(1), { timeout: 10_000 });
+        await waitSoon(() => expect(prompts.store.pending()).toHaveLength(1), 10_000);
         const [{ id, request }] = prompts.store.pending();
         askers.push('asker' in request ? request.asker : undefined);
         prompts.store.answer(id, true);
@@ -714,7 +715,7 @@ describe('the on-demand script check', () => {
       const checking = checkScripts(base([
         stat({ id: 's1', name: 'Mood', scripts: boxScripts({ after: 'player.confirm("Drink?"); return 1;' }) }),
       ]), { prompts: prompts.host });
-      await vi.waitFor(() => expect(prompts.store.pending()).toHaveLength(1), { timeout: 10_000 });
+      await waitSoon(() => expect(prompts.store.pending()).toHaveLength(1), 10_000);
       prompts.store.cancel(prompts.store.pending()[0].id);
       expect((await checking).map((f) => f.message)).toEqual([
         '“Mood · After the AI” asked the player and the prompt was closed, so the run’s writes are ignored',

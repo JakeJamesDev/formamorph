@@ -17,6 +17,7 @@ import { phValues } from '@/test/placeholderValues';
 import { sseFrame, sseResponse, sseTokens, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixture';
 import { yieldAfterRun } from '@/test/chainPace';
+import { waitSoon } from '@/test/waitSoon';
 import { sliceRecorder } from './devScriptSlices';
 
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
@@ -317,7 +318,7 @@ describe('an output run through a narration round that ends in Tool calls', () =
       context(fetchImpl),
       narrationStream(run.listener, rewriting.listener),
     );
-    if (!pending) await vi.waitFor(() => expect(heard.filter((e) => e.type === 'sentence')).toHaveLength(2));
+    if (!pending) await waitSoon(() => expect(heard.filter((e) => e.type === 'sentence')).toHaveLength(2));
     const retracted = run.result();
     release();
     await sent;

@@ -14,6 +14,7 @@ import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
 import { startRunningTurn } from '@/lib/turnPipeline/runningTurn';
 import { sseFrame, sseResponse, sseTokens, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import { statCodeTurnOf } from '@/test/statCodeTurnFixture';
+import { waitSoon } from '@/test/waitSoon';
 import type { ChatMessage, GameLocation, Script } from '@/types';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
@@ -257,7 +258,7 @@ describe('turn transport', () => {
 
     const sent = t.send({ signal: controller.signal });
     await midStream;
-    await vi.waitFor(() => expect(t.effects).toContain('read:The tide turns.'));
+    await waitSoon(() => expect(t.effects).toContain('read:The tide turns.'));
     const beforeStop = t.effects.length;
     controller.abort();
     await sent.catch(() => '');
@@ -301,7 +302,7 @@ describe('a stream that outlives its play', () => {
     const turn = new AbortController();
     t.respond((_url, init) => Promise.resolve(hanging([sseFrame({ content: 'The tide turns. ' }), sseFrame({ content: 'A bell' })], init?.signal)));
     const sent = t.send({ signal: turn.signal });
-    await vi.waitFor(() => expect(t.effects).toContain('read:The tide turns.'), { interval: 1 });
+    await waitSoon(() => expect(t.effects).toContain('read:The tide turns.'));
     const before = t.effects.length;
     loadOver(t, turn);
     expect(t.effects.slice(before)).toEqual(['quotes:cancel', 'read:cancel']);
@@ -369,7 +370,7 @@ describe('a stream that outlives its play', () => {
     const output = running.carried.output!.run;
     loadOver(t, turn);
     expect(await sent).toBe('The tide turns. A bell rings.');
-    await vi.waitFor(() => expect(output.shows()).not.toEqual([]), { interval: 1 });
+    await waitSoon(() => expect(output.shows()).not.toEqual([]));
     expect(t.effects).toEqual(['fade:reset', 'read:start', 'quotes:cancel', 'read:cancel']);
     expectSaved(t);
   });

@@ -8,6 +8,7 @@ import { sseTokens, sseResponse } from '@/test/aiTextFixtures';
 import { committedTurn, hanging, laterEndpoint, setupTurnActions as setup, startEndpoint } from '@/test/turnActionsFixture';
 import { yieldAfterRun } from '@/test/chainPace';
 import { fillGame, runKeys, viewKeys } from '@/test/viewLifetimeMap';
+import { waitSoon } from '@/test/waitSoon';
 import type { ChatMessage, PlayerStat, Script } from '@/types';
 
 /** The embedding model, off until a test makes it ready; its answer waits for the test. */
@@ -57,7 +58,7 @@ describe('view lifetimes at a send', () => {
     start(t.actions);
     // The new turn marks its message only once the history holds it.
     expect(t.run.userTurnAdded.current).toBe(false);
-    await vi.waitFor(() => expect(atRequest).not.toEqual({}));
+    await waitSoon(() => expect(atRequest).not.toEqual({}));
 
     expect(carried).toEqual([]);
     const id = atRequest.current;
@@ -175,7 +176,7 @@ describe('a send', () => {
     const sending = t.actions.send('I wave.');
     // The player turns Fade-in off while the turn's runs before the AI are still going.
     t.live.values = { ...t.live.values, paced: false };
-    await vi.waitFor(() => expect(t.sent.map((s) => s.kind)).toContain('choices'));
+    await waitSoon(() => expect(t.sent.map((s) => s.kind)).toContain('choices'));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(t.viewStore.get('narrationSettled')).toBe(false);
     expect(t.viewStore.get('choicesReady')).toBe(false);
@@ -204,7 +205,7 @@ describe('Stop', () => {
     const t = setup({ history: [], narration: (signal) => hanging(sseTokens(['The fog ']).slice(0, -1), signal) });
     t.playStore.set('isGameStarted', false);
     const sending = t.actions.send('I wave.');
-    await vi.waitFor(() => expect(t.playStore.get('fullMessageHistory').at(-1)?.role).toBe('assistant'));
+    await waitSoon(() => expect(t.playStore.get('fullMessageHistory').at(-1)?.role).toBe('assistant'));
 
     t.actions.abortGeneration();
     await sending;
@@ -223,7 +224,7 @@ describe('Stop', () => {
     const t = setup({ narration: (signal) => hanging([], signal) });
     const pagesBefore = t.playStore.get('gameStates');
     const sending = t.actions.send('I wave.');
-    await vi.waitFor(() => expect(t.sent.map((s) => s.kind)).toContain('narration'));
+    await waitSoon(() => expect(t.sent.map((s) => s.kind)).toContain('narration'));
     expect(t.playStore.get('choices')).toEqual([]);
 
     t.actions.abortGeneration();
@@ -243,7 +244,7 @@ describe('an action the embedding model still reads', () => {
     model.ready = true;
     model.embed.mockReset().mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     const sending = t.actions.send('I wave.');
-    await vi.waitFor(() => expect(model.embed).toHaveBeenCalled());
+    await waitSoon(() => expect(model.embed).toHaveBeenCalled());
     return { t, finish: () => { answer([new Float32Array([1])]); return sending; } };
   };
 
@@ -275,7 +276,7 @@ describe('Stop while the turn lands', () => {
     // The prompt panel the player answers in.
     onTestFinished(scriptPrompts.subscribe(() => {}));
     const sending = t.actions.send('I wave.');
-    await vi.waitFor(() => expect(scriptPrompts.pending()).toHaveLength(1));
+    await waitSoon(() => expect(scriptPrompts.pending()).toHaveLength(1));
     expect(t.run.landingController.current).not.toBeNull();
 
     t.actions.abortGeneration();

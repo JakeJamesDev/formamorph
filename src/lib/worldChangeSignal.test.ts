@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { announceWorldDeleted, announceWorldSaved, onWorldChangedElsewhere, WORLD_CHANGE_CHANNEL } from './worldChangeSignal';
+import { waitSoon } from '@/test/waitSoon';
 
 /**
  * A stored world's write or delete is heard in every other tab on the origin, never in the tab that made it. Another
@@ -16,7 +17,7 @@ const otherTab = () => {
   return { post: (data: unknown) => channel.postMessage(data), heard };
 };
 /** Resolves once `check` holds, polling across tasks as messages arrive. */
-const until = (check: () => boolean) => vi.waitFor(() => { if (!check()) throw new Error('not yet'); }, { timeout: 10_000 });
+const until = (check: () => boolean) => waitSoon(() => { if (!check()) throw new Error('not yet'); }, 10_000);
 
 const stops: (() => void)[] = [];
 const listen = () => {

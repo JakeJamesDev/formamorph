@@ -25,6 +25,7 @@ import { createRunControl, newOpeningSession, type RunControl } from './runContr
 import { saveActionsOver, type SaveActionsPort } from './saveActions';
 import { clockPanelOver } from './clockPanelActions';
 import { expectEnded, fillGame } from '@/test/viewLifetimeMap';
+import { waitSoon } from '@/test/waitSoon';
 
 // A throw while the loaded state builds is a failed load; the flag makes the real build throw.
 const build = vi.hoisted(() => ({ fails: false }));
@@ -418,7 +419,7 @@ describe('the load', () => {
     expect(s.viewStore.get('saveLoads')).toBe(1);
     expect(ended).toEqual(expect.arrayContaining(['play', 'turn', 'landing', 'reroll', 'choicesReroll']));
     // The steps after the load follow the load's own promise.
-    await vi.waitFor(() => expect(s.effects).toEqual([
+    await waitSoon(() => expect(s.effects).toEqual([
       'clearWeatherChange', 'cancelSceneImage', 'abortPasses', 'endTurn dropped', 'stopCommandPreview', 'resetReveal', 'stopReadAloud',
       'clearStatDeltas', 'rebaseDots',
     ]));
@@ -740,11 +741,11 @@ describe('the steps after the load', () => {
     const s = setup({ rendered });
     const id = await savedThenMoved(s);
     const loading = s.actions.load(id);
-    await vi.waitFor(() => expect(wait.asked).toEqual([1]));
+    await waitSoon(() => expect(wait.asked).toEqual([1]));
     expect(steps.ran).toEqual([]);
     wait.resolve(true);
     expect(await loading).toBe(true);
-    await vi.waitFor(() => expect(steps.ran).toEqual(['settle', 'seed', 'rebaseDots']));
+    await waitSoon(() => expect(steps.ran).toEqual(['settle', 'seed', 'rebaseDots']));
   });
 
   it("runs only the later load's steps when a second load comes before the first one's render", async () => {
@@ -757,10 +758,10 @@ describe('the steps after the load', () => {
     const byName = new Map((await getAllSaveRecords()).map((record) => [record.name, record.id]));
     expect(await s.actions.load(byName.get('Fifty')!)).toBe(true);
     expect(await s.actions.load(byName.get('Seventy')!)).toBe(true);
-    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
+    await waitSoon(() => expect(resolvers).toHaveLength(2));
     // A fake port answers both; only the load the store now holds may run its steps.
     resolvers.forEach((resolve) => resolve(true));
-    await vi.waitFor(() => expect(steps.ran).toContain('rebaseDots'));
+    await waitSoon(() => expect(steps.ran).toContain('rebaseDots'));
     expect(steps.ran).toEqual(['settle', 'seed', 'rebaseDots']);
     expect(steps.settledStats).toEqual([[70]]);
   });
@@ -772,7 +773,7 @@ describe('the steps after the load', () => {
     const s = setup({ rendered });
     const id = await savedThenMoved(s);
     const loading = s.actions.load(id);
-    await vi.waitFor(() => expect(wait.asked).toEqual([1]));
+    await waitSoon(() => expect(wait.asked).toEqual([1]));
     expect(activeTraits(s.playStore.get('globalTraits'), s.playStore.get('disabledTraitIds')).map((t) => t.id)).toEqual([]);
     s.set({ ...s.play.read(), playWorld: { ...openWorld, traits: [sworn] } });
     wait.resolve(true);
@@ -793,7 +794,7 @@ describe('the steps after the load', () => {
     const id = await savedThenMoved(s);
     s.set({ ...s.play.read(), playWorld: { ...openWorld, traits: [sworn] } });
     const loading = s.actions.load(id);
-    await vi.waitFor(() => expect(steps.ran).toEqual(['settle']));
+    await waitSoon(() => expect(steps.ran).toEqual(['settle']));
     s.viewStore.set('saveLoads', (n) => n + 1);
     draft!.drop();
     expect(await loading).toBe(true);

@@ -6,6 +6,7 @@ import type { Entity, WorldOverview } from '@/types';
 import { setDeviceRegionForTests } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
+import { waitSoon } from '@/test/waitSoon';
 import { measurePublishBytes } from '@/lib/publishLimits';
 import { worldPublishPayload } from '@/lib/publishPayload';
 import { createBenchReplier } from './benchPass';
@@ -100,7 +101,7 @@ describe('useBenchPass', () => {
   it('measures the content a publish sends: stamped, tags included', async () => {
     withWorker();
     const { result } = renderHook(() => useBenchPass(clean));
-    await vi.waitFor(() => expect(result.current.bytes).not.toBeNull(), { timeout: 10_000 });
+    await waitSoon(() => expect(result.current.bytes).not.toBeNull(), 10_000);
 
     // A world with no tags publishes `"tags":[]` in its overview, plus the stamp fields. The server counts
     // both, so the editor's bare world is the wrong thing to measure.
@@ -134,7 +135,7 @@ describe('useBenchPass', () => {
     setDeviceRegionForTests('de-DE');
     withWorker();
     renderHook(() => useBenchPass(clean));
-    await vi.waitFor(() => expect(FakeWorker.all[0]?.formatLocales).toEqual(['en-DE']), { timeout: 10_000 });
+    await waitSoon(() => expect(FakeWorker.all[0]?.formatLocales).toEqual(['en-DE']), 10_000);
   });
 
   it('words the findings in the UI Language, and passes again when it changes', async () => {
@@ -218,7 +219,7 @@ describe('useBenchPass', () => {
     FakeWorker.failLoad = true;
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { result } = renderHook(() => useBenchPass(broken));
-    await vi.waitFor(() => expect(result.current.failed).toBe(true), { timeout: 10_000 });
+    await waitSoon(() => expect(result.current.failed).toBe(true), 10_000);
     expect(result.current.findings).toBeNull();
   });
 
@@ -234,19 +235,19 @@ describe('useBenchPass', () => {
     const unreadable = { ...broken, entities: [null] } as unknown as RuleWorld;
     // No Worker in jsdom: this is the in-thread pass.
     const { result } = renderHook(() => useBenchPass(unreadable), { wrapper: Boundary });
-    await vi.waitFor(() => expect(result.current.failed).toBe(true), { timeout: 10_000 });
+    await waitSoon(() => expect(result.current.failed).toBe(true), 10_000);
     expect(shown).toHaveLength(0);
   });
 
   it('runs in-thread where there is no worker', async () => {
     const { result } = renderHook(() => useBenchPass(broken));
-    await vi.waitFor(() => expect(result.current.findings).toHaveLength(1), { timeout: 10_000 });
+    await waitSoon(() => expect(result.current.findings).toHaveLength(1), 10_000);
   });
 
   it('stops the worker when the editor closes', async () => {
     withWorker();
     const { result, unmount } = renderHook(() => useBenchPass(clean));
-    await vi.waitFor(() => expect(result.current.bytes).not.toBeNull(), { timeout: 10_000 });
+    await waitSoon(() => expect(result.current.bytes).not.toBeNull(), 10_000);
     unmount();
     expect(FakeWorker.all.every((w) => w.terminated)).toBe(true);
   });

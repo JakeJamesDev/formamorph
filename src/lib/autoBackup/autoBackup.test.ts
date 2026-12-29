@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { backupName } from '../../../electron/backupName.cjs';
 import { fakeBackupFolder as fakeFolder } from '@/test/fakeBackupFolder';
+import { waitSoon } from '@/test/waitSoon';
 import { DeleteFailure, createAutoBackup, type BackupFailure, type UnstoredMarks } from './autoBackup';
 
 const OWN = 'aaaaaaaaaaaa';
@@ -111,7 +112,7 @@ describe('a backup the app died in', () => {
   const dieAt = async (time: number, folder: ReturnType<typeof fakeFolder>, store: { failure: BackupFailure | null }) => {
     const build = vi.fn(() => new Promise<never>(() => {}));
     void launch(folder, { store, clock: { now: time }, build }).autoBackup.start(2);
-    await vi.waitFor(() => expect(build).toHaveBeenCalledOnce());
+    await waitSoon(() => expect(build).toHaveBeenCalledOnce());
   };
 
   it('is not started again by the reload, which shows what happened', async () => {

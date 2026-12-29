@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
+import { waitSoon } from '@/test/waitSoon';
 
 const ENTITLEMENT = '/supporter-content/entitlement';
 const ACCEPT = '/policies/privacy-policy/accept';
@@ -45,7 +46,7 @@ beforeEach(async () => {
   AuthService.token = 'token-a';
   AuthService.currentUser = { id: 'acct-a', username: 'alice' };
   stop = content.watchSupporterContent();
-  await vi.waitFor(() => expect(supporterContent.getSnapshot().status).toBe('ready'));
+  await waitSoon(() => expect(supporterContent.getSnapshot().status).toBe('ready'));
 });
 
 afterEach(() => {
@@ -63,7 +64,7 @@ describe('accepting the Privacy Policy', () => {
 
     await PolicyService.acceptPrivacyPolicy();
 
-    await vi.waitFor(() => expect(supporterContent.getSnapshot().qualifies).toBe(true));
+    await waitSoon(() => expect(supporterContent.getSnapshot().qualifies).toBe(true));
     expect(count(ENTITLEMENT)).toBe(2);
   });
 
