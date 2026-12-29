@@ -1,6 +1,7 @@
 # Spec: World Editor Renders
 
 Status: ready-for-agent
+Spec session: world-editor-renders — spec
 Rulings: Q1 to Q5 settled by the user on 2026-12-29. D1 to D13 are technical decisions made in this spec.
 
 One change in the World Editor redraws only the parts that show it. This follows [Game View Renders](../game-view-renders/spec.md), which fixed the same problem in the game view. It continues the context split of [Large World Performance](../large-world-performance/spec.md), ticket 14.
@@ -140,7 +141,7 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
 
 **Order and records**
 
-- **D13. Order.** Small fixes; the Editor View Store with the redraw test; the shell and its parts; the tabs, in small groups; the Authored World Store with one tab moved to prove it; the other readers, in batches; the placeholder and dictionary stores; then the lint rule. Each step lands alone with the editor's tests green. The redraw test starts with the parts that are done and grows with each ticket.
+- **D13. Order.** Small fixes; the Editor View Store with the redraw test; the shell and its parts; the tabs, in small groups; the Authored World Store with one tab moved to prove it, which can start once the first tabs are split; the other readers, in batches; the placeholder and dictionary stores; then the lint rule. Each step lands alone with the editor's tests green. The redraw test starts with the parts that are done and grows with each ticket.
   - Until a tab is split, one host for the open tab calls its unsplit adapter and draws its list and detail. Hidden tabs keep running until their own ticket. The redraw test adds a tab's list and detail rows when that tab is split.
 - The ticket that adds a store also adds its glossary entry. A new ADR that extends ADR-0023 records both stores and D5's rejected copy.
 
@@ -183,7 +184,12 @@ A good test does what an author does and asserts on what the author sees, or cou
 - a placeholder moved between owners while it is selected
 - a jump from another tab to a script in another Scripts view
 
-**Reports (Q1).** Each ticket reports the ten profiled test files on server-pc, before and after, run at the same time. A ticket that changes typing also reports the `typing` step of the editor-speed harness. The last recorded typing result there was 264 to 288 ms (p95) at 6x CPU slowdown.
+**Reports (Q1).** Each ticket reports the ten profiled test files on server-pc, before and after, run at the same time.
+
+- The ten are the `WorldEditor.<name>.test.tsx` files named `fieldIdentity`, `authoringTour`, `scriptsTab`, `openingsTab`, `autoSave`, `tourStart`, `scriptSurfaces`, `historyFieldPulse`, `history` and `findFocus`.
+- Put the base and the branch in two folders on server-pc with `git archive`. Link `node_modules` from the formamorph clone that the test timing uses there.
+- Start both runs together, with two workers each, while no gate run or test timing works. Then move both folders to the server's trash folder.
+- A ticket that changes typing also reports the `typing` step of the editor-speed harness. The last recorded typing result there was 264 to 288 ms (p95) at 6x CPU slowdown.
 
 ## Out of Scope
 
