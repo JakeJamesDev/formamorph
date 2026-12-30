@@ -9,6 +9,7 @@ import {
   extractImageBytes,
   novelaiProvider,
 } from './novelai';
+import { ImageLimitError, ImageTokenError } from './http';
 import type { ImageGenParams } from './types';
 
 const params: ImageGenParams = {
@@ -269,10 +270,47 @@ describe('novelaiProvider', () => {
     expect(seen).toBe(controller.signal);
   });
 
-  it('explains an invalid token on 401, quoting the server', async () => {
+  const failure = async (apiToken = 't') =>
+    novelaiProvider(params, { endpointUrl: ENDPOINT, apiToken }).then(() => { throw new Error('No failure'); }, (e: unknown) => e as Error & { details?: string });
+
+  it('trims the token it sends', async () => {
+    const calls = stubOk();
+    await novelaiProvider(params, { endpointUrl: ENDPOINT, apiToken: ' pst-abc\n' });
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer pst-abc');
+  });
+
+  it.each(['', '  '])('asks for a token before it sends anything to NovelAI when the token is %j', async (apiToken) => {
+    const calls = stubOk();
+    const error = await failure(apiToken);
+    expect(error).toBeInstanceOf(ImageTokenError);
+    expect(error.message).toBe('NovelAI needs a subscription and an “API Token”.');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('sends without a token to a player\'s own proxy', async () => {
+    const calls = stubOk();
+    await novelaiProvider(params, { endpointUrl: 'https://nai.example.test', apiToken: '' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].init.headers).not.toHaveProperty('Authorization');
+  });
+
+  it('names a refused token on 401, with the server\'s words in the details', async () => {
     stubFail(401, JSON.stringify({ statusCode: 401, message: 'Invalid accessToken.' }));
-    await expect(novelaiProvider(params, { endpointUrl: ENDPOINT, apiToken: 'bad' }))
-      .rejects.toThrow(/token[\s\S]*Invalid accessToken\./i);
+    const error = await failure('bad');
+    expect(error).toBeInstanceOf(ImageTokenError);
+    expect(error.message).toBe("NovelAI didn't accept your “API Token”. Create a new one in your NovelAI account settings.");
+    expect(error.details).toContain('Status: 401');
+    expect(error.details).toContain('Invalid accessToken.');
+  });
+
+  it.each([402, 429])('marks a %i as the account\'s limit', async (status) => {
+    stubFail(status, '');
+    expect(await failure()).toBeInstanceOf(ImageLimitError);
+  });
+
+  it.each([403, 500])('leaves a %i reportable', async (status) => {
+    stubFail(status, '');
+    expect(await failure()).not.toHaveProperty('noReport');
   });
 
   it('explains an Anlas shortfall on 402', async () => {

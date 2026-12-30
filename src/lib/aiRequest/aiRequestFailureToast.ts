@@ -17,7 +17,8 @@ const isGatewayDown = (error: AiStreamError): boolean => {
 
 /**
  * Toasts a failed AI request: the plain can't-fit message, the connection guide for an unreachable server
- * or a refused token, Error Details for the rest, under an offline headline when a gateway says the server is down. A game pass passes its turn, so a can't-fit names it.
+ * or a refused token, Error Details for the rest, under an offline headline when a gateway says the server is down,
+ * or the limit's own message. A game pass passes its turn, so a can't-fit names it.
  */
 export function toastAiRequestFailure(error: unknown, openConnectionGuide: () => void, turn?: CantFitTurn): void {
   if (isCantFit(error)) { showCantFitNotice(error.cantFit, turn); return; }
@@ -26,10 +27,10 @@ export function toastAiRequestFailure(error: unknown, openConnectionGuide: () =>
     // A preset state's reason, else the server's own message.
     const headline = (hosted.presetState && hostedStateCopy(hosted.presetState)?.reason) || hosted.message || i18n.t(($) => $.game.aiRequest.hostedRefused);
     toastError(error, { headline });
-  } else if (error instanceof AiStreamError && error.status === 401) {
-    // 401 only: OpenRouter also answers 403 for moderation, which a token fix can't solve.
-    linkToast(i18n.t(($) => $.game.aiRequest.tokenRefused), i18n.t(($) => $.game.aiRequest.fixConnection), openConnectionGuide);
+  } else if (error instanceof AiStreamError && error.noReport && error.status === 401) {
+    linkToast(error.message, i18n.t(($) => $.game.aiRequest.fixConnection), openConnectionGuide);
   } else if (isLikelyConnectionError(error)) linkToast(i18n.t(($) => $.game.aiRequest.unreachable), i18n.t(($) => $.game.aiRequest.fixConnection), openConnectionGuide);
+  else if (error instanceof AiStreamError && error.noReport) toastError(error, '');
   else if (error instanceof AiStreamError && isGatewayDown(error)) toastError(error, { headline: i18n.t(($) => $.game.aiRequest.serverDown) });
   else toastError(error, { headline: i18n.t(($) => $.game.aiRequest.failed) });
 }

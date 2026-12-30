@@ -2,7 +2,8 @@
 // exposure), so this always routes through the Electron desktop bridge (net-fetch in the main process).
 import type { ImageGenOpts, ImageGenParams, ImageProvider } from './types';
 import { desktopFetch } from './desktop';
-import { trimUrl, authHeaders, abortable, refusalDetails, imageConnectionError } from './http';
+import { i18n } from '@/i18n/instance';
+import { trimUrl, authHeaders, abortable, refusalDetails, imageConnectionError, ImageLimitError, ImageTokenError } from './http';
 import { DetailedError } from '../errorDetails';
 
 /** True when the desktop bridge's request got no response. IPC rethrows main-process errors as plain
@@ -53,6 +54,11 @@ export const openaiProvider: ImageProvider = async (params: ImageGenParams, opts
     if (isBridgeNetworkError(error)) throw imageConnectionError('openai', opts.endpointUrl, 'POST', url, error);
     throw error;
   });
-  if (!res.ok) throw new DetailedError(`HTTP ${res.status}`, refusalDetails('POST', url, res, res.body));
+  if (!res.ok) {
+    const details = refusalDetails('POST', url, res, res.body);
+    if (res.status === 401) throw new ImageTokenError(i18n.t(($) => $.game.imageGen.openai.rejectedToken), details, res.status);
+    if (res.status === 429) throw new ImageLimitError(i18n.t(($) => $.game.imageGen.openai.limited), details, res.status);
+    throw new DetailedError(`HTTP ${res.status}`, details, res.status);
+  }
   return parseOpenAIResponse(JSON.parse(res.body));
 };

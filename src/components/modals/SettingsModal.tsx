@@ -1364,7 +1364,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   placeholder={DEFAULT_ENDPOINT_BY_PROVIDER[imageProvider] || 'https://api.openai.com'}
                 />
               </Row>
-              <Row htmlFor="imageApiToken" {...rowCopy('imageApiToken')}>
+              <Row htmlFor="imageApiToken" target={targetAttribute('settingsEndpoints.image', 'api-token')} {...rowCopy('imageApiToken')}>
                 <Input id="imageApiToken" type="password" value={imageApiToken} onChange={(e) => setImageApiToken(e.target.value)} />
               </Row>
               <Row htmlFor="imageModel" {...rowCopy('imageModel')}>

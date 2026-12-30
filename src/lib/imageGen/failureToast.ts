@@ -1,8 +1,14 @@
 import { i18n } from '@/i18n/instance';
 import { linkToast, toastError } from '@/lib/linkToast';
 import type { ToastText } from '@/lib/errorDetails';
-import { ImageConnectionError } from './http';
+import { requestSurfaceOutside } from '@/lib/surface/outsideSurfaceRequest';
+import type { SurfaceRoute } from '@/lib/surface/surfaceRoute';
+import { ImageConnectionError, ImageTokenError } from './http';
 import type { ImageProviderId } from './types';
+
+/** The image preset's API Token row in Settings. */
+// eslint-disable-next-line no-restricted-syntax -- surface and target ids
+const IMAGE_TOKEN_ROUTE: SurfaceRoute = { id: 'settingsEndpoints.image', target: 'api-token' };
 
 interface SetupGuideState {
   open: boolean;
@@ -35,11 +41,14 @@ export function getImageSetupGuideState(): SetupGuideState {
   return state;
 }
 
-/** Toasts a failed image request: the setup guide for an unreachable server, Error Details for the rest. */
+/** Toasts a failed image request: the setup guide for an unreachable server, the API Token row for a token
+ *  problem, Error Details for the rest. */
 export function toastImageFailure(error: unknown, toastText: ToastText): void {
   if (error instanceof ImageConnectionError) {
     const { provider } = error;
     linkToast(error.message, i18n.t(($) => $.game.aiRequest.fixConnection), () => openImageSetupGuide(provider));
+  } else if (error instanceof ImageTokenError) {
+    linkToast(error.message, i18n.t(($) => $.game.aiRequest.fixConnection), () => requestSurfaceOutside(IMAGE_TOKEN_ROUTE));
   } else {
     toastError(error, toastText);
   }

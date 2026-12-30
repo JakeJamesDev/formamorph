@@ -5,7 +5,7 @@ import { a1111Provider } from './a1111';
 import { openaiProvider } from './openai';
 import { comfyuiProvider } from './comfyui';
 import { invokeaiProvider } from './invokeai';
-import { novelaiProvider } from './novelai';
+import { NOVELAI_ENDPOINT, novelaiProvider } from './novelai';
 import type { ImageGenOpts, ImageGenParams, ImageProvider, ImageProviderId } from './types';
 
 export type { ImageGenParams, ImageGenOpts, ImageProviderId } from './types';
@@ -18,7 +18,7 @@ export const DEFAULT_ENDPOINT_BY_PROVIDER: Record<ImageProviderId, string> = {
   a1111: 'http://localhost:7860',
   comfyui: 'http://localhost:8188',
   invokeai: 'http://localhost:9090',
-  novelai: 'https://image.novelai.net',
+  novelai: NOVELAI_ENDPOINT,
   openai: '',
 };
 

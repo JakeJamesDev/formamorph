@@ -2823,6 +2823,7 @@
     "unreachable": "Couldn't reach your AI server.",
     "serverDown": "Your AI server isn't responding. Try again later.",
     "tokenRefused": "Your AI server didn't accept your “API Token”.",
+    "limited": "Your AI server is limiting requests. Try again later.",
     "fixConnection": "Fix connection →",
     "failed": "Failed to process AI request",
     "extraParamsError": "This endpoint's Extra Parameters have an error. Requests go out without them.",
@@ -2931,8 +2932,13 @@
     "comfyStoppedResponding": "ComfyUI stopped responding while generating.",
     "comfyStoppedRespondingStatus": "ComfyUI stopped responding while generating (HTTP {{status}}).",
     "comfyNoCheckpoints": "ComfyUI has no checkpoints installed. Put one in its models/checkpoints folder.",
+    "openai": {
+      "rejectedToken": "Your image server didn't accept your “API Token”.",
+      "limited": "Your image server is limiting requests. Try again later."
+    },
     "novelai": {
-      "rejectedToken": "NovelAI rejected the API token. Generate a fresh persistent token in your NovelAI account settings.",
+      "needsToken": "NovelAI needs a subscription and an “API Token”.",
+      "rejectedToken": "NovelAI didn't accept your “API Token”. Create a new one in your NovelAI account settings.",
       "tooFewAnlas": "NovelAI declined the request because you have too few Anlas. Buy more, or lower the resolution and steps.",
       "busy": "NovelAI is already generating for this account. Wait for that image to finish, then retry.",
       "failed": "NovelAI request failed (HTTP {{status}})"

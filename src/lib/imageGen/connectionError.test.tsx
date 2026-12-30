@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, onTestFinished } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { toast } from 'react-toastify';
 
@@ -6,6 +6,8 @@ vi.mock('@/components/theme-provider', () => ({ useTheme: () => ({ resolvedTheme
 import { ThemedToastContainer } from '@/components/ThemedToastContainer';
 import { closeErrorDetails } from '@/lib/errorDetails';
 import { generateImage, type ImageProviderId } from './index';
+import { onOutsideSurfaceRequest } from '@/lib/surface/outsideSurfaceRequest';
+import type { SurfaceRoute } from '@/lib/surface/surfaceRoute';
 import { ImageConnectionError, reachFetch } from './http';
 import { closeImageSetupGuide, toastImageFailure } from './failureToast';
 import { invokeConnectionMessage } from './invokeai';
@@ -181,6 +183,19 @@ describe('toastImageFailure', () => {
     expect(screen.queryByRole('button', { name: 'View Details →' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Fix connection →' }));
     await screen.findByRole('dialog', { name: 'Set up ComfyUI' });
+  });
+
+  it('sends a token problem to the API Token row in Settings, not to the guide', async () => {
+    const routes: SurfaceRoute[] = [];
+    onTestFinished(onOutsideSurfaceRequest((route) => routes.push(route)));
+    const error = await failure('novelai', 'https://image.novelai.net');
+    render(<ThemedToastContainer />);
+    act(() => toastImageFailure(error, 'Image generation failed.'));
+
+    await screen.findByText('NovelAI needs a subscription and an “API Token”.');
+    fireEvent.click(screen.getByRole('button', { name: 'Fix connection →' }));
+    expect(routes).toEqual([{ id: 'settingsEndpoints.image', target: 'api-token' }]);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('offers View Details for any other failure', async () => {

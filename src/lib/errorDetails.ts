@@ -19,6 +19,8 @@ export class DetailedError extends Error {
 export interface ErrorDetails {
   message: string;
   details: string;
+  /** Hides Report Bug: the player's own provider refused the request, so staff can't act on a report. */
+  noReport?: true;
 }
 
 /** A fallback shown only when the error has no message, or a headline that is always shown. */
@@ -29,7 +31,7 @@ const MAX_CAUSES = 5;
 const noReason = (): string => i18n.t(($) => $.game.errorDetails.noReason);
 
 /** The error fields the details read. */
-type ErrorField = 'details' | 'message' | 'cause' | 'errors';
+type ErrorField = 'details' | 'message' | 'cause' | 'errors' | 'noReport';
 
 const field = (value: unknown, key: ErrorField): unknown =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined;
@@ -96,6 +98,7 @@ function detailsOf(error: unknown, movedMessage: string): string {
 /**
  * Turns a caught value into the toast text and the Error Details text. An error's own string
  * `details` field wins over built details; a headline replaces the message and moves it into the details.
+ * An error's own `noReport` carries over.
  */
 export function describeError(error: unknown, text: ToastText): ErrorDetails {
   const headline = typeof text === 'string' ? '' : text.headline;
@@ -103,7 +106,11 @@ export function describeError(error: unknown, text: ToastText): ErrorDetails {
   // A failed result that carries only a string has no stack worth showing.
   if (typeof error === 'string') return { message: headline || error || fallback, details: error || noReason() };
   const message = ownMessage(error);
-  return { message: headline || message || fallback, details: detailsOf(error, headline && message) };
+  return {
+    message: headline || message || fallback,
+    details: detailsOf(error, headline && message),
+    ...(field(error, 'noReport') === true && { noReport: true }),
+  };
 }
 
 /** The details, then the version, platform and system block every Error Details view ends with. */

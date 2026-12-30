@@ -6,10 +6,13 @@ import { unzipSync } from 'fflate';
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { ImageGenOpts, ImageGenParams, ImageProvider, ImageProviderId } from './types';
-import { trimUrl, authHeaders, reachFetch } from './http';
+import { trimUrl, authHeaders, reachFetch, readBody, refusalDetails, ImageLimitError, ImageTokenError } from './http';
 import { bytesToDataUrl } from '../imageOptim';
 import { describeResponseBody } from '../responseBody';
 import { ANY_PIPE, splitPromptParts } from './promptParts';
+
+/** NovelAI's own image server, used when the endpoint is blank. */
+export const NOVELAI_ENDPOINT = 'https://image.novelai.net';
 
 /** A model the dropdown offers. NovelAI has no model-listing endpoint, so the list is maintained here. */
 export interface NovelAIModel {
@@ -242,20 +245,38 @@ function errorDetail(body: string): string {
   return describeResponseBody(trimmed).slice(0, 200);
 }
 
-/** Turn a failed response into the message the player sees. */
-async function novelaiErrorMessage(res: Pick<Response, 'status' | 'text'>): Promise<string> {
-  const detail = errorDetail(await res.text().catch(() => ''));
+/** The error for a failed response. A refused token keeps the server's words in the details alone. */
+async function novelaiFailure(url: string, res: Response): Promise<Error> {
+  const body = await readBody(res);
   const message = statusMessage(res.status);
-  return detail ? i18n.t(($) => $.game.imageGen.withDetail, { message, detail }) : message;
+  const details = refusalDetails('POST', url, res, body);
+  if (res.status === 401) return new ImageTokenError(message, details, res.status);
+  const detail = errorDetail(body);
+  const full = detail ? i18n.t(($) => $.game.imageGen.withDetail, { message, detail }) : message;
+  return res.status === 402 || res.status === 429 ? new ImageLimitError(full, details, res.status) : new Error(full);
+}
+
+/** Whether the endpoint is NovelAI itself, which always needs a token; a player's own proxy may not. */
+function isNovelAIHost(endpointUrl: string): boolean {
+  try {
+    return new URL(endpointUrl).host === new URL(NOVELAI_ENDPOINT).host;
+  } catch {
+    return false;
+  }
 }
 
 export const novelaiProvider: ImageProvider = async (params: ImageGenParams, opts: ImageGenOpts) => {
-  const res = await reachFetch('novelai', opts.endpointUrl, `${trimUrl(opts.endpointUrl)}/ai/generate-image`, {
+  const url = `${trimUrl(opts.endpointUrl)}/ai/generate-image`;
+  const token = opts.apiToken?.trim();
+  if (!token && isNovelAIHost(opts.endpointUrl)) {
+    throw new ImageTokenError(i18n.t(($) => $.game.imageGen.novelai.needsToken), fixedEnglish('No API Token is set. No request was sent.'));
+  }
+  const res = await reachFetch('novelai', opts.endpointUrl, url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders(opts.apiToken, 'Bearer') },
+    headers: { 'Content-Type': 'application/json', ...authHeaders(token, 'Bearer') },
     body: JSON.stringify(buildNovelAIBody(params)),
     signal: opts.signal,
   });
-  if (!res.ok) throw new Error(await novelaiErrorMessage(res));
+  if (!res.ok) throw await novelaiFailure(url, res);
   return bytesToDataUrl(extractImageBytes(new Uint8Array(await res.arrayBuffer())), 'image/png');
 };

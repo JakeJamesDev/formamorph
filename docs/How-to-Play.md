@@ -245,7 +245,7 @@ See [The AI Context Inspector](#the-ai-context-inspector) for the search and the
 3. If you aren't logged in, log in first.
 4. Check the pre-filled **Send Feedback** form, then select **Send Report**.
 
-**Report Bug** shows only when community features are on.
+**Report Bug** shows only when community features are on. It doesn't show when your own AI server, NovelAI or an OpenAI-compatible image server refuses your **API Token** or limits your requests.
 
 ---
 
