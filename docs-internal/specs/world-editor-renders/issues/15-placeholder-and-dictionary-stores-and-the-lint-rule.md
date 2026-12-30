@@ -1,6 +1,6 @@
 # 15: Placeholder and Dictionary Stores, and the Lint Rule
 
-Status: ready-for-human
+Status: done
 Blocked by: 12, 13, 14
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

@@ -1,6 +1,7 @@
 # Spec: World Editor Renders
 
-Status: ready-for-agent
+Status: done
+Status note: Closed on 2026-12-30. Tickets 01–15 landed; the last landing is 11398b76e. Review: one lost write found and fixed (World Option pins, 9cc816ded), tidied in a536df0d3; spec text corrected. 2 gaps deferred to the backlog. Gates green on 2026-12-30.
 Spec session: world-editor-renders — spec
 Rulings: Q1 to Q5 settled by the user on 2026-12-29. D1 to D13 are technical decisions made in this spec.
 
@@ -128,7 +129,10 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
   - A hook that the game and the editor share takes per-value reads too. The game's result stays the same.
   - Ticket 10 moves every shared hook and part that the Effects list or detail runs. Ticket 11 moves the other shared ones.
   - A list that the open tab reads for a name or a picker counts as shown, so a write to it may redraw that tab.
+  - A script box counts as a reader of every name that it completes. A write to one of those lists may redraw it.
 - **D9. The placeholder and dictionary stores.** Each splits into stable calls and per-value reads. A field reads the vocabulary it shows; the placeholder tree and the dictionary tree read the lists. The library editors provide their own stores through the same interface, so their fields work as today (Q3). The ticket also updates the Placeholder Store entry in the glossary, which names only the write side.
+  - Each store gives its calls and each value in a context of its own. A reader of one fact about the world's lists redraws only when that fact changes.
+  - A placeholder field reads the pin rows, not the lists that hold them. A pin write reads the lists when it runs.
 - Gameplay still never writes the authored world. A library editor still hides the world from everything under it.
 
 **The editor's parts**
@@ -226,3 +230,8 @@ A good test does what an author does and asserts on what the author sees, or cou
 - **What the tour wait costs.** With the delay at zero, the two tour files went from 29.0 s to 21.6 s and from 12.0 s to 6.1 s. A held clock should give a similar gain; that is not measured.
 - **The ten profiled files' share is a ceiling, not a promise.** Some redraws are real work that stays: a new tab must draw once.
 - **A false lead.** React's debug stacks looked expensive in one profile. The cost came from the measurement, so there is nothing to fix.
+- **What building learned.**
+  - A large world also froze the editor for about 20 seconds, when it opened and after each pause in typing. The World Index build for Formaquestion caused it, not a redraw. Two separate commits fixed it (`11fde3fda`, `bbe29936c`).
+  - Four tabs had no back arrow on mobile, so an open item hid its list. Ticket 08's tests showed it. A separate commit fixed it (`b26c13788`).
+  - The ten profiled test files went from 178 s before ticket 01 to 93 to 95 s after ticket 12, as sums of file times. Test fixes from other work landed in the same days, so not all of the gain is from this effort.
+  - The typing step showed no clear change in tickets 11, 12 and 15. The runs of one build differ more than the two builds do. Nobody compared the editor before ticket 01 with the editor after ticket 15.

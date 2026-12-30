@@ -1,6 +1,6 @@
 # 10: Authored World Store
 
-Status: ready-for-human
+Status: done
 Blocked by: 06
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high

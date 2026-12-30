@@ -1,6 +1,6 @@
 # 09: Split Media and Scripts
 
-Status: ready-for-human
+Status: done
 Blocked by: 07, 08
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

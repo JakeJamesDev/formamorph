@@ -1,6 +1,6 @@
 # 12: Entities, Stats, Traits and Skills Read Single Values
 
-Status: ready-for-human
+Status: done
 Blocked by: 07, 11
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

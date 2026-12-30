@@ -1,6 +1,6 @@
 # 11: The Shell Reads Single Values
 
-Status: ready-for-human
+Status: done
 Blocked by: 05, 10
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

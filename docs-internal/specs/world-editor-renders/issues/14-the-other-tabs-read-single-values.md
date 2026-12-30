@@ -1,6 +1,6 @@
 # 14: The Other Tabs Read Single Values
 
-Status: ready-for-human
+Status: done
 Blocked by: 09, 11
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

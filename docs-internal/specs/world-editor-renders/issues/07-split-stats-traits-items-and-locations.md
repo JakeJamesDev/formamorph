@@ -1,6 +1,6 @@
 # 07: Split Stats, Traits, Items and Locations
 
-Status: ready-for-human
+Status: done
 Blocked by: 06
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
