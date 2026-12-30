@@ -9,7 +9,7 @@ import { Tip } from '@/components/ui/tooltip';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldLocationsDetail, useWorldLocationsList, useWorldLocationsToolbar } from '@/managers/useWorldLocationsAdapter';
 import { LOCATION_VIEWS, type LocationView } from '../../../locationViews';
-import { useEditorTabTables } from '../../editorParts';
+import { shownSubTab, useEditorTabTables } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 import { useEntityPickValue } from './entityPickContext';
 import { useLocationLinks } from './locationLinks';
@@ -80,7 +80,7 @@ export function LocationDetailBody() {
   const detail = useWorldLocationsDetail({
     search: useEditorListSearch(),
     // Simple mode hides some of the panel's tabs. The choice is kept, so Advanced returns to it.
-    tab: locationTabs.some((t) => t.value === locationTab) ? locationTab : 'details',
+    tab: shownSubTab(locationTabs, locationTab, 'details'),
     onTabChange: useEditorViewSetter('locationTab'),
     focusField: useEditorView('findField'),
     onOpenEntityRoutine: useCallback((id: string) => navigateToItem('entities', id, 'presence'), [navigateToItem]),

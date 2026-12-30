@@ -260,7 +260,6 @@ export function useWorldTraitsList({ selectedId, onSelect, collapse }: TraitsLis
   return { adapter, dialog };
 }
 
-/** The Traits tab's detail side: the trait, group, entity node or Link panel. */
 /** The footer under a trait. It reads no panel tab, so a tab change leaves it alone. */
 export function useWorldTraitsFooter(selectedId: string | null, onSelect: (id: string | null) => void): () => ReactNode {
   const { advanced } = useEditorMode();
@@ -289,6 +288,7 @@ function SelectedLinkFooter({ selectedId, onSelect }: { selectedId: string | nul
     ? <LinkFooter owner={linkOwner} row={linkRow} onEditBlueprint={() => onSelect(shownOriginalId)} /> : null;
 }
 
+/** The Traits tab's detail side: the trait, group, entity node or Link panel. */
 export function useWorldTraitsDetail({
   selectedId, onSelect, navigate, tab, onTabChange, focusField, onOpenEffects, onOpenSkills,
 }: TraitsDetailOptions): DetailSideAdapter {

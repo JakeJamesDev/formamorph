@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { addOpening } from '@/lib/openings';
 import { blankTool } from '@/lib/tools/toolDraft';
 import { blankOption } from '@/lib/worldOptions';
@@ -54,14 +54,14 @@ const SWITCH_ON: Record<Layout, readonly string[]> = {
 
 const TABS = [
   // A book also scopes the palette and has its own library button. `twice` names the parts a tree draws again.
-  { tab: /Dictionary/, label: 'Dictionary', part: 'dictionary', first: 'First Book', second: 'Second Book', fold: /^(collapse|expand) dictionary/i, onSelect: ['palette', 'dictionary actions'], twice: ['toolbar', 'list'] },
-  { tab: /Placeholders/, label: 'Placeholders', part: 'placeholder', first: 'First Placeholder', second: 'Second Placeholder', fold: /^(collapse|expand) group/i, onSelect: [], twice: ['toolbar', 'list'] },
+  { tab: /Dictionary/, label: 'Dictionary', part: 'dictionary', first: 'First Book', second: 'Second Book', fold: /^(collapse|expand) dictionary/i, subTab: { strip: 'Dictionary Fields', to: 'Placeholders' }, onSelect: ['palette', 'dictionary actions'], twice: ['toolbar', 'list'] },
+  { tab: /Placeholders/, label: 'Placeholders', part: 'placeholder', first: 'First Placeholder', second: 'Second Placeholder', fold: /^(collapse|expand) group/i, subTab: { strip: 'Placeholder Fields', to: 'Pins' }, onSelect: [], twice: ['toolbar', 'list'] },
   { tab: /Tools/, label: 'Tools', part: 'tool', first: 'first_tool', second: 'second_tool', onSelect: [], twice: [] },
   { tab: /Options/, label: 'Options', part: 'option', first: 'First Option', second: 'Second Option', onSelect: [], twice: [] },
   { tab: /Openings/, label: 'Openings', part: 'opening', first: 'First Place', second: 'Second Place', fold: /^(collapse|expand) Region/i, onSelect: [], twice: [] },
 ];
 
-export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second, fold, onSelect, twice }): RedrawRow[] => {
+export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second, fold, subTab, onSelect, twice }): RedrawRow[] => {
   const [toolbar, list, detail] = [`${part} toolbar`, `${part} list`, `${part} detail`];
   const world = { world: WORLD, mode: 'advanced' as const };
   const feet = part === 'placeholder' ? ['placeholder footer'] : [];
@@ -73,6 +73,16 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second
     prepare: () => open(tab),
     act: () => press(screen.getAllByRole('button', { name: fold })[0]),
   }] : [];
+  const subTabRow: RedrawRow[] = subTab ? [{
+    change: `Change the ${part} panel's tab`,
+    ...world,
+    redraws: [detail, 'history place'],
+    prepare: selectFirst,
+    act: async () => {
+      fireEvent.mouseDown(within(screen.getByRole('tablist', { name: subTab.strip })).getByRole('tab', { name: subTab.to }));
+      await passTime(100);
+    },
+  }] : [];
   const pick = (layout: Layout): RedrawRow => ({
     change: `Select another ${label} row`,
     layouts: [layout],
@@ -82,7 +92,7 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second
     prepare: async () => { await selectFirst(); await back(layout, label); await passTime(2000); },
     act: () => select(second),
   });
-  return [...foldRow, ...(['desktop', 'mobile'] as const).flatMap((layout): RedrawRow[] => [pick(layout), {
+  return [...foldRow, ...subTabRow, ...(['desktop', 'mobile'] as const).flatMap((layout): RedrawRow[] => [pick(layout), {
     change: `Open ${label} for the first time`,
     layouts: [layout],
     ...world,

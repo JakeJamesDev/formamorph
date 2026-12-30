@@ -5,7 +5,7 @@ import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldSkillsDetail, useWorldSkillsList, useWorldSkillsToolbar } from '@/managers/useWorldSkillsAdapter';
-import { useEditorTabTables } from '../../editorParts';
+import { shownSubTab, useEditorTabTables } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 
 function useSkillsList(selectedId: string | null) {
@@ -38,7 +38,7 @@ export function SkillDetailBody() {
   const detail = useWorldSkillsDetail({
     onSelect,
     // Simple mode hides some of the panel's tabs. The choice is kept, so Advanced returns to it.
-    tab: skillTabs.some((t) => t.value === skillTab) ? skillTab : 'profile',
+    tab: shownSubTab(skillTabs, skillTab, 'profile'),
     onTabChange: useEditorViewSetter('skillTab'),
     onOpenEffects: useCallback(() => showTab('effects'), [showTab]),
     focusField: useEditorView('findField'),

@@ -6,7 +6,7 @@ import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldEntitiesDetail, useWorldEntitiesList, useWorldEntitiesToolbar } from '@/managers/useWorldEntitiesAdapter';
-import { useEditorTabTables, useLinking } from '../../editorParts';
+import { shownSubTab, useEditorTabTables, useLinking } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 import { LibraryActions } from '../LibraryActions';
 
@@ -55,7 +55,7 @@ export function EntityDetailBody() {
   const detail = useWorldEntitiesDetail({
     onSelect,
     // Simple mode has no Openings or Placeholders tab. The choice is kept, so Advanced returns to it.
-    tab: entityTabs.some((t) => t.value === entityTab) ? entityTab : 'profile',
+    tab: shownSubTab(entityTabs, entityTab, 'profile'),
     onTabChange: useEditorViewSetter('entityTab'),
     // The panel's open rows live in the store, so a new entity keeps them.
     traitId: useEditorView('entityTraitId'),

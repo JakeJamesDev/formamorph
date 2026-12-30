@@ -5,7 +5,7 @@ import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { listEditorDetail, listEditorToolbar, useListEditorRows } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldEffectsDetail, useWorldEffectsList, useWorldEffectsToolbar } from '@/managers/useWorldEffectsAdapter';
-import { useEditorTabTables } from '../../editorParts';
+import { shownSubTab, useEditorTabTables } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 
 export function EffectToolbarBody({ target }: { target?: TargetAttribute }) {
@@ -35,7 +35,7 @@ export function EffectDetailBody() {
   const detail = useWorldEffectsDetail({
     onSelect,
     // Simple mode hides some of the panel's tabs. The choice is kept, so Advanced returns to it.
-    tab: effectTabs.some((t) => t.value === effectTab) ? effectTab : 'profile',
+    tab: shownSubTab(effectTabs, effectTab, 'profile'),
     onTabChange: useEditorViewSetter('effectTab'),
     onOpenSkills: useCallback(() => showTab('skills'), [showTab]),
     focusField: useEditorView('findField'),

@@ -6,7 +6,7 @@ import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldDictionaryDetail, useWorldDictionaryList, useWorldDictionaryToolbar } from '@/managers/useWorldDictionaryAdapter';
-import { useEditorTabTables, useLinking } from '../../editorParts';
+import { shownSubTab, useEditorTabTables, useLinking } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 import { LibraryActions } from '../LibraryActions';
 
@@ -54,13 +54,13 @@ export function DictionaryDetailBody() {
   const entryTab = useEditorView('entryTab');
   const detail = useWorldDictionaryDetail({
     // Simple mode drops a tab from each strip. The choice is kept, so Advanced returns to it.
-    bookTab: bookTabs.some((t) => t.value === bookTab) ? bookTab : 'details',
+    bookTab: shownSubTab(bookTabs, bookTab, 'details'),
     onBookTabChange: useEditorViewSetter('bookTab'),
     // The book's open placeholder row lives in the store, so another book keeps it.
     bookPlaceholderId: useEditorView('bookPlaceholderId'),
     onBookPlaceholderIdChange: useEditorViewSetter('bookPlaceholderId'),
     onOpenWorldPlaceholder: useCallback((id: string) => navigateToItem('placeholders', id), [navigateToItem]),
-    entryTab: entryTabs.some((t) => t.value === entryTab) ? entryTab : 'details',
+    entryTab: shownSubTab(entryTabs, entryTab, 'details'),
     onEntryTabChange: useEditorViewSetter('entryTab'),
     focusField: useEditorView('findField'),
   });

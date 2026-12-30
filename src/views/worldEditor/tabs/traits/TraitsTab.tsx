@@ -5,7 +5,7 @@ import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldTraitsDetail, useWorldTraitsFooter, useWorldTraitsList, useWorldTraitsToolbar } from '@/managers/useWorldTraitsAdapter';
-import { useEditorTabTables } from '../../editorParts';
+import { shownSubTab, useEditorTabTables } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 
 export function TraitToolbarBody({ target }: { target?: TargetAttribute }) {
@@ -42,7 +42,7 @@ function useTraitPanel(selectedId: string | null) {
     onSelect,
     navigate: navigateToItem,
     // Pins is Advanced only. The choice is kept, so Advanced returns to it.
-    tab: traitTabs.some((t) => t.value === traitTab) ? traitTab : 'details',
+    tab: shownSubTab(traitTabs, traitTab, 'details'),
     onTabChange: useEditorViewSetter('traitTab'),
     focusField: useEditorView('findField'),
     onOpenEffects: useCallback(() => showTab('effects'), [showTab]),

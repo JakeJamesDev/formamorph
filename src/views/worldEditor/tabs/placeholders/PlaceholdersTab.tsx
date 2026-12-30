@@ -7,7 +7,7 @@ import type { PlaceholderOwnerRef } from '@/lib/placeholderHomes';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldPlaceholdersDetail, useWorldPlaceholdersList, useWorldPlaceholdersToolbar } from '@/managers/useWorldPlaceholdersAdapter';
 import { usePlaceholderCopyFooter } from '@/managers/PlaceholderDetail';
-import { useEditorTabTables } from '../../editorParts';
+import { shownSubTab, useEditorTabTables } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 
 export function PlaceholderToolbarBody({ target }: { target?: TargetAttribute }) {
@@ -41,7 +41,7 @@ export function PlaceholderDetailBody() {
   const detail = useWorldPlaceholdersDetail({
     selectedId,
     onSelect: useSelectTab('placeholders'),
-    tab: placeholderTabs.some((t) => t.value === tab) ? tab : 'details',
+    tab: shownSubTab(placeholderTabs, tab, 'details'),
     onTabChange: useEditorViewSetter('placeholderTab'),
     onOpenOwner: useCallback((owner: PlaceholderOwnerRef) => (owner.kind === 'dictionary'
       ? navigateToItem('dictionary', owner.id)

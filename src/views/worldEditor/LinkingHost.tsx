@@ -114,10 +114,10 @@ export function LinkingHostBody({ children }: { children: ReactNode }) {
   });
   useRegisterEditorCommands({ clearPendingLinks: linking.clearPendingLinks });
   // The tabs read these, so a world edit that changes none of them redraws no reader.
-  const { controlFor, openImportFile, clearPendingLinks, pendingLinks } = linking;
+  const { controlFor, openImportFile, pendingLinks } = linking;
   const handle = useMemo(
-    () => ({ controlFor, openImportFile, clearPendingLinks, pendingLinks }),
-    [controlFor, openImportFile, clearPendingLinks, pendingLinks],
+    () => ({ controlFor, openImportFile, pendingLinks }),
+    [controlFor, openImportFile, pendingLinks],
   );
   const addRef = useRef(linking.beginAdd);
   useLayoutEffect(() => { addRef.current = linking.beginAdd; });

@@ -5,7 +5,7 @@ import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldStatsDetail, useWorldStatsFooter, useWorldStatsList, useWorldStatsToolbar } from '@/managers/useWorldStatsAdapter';
-import { useEditorTabTables } from '../../editorParts';
+import { shownSubTab, useEditorTabTables } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 
 export function StatToolbarBody({ target }: { target?: TargetAttribute }) {
@@ -42,7 +42,7 @@ function useStatPanel() {
     navigate: navigateToItem,
     search: useEditorListSearch(),
     // Simple mode leaves Details and Appearance. The choice is kept, so Advanced returns to it.
-    tab: statTabs.some((t) => t.value === statTab) ? statTab : 'details',
+    tab: shownSubTab(statTabs, statTab, 'details'),
     onTabChange: useEditorViewSetter('statTab'),
     focusField: useEditorView('findField'),
   });

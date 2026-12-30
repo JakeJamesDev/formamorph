@@ -5,7 +5,7 @@ import { presenceLines } from '@/lib/locationPresenceReasons';
 import type { PresenceReveal } from '@/lib/entityPicking';
 import { useEntityPick } from '@/managers/useEntityPick';
 import type { LocationPanelTab } from '../../../locationPanelTabs';
-import { useEditorTabTables } from '../../editorParts';
+import { shownSubTab, useEditorTabTables } from '../../editorParts';
 import { EntityPickContext } from './entityPickContext';
 
 /**
@@ -22,7 +22,7 @@ export function EntityPickPartBody({ reveal, onRevealTaken, children }: {
   const connections = useAuthoredWorld('connections');
   const { locationTabs } = useEditorTabTables();
   const locationTab = useEditorView('locationTab');
-  const shownTab: LocationPanelTab = locationTabs.some((t) => t.value === locationTab) ? locationTab : 'details';
+  const shownTab: LocationPanelTab = shownSubTab(locationTabs, locationTab, 'details');
   const activeTab = useEditorView('activeTab');
   const selectedId = useEditorView('selection:locations');
   const setLocationView = useEditorViewSetter('locationView');

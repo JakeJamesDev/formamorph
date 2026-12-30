@@ -22,11 +22,11 @@ export function useEditorView<K extends keyof EditorViewState>(key: K): EditorVi
 
 /** The write to one value; one identity for the editor's life. */
 export function useEditorViewSetter<K extends keyof EditorViewState>(key: K): SliceSetter<EditorViewState[K]> {
+  // A generic key widens the setter to every key's union.
   return useEditorViewStore().setters[key] as unknown as SliceSetter<EditorViewState[K]>;
 }
 
 const selectionKeys = EDITOR_VIEW_TABS.map((tab) => perTabKey('selection', tab));
-const foldKeys = EDITOR_VIEW_TABS.map((tab) => perTabKey('folds', tab));
 const byTab = <T,>(values: readonly T[]) =>
   Object.fromEntries(EDITOR_VIEW_TABS.map((tab, i) => [tab, values[i]])) as Record<RevealTab, T>;
 
@@ -34,18 +34,6 @@ const byTab = <T,>(values: readonly T[]) =>
 export function useEditorSelections(): Record<RevealTab, string | null> {
   const values = useStoreSlices(useEditorViewStore(), selectionKeys) as readonly (string | null)[];
   return useMemo(() => byTab(values), [values]);
-}
-
-/** Each tab's tree folds, kept in the store. */
-export function useEditorTreeCollapse() {
-  const store = useEditorViewStore();
-  const values = useStoreSlices(store, foldKeys) as readonly TreeKeyState[];
-  const states = useMemo(() => byTab(values), [values]);
-  const change = useCallback(
-    (key: string, next: (prev: TreeKeyState) => TreeKeyState) => store.set(perTabKey('folds', key as RevealTab), next),
-    [store],
-  );
-  return useTreeCollapseOver(states, change);
 }
 
 /** One tab's tree folds; another tab's fold or a newly recorded reveal redraws nothing here. */

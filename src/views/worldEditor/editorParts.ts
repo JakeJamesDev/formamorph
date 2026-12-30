@@ -38,7 +38,7 @@ export interface EditorRefs {
   dockedSearch: MutableRefObject<HTMLDivElement | null>;
 }
 
-export const LinkingContext = createContext<Pick<LinkingHandle, 'controlFor' | 'openImportFile' | 'clearPendingLinks' | 'pendingLinks'> | null>(null);
+export const LinkingContext = createContext<Pick<LinkingHandle, 'controlFor' | 'openImportFile' | 'pendingLinks'> | null>(null);
 /** The links' own dialogs, apart so an open one redraws no tab. */
 export const LinkingDialogsContext = createContext<ReactNode>(null);
 /** The links' add call alone, stable for the editor's life, for the closed Add From Library dialogs. */

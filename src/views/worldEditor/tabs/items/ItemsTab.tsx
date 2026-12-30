@@ -5,7 +5,7 @@ import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldItemsDetail, useWorldItemsList, useWorldItemsToolbar } from '@/managers/useWorldItemsAdapter';
-import { useEditorTabTables } from '../../editorParts';
+import { shownSubTab, useEditorTabTables } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 
 export function ItemToolbarBody({ target }: { target?: TargetAttribute }) {
@@ -41,7 +41,7 @@ export function ItemDetailBody() {
   const detail = useWorldItemsDetail({
     onSelect,
     // Simple mode hides some of the panel's tabs. The choice is kept, so Advanced returns to it.
-    tab: itemTabs.some((t) => t.value === itemTab) ? itemTab : 'profile',
+    tab: shownSubTab(itemTabs, itemTab, 'profile'),
     onTabChange: useEditorViewSetter('itemTab'),
     placeholderId: useEditorView('itemPlaceholderId'),
     onPlaceholderIdChange: useEditorViewSetter('itemPlaceholderId'),

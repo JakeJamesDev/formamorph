@@ -240,6 +240,19 @@ describe('the Media tab image panel and the editor', () => {
       expect(panel()).toHaveAttribute('data-media-panel', 'entity:wick:image:4');
       expect(wick(bench).images![4].requires).toBeUndefined();
     });
+
+    it('moves to the new last image when the last one is removed', async () => {
+      const bench = open();
+      fireEvent.click(card('Entities', 'stack'));
+      fireEvent.click(tile('Image 4'));
+      const bar = [...panel()!.querySelectorAll<HTMLElement>('[data-media-entry-bar]')]
+        .find((el) => !el.parentElement!.classList.contains('hidden'))!;
+
+      await step(() => fireEvent.click(within(bar).getByRole('button', { name: 'Remove From Slot' })));
+
+      expect(wick(bench).images).toHaveLength(3);
+      expect(panel()).toHaveAttribute('data-media-panel', 'entity:wick:image:2');
+    });
   });
 
   describe('Media tab image panel Visibility rules', () => {

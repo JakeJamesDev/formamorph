@@ -242,7 +242,6 @@ export function useWorldStatsList({ selectedId, onSelect, collapse }: StatsListO
   return { adapter, dialog };
 }
 
-/** The Stats tab's detail side: the stat, group, entity node or Link panel. */
 /** The footer under a stat or group. It reads no panel tab or search, so neither redraws it. */
 export function useWorldStatsFooter(onSelect: (id: string | null) => void): (id: string) => ReactNode {
   const footer = (id: string): ReactNode => <StatRowFooter selectedId={id} onSelect={onSelect} />;
@@ -283,6 +282,7 @@ function SelectedStatLinkFooter({ selectedId, onSelect }: { selectedId: string; 
   }).linkFooter(row.id, onSelect)}</>;
 }
 
+/** The Stats tab's detail side: the stat, group, entity node or Link panel. */
 export function useWorldStatsDetail({ onSelect, navigate, search, tab, onTabChange, focusField }: StatsDetailOptions): DetailSideAdapter {
   const stats = useAuthoredWorld('stats');
   const statGroups = useAuthoredWorld('statGroups');

@@ -20,7 +20,8 @@ type Handle = ReturnType<typeof useGameData>;
 
 const Host = ({ onReady }: { onReady: (ctx: Handle) => void }) => {
   const ctx = useGameData();
-  useEffect(() => { ctx.loadWorldData(WORLD); /* once */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const { loadWorldData } = ctx;
+  useEffect(() => { loadWorldData(WORLD); }, [loadWorldData]);
   onReady(ctx);
   return ctx.worldLoaded ? <LocationCanvas selectedId={null} onSelect={() => {}} /> : null;
 };
