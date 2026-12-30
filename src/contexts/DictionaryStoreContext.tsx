@@ -1,8 +1,9 @@
 import { randomUUID } from "@/lib/uuid";
-import { createContext, useContext, useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { markEdited } from '@/lib/linkedContent';
 import { followedLibraryId } from '@/lib/publishLinks';
 import type { Dictionary, DictionaryEntry } from '@/types';
+import { BooksContext, CallsContext } from '@/contexts/dictionaryStoreHooks';
 import { i18n } from '@/i18n/instance';
 
 /** A fresh, empty "Default" book — the ≥1-book invariant's seed. */
@@ -102,17 +103,29 @@ export function useDictionaryStoreState([dictionaries, setDictionaries]: readonl
   };
 }
 
-const DictionaryStoreContext = createContext<DictionaryStore | null>(null);
-
-/** Access the scoped dictionary store; throws if used outside a `DictionaryStoreProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
-export const useDictionaryStore = (): DictionaryStore => {
-  const store = useContext(DictionaryStoreContext);
-  if (!store) throw new Error('useDictionaryStore must be used within a DictionaryStoreProvider');
-  return store;
-};
+/** A store's writes, each with the identity the store gave it. */
+export type DictionaryCalls = Omit<DictionaryStore, 'dictionaries'>;
 
 /** Provides a `DictionaryStore` to the dictionary editing widgets below it; null hides the one above. */
-export const DictionaryStoreProvider = ({ value, children }: { value: DictionaryStore | null; children: ReactNode }) => (
-  <DictionaryStoreContext.Provider value={value}>{children}</DictionaryStoreContext.Provider>
-);
+export const DictionaryStoreProvider = ({ value, children }: { value: DictionaryStore | null; children: ReactNode }) => {
+  const {
+    setDictionaries, addDictionary, updateDictionary, removeDictionary,
+    addDictionaryEntry, updateDictionaryEntry, removeDictionaryEntry, setOwnedLibraryIds,
+  } = value ?? {};
+  const calls = useMemo<DictionaryCalls | null>(
+    () => (setDictionaries && addDictionary && updateDictionary && removeDictionary
+      && addDictionaryEntry && updateDictionaryEntry && removeDictionaryEntry && setOwnedLibraryIds
+      ? {
+        setDictionaries, addDictionary, updateDictionary, removeDictionary,
+        addDictionaryEntry, updateDictionaryEntry, removeDictionaryEntry, setOwnedLibraryIds,
+      }
+      : null),
+    [setDictionaries, addDictionary, updateDictionary, removeDictionary,
+      addDictionaryEntry, updateDictionaryEntry, removeDictionaryEntry, setOwnedLibraryIds],
+  );
+  return (
+    <CallsContext.Provider value={calls}>
+      <BooksContext.Provider value={value?.dictionaries ?? null}>{children}</BooksContext.Provider>
+    </CallsContext.Provider>
+  );
+};

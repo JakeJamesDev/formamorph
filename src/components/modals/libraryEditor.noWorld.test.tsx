@@ -10,8 +10,8 @@ import {
   slicesToRead, useAuthoredWorld, useAuthoredWorldOptional, useAuthoredWorldPick, useDerivedWorld, useDerivedWorldOptional,
   useGameDataActionsOptional,
 } from '@/contexts/authoredWorldStore';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { useDictionaries, useDictionaryCalls } from '@/contexts/dictionaryStoreHooks';
+import { usePlaceholderCalls, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
 import { EMPTY_LETTERS } from '@/lib/placementLetters';
 import { CodeRenameProvider } from '@/components/editor/CodeRenameOffer';
@@ -143,8 +143,10 @@ describe('the no-world boundary', () => {
     ['useGameData', useGameData],
     ['useAuthoredWorldStore', () => useAuthoredWorld('stats')],
     ['useDerivedWorld', () => useDerivedWorld('playStats')],
-    ['useDictionaryStore', useDictionaryStore],
-    ['usePlaceholderStore', usePlaceholderStore],
+    ['useDictionaryCalls', useDictionaryCalls],
+    ['useDictionaries', useDictionaries],
+    ['usePlaceholderCalls', usePlaceholderCalls],
+    ['usePlaceholders', usePlaceholders],
   ])('still fails a widget that requires the world through %s', (name, hook) => {
     const NeedsWorld = () => { hook(); return null; };
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});

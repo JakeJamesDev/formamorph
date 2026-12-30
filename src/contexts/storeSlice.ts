@@ -40,7 +40,7 @@ export function useStoreSlice<S extends object, K extends keyof S>(
  * What `select` reads from `store`, or undefined for a null store. The caller redraws only when the answer changes,
  * so `select` returns a primitive or a value the store holds.
  */
-export function useStoreSelect<S extends object, T>(store: SliceStore<S> | null, select: (slices: Readonly<S>) => T): T | undefined {
+export function useStoreSelect<S extends object, T>(store: Pick<SliceStore<S>, 'getSnapshot' | 'subscribe'> | null, select: (slices: Readonly<S>) => T): T | undefined {
   const selectRef = useRef(select);
   selectRef.current = select;
   const [, redraw] = useReducer((n: number) => n + 1, 0);

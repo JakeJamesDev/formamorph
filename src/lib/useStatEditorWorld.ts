@@ -1,46 +1,52 @@
 import { useMemo } from 'react';
-import { slicesToRead, useAuthoredWorldPick, useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
-import type { useGameDataOptional } from '@/contexts/GameDataContext';
-import { usePlaceholderStoreOptional } from '@/contexts/PlaceholderStoreContext';
+import { slicesToRead, useAuthoredWorldPick, useDerivedWorldOptional, type DerivedWorld } from '@/contexts/authoredWorldStore';
+import { usePlaceholdersOptional } from '@/contexts/placeholderStoreHooks';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
 import { NO_OWNERS } from './placeholderHomes';
+import type { WorldSlices } from './editorHistory';
 
-type World = NonNullable<ReturnType<typeof useGameDataOptional>>;
+/** What the stat editor's chip text reads. */
+export type StatEditorText = Pick<DerivedWorld, 'placeholderOwners' | 'placementLetters'> & Pick<WorldSlices, 'placeholders'>;
 
-/** What the stat editor reads of the world: the lists its chips, code names and completions draw on. */
-export type StatEditorWorld = Pick<World,
-  'placeholders' | 'placeholderGroups' | 'placeholderOwners' | 'placementLetters' | 'traits' | 'traitGroups' | 'playEntities'
-  | 'entityGroups' | 'dictionaries'>;
+/** What the script boxes read of the world besides: the lists their code names and completions draw on. */
+export type StatEditorWorld = StatEditorText
+  & Pick<WorldSlices, 'placeholderGroups' | 'traits' | 'traitGroups' | 'entityGroups' | 'dictionaries'>
+  & Pick<DerivedWorld, 'playEntities'>;
 
 const reads = slicesToRead('placeholderGroups', 'traits', 'traitGroups', 'entityGroups', 'dictionaries');
 
+/** The placeholders, owners and letters the stat editor names its chips with. Off world, only the item's placeholders. */
+export function useStatEditorText(): StatEditorText {
+  const allPlaceholders = useDerivedWorldOptional('allPlaceholders');
+  const placeholderOwners = useDerivedWorldOptional('placeholderOwners');
+  const bound = usePlaceholdersOptional();
+  const placementLetters = usePlacementLetters();
+  const placeholders = allPlaceholders ?? bound;
+  return useMemo(
+    () => ({ placeholders: placeholders ?? [], placeholderOwners: placeholderOwners ?? NO_OWNERS, placementLetters }),
+    [placeholders, placeholderOwners, placementLetters],
+  );
+}
+
 /**
- * The world's lists for the stat editor. Off world, as in the library entity editor, only the placeholders the
+ * The world's lists for the script boxes. Off world, as in the library entity editor, only the placeholders the
  * item carries exist; every other list is empty.
  */
 export function useStatEditorWorld(): StatEditorWorld {
   const world = useAuthoredWorldPick(reads);
-  const allPlaceholders = useDerivedWorldOptional('allPlaceholders');
-  const placeholderOwners = useDerivedWorldOptional('placeholderOwners');
   const playEntities = useDerivedWorldOptional('playEntities');
-  const store = usePlaceholderStoreOptional();
-  const letters = usePlacementLetters();
-  const placeholders = store?.placeholders;
+  const text = useStatEditorText();
   return useMemo(() => (world ? {
     ...world,
-    placeholders: allPlaceholders ?? [],
-    placeholderOwners: placeholderOwners ?? NO_OWNERS,
-    placementLetters: letters,
+    ...text,
     playEntities: playEntities ?? [],
   } : {
-    placeholders: placeholders ?? [],
+    ...text,
     placeholderGroups: [],
-    placeholderOwners: NO_OWNERS,
-    placementLetters: letters,
     traits: [],
     traitGroups: [],
     playEntities: [],
     entityGroups: [],
     dictionaries: [],
-  }), [world, allPlaceholders, placeholderOwners, playEntities, placeholders, letters]);
+  }), [world, text, playEntities]);
 }

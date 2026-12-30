@@ -9,12 +9,11 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { SuggestionList } from '@/components/SuggestionList';
 import { useDanbooruTags } from '@/lib/useDanbooruTags';
 import { rankTagSuggestions, activeTagToken, needsTrailingSeparator } from '@/lib/tagSuggest';
-import { placeholderVocabulary, useOwnerScope, type ChipVocabulary } from '@/lib/chipVocabulary';
-import { usePlaceholderStoreOptional } from '@/contexts/PlaceholderStoreContext';
+import { placeholderVocabulary, useBlueprintIds, useOwnerScope, type ChipVocabulary } from '@/lib/chipVocabulary';
+import { usePlaceholderStoreOwners } from '@/contexts/placeholderStoreHooks';
 import { PLACEHOLDER_TRIGGER, placeholderHint } from '@/lib/placeholderInsert';
 import { cn } from '@/lib/utils';
 import type { Placeholder } from '@/types';
-import { blueprintIds } from '@/lib/placeholderBlueprints';
 import ChipInput from './ChipInput';
 import { $flatCaret, $replaceFlatRange, serializeRoot } from './promptFieldState';
 
@@ -159,12 +158,10 @@ const TagChipField = ({ value, onChange, placeholders, ownerId, placeholder, ari
   className?: string;
 }) => {
   // Display-only: the tag field neither renames nor creates, so it reads the store for owners alone.
-  const store = usePlaceholderStoreOptional();
-  const owners = store?.owners;
-  const scope = useOwnerScope(store?.lists, ownerId);
-  const lists = store?.lists;
+  const owners = usePlaceholderStoreOwners();
+  const scope = useOwnerScope(ownerId);
   // Image tags are no trait or blueprint text, so they refuse blueprint chips.
-  const blueprints = useMemo(() => (lists ? blueprintIds(lists) : undefined), [lists]);
+  const blueprints = useBlueprintIds();
   const vocab = useMemo(
     () => placeholderVocabulary(placeholders, { ownerId, owners, scope, blueprints, refusesBlueprints: true }),
     [placeholders, ownerId, owners, scope, blueprints],

@@ -44,10 +44,13 @@ const FEEDBACK_ALLOWED = [
 const FEEDBACK_REVIEWED_CONTEXTS = [
   // `createContext` and a hook only; the page supplies its own provider so a name opens `/u/<name>`.
   '@/contexts/userProfileStore',
-  // Read by `chipVocabulary` for the prompt field; with no provider it yields an empty placeholder store.
+  // Read by `chipVocabulary` for the prompt field; with no provider they yield an empty placeholder store.
   '@/contexts/PlaceholderStoreContext',
+  '@/contexts/placeholderStoreHooks',
   // Read by `chipVocabulary` too; with no provider it yields no placement letters.
   '@/contexts/PlacementLettersContext',
+  // Read by `placeholderStoreHooks`: the hooks that pick from a slice store. They hold no context and no store.
+  '@/contexts/storeSlice',
 ];
 
 /** What `site/` may reach for inside `src/`. Everything here is a leaf the game does not drag along. */
@@ -344,7 +347,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 112: `feedbackLists` and `playerStart`, the leaves that hold the feedback lists and the Start id.
     // 113: `ui/dialog-focus`, the dialog wrappers' focus return.
     // 114: `chipFields`, the field list `entityTexts` reads.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(114);
+    // 117: `placeholderStoreHooks`, `storeSlice` and the `sliceStore` type it names, for the placeholder store's narrow reads.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(117);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {

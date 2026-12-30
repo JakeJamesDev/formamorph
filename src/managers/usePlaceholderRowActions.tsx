@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderCalls, usePlaceholderCopiesInUse, usePlaceholderLists, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { isUntouchedCopy } from '@/lib/blueprintCopies';
 import { remintPlaceholderDef } from '@/lib/placeholders';
 import { placeholderOwnerRef, type PlaceholderHome, type PlaceholderOwnerRef } from '@/lib/placeholderHomes';
@@ -40,7 +40,7 @@ function PlaceholderDeleteDialog({ askRef, onRemove }: {
   onRemove: (id: string, parentId: string | null) => void;
 }) {
   const { t } = useTranslation('editor');
-  const { placeholders } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
   const [pendingDelete, setPendingDelete] = useState<PlaceholderTreeRow | null>(null);
   useImperativeHandle(askRef, () => setPendingDelete, []);
   // What goes with it, which the confirmation names.
@@ -74,7 +74,10 @@ export function usePlaceholderRowActions({ selectedId, onSelect, openDuplicate }
   openDuplicate?: (rowId: string, sourceId: string) => void;
 }) {
   const { t } = useTranslation('editor');
-  const { placeholders, setPlaceholders, removePlaceholder, lists, copiesInUse } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
+  const lists = usePlaceholderLists();
+  const copiesInUse = usePlaceholderCopiesInUse();
+  const { setPlaceholders, removePlaceholder } = usePlaceholderCalls();
   const askRef = useRef<(row: PlaceholderTreeRow) => void>(null);
 
   /** Delete a placeholder, plus the value its parent placeholder held it through — a value pointing at something just

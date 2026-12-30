@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { useDictionaryCalls } from '@/contexts/dictionaryStoreHooks';
 import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { Checkbox } from "@/components/ui/checkbox";
@@ -75,7 +75,7 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
   focusField?: FocusFieldHint | null;
 }) => {
   const { t } = useTranslation('editor');
-  const { updateDictionaryEntry } = useDictionaryStore();
+  const { updateDictionaryEntry } = useDictionaryCalls();
   const { draft: editingEntry, setField: handleChange } = useEditingDraft<DictionaryEntry>(entry, updateDictionaryEntry);
   const { advanced } = useEditorMode();
 

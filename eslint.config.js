@@ -40,6 +40,32 @@ const formamorph = {
 
 const TESTS = ['**/*.test.{ts,tsx}']
 
+/** The game's files under `src/`, which read the whole world. Every other file is the editor's. */
+const GAME_WORLD_READERS = [
+  'components/game/',
+  'components/aiContext/AiContextDialogBody.tsx',
+  'views/GameViewer.tsx',
+  'views/EnterWorldFlow.tsx',
+  'views/CharacterCustomization.tsx',
+  'views/MainMenu.tsx',
+  'contexts/GameDataContext.tsx',
+  'contexts/GameplayContext.tsx',
+  'contexts/PlaceholderSessionContext.tsx',
+  'contexts/usePlayView.ts',
+  'lib/gameActions/',
+  'lib/saveWriter.ts',
+  'lib/useAvatarEdit.ts',
+  'lib/useInPlayWorld.ts',
+  'lib/useNarrationPrompt.ts',
+  'lib/usePlaceholderResolver.ts',
+  'lib/usePlayAvatars.ts',
+  'lib/usePlayOpening.ts',
+  'lib/useResolvedWorld.ts',
+  'lib/useViewedGates.ts',
+  'lib/useVrmSourceUrl.ts',
+  'test/',
+]
+
 // The Test Bench folder, plus each direct import of its rule pass that runs a regex, and the entity matcher its
 // trigger trace runs. A new such import belongs here.
 export const TEST_BENCH_REGEX_FILES = [
@@ -196,6 +222,18 @@ export default tseslint.config(
           names: ['migrateEntityStatToggles'],
           except: ['lib/statToggleMigration.ts', 'lib/version.ts'],
           reason: STEP_REASON,
+        },
+        {
+          module: 'GameDataContext',
+          names: ['useGameData', 'useGameDataOptional'],
+          except: GAME_WORLD_READERS,
+          reason: 'an editor file reads single values from authoredWorldStore, so one change redraws only what shows it.',
+        },
+        {
+          module: 'authoredWorldStore',
+          names: ['useLiveWorldData'],
+          except: ['lib/testBench/useTestBench.ts', 'views/worldEditor/TourHost.tsx', 'components/authoringTour/InPlayPane.tsx', 'test/'],
+          reason: 'it redraws on every world change. Read single values; only the Test Bench run, the tour run and the In Game pane need the whole world.',
         },
         {
           module: 'bundledDocsIndex',

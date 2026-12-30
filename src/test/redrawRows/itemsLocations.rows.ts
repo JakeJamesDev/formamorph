@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { $getRoot, CONTROLLED_TEXT_INSERTION_COMMAND, getNearestEditorFromDOMNode } from 'lexical';
 import { expect } from 'vitest';
 import { passTime } from '@/test/fakeClock';
+import { newBody } from '@/lib/bodyLayout';
 import type { Layout, RedrawRow } from '@/test/redraws';
 import { benchEditorWorld, openEditorTab } from '@/test/worldEditorBench';
 
@@ -40,14 +41,34 @@ const typeName = async () => {
   await passTime(100);
 };
 
+const openPins = async () => {
+  await open(/Locations/, 'Harbor Steps');
+  fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Location Fields' })).getByRole('tab', { name: 'Pins' }));
+  await passTime(2000);
+};
+
+/** The pin facts read many lists, and neither of these. */
+const pinsRows: RedrawRow[] = (['desktop', 'mobile'] as const).map((layout) => ({
+  change: 'Write items and bodies with a location\'s Pins tab open',
+  layouts: [layout],
+  world: WORLD,
+  mode: 'advanced',
+  // `linking host` reads the items, which can be library links.
+  redraws: ['history pill', 'save status', 'linking host', ...RUNS],
+  still: ['location detail'],
+  prepare: openPins,
+  act: async (_layout, game) => {
+    act(() => { game.setItems([]); game.setBodies([newBody('b', 'Tall')]); });
+    await passTime(100);
+  },
+}));
+
 const TABS = [
-  { label: 'Item', part: 'item', prepare: openItemState, type: typeState, stillDetail: true, alsoType: [] },
-  // The location panel's placeholder fields still read the whole world (`PlaceholderField`, ticket 15), so
-  // children inside its detail may redraw.
-  { label: 'Location', part: 'location', prepare: () => open(/Locations/, 'Harbor Steps'), type: typeName, stillDetail: false, alsoType: ['entity pick'] },
+  { label: 'Item', part: 'item', prepare: openItemState, type: typeState, alsoType: [] },
+  { label: 'Location', part: 'location', prepare: () => open(/Locations/, 'Harbor Steps'), type: typeName, alsoType: ['entity pick'] },
 ];
 
-export const rows: RedrawRow[] = TABS.flatMap(({ label, part, prepare, type, stillDetail, alsoType }) => (
+export const rows: RedrawRow[] = TABS.flatMap(({ label, part, prepare, type, alsoType }) => (
   ['desktop', 'mobile'] as const).flatMap((layout: Layout): RedrawRow[] => {
   const [toolbar, list, detail] = [`${part} toolbar`, `${part} list`, `${part} detail`];
   return [{
@@ -63,11 +84,11 @@ export const rows: RedrawRow[] = TABS.flatMap(({ label, part, prepare, type, sti
     layouts: [layout],
     world: WORLD,
     redraws: ['history pill', 'save status', ...RUNS],
-    still: [toolbar, list, ...(stillDetail ? [detail] : [])],
+    still: [toolbar, list, detail],
     prepare,
     act: async (_layout, game) => {
       act(() => { game.addSkillGroup({ id: 'sg', name: 'Skill Folder', parentId: null, order: 0 }); });
       await passTime(100);
     },
   }];
-}));
+})).concat(pinsRows);

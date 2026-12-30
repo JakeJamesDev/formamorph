@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { useDictionaryCalls } from '@/contexts/dictionaryStoreHooks';
 import { i18n } from '@/i18n/instance';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { TagsField } from '@/components/TagsField';
@@ -24,7 +24,7 @@ const DictionaryOverviewManager = ({ book, author, onAuthorChange }: {
   onAuthorChange: (author: string) => void;
 }) => {
   const { t } = useTranslation('editor');
-  const { updateDictionary } = useDictionaryStore();
+  const { updateDictionary } = useDictionaryCalls();
 
   return (
     <div className="flex flex-col sm:flex-row">

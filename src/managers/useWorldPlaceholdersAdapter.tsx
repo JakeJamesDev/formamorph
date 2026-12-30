@@ -6,7 +6,7 @@ import { BlueprintIcon } from '@/lib/elementIcons';
 import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
 import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderLists, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { useEditorMode } from '@/lib/editorMode';
 import { blueprintsPlaceholderGroup } from '@/lib/placeholderBlueprints';
 import { placeholderOwnerRef, type PlaceholderHomesWorld, type PlaceholderOwnerRef } from '@/lib/placeholderHomes';
@@ -45,7 +45,7 @@ export const holdsPlaceholderRow = (
 };
 
 function usePlaceholderNodes() {
-  const { lists } = usePlaceholderStore();
+  const lists = usePlaceholderLists();
   const nodes = useMemo(() => (lists ? placeholderTreeNodes(lists) : []), [lists]);
   const parents = useMemo(() => [...new Set(nodes.flatMap((n) => (n.parentId === null ? [] : [n.parentId])))], [nodes]);
   return { nodes, parents };
@@ -108,7 +108,8 @@ export function useWorldPlaceholdersList({ selectedId, onSelect, collapse }: Pla
   const { t } = useTranslation('editor');
   const placementLetters = useDerivedWorld('placementLetters');
   const placeholderOwners = useDerivedWorld('placeholderOwners');
-  const { placeholders, lists } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
+  const lists = usePlaceholderLists();
   const { rowRules, dialog } = usePlaceholderRowActions({ selectedId, onSelect });
   const { nodes, parents } = usePlaceholderNodes();
   const nodeIds = useMemo(() => new Set(nodes.map((n) => n.id)), [nodes]);
@@ -132,7 +133,8 @@ export function useWorldPlaceholdersList({ selectedId, onSelect, collapse }: Pla
 /** The Placeholders tab's detail: the detail router's pane and the copy's footer. `ownerId` is whose placeholder is open, for the palette. */
 export function useWorldPlaceholdersDetail({ selectedId, onSelect, onOpenOwner, tab, onTabChange }: PlaceholdersDetailOptions):
 DetailSideAdapter & { ownerId?: string } {
-  const { placeholders, lists } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
+  const lists = usePlaceholderLists();
   const { detail, footer, ownerId, fills } = usePlaceholderDetail({ selectedId, onSelect, onOpenOwner, tab, onTabChange });
   const { nodes } = usePlaceholderNodes();
   const nodeIds = useMemo(() => new Set(nodes.map((n) => n.id)), [nodes]);

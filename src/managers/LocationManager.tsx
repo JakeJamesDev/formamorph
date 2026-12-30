@@ -6,7 +6,7 @@ import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useRenameField } from '@/lib/useCodeRename';
 import { statCodeName } from '@/lib/statCodeNames';
 import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
-import { useTraitStore } from '@/contexts/TraitStoreContext';
+import { usePinWorld } from '@/contexts/usePinWorld';
 import { entitiesInTreeOrder } from '@/lib/entityGroupTree';
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -63,7 +63,7 @@ const LocationPinRows = ({ pins, onChange, locationId, placeholders }: {
   locationId: string;
   placeholders: readonly Placeholder[];
 }) => {
-  const { pinWorld } = useTraitStore();
+  const pinWorld = usePinWorld();
   return <PlaceholderPinRows pins={pins} onChange={onChange} source={{ kind: 'location', id: locationId }} world={pinWorld} placeholders={placeholders} />;
 };
 

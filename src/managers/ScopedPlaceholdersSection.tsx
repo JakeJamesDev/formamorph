@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListEditor } from '@/components/ListEditor';
-import { PlaceholderStoreProvider, usePlaceholderStore, usePlaceholderStoreOptional, type PlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { PlaceholderScopeProvider } from '@/contexts/PlaceholderStoreContext';
+import { useHasPlaceholderLists, usePlaceholderLists, usePlaceholderStoreOwners, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { useEditorMode } from '@/lib/editorMode';
 import { OWNER_NAME_SEPARATOR, labelPlaceholders } from '@/lib/placementLetters';
 import { useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
@@ -12,11 +13,6 @@ import { usePlaceholderDetail } from './PlaceholderDetail';
 import { usePlaceholderListAdapter } from './usePlaceholderListAdapter';
 import { usePlaceholderRowActions } from './usePlaceholderRowActions';
 import { Hint } from '@/components/ui/typography';
-
-/** The world store narrowed to one owner's list: the same reads and writes, a list that draws only that
- *  owner's rows, and a create that lands there. */
-const scopedStore = (store: PlaceholderStore, scope: PlaceholderHome): PlaceholderStore =>
-  ({ ...store, scope, addPlaceholder: (p) => store.addPlaceholder(p, scope) });
 
 interface ScopedSelection {
   /** The open row, held by the host so a tab switch keeps it; the editor clears one the owner doesn't hold. */
@@ -30,7 +26,9 @@ interface ScopedSelection {
  *  detail router's pane over the list. Reads the scoped store. */
 const ScopedPlaceholdersEditor = ({ home, selectedId, onSelect, onOpenWorldPlaceholder }: ScopedSelection & { home: PlaceholderHome & { ownerId: string } }) => {
   const { t } = useTranslation('editor');
-  const { placeholders, lists, owners } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
+  const lists = usePlaceholderLists();
+  const owners = usePlaceholderStoreOwners();
   const letters = useDerivedWorldOptional('placementLetters');
   const { detail, footer, fills } = usePlaceholderDetail({ selectedId, onSelect: onOpenWorldPlaceholder });
   // A duplicate lands in its source's list, so a shared row's duplicate opens on the top-level tab (Q39).
@@ -75,18 +73,17 @@ const ScopedPlaceholdersSection = ({ kind, ownerId, ...selection }: ScopedSelect
 }) => {
   const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
-  const store = usePlaceholderStoreOptional();
+  const hasLists = useHasPlaceholderLists();
   const home = useMemo(() => ({ kind, ownerId }), [kind, ownerId]);
-  const scoped = useMemo(() => (store?.lists ? scopedStore(store, home) : null), [store, home]);
-  if (!advanced || !scoped) return null;
+  if (!advanced || !hasLists) return null;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <Hint>
         {t(($) => $.editor.scopedPlaceholdersSection.readsAs, { separator: OWNER_NAME_SEPARATOR })}
       </Hint>
-      <PlaceholderStoreProvider value={scoped}>
+      <PlaceholderScopeProvider scope={home}>
         <ScopedPlaceholdersEditor home={home} {...selection} />
-      </PlaceholderStoreProvider>
+      </PlaceholderScopeProvider>
     </div>
   );
 };

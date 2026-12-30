@@ -15,7 +15,7 @@ import { KeywordChips } from '@/components/KeywordChips';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { HintInfo } from '@/components/SettingsRows';
 import PlaceholderField from '@/components/prompt/PlaceholderField';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderCalls, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { Chip } from '@/components/Chip';
 import {
   placeholderWeight, placeholderChances, placeholderChipLine,
@@ -122,7 +122,8 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
   onTabChange: (tab: PlaceholderPanelTab) => void;
 }) => {
   const { t } = useTranslation('editor');
-  const { placeholders, updatePlaceholder } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
+  const { updatePlaceholder } = usePlaceholderCalls();
   const { draft: editing, apply } = useEditingDraft(placeholder, updatePlaceholder);
   const [openValue, setOpenValue] = useState<string | null>(null);
   const [showChances, setShowChances] = useState(false);

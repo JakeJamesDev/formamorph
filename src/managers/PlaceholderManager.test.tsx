@@ -27,15 +27,23 @@ const updatePlaceholder = vi.fn();
 const addPlaceholder = vi.fn();
 // The other placeholders in the same store — what a value's chips may point at. Set per test.
 let siblings: Placeholder[] = [];
-vi.mock('@/contexts/PlaceholderStoreContext', () => ({
-  usePlaceholderStore: () => ({
-    placeholders: siblings,
+vi.mock('@/contexts/placeholderStoreHooks', () => ({
+  usePlaceholders: () => siblings,
+  usePlaceholderCalls: () => ({
     setPlaceholders: vi.fn(),
     addPlaceholder,
     updatePlaceholder,
     removePlaceholder: vi.fn(),
   }),
-  usePlaceholderStoreOptional: () => null,
+  usePlaceholderCallsOptional: () => null,
+  usePlaceholdersOptional: () => null,
+  usePlaceholderStoreOwners: () => undefined,
+  usePlaceholderLists: () => undefined,
+  usePlaceholderCopiesInUse: () => undefined,
+  usePlaceholderScope: () => undefined,
+  usePlaceholderStoreOwner: () => undefined,
+  useHasPlaceholderLists: () => false,
+  usePlaceholderListsSelect: () => undefined,
 }));
 // The world behind the editor, as the Pins section reads it. Null, the default, is a library modal: an
 // editor with no world at all.

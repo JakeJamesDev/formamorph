@@ -7,13 +7,15 @@ import { layerValues, type TokenValues } from '@/lib/promptValues';
 import { decodePlaceholderToken, directChipTargets, parsePlaceholderText } from '@/lib/placeholders';
 import { builtinForToken, hasBuiltin } from '@/lib/builtinPlaceholders';
 import {
-  allPinRows, canCommitPinSource, commitPinSource, pinsTargeting, sameSource, updatePinAt,
+  type PinRow, allPinRows, canCommitPinSource, commitPinSource, pinsTargeting, sameSource, updatePinAt,
   type PinEditorWorld, type PinSourceRef, type PinWriters,
 } from '@/lib/placeholderPins';
 import { isPinStop, openStopIndex, placeholderStops, type PinStop, type PlaceholderStop } from '@/lib/placeholderStops';
 import { useEditorPreviewRolls } from '@/contexts/EditorPreviewRollsContext';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
-import { usePlaceholderStoreOptional } from '@/contexts/PlaceholderStoreContext';
+import { useAuthoredWorldStoreOptional, useGameDataActionsOptional } from '@/contexts/authoredWorldStore';
+import { useStoreSelect } from '@/contexts/storeSlice';
+import type { WorldSlices } from '@/lib/editorHistory';
+import { usePlaceholderCallsOptional, usePlaceholdersOptional } from '@/contexts/placeholderStoreHooks';
 import type { Placeholder } from '@/types';
 import type { OwnerPreview } from '@/lib/ownedTraitsInPlay';
 import { PLACEHOLDER_TRIGGER, placeholderHint } from '@/lib/placeholderInsert';
@@ -29,6 +31,24 @@ const stopLabel = (stop: PlaceholderStop): string =>
 /** The stop `direction` steps to from `index`, wrapping. */
 const stepIndex = (index: number, direction: StepDirection, count: number): number =>
   (index + direction + count) % count;
+
+type PinLists = Pick<WorldSlices, 'traits' | 'locations' | 'stats' | 'options'>;
+
+/** The last rows read, shared by every field: one write asks each mounted field for them. */
+let lastRows: { from: readonly unknown[]; rows: PinRow[] } | null = null;
+
+function pinRowsOf({ traits, locations, stats, options }: Partial<PinLists>, placeholders: Placeholder[]): PinRow[] {
+  const from = [traits, locations, stats, options, placeholders];
+  if (!lastRows || lastRows.from.some((list, i) => list !== from[i])) {
+    lastRows = { from, rows: allPinRows({ traits, locations, stats, options, placeholders }) };
+  }
+  return lastRows.rows;
+}
+
+const samePinRows = (held: PinRow[], next: PinRow[]) => held === next || (held.length === next.length && held.every((row, i) => {
+  const other = next[i];
+  return row.pin === other.pin && row.name === other.name && row.label === other.label && sameSource(row.source, other.source);
+}));
 
 /**
  * A chip editor for world text that can embed placeholders. Reuses the prompt chip editor with the
@@ -95,11 +115,17 @@ const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, o
   const rolls = useEditorPreviewRolls();
   // The world's pins, which the chevrons step onto and a stepped-to stop may name. Without a world bound
   // (a library item) the only pins are the ones this field's own placeholders' values carry.
-  const game = useGameDataOptional();
-  const pinRows = useMemo(
-    () => allPinRows({ traits: game?.traits, locations: game?.locations, stats: game?.stats, options: game?.options, placeholders }),
-    [game?.traits, game?.locations, game?.stats, game?.options, placeholders],
-  );
+  // The field reads the rows, not the lists, so a write that changes no pin draws nothing.
+  const store = useAuthoredWorldStoreOptional();
+  const heldRows = useRef<PinRow[]>([]);
+  const worldRows = useStoreSelect(store, (slices) => {
+    const next = pinRowsOf(slices, placeholders);
+    if (!samePinRows(heldRows.current, next)) heldRows.current = next;
+    return heldRows.current;
+  });
+  const ownRows = useMemo(() => (store ? [] : allPinRows({ placeholders })), [store, placeholders]);
+  const pinRows = worldRows ?? ownRows;
+  const actions = useGameDataActionsOptional();
   // Re-read on every reroll: the store's identity carries its version.
   const chipValues = useMemo(
     () => rolls.preview(value, placeholders, pinRows, ownerName, ownerPreview),
@@ -110,43 +136,53 @@ const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, o
   // A value edit goes through the same store a chip rename does, and a pin edit through the writer its source
   // kind uses on the pin editors. Writes made since the world last rendered build on each other, so two in
   // one tick never drop the first.
-  const store = usePlaceholderStoreOptional();
+  const updatePlaceholder = usePlaceholderCallsOptional()?.updatePlaceholder;
+  const bound = usePlaceholdersOptional();
   const writers: PinWriters = useMemo(() => ({
-    updateTrait: game?.updateTrait,
-    updateLocation: game?.updateLocation,
-    updateStat: game?.updateStat,
-    updatePlaceholder: store?.updatePlaceholder,
-    updateOption: game?.updateOption,
-  }), [game?.updateTrait, game?.updateLocation, game?.updateStat, store?.updatePlaceholder, game?.updateOption]);
+    updateTrait: actions?.updateTrait,
+    updateLocation: actions?.updateLocation,
+    updateStat: actions?.updateStat,
+    updatePlaceholder,
+    updateOption: actions?.updateOption,
+  }), [actions, updatePlaceholder]);
   const writersRef = useRef(writers);
   writersRef.current = writers;
   // The world as this field last wrote it, until a render brings the lists it was built from up to date.
   const pending = useRef<{ from: readonly unknown[]; world: PinEditorWorld } | null>(null);
-  const rendered = useRef<PinEditorWorld>({ placeholders: [] });
-  rendered.current = { traits: game?.traits, locations: game?.locations, stats: game?.stats, options: game?.options, placeholders: store?.placeholders ?? [] };
+  const boundRef = useRef(bound);
+  boundRef.current = bound;
+  // The lists are read when a write runs, since the field renders no write that leaves its pins alone.
+  const current = useCallback((): PinEditorWorld => {
+    const slices = store?.getSnapshot();
+    return { traits: slices?.traits, locations: slices?.locations, stats: slices?.stats, options: slices?.options, placeholders: boundRef.current ?? [] };
+  }, [store]);
   const listsOf = (world: PinEditorWorld) => [world.traits, world.locations, world.stats, world.options, world.placeholders];
-  const renderedLists = listsOf(rendered.current);
-  if (pending.current?.from.some((list, i) => list !== renderedLists[i])) pending.current = null;
+  const latest = useCallback((): PinEditorWorld => {
+    const now = current();
+    const lists = listsOf(now);
+    if (pending.current?.from.some((list, i) => list !== lists[i])) pending.current = null;
+    return pending.current?.world ?? now;
+  }, [current]);
   const commit = useCallback((next: PinEditorWorld, source: PinSourceRef) => {
-    pending.current = { from: listsOf(rendered.current), world: next };
+    pending.current = { from: listsOf(current()), world: next };
     commitPinSource(next, source, writersRef.current);
-  }, []);
+  }, [current]);
   const writeValue = useCallback((placeholderId: string, valueId: string, text: string) => {
-    const world = pending.current?.world ?? rendered.current;
+    const world = latest();
     const ph = world.placeholders.find((p) => p.id === placeholderId);
     if (!ph) return;
     const updated = { ...ph, values: ph.values.map((v) => (v.id === valueId ? { ...v, text } : v)) };
     const next = { ...world, placeholders: world.placeholders.map((p) => (p.id === placeholderId ? updated : p)) };
     commit(next, { kind: 'value', placeholderId, valueId });
-  }, [commit]);
+  }, [commit, latest]);
   // The pin is read again at its place on its source, so a second keystroke finds the text the first wrote.
   const writePin = useCallback((targetId: string, stop: PinStop, text: string) => {
-    const world = pending.current?.world ?? rendered.current;
+    const world = latest();
     const row = pinsTargeting(world, targetId).filter((r) => sameSource(r.source, stop.row.source))[stop.place];
     if (!row) return;
     const next = updatePinAt(world, row.source, row.pin, { ...row.pin, value: text });
     if (next !== world) commit(next, row.source);
-  }, [commit]);
+  }, [commit, latest]);
   const openValues = useMemo(() => {
     const byId = new Map(placeholders.map((p) => [p.id, p]));
     const out: Record<string, OpenValueView> = {};

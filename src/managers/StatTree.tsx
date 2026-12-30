@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { TreeCollapse } from '@/components/treeCollapse';
-import { useStatEditorWorld } from '@/lib/useStatEditorWorld';
+import { useStatEditorText } from '@/lib/useStatEditorWorld';
 import type { LinkedStatRow } from '@/lib/statLinks';
 import {
   applyStatDrop, buildStatTree, flattenStatTree, getStatDropProjection, removeChildrenOf, type FlatStatNode,
@@ -32,7 +32,7 @@ const StatTree = ({
   /** The host's collapsed groups, which outlive the tree. */
   collapse?: TreeCollapse;
 }) => {
-  const { placeholders } = useStatEditorWorld();
+  const { placeholders } = useStatEditorText();
 
   const adapter: SortableTreeAdapter<FlatStatNode> = {
     visibleDeps: [groups, stats],

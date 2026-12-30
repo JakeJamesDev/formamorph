@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderCalls } from '@/contexts/placeholderStoreHooks';
 import type { ListSearchNames } from '@/lib/listSearch';
 import type { PlaceholderHomesWorld } from '@/lib/placeholderHomes';
 import { newPlaceholder } from '@/lib/placeholders';
@@ -33,7 +33,7 @@ export function usePlaceholderListAdapter({ nodes, lists, rowRules, names, tree,
   placeholder?: string;
 }): ListEditorAdapter {
   const { t } = useTranslation('editor');
-  const { addPlaceholder } = usePlaceholderStore();
+  const { addPlaceholder } = usePlaceholderCalls();
   const heldIds = useMemo(() => new Set(nodes.flatMap((n) => [n.id, n.placeholder.id])), [nodes]);
   return {
     tree,

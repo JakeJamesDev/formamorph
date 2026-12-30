@@ -1,4 +1,4 @@
-import { usePlaceholderStoreOptional } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholdersOptional } from '@/contexts/placeholderStoreHooks';
 import type { ChipRow } from '@/lib/chipVocabulary';
 import type { Placeholder } from '@/types';
 import OwnerHeading from './OwnerHeading';
@@ -19,14 +19,14 @@ const ChipRowHeading = ({ row, placeholders }: {
    *  knows who owns what carries the world's whole combined list, so an owner heading always resolves. */
   placeholders?: readonly Placeholder[];
 }) => {
-  const store = usePlaceholderStoreOptional();
+  const bound = usePlaceholdersOptional();
   if (!row.heading) return null;
   if (row.headingKind === 'owner' && row.ownerKind) {
     return (
       <OwnerHeading
         kind={row.ownerKind}
         name={row.ownerName ?? row.heading}
-        placeholders={placeholders ?? store?.placeholders ?? NO_PLACEHOLDERS}
+        placeholders={placeholders ?? bound ?? NO_PLACEHOLDERS}
       />
     );
   }

@@ -769,7 +769,7 @@ The read side of a list of **Placeholders**, bound once to whichever list a text
 _Avoid_: placeholder list, defs, vocabulary (that is the editor's chip menu)
 
 **Placeholder Store**:
-The write side of the same list: the editing operations the placeholder widgets need, bound to whichever list is being edited.
+The two sides of the same list, bound to whichever list is being edited. The write side holds the editing calls the placeholder widgets need, and they stay stable. The read side gives one value for each read, so a widget redraws only when what it reads changes.
 _Avoid_: placeholder context, editor state
 
 **Acquired**:

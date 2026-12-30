@@ -3,7 +3,7 @@ import { useState, useMemo, useCallback, useEffect, useRef, type ReactNode } fro
 import { Trans, useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/instance";
 import { useAuthoredWorldOptional, useDerivedWorldOptional, useGameDataActionsOptional } from "@/contexts/authoredWorldStore";
-import { useStatEditorWorld } from "@/lib/useStatEditorWorld";
+import { useStatEditorText } from "@/lib/useStatEditorWorld";
 import { useEditingDraft } from "@/lib/useEditingDraft";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -129,7 +129,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
   link?: StatLinkEdit;
 }) => {
   const { t } = useTranslation('editor');
-  const { placeholders, placeholderOwners, placementLetters } = useStatEditorWorld();
+  const { placeholders, placeholderOwners, placementLetters } = useStatEditorText();
   // A store carries an owner's own stats; only a world stat reads the world, which an owned stat's editor may not have.
   const actions = useGameDataActionsOptional();
   const worldStats = useAuthoredWorldOptional('stats');

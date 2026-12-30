@@ -768,6 +768,8 @@ function useProvideGameData() {
     setPlaceholderLists(scatterPlaceholders(world, next));
   }, [setPlaceholderLists]);
 
+  const placedIds = useCallback(() => directChipTargets(chipBearingTexts(latest.current.getWorldData())), []);
+
   // The world's placeholders as a scoped store, so the same editing widgets can be reused elsewhere
   // (the library editors) against an isolated store. The world's own update path replaces the generic
   // one so the editing widgets get the pin sweep too; a library item has no traits and needs none.
@@ -776,10 +778,9 @@ function useProvideGameData() {
   const phStore = useMemo(
     () => ({
       placeholders, setPlaceholders, addPlaceholder, updatePlaceholder, removePlaceholder,
-      placedIds: () => directChipTargets(chipBearingTexts(latest.current.getWorldData())),
-      owners: placeholderOwnerIndex, lists, setLists: setPlaceholderLists, copiesInUse,
+      placedIds, owners: placeholderOwnerIndex, lists, listsSource: store, setLists: setPlaceholderLists, copiesInUse,
     }),
-    [placeholders, setPlaceholders, addPlaceholder, updatePlaceholder, removePlaceholder, placeholderOwnerIndex, lists, setPlaceholderLists, copiesInUse],
+    [placeholders, setPlaceholders, addPlaceholder, updatePlaceholder, removePlaceholder, placedIds, placeholderOwnerIndex, lists, store, setPlaceholderLists, copiesInUse],
   );
 
   // The document's placement letters, rewalked on every edit and kept by identity while nothing changed,

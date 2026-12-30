@@ -3,7 +3,7 @@ import { useLocalTreeCollapse, type TreeCollapse } from '@/components/treeCollap
 import { Copy, FilePlus, X } from 'lucide-react';
 import { i18n } from '@/i18n/instance';
 import type { ListEditorRow } from '@/components/listEditorHooks';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { useDictionaries, useDictionaryCalls } from '@/contexts/dictionaryStoreHooks';
 import { blankDictionaryEntry, dictionaryEntryLabel, duplicateEntryInBooks } from '@/lib/dictionaryTree';
 import { OWNER_NAME_SEPARATOR } from '@/lib/placementLetters';
 import type { Dictionary } from '@/types';
@@ -62,7 +62,8 @@ export function useDictionaryActions({ selectedId, onSelect, collapse }: {
   onSelect: (id: string | null) => void;
   collapse: DictionaryCollapse;
 }): DictionaryActions {
-  const { dictionaries, setDictionaries, addDictionaryEntry, removeDictionaryEntry } = useDictionaryStore();
+  const { setDictionaries, addDictionaryEntry, removeDictionaryEntry } = useDictionaryCalls();
+  const dictionaries = useDictionaries();
   const { ask: askRemoveBook, dialog } = useRemoveBook({ selectedId, onSelect });
   return {
     addEntry: (bookId, name = '') => {

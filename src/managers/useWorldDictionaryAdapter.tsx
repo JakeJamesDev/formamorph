@@ -7,7 +7,7 @@ import { useEditorMode } from '@/lib/editorMode';
 import { BookPlus } from 'lucide-react';
 import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { useDictionaries, useDictionaryCalls } from '@/contexts/dictionaryStoreHooks';
 import { useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { randomUUID } from '@/lib/uuid';
 import type { Dictionary, FocusFieldHint } from '@/types';
@@ -58,7 +58,7 @@ export const holdsDictionaryItem = (dictionaries: readonly Dictionary[], id: str
 // The + adds a whole book; entries are added per book.
 function useDictionaryAdd(onSelect: (id: string | null) => void, library: LibraryAddRoutes): ListSideAdapter['add'] {
   const { t } = useTranslation('editor');
-  const { addDictionary } = useDictionaryStore();
+  const { addDictionary } = useDictionaryCalls();
   const addBook = (typed: string) => {
     const id = randomUUID();
     addDictionary({ id, name: typed || i18n.t(($) => $.editor.useWorldDictionaryAdapter.newDictionaryName), enabled: true, entries: [] });
@@ -83,7 +83,7 @@ const bookCollapse = (advanced: boolean, parents: string[], state: TreeCollapse)
 /** What the Dictionary toolbar reads: it draws no row. */
 export function useWorldDictionaryToolbar({ onSelect, collapse, library }: Omit<DictionaryListOptions, 'selectedId' | 'pendingLinks'>): ListToolbarAdapter {
   const { t } = useTranslation('editor');
-  const { dictionaries } = useDictionaryStore();
+  const dictionaries = useDictionaries();
   const { advanced } = useEditorMode();
   const parents = useMemo(() => dictionaryParentIds(dictionaries), [dictionaries]);
   return {
@@ -101,7 +101,7 @@ export function useWorldDictionaryList({ selectedId, onSelect, collapse: collaps
   const placeholders = useDerivedWorld('allPlaceholders');
   const placementLetters = useDerivedWorld('placementLetters');
   const placeholderOwners = useDerivedWorld('placeholderOwners');
-  const { dictionaries } = useDictionaryStore();
+  const dictionaries = useDictionaries();
   const collapse = useDictionaryCollapse(collapseState);
   const parents = useMemo(() => dictionaryParentIds(dictionaries), [dictionaries]);
   // Simple mode draws no zone headings, so entries sit right under their book.
@@ -130,7 +130,7 @@ export function useWorldDictionaryDetail({
   bookTab, onBookTabChange, bookPlaceholderId, onBookPlaceholderIdChange, onOpenWorldPlaceholder, entryTab, onEntryTabChange, focusField,
 }: DictionaryDetailOptions): DetailSideAdapter {
   const placeholders = useDerivedWorld('allPlaceholders');
-  const { dictionaries } = useDictionaryStore();
+  const dictionaries = useDictionaries();
 
   const detail = (id: string | null) => {
     const { book, entry, entryBook } = lookupDictionaryItem(dictionaries, id);
@@ -176,7 +176,7 @@ export function useWorldDictionaryDetail({
  */
 export function useWorldDictionaryAdapter(options: DictionaryListOptions & DictionaryDetailOptions):
 { adapter: ListEditorAdapter; dialog: ReactNode; book: Dictionary | undefined } {
-  const { dictionaries } = useDictionaryStore();
+  const dictionaries = useDictionaries();
   const { adapter, dialog } = useWorldDictionaryList(options);
   const detail = useWorldDictionaryDetail(options);
   const open = lookupDictionaryItem(dictionaries, options.selectedId);

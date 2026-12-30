@@ -1,10 +1,10 @@
-import type { useGameData } from '@/contexts/GameDataContext';
+import type { WorldData } from '@/contexts/authoredWorldStore';
 import type { EditorViewStore } from '@/lib/editorViewState';
 
 /** The two questions a tab answers about a selection, for a tab that is open or hidden. */
 
 export interface RuleContext {
-  world: ReturnType<ReturnType<typeof useGameData>['getWorldData']>;
+  world: WorldData;
   /** The tab state a rule reads beside the world. */
   view: Pick<EditorViewStore, 'get'>;
   /** The editor mode, which decides which rows a tree draws. */

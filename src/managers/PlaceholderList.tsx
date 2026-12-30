@@ -19,7 +19,7 @@ import { Tip } from '@/components/ui/tooltip';
 import { EmptyListHint } from '@/components/EmptyListHint';
 import { TREE_INDENT } from '@/components/EditorRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderCalls, usePlaceholderLists, usePlaceholderScope, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { useReadWorldOptional } from '@/contexts/authoredWorldStore';
 import type { PlaceholderSlices } from '@/lib/placeholderHomes';
 import { BlueprintRefusalNotice } from './BlueprintRefusalNotice';
@@ -54,7 +54,10 @@ const PlaceholderList = ({ selectedId, onSelect, openDuplicate, collapse }: {
   collapse?: TreeCollapse;
 }) => {
   const { t } = useTranslation('editor');
-  const { placeholders, setPlaceholders, placedIds, lists, setLists, scope } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
+  const lists = usePlaceholderLists();
+  const scope = usePlaceholderScope();
+  const { setPlaceholders, placedIds, setLists } = usePlaceholderCalls();
   const readWorld = useReadWorldOptional();
   // The last move across the Blueprints edge that was refused, and whether it was the group's removal.
   const [refusal, setRefusal] = useState<{ refusal: BlueprintRefusal; removing: boolean } | null>(null);

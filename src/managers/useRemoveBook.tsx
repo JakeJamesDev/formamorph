@@ -1,7 +1,7 @@
 import { useCallback, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { useDictionaryCalls } from '@/contexts/dictionaryStoreHooks';
 
 type Selection = {
   selectedId: string | null;
@@ -11,7 +11,7 @@ type Selection = {
 /** Holds the book waiting on a delete, so asking redraws the dialog and nothing around it. */
 function RemoveBookDialog({ askRef, selectedId, onSelect }: Selection & { askRef: Ref<(bookId: string) => void> }) {
   const { t } = useTranslation('editor');
-  const { removeDictionary } = useDictionaryStore();
+  const { removeDictionary } = useDictionaryCalls();
   const [bookToDelete, setBookToDelete] = useState<string | null>(null);
   useImperativeHandle(askRef, () => setBookToDelete, []);
   return (

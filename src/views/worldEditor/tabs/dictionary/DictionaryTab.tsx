@@ -1,7 +1,7 @@
 import { memo, useCallback } from 'react';
 import { useEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorListSearch, useEditorTabCollapse, useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { useDictionaries } from '@/contexts/dictionaryStoreHooks';
 import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
@@ -70,7 +70,7 @@ export const DictionaryDetail = memo(DictionaryDetailBody);
 
 export function DictionaryActionsBody() {
   const selectedId = useEditorView('selection:dictionary');
-  const { dictionaries } = useDictionaryStore();
+  const dictionaries = useDictionaries();
   // An open entry's book does not count.
   return <LibraryActions item={dictionaries.find((b) => b.id === selectedId)} />;
 }

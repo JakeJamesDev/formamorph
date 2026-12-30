@@ -20,7 +20,9 @@ src/components/ui/tooltipTiming.ts
 src/contexts/PlaceholderStoreContext.tsx
 src/contexts/PlacementLettersContext.tsx
 src/contexts/SettingsContext.tsx
+src/contexts/placeholderStoreHooks.ts
 src/contexts/settingsDefaults.ts
+src/contexts/storeSlice.ts
 src/i18n/formatLocale.ts
 src/i18n/instance.ts
 src/i18n/uiLanguage.ts

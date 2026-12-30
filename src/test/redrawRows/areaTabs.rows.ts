@@ -17,11 +17,16 @@ const WORLD = benchEditorWorld({
 
 const COIN: Currency = { id: 'c', name: 'Coin', backing: { kind: 'name' } };
 
+type Write = (game: Parameters<RedrawRow['act']>[1]) => void;
+const writeCurrencies: Write = (game) => game.setCurrencies([COIN]);
+// The Stat detail's script box reads the currency names, for its completions. No part of it reads item folders.
+const writeItemFolders: Write = (game) => game.addItemGroup({ id: 'ig', name: 'Item Folder', parentId: null, order: 0 });
+
 const TABS = [
-  { tab: /Entities/, label: 'Entities', part: 'entity', name: 'First Entity', linked: true },
-  { tab: /Stats/, label: 'Stats', part: 'stat', name: 'First Stat', linked: true },
-  { tab: /Traits/, label: 'Traits', part: 'trait', name: 'First Trait', linked: true },
-  { tab: /Skills/, label: 'Skills', part: 'skill', name: 'First Skill', linked: false },
+  { tab: /Entities/, label: 'Entities', part: 'entity', name: 'First Entity', linked: true, write: writeCurrencies },
+  { tab: /Stats/, label: 'Stats', part: 'stat', name: 'First Stat', linked: true, write: writeItemFolders },
+  { tab: /Traits/, label: 'Traits', part: 'trait', name: 'First Trait', linked: true, write: writeCurrencies },
+  { tab: /Skills/, label: 'Skills', part: 'skill', name: 'First Skill', linked: false, write: writeCurrencies },
 ];
 
 const selectFirst = async (tab: RegExp, name: string) => {
@@ -46,7 +51,7 @@ const type = async (name: string) => {
 // These draw nothing. `bench run` scans every list; the rest read the dirty flag, which the write flips.
 const RUNS = ['history pill', 'save status', 'bench run', 'auto save', 'history host', 'leave'];
 
-export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, name, linked }): RedrawRow[] => (
+export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, name, linked, write }): RedrawRow[] => (
   (['desktop', 'mobile'] as const).flatMap((layout: Layout): RedrawRow[] => [{
     change: `Type one letter in a ${label} field`,
     layouts: [layout],
@@ -63,12 +68,10 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, name, linked 
     layouts: [layout],
     world: WORLD,
     redraws: RUNS,
-    // The Stat and Trait details can hold `PlaceholderField`, which reads the whole world.
-    // The Stat detail's script box also reads the currency names, for its completions.
-    still: [`${part} list`, ...(part === 'entity' || part === 'skill' ? [`${part} detail`] : [])],
+    still: [`${part} list`, `${part} detail`],
     prepare: () => selectFirst(tab, name),
     act: async (_layout, game) => {
-      act(() => { game.setCurrencies([COIN]); });
+      act(() => { write(game); });
       await passTime(100);
     },
   }])
