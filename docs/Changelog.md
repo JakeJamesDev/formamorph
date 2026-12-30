@@ -144,6 +144,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The World Editor no longer freezes in large worlds after it opens and when you pause editing.** A test world with 400 entities froze for about 20 seconds each time. Now a short pause remains only while Formaquestion is open.
     - **The World Editor now does less work when you type, select or fold, most of all in large worlds.** A change redraws little more than the parts that show it. Your selection and folded groups stay as before.
     - **On mobile, the World Editor's Options, Tools, Scripts and Media tabs now show a back arrow.** It returns you from an open item to the list. A new, unsaved Tool has **Cancel** instead.
+    - **On mobile, Remove Pin and Cancel New Pin no longer run off the screen in the World Editor.** Before, a long name beside them pushed them past the edge.
+    - **A long Placeholder Pins list in the World Editor now scrolls in its pop-up.** Before, it ran off the screen.
+    - **On mobile, the World Editor's Authoring Tour no longer loses its card after you add an item.** It goes back to the list, so you can select **Next**. **Back to Tour** does the same.
   - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
@@ -182,7 +185,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **A Main Menu import now adds an entity's Avatar, images, and sound to each world.** One message counts the chips removed from all the worlds.
   - **Keep Mine on an entity or dictionary now holds through later world updates.** Before, a second update could replace it without asking. Two copies of one item also get their own answers.
   - **The World Editor puts your library Avatars that a world's entities use into the world, so other players see them.** It checks each time you open a world, and a message says how many. Save the world to keep them. If this device doesn't have an Avatar, its entity keeps the pick.
-  - **In a World Editor code box, Escape right after you type now closes only the suggestion list.** Before, it could also close the window or full screen the box was in.
+  - **Escape now closes only the suggestion list in World Editor code boxes, tags, placeholder pins and AI Language.** Before, it could also close the window or full screen.
+  - **Enter and Tab now keep a value you type in full when a field suggests values.** Before, they could pick another one. This covers placeholder pins, AI Language and image model fields.
   - **Escape now closes Settings and other windows while a tutorial note shows.** Before, it did nothing until you closed the note. In the World Editor and Community Creations, it goes back as usual.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.

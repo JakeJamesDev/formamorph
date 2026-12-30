@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
 import { TokenAutocomplete } from './TokenAutocomplete';
 
 const options = ['Dragon', 'Castle', 'Caverns'];
@@ -231,5 +233,80 @@ describe('TokenAutocomplete', () => {
       await user.clear(screen.getByRole('textbox'));
       expect(onChange).toHaveBeenLastCalledWith([]);
     });
+
+    /** The field over a value it holds itself, as a real caller does. */
+    function Held({ start = '', from = options }: { start?: string; from?: string[] }) {
+      const [value, setValue] = useState(start);
+      return (
+        <>
+          <TokenAutocomplete single openOnFocus values={value ? [value] : []} onChange={(v) => setValue(v[0] ?? '')} options={from} />
+          <button>next field</button>
+        </>
+      );
+    }
+
+    it.each([['Enter', '{Enter}'], ['Tab', '{Tab}']])('keeps a typed value that is in the list on %s', async (_key, press) => {
+      const user = userEvent.setup();
+      render(<Held />);
+      // The full match brings the whole list back, with Castle first.
+      await user.type(screen.getByRole('textbox'), 'Dragon');
+      expect(screen.getByRole('button', { name: 'Castle' })).toBeInTheDocument();
+      await user.keyboard(press);
+      expect(screen.getByRole('textbox')).toHaveValue('Dragon');
+    });
+
+    it('tabs past a field that already holds a value from the list', async () => {
+      const user = userEvent.setup();
+      render(<Held start="Dragon" />);
+      await user.click(screen.getByRole('textbox'));
+      await user.tab();
+      expect(screen.getByRole('textbox')).toHaveValue('Dragon');
+      expect(screen.getByRole('button', { name: 'next field' })).toHaveFocus();
+    });
+
+    it('takes the list spelling of a value typed in another case', async () => {
+      const user = userEvent.setup();
+      render(<Held />);
+      await user.type(screen.getByRole('textbox'), 'dragon{Enter}');
+      expect(screen.getByRole('textbox')).toHaveValue('Dragon');
+    });
+
+    it('keeps a typed value that sorts past the end of the shown list', async () => {
+      const user = userEvent.setup();
+      const many = Array.from({ length: 60 }, (_, i) => `Town ${String(i).padStart(2, '0')}`);
+      render(<Held from={many} />);
+      await user.type(screen.getByRole('textbox'), 'Town 59');
+      expect(screen.queryByRole('button', { name: 'Town 59' })).not.toBeInTheDocument();
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('textbox')).toHaveValue('Town 59');
+    });
+
+    it('moves from the held value with the arrow keys', async () => {
+      const user = userEvent.setup();
+      render(<Held start="Castle" />);
+      await user.click(screen.getByRole('textbox'));
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(screen.getByRole('textbox')).toHaveValue('Caverns');
+    });
+  });
+
+  it('closes only its list on Escape, then lets the dialog around it close', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Settings</DialogTitle>
+          <TokenAutocomplete values={[]} onChange={() => {}} options={options} openOnFocus ariaLabel="Tag" />
+        </DialogContent>
+      </Dialog>,
+    );
+    await user.click(screen.getByRole('textbox', { name: 'Tag' }));
+    expect(screen.getByRole('button', { name: 'Dragon' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: 'Dragon' })).not.toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

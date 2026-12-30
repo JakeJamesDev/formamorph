@@ -106,7 +106,7 @@ export function PlaceholderPinsSection({ world, placeholder }: {
               }}
             />
             <PinValueField pin={row.pin} placeholders={placeholders} onChange={(next) => setPin(row, next)} />
-            <Button variant="ghost" size="icon" aria-label={t(($) => $.editor.placeholderPinsSection.removePin)} onClick={() => remove(row)}>
+            <Button variant="ghost" size="icon" className="shrink-0" aria-label={t(($) => $.editor.placeholderPinsSection.removePin)} onClick={() => remove(row)}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
@@ -139,7 +139,7 @@ export function PlaceholderPinsSection({ world, placeholder }: {
                 }}
               />
             )}
-            <Button variant="ghost" size="icon" aria-label={t(($) => $.editor.placeholderPinsSection.cancelNewPin)} onClick={() => setDraft(null)}>
+            <Button variant="ghost" size="icon" className="shrink-0" aria-label={t(($) => $.editor.placeholderPinsSection.cancelNewPin)} onClick={() => setDraft(null)}>
               <X className="h-4 w-4" />
             </Button>
           </div>

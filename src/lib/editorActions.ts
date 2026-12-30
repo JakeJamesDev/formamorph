@@ -329,9 +329,9 @@ export function createEditorActions(store: EditorViewStore) {
       clearFilter();
     }
     const itemId = step.item ? readTourRecord(worldId)?.items[step.item] : undefined;
-    if (tab && itemId) selectFromOutside(tab, itemId);
-    // Mobile's pushed detail covers the list's +, so a step that points at it goes back to the list.
-    else if (tab && isMobile && step.anchor === 'list-add') select(tab, null);
+    // Mobile's pushed detail covers the list's +, so an add step goes back to the list, its item added or not.
+    if (tab && isMobile && step.add) select(tab, null);
+    else if (tab && itemId) selectFromOutside(tab, itemId);
     if (tab === 'locations' && step.item) {
       store.set('locationTab', LOCATION_PANEL_TABS.find((t) => t.value === step.panelTab)?.value ?? 'details');
     }

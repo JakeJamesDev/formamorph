@@ -156,6 +156,34 @@ describe('Authoring Tour anchors (mobile)', () => {
       .toContainElement(button('Add to Locations'));
   });
 
+  it.each([
+    {
+      step: 'add-entity', title: 'Add an Entity', row: 'New Entity', field: 'entity-name',
+      add: async () => { fireEvent.click(addMenu()!); fireEvent.click(await screen.findByRole('button', { name: 'Add Entity' })); },
+    },
+    {
+      step: 'add-dictionary-entry', title: 'Add a Dictionary Entry', row: 'Untitled', field: 'dictionary-name',
+      add: async () => { fireEvent.click(button('Add entry')); },
+    },
+  ])('returns to the list once $step has its item, after the add and from Back to Tour', async ({ step, title, row, field, add }) => {
+    const world = benchEditorWorld({ dictionaries: [{ id: 'lore', name: 'Lore', enabled: true, entries: [] }] } as unknown as Partial<World>);
+    markTutorialSeen(AUTHORING_TOUR_OFFER_ID);
+    writeTourRecord(world.id, { step, items: {} });
+    renderWorldEditorBench(world, 'simple');
+    await screen.findByRole('dialog', { name: title });
+    await act(add);
+    const detail = () => document.querySelector(`[data-tour-anchor="${field}"]`);
+    const next = async () => within(await screen.findByRole('dialog', { name: title })).getByRole('button', { name: 'Next' });
+    expect(await next()).toBeEnabled();
+    expect(detail()).toBeNull();
+
+    fireEvent.click(screen.getByText(row));
+    await waitFor(() => expect(detail()).not.toBeNull());
+    fireEvent.click(button('Back to Tour'));
+    expect(await next()).toBeEnabled();
+    expect(detail()).toBeNull();
+  });
+
   it('points the last step at the header Test Bench', async () => {
     markTutorialSeen(AUTHORING_TOUR_OFFER_ID);
     writeTourRecord(NEW_WORLD.id, { step: 'play', items: {} });
