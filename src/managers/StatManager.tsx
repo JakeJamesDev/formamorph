@@ -2,7 +2,7 @@ import { randomUUID } from "@/lib/uuid";
 import { useState, useMemo, useCallback, useEffect, useRef, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/instance";
-import { useGameDataOptional } from "@/contexts/GameDataContext";
+import { useAuthoredWorldOptional, useDerivedWorldOptional, useGameDataActionsOptional } from "@/contexts/authoredWorldStore";
 import { useStatEditorWorld } from "@/lib/useStatEditorWorld";
 import { useEditingDraft } from "@/lib/useEditingDraft";
 import { Input } from "@/components/ui/input";
@@ -131,11 +131,13 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
   const { t } = useTranslation('editor');
   const { placeholders, placeholderOwners, placementLetters } = useStatEditorWorld();
   // A store carries an owner's own stats; only a world stat reads the world, which an owned stat's editor may not have.
-  const world = useGameDataOptional();
-  if (!store && !world) throw new Error('StatManager needs a store or a world');
+  const actions = useGameDataActionsOptional();
+  const worldStats = useAuthoredWorldOptional('stats');
+  const playStats = useDerivedWorldOptional('playStats');
+  if (!store && !actions) throw new Error('StatManager needs a store or a world');
   // A global stat's code reads the global stats; a Blueprint's own code reads the world list it sits in.
-  const stats = store?.stats ?? (world!.playStats.some((s) => s.id === stat.id) ? world!.playStats : world!.stats);
-  const updateStat = store?.updateStat ?? world!.updateStat;
+  const stats = store?.stats ?? (playStats!.some((s) => s.id === stat.id) ? playStats! : worldStats!);
+  const updateStat = store?.updateStat ?? actions!.updateStat;
   const [newDescriptor, setNewDescriptor] = useState<{ threshold: number | string; description: string }>({
     threshold: "",
     description: "",
@@ -184,7 +186,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
   );
   const codeContext = useScriptBoxContext(scriptHome, store?.offWorld);
   // An owned stat reads its entity; a world stat the player holds reads the player; any other is a Blueprint's.
-  const isPlayerStat = !store && !!world?.playStats.some((s) => s.id === stat.id);
+  const isPlayerStat = !store && !!playStats?.some((s) => s.id === stat.id);
   const holder = useMemo<StatHolder>(
     () => (ownerId ? { kind: 'entity', id: ownerId } : isPlayerStat ? { kind: 'player' } : { kind: 'blueprint' }),
     [ownerId, isPlayerStat],

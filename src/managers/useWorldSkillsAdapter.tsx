@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { ListMenuRow } from '@/components/ListToolbar';
 import { Hint } from '@/components/ui/typography';
-import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter } from '@/components/listEditorHooks';
+import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { treeParentIds, type TreeCollapse } from '@/components/treeCollapse';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useAuthoredWorldStore, useDerivedWorld, useWorldActions, useWorldSelect } from '@/contexts/authoredWorldStore';
+import { useFolderIds } from './useTreeSelect';
 import { useEditorMode } from '@/lib/editorMode';
 import { duplicateSkillNode, flattenSkillTree, skillRootCount } from '@/lib/skillGroupTree';
 import { blankSkill } from '@/lib/skills';
@@ -39,7 +40,9 @@ export type SkillsDetailOptions = {
 };
 
 function useDuplicateSkill(onSelect: (id: string | null) => void) {
-  const { skills, skillGroups, setSkills, setSkillGroups } = useGameData();
+  const skills = useAuthoredWorld('skills');
+  const skillGroups = useAuthoredWorld('skillGroups');
+  const { setSkills, setSkillGroups } = useWorldActions();
   return (id: string) => {
     const next = duplicateSkillNode(skillGroups, skills, id);
     if (next.groups !== skillGroups) setSkillGroups(next.groups);
@@ -48,38 +51,77 @@ function useDuplicateSkill(onSelect: (id: string | null) => void) {
   };
 }
 
-/** The Skills tab's list side: the folder tree and a flat search over Skills. */
-export function useWorldSkillsList({ selectedId, onSelect, collapse }: SkillsListOptions): ListSideAdapter {
-  const { t } = useTranslation(['editor', 'shared']);
-  const {
-    skills, skillGroups, setSkills, addSkillGroup, removeSkill, placeholders, placementLetters, placeholderOwners,
-  } = useGameData();
+/** The + menu and the folds, with what the list reads too. */
+function useSkillsBar(
+  { onSelect, collapse }: Pick<SkillsListOptions, 'onSelect' | 'collapse'>,
+  { parents, isEmpty, tree }: { parents: string[]; isEmpty: boolean; tree?: ReturnType<typeof flattenSkillTree> },
+): ListToolbarAdapter {
+  const { t } = useTranslation('editor');
+  const { setSkills, addSkillGroup } = useWorldActions();
   const { advanced } = useEditorMode();
-  const tree = useMemo(() => flattenSkillTree(skillGroups, skills), [skillGroups, skills]);
-  const parents = useMemo(() => treeParentIds(tree), [tree]);
-  const duplicate = useDuplicateSkill(onSelect);
+  // The adds read the lists when they run, so the bar redraws for no list write.
+  const authored = useAuthoredWorldStore();
+  const rootCount = () => skillRootCount(authored.get('skillGroups'), authored.get('skills'));
 
   // New Skills and groups append at the root; the author drags them into folders.
   const addSkill = (typed: string) => {
-    const skill = { ...blankSkill(typed || undefined), order: skillRootCount(skillGroups, skills) };
-    setSkills([...skills, skill]);
+    const skill = { ...blankSkill(typed || undefined), order: rootCount() };
+    setSkills([...authored.get('skills'), skill]);
     onSelect(skill.id);
   };
   const addGroup = (typed: string) => {
     const id = randomUUID();
-    addSkillGroup({ id, name: typed || i18n.t(($) => $.editor.useWorldSkillsAdapter.newGroupName), parentId: null, order: skillRootCount(skillGroups, skills) });
+    addSkillGroup({ id, name: typed || i18n.t(($) => $.editor.useWorldSkillsAdapter.newGroupName), parentId: null, order: rootCount() });
     onSelect(id);
   };
+
+  return {
+    collapse: { noun: 'skills', parents, rows: tree, state: collapse },
+    add: {
+      label: t(($) => $.editor.useWorldSkillsAdapter.addMenu),
+      menu: (
+        <>
+          {advanced && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldSkillsAdapter.addGroup)} onAdd={addGroup} />}
+          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldSkillsAdapter.addSkill)} onAdd={addSkill} />
+        </>
+      ),
+    },
+    placeholder: t(($) => $.editor.useWorldSkillsAdapter.filter),
+    isEmpty,
+  };
+}
+
+/** What the Skills toolbar draws. */
+export function useWorldSkillsToolbar(options: Pick<SkillsListOptions, 'onSelect' | 'collapse'>): ListToolbarAdapter {
+  const parents = useFolderIds((s) => [s.skills, s.skillGroups], (s) => treeParentIds(flattenSkillTree(s.skillGroups, s.skills)));
+  const isEmpty = useWorldSelect((s) => s.skills.length === 0 && s.skillGroups.length === 0);
+  return useSkillsBar(options, { parents, isEmpty });
+}
+
+/** The Skills tab's list side: the folder tree and a flat search over Skills. */
+export function useWorldSkillsList({ selectedId, onSelect, collapse }: SkillsListOptions): ListSideAdapter {
+  const { t } = useTranslation(['editor', 'shared']);
+  const skills = useAuthoredWorld('skills');
+  const skillGroups = useAuthoredWorld('skillGroups');
+  const tree = useMemo(() => flattenSkillTree(skillGroups, skills), [skillGroups, skills]);
+  const parents = useMemo(() => treeParentIds(tree), [tree]);
+  const bar = useSkillsBar({ onSelect, collapse }, { parents, isEmpty: skills.length === 0 && skillGroups.length === 0, tree });
+  const { removeSkill } = useWorldActions();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const duplicate = useDuplicateSkill(onSelect);
+
   const remove = (id: string) => {
     removeSkill(id);
     if (selectedId === id) onSelect(null);
   };
 
   return {
+    ...bar,
     tree: (
       <SkillTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} onDuplicate={duplicate} onRemoveSkill={remove} skillMeta={targetMeta} />
     ),
-    collapse: { noun: 'skills', parents, rows: tree, state: collapse },
     // The search results, in tree order. They don't drag: only the tree reorders.
     rows: () => tree.flatMap(({ leaf }) => (leaf ? [{
       id: leaf.id,
@@ -92,18 +134,7 @@ export function useWorldSkillsList({ selectedId, onSelect, collapse }: SkillsLis
     }] : [])),
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
     noun: 'skills',
-    add: {
-      label: t(($) => $.editor.useWorldSkillsAdapter.addMenu),
-      menu: (
-        <>
-          {advanced && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldSkillsAdapter.addGroup)} onAdd={addGroup} />}
-          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldSkillsAdapter.addSkill)} onAdd={addSkill} />
-        </>
-      ),
-    },
-    placeholder: t(($) => $.editor.useWorldSkillsAdapter.filter),
     holds: (id) => holdsSkill(id, { skills, skillGroups }),
-    isEmpty: skills.length === 0 && skillGroups.length === 0,
     emptyHint: <Hint className="p-3">{t(($) => $.editor.useWorldSkillsAdapter.emptyHint)}</Hint>,
   };
 }
@@ -111,7 +142,9 @@ export function useWorldSkillsList({ selectedId, onSelect, collapse }: SkillsLis
 /** The Skills tab's detail side: the group or Skill panel. */
 export function useWorldSkillsDetail({ onSelect, tab, onTabChange, onOpenEffects, focusField }: SkillsDetailOptions): DetailSideAdapter {
   const { t } = useTranslation('editor');
-  const { skills, skillGroups, removeSkillGroup } = useGameData();
+  const skills = useAuthoredWorld('skills');
+  const skillGroups = useAuthoredWorld('skillGroups');
+  const { removeSkillGroup } = useWorldActions();
   const byId = useMemo(() => new Map(skills.map((item) => [item.id, item])), [skills]);
   const groupById = useMemo(() => new Map(skillGroups.map((group) => [group.id, group])), [skillGroups]);
   const duplicate = useDuplicateSkill(onSelect);

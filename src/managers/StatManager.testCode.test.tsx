@@ -9,6 +9,7 @@ import { encodePlaceholderToken } from '@/lib/placeholders';
 import StatManager, { type StatEditorStore } from './StatManager';
 import { offWorldOf } from '@/lib/scriptBoxHome';
 import { boxScripts } from '@/test/scriptFixtures';
+import { CodeRenameProvider } from '@/components/editor/CodeRenameOffer';
 
 /** Running the code and reading it are two different answers about the same text, and the panel has to
  *  show both. The editor itself is stubbed — what's under test is the row beneath it. */
@@ -62,7 +63,9 @@ vi.mock('@/lib/useBodyMorphNames', () => ({
   useRowMorphSources: () => ({ sources: [], loading: false, load: vi.fn() }),
 }));
 vi.mock('@/components/prompt/PlaceholderField', () => ({
-  PlaceholderNameField: (props: { value?: string }) => <input aria-label="Name" defaultValue={props.value} />,
+  PlaceholderNameField: (props: { value?: string; onChange: (next: string) => void; onFocus?: () => void; onBlur?: () => void }) => (
+    <input aria-label="Name" defaultValue={props.value} onChange={(event) => props.onChange(event.target.value)} onFocus={props.onFocus} onBlur={props.onBlur} />
+  ),
 }));
 
 /** What each box handed the editor last render, by the editor's label. The completions and the underlines
@@ -143,6 +146,25 @@ async function testCode(
   await user.paste(code);
   await user.click(screen.getByRole('button', { name: testButton(box) }));
 }
+
+describe('renaming a stat', () => {
+  beforeEach(() => { worldExtra.current = {}; });
+
+  // The Blueprint holds the new name, which is free all the same: a global stat's code never reads a Blueprint.
+  it('offers to update the code when a global stat takes a Blueprint\'s name', async () => {
+    const reader = { ...stats[1], scripts: [{ id: 'r', timing: 'after', code: 'return stats.Warmth.value;' }] } as unknown as Stat;
+    const blueprint = { id: 'bp', name: 'Heat', type: 'number', value: 1, min: 0, max: 10 } as unknown as Stat;
+    worldExtra.current = { stats: [stats[0], reader, blueprint], playStats: [stats[0], reader], worldScripts: [], worldTools: [] };
+    const user = userEvent.setup();
+    render(<CodeRenameProvider><StatManager stat={stats[0]} tab="details" onTabChange={() => {}} /></CodeRenameProvider>);
+    const field = screen.getAllByLabelText('Name')[0];
+    await user.click(field);
+    await user.clear(field);
+    await user.paste('Heat');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Update Code' })).toBeInTheDocument();
+  });
+});
 
 describe('what each box completes and checks against', () => {
   /** What one box hands the editor, as the options its reader and its completions take. */

@@ -6,7 +6,8 @@ import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbar
 import { ListMenuRow } from '@/components/ListToolbar';
 import type { ListSearch } from '@/components/listToolbarHooks';
 import type { ListSearchNames } from '@/lib/listSearch';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useAuthoredWorldStore, useDerivedWorld, useWorldActions, useWorldSelect } from '@/contexts/authoredWorldStore';
+import { useFolderIds, useTreeSelect } from './useTreeSelect';
 import { newStat } from '@/lib/blankWorld';
 import { backingStatNames, lostStatIds } from '@/lib/currencyDeletes';
 import { BlueprintIcon } from '@/lib/elementIcons';
@@ -84,7 +85,9 @@ export function statFills(
 
 /** The world's one stat tree, with a node per entity that owns stats. */
 function useStatTree() {
-  const { stats, statGroups, entities } = useGameData();
+  const stats = useAuthoredWorld('stats');
+  const statGroups = useAuthoredWorld('statGroups');
+  const entities = useAuthoredWorld('entities');
   const { advanced } = useEditorMode();
   const world = useMemo(() => ({ stats, statGroups }), [stats, statGroups]);
   const tree = useMemo(() => ownedStatTree(world, entities, { emptySystemNodes: advanced }), [world, entities, advanced]);
@@ -93,28 +96,31 @@ function useStatTree() {
 
 /** The + control and the folds, over a tree the caller built. */
 function useStatsBar(
-  { onSelect, collapse }: Pick<StatsListOptions, 'onSelect' | 'collapse'>, { tree, advanced }: ReturnType<typeof useStatTree>,
+  { onSelect, collapse }: Pick<StatsListOptions, 'onSelect' | 'collapse'>,
+  { advanced, parents, treeRows }: { advanced: boolean; parents: string[]; treeRows?: ReturnType<typeof ownedStatRows> },
 ): ListToolbarAdapter {
   const { t } = useTranslation('editor');
-  const { stats, statGroups, addStat, addStatGroup } = useGameData();
-  const treeRows = useMemo(() => ownedStatRows(tree, new Set()), [tree]);
-  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
+  const { addStat, addStatGroup } = useWorldActions();
+  // The adds read the lists when they run, so the bar redraws for no list write.
+  const authored = useAuthoredWorldStore();
+  const rootCount = () => statRootCount(authored.get('statGroups'), authored.get('stats'));
+  const hasBlueprints = useWorldSelect((s) => !!blueprintsGroup(s.statGroups));
 
   // New stats and groups append at the root; the author drags them into folders.
   const handleAdd = (typed: string) => {
     const id = randomUUID();
-    addStat({ ...newStat(id, typed || undefined), groupId: null, order: statRootCount(statGroups, stats) });
+    addStat({ ...newStat(id, typed || undefined), groupId: null, order: rootCount() });
     onSelect(id);
   };
   const handleAddGroup = (typed: string) => {
     const id = randomUUID();
-    addStatGroup(newStatGroup(id, statRootCount(statGroups, stats), typed || undefined));
+    addStatGroup(newStatGroup(id, rootCount(), typed || undefined));
     onSelect(id);
   };
   // The world holds at most one Blueprints group, so its add hides once it exists.
   const handleAddBlueprints = () => {
     const id = randomUUID();
-    addStatGroup({ ...newStatGroup(id, statRootCount(statGroups, stats), i18n.t(($) => $.editor.useWorldStatsAdapter.blueprintsName)), system: 'blueprints' });
+    addStatGroup({ ...newStatGroup(id, rootCount(), i18n.t(($) => $.editor.useWorldStatsAdapter.blueprintsName)), system: 'blueprints' });
     onSelect(id);
   };
   return {
@@ -125,7 +131,7 @@ function useStatsBar(
         <>
           <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldStatsAdapter.addGroup)} onAdd={handleAddGroup} />
           <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldStatsAdapter.addStat)} onAdd={handleAdd} />
-          {!blueprintsGroup(statGroups)
+          {!hasBlueprints
             && <ListMenuRow icon={<BlueprintIcon className="h-4 w-4" />} label={t(($) => $.editor.useWorldStatsAdapter.addBlueprintsGroup)} onAdd={handleAddBlueprints} />}
         </>
       ),
@@ -138,20 +144,32 @@ function useStatsBar(
 
 /** What the Stats toolbar draws. */
 export function useWorldStatsToolbar(options: Pick<StatsListOptions, 'onSelect' | 'collapse'>): ListToolbarAdapter {
-  return useStatsBar(options, useStatTree());
+  const { advanced } = useEditorMode();
+  const parents = useFolderIds((s) => [s.stats, s.statGroups, s.entities, advanced], (s) => treeParentIds(ownedStatRows(
+    ownedStatTree({ stats: s.stats, statGroups: s.statGroups }, s.entities, { emptySystemNodes: advanced }),
+    new Set(),
+  )));
+  return useStatsBar(options, { advanced, parents });
 }
 
 /** The Stats tab's list side: the tree and a flat search over world stats. `dialog` is the confirmation a linked
  *  Blueprint's delete opens. */
 export function useWorldStatsList({ selectedId, onSelect, collapse }: StatsListOptions): { adapter: ListSideAdapter; dialog: ReactNode } {
-  const {
-    stats, statGroups, entities, currencies, placeholders, placementLetters, placeholderOwners, updateStatGroup, removeStat,
-    removeStatGroup, setStats, setStatGroups,
-  } = useGameData();
+  const stats = useAuthoredWorld('stats');
+  const statGroups = useAuthoredWorld('statGroups');
+  const entities = useAuthoredWorld('entities');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const { updateStatGroup, removeStat, removeStatGroup, setStats, setStatGroups } = useWorldActions();
+  // Read when a delete asks, so a Currency write redraws no list.
+  const authored = useAuthoredWorldStore();
   const open = useRef<(pending: PendingStatRemoval) => void>(null);
   const model = useStatTree();
   const { tree, advanced } = model;
-  const bar = useStatsBar({ onSelect, collapse }, model);
+  const treeRows = useMemo(() => ownedStatRows(tree, new Set()), [tree]);
+  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
+  const bar = useStatsBar({ onSelect, collapse }, { advanced, parents, treeRows });
 
   // The copy lands right after its original; a group brings its stats and subgroups.
   const handleDuplicate = (id: string) => {
@@ -164,7 +182,7 @@ export function useWorldStatsList({ selectedId, onSelect, collapse }: StatsListO
   // A linked Blueprint stat or group takes its links with it, and Blueprints itself detaches them, so each asks first.
   // A Currency the delete leaves without its stat becomes name only, so the confirm names it.
   const backingNames = (nextStats: Stat[], nextEntities: typeof entities) => backingStatNames(
-    currencies, lostStatIds({ stats, entities }, { stats: nextStats, entities: nextEntities }), (text) => labelPlaceholders(text, placeholders),
+    authored.get('currencies'), lostStatIds({ stats, entities }, { stats: nextStats, entities: nextEntities }), (text) => labelPlaceholders(text, placeholders),
   );
   const askRemoveStat = (id: string) => {
     const description = usedByText({
@@ -227,30 +245,52 @@ export function useWorldStatsList({ selectedId, onSelect, collapse }: StatsListO
 /** The Stats tab's detail side: the stat, group, entity node or Link panel. */
 /** The footer under a stat or group. It reads no panel tab or search, so neither redraws it. */
 export function useWorldStatsFooter(onSelect: (id: string | null) => void): (id: string) => ReactNode {
-  const { stats, statGroups, entities, placeholders, editEntity } = useGameData();
-  const { world, tree, advanced } = useStatTree();
-  const footer = (id: string): ReactNode => {
-    const row = tree.owned.get(id);
-    // In Advanced, a Blueprint stat or group links onto entities from here.
-    if (!row) return advanced && statOriginalOf({ stats, statGroups }, id) ? <StatLinkToButton originalId={id} /> : null;
-    const entity = entities.find((e) => e.id === row.entityId);
-    if (!entity || !row.linked) return null;
-    return entityStatPanels({
-      entity,
-      world,
-      edit: (change) => editEntity(entity.id, change),
-      rows: entityStatRows(world, entity),
-      resolved: resolvedEntityStats(world, entity),
-      placeholders,
-      tab: 'details',
-      onTabChange: () => {},
-    }).linkFooter(row.id, onSelect);
-  };
+  const footer = (id: string): ReactNode => <StatRowFooter selectedId={id} onSelect={onSelect} />;
   return footer;
 }
 
+function StatRowFooter({ selectedId, onSelect }: { selectedId: string; onSelect: (id: string | null) => void }) {
+  const { advanced } = useEditorMode();
+  // Which footer the row takes, so a write that keeps the answer redraws nothing.
+  const kind = useTreeSelect((s) => [s.stats, s.statGroups, s.entities, advanced, selectedId], (s) => {
+    const world = { stats: s.stats, statGroups: s.statGroups };
+    const row = ownedStatTree(world, s.entities, { emptySystemNodes: advanced }).owned.get(selectedId);
+    // In Advanced, a Blueprint stat or group links onto entities from here.
+    if (!row) return advanced && statOriginalOf(world, selectedId) ? 'blueprint' : '';
+    return row.linked && s.entities.some((e) => e.id === row.entityId) ? 'link' : '';
+  });
+  if (kind === 'link') return <SelectedStatLinkFooter selectedId={selectedId} onSelect={onSelect} />;
+  return kind ? <StatLinkToButton originalId={selectedId} /> : null;
+}
+
+function SelectedStatLinkFooter({ selectedId, onSelect }: { selectedId: string; onSelect: (id: string | null) => void }) {
+  const entities = useAuthoredWorld('entities');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { editEntity } = useWorldActions();
+  const { world, tree } = useStatTree();
+  const row = tree.owned.get(selectedId);
+  const entity = entities.find((e) => e.id === row?.entityId);
+  if (!row || !entity) return null;
+  return <>{entityStatPanels({
+    entity,
+    world,
+    edit: (change) => editEntity(entity.id, change),
+    rows: entityStatRows(world, entity),
+    resolved: resolvedEntityStats(world, entity),
+    placeholders,
+    tab: 'details',
+    onTabChange: () => {},
+  }).linkFooter(row.id, onSelect)}</>;
+}
+
 export function useWorldStatsDetail({ onSelect, navigate, search, tab, onTabChange, focusField }: StatsDetailOptions): DetailSideAdapter {
-  const { stats, statGroups, entities, placeholders, placementLetters, placeholderOwners, updateStatGroup, editEntity } = useGameData();
+  const stats = useAuthoredWorld('stats');
+  const statGroups = useAuthoredWorld('statGroups');
+  const entities = useAuthoredWorld('entities');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const { updateStatGroup, editEntity } = useWorldActions();
   const { world, tree } = useStatTree();
   const footer = useWorldStatsFooter(onSelect);
   const base = statDetailSide({

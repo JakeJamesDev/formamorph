@@ -37,7 +37,7 @@ import { WorldInput } from '@/components/editor/WorldField';
 import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { QuoteColorPicker } from '@/components/editor/QuoteColorPicker';
 import { SelectOptions } from "@/components/SelectOptions";
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useAuthoredWorldOptional, useGameDataActionsOptional } from '@/contexts/authoredWorldStore';
 import { LIBRARY_EDITOR_SHOWS, type LIBRARY_PERSONA_ROLES } from '@/lib/libraryEditorShows';
 import { useWorldHistoryStep } from '@/contexts/worldRecorder';
 import { fieldFrame } from '@/lib/historyField';
@@ -195,11 +195,12 @@ const PERSONA_ROLES: { world: RoleChoice<PersonaRole>[]; library: RoleChoice<(ty
 
 /** Run an entity edit; when it leaves the Custom Persona with a pick, drop the legacy fallback in the same Step. */
 const useSpendFallback = () => {
-  const gameData = useGameDataOptional();
+  const overview = useAuthoredWorldOptional('worldOverview');
+  const actions = useGameDataActionsOptional();
   const asStep = useWorldHistoryStep();
   return (label: string, customPersonaPicks: boolean, run: () => void) => {
-    if (!customPersonaPicks || !gameData?.worldOverview.legacyVrmFallback) return run();
-    asStep(label, () => { run(); gameData.updateWorldOverview({ legacyVrmFallback: undefined }); });
+    if (!customPersonaPicks || !overview?.legacyVrmFallback) return run();
+    asStep(label, () => { run(); actions?.updateWorldOverview({ legacyVrmFallback: undefined }); });
   };
 };
 
@@ -507,7 +508,7 @@ const AvatarPickField = ({ entityId, addHint, named, stored, onPick }: {
 export const EntityVrmPickField = ({ value, onChange }: EntityFieldGroupProps) => {
   const { t } = useTranslation('editor');
   const spendFallback = useSpendFallback();
-  const store = useGameDataOptional()?.worldOverview?.vrmStore;
+  const store = useAuthoredWorldOptional('worldOverview')?.vrmStore;
   const pick = (next: VrmPick | undefined) =>
     spendFallback(i18n.t(($) => $.editor.entityFields.setAvatarStep), !!next && !!value.customPersona, () => onChange('vrmPick', next));
   const named = Object.entries(store ?? {}).map(([id, vrm]) => ({ value: vrmPickValue({ kind: 'world', id }), label: vrm.name || t(($) => $.editor.entityFields.unnamed) }));

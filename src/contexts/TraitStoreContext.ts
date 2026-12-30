@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo } from 'react';
 import { slicesToRead, useAuthoredWorldPick, useDerivedWorldOptional, useGameDataActionsOptional } from '@/contexts/authoredWorldStore';
+import { usePinWorld } from '@/contexts/usePinWorld';
 import { useOpeningPickContext } from '@/contexts/OpeningPickContext';
 import { editorGateInput } from '@/lib/owners';
 import { blueprintGateStats, startingGateStats } from '@/lib/gateStats';
@@ -74,7 +75,7 @@ export function useTraitStore(): TraitStore {
 }
 
 const reads = slicesToRead(
-  'worldOverview', 'stats', 'statGroups', 'locations', 'entities', 'traits', 'traitGroups', 'placeholderGroups', 'items', 'bodies', 'options',
+  'worldOverview', 'stats', 'statGroups', 'entities', 'traits', 'traitGroups', 'items', 'bodies', 'options',
 );
 
 /** The trait store in scope, or null where there is neither a provided one nor a world. */
@@ -85,7 +86,7 @@ export function useOptionalTraitStore(): TraitStore | null {
   const placeholders = useDerivedWorldOptional('allPlaceholders');
   const placeholderOwners = useDerivedWorldOptional('placeholderOwners');
   const placementLetters = usePlacementLetters();
-  const { worldOverview, stats, statGroups, locations, entities, traits, traitGroups, placeholderGroups, items, bodies, options } = world ?? {};
+  const { worldOverview, stats, statGroups, entities, traits, traitGroups, items, bodies, options } = world ?? {};
   const weather = worldOverview?.weather;
   const defaultTime = worldOverview?.defaultTime;
   // The World Editor's shared Opening pick: what an Opening Condition reads, and the Openings it offers.
@@ -100,10 +101,7 @@ export function useOptionalTraitStore(): TraitStore | null {
     ),
     [traits, traitGroups, entities, items, options, weather, defaultTime, opening, openings, stats, statGroups],
   );
-  // The pin facts are cached by this object, so it keeps one identity while its lists are equal.
-  const pinWorld = useMemo<PinEditorWorld | null>(() => (placeholders ? {
-    traits, traitGroups, entities, locations, stats, statGroups, placeholders, placeholderOwners, placeholderGroups, options, placementLetters,
-  } : null), [traits, traitGroups, entities, locations, stats, statGroups, placeholders, placeholderOwners, placeholderGroups, options, placementLetters]);
+  const pinWorld = usePinWorld();
   if (provided) return provided;
   if (!world || !actions || !placeholders) return null;
   return {

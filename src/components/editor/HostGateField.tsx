@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TriangleAlert } from 'lucide-react';
 import { BLUEPRINT_RULE_HOST, HostRuleRequirements, LOCATION_RULE_HOST, PLAYER_RULE_HOST, useEntityRuleHost, type RuleHost } from '@/components/editor/ImageRuleCog';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { ownGateIds, selfLocked, statSelfLocked, type StatHolder } from '@/lib/inPlayGates';
 import { resolvedEntityStats } from '@/lib/statLinks';
@@ -50,7 +50,8 @@ export function HostGateField({ host, requirements, onChange, label, info, label
 /** An entity's Enabled gate, warning when its Requirements read only the entity's own traits and stats (Q48). */
 export function EntityEnabledField({ entity, onChange }: { entity: Entity; onChange: (entity: Entity) => void }) {
   const { t } = useTranslation('editor');
-  const { stats, statGroups } = useGameData();
+  const stats = useAuthoredWorld('stats');
+  const statGroups = useAuthoredWorld('statGroups');
   const host = useEntityRuleHost(entity.id);
   const locked = useMemo(
     () => selfLocked(entity.id, entity.enabledWhen, ownGateIds(entity, resolvedEntityStats({ stats, statGroups }, entity))),

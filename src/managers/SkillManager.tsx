@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { HostRuleRequirements, SKILL_RULE_HOST } from '@/components/editor/ImageRuleCog';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { WorldInput, WorldTextarea } from '@/components/editor/WorldField';
@@ -141,7 +141,9 @@ const SkillManager = ({ skill, tab, onTabChange, onOpenEffects, focusField }: {
   focusField?: FocusFieldHint | null;
 }) => {
   const { t } = useTranslation('editor');
-  const { skills, updateSkill: onChange, placeholders } = useGameData();
+  const skills = useAuthoredWorld('skills');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateSkill: onChange } = useWorldActions();
   const { advanced } = useEditorMode();
 
   // Before the reveal, which is a timer behind this render: the field it looks for has to be mounting by then.

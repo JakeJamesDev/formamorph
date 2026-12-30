@@ -88,6 +88,25 @@ const entity = (ctx: () => { entities: World['entities'] }, id: string) => ctx()
 
 beforeEach(() => { localStorage.clear(); adapters.length = 0; });
 
+describe('pins in the mirror', () => {
+  it('names the world trait that pins the same placeholder', () => {
+    const pins = [{ placeholderId: 'hair', value: 'copper' }];
+    const pinned: World = {
+      ...WORLD,
+      placeholders: [{ id: 'hair', name: 'Hair', values: [{ id: 'v1', text: 'copper' }, { id: 'v2', text: 'ash' }] }],
+      traits: [...WORLD.traits, { id: 't-marsh', name: 'Marsh-Wed', modifiers: [], placeholderPins: pins }],
+      entities: WORLD.entities.map((e) => (e.id === 'ash'
+        ? { ...e, traits: e.traits!.map((t) => (t.id === 't-tamed' ? { ...t, placeholderPins: pins } : t)) }
+        : e)),
+    };
+    renderEntitiesTab(pinned, 'advanced');
+    openMirror('Ash');
+    fireEvent.click(rowNamed('Tamed')!);
+    openTraitFieldsTab('Pins');
+    expect(screen.getByText(/Also pinned by/)).toHaveTextContent('Marsh-Wed');
+  });
+});
+
 describe('the entity Traits tab as a mirror', () => {
   it('draws the entity\'s tree with the Traits tab\'s rows, buttons and gate counts, links among them', () => {
     renderEntitiesTab(WORLD, 'advanced');

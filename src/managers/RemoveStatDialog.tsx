@@ -1,7 +1,7 @@
 import { useImperativeHandle, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { labelPlaceholders } from '@/lib/placementLetters';
 
 export type PendingStatRemoval = { id: string; name: string; isGroup: boolean; description: string };
@@ -12,7 +12,8 @@ export function RemoveStatDialog({ handle, onRemoved }: {
   onRemoved: (id: string) => void;
 }) {
   const { t } = useTranslation('editor');
-  const { placeholders, removeStat, removeStatGroup } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { removeStat, removeStatGroup } = useWorldActions();
   // Held here, so opening it redraws no list.
   const [pending, setPending] = useState<PendingStatRemoval | null>(null);
   useImperativeHandle(handle, () => setPending, []);

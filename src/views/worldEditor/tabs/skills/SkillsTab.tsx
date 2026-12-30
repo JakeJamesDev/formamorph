@@ -2,9 +2,9 @@ import { memo, useCallback } from 'react';
 import { useEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorListSearch, useEditorTabCollapse, useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
 import { EditorRowDeselectProvider } from '@/components/EditorRow';
-import { listEditorDetail, useListEditorList } from '@/components/listEditorHooks';
+import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
-import { useWorldSkillsDetail, useWorldSkillsList } from '@/managers/useWorldSkillsAdapter';
+import { useWorldSkillsDetail, useWorldSkillsList, useWorldSkillsToolbar } from '@/managers/useWorldSkillsAdapter';
 import { useEditorTabTables } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 
@@ -16,8 +16,9 @@ function useSkillsList(selectedId: string | null) {
 }
 
 export function SkillToolbarBody({ target }: { target?: TargetAttribute }) {
-  // The toolbar draws no selection, so selecting a Skill leaves it alone.
-  return <>{useSkillsList(null).toolbar('', { after: false, target })}</>;
+  const search = useEditorListSearch();
+  const bar = useWorldSkillsToolbar({ onSelect: useSelectTab('skills'), collapse: useEditorTabCollapse('skills') });
+  return <>{listEditorToolbar(bar, { search })('', { after: false, target })}</>;
 }
 export const SkillToolbar = memo(SkillToolbarBody);
 

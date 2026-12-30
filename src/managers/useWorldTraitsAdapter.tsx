@@ -4,7 +4,8 @@ import { i18n } from '@/i18n/instance';
 import { arrayMove } from '@dnd-kit/sortable';
 import { Copy, Link2, X } from 'lucide-react';
 import type { DetailSideAdapter, ListEditorAdapter, ListEditorRow, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useAuthoredWorldStore, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
+import { useFolderIds, useTreeSelect } from './useTreeSelect';
 import { newTrait, traitRootCount } from '@/lib/blankWorld';
 import { ownsOrLinksTraits, originalOf } from '@/lib/owners';
 import { useEditorMode } from '@/lib/editorMode';
@@ -12,7 +13,7 @@ import { addOwnedGroup, addOwnedTrait, findOwnedItem, removeOwnedItem, withOwned
 import { OWNER_NAME_SEPARATOR } from '@/lib/placementLetters';
 import type { FindingSection } from '@/lib/testBench/rules';
 import { removeLink } from '@/lib/traitLinks';
-import { blueprintsGroup, duplicateTraitNode, isBlueprintItem, ownedTraitRows, ownedTraitTree } from '@/lib/traitTree';
+import { duplicateTraitNode, isBlueprintItem, ownedTraitRows, ownedTraitTree } from '@/lib/traitTree';
 import { treeParentIds, type TreeCollapse } from '@/components/treeCollapse';
 import { randomUUID } from '@/lib/uuid';
 import type { Entity, FocusFieldHint, Trait, TraitGroup } from '@/types';
@@ -49,7 +50,9 @@ export type TraitsDetailOptions = TraitsSelection & {
 
 /** The world's one trait tree, with a node per entity that owns or links traits. */
 function useTraitTreeModel() {
-  const { traits, traitGroups, entities } = useGameData();
+  const traits = useAuthoredWorld('traits');
+  const traitGroups = useAuthoredWorld('traitGroups');
+  const entities = useAuthoredWorld('entities');
   const { advanced } = useEditorMode();
   const tree = useMemo(
     () => ownedTraitTree({ traits, traitGroups }, entities, [], { links: true, emptySystemNodes: advanced }),
@@ -99,23 +102,25 @@ const holdsIn = (
 
 /** The + control and the folds, over a tree the caller built. */
 function useTraitsBar(
-  { onSelect, collapse }: Pick<TraitsListOptions, 'onSelect' | 'collapse'>, { tree, advanced }: ReturnType<typeof useTraitTreeModel>,
+  { onSelect, collapse }: Pick<TraitsListOptions, 'onSelect' | 'collapse'>,
+  { advanced, parents, treeRows }: { advanced: boolean; parents: string[]; treeRows?: ReturnType<typeof ownedTraitRows> },
 ): ListToolbarAdapter {
   const { t } = useTranslation('editor');
-  const { traits, traitGroups, entities, entityGroups, addTrait, addTraitGroup, editEntity } = useGameData();
-  const treeRows = useMemo(() => ownedTraitRows(tree, new Set()), [tree]);
-  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
+  const { addTrait, addTraitGroup, editEntity } = useWorldActions();
+  // The adds read the lists when they run, so the bar redraws for no list write.
+  const authored = useAuthoredWorldStore();
+  const rootCount = () => traitRootCount({ traits: authored.get('traits'), traitGroups: authored.get('traitGroups') });
 
   const handleAddTrait = (typed: string) => {
     const id = randomUUID();
-    addTrait(newTrait(id, traitRootCount({ traits, traitGroups }), typed || undefined));
+    addTrait(newTrait(id, rootCount(), typed || undefined));
     onSelect(id);
   };
   const handleAddGroup = (typed: string) => {
     const id = randomUUID();
     addTraitGroup({
       id, name: typed || i18n.t(($) => $.editor.useWorldTraitsAdapter.newGroupName), playerDescription: '', aiDescription: '', parentId: null,
-      order: traitRootCount({ traits, traitGroups }),
+      order: rootCount(),
     });
     onSelect(id);
   };
@@ -124,7 +129,7 @@ function useTraitsBar(
     const id = randomUUID();
     addTraitGroup({
       id, name: i18n.t(($) => $.editor.useWorldTraitsAdapter.blueprintsName), playerDescription: '', aiDescription: '', parentId: null,
-      order: traitRootCount({ traits, traitGroups }), system: 'blueprints',
+      order: rootCount(), system: 'blueprints',
     });
     onSelect(id);
   };
@@ -143,9 +148,6 @@ function useTraitsBar(
       menu: (
         <TraitsAddMenu
           advanced={advanced}
-          entities={entities}
-          entityGroups={entityGroups}
-          hasBlueprints={!!blueprintsGroup(traitGroups)}
           onAddGroup={handleAddGroup}
           onAddTrait={handleAddTrait}
           onAddToEntity={handleAddToEntity}
@@ -161,20 +163,31 @@ function useTraitsBar(
 
 /** What the Traits toolbar draws. */
 export function useWorldTraitsToolbar(options: Pick<TraitsListOptions, 'onSelect' | 'collapse'>): ListToolbarAdapter {
-  return useTraitsBar(options, useTraitTreeModel());
+  const { advanced } = useEditorMode();
+  const parents = useFolderIds((s) => [s.traits, s.traitGroups, s.entities, advanced], (s) => treeParentIds(ownedTraitRows(
+    ownedTraitTree({ traits: s.traits, traitGroups: s.traitGroups }, s.entities, [], { links: true, emptySystemNodes: advanced }),
+    new Set(),
+  )));
+  return useTraitsBar(options, { advanced, parents });
 }
 
 /** The Traits tab's list side: the tree and a flat search over world traits, owned traits and Links. `dialog` is
  *  the remove confirmation the search rows open. */
 export function useWorldTraitsList({ selectedId, onSelect, collapse }: TraitsListOptions): { adapter: ListSideAdapter; dialog: ReactNode } {
-  const {
-    traits, traitGroups, entities, placeholders, placementLetters, placeholderOwners, setTraits, setTraitGroups, editEntity,
-  } = useGameData();
+  const traits = useAuthoredWorld('traits');
+  const traitGroups = useAuthoredWorld('traitGroups');
+  const entities = useAuthoredWorld('entities');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const { setTraits, setTraitGroups, editEntity } = useWorldActions();
   const { t } = useTranslation(['editor', 'shared']);
   const { ask: askRemoveWorldTrait, dialog } = useRemoveWorldTrait();
   const model = useTraitTreeModel();
   const { tree } = model;
-  const bar = useTraitsBar({ onSelect, collapse }, model);
+  const treeRows = useMemo(() => ownedTraitRows(tree, new Set()), [tree]);
+  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
+  const bar = useTraitsBar({ onSelect, collapse }, { advanced: model.advanced, parents, treeRows });
 
   const duplicateWorldTrait = (id: string) => {
     const res = duplicateTraitNode(traitGroups, traits, id);
@@ -250,24 +263,38 @@ export function useWorldTraitsList({ selectedId, onSelect, collapse }: TraitsLis
 /** The Traits tab's detail side: the trait, group, entity node or Link panel. */
 /** The footer under a trait. It reads no panel tab, so a tab change leaves it alone. */
 export function useWorldTraitsFooter(selectedId: string | null, onSelect: (id: string | null) => void): () => ReactNode {
-  const { traits, traitGroups, entities } = useGameData();
-  const { tree, advanced } = useTraitTreeModel();
-  const { linkRow, linkOwner, shownOriginalId } = traitSelection(selectedId, { traits, traitGroups, entities }, tree);
+  const { advanced } = useEditorMode();
+  // Which footer the selection takes: true for a Link row, a Blueprint item's id for Link To…, else null.
+  const kind = useTreeSelect((s) => [s.traits, s.traitGroups, s.entities, advanced, selectedId], (slices) => {
+    const tree = ownedTraitTree(slices, slices.entities, [], { links: true, emptySystemNodes: advanced });
+    const { linkRow, linkOwner, shownOriginalId } = traitSelection(selectedId, slices, tree);
+    if (linkRow && linkOwner && shownOriginalId) return true;
+    return advanced && shownOriginalId && isBlueprintItem(slices, shownOriginalId) ? shownOriginalId : null;
+  });
   // A link row's footer holds Edit Blueprint and Reset to Blueprint; a Blueprint item's, in Advanced, Link To….
   const footer = (): ReactNode => {
-    if (linkRow && linkOwner && shownOriginalId) {
-      return <LinkFooter owner={linkOwner} row={linkRow} onEditBlueprint={() => onSelect(shownOriginalId)} />;
-    }
-    return advanced && shownOriginalId && isBlueprintItem({ traits, traitGroups }, shownOriginalId)
-      ? <LinkToOwnerButton originalId={shownOriginalId} /> : null;
+    if (kind === true) return <SelectedLinkFooter selectedId={selectedId} onSelect={onSelect} />;
+    return kind ? <LinkToOwnerButton originalId={kind} /> : null;
   };
   return footer;
+}
+
+function SelectedLinkFooter({ selectedId, onSelect }: { selectedId: string | null; onSelect: (id: string | null) => void }) {
+  const traits = useAuthoredWorld('traits');
+  const traitGroups = useAuthoredWorld('traitGroups');
+  const entities = useAuthoredWorld('entities');
+  const { tree } = useTraitTreeModel();
+  const { linkRow, linkOwner, shownOriginalId } = traitSelection(selectedId, { traits, traitGroups, entities }, tree);
+  return linkRow && linkOwner && shownOriginalId
+    ? <LinkFooter owner={linkOwner} row={linkRow} onEditBlueprint={() => onSelect(shownOriginalId)} /> : null;
 }
 
 export function useWorldTraitsDetail({
   selectedId, onSelect, navigate, tab, onTabChange, focusField, onOpenEffects, onOpenSkills,
 }: TraitsDetailOptions): DetailSideAdapter {
-  const { traits, traitGroups, entities } = useGameData();
+  const traits = useAuthoredWorld('traits');
+  const traitGroups = useAuthoredWorld('traitGroups');
+  const entities = useAuthoredWorld('entities');
   const { tree } = useTraitTreeModel();
   const footer = useWorldTraitsFooter(selectedId, onSelect);
   const selection = traitSelection(selectedId, { traits, traitGroups, entities }, tree);

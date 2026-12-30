@@ -1,38 +1,41 @@
 import { memo, useCallback } from 'react';
 import { useEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorListSearch, useEditorTabCollapse, useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useWorldSelect } from '@/contexts/authoredWorldStore';
 import { EditorRowDeselectProvider } from '@/components/EditorRow';
-import { listEditorDetail, useListEditorList } from '@/components/listEditorHooks';
+import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
-import { useWorldEntitiesDetail, useWorldEntitiesList } from '@/managers/useWorldEntitiesAdapter';
+import { useWorldEntitiesDetail, useWorldEntitiesList, useWorldEntitiesToolbar } from '@/managers/useWorldEntitiesAdapter';
 import { useEditorTabTables, useLinking } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 import { LibraryActions } from '../LibraryActions';
 
-function useEntitiesList(selectedId: string | null) {
+/** What the toolbar and the list share. */
+function useEntitiesShared() {
   const onSelect = useSelectTab('entities');
-  const search = useEditorListSearch();
   const linking = useLinking();
   const setOpenDialog = useEditorViewSetter('openDialog');
-  const { adapter, dialog } = useWorldEntitiesList({
-    selectedId,
+  return {
     onSelect,
+    linking,
+    search: useEditorListSearch(),
     collapse: useEditorTabCollapse('entities'),
     library: { onAddFromLibrary: () => setOpenDialog('addEntity'), onImport: () => linking.openImportFile('entity') },
-    pendingLinks: linking.pendingLinks,
-  });
-  return { ...useListEditorList(adapter, { selectedId, onSelect, search }), dialog, onSelect };
+  };
 }
 
 export function EntityToolbarBody({ target }: { target?: TargetAttribute }) {
-  // The toolbar draws no selection, so selecting an entity leaves it alone.
-  return <>{useEntitiesList(null).toolbar('', { after: false, target })}</>;
+  const { onSelect, collapse, library, search } = useEntitiesShared();
+  const bar = useWorldEntitiesToolbar({ onSelect, collapse, library });
+  return <>{listEditorToolbar(bar, { search })('', { after: false, target })}</>;
 }
 export const EntityToolbar = memo(EntityToolbarBody);
 
 export function EntityListBody() {
-  const { list, dialog, onSelect } = useEntitiesList(useEditorView('selection:entities'));
+  const selectedId = useEditorView('selection:entities');
+  const { onSelect, collapse, library, search, linking } = useEntitiesShared();
+  const { adapter, dialog } = useWorldEntitiesList({ selectedId, onSelect, collapse, library, pendingLinks: linking.pendingLinks });
+  const { list } = useListEditorList(adapter, { selectedId, onSelect, search });
   const back = useCallback(() => onSelect(null), [onSelect]);
   return (
     <>
@@ -72,8 +75,9 @@ export const EntityDetail = memo(EntityDetailBody);
 
 export function EntityActionsBody() {
   const selectedId = useEditorView('selection:entities');
-  const { entities, entityGroups } = useGameData();
-  const item = entityGroups.some((g) => g.id === selectedId) ? null : entities.find((e) => e.id === selectedId);
+  const item = useWorldSelect(({ entities, entityGroups }) => (
+    entityGroups.some((g) => g.id === selectedId) ? null : entities.find((e) => e.id === selectedId)
+  ));
   return <LibraryActions item={item} />;
 }
 export const EntityActions = memo(EntityActionsBody);

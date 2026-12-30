@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { QuietTrashButton } from '@/components/ui/quiet-trash-button';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Hint } from '@/components/ui/typography';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { skillsInTabOrder } from '@/lib/skillGroupTree';
@@ -22,7 +22,11 @@ export function EntitySkillsField({ entity, onChange, onOpenSkills }: {
   onOpenSkills?: () => void;
 }) {
   const { t } = useTranslation('editor');
-  const { skills, skillGroups, placeholders, placementLetters, placeholderOwners } = useGameData();
+  const skills = useAuthoredWorld('skills');
+  const skillGroups = useAuthoredWorld('skillGroups');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = useDerivedWorld('placementLetters');
   const options = useMemo(() => skillsInTabOrder(skillGroups, skills).map((skill) => ({
     value: skill.id,
     label: labelPlaceholders(skill.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || t(($) => $.editor.skillManager.unnamedSkill),

@@ -71,6 +71,41 @@ describe('the Stats tab Blueprints group', () => {
   });
 });
 
+describe('a linked stat on the Stats tab', () => {
+  const link = { id: 'l1', originalId: 'bp-trust', kind: 'stat' as const, originalName: 'Trust', groupId: null, overrides: { 'bp-trust': { value: { value: 8, blueprint: 5 } } } };
+  const LINKED: World = { ...WORLD, entities: [{ ...WORLD.entities[0], statLinks: [link] }] };
+  /** Ash's link draws under Ash's node, after the Blueprint. */
+  const selectLink = () => fireEvent.click(screen.getAllByText('Trust')[1]);
+
+  it('has a footer that drops the link\'s overrides', () => {
+    const { ctx } = renderStatsTab(LINKED, 'advanced');
+    selectLink();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to Blueprint' }));
+    expect(entityOf(ctx).statLinks![0]).not.toHaveProperty('overrides');
+  });
+
+  it('has a footer that opens its Blueprint', () => {
+    renderStatsTab(LINKED, 'advanced');
+    selectLink();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Blueprint' }));
+    expect(screen.queryByRole('button', { name: 'Edit Blueprint' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Link To…' })).toBeInTheDocument();
+  });
+
+  it('names a currency the deleted Blueprint backs, with its placeholder written out', () => {
+    const backed: World = {
+      ...LINKED,
+      placeholders: [{ id: 'metal', name: 'Metal', values: [{ id: 'v', text: 'Silver' }] }],
+      currencies: [{ id: 'c', name: '{{ph:metal:world:p1}} Coin', backing: { kind: 'stat', statId: 'bp-trust' } }],
+    };
+    renderStatsTab(backed, 'advanced');
+    fireEvent.click(within(rowWith('Trust', 'Delete')).getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('{Metal} Coin');
+    expect(dialog).not.toHaveTextContent('ph:metal');
+  });
+});
+
 describe('a group link', () => {
   const GROUPED: World = {
     ...WORLD,

@@ -5,7 +5,7 @@ import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
 import { joinedList } from '@/components/editor/joinedList';
 import { TREE_INDENT } from '@/components/EditorRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useReadWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useEditorMode } from '@/lib/editorMode';
 import { heldReasonText } from '@/lib/heldReasons';
 import { duplicateOwnedStatNode, removeOwnedStat } from '@/lib/ownedStats';
@@ -114,9 +114,15 @@ const WorldStatTree = ({ tree, selectedId, onSelect, world, emptyHint, collapse 
   /** The host's collapsed groups, which outlive the tree. */
   collapse?: TreeCollapse;
 }) => {
-  const {
-    stats, statGroups, traits, traitGroups, entities, placeholders, worldScripts, setStats, setStatGroups, editEntity, getWorldData,
-  } = useGameData();
+  const stats = useAuthoredWorld('stats');
+  const statGroups = useAuthoredWorld('statGroups');
+  const traits = useAuthoredWorld('traits');
+  const traitGroups = useAuthoredWorld('traitGroups');
+  const entities = useAuthoredWorld('entities');
+  const worldScripts = useAuthoredWorld('scripts');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { setStats, setStatGroups, editEntity } = useWorldActions();
+  const readWorld = useReadWorld();
   const { advanced } = useEditorMode();
   const [refusal, setRefusal] = useState<StatDropRefusal | null>(null);
   const { ask: askRemoveOwned, dialog: removeOwnedDialog } = useOwnedStatDelete();
@@ -169,7 +175,7 @@ const WorldStatTree = ({ tree, selectedId, onSelect, world, emptyHint, collapse 
       // Linking is Advanced only; existing items still drag in Simple.
       const next = applyOwnedStatDrop(
         dropWorld, collapsed, activeId, overId, offsetLeft, TREE_INDENT,
-        { createLinks: advanced, emptySystemNodes: advanced, readerWorld: getWorldData() },
+        { createLinks: advanced, emptySystemNodes: advanced, readerWorld: readWorld() },
       );
       if (!next) return;
       if (next.kind === 'refused') {

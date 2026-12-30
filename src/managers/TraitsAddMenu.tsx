@@ -9,7 +9,8 @@ import { MENU_ROW } from '@/components/menuRow';
 import { DrillSlide, type SlideFrom } from '@/components/DrillSlide';
 import { OwnerList } from '@/managers/OwnerPicker';
 import { ownerChoices } from '@/lib/ownerChoices';
-import type { Entity, EntityGroup } from '@/types';
+import { useAuthoredWorld } from '@/contexts/authoredWorldStore';
+import { blueprintsGroup } from '@/lib/traitTree';
 
 /** What the + menu's drill-in adds to an entity. */
 export type OwnedKind = 'trait' | 'group';
@@ -28,19 +29,20 @@ function toEntityLabel(kind: OwnedKind): string {
  * level is menu state: closing the menu unmounts it and the next open starts at the top.
  */
 export function TraitsAddMenu({
-  advanced, entities, entityGroups, hasBlueprints,
+  advanced,
   onAddGroup, onAddTrait, onAddToEntity, onAddBlueprints,
 }: {
   advanced: boolean;
-  entities: Entity[];
-  entityGroups: EntityGroup[];
-  hasBlueprints: boolean;
   onAddGroup: (typed: string) => void;
   onAddTrait: (typed: string) => void;
   onAddToEntity: (kind: OwnedKind, entityId: string, typed: string) => void;
   onAddBlueprints: () => void;
 }) {
   const { t } = useTranslation('editor');
+  // Read here, so the toolbar redraws for them only while the menu is open.
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const hasBlueprints = !!blueprintsGroup(useAuthoredWorld('traitGroups'));
   const { add } = useListAdd();
   const [drilled, setDrilled] = useState<OwnedKind | null>(null);
   const [from, setFrom] = useState<SlideFrom>(null);

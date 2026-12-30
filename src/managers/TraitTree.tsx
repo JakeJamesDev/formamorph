@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { joinedList } from '@/components/editor/joinedList';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useGameDataActionsOptional } from '@/contexts/authoredWorldStore';
 import { originalsOf, useTraitStore } from '@/contexts/TraitStoreContext';
 import { Link2, Lock, Unlink } from 'lucide-react';
 import { BlueprintIcon, GroupIcon } from '@/lib/elementIcons';
@@ -140,7 +140,7 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
     traits, traitGroups, entities, setTraits, setTraitGroups, editEntity, retargetConditions, placeholders, gateInput, entityRoot, stats, statGroups,
   } = useTraitStore();
   const { t, i18n } = useTranslation(['editor', 'shared']);
-  const worldData = useGameDataOptional();
+  const actions = useGameDataActionsOptional();
   const originals = useMemo(() => originalsOf({ traits, traitGroups, entityRoot }), [traits, traitGroups, entityRoot]);
   const { advanced } = useEditorMode();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the clauses' words, not an input
@@ -300,7 +300,7 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
       // Creating a link is Advanced only; existing links still drag in Simple.
       const next = applyOwnedTraitDrop(
         lists, entities, collapsed, activeId, overId, offsetLeft, TREE_INDENT,
-        { createLinks: advanced, emptySystemNodes: advanced, readerWorld: { ...worldData?.getWorldData(), stats, statGroups, placeholders } },
+        { createLinks: advanced, emptySystemNodes: advanced, readerWorld: { ...actions?.readWorldData(), stats, statGroups, placeholders } },
       );
       if (!next) return;
       if (next.kind === 'refused') {

@@ -4,9 +4,10 @@ import { Copy, FilePlus, FolderPlus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { ContentLinkIcon } from '@/components/ContentLinkStatus';
-import type { DetailSideAdapter, ListEditorAdapter, ListEditorRow, ListSideAdapter } from '@/components/listEditorHooks';
+import type { DetailSideAdapter, ListEditorAdapter, ListEditorRow, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useAuthoredWorldStore, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
+import { useFolderIds } from './useTreeSelect';
 import { entityRootCount, newEntity } from '@/lib/blankWorld';
 import { useEditorMode } from '@/lib/editorMode';
 import { buildEntityTree, duplicateEntityNode, flattenEntityTree } from '@/lib/entityGroupTree';
@@ -53,7 +54,9 @@ export type EntitiesDetailOptions = {
 
 /** A copy needs fresh ids for what it owns, which the node duplicate gives it. */
 function useDuplicateEntity(onSelect: (id: string | null) => void) {
-  const { entities, entityGroups, setEntities, setEntityGroups } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const { setEntities, setEntityGroups } = useWorldActions();
   return (id: string) => {
     const res = duplicateEntityNode(entityGroups, entities, id);
     if (res.groups !== entityGroups) setEntityGroups(res.groups);
@@ -62,22 +65,19 @@ function useDuplicateEntity(onSelect: (id: string | null) => void) {
   };
 }
 
-/** The Entities tab's list side: the folder tree and a flat sortable search over entities. `dialog` is the delete confirmation. */
-export function useWorldEntitiesList({
-  selectedId, onSelect, collapse, library, pendingLinks,
-}: EntitiesListOptions): { adapter: ListSideAdapter; dialog: ReactNode } {
-  const { t } = useTranslation(['editor', 'shared']);
-  const {
-    entities, entityGroups, placeholders, placementLetters, placeholderOwners, addEntity, addEntityGroup, setEntities,
-  } = useGameData();
+/** The + menu and the folds, with what the list reads too. */
+function useEntitiesBar(
+  { onSelect, collapse, library }: Pick<EntitiesListOptions, 'onSelect' | 'collapse' | 'library'>,
+  { parents, treeRows }: { parents: string[]; treeRows?: ReturnType<typeof flattenEntityTree> },
+): ListToolbarAdapter {
+  const { t } = useTranslation('editor');
+  const { addEntity, addEntityGroup } = useWorldActions();
   const { advanced } = useEditorMode();
-  const { ask: askRemoveEntity, dialog } = useRemoveEntity();
-  const treeRows = useMemo(() => flattenEntityTree(buildEntityTree(entityGroups, entities)), [entityGroups, entities]);
-  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
-  const duplicate = useDuplicateEntity(onSelect);
+  // The adds read the lists when they run, so the bar redraws for no list write.
+  const authored = useAuthoredWorldStore();
 
   // New entities and groups append at the root; the author drags them into folders.
-  const rootCount = () => entityRootCount({ entities, entityGroups });
+  const rootCount = () => entityRootCount({ entities: authored.get('entities'), entityGroups: authored.get('entityGroups') });
   const handleAddEntity = (typed: string) => {
     const id = randomUUID();
     addEntity(newEntity(id, rootCount(), typed || undefined));
@@ -88,6 +88,50 @@ export function useWorldEntitiesList({
     addEntityGroup({ id, name: typed || i18n.t(($) => $.editor.useWorldEntitiesAdapter.newGroupName), parentId: null, order: rootCount() });
     onSelect(id);
   };
+
+  return {
+    collapse: { noun: 'entities', parents, rows: treeRows, state: collapse },
+    add: {
+      label: t(($) => $.editor.useWorldEntitiesAdapter.addMenu),
+      menu: (
+        <>
+          {advanced && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldEntitiesAdapter.addGroup)} onAdd={handleAddGroup} />}
+          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldEntitiesAdapter.addEntity)} onAdd={handleAddEntity} />
+          <LibraryAddRows noun="Entity" routes={library} />
+        </>
+      ),
+    },
+    placeholder: t(($) => $.editor.useWorldEntitiesAdapter.filter),
+    // The tree draws its own empty hint.
+    isEmpty: false,
+  };
+}
+
+/** What the Entities toolbar draws. */
+export function useWorldEntitiesToolbar(options: Pick<EntitiesListOptions, 'onSelect' | 'collapse' | 'library'>): ListToolbarAdapter {
+  const parents = useFolderIds(
+    (s) => [s.entities, s.entityGroups],
+    (s) => treeParentIds(flattenEntityTree(buildEntityTree(s.entityGroups, s.entities))),
+  );
+  return useEntitiesBar(options, { parents });
+}
+
+/** The Entities tab's list side: the folder tree and a flat sortable search over entities. `dialog` is the delete confirmation. */
+export function useWorldEntitiesList({
+  selectedId, onSelect, collapse, library, pendingLinks,
+}: EntitiesListOptions): { adapter: ListSideAdapter; dialog: ReactNode } {
+  const { t } = useTranslation(['editor', 'shared']);
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const treeRows = useMemo(() => flattenEntityTree(buildEntityTree(entityGroups, entities)), [entityGroups, entities]);
+  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
+  const bar = useEntitiesBar({ onSelect, collapse, library }, { parents, treeRows });
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const { setEntities } = useWorldActions();
+  const { ask: askRemoveEntity, dialog } = useRemoveEntity();
+  const duplicate = useDuplicateEntity(onSelect);
   const rows = (): ListEditorRow[] => entities.map((e) => ({
     id: e.id,
     name: e.name,
@@ -108,26 +152,13 @@ export function useWorldEntitiesList({
   };
 
   const adapter: ListSideAdapter = {
+    ...bar,
     tree: <EntityTree selectedId={selectedId} onSelect={onSelect} onDuplicate={duplicate} pendingLinks={pendingLinks} collapse={collapse} />,
-    collapse: { noun: 'entities', parents, rows: treeRows, state: collapse },
     rows,
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
     noun: 'entities',
     onReorder,
-    add: {
-      label: t(($) => $.editor.useWorldEntitiesAdapter.addMenu),
-      menu: (
-        <>
-          {advanced && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldEntitiesAdapter.addGroup)} onAdd={handleAddGroup} />}
-          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldEntitiesAdapter.addEntity)} onAdd={handleAddEntity} />
-          <LibraryAddRows noun="Entity" routes={library} />
-        </>
-      ),
-    },
-    placeholder: t(($) => $.editor.useWorldEntitiesAdapter.filter),
     holds: (id) => holdsEntity(id, { entities, entityGroups }),
-    // The tree draws its own empty hint.
-    isEmpty: false,
     emptyHint: null,
   };
   return { adapter, dialog };
@@ -138,7 +169,9 @@ export function useWorldEntitiesDetail({
   onSelect, tab, onTabChange, traitId, onTraitIdChange, statId, onStatIdChange, placeholderId, onPlaceholderIdChange,
   onOpenWorldPlaceholder, onOpenEffects, onOpenSkills, focusField,
 }: EntitiesDetailOptions): DetailSideAdapter {
-  const { entities, entityGroups, removeEntityGroup } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const { removeEntityGroup } = useWorldActions();
   const duplicate = useDuplicateEntity(onSelect);
 
   // A folder's id opens its panel; an entity's opens the tabbed one.

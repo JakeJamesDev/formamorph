@@ -1,9 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EntityPersonaField, type EntityHome } from './EntityFields';
 import { EditorModeContext } from '@/lib/editorMode';
-import type { Entity } from '@/types';
+import { GameDataProvider, useGameData } from '@/contexts/GameDataContext';
+import type { Entity, World } from '@/types';
+
+// The provider initializes IndexedDB storage on mount.
+vi.mock('../services/WorldStorageService', () => ({
+  default: { initialize: vi.fn(), getWorldMetadata: vi.fn().mockResolvedValue([]) },
+}));
 
 function mount(value: Partial<Entity>, home: EntityHome = 'world', onChange = vi.fn()) {
   render(
@@ -15,6 +22,50 @@ function mount(value: Partial<Entity>, home: EntityHome = 'world', onChange = vi
 }
 
 const role = (name: string) => screen.getByRole('radio', { name });
+
+const FALLBACK_WORLD = {
+  id: 'w',
+  worldOverview: {
+    name: 'w', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [], legacyVrmFallback: { kind: 'world', id: 'a' },
+  },
+  stats: [], locations: [], statUpdates: [], traits: [],
+  entities: [{ id: 'e1', name: 'Custom Character', vrmPick: { kind: 'world', id: 'a' } }],
+} as unknown as World;
+
+function Live() {
+  const { loadWorldData, entities, worldOverview, updateEntity } = useGameData();
+  useEffect(() => { loadWorldData(FALLBACK_WORLD); }, [loadWorldData]);
+  const entity = entities[0];
+  return (
+    <>
+      <output>{worldOverview.legacyVrmFallback ? 'fallback held' : 'fallback spent'}</output>
+      {entity && <EntityPersonaField value={entity} home="world" onChange={(key, value) => updateEntity({ ...entity, [key]: value })} />}
+    </>
+  );
+}
+
+describe('the legacy avatar fallback', () => {
+  const mountLive = async () => {
+    render(
+      <EditorModeContext.Provider value={{ mode: 'advanced', advanced: true, setMode: () => {} }}>
+        <GameDataProvider><Live /></GameDataProvider>
+      </EditorModeContext.Provider>,
+    );
+    await act(async () => {});
+  };
+
+  it('is spent when the entity becomes the Custom Persona with a pick', async () => {
+    await mountLive();
+    await userEvent.setup().click(role('Custom Persona'));
+    expect(screen.getByRole('status')).toHaveTextContent('fallback spent');
+  });
+
+  it('stays when a role changes without a Custom Persona pick to replace it', async () => {
+    await mountLive();
+    await userEvent.setup().click(role('Playable'));
+    expect(screen.getByRole('status')).toHaveTextContent('fallback held');
+  });
+});
 
 describe('the Persona role', () => {
   it.each([
