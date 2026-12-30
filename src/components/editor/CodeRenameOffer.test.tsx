@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Effect, Entity, Item, Placeholder, Script, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
+import type { Effect, Entity, Item, Placeholder, Script, Skill, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { statCodeName } from '@/lib/statCodeNames';
 import type { RenamedStat } from '@/lib/statCodeRename';
@@ -17,9 +17,9 @@ const stat = (id: string, name: string, code: string): Stat =>
 
 const store: {
   stats: Stat[]; statGroups: StatGroup[]; traits: Trait[]; traitGroups: TraitGroup[]; entities: Entity[]; placeholders: Placeholder[];
-  worldScripts: Script[]; worldTools: Tool[]; items: Item[]; effects: Effect[]; rerender: () => void;
+  worldScripts: Script[]; worldTools: Tool[]; items: Item[]; effects: Effect[]; skills: Skill[]; rerender: () => void;
 } = {
-  stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [], worldScripts: [], worldTools: [], items: [], effects: [], rerender: () => {},
+  stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [], worldScripts: [], worldTools: [], items: [], effects: [], skills: [], rerender: () => {},
 };
 
 vi.mock('@/contexts/GameDataContext', () => ({
@@ -33,6 +33,11 @@ vi.mock('@/contexts/GameDataContext', () => ({
     worldTools: store.worldTools,
     items: store.items,
     effects: store.effects,
+    skills: store.skills,
+    updateSkill: (next: Skill) => {
+      store.skills = store.skills.map((entry) => (entry.id === next.id ? next : entry));
+      store.rerender();
+    },
     updateEffect: (next: Effect) => {
       store.effects = store.effects.map((entry) => (entry.id === next.id ? next : entry));
       store.rerender();
@@ -141,6 +146,7 @@ beforeEach(() => {
   store.worldTools = [];
   store.items = [];
   store.effects = [];
+  store.skills = [];
   store.stats = [
     stat('a', 'Health', 'return stats.Health.value * 2;'),
     stat('b', 'Stamina', `return stats['Health'].max - 1;`),
@@ -328,6 +334,16 @@ describe('the rename offer', () => {
     expect(screen.getByText(/The code of 1 Effect names the stat “Gale” 1 time\./)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Update Code' }));
     expect(store.effects[0].scripts).toEqual([{ id: 't', timing: 'eachTurn', code: 'stats.Gust.value -= 1;' }]);
+  });
+
+  it('carries a stat rename into a Skill script', async () => {
+    store.stats = [stat('g', 'Gale', '')];
+    store.skills = [{ id: 'mend', name: 'Mend', description: '', target: 'self', rows: [], scripts: [{ id: 'u', timing: 'used', code: 'stats.Gale.value -= 1;' }] }];
+    render(<Harness root="stats" initial="Gale" otherNames={[]} renamed={{ id: 'g' }} />);
+    const user = await renameTo('Gust');
+
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.skills[0].scripts).toEqual([{ id: 'u', timing: 'used', code: 'stats.Gust.value -= 1;' }]);
   });
 
   it('asks about an Effect script’s owner key when another holder has a stat of the old name', async () => {

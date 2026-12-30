@@ -2,7 +2,7 @@ import { memo, useCallback } from 'react';
 import { useEditorListSearch, useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
 import { useEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorCommands } from '@/contexts/editorCommandsHost';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { openWorldBlock } from '@/lib/supporterCopy';
@@ -26,7 +26,7 @@ function useMediaView(): MediaViewValues {
 }
 
 export function MediaToolbarBody({ target }: { target?: TargetAttribute }) {
-  const { supporterCopy } = useGameData();
+  const supporterCopy = useDerivedWorld('supporterCopy');
   const commands = useEditorCommands();
   return (
     <MediaBar

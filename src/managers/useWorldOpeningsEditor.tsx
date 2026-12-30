@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { ListDetailBack } from '@/components/ui/list-detail';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint } from '@/components/ui/typography';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { focusOn, useHelpFocus, type HelpFocus } from '@/lib/formaquestion/helpFocus';
 import { DETAILS_FOCUS } from '@/lib/formaquestion/sharedFocus';
 import { treeGuides } from '@/components/treeGuides';
@@ -93,7 +93,10 @@ export type OpeningsDetailOptions = {
 };
 
 function useOpeningsView() {
-  const { worldOverview, entities, locations, connections } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const entities = useAuthoredWorld('entities');
+  const locations = useAuthoredWorld('locations');
+  const connections = useAuthoredWorld('connections');
   // Memoized: the view walks every entity's schedule.
   return useMemo(
     () => openingsEditorView({ overview: worldOverview, entities, locations, connections }),
@@ -103,7 +106,8 @@ function useOpeningsView() {
 
 /** The listed owners, with the selected one's row even while it has no opening. */
 function useOpeningsOwners(selectedId: string | null) {
-  const { entities, locations } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const locations = useAuthoredWorld('locations');
   const view = useOpeningsView();
   const resolved = selectedId ? resolveOwnerKey(selectedId, locations, entities) : null;
   const owners = openingsTabOwners(view, resolved && selectedId ? { key: selectedId, owner: resolved } : null);
@@ -111,7 +115,9 @@ function useOpeningsOwners(selectedId: string | null) {
 }
 
 function useOpeningsNames() {
-  const { placeholders, placementLetters, placeholderOwners } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
   const names: ListSearchNames = { placeholders, letters: placementLetters, owners: placeholderOwners };
   const label = (name: string) => labelPlaceholders(name, placeholders, { letters: placementLetters, owners: placeholderOwners });
   return { names, label };
@@ -122,7 +128,9 @@ const heldOwnerKey = (selectedId: string | null, found: boolean, defaultToWorld:
   (found ? selectedId : defaultToWorld || !!selectedId ? WORLD_OWNER_KEY : null);
 
 function useOpeningsTree(selectedId: string | null, { search, collapse, searchFolds, setSearchFolds }: Omit<OpeningsListOptions, keyof OpeningsSelection>) {
-  const { entities, entityGroups, locations } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const locations = useAuthoredWorld('locations');
   const { view, owners, resolved } = useOpeningsOwners(selectedId);
   const { names } = useOpeningsNames();
   const typed = search.typed;
@@ -153,7 +161,10 @@ export function useSameOpeningsToolbar() {
 
 /** The Openings toolbar: search, the + menu and Collapse All. It draws no row. */
 export function useWorldOpeningsToolbar({ selectedId, onSelect, ...options }: OpeningsListOptions): ListEditorParts['toolbar'] {
-  const { entities, entityGroups, updateEntity, locations, updateLocation } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const locations = useAuthoredWorld('locations');
+  const { updateEntity, updateLocation } = useWorldActions();
   const { t } = useTranslation('editor');
   const { view, rowsArgs, shownCollapse } = useOpeningsTree(selectedId, options);
   // Collapse All acts on the parents the list shows: every one, or the search result's.
@@ -313,7 +324,9 @@ export function useWorldOpeningsList({ selectedId, onSelect, defaultToWorld, ...
 export function useWorldOpeningsDetail({
   selectedId, typed, defaultToWorld, onOpenEntity, onOpenLocation, shown = true,
 }: OpeningsDetailOptions): { detail: ReactNode; held: boolean } {
-  const { worldOverview, updateWorldOverview, updateEntity, updateLocation, placeholders } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateWorldOverview, updateEntity, updateLocation } = useWorldActions();
   const { t } = useTranslation('editor');
   const { view, owners, resolved } = useOpeningsOwners(selectedId);
   const { names, label } = useOpeningsNames();

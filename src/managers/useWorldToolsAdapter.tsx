@@ -10,8 +10,7 @@ import { AvailabilityFields } from '@/components/modals/ToolsTab';
 import { ToolEditor, type WorldToolCode } from '@/components/modals/ToolEditor';
 import { ToolTryIt, type TryItWorld } from '@/components/modals/ToolTryIt';
 import { toolSummary } from '@/components/modals/toolsView';
-import { useGameData } from '@/contexts/GameDataContext';
-import { useAuthoredWorldStore, useDerivedWorld } from '@/contexts/authoredWorldStore';
+import { useAuthoredWorld, useAuthoredWorldStore, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { useSettings } from '@/contexts/SettingsContext';
 import { focusOn, useHelpFocus } from '@/lib/formaquestion/helpFocus';
@@ -119,7 +118,7 @@ function useAddTool(onSelect: (id: string | null) => void, setDraft: ToolDraftSt
 /** What the Tools toolbar reads: it draws no row. */
 export function useWorldToolsToolbar({ onSelect, setDraft }: Pick<ToolsSelection, 'onSelect'> & Pick<ToolDraftState, 'setDraft'>): ListToolbarAdapter {
   const { t } = useTranslation('editor');
-  const { worldTools } = useGameData();
+  const worldTools = useAuthoredWorld('tools');
   return {
     add: { label: t(($) => $.editor.useWorldToolsAdapter.addTool), onAdd: useAddTool(onSelect, setDraft) },
     placeholder: t(($) => $.editor.useWorldToolsAdapter.searchTools),
@@ -130,7 +129,8 @@ export function useWorldToolsToolbar({ onSelect, setDraft }: Pick<ToolsSelection
 /** The Tools tab's list: the world's Tools in run order, and the row of an unsaved draft. A drag reorders them. */
 export function useWorldToolsList({ selectedId, onSelect, draft, setDraft }: ToolsSelection & ToolDraftState): ListSideAdapter {
   const { t } = useTranslation(['editor', 'shared']);
-  const { worldTools, setWorldTools } = useGameData();
+  const worldTools = useAuthoredWorld('tools');
+  const { setWorldTools } = useWorldActions();
   const openDraft = draftFor(draft, selectedId);
 
   const remove = (id: string) => {
@@ -167,7 +167,7 @@ export function useWorldToolsList({ selectedId, onSelect, draft, setDraft }: Too
 /** The Edit button under a Tool that reads with no draft open. */
 export function useWorldToolsFooter({ selectedId, draft, setDraft }: Pick<ToolsSelection, 'selectedId'> & ToolDraftState): ReactNode {
   const { t } = useTranslation('editor');
-  const { worldTools } = useGameData();
+  const worldTools = useAuthoredWorld('tools');
   const tool = worldTools.find((t) => t.id === selectedId);
   if (!tool || draftFor(draft, selectedId)) return undefined;
   return (
@@ -189,12 +189,14 @@ export function useWorldToolsDetail({ selectedId, onSelect, snapshot, draft, set
   snapshot: () => ToolSnapshot;
 }): DetailSideAdapter {
   const { t } = useTranslation('editor');
-  const { worldTools, setWorldTools } = useGameData();
+  const worldTools = useAuthoredWorld('tools');
+  const { setWorldTools } = useWorldActions();
   const { userTools } = useSettings();
   // Try It reads the world's names as the Scripts tab's boxes do, unsaved edits included.
   const { world: foldWorld } = useScriptWorldNames();
   const world = useMemo<TryItWorld>(() => ({
-    snapshot, open: true, runScript: (tool, argsText, options) => tryWorldToolScript(tool, argsText, foldWorld, options),
+    // A new function per world change: the editor memoizes the snapshot on it.
+    snapshot: () => snapshot(), open: true, runScript: (tool, argsText, options) => tryWorldToolScript(tool, argsText, foldWorld, options),
   }), [snapshot, foldWorld]);
   const worldCode = useWorldToolCode();
   const byId = useMemo(() => new Map(worldTools.map((tool) => [tool.id, tool])), [worldTools]);

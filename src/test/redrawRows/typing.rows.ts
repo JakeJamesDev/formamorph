@@ -57,7 +57,7 @@ export const rows: RedrawRow[] = [
     change: 'Type the world name',
     layouts: [layout],
     // `linking host` hands the name to the library links.
-    redraws: [...(layout === 'desktop' ? ['app bar'] : []), 'history pill', 'save status', SCAN, 'linking host', ...DIRTY],
+    redraws: [...(layout === 'desktop' ? ['app bar'] : []), 'history pill', 'save status', SCAN, 'linking host', 'overview form', 'world details', ...DIRTY],
     prepare: () => passTime(100),
     act: rename,
   }, {

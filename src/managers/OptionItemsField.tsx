@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Meta } from '@/components/ui/typography';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { PlacementRows } from '@/managers/PlacementsSection';
@@ -29,7 +29,9 @@ export function OptionItemsField({ state, name, placements, onChange, valueId }:
   valueId: string;
 }) {
   const { t } = useTranslation('editor');
-  const { entities, locations, placeholders } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const locations = useAuthoredWorld('locations');
+  const placeholders = useDerivedWorld('allPlaceholders');
   const labelId = useId();
   const label = (text: string, fallback: string) => labelPlaceholders(text, placeholders) || fallback;
   const recipient = (p: Placement, onWhere: (where: PlacementWhere) => void) => (

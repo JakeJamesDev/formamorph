@@ -1,6 +1,6 @@
 import { memo, useCallback } from 'react';
 import { useEditorListSearch, useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useReadWorld } from '@/contexts/authoredWorldStore';
 import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/components/listEditorHooks';
 import { editorToolSnapshot } from '@/lib/tools/editorToolSnapshot';
@@ -32,7 +32,7 @@ export const ToolList = memo(ToolListBody);
 export function ToolDetailBody() {
   const selectedId = useEditorView('selection:tools');
   const onSelect = useSelectTab('tools');
-  const { getWorldData } = useGameData();
+  const getWorldData = useReadWorld();
   // Try It reads the world as the editor holds it, unsaved edits included.
   const snapshot = useCallback(() => editorToolSnapshot(getWorldData()), [getWorldData]);
   const detail = useWorldToolsDetail({ selectedId, onSelect, snapshot, ...useToolDraft() });

@@ -6,6 +6,7 @@ import { listEditorDetail, listEditorToolbar, useListEditorList } from '@/compon
 import type { PlaceholderOwnerRef } from '@/lib/placeholderHomes';
 import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useWorldPlaceholdersDetail, useWorldPlaceholdersList, useWorldPlaceholdersToolbar } from '@/managers/useWorldPlaceholdersAdapter';
+import { usePlaceholderCopyFooter } from '@/managers/PlaceholderDetail';
 import { useEditorTabTables } from '../../editorParts';
 import { useSelectTab } from '../useSelectTab';
 
@@ -32,7 +33,7 @@ export function PlaceholderListBody() {
 }
 export const PlaceholderList = memo(PlaceholderListBody);
 
-function usePlaceholdersPanel() {
+export function PlaceholderDetailBody() {
   const selectedId = useEditorView('selection:placeholders');
   const { navigateToItem } = useEditorActions();
   const { placeholderTabs } = useEditorTabTables();
@@ -46,15 +47,12 @@ function usePlaceholdersPanel() {
       ? navigateToItem('dictionary', owner.id)
       : navigateToItem(owner.kind === 'entity' ? 'entities' : 'items', owner.id, 'placeholders')), [navigateToItem]),
   });
-  return listEditorDetail(detail, selectedId);
-}
-
-export function PlaceholderDetailBody() {
-  return <>{usePlaceholdersPanel().detail}</>;
+  return <>{listEditorDetail(detail, selectedId).detail}</>;
 }
 export const PlaceholderDetail = memo(PlaceholderDetailBody);
 
 /** The copy's footer under the detail. */
-export function PlaceholderFooter() {
-  return <>{usePlaceholdersPanel().footer}</>;
+export function PlaceholderFooterBody() {
+  return <>{usePlaceholderCopyFooter(useEditorView('selection:placeholders'), useSelectTab('placeholders'))}</>;
 }
+export const PlaceholderFooter = memo(PlaceholderFooterBody);

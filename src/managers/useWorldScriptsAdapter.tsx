@@ -12,8 +12,7 @@ import { HelpButton } from '@/components/HelpButton';
 import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
 import type { DetailSideAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
-import { useGameData } from '@/contexts/GameDataContext';
-import { useAuthoredWorldStore, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
+import { slicesToRead, type WorldData, useAuthoredWorld, useAuthoredWorldPick, useAuthoredWorldStore, useDerivedWorld, useReadWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { useCodeCardNavigation } from '@/lib/codeCardNavigation';
 import { BlueprintIcon, EffectIcon, ELEMENT_ICONS, EntityIcon, ItemIcon, SkillIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
@@ -198,7 +197,7 @@ function WorldScriptDetail({ entry, home, onWrite, autoFocus }: {
 }) {
   const { script } = entry;
   const context = useScriptBoxContext(home);
-  const { placeholders } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
   const back = useListDetailBack();
   useHelpFocus(scriptFocus(entry, placeholders));
   // A stat's, trait's, item's, Effect's or Skill's Find All Uses row opens its owner's tab, so only a world script's lands here.
@@ -226,7 +225,8 @@ function WorldScriptDetail({ entry, home, onWrite, autoFocus }: {
 /** A World Tool's script in the tab: its code alone, since its name and timing are the Tool's (T02-6). */
 function ToolScriptDetail({ entry, toolId, onWrite }: { entry: ScriptEntry; toolId: string; onWrite: (edits: ScriptEdit[]) => void }) {
   const { t } = useTranslation('editor');
-  const { worldTools, placeholders } = useGameData();
+  const worldTools = useAuthoredWorld('tools');
+  const placeholders = useDerivedWorld('allPlaceholders');
   const worldCode = useWorldToolCode();
   useHelpFocus(scriptFocus(entry, placeholders));
   const tool = worldTools.find((each) => each.id === toolId);
@@ -251,7 +251,7 @@ function ToolScriptDetail({ entry, toolId, onWrite }: { entry: ScriptEntry; tool
 /** The detail footer's way to what holds the script: its own tab, the script revealed. A world script has none (Q46). */
 function OpenOwnerFooter({ entry }: { entry: ScriptEntry }) {
   const { t } = useTranslation('editor');
-  const { placeholders } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
   const navigation = useCodeCardNavigation();
   const { box, entity, script, home } = entry;
   if (!navigation) return null;
@@ -300,18 +300,51 @@ const ownerParentIds = (groups: ReturnType<typeof scriptOwnerGroups>) => groups.
   kindGroupId(kind), ...(FLAT_KINDS.has(kind) ? [] : owners.map((owner) => ownerGroupId(kind, owner.id))),
 ]);
 
+const once = <T,>(make: () => T) => {
+  let held: { value: T } | undefined;
+  return () => (held ??= { value: make() }).value;
+};
+
+/** The views' entries and groups of one world, each built on first use. */
+function buildScriptViews(world: ScriptTreeWorld) {
+  const turn = once(() => worldScriptEntries(world));
+  const item = once(() => itemScriptEntries(world));
+  const effect = once(() => effectScriptEntries(world));
+  const skill = once(() => skillScriptEntries(world));
+  const tool = once(() => toolScriptEntries(world));
+  // The order of `listedScriptEntries`.
+  const entries = once(() => [...turn(), ...item(), ...effect(), ...skill(), ...tool()]);
+  return {
+    turn, item, effect, entries,
+    byTiming: once(() => scriptsByTiming(turn())),
+    toolsByTiming: once(() => scriptsByTiming(tool())),
+    itemsByTiming: once(() => itemScriptsByTiming(item())),
+    ownerGroups: once(() => scriptOwnerGroups(world, entries())),
+  };
+}
+
+const VIEWS = new WeakMap<ScriptTreeWorld, ReturnType<typeof buildScriptViews>>();
+
+/** Keyed on the world object, so the toolbar and the list share one pass. */
+function scriptViews(world: ScriptTreeWorld) {
+  let views = VIEWS.get(world);
+  if (!views) VIEWS.set(world, views = buildScriptViews(world));
+  return views;
+}
+
 /** The groups Collapse All folds in one view. */
 function viewParentIds(world: ScriptTreeWorld, view: ScriptsView): string[] {
+  const views = scriptViews(world);
   switch (view) {
-    case 'turn': return turnGroupIds(scriptsByTiming(worldScriptEntries(world)), scriptsByTiming(toolScriptEntries(world)));
+    case 'turn': return turnGroupIds(views.byTiming(), views.toolsByTiming());
     case 'each': return [];
-    case 'items': return itemParentIds(itemScriptsByTiming(itemScriptEntries(world)));
-    case 'owners': return ownerParentIds(scriptOwnerGroups(world, listedScriptEntries(world)));
+    case 'items': return itemParentIds(views.itemsByTiming());
+    case 'owners': return ownerParentIds(views.ownerGroups());
   }
 }
 
 /** Whether `id` is a script or a group row in any view. */
-export function holdsScript(id: string, data: ReturnType<ReturnType<typeof useGameData>['getWorldData']>): boolean {
+export function holdsScript(id: string, data: WorldData): boolean {
   const world: ScriptTreeWorld = {
     ...data, statGroups: data.statGroups ?? [], traitGroups: data.traitGroups ?? [], placeholders: data.placeholders ?? [], worldTools: data.tools,
   };
@@ -337,14 +370,26 @@ export function useReadScriptTreeWorld(): () => ScriptTreeWorld {
   }, [world]);
 }
 
+const treeSlices = slicesToRead('scripts', 'stats', 'statGroups', 'traits', 'traitGroups', 'entities', 'items', 'itemGroups', 'effects', 'effectGroups', 'skills', 'skillGroups', 'tools');
+
+/** One object for every reader of the same values, keyed on the script list. */
+const TREES = new WeakMap<readonly Script[], ScriptTreeWorld>();
+
+function sharedTreeWorld(next: ScriptTreeWorld & { scripts: readonly Script[] }): ScriptTreeWorld {
+  const held = TREES.get(next.scripts);
+  if (held && (Object.keys(next) as (keyof ScriptTreeWorld)[]).every((key) => held[key] === next[key])) return held;
+  TREES.set(next.scripts, next);
+  return next;
+}
+
 /** The world as the script lists read it, renewed only when one of its slices changes. */
 export function useScriptTreeWorld(): ScriptTreeWorld {
-  const {
-    worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, skills, skillGroups, worldTools,
-  } = useGameData();
-  return useMemo(() => ({
-    scripts: worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, skills, skillGroups, worldTools,
-  }), [worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, skills, skillGroups, worldTools]);
+  const slices = useAuthoredWorldPick(treeSlices)!;
+  const placeholders = useDerivedWorld('allPlaceholders');
+  return useMemo(() => {
+    const { tools, ...rest } = slices;
+    return sharedTreeWorld({ ...rest, placeholders, worldTools: tools });
+  }, [slices, placeholders]);
 }
 
 /** Adds a script to a home and selects it, with the focus on its box. One identity while its callers keep theirs. */
@@ -412,23 +457,18 @@ export interface ScriptsListOptions {
 export function useWorldScriptsList({ selectedId, onSelect, setFocusKey, collapse, view, setView, refused, setRefused }: ScriptsListOptions): ListSideAdapter {
   const { t } = useTranslation('editor');
   const bar = useWorldScriptsToolbar({ onSelect, setFocusKey, view, collapse });
-  const { placeholders } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
   const write = useScriptWrites();
   const treeWorld = useScriptTreeWorld();
-  const turnEntries = useMemo(() => worldScriptEntries(treeWorld), [treeWorld]);
-  const itemEntries = useMemo(() => itemScriptEntries(treeWorld), [treeWorld]);
-  const effectEntries = useMemo(() => effectScriptEntries(treeWorld), [treeWorld]);
-  const skillEntries = useMemo(() => skillScriptEntries(treeWorld), [treeWorld]);
-  const toolEntries = useMemo(() => toolScriptEntries(treeWorld), [treeWorld]);
-  const entries = useMemo(
-    () => [...turnEntries, ...itemEntries, ...effectEntries, ...skillEntries, ...toolEntries],
-    [turnEntries, itemEntries, effectEntries, skillEntries, toolEntries],
-  );
-  const byTiming = useMemo(() => scriptsByTiming(turnEntries), [turnEntries]);
-  const toolsByTiming = useMemo(() => scriptsByTiming(toolEntries), [toolEntries]);
-  const itemsByTiming = useMemo(() => itemScriptsByTiming(itemEntries), [itemEntries]);
+  const views = scriptViews(treeWorld);
+  const itemEntries = views.item();
+  const effectEntries = views.effect();
+  const entries = views.entries();
+  const byTiming = views.byTiming();
+  const toolsByTiming = views.toolsByTiming();
+  const itemsByTiming = views.itemsByTiming();
   const byKey = useMemo(() => new Map(entries.map((entry) => [entry.key, entry])), [entries]);
-  const ownerGroups = useMemo(() => scriptOwnerGroups(treeWorld, entries), [treeWorld, entries]);
+  const ownerGroups = views.ownerGroups();
   const ownerParents = useMemo(() => ownerParentIds(ownerGroups), [ownerGroups]);
   const itemParents = useMemo(() => itemParentIds(itemsByTiming), [itemsByTiming]);
 
@@ -683,10 +723,10 @@ export function useWorldScriptsList({ selectedId, onSelect, setFocusKey, collaps
 /** The selected script's box, or the tab's heading, and the way to its owner. */
 export function useWorldScriptsDetail({ focusKey }: { focusKey: string | null }): DetailSideAdapter {
   const { t } = useTranslation('editor');
-  const { getWorldData } = useGameData();
+  const getWorldData = useReadWorld();
   const write = useScriptWrites();
   const treeWorld = useScriptTreeWorld();
-  const byKey = useMemo(() => new Map(listedScriptEntries(treeWorld).map((entry) => [entry.key, entry])), [treeWorld]);
+  const byKey = useMemo(() => new Map(scriptViews(treeWorld).entries().map((entry) => [entry.key, entry])), [treeWorld]);
 
   const detail = (id: string | null) => {
     const entry = id ? byKey.get(id) : undefined;

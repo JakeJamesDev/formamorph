@@ -43,6 +43,17 @@ export function useAuthoredWorldStore() {
   return { get: (key: Slice) => fieldOf(world, key), getSnapshot: () => slices, snapshot: () => slices, subscribe: () => () => {} };
 }
 
+export function useAuthoredWorldStoreOptional() {
+  const world = useWorld();
+  const store = useAuthoredWorldStore();
+  return world ? store : null;
+}
+
+export function useReadWorldOptional() {
+  const world = useWorld();
+  return () => (world ? (world.getWorldData as () => unknown)() : null);
+}
+
 export const useWorldSelect = <T,>(select: (slices: WorldSlices) => T): T => select(useAuthoredWorldStore().getSnapshot());
 
 export function useLiveWorldData() {

@@ -5,7 +5,7 @@ import { FilePlus, FolderPlus } from 'lucide-react';
 import { BlueprintIcon } from '@/lib/elementIcons';
 import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
 import { useEditorMode } from '@/lib/editorMode';
 import { blueprintsPlaceholderGroup } from '@/lib/placeholderBlueprints';
@@ -53,7 +53,8 @@ function usePlaceholderNodes() {
 
 function usePlaceholdersAdd(onSelect: (id: string | null) => void): ListSideAdapter['add'] {
   const { t } = useTranslation('editor');
-  const { placeholderGroups, addPlaceholder, addPlaceholderGroup } = useGameData();
+  const placeholderGroups = useAuthoredWorld('placeholderGroups');
+  const { addPlaceholder, addPlaceholderGroup } = useWorldActions();
   const { advanced } = useEditorMode();
 
   const handleAddPlaceholder = (typed: string) => {
@@ -105,7 +106,8 @@ export function useWorldPlaceholdersToolbar({ onSelect, collapse }: Pick<Placeho
 export function useWorldPlaceholdersList({ selectedId, onSelect, collapse }: PlaceholdersListOptions):
 { adapter: ListSideAdapter; dialog: ReactNode } {
   const { t } = useTranslation('editor');
-  const { placementLetters, placeholderOwners } = useGameData();
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
   const { placeholders, lists } = usePlaceholderStore();
   const { rowRules, dialog } = usePlaceholderRowActions({ selectedId, onSelect });
   const { nodes, parents } = usePlaceholderNodes();

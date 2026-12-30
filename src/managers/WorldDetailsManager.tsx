@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorld, useAuthoredWorldPick, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useSettings } from '@/contexts/SettingsContext';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Checkbox } from "@/components/ui/checkbox";
@@ -107,14 +107,16 @@ const PanelFooter = ({ status, onReset }: { status: PromptStatus; onReset?: () =
 // eslint-disable-next-line no-restricted-syntax -- chip tokens, not text
 const SAMPLE_ONLY_CHIPS = new Set(['<NOTES>', '<TIME>']);
 
+const promptSlices = slicesToRead('worldOverview', 'stats', 'statGroups', 'locations', 'connections', 'entities', 'traits', 'traitGroups', 'dictionaries', 'items', 'placements', 'slots', 'bodies', 'currencies', 'options');
+
 const CustomPromptsSection = ({ kind, onKindChange }: {
   kind: WorldPromptKind;
   onKindChange: (kind: WorldPromptKind) => void;
 }) => {
-  const {
-    worldOverview, updateWorldOverview, stats, statGroups, locations, connections, entities, traits, traitGroups, dictionaries,
-    placeholders, items, placements, slots, bodies, currencies, options: worldOptions,
-  } = useGameData();
+  const world = useAuthoredWorldPick(promptSlices)!;
+  const { worldOverview } = world;
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateWorldOverview } = useWorldActions();
   const { t } = useTranslation('editor');
   const {
     paragraphLimit, maxTokens, markdownOutput, activeSectionStyle, limitActiveCharacters, activeCharacterLimit,
@@ -127,10 +129,7 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
   // fall through to the shared samples, exactly as they do for a live game between turns.
   const previewValues = useMemo(
     () => {
-      const authored = omitValues(chipValues(authoredChipScene({
-        worldOverview, stats, statGroups, locations, connections, entities, traits, traitGroups, dictionaries, placeholders,
-        items, placements, slots, bodies, currencies, options: worldOptions,
-      })), (key) => SAMPLE_ONLY_CHIPS.has(variableForToken(key)?.token ?? ''));
+      const authored = omitValues(chipValues(authoredChipScene({ ...world, placeholders })), (key) => SAMPLE_ONLY_CHIPS.has(variableForToken(key)?.token ?? ''));
       return composePreviewValues(
         {
           paragraphLimit, maxTokens, markdownOutput, sectionStyle: activeSectionStyle,
@@ -142,8 +141,7 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
     [
       paragraphLimit, maxTokens, markdownOutput, activeSectionStyle, limitActiveCharacters, activeCharacterLimit,
       language,
-      worldOverview, stats, statGroups, locations, connections, entities, traits, traitGroups, dictionaries, placeholders,
-      items, placements, slots, bodies, currencies, worldOptions,
+      world, placeholders,
     ],
   );
   const [resetKind, setResetKind] = useState<WorldPromptKind | null>(null);
@@ -277,7 +275,9 @@ const ReadmeSection = ({ focusField, fieldReveal }: {
   fieldReveal?: FieldReveal | null;
 }) => {
   const { t } = useTranslation('editor');
-  const { worldOverview, updateWorldOverview, placeholders } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateWorldOverview } = useWorldActions();
   // Opens on the Introduction, except for a world that only has the older Gameplay readme — an author
   // whose readme is on the other tab would otherwise be met by an empty field where their text used to be.
   const [tab, setTab] = useState<ReadmeTab>(() =>
@@ -348,7 +348,9 @@ const WorldDetailsManager = ({ focusField, fieldReveal, place, onPlaceChange, ta
   tabs: readonly (PanelTab & { value: OverviewPanelTab })[];
 }) => {
   const { t } = useTranslation('editor');
-  const { worldOverview, updateWorldOverview, placeholders } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateWorldOverview } = useWorldActions();
   // The description shows in the library, before a playthrough exists — so placeholders can never be rolled
   // for it. No chip family here: any `{{ph…}}` an old world carries stays inert text, exactly as it'd read.
   const plainVocab = useMemo(() => plainVocabulary(), []);

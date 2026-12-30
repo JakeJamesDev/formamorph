@@ -15,7 +15,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useGameData } from '@/contexts/GameDataContext';
 import { useAuthoredWorld, useAuthoredWorldStore, useDerivedWorld, useWorldActions, useWorldSelect } from '@/contexts/authoredWorldStore';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { isMediaRef, mediaEntry, mediaNameFromFile, mediaNameKey, resolveMedia, urlFileName } from '@/lib/mediaList';
@@ -416,8 +415,7 @@ export function LinkedImageUpload({ value, onChange, subject, ...upload }: {
   onChange: (link: GalleryLink | null, data?: string) => void;
   subject: string | undefined;
 } & Omit<ComponentProps<typeof ImageUpload>, 'value' | 'onChange' | 'choose'>) {
-  const { worldOverview } = useGameData();
-  const list = worldOverview.mediaList;
+  const list = useAuthoredWorld('worldOverview').mediaList;
   const place = useSinglePlacement(subject);
   const stored = value && typeof value === 'object' ? ('data' in value ? value.data : 'mediaId' in value ? value : undefined) : value;
   const data = resolveMedia(stored, list, 'image')?.data ?? '';

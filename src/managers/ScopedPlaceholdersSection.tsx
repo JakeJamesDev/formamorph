@@ -4,7 +4,7 @@ import { ListEditor } from '@/components/ListEditor';
 import { PlaceholderStoreProvider, usePlaceholderStore, usePlaceholderStoreOptional, type PlaceholderStore } from '@/contexts/PlaceholderStoreContext';
 import { useEditorMode } from '@/lib/editorMode';
 import { OWNER_NAME_SEPARATOR, labelPlaceholders } from '@/lib/placementLetters';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
 import { placeholderList, placeholderOwnerRef, type PlaceholderHome, type PlaceholderOwnerKind } from '@/lib/placeholderHomes';
 import { ownerPlaceholderNodes } from '@/lib/placeholderScopes';
 import PlaceholderList from './PlaceholderList';
@@ -31,7 +31,7 @@ interface ScopedSelection {
 const ScopedPlaceholdersEditor = ({ home, selectedId, onSelect, onOpenWorldPlaceholder }: ScopedSelection & { home: PlaceholderHome & { ownerId: string } }) => {
   const { t } = useTranslation('editor');
   const { placeholders, lists, owners } = usePlaceholderStore();
-  const letters = useGameDataOptional()?.placementLetters;
+  const letters = useDerivedWorldOptional('placementLetters');
   const { detail, footer, fills } = usePlaceholderDetail({ selectedId, onSelect: onOpenWorldPlaceholder });
   // A duplicate lands in its source's list, so a shared row's duplicate opens on the top-level tab (Q39).
   const openDuplicate = (rowId: string, sourceId: string) => {

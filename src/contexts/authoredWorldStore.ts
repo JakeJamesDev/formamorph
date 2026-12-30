@@ -117,6 +117,9 @@ export function useAuthoredWorldStore(): AuthoredWorldStore {
   return store;
 }
 
+/** The store, or null outside a world, for a reader that reads it when it needs the world. */
+export const useAuthoredWorldStoreOptional = (): AuthoredWorldStore | null => useContext(AuthoredWorldContext);
+
 /** One world list or the overview; a write to another one never redraws the reader. Throws outside a world. */
 export const useAuthoredWorld = <K extends keyof WorldSlices>(key: K): WorldSlices[K] => useStoreSlice(useAuthoredWorldStore(), key)!;
 
@@ -188,4 +191,10 @@ export function useLiveWorldData(active = true): WorldData {
 export function useReadWorld(): () => WorldData {
   const store = useAuthoredWorldStore();
   return useCallback(() => buildWorldData(store.getSnapshot()), [store]);
+}
+
+/** The same, or null outside a world. */
+export function useReadWorldOptional(): () => WorldData | null {
+  const store = useContext(AuthoredWorldContext);
+  return useCallback(() => store && buildWorldData(store.getSnapshot()), [store]);
 }

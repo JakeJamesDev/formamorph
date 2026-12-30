@@ -11,7 +11,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Tip } from '@/components/ui/tooltip';
 import AudioPlayer from '@/components/game/AudioPlayer';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { addedEntries } from '@/lib/mediaGallery';
 import { isMediaRef, mediaEntry, urlFileName } from '@/lib/mediaList';
 import { placeSound, resolveSound, type SoundValue } from '@/lib/mediaSounds';
@@ -37,7 +37,8 @@ export function MediaSoundSlot({ id, value, subject, onChange }: {
   onChange: (next: SoundWrite) => void;
 }) {
   const { t } = useTranslation('editor');
-  const { worldOverview, addMedia } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const { addMedia } = useWorldActions();
   const mounted = useMountedRef();
   const list = worldOverview.mediaList;
   const sound = resolveSound(value, list);

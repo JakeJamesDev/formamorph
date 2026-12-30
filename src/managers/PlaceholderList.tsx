@@ -20,7 +20,7 @@ import { EmptyListHint } from '@/components/EmptyListHint';
 import { TREE_INDENT } from '@/components/EditorRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useReadWorldOptional } from '@/contexts/authoredWorldStore';
 import type { PlaceholderSlices } from '@/lib/placeholderHomes';
 import { BlueprintRefusalNotice } from './BlueprintRefusalNotice';
 import { usePlaceholderRowActions } from './usePlaceholderRowActions';
@@ -55,14 +55,15 @@ const PlaceholderList = ({ selectedId, onSelect, openDuplicate, collapse }: {
 }) => {
   const { t } = useTranslation('editor');
   const { placeholders, setPlaceholders, placedIds, lists, setLists, scope } = usePlaceholderStore();
-  const world = useGameDataOptional();
+  const readWorld = useReadWorldOptional();
   // The last move across the Blueprints edge that was refused, and whether it was the group's removal.
   const [refusal, setRefusal] = useState<{ refusal: BlueprintRefusal; removing: boolean } | null>(null);
   /** Write every list, unless the change carries a placeholder across the Blueprints edge that something
    *  still holds on its side. */
   const commitLists = (next: PlaceholderSlices, removing = false) => {
     if (!setLists) return;
-    const refused = world ? blueprintMoveRefusal(world.getWorldData(), next) : null;
+    const world = readWorld();
+    const refused = world ? blueprintMoveRefusal(world, next) : null;
     setRefusal(refused && { refusal: refused, removing });
     if (!refused) setLists(next);
   };

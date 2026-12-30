@@ -8,7 +8,7 @@ import { BookPlus } from 'lucide-react';
 import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { randomUUID } from '@/lib/uuid';
 import type { Dictionary, FocusFieldHint } from '@/types';
 import type { DictionaryBookPanelTab } from '@/views/dictionaryBookPanelTabs';
@@ -98,7 +98,9 @@ export function useWorldDictionaryToolbar({ onSelect, collapse, library }: Omit<
 export function useWorldDictionaryList({ selectedId, onSelect, collapse: collapseState, library, pendingLinks }: DictionaryListOptions):
 { adapter: ListSideAdapter; dialog: ReactNode } {
   const { t } = useTranslation('editor');
-  const { placeholders, placementLetters, placeholderOwners } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
   const { dictionaries } = useDictionaryStore();
   const collapse = useDictionaryCollapse(collapseState);
   const parents = useMemo(() => dictionaryParentIds(dictionaries), [dictionaries]);
@@ -127,7 +129,7 @@ export function useWorldDictionaryList({ selectedId, onSelect, collapse: collaps
 export function useWorldDictionaryDetail({
   bookTab, onBookTabChange, bookPlaceholderId, onBookPlaceholderIdChange, onOpenWorldPlaceholder, entryTab, onEntryTabChange, focusField,
 }: DictionaryDetailOptions): DetailSideAdapter {
-  const { placeholders } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
   const { dictionaries } = useDictionaryStore();
 
   const detail = (id: string | null) => {

@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Hint } from '@/components/ui/typography';
 import { useEditorMode } from '@/lib/editorMode';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
 import { statCodeName } from '@/lib/statCodeNames';
 import { useRenameField } from '@/lib/useCodeRename';
 import type { Dictionary, Placeholder } from '@/types';
@@ -21,7 +21,7 @@ const DictionaryBookFields = ({ book, showEnabled = true }: { book: Dictionary; 
   const { advanced } = useEditorMode();
   // A book that owns placeholders is a node of the `placeholders` map, so a rename moves the owner segment
   // of every path through it. The map keys that segment through `statCodeName`, so the offer reads it so too.
-  const placeholders = useGameDataOptional()?.placeholders ?? EMPTY_PLACEHOLDERS;
+  const placeholders = useDerivedWorldOptional('allPlaceholders') ?? EMPTY_PLACEHOLDERS;
   const rename = useRenameField({
     root: 'placeholders',
     value: book.name,

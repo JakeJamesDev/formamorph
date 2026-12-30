@@ -11,6 +11,8 @@ Model rationale: Default rule: D9 settles the split, and the repo's own lint rul
 - [ ] A field reads the vocabulary it shows; the placeholder tree and the dictionary tree read the lists.
 - [ ] `PlaceholderField` holds no whole-world read. Tickets 12 to 14 leave it for this ticket.
 - [ ] No row still names a part only because another ticket's file read the whole world. Tickets 12 to 14 list such rows in their Landed sections.
+- [ ] The Location write row in `itemsLocations.rows.ts` holds the detail still. Ticket 13 left it open because `PlaceholderField` read the whole world.
+- [ ] A write to items or bodies does not redraw an open Pins tab on a location. `useTraitStore` subscribes to both; the tab gets a read of the pin values only. A row shows it.
 - [ ] The Effect's Tags field and `useStatEditorWorld` read only the values they show. A write to items, dictionaries or entity groups does not redraw the inner fields of the Effects detail. A row shows it.
 - [ ] The library editors provide their own stores through the same interface, and their tests pass unchanged.
 - [ ] Row in both layouts: typing an entity's name while a placeholder field shows does not redraw that field, unless its vocabulary changes.

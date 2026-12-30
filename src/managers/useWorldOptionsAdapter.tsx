@@ -22,7 +22,9 @@ import { focusOn, useHelpFocus } from '@/lib/formaquestion/helpFocus';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { Textarea } from '@/components/ui/textarea';
 import { Hint, Meta } from '@/components/ui/typography';
-import { useGameData } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorld, useAuthoredWorldPick, useWorldActions } from '@/contexts/authoredWorldStore';
+import { usePinWorld } from '@/contexts/usePinWorld';
+import type { PinEditorWorld } from '@/lib/placeholderPins';
 import { fieldFrame } from '@/lib/historyField';
 import { useRenameField } from '@/lib/useCodeRename';
 import { isAlwaysOn } from '@/lib/traitEffects';
@@ -91,7 +93,7 @@ function PinsField({ label, pins, onChange, source, world }: {
   pins: readonly PlaceholderPin[] | undefined;
   onChange: (pins: PlaceholderPin[]) => void;
   source: { kind: 'option'; optionId: string; valueId: string };
-  world: ReturnType<typeof useGameData>;
+  world: PinEditorWorld;
 }) {
   return (
     <div
@@ -466,10 +468,14 @@ const whenState = (on: boolean): string => (on
   ? i18n.t(($) => $.editor.useWorldOptionsAdapter.whenOn)
   : i18n.t(($) => $.editor.useWorldOptionsAdapter.whenOff));
 
+const presetSlices = slicesToRead('worldOverview', 'connections', 'items', 'placements', 'slots', 'bodies');
+
 /** The selected Option's fields. Every edit writes the world at once. */
 function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (next: WorldOption) => void }) {
   const { t } = useTranslation('editor');
-  const world = useGameData();
+  const pinWorld = usePinWorld()!;
+  const rest = useAuthoredWorldPick(presetSlices)!;
+  const world = useMemo(() => ({ ...pinWorld, ...rest }), [pinWorld, rest]);
   useHelpFocus(focusOn('option', option, world.placeholders));
   const rename = useRenameField({ root: 'options', value: option.name, siblings: world.options, ownId: option.id });
   const field = (name: string) => `option-${option.id}-${name}`;
@@ -664,7 +670,8 @@ function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (ne
 type OptionsSelection = { selectedId: string | null; onSelect: (id: string | null) => void };
 
 function useAddOption(onSelect: (id: string | null) => void) {
-  const { options, setWorldOptions } = useGameData();
+  const options = useAuthoredWorld('options');
+  const { setWorldOptions } = useWorldActions();
   return (name: string) => {
     const option = blankOption('choice', randomUUID(), name || i18n.t(($) => $.editor.useWorldOptionsAdapter.newOption), randomUUID);
     setWorldOptions([...options, option]);
@@ -675,7 +682,7 @@ function useAddOption(onSelect: (id: string | null) => void) {
 /** What the Options toolbar reads: it draws no row. */
 export function useWorldOptionsToolbar({ onSelect }: Pick<OptionsSelection, 'onSelect'>): ListToolbarAdapter {
   const { t } = useTranslation('editor');
-  const { options } = useGameData();
+  const options = useAuthoredWorld('options');
   return {
     add: { label: t(($) => $.editor.useWorldOptionsAdapter.addOption), onAdd: useAddOption(onSelect) },
     placeholder: t(($) => $.editor.useWorldOptionsAdapter.searchOptions),
@@ -686,7 +693,8 @@ export function useWorldOptionsToolbar({ onSelect }: Pick<OptionsSelection, 'onS
 /** The Options tab's list: the world's World Options in setup order. A drag reorders them. */
 export function useWorldOptionsList({ selectedId, onSelect }: OptionsSelection): ListSideAdapter {
   const { t } = useTranslation(['editor', 'shared']);
-  const { options, setWorldOptions } = useGameData();
+  const options = useAuthoredWorld('options');
+  const { setWorldOptions } = useWorldActions();
 
   const remove = (id: string) => {
     setWorldOptions(options.filter((o) => o.id !== id));
@@ -715,7 +723,8 @@ export function useWorldOptionsList({ selectedId, onSelect }: OptionsSelection):
 /** The Options tab's detail: the selected Option edits in place. */
 export function useWorldOptionsDetail(): DetailSideAdapter {
   const { t } = useTranslation('editor');
-  const { options, updateOption } = useGameData();
+  const options = useAuthoredWorld('options');
+  const { updateOption } = useWorldActions();
   const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
 
   return {

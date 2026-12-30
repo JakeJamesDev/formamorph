@@ -1,7 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useAuthoredWorldStore, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { ListToolbar } from '@/components/ListToolbar';
 import { SearchField } from '@/components/ui/search-field';
 import { Hint } from '@/components/ui/typography';
@@ -36,10 +36,11 @@ export interface MediaViewValues {
 
 /** New Layered Image: adds the entry as one Step and selects its card. */
 export function useNewLayeredImage(onSelect: (id: string | null) => void) {
-  const { worldOverview, addMedia } = useGameData();
+  const world = useAuthoredWorldStore();
+  const { addMedia } = useWorldActions();
   const step = useMediaStep();
   return () => {
-    const entry = newLayeredEntry(worldOverview.mediaList);
+    const entry = newLayeredEntry(world.get('worldOverview').mediaList);
     void step(i18n.t(($) => $.editor.useWorldMediaEditor.newLayeredStep, { name: entry.name }), () => addMedia({ [entry.id]: entry }));
     onSelect(`${ENTRY_ITEM_PREFIX}${entry.id}`);
   };
@@ -47,7 +48,14 @@ export function useNewLayeredImage(onSelect: (id: string | null) => void) {
 
 /** The gallery's sections and items, which the list and the detail both read. */
 function useMediaGalleryIndex({ filter, grouping, largestFirst, search }: MediaViewValues) {
-  const { worldOverview, entities, entityGroups, locations, dictionaries, bodies, items: worldItems, placeholders } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const locations = useAuthoredWorld('locations');
+  const dictionaries = useAuthoredWorld('dictionaries');
+  const bodies = useAuthoredWorld('bodies');
+  const worldItems = useAuthoredWorld('items');
+  const placeholders = useDerivedWorld('allPlaceholders');
   const allSections = useMemo(
     () => mediaSections({ worldOverview, entities, entityGroups, locations, dictionaries, bodies }),
     [worldOverview, entities, entityGroups, locations, dictionaries, bodies],
@@ -157,7 +165,8 @@ export function useWorldMediaDetail({ selectedId, onSelect, view, onGoTo, emptyF
   setEmptyFrame: (frame: MediaEmptyFrame | null) => void;
 }): { detail: ReactNode; held: boolean; fallback: string | null } {
   const { t } = useTranslation('editor');
-  const { worldOverview, entities } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const entities = useAuthoredWorld('entities');
   const { blankOnly, shownSections, term, allItems, selectable, totalItems, blankItems, placeholders } = useMediaGalleryIndex(view);
   const item = selectedId ? selectable.find((i) => i.id === selectedId) ?? blankItems.find((i) => i.id === selectedId) : undefined;
   const section = selectedId && !item ? selectedSection(shownSections, selectedId, term) : undefined;

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { Hint, Meta } from '@/components/ui/typography';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld } from '@/contexts/authoredWorldStore';
 import { ENTRY_ITEM_PREFIX, MEDIA_KIND_LABELS, type MediaItem, type MediaKind, type MediaParent } from '@/lib/mediaIndex';
 import { mediaUseLabel, variantUseLabel } from '@/lib/mediaUsage';
 import { labelPlaceholders } from '@/lib/placementLetters';
@@ -43,7 +43,7 @@ export function MediaEntryPanel({ item, placeholders, onGoTo, onSelect, openEdit
   openEditor?: boolean;
 }) {
   const { t } = useTranslation('editor');
-  const { worldOverview } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
   const { rename, askDelete, confirm } = useMediaEntryActions();
   const entry = item.mediaId ? worldOverview.mediaList?.[item.mediaId] : undefined;
   if (!entry) return null;

@@ -136,7 +136,16 @@ vi.mock('@/views/worldEditor/tabs/placeholders/PlaceholdersTab', async (real) =>
   PlaceholderToolbar: 'placeholder toolbar',
   PlaceholderList: 'placeholder list',
   PlaceholderDetail: 'placeholder detail',
+  PlaceholderFooter: 'placeholder footer',
 }));
+vi.mock('@/managers/WorldOverviewManager', async (real) => {
+  const actual = await real<typeof import('@/managers/WorldOverviewManager')>();
+  return { ...actual, default: (await import('@/test/redraws')).counted('overview form', actual.default) };
+});
+vi.mock('@/managers/WorldDetailsManager', async (real) => {
+  const actual = await real<typeof import('@/managers/WorldDetailsManager')>();
+  return { ...actual, default: (await import('@/test/redraws')).counted('world details', actual.default) };
+});
 vi.mock('@/views/worldEditor/tabs/tools/ToolsTab', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
   ToolToolbar: 'tool toolbar',
   ToolList: 'tool list',

@@ -64,6 +64,7 @@ const TABS = [
 export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second, fold, onSelect, twice }): RedrawRow[] => {
   const [toolbar, list, detail] = [`${part} toolbar`, `${part} list`, `${part} detail`];
   const world = { world: WORLD, mode: 'advanced' as const };
+  const feet = part === 'placeholder' ? ['placeholder footer'] : [];
   const selectFirst = async () => { await open(tab); await select(first); await passTime(2000); };
   const foldRow: RedrawRow[] = fold ? [{
     change: `Fold a ${label} group`,
@@ -77,7 +78,7 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second
     layouts: [layout],
     ...world,
     // Mobile's pushed detail covers the toolbar.
-    redraws: [...SELECT, list, detail, ...onSelect, ...(layout === 'mobile' ? ['mobile list holder'] : [])],
+    redraws: [...SELECT, list, detail, ...feet, ...onSelect, ...(layout === 'mobile' ? ['mobile list holder'] : [])],
     prepare: async () => { await selectFirst(); await back(layout, label); await passTime(2000); },
     act: () => select(second),
   });
@@ -85,7 +86,7 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second
     change: `Open ${label} for the first time`,
     layouts: [layout],
     ...world,
-    redraws: [...SWITCH_ON[layout], toolbar, list, detail, ...onSelect.filter((name) => name !== 'palette')],
+    redraws: [...SWITCH_ON[layout], toolbar, list, detail, ...feet, ...onSelect.filter((name) => name !== 'palette')],
     twice: [...twice.map((name) => `${part} ${name}`), 'sections bar'],
     act: async () => { openEditorTab(tab); await passTime(100); },
   }, {
@@ -93,7 +94,7 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second
     layouts: [layout],
     ...world,
     // The selection is kept, so mobile returns to its pushed detail.
-    redraws: [...SWITCH_ON[layout], list, detail, ...onSelect, ...(layout === 'desktop' ? [toolbar] : [])],
+    redraws: [...SWITCH_ON[layout], list, detail, ...feet, ...onSelect, ...(layout === 'desktop' ? [toolbar] : [])],
     prepare: async () => { await selectFirst(); await open(/Stats/); },
     act: async () => { openEditorTab(tab); await passTime(100); },
   }])];

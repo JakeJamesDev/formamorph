@@ -23,7 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint, Meta } from '@/components/ui/typography';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { applyImageOptimize, IMAGE_CAPS } from '@/lib/imageOptim';
 import { unionBox, type DrawnBox, type ImageFacts } from '@/lib/imageFacts';
@@ -182,7 +182,8 @@ const CHECKER = 'bg-[conic-gradient(hsl(var(--muted))_25%,transparent_0_50%,hsl(
 /** Preview As: Default Look, then every world entity by name. */
 export function PreviewAs({ rig, className }: { rig: Rig; className?: string }) {
   const { t } = useTranslation('editor');
-  const { entities, placeholders } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const placeholders = useDerivedWorld('allPlaceholders');
   const unnamed = t(($) => $.editor.layeredImageParts.unnamed);
   const named = useMemo(
     () => entities.map((e) => ({ id: e.id, name: labelPlaceholders(e.name, placeholders) || unnamed }))

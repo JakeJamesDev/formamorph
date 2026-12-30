@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Brush } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { galleryLink, outsidePlayPicture } from '@/lib/entityImages';
 import type { MediaUse } from '@/lib/mediaUsage';
@@ -22,7 +22,9 @@ export function EditMaskButton({ entry, uses, placeholders }: {
   placeholders: readonly Placeholder[];
 }) {
   const { t } = useTranslation('editor');
-  const { worldOverview, locations, addMedia } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const locations = useAuthoredWorld('locations');
+  const { addMedia } = useWorldActions();
   const step = useMediaStep();
   const [open, setOpen] = useState(false);
   const list = worldOverview.mediaList;

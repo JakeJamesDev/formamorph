@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useReducer, useState, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useAuthoredWorldStoreOptional, useDerivedWorldOptional, useGameDataActionsOptional } from '@/contexts/authoredWorldStore';
 import { updateOwnedStat } from '@/lib/ownedStats';
 import { updateOwnedTrait } from '@/lib/ownedTraits';
 import { setTraitLinkScripts } from '@/lib/blueprints';
@@ -147,61 +147,48 @@ const unsureLead = (t: TFunction<'editor'>, plan: CodeRenamePlan, count: number)
 
 /** Mount the offer and its dialog. Everything under it can ask through `useCodeRenameOffer`. */
 export function CodeRenameProvider({ children }: { children: ReactNode }) {
-  const world = useGameDataOptional();
-  const stats = useMemo(() => world?.stats ?? [], [world?.stats]);
-  const traits = useMemo(() => world?.traits ?? [], [world?.traits]);
-  const entities = useMemo(() => world?.entities ?? [], [world?.entities]);
-  const dictionaries = useMemo(() => world?.dictionaries ?? [], [world?.dictionaries]);
-  const traitGroups = useMemo(() => world?.traitGroups ?? [], [world?.traitGroups]);
-  const statGroups = useMemo(() => world?.statGroups ?? [], [world?.statGroups]);
-  // The tree as code reads it, so a rename of one node follows every path that passes through it.
-  const placeholders = useMemo(
-    () => ({ list: world?.placeholders ?? [], owners: world?.placeholderOwners }),
-    [world?.placeholders, world?.placeholderOwners],
-  );
-  const worldScripts = useMemo(() => world?.worldScripts ?? [], [world?.worldScripts]);
-  const worldTools = useMemo(() => world?.worldTools ?? [], [world?.worldTools]);
-  // What a Layer rename reads to tell which Layered Image a script resolves to.
-  const layered = useMemo(
-    () => ({ mediaList: world?.worldOverview?.mediaList, locations: world?.locations }),
-    [world?.worldOverview?.mediaList, world?.locations],
-  );
-  const items = useMemo(() => world?.items ?? [], [world?.items]);
-  const effects = useMemo(() => world?.effects ?? [], [world?.effects]);
-  const effectGroups = world?.effectGroups;
-  const skills = useMemo(() => world?.skills ?? [], [world?.skills]);
-  const skillGroups = world?.skillGroups;
-  const worldOpenings = world?.worldOverview?.openings;
-  const updateStat = world?.updateStat;
-  const updateTrait = world?.updateTrait;
-  const editEntity = world?.editEntity;
-  const setWorldScripts = world?.setWorldScripts;
-  const setWorldTools = world?.setWorldTools;
-  const updateItem = world?.updateItem;
-  const updateEffect = world?.updateEffect;
-  const updateSkill = world?.updateSkill;
+  const store = useAuthoredWorldStoreOptional();
+  const actions = useGameDataActionsOptional();
+  // A rename follows the tree as code reads it, which these two name.
+  const allPlaceholders = useDerivedWorldOptional('allPlaceholders');
+  const placeholderOwners = useDerivedWorldOptional('placeholderOwners');
   // A queue, because one Replace All can rename several things at once. Requests are held rather than
   // plans: each answer rewrites code the next request has to read, so a plan is built only once its
   // request reaches the front.
   const [queue, setQueue] = useState<CodeRenameRequest[]>([]);
+  // Followed only while a question is open, so it stays correct and an edit otherwise costs nothing.
+  const asking = queue.length > 0;
+  const [revision, followWorld] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => (asking && store ? store.subscribe(followWorld) : undefined), [asking, store]);
 
   const pending = useMemo(() => {
+    if (!queue.length) return null;
+    const world = store?.getSnapshot();
+    const stats = world?.stats ?? [], statGroups = world?.statGroups ?? [];
+    const traits = world?.traits ?? [], traitGroups = world?.traitGroups ?? [];
+    const entities = world?.entities ?? [], locations = world?.locations ?? [];
+    const placeholders = { list: allPlaceholders ?? [], owners: placeholderOwners };
+    // What a Layer rename reads to tell which Layered Image a script resolves to.
+    const layered = { mediaList: world?.worldOverview?.mediaList, locations: world?.locations };
     for (let i = 0; i < queue.length; i += 1) {
       const { traitId, openingOwner, ...request } = queue[i];
       const maps = traitId === undefined ? undefined
         : traitOwnerMaps({ traits, traitGroups, entities }, placeholders.list, traitId);
       const opening = request.root === 'openings' && openingOwner
-        ? openingRenameScope({ worldOpenings, entities, locations: layered.locations ?? [] }, openingOwner, request.oldName, placeholders.list)
+        ? openingRenameScope({ worldOpenings: world?.worldOverview?.openings, entities, locations }, openingOwner, request.oldName, placeholders.list)
         : null;
       const plan = planCodeRename({
-        ...request, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, effects, effectGroups, skills, skillGroups, traitOwnerMaps: maps,
+        ...request, stats, statGroups, traits, traitGroups, entities, placeholders,
+        dictionaries: world?.dictionaries ?? [], worldScripts: world?.scripts ?? [], worldTools: world?.tools ?? [],
+        items: world?.items ?? [], effects: world?.effects ?? [], effectGroups: world?.effectGroups,
+        skills: world?.skills ?? [], skillGroups: world?.skillGroups, traitOwnerMaps: maps,
         ...(request.root === 'layers' ? layered : {}),
         ...(opening && { opening }),
       });
       if (plan) return { plan, through: i };
     }
     return null;
-  }, [queue, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, effects, effectGroups, skills, skillGroups, layered, worldOpenings]);
+  }, [queue, store, revision, allPlaceholders, placeholderOwners]);
   const plan: CodeRenamePlan | null = pending?.plan ?? null;
   // What the dialog reads, kept past the answer: the plan goes as soon as the question is settled, and the
   // body would otherwise empty while the dialog is still animating out.
@@ -212,14 +199,6 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!pending && queue.length) setQueue([]);
   }, [pending, queue.length]);
-
-  // Held in a ref so the callback the name fields take never changes identity.
-  const now = {
-    stats, traits, worldScripts, worldTools, items, effects, skills, updateStat, updateTrait, updateItem, updateEffect, updateSkill, editEntity,
-    setWorldScripts, setWorldTools,
-  };
-  const latest = useRef(now);
-  latest.current = now;
 
   const offer = useCallback<OfferCodeRename>((request) => {
     setQueue((waiting) => [...waiting, request]);
@@ -244,10 +223,14 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
   const apply = (picked: ReadonlySet<string>) => {
     if (!plan) return;
     const edits = plan.pickBoxes ? pickedEdits(plan.pickBoxes, picked).edits : plan.edits;
+    const world = store?.getSnapshot();
+    const worldStats = world?.stats ?? [], worldTraits = world?.traits ?? [];
+    const ownScripts = world?.scripts ?? [], ownTools = world?.tools ?? [];
+    const worldItems = world?.items ?? [], worldEffects = world?.effects ?? [], worldSkills = world?.skills ?? [];
     const {
-      stats: worldStats, traits: worldTraits, worldScripts: ownScripts, worldTools: ownTools, items: worldItems, effects: worldEffects, skills: worldSkills,
-      updateStat: write, updateTrait: writeTrait, updateItem: writeItem, updateEffect: writeEffect, updateSkill: writeSkill, editEntity: edit, setWorldScripts: writeWorldScripts, setWorldTools: writeWorldTools,
-    } = latest.current;
+      updateStat: write, updateTrait: writeTrait, updateItem: writeItem, updateEffect: writeEffect, updateSkill: writeSkill,
+      editEntity: edit, setWorldScripts: writeWorldScripts, setWorldTools: writeWorldTools,
+    } = actions ?? {};
     const byId = new Map(worldStats.map((stat) => [stat.id, stat]));
     const traitById = new Map(worldTraits.map((trait) => [trait.id, trait]));
     // The Blueprint scripts this rename rewrites, so a link's snapshot of them moves with them.

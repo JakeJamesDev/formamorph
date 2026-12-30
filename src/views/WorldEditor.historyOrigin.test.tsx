@@ -193,6 +193,20 @@ describe('an undo of an edit made through a mirror', () => {
     });
   });
 
+  it('keeps a script that changes while the rename offer is open', async () => {
+    const { ctx } = renderWorldEditorBench(WORLD, 'advanced');
+    openEditorTab(/Placeholders/);
+    fireEvent.click(placeholderRow('Weather'));
+    const name = screen.getByPlaceholderText('e.g. Eye Color');
+    fireEvent.focus(name);
+    await step(() => { fireEvent.change(name, { target: { value: 'Sky' } }); });
+    await step(() => { fireEvent.blur(name); });
+    const [mood] = ctx().stats;
+    await step(() => { ctx().updateStat({ ...mood, scripts: boxScripts({ after: 'return placeholders.Weather.text.length + 1;' }) }); });
+    await step(() => { fireEvent.click(screen.getByRole('button', { name: 'Update Code' })); });
+    expect(codeAt(ctx().stats[0])).toBe('return placeholders.Sky.text.length + 1;');
+  });
+
   it('returns to the tab where the rename offer was accepted, not to the Stats tab', async () => {
     const { ctx } = renderWorldEditorBench(WORLD, 'advanced');
     openEditorTab(/Placeholders/);

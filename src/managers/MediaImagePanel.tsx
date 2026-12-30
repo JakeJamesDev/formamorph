@@ -5,7 +5,7 @@ import { Meta } from '@/components/ui/typography';
 import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { ImageRuleEditor, LOCATION_RULE_HOST, useEntityRuleHost } from '@/components/editor/ImageRuleCog';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { formatMediaBytes, mediaParentKey, totalBytes, type MediaItem, type MediaParent } from '@/lib/mediaIndex';
 import { mediaParentSpec } from '@/lib/mediaParents';
 import ModelStorageService from '@/services/ModelStorageService';
@@ -71,7 +71,10 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
   onSelect: (id: string) => void;
 }) {
   const { t } = useTranslation('editor');
-  const { entities, editEntity, locations, updateLocation, worldOverview, updateWorldOverview, addMedia } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const locations = useAuthoredWorld('locations');
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const { editEntity, updateLocation, updateWorldOverview, addMedia } = useWorldActions();
   const map = useMapBackground({ worldOverview, updateWorldOverview, addMedia, locations });
   const isMap = parent.kind === 'map';
   const { setRules } = useMediaItemActions();

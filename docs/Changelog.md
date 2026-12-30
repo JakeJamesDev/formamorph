@@ -146,6 +146,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Selecting on the World Editor's Media and Scripts tabs now does less work.** This helps large worlds most. Your selection stays as before.
     - **The World Editor no longer freezes in large worlds after it opens and when you pause editing.** A test world with 400 entities froze for about 20 seconds each time. Now a short pause remains only while Formaquestion is open.
     - **The World Editor does less work for each letter you type.** In large worlds, a letter now redraws fewer parts of the editor.
+    - **Editing on eight World Editor tabs, such as Scripts and Media, now does less work.** This helps large worlds most.
   - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.

@@ -17,7 +17,7 @@ import { layeredEntry } from '@/lib/mediaList';
 import { resolveLayered, type LayerReads } from '@/lib/layeredImages';
 import { useEntityLookReads } from '@/contexts/RuleSourceContext';
 import { FLAT_LOSSLESS, pictureFile } from '@/lib/layeredFlatten';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useAuthoredWorldOptional } from '@/contexts/authoredWorldStore';
 import type { MediaAsset, MediaList, Placeholder } from '@/types';
 import { EditLayersButton } from './LayeredImageEditor';
 import { entityParentId } from './MediaGallery';
@@ -48,7 +48,7 @@ function DownloadButton({ item, placeholders }: { item: MediaItem; placeholders:
   const mounted = useMountedRef();
   const [busy, setBusy] = useState(false);
   const blocked = useSupporterCopyBlock('downloadMedia');
-  const list = useGameDataOptional()?.worldOverview.mediaList;
+  const list = useAuthoredWorldOptional('worldOverview')?.mediaList;
   const reads = useEntityLookReads(entityParentId(item));
   if (item.linked) {
     return (

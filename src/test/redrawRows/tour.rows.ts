@@ -68,8 +68,10 @@ export const rows: RedrawRow[] = [...quietWrite, {
   layouts: ['desktop'],
   redraws: [
     'tour run', 'tour bar', 'tour notes', 'in game panel',
-    'routes', 'section rail', 'list pane', 'detail footer', 'detail panel', ...ON_TAB,
+    'routes', 'section rail', 'list pane', 'detail footer', 'detail panel', 'overview form', 'world details', ...ON_TAB,
   ],
+  // The tour reveals its field after the tab opens.
+  twice: ['overview form'],
   prepare: () => tourAt(toAnotherTab.from),
   act: () => stepBack(toAnotherTab.to),
 }, {
@@ -77,8 +79,9 @@ export const rows: RedrawRow[] = [...quietWrite, {
   layouts: ['mobile'],
   redraws: ['detail panel', 
     'tour run', 'tour bar', 'tour notes', 'in game sheet',
-    'routes', 'sections bar', 'mobile list holder', 'palette', ...ON_TAB,
+    'routes', 'sections bar', 'mobile list holder', 'palette', 'overview form', 'world details', ...ON_TAB,
   ],
+  twice: ['overview form'],
   prepare: () => tourAt(toAnotherTab.from),
   act: () => stepBack(toAnotherTab.to),
 }, {

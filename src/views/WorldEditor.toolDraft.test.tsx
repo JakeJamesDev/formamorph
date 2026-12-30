@@ -22,6 +22,12 @@ vi.mock('react-toastify', () => ({
   ToastContainer: () => null,
 }));
 
+const snapshots = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/tools/editorToolSnapshot', async (real) => {
+  const actual = await real<typeof import('@/lib/tools/editorToolSnapshot')>();
+  return { editorToolSnapshot: snapshots.mockImplementation(actual.editorToolSnapshot) };
+});
+
 const tool: Tool = {
   id: 't-roll', name: 'roll_fate', description: 'Purpose.', params: [], handler: { kind: 'template', body: 'Yes.' }, emptyResult: '', offeredTo: ['narration'],
 };
@@ -44,5 +50,14 @@ describe('an unsaved Tool draft', () => {
     expect(screen.getByText('half_made')).toBeInTheDocument();
     expect(ctx().worldTools).toHaveLength(1);
     expect(ctx().entities.some((e) => e.name === 'Odder Wick')).toBe(true);
+  });
+
+  // The draft's Variable menu and completions read the snapshot, so a write from outside the panel renews it.
+  it('reads the world again when a stat changes while it is open', () => {
+    const { ctx } = renderWorldEditorBench(WORLD, 'advanced');
+    openEditorTab(/Tools/);
+    fireEvent.click(screen.getByRole('button', { name: 'Add Tool' }));
+    act(() => { ctx().addStat({ id: 's', name: 'Courage', type: 'number', description: '', min: 0, max: 10, value: 5, regen: 0 } as never); });
+    expect(snapshots.mock.lastCall?.[0].stats?.map((stat: { name: string }) => stat.name)).toContain('Courage');
   });
 });
