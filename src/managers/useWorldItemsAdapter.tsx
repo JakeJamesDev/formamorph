@@ -9,7 +9,7 @@ import { usedByText } from '@/lib/usedByText';
 import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
 import { treeParentIds, type TreeCollapse } from '@/components/treeCollapse';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { arrayMove } from '@dnd-kit/sortable';
 import { defaultCurrencyPatch } from '@/lib/currency/rows';
 import { blankItem } from '@/lib/items';
@@ -52,7 +52,9 @@ export type ItemsDetailOptions = {
 };
 
 function useDuplicateItem(onSelect: (id: string | null) => void) {
-  const { items, itemGroups, setItems, setItemGroups } = useGameData();
+  const items = useAuthoredWorld('items');
+  const itemGroups = useAuthoredWorld('itemGroups');
+  const { setItems, setItemGroups } = useWorldActions();
   return (id: string) => {
     const next = duplicateItemNode(itemGroups, items, id);
     if (next.groups !== itemGroups) setItemGroups(next.groups);
@@ -64,7 +66,10 @@ function useDuplicateItem(onSelect: (id: string | null) => void) {
 /** What the Items toolbar draws: the + control and the folds. */
 export function useWorldItemsToolbar({ onSelect, collapse }: Pick<ItemsListOptions, 'onSelect' | 'collapse'>): ListToolbarAdapter {
   const { t } = useTranslation('editor');
-  const { items, itemGroups, setItems, addItemGroup, currencies } = useGameData();
+  const items = useAuthoredWorld('items');
+  const itemGroups = useAuthoredWorld('itemGroups');
+  const currencies = useAuthoredWorld('currencies');
+  const { setItems, addItemGroup } = useWorldActions();
   const { advanced } = useEditorMode();
   const treeRows = useMemo(() => flattenItemTree(itemGroups, items), [itemGroups, items]);
   const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
@@ -103,9 +108,13 @@ export function useWorldItemsToolbar({ onSelect, collapse }: Pick<ItemsListOptio
 /** The Items tab's list side: the folder tree and a flat sortable search over items. `dialog` is the delete confirmation. */
 export function useWorldItemsList({ selectedId, onSelect, collapse }: ItemsListOptions): { adapter: ListSideAdapter; dialog: ReactNode } {
   const { t } = useTranslation(['editor', 'shared']);
-  const {
-    items, itemGroups, setItems, removeItem, currencies, placeholders, placementLetters, placeholderOwners,
-  } = useGameData();
+  const items = useAuthoredWorld('items');
+  const itemGroups = useAuthoredWorld('itemGroups');
+  const currencies = useAuthoredWorld('currencies');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const { setItems, removeItem } = useWorldActions();
   const bar = useWorldItemsToolbar({ onSelect, collapse });
   const open = useRef<(pending: PendingItemRemoval) => void>(null);
   const duplicate = useDuplicateItem(onSelect);
@@ -156,7 +165,9 @@ export function useWorldItemsDetail({
   onSelect, tab, onTabChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, onOpenSkills, focusField,
 }: ItemsDetailOptions): DetailSideAdapter {
   const { t } = useTranslation('editor');
-  const { items, itemGroups, removeItemGroup } = useGameData();
+  const items = useAuthoredWorld('items');
+  const itemGroups = useAuthoredWorld('itemGroups');
+  const { removeItemGroup } = useWorldActions();
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const groupById = useMemo(() => new Map(itemGroups.map((group) => [group.id, group])), [itemGroups]);
   const duplicate = useDuplicateItem(onSelect);

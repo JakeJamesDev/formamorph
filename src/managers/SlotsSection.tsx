@@ -4,7 +4,7 @@ import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/so
 import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { Button } from '@/components/ui/button';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
@@ -20,7 +20,10 @@ import type { Slot } from '@/types';
 /** The world's equipment slots, by name and in order. Each Body gives a slot its capacity. */
 const SlotsSection = () => {
   const { t } = useTranslation(['editor', 'shared']);
-  const { slots, setSlots, updateSlot, removeSlot, items, bodies } = useGameData();
+  const slots = useAuthoredWorld('slots');
+  const items = useAuthoredWorld('items');
+  const bodies = useAuthoredWorld('bodies');
+  const { setSlots, updateSlot, removeSlot } = useWorldActions();
   const [pending, setPending] = useState<{ slot: Slot; text: string } | null>(null);
 
   const add = () => setSlots([...slots, { id: randomUUID(), name: i18n.t(($) => $.editor.slotsSection.newSlotName) }]);

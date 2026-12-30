@@ -19,7 +19,6 @@ import { useEntityRuleHost, useHostRuleText } from '@/components/editor/ImageRul
 import { DESTRUCTIVE_ROW_ACTION_HOVER } from '@/components/EditorRow';
 import { OptionSwitcher } from '@/components/SettingsRows';
 import { CHIP_BASE } from '@/components/Chip';
-import { useGameData } from '@/contexts/GameDataContext';
 import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { useWorldHistoryStep } from '@/contexts/worldRecorder';
 import { chanceChipStyle, relativeChance } from '@/lib/chanceColor';
@@ -141,7 +140,8 @@ export function RoutineTab({ entity, onChange, hereMark }: {
   hereMark?: string;
 }) {
   const { t } = useTranslation('editor');
-  const { locations, connections } = useGameData();
+  const locations = useAuthoredWorld('locations');
+  const connections = useAuthoredWorld('connections');
   const step = useWorldHistoryStep(KEEP_ORIGIN);
   const commit = (label: string, next: Entity) => step(label, () => onChange(next));
   const book = usePlaceBook();

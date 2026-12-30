@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyListHint } from '@/components/EmptyListHint';
 import type { DetailSideAdapter, ListEditorAdapter, ListEditorRow, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import type { ListSearch } from '@/components/listToolbarHooks';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { newLocation } from '@/lib/blankWorld';
 import { copyWithFreshRolls, duplicateAfter } from '@/lib/duplicateAfter';
 import { matchesListSearch } from '@/lib/listSearch';
@@ -67,7 +67,8 @@ export function shownLocation(
 /** What the Locations toolbar draws: the + control and the folds. */
 export function useWorldLocationsToolbar({ onSelect, collapse, view }: Pick<LocationsListOptions, 'onSelect' | 'collapse' | 'view'>): ListToolbarAdapter {
   const { t } = useTranslation('editor');
-  const { locations, addLocation } = useGameData();
+  const locations = useAuthoredWorld('locations');
+  const { addLocation } = useWorldActions();
   const treeRows = useMemo(() => locationRows(locations), [locations]);
   const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
   const canvas = view === 'canvas';
@@ -92,7 +93,11 @@ export function useWorldLocationsList({
   onCanvasSelection, entityPick,
 }: LocationsListOptions): ListSideAdapter {
   const { t } = useTranslation(['editor', 'shared']);
-  const { locations, placeholders, placementLetters, placeholderOwners, removeLocation, setLocations } = useGameData();
+  const locations = useAuthoredWorld('locations');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const { removeLocation, setLocations } = useWorldActions();
   const bar = useWorldLocationsToolbar({ onSelect, collapse, view });
 
   // The copy lands right after its original.
@@ -153,7 +158,10 @@ export function useWorldLocationsList({
 export function useWorldLocationsDetail({
   search, tab, onTabChange, focusField, onOpenEntityRoutine, connectionOpen, onConnectionOpened, entityPick,
 }: LocationsDetailOptions): DetailSideAdapter {
-  const { locations, placeholders, placementLetters, placeholderOwners } = useGameData();
+  const locations = useAuthoredWorld('locations');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
   const names = { placeholders, letters: placementLetters, owners: placeholderOwners };
   const shown = (id: string | null) => shownLocation(id, locations, search.term, names);
 

@@ -14,7 +14,7 @@ import {
 import { CorrectionMenuSection } from '@/components/corrections/CorrectionMenuSection';
 import { Tip } from '@/components/ui/tooltip';
 import { useNaturalRatio } from '@/components/game/WeatherBackground';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { bubbleMenuButtonProps } from '@/lib/bubbleMenuOpen';
 import { cn } from '@/lib/utils';
 import { toastError } from '@/lib/linkToast';
@@ -53,7 +53,9 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
   onShownChange: (shown: boolean) => void;
 }) {
   const { t } = useTranslation('editor');
-  const { worldOverview, locations, addMedia } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const locations = useAuthoredWorld('locations');
+  const { addMedia } = useWorldActions();
   const list = worldOverview.mediaList;
   const step = useMediaStep();
   const mounted = useMountedRef();
@@ -241,7 +243,7 @@ export function WeatherMaskTint({ image, pictures }: {
   image: GalleryImage | undefined;
   pictures?: ReadonlyMap<string, LayeredPicture>;
 }) {
-  const { worldOverview } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
   const entry = maskEntry(worldOverview.mediaList, image?.weatherMask);
   const layered = image ? pictures?.get(image.data) : undefined;
   const ratio = useNaturalRatio(entry && image ? (layered?.canvas ?? image.data) : undefined);

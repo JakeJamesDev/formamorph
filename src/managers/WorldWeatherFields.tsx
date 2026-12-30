@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { HintInfo } from '@/components/SettingsRows';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { InfoLabel } from '@/components/editor/InfoLabel';
@@ -25,7 +25,8 @@ const CLEAR_ONLY: WorldWeather = { allowed: ['clear'] };
 /** The world's Weather: the kinds it allows, and the weather a game starts in while it can change. */
 export const WorldWeatherFields = () => {
   const { t } = useTranslation('editor');
-  const { worldOverview, updateWorldOverview } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const { updateWorldOverview } = useWorldActions();
   const stored = worldOverview.weather ?? CLEAR_ONLY;
   // A hand-edited world can lack the list.
   const picked = useMemo(() => weatherKindSet(stored.allowed ?? []), [stored.allowed]);

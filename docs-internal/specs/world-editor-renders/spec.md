@@ -209,7 +209,7 @@ A good test does what an author does and asserts on what the author sees, or cou
 - The ten are the `WorldEditor.<name>.test.tsx` files named `fieldIdentity`, `authoringTour`, `scriptsTab`, `openingsTab`, `autoSave`, `tourStart`, `scriptSurfaces`, `historyFieldPulse`, `history` and `findFocus`.
 - Put the base and the branch in two folders on server-pc with `git archive`. Link `node_modules` from the formamorph clone that the test timing uses there.
 - Start both runs together, with two workers each, while no gate run or test timing works. Then move both folders to the server's trash folder.
-- A ticket that changes typing also reports the `typing` step of the editor-speed harness. The last recorded typing result there was 264 to 288 ms (p95) at 6x CPU slowdown. Ticket 11 repairs the harness, so its later results do not compare with that one. Each ticket compares its base with its branch.
+- A ticket that changes typing also reports the `typing` step of the editor-speed harness. The last recorded typing result there was 264 to 288 ms (p95) at 6x CPU slowdown. Ticket 11 repairs the harness, so its later results do not compare with that one. Each ticket compares its base with its branch. The step types in Entities only, so tickets 12 and 15 report it, and tickets 13 and 14 do not.
 
 ## Out of Scope
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { Button } from '@/components/ui/button';
 import { HintInfo } from '@/components/SettingsRows';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -212,7 +212,12 @@ const LocationConnections = ({ location, focusField, openRequest, onOpened }: {
   onOpened?: () => void;
 }) => {
   const { t } = useTranslation('editor');
-  const { locations, connections, addConnection, updateConnection, removeConnection, placeholders, placementLetters, placeholderOwners } = useGameData();
+  const locations = useAuthoredWorld('locations');
+  const connections = useAuthoredWorld('connections');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const { addConnection, updateConnection, removeConnection } = useWorldActions();
   const [target, setTarget] = useState('');
   const searchedId = focusField ? travelHintConnectionId(focusField.fieldKey) : null;
   const [opened, setOpened] = useState<ReadonlySet<string>>(

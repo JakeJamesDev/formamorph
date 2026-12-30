@@ -16,7 +16,7 @@ import { readImageAspect } from '@/lib/imageAspect';
 import { IMAGE_CAPS } from '@/lib/imageSlots';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { LinkedImageUpload } from './MediaPicker';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { bodySubject } from '@/lib/mediaImages';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { cn } from '@/lib/utils';
@@ -260,7 +260,8 @@ export function BodyLayoutEditor({ body, onChange, labelOf, selected, onSelect, 
     onChange(withOutline(body, outline.kind));
   };
 
-  const { placeholders, worldOverview } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const worldOverview = useAuthoredWorld('worldOverview');
   const mediaList = worldOverview.mediaList;
   const setImage = async (link: GalleryLink | null, placed?: string) => {
     const data = link ? placed ?? galleryLinkData(link, mediaList) : undefined;

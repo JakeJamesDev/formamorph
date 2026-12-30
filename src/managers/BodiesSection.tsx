@@ -4,7 +4,7 @@ import { type DragEndEvent } from '@dnd-kit/core';
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Copy, Plus, TriangleAlert, X } from 'lucide-react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
@@ -41,7 +41,13 @@ const ENTRY_LIST_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
 /** The world's Bodies in order, as expandable rows: a name, a layout and slot entries with a capacity. The first is the Default. */
 const BodiesSection = () => {
   const { t } = useTranslation(['editor', 'shared']);
-  const { bodies, setBodies, removeBody, slots, entities, traits, items, effects } = useGameData();
+  const bodies = useAuthoredWorld('bodies');
+  const slots = useAuthoredWorld('slots');
+  const entities = useAuthoredWorld('entities');
+  const traits = useAuthoredWorld('traits');
+  const items = useAuthoredWorld('items');
+  const effects = useAuthoredWorld('effects');
+  const { setBodies, removeBody } = useWorldActions();
   const [pending, setPending] = useState<{ body: Body; text: string } | null>(null);
   const collapse = useCardCollapse(bodies.map((b) => b.id));
   const [snap, setSnap] = useBodyLayoutSnap();

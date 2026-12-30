@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Plus, X } from 'lucide-react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { itemsInTabOrder } from '@/lib/itemGroupTree';
 import { Button } from '@/components/ui/button';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
@@ -50,7 +50,14 @@ const CurrenciesEditor = () => {
   const { t } = useTranslation(['editor', 'shared']);
   // The Currencies share the Equipment page.
   useHelpFocus(EQUIPMENT_FOCUS);
-  const { currencies, setCurrencies, updateCurrency, removeCurrency, stats, statGroups, entities, placeholders, items, itemGroups } = useGameData();
+  const currencies = useAuthoredWorld('currencies');
+  const stats = useAuthoredWorld('stats');
+  const statGroups = useAuthoredWorld('statGroups');
+  const entities = useAuthoredWorld('entities');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const items = useAuthoredWorld('items');
+  const itemGroups = useAuthoredWorld('itemGroups');
+  const { setCurrencies, updateCurrency, removeCurrency } = useWorldActions();
   const tabOrder = useMemo(() => itemsInTabOrder(itemGroups, items), [itemGroups, items]);
   const groups = useMemo(() => currencyStatGroups({ stats, statGroups, entities }), [stats, statGroups, entities]);
   const collapse = useCardCollapse(currencies.map((c) => c.id));

@@ -16,20 +16,24 @@ const FIELD: Partial<Record<Slice | Derived, string>> = {
   placeholders: 'worldPlaceholders', scripts: 'worldScripts', tools: 'worldTools', allPlaceholders: 'placeholders',
 };
 
-/** A suite mocks the hooks its panel reads: the optional one, the throwing one, or both. */
-const useWorld = (): Fields | null => {
-  const optional = Object.hasOwn(gameDataModule, 'useGameDataOptional');
-  const world: unknown = optional ? gameDataModule.useGameDataOptional() : gameDataModule.useGameData();
+/** A suite mocks the hooks its panel reads: the optional one, the throwing one, or both. Each form of a
+ *  per-value hook reads its own, and falls back to the other. */
+type WorldHook = 'useGameData' | 'useGameDataOptional';
+const readWorld = (preferred: WorldHook, fallback: WorldHook): Fields | null => {
+  const world: unknown = gameDataModule[Object.hasOwn(gameDataModule, preferred) ? preferred : fallback]();
   return (world as Fields | null | undefined) ?? null;
 };
+const useWorld = () => readWorld('useGameData', 'useGameDataOptional');
+const useOptionalWorld = () => readWorld('useGameDataOptional', 'useGameData');
 const fieldOf = (world: Fields | null, key: Slice | Derived) => world?.[FIELD[key] ?? key];
 
 const useRead = (key: Slice | Derived) => fieldOf(useWorld(), key) as never;
+const useReadOptional = (key: Slice | Derived) => fieldOf(useOptionalWorld(), key) as never;
 export const useAuthoredWorld = useRead;
-export const useAuthoredWorldOptional = useRead;
+export const useAuthoredWorldOptional = useReadOptional;
 export const useDerivedWorld = useRead;
-export const useDerivedWorldOptional = useRead;
-export const useGameDataActionsOptional = useWorld;
+export const useDerivedWorldOptional = useReadOptional;
+export const useGameDataActionsOptional = useOptionalWorld;
 export const useWorldActions = useWorld;
 
 /** The store over the mocked world: each read is the value this render holds. */
@@ -54,7 +58,7 @@ export function useReadWorld() {
 export const slicesToRead = (...keys: Slice[]) => keys;
 
 export function useAuthoredWorldPick(keys: readonly Slice[]) {
-  const world = useWorld();
+  const world = useOptionalWorld();
   const next: Fields | null = world && Object.fromEntries(keys.map((key) => [key, fieldOf(world, key)]));
   const held = useRef(next);
   const before = held.current;

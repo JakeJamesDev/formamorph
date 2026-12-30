@@ -9,6 +9,8 @@ Model rationale: Default rule: D9 settles the split, and the repo's own lint rul
 **What to build:** A placeholder field redraws only when its vocabulary changes. The placeholder and dictionary stores split into stable calls and per-value reads (spec, D9). A lint rule then refuses the whole-world hook in editor files (D8).
 
 - [ ] A field reads the vocabulary it shows; the placeholder tree and the dictionary tree read the lists.
+- [ ] `PlaceholderField` holds no whole-world read. Tickets 12 to 14 leave it for this ticket.
+- [ ] No row still names a part only because another ticket's file read the whole world. Tickets 12 to 14 list such rows in their Landed sections.
 - [ ] The Effect's Tags field and `useStatEditorWorld` read only the values they show. A write to items, dictionaries or entity groups does not redraw the inner fields of the Effects detail. A row shows it.
 - [ ] The library editors provide their own stores through the same interface, and their tests pass unchanged.
 - [ ] Row in both layouts: typing an entity's name while a placeholder field shows does not redraw that field, unless its vocabulary changes.

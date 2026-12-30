@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { applyItemDrop, itemDropDepth, visibleItemRows, type FlatItemNode } from '@/lib/itemGroupTree';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
 import { chipInput } from './chipInput';
@@ -19,7 +19,10 @@ const ItemTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveItem }:
   /** An item's delete, which may ask first. */
   onRemoveItem: (id: string) => void;
 }) => {
-  const { items, itemGroups, setItems, setItemGroups, placeholders } = useGameData();
+  const items = useAuthoredWorld('items');
+  const itemGroups = useAuthoredWorld('itemGroups');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { setItems, setItemGroups } = useWorldActions();
 
   const counts = useMemo(
     () => childCounts([...itemGroups.map((g) => g.parentId), ...items.map((l) => l.groupId)]),
