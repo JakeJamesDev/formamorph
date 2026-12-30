@@ -125,12 +125,17 @@ const beginsAt = (start: Pick<EntityStart, "place">, world: Pick<PlacesWorld, "l
 
 /** Each place `start`'s rows name, once per row, and whether the Start reaches it. A Player's Starting Location
  *  Start reaches every place (Q18). */
-function* rowPlaces(start: EntityStart, world: PlacesWorld) {
-  const reach = startReach(start.place, world);
+function* rowPlaces(start: EntityStart, reachOf: ReachOf) {
+  const reach = reachOf(start.place);
   for (const row of start.schedule) {
     for (const place of unique(placesOf(row.action))) yield { row, place, reached: reach.has(place) };
   }
 }
+
+/** The places the rows of a Start at `place` may use. */
+type ReachOf = (place: string) => ReadonlySet<string>;
+
+const reachIn = (world: PlacesWorld): ReachOf => (place) => startReach(place, world);
 
 /** Each row place Presence leaves out because its Start has no path there (Q8). A Start at a place the world lacks counts none. */
 export function unreachedRowPlaces(entity: PlacedEntity, world: PlacesWorld): string[] {
@@ -138,13 +143,13 @@ export function unreachedRowPlaces(entity: PlacedEntity, world: PlacesWorld): st
   const known = new Set(world.locations.map((l) => l.id));
   return unique(everyStart(entity)
     .filter((start) => start.place === PLAYER_START || known.has(start.place))
-    .flatMap((start) => [...rowPlaces(start, world)].filter(({ place, reached }) => !reached && known.has(place)).map(({ place }) => place)));
+    .flatMap((start) => [...rowPlaces(start, reachIn(world))].filter(({ place, reached }) => !reached && known.has(place)).map(({ place }) => place)));
 }
 
 /** The Presence of `entity` in `world`, the union over every Routine (Q18): only places the world has (Q19), in the
  *  order Starts, rows, Traversable first name them. A row place with no path from its Start is left out (Q8); a
  *  Player's Starting Location Start checks none (Q18). */
-export function presenceOf(entity: PlacedEntity, world: PlacesWorld): Presence {
+export function presenceOf(entity: PlacedEntity, world: PlacesWorld, reachOf = reachIn(world)): Presence {
   const known = new Set(world.locations.map((l) => l.id));
   if (!hasKind(entity)) {
     const places = unique(membership(entity)).filter((place) => known.has(place));
@@ -163,7 +168,7 @@ export function presenceOf(entity: PlacedEntity, world: PlacesWorld): Presence {
         const begins = at(place).begins;
         begins.set(routine.id, [...begins.get(routine.id) ?? [], start.id]);
       }
-      for (const { row, place, reached } of rowPlaces(start, world)) {
+      for (const { row, place, reached } of rowPlaces(start, reachOf)) {
         if (reached) at(place).rows.push({ kind: "row", routineId: routine.id, startId: start.id, rowId: row.id });
       }
     }
@@ -180,6 +185,23 @@ export function presenceOf(entity: PlacedEntity, world: PlacesWorld): Presence {
     ],
   }));
   return { places, anywhere };
+}
+
+/** `presenceOf` over one world that does not change, each entity's Presence and each Start place's reach worked out once. */
+export function presenceReader(world: PlacesWorld): (entity: PlacedEntity) => Presence {
+  const reaches = new Map<string, ReadonlySet<string>>();
+  const reach = reachIn(world);
+  const reachOf: ReachOf = (place) => {
+    let found = reaches.get(place);
+    if (!found) reaches.set(place, (found = reach(place)));
+    return found;
+  };
+  const read = new Map<PlacedEntity, Presence>();
+  return (entity) => {
+    let found = read.get(entity);
+    if (!found) read.set(entity, (found = presenceOf(entity, world, reachOf)));
+    return found;
+  };
 }
 
 /** Every place id `entity` names, whether or not a world has it: every Routine's Starts (Player's Starting Location is

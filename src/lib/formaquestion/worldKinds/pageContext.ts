@@ -1,5 +1,6 @@
 /** What a page builder reads besides its own item: the world, its names and its text reader. */
 import { withEffectiveCopies } from '@/lib/blueprints';
+import { presenceReader, type PlacesWorld } from '@/lib/entityPlaces';
 import { LIBRARY_EDITOR_SHOWS, type LibraryEditorField } from '@/lib/libraryEditorShows';
 import { allPlaceholders, placeholderOwners, type PlaceholderOwners } from '@/lib/placeholderHomes';
 import type { PinEditorWorld } from '@/lib/placeholderPins';
@@ -62,6 +63,10 @@ export interface PageContext {
   locationName(id: string): string;
   /** A location's name, or the Routine tab's name for the Start place that resolves to where the player begins. */
   placeName(id: string): string;
+  /** The places and links an entity's Presence reads. */
+  placesWorld: PlacesWorld;
+  /** Each entity's Presence in `placesWorld`, worked out once per build. */
+  presence: ReturnType<typeof presenceReader>;
   /** Authored text with its chips as names. */
   text(value: string | undefined): string;
   /** Every placeholder of the world, each Copy with the values it reads. */
@@ -101,9 +106,12 @@ export function pageContextOf(world: WorldIndexInput, { library = false }: PageO
   const locationName = (id: string) => world.locations.find((location) => location.id === id)?.name ?? absent('location');
   const owners = placeholderOwners(world);
   const placeholderName = (id: string) => qualifiedPlaceholderName(placeholders, id) ?? 'A missing placeholder';
+  const placesWorld = { locations: world.locations, connections: world.connections ?? [] };
   return {
     world,
     library,
+    placesWorld,
+    presence: presenceReader(placesWorld),
     shows: (field) => !library || LIBRARY_EDITOR_SHOWS[field],
     statName: (id, own = []) => ([...own, ...world.stats].find((stat) => stat.id === id)
       ?? world.entities.flatMap((entity) => entity.stats ?? []).find((stat) => stat.id === id))?.name ?? absent('stat'),

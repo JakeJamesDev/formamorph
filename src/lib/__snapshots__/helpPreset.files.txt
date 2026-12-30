@@ -260,7 +260,6 @@ src/lib/formaquestion/worldKinds/pinLines.ts
 src/lib/formaquestion/worldKinds/placeholderFields.ts
 src/lib/formaquestion/worldKinds/placeholderKind.ts
 src/lib/formaquestion/worldKinds/placeholderPins.ts
-src/lib/formaquestion/worldKinds/places.ts
 src/lib/formaquestion/worldKinds/promptFields.ts
 src/lib/formaquestion/worldKinds/promptKind.ts
 src/lib/formaquestion/worldKinds/scriptFields.ts

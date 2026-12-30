@@ -14,7 +14,6 @@ import type { PageContext } from './pageContext';
 import { authoredField } from './pageText';
 import { pinsText } from './pinLines';
 import { startingItemsText } from './startingItems';
-import { placesWorldOf } from './places';
 import { skip } from './skips';
 
 const ID = skip('An id');
@@ -54,7 +53,7 @@ function connectionsBlock(location: GameLocation, page: PageContext): string | u
 }
 
 function entitiesHere(location: GameLocation, page: PageContext): string | undefined {
-  const here = presenceLines(location.id, page.world.entities, placesWorldOf(page));
+  const here = presenceLines(location.id, page.world.entities, page.placesWorld, page.presence);
   return here.length ? `**Entities Here:**\n${here.map((line) => `- ${line.entity.name}: ${line.reasons.join('; ')}`).join('\n')}` : undefined;
 }
 
