@@ -275,6 +275,16 @@ const CONFETTI_ATTEMPTS = 260;
 const SNOW_COLORS = ['#ffffff', '#e3f1ff', '#bfe0ff'];
 const SNOWFLAKE_ATTEMPTS = 90;
 const SNOW_DOT_ATTEMPTS = 420;
+const HEART_COLORS = ['#ff5c8a', '#ff8fb1', '#ffc2d4', '#e8315f'];
+const HEART_ATTEMPTS = 110;
+const TINY_HEART_ATTEMPTS = 200;
+const HEART_PATH = 'M0 .9C-1.5 -.1 -.95 -1 -.45 -.9C-.2 -.87 -.05 -.7 0 -.5C.05 -.7 .2 -.87 .45 -.9C.95 -1 1.5 -.1 0 .9Z';
+/** Each petal's body, then the light edge along one side. */
+const PETAL_COLORS = [['#c81e45', '#f0567a'], ['#e23b62', '#ff8aa5'], ['#a3143a', '#d9395f'], ['#f27a97', '#ffc0cf']];
+const PETAL_ATTEMPTS = 150;
+const PETAL_PATH = 'M0 1C-.6 .8 -1.05 .1 -.9 -.45C-.78 -.92 -.3 -1.02 0 -.8C.3 -1.02 .8 -.9 .92 -.4C1.05 .15 .6 .8 0 1Z';
+const PETAL_EDGE_PATH = 'M0 1C-.6 .8 -1.05 .1 -.9 -.45C-.78 -.92 -.3 -1.02 0 -.8C-.35 -.82 -.6 -.6 -.64 -.2C-.68 .25 -.4 .7 0 1Z';
+const PETAL_CREASE_PATH = 'M0 .75C.05 .35 .16 0 .1 -.4';
 const EFFECT_CLEARANCE = 6;
 
 const NOISE_WORD = 'updated?|patch(?:ed)?|hot ?fix(?:ed)?|bug ?fix(?:ed)?|fix(?:ed)?|re-?upload(?:ed)?|wip|w\\.i\\.p\\.?|alpha|beta|demo|final|new|old|original|copy|modded|complete';
@@ -376,33 +386,91 @@ function snowflakePath(radius, barbs) {
   return path;
 }
 
-function snowPieces(random, width, height, keepOut) {
+/** Draws pieces at random spots clear of every box in `taken`. With `apart`, they stay clear of each other too. */
+function scatter(random, { attempts, width, height, taken, size, apart, draw }) {
   const pieces = [];
-  const taken = [...keepOut];
-  const color = () => SNOW_COLORS[Math.floor(random() * SNOW_COLORS.length)];
-  for (let index = 0; index < SNOWFLAKE_ATTEMPTS; index++) {
+  for (let index = 0; index < attempts; index++) {
     const x = random() * width;
     const y = random() * height;
-    const radius = 8 + random() ** 2 * 14;
-    if (touches(taken, x, y, radius)) continue;
-    taken.push({ left: x - radius, right: x + radius, top: y - radius, bottom: y + radius });
-    const path = snowflakePath(radius, radius > 13 ? [0.35, 0.65] : [0.55]);
-    pieces.push(`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(random() * 60)})" d="${path}" fill="none" stroke="${color()}" stroke-width="${(radius / 8).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" opacity="${(0.6 + random() * 0.4).toFixed(2)}"/>`);
-  }
-  for (let index = 0; index < SNOW_DOT_ATTEMPTS; index++) {
-    const x = random() * width;
-    const y = random() * height;
-    const radius = 0.8 + random() ** 2 * 3;
-    if (touches(taken, x, y, radius)) continue;
-    pieces.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius.toFixed(1)}" fill="${color()}" opacity="${(0.35 + random() * 0.55).toFixed(2)}"/>`);
+    const reach = size();
+    if (touches(taken, x, y, reach)) continue;
+    if (apart) taken.push({ left: x - reach, right: x + reach, top: y - reach, bottom: y + reach });
+    pieces.push(draw(x, y, reach));
   }
   return pieces;
+}
+
+const pickFrom = (random, list) => list[Math.floor(random() * list.length)];
+
+function snowPieces(random, width, height, keepOut) {
+  const area = { width, height, taken: [...keepOut] };
+  const flakes = scatter(random, {
+    ...area,
+    attempts: SNOWFLAKE_ATTEMPTS,
+    apart: true,
+    size: () => 8 + random() ** 2 * 14,
+    draw: (x, y, radius) => {
+      const path = snowflakePath(radius, radius > 13 ? [0.35, 0.65] : [0.55]);
+      return `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(random() * 60)})" d="${path}" fill="none" stroke="${pickFrom(random, SNOW_COLORS)}" stroke-width="${(radius / 8).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" opacity="${(0.6 + random() * 0.4).toFixed(2)}"/>`;
+    },
+  });
+  const dots = scatter(random, {
+    ...area,
+    attempts: SNOW_DOT_ATTEMPTS,
+    size: () => 0.8 + random() ** 2 * 3,
+    draw: (x, y, radius) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius.toFixed(1)}" fill="${pickFrom(random, SNOW_COLORS)}" opacity="${(0.35 + random() * 0.55).toFixed(2)}"/>`,
+  });
+  return [...flakes, ...dots];
+}
+
+function heartPieces(random, width, height, keepOut) {
+  const area = { width, height, taken: [...keepOut] };
+  const heart = (x, y, size, paint) => `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(random() * 50 - 25)}) scale(${size.toFixed(1)})" d="${HEART_PATH}" ${paint}/>`;
+  const large = scatter(random, {
+    ...area,
+    attempts: HEART_ATTEMPTS,
+    apart: true,
+    size: () => 8 + random() ** 2 * 14,
+    draw: (x, y, size) => {
+      const color = pickFrom(random, HEART_COLORS);
+      const outlined = random() < 0.3;
+      return heart(x, y, size, outlined
+        ? `fill="none" stroke="${color}" stroke-width="${(2.2 / size).toFixed(2)}" stroke-linejoin="round"`
+        : `fill="${color}" opacity="${(0.75 + random() * 0.25).toFixed(2)}"`);
+    },
+  });
+  const tiny = scatter(random, {
+    ...area,
+    attempts: TINY_HEART_ATTEMPTS,
+    size: () => 2 + random() * 2.5,
+    draw: (x, y, size) => heart(x, y, size, `fill="${pickFrom(random, HEART_COLORS)}" opacity="${(0.4 + random() * 0.5).toFixed(2)}"`),
+  });
+  return [...large, ...tiny];
+}
+
+function petalPieces(random, width, height, keepOut) {
+  return scatter(random, {
+    width,
+    height,
+    taken: [...keepOut],
+    attempts: PETAL_ATTEMPTS,
+    apart: true,
+    size: () => 7 + random() * 11,
+    draw: (x, y, size) => {
+      const [body, edge] = pickFrom(random, PETAL_COLORS);
+      // Squashing the width makes each petal look turned as it falls.
+      const turned = size * (0.5 + random() * 0.5);
+      return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(random() * 360)}) scale(${turned.toFixed(1)} ${size.toFixed(1)})" opacity="${(0.8 + random() * 0.2).toFixed(2)}"><path d="${PETAL_PATH}" fill="${body}"/><path d="${PETAL_EDGE_PATH}" fill="${edge}" opacity=".7"/><path d="${PETAL_CREASE_PATH}" fill="none" stroke="#5c0a20" stroke-width=".07" stroke-linecap="round" opacity=".45"/></g>`;
+    },
+  });
 }
 
 /** The effects the picker offers, first one by default. */
 const EFFECTS = {
   confetti: { label: 'Confetti', pieces: confettiPieces },
   snow: { label: 'Snow', pieces: snowPieces },
+  hearts: { label: 'Hearts', pieces: heartPieces },
+  petals: { label: 'Rose Petals', pieces: petalPieces },
 };
 
 /** Replaces only the effect layer, so text edits stay on the card. */
