@@ -4,6 +4,7 @@
 // Input: { base, changed: { "<file>": [lines] }, workers, retry?: [{ file, text, occurrence, fault?, tests? }] }
 //   `changed` lists every changed file, test files included. Lines are 1-based.
 // Output: one `@@mutation {json}` line per result, printed at once, among Stryker's own log lines.
+//   { type: "lines", file, lines }: the lines it will check, printed before the first fault
 //   { type: "fault", file, line, fault, status: caught|missed|timeout|error|unreached, tests }
 //   { type: "skip", file, line, cause } · { type: "skip", file, cause: "no fault", count }
 //   { type: "skip", file, text, occurrence, cause: "changed since" } · { type: "not-run", cause, tests? }
@@ -176,6 +177,8 @@ async function main() {
     tests[module] = found.tests;
     groups[highRisk(module) ? 0 : 1].push(module);
   }
+  // A stopped run is measured against these: a line named here with no result ran out of time.
+  for (const module of groups.flat()) print({ type: 'lines', file: module, lines: files[module].open });
 
   // Outside a ticket worktree, whose removal would follow a link a killed run left inside it. A bare store has no main checkout.
   const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim();

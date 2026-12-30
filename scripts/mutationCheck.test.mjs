@@ -191,6 +191,15 @@ describe('a check', { timeout: 60_000 }, () => {
     expect(at((await first()).records, 'src/lib/helper.ts', 2)).toEqual([expect.objectContaining({ status: 'caught', tests: ['src/lib/other.test.ts'] })]);
   });
 
+  it('names the lines it will check before the first result, and no other line', async () => {
+    const { atFirstFault, records } = await first();
+    const named = records.filter((record) => record.type === 'lines');
+    const judged = records.filter((record) => record.type === 'fault' || record.cause === 'load time');
+    const pairs = (list) => list.map(({ file, line }) => `${file}:${line}`).sort();
+    expect(pairs(named.flatMap(({ file, lines }) => lines.map((line) => ({ file, line }))))).toEqual(pairs(judged));
+    expect(atFirstFault.split('"type":"lines"').length - 1).toBe(named.length);
+  });
+
   it('prints a result before the run ends, so a stopped run keeps it', async () => {
     // The hanging line finishes last, so it is not out yet when the first result arrives.
     expect((await first()).atFirstFault).not.toContain('"status":"timeout"');
