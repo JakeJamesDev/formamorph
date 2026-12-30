@@ -299,11 +299,12 @@ const PROVIDER_SEED: Partial<Record<ImageProviderId, Partial<ImageEndpointValues
 const isConfiguredFor = (values: ImageEndpointValues, provider: ImageProviderId): boolean =>
   provider === 'novelai' && /^nai-diffusion/.test(values.model);
 
-/** `values` pointed at `provider`, with that provider's seed values applied on a first switch. */
+/** `values` pointed at `provider`, with that provider's seed values applied on a first switch. A change of
+ *  provider always clears the token, so no service gets another one's key. */
 export function providerSwitchValues(values: ImageEndpointValues, provider: ImageProviderId): ImageEndpointValues {
-  const seed = PROVIDER_SEED[provider];
-  if (!seed || isConfiguredFor(values, provider)) return { ...values, provider };
-  return { ...values, ...seed, provider };
+  if (provider === values.provider) return values;
+  const seed = isConfiguredFor(values, provider) ? undefined : PROVIDER_SEED[provider];
+  return { ...values, ...seed, provider, apiToken: '' };
 }
 
 /** Point the active preset at `provider` (seeding its defaults on a first switch). */

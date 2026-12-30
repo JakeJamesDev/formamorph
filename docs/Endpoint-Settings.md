@@ -109,7 +109,7 @@ The **Connection** section sets which server makes the images. The setup steps f
 
 | Setting | What it does |
 |---|---|
-| **Provider** | ComfyUI, InvokeAI, Automatic1111 / Forge, NovelAI, or an OpenAI-compatible service on the desktop app. **How to Set Up** shows the steps for the picked provider. |
+| **Provider** | ComfyUI, InvokeAI, Automatic1111 / Forge, NovelAI, or an OpenAI-compatible service on the desktop app. **How to Set Up** shows the steps for the picked provider. Changing the provider clears the preset's **API Token**. |
 | **Endpoint URL**, **API Token** | The image server address and its token |
 | **Model** | The checkpoint that makes the image. On ComfyUI it fills the workflow's `%ckpt%`. A workflow without `%ckpt%` loads its own model, and the row shows that model, grayed out. |
 
