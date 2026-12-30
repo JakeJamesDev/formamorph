@@ -78,8 +78,8 @@
       radial-gradient(60% 70% at 100% 100%, rgba(38, 150, 170, .34), transparent 70%),
       #0d1124;
   }
-  #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  #card > :not(#confetti) { position: relative; }
+  #effect { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #card > :not(#effect) { position: relative; }
 
   header { text-align: center; margin-bottom: 16px; }
   .eyebrow {
@@ -222,7 +222,8 @@
   <div class="tools">
     <label>Contest <select id="contest"></select></label>
     <label>Color <input id="accent" type="color" value="#f7c948"></label>
-    <button id="reshuffle" type="button">Reshuffle Confetti</button>
+    <label>Effect <select id="effect-picker"></select></label>
+    <button id="reshuffle" type="button">Reshuffle</button>
     <button id="save-image" type="button">Save Image</button>
     <button id="save-jpeg" type="button">Save JPEG</button>
     <span class="hint">Click any text on the card to edit it</span>
@@ -271,7 +272,10 @@ const IMAGE_EXTENSIONS = { webp: 'webp', jpeg: 'jpg' };
 const PLACE_LABELS = { 1: '1st Place', 2: '2nd Place', 3: '3rd Place' };
 const CONFETTI_COLORS = ['#f7c948', '#ff6b8a', '#6fe3d6', '#b48cff', '#ff9f5a', '#ffffff', '#7fb8ff'];
 const CONFETTI_ATTEMPTS = 260;
-const CONFETTI_CLEARANCE = 6;
+const SNOW_COLORS = ['#ffffff', '#e3f1ff', '#bfe0ff'];
+const SNOWFLAKE_ATTEMPTS = 90;
+const SNOW_DOT_ATTEMPTS = 420;
+const EFFECT_CLEARANCE = 6;
 
 const NOISE_WORD = 'updated?|patch(?:ed)?|hot ?fix(?:ed)?|bug ?fix(?:ed)?|fix(?:ed)?|re-?upload(?:ed)?|wip|w\\.i\\.p\\.?|alpha|beta|demo|final|new|old|original|copy|modded|complete';
 const VERSION = '(?:\\bver(?:sion)?\\.?\\s*|\\bv\\.?\\s*)\\d+(?:\\.\\d+)*\\.?(?![\\w])|\\b\\d+(?:\\.\\d+)+\\.?(?![\\w])|\\bupdate\\s+\\d+\\b';
@@ -304,7 +308,7 @@ const editable = (tag, className, text) => {
   return node;
 };
 
-/** A seeded generator, so one contest shows the same confetti until it is reshuffled. */
+/** A seeded generator, so one contest shows the same effect until it is reshuffled. */
 function seededRandom(seedText) {
   let state = 0;
   for (const char of seedText) state = (Math.imul(state, 31) + char.charCodeAt(0)) | 0;
@@ -316,22 +320,23 @@ function seededRandom(seedText) {
   };
 }
 
-/** Where confetti must not land: every text block and tile, measured as drawn. */
-function confettiKeepOut(card) {
+/** Where an effect must not land: every text block and tile, measured as drawn. */
+function effectKeepOut(card) {
   const origin = card.getBoundingClientRect();
   return [...card.querySelectorAll('.eyebrow, h1, .gold .art, .gold .name, .gold .author, .row, footer > *')].map((node) => {
     const box = node.getBoundingClientRect();
     return {
-      left: box.left - origin.left - CONFETTI_CLEARANCE,
-      right: box.right - origin.left + CONFETTI_CLEARANCE,
-      top: box.top - origin.top - CONFETTI_CLEARANCE,
-      bottom: box.bottom - origin.top + CONFETTI_CLEARANCE,
+      left: box.left - origin.left - EFFECT_CLEARANCE,
+      right: box.right - origin.left + EFFECT_CLEARANCE,
+      top: box.top - origin.top - EFFECT_CLEARANCE,
+      bottom: box.bottom - origin.top + EFFECT_CLEARANCE,
     };
   });
 }
 
-function confettiSvg(seedText, width, height, keepOut) {
-  const random = seededRandom(seedText);
+const touches = (boxes, x, y, reach) => boxes.some((box) => x + reach > box.left && x - reach < box.right && y + reach > box.top && y - reach < box.bottom);
+
+function confettiPieces(random, width, height, keepOut) {
   const pieces = [];
   for (let index = 0; index < CONFETTI_ATTEMPTS; index++) {
     // Squaring the height pulls the confetti toward the top of the card.
@@ -339,7 +344,7 @@ function confettiSvg(seedText, width, height, keepOut) {
     const y = random() ** 1.8 * height;
     const size = 5 + random() * 9;
     const reach = size * 1.3;
-    if (keepOut.some((box) => x + reach > box.left && x - reach < box.right && y + reach > box.top && y - reach < box.bottom)) continue;
+    if (touches(keepOut, x, y, reach)) continue;
     const color = CONFETTI_COLORS[Math.floor(random() * CONFETTI_COLORS.length)];
     const turn = Math.round(random() * 360);
     const shape = random();
@@ -353,7 +358,59 @@ function confettiSvg(seedText, width, height, keepOut) {
       pieces.push(`<path ${place} d="M${-s} 0q${s / 2} ${-s} ${s} 0t${s} 0" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`);
     }
   }
-  return `<svg id="confetti" viewBox="0 0 ${width} ${height}" aria-hidden="true">${pieces.join('')}</svg>`;
+  return pieces;
+}
+
+/** Six arms, each with one or two pairs of barbs. */
+function snowflakePath(radius, barbs) {
+  const at = (angle, distance) => `${(Math.sin(angle) * distance).toFixed(1)} ${(-Math.cos(angle) * distance).toFixed(1)}`;
+  let path = '';
+  for (let arm = 0; arm < 6; arm++) {
+    const angle = arm * Math.PI / 3;
+    path += `M0 0L${at(angle, radius)}`;
+    for (const start of barbs) {
+      const tip = radius * (start + 0.28);
+      path += `M${at(angle - 0.3, tip)}L${at(angle, radius * start)}L${at(angle + 0.3, tip)}`;
+    }
+  }
+  return path;
+}
+
+function snowPieces(random, width, height, keepOut) {
+  const pieces = [];
+  const taken = [...keepOut];
+  const color = () => SNOW_COLORS[Math.floor(random() * SNOW_COLORS.length)];
+  for (let index = 0; index < SNOWFLAKE_ATTEMPTS; index++) {
+    const x = random() * width;
+    const y = random() * height;
+    const radius = 8 + random() ** 2 * 14;
+    if (touches(taken, x, y, radius)) continue;
+    taken.push({ left: x - radius, right: x + radius, top: y - radius, bottom: y + radius });
+    const path = snowflakePath(radius, radius > 13 ? [0.35, 0.65] : [0.55]);
+    pieces.push(`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(random() * 60)})" d="${path}" fill="none" stroke="${color()}" stroke-width="${(radius / 8).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" opacity="${(0.6 + random() * 0.4).toFixed(2)}"/>`);
+  }
+  for (let index = 0; index < SNOW_DOT_ATTEMPTS; index++) {
+    const x = random() * width;
+    const y = random() * height;
+    const radius = 0.8 + random() ** 2 * 3;
+    if (touches(taken, x, y, radius)) continue;
+    pieces.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius.toFixed(1)}" fill="${color()}" opacity="${(0.35 + random() * 0.55).toFixed(2)}"/>`);
+  }
+  return pieces;
+}
+
+/** The effects the picker offers, first one by default. */
+const EFFECTS = {
+  confetti: { label: 'Confetti', pieces: confettiPieces },
+  snow: { label: 'Snow', pieces: snowPieces },
+};
+
+/** Replaces only the effect layer, so text edits stay on the card. */
+function drawEffect(effect, seedText) {
+  const card = document.getElementById('card');
+  document.getElementById('effect')?.remove();
+  const pieces = EFFECTS[effect].pieces(seededRandom(seedText), 1200, 675, effectKeepOut(card));
+  card.insertAdjacentHTML('afterbegin', `<svg id="effect" viewBox="0 0 1200 675" aria-hidden="true">${pieces.join('')}</svg>`);
 }
 
 function artFor(entry) {
@@ -390,7 +447,7 @@ function otherRow(entry) {
   return row;
 }
 
-function drawCard(contest, entries, seed) {
+function drawCard(contest, entries) {
   const card = document.getElementById('card');
   const golds = entries.filter((entry) => entry.place === 1);
   const others = entries.filter((entry) => entry.place !== 1);
@@ -423,7 +480,6 @@ function drawCard(contest, entries, seed) {
 
   card.append(header, podium, footer);
   card.hidden = false;
-  card.insertAdjacentHTML('afterbegin', confettiSvg(`${contest.id}:${seed}`, 1200, 675, confettiKeepOut(card)));
 }
 
 const worldUrl = (entry) => (entry.worldId ? `${SITE}/community/world/${encodeURIComponent(entry.worldId)}` : null);
@@ -603,8 +659,18 @@ async function start() {
     return option;
   }));
 
+  const effectPicker = document.getElementById('effect-picker');
+  effectPicker.append(...Object.entries(EFFECTS).map(([id, { label }]) => {
+    const option = element('option', '', label);
+    option.value = id;
+    return option;
+  }));
+
   let seed = 0;
   let current = null;
+  const showEffect = () => {
+    if (current) drawEffect(effectPicker.value, `${current.contest.id}:${seed}`);
+  };
   const show = async () => {
     const contest = contests.find((event) => event.id === picker.value);
     const entries = await Promise.all(contest.placements.map(async (placement) => ({
@@ -617,11 +683,13 @@ async function start() {
     if (contest.id !== picker.value) return;
     current = { contest, entries };
     status.hidden = true;
-    drawCard(contest, entries, seed);
+    drawCard(contest, entries);
+    showEffect();
     drawPosts(contest, entries);
   };
 
   picker.addEventListener('change', show);
+  effectPicker.addEventListener('change', showEffect);
   document.getElementById('card').addEventListener('input', () => {
     if (current) drawPosts(current.contest, current.entries);
   });
@@ -653,11 +721,7 @@ async function start() {
   }
   document.getElementById('reshuffle').addEventListener('click', () => {
     seed += 1;
-    // Replaces only the confetti, so text edits stay on the card.
-    if (current) {
-      const card = document.getElementById('card');
-      document.getElementById('confetti').outerHTML = confettiSvg(`${current.contest.id}:${seed}`, 1200, 675, confettiKeepOut(card));
-    }
+    showEffect();
   });
   document.getElementById('accent').addEventListener('input', (event) => {
     document.documentElement.style.setProperty('--accent', event.target.value);
