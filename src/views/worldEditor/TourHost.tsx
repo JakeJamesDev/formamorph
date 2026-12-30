@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld, useLiveWorldData, useReadWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useEditorView, useEditorViewStore } from '@/contexts/editorViewStore';
 import { useEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorCommands, useRegisterEditorCommands } from '@/contexts/editorCommandsHost';
@@ -29,11 +29,13 @@ export interface TourHostProps {
 
 /** Runs the Authoring Tour and the editor's first-visit notes, and publishes what their parts show. It draws nothing. */
 export function TourHostBody({ newWorld, inGame, startTourOnOpen, onPlay }: TourHostProps) {
+  const worldId = useDerivedWorld('worldId');
+  const readWorld = useReadWorld();
   const {
-    worldId, getWorldData, loadWorldData, updateWorldOverview, addMedia, addLocation, updateLocation, addConnection,
+    loadWorldData, updateWorldOverview, addMedia, addLocation, updateLocation, addConnection,
     updateConnection, addEntity, updateEntity, addStat, updateStat, addTrait, updateTrait, addDictionaryEntry,
     updateDictionaryEntry,
-  } = useGameData();
+  } = useWorldActions();
   const store = useEditorViewStore();
   const actions = useEditorActions();
   const commands = useEditorCommands();
@@ -76,7 +78,8 @@ export function TourHostBody({ newWorld, inGame, startTourOnOpen, onPlay }: Tour
       updateEntity, addStat, updateStat, addTrait, updateTrait, addDictionaryEntry, updateDictionaryEntry, addMedia,
     ],
   );
-  const tourWorld = useMemo(() => getWorldData(), [getWorldData]);
+  // Edits reach the tour only while it runs.
+  const tourWorld = useLiveWorldData(touring);
   const playWorld = useMemo(() => (onPlay && worldId ? () => onPlay(worldId) : undefined), [onPlay, worldId]);
   const tour = useAuthoringTour({
     worldId, world: tourWorld, api: tourApi, save: commands.save, showStep: actions.showTourStep, onPlay: playWorld,
@@ -102,11 +105,11 @@ export function TourHostBody({ newWorld, inGame, startTourOnOpen, onPlay }: Tour
     if (appliedDevTour.current === key) return;
     appliedDevTour.current = key;
     if (touring) return;
-    void replayTourSteps(getWorldData(), tourStepIndex(devTour)).then((replay) => {
+    void replayTourSteps(readWorld(), tourStepIndex(devTour)).then((replay) => {
       loadWorldData({ ...replay.world, id: worldId, version: APP_VERSION }, true);
       setDevStart({ step: devTour, items: replay.items });
     });
-  }, [devTour, worldId, touring, getWorldData, loadWorldData]);
+  }, [devTour, worldId, touring, readWorld, loadWorldData]);
   // Starts a render after the replayed world loads, so no tour item reads as deleted.
   useEffect(() => {
     if (!devStart) return;

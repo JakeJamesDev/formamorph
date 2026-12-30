@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld, useReadWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useWorldHistoryMoves } from '@/contexts/worldRecorder';
 import { useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
 import { useRegisterEditorCommands } from '@/contexts/editorCommandsHost';
@@ -25,9 +25,10 @@ export const ImportMediaRun = memo(ImportMediaRunBody);
 /** Optimize Images over the whole world, and its choice dialog. */
 export function OptimizeImagesRunBody() {
   const { t } = useTranslation('editor');
-  const {
-    worldId, getWorldData, supporterCopy, updateWorldOverview, setEntities, setLocations, setDictionaries, setItems, setBodies,
-  } = useGameData();
+  const worldId = useDerivedWorld('worldId');
+  const supporterCopy = useDerivedWorld('supporterCopy');
+  const readWorld = useReadWorld();
+  const { updateWorldOverview, setEntities, setLocations, setDictionaries, setItems, setBodies } = useWorldActions();
   const historyMoves = useWorldHistoryMoves();
   const setProgress = useEditorViewSetter('optimizeProgress');
   const { promptWorld, dialog } = useDownscalePrompt();
@@ -57,7 +58,7 @@ export function OptimizeImagesRunBody() {
     try {
       const w = await promptWorld(
         // Assemble the editor's live world for an image scan/downscale (id/version unused by the scan).
-        { id: worldId ?? '', version: APP_VERSION, ...getWorldData() },
+        { id: worldId ?? '', version: APP_VERSION, ...readWorld() },
         (done, total) => setProgress({ done, total }),
         controller.signal,
       );

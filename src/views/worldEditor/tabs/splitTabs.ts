@@ -38,42 +38,42 @@ const SPLIT_TABS: Record<Exclude<RevealTab, 'overview'>, SplitTab> = {
     List: MediaList,
     Detail: MediaDetail,
     Actions: MediaActions,
-    layout: (id, data, { get }) => ({ held: holdsMedia(id, data.getWorldData(), { get }), fills: false }),
+    layout: (id, data, { get }) => ({ held: holdsMedia(id, data.world, { get }), fills: false }),
   },
   scripts: {
     Toolbar: ScriptToolbar,
     List: ScriptList,
     Detail: ScriptDetail,
     Footer: ScriptFooter,
-    layout: (id, data) => ({ held: holdsScript(id, data.getWorldData()), fills: false }),
+    layout: (id, data) => ({ held: holdsScript(id, data.world), fills: false }),
   },
   stats: {
     Toolbar: StatToolbar,
     List: StatList,
     Detail: StatDetail,
     Footer: StatFooter,
-    layout: (id, data, { search, advanced }) => ({ held: holdsStat(id, data, advanced), fills: statFills(id, data, search, advanced) }),
+    layout: (id, data, { search, advanced }) => ({ held: holdsStat(id, data.world, advanced), fills: statFills(id, { ...data, ...data.world, placeholders: data.placeholders }, search, advanced) }),
   },
   traits: {
     Toolbar: TraitToolbar,
     List: TraitList,
     Detail: TraitDetail,
     Footer: TraitFooter,
-    layout: (id, data, { advanced }) => ({ held: holdsTrait(id, data, advanced), fills: traitFills(id, data, advanced) }),
+    layout: (id, data, { advanced }) => ({ held: holdsTrait(id, data.world, advanced), fills: traitFills(id, { ...data.world, traitGroups: data.world.traitGroups ?? [] }, advanced) }),
   },
   items: {
     Toolbar: ItemToolbar,
     List: ItemList,
     Detail: ItemDetail,
-    layout: (id, data) => ({ held: holdsItem(id, data), fills: data.items.some((item) => item.id === id) }),
+    layout: (id, data) => ({ held: holdsItem(id, data.world), fills: !!data.world.items?.some((item) => item.id === id) }),
   },
   locations: {
     Toolbar: LocationToolbar,
     List: LocationList,
     Detail: LocationDetail,
     layout: (id, data, { search }) => ({
-      held: holdsLocation(id, data),
-      fills: !!shownLocation(id, data.locations, search.term, {
+      held: holdsLocation(id, data.world),
+      fills: !!shownLocation(id, data.world.locations, search.term, {
         placeholders: data.placeholders, letters: data.placementLetters, owners: data.placeholderOwners,
       }),
     }),
@@ -84,19 +84,19 @@ const SPLIT_TABS: Record<Exclude<RevealTab, 'overview'>, SplitTab> = {
     List: EntityList,
     Detail: EntityDetail,
     Actions: EntityActions,
-    layout: (id, data) => ({ held: holdsEntity(id, data), fills: data.entities.some((e) => e.id === id) }),
+    layout: (id, data) => ({ held: holdsEntity(id, data.world), fills: data.world.entities.some((e) => e.id === id) }),
   },
   effects: {
     Toolbar: EffectToolbar,
     List: EffectList,
     Detail: EffectDetail,
-    layout: (id, data) => ({ held: holdsEffect(id, data), fills: !!data.effects?.some((item) => item.id === id) }),
+    layout: (id, data) => ({ held: holdsEffect(id, data.world), fills: !!data.world.effects?.some((item) => item.id === id) }),
   },
   skills: {
     Toolbar: SkillToolbar,
     List: SkillList,
     Detail: SkillDetail,
-    layout: (id, data) => ({ held: holdsSkill(id, data), fills: !!data.skills?.some((item) => item.id === id) }),
+    layout: (id, data) => ({ held: holdsSkill(id, data.world), fills: !!data.world.skills?.some((item) => item.id === id) }),
   },
   dictionary: {
     Toolbar: DictionaryToolbar,
@@ -104,7 +104,7 @@ const SPLIT_TABS: Record<Exclude<RevealTab, 'overview'>, SplitTab> = {
     Detail: DictionaryDetail,
     Actions: DictionaryActions,
     layout: (id, data) => {
-      const { book, entry, entryBook } = lookupDictionaryItem(data.dictionaries, id);
+      const { book, entry, entryBook } = lookupDictionaryItem(data.world.dictionaries, id);
       const held = !!(book ?? entry);
       return { held, fills: held, scopeId: (book ?? entryBook)?.id };
     },
@@ -115,8 +115,7 @@ const SPLIT_TABS: Record<Exclude<RevealTab, 'overview'>, SplitTab> = {
     Detail: PlaceholderDetail,
     Footer: PlaceholderFooter,
     layout: (id, data) => {
-      const world = data.getWorldData();
-      return { held: holdsPlaceholder(id, world), ...placeholderPanel(id, world) };
+      return { held: holdsPlaceholder(id, data.world), ...placeholderPanel(id, data.world) };
     },
   },
   tools: {
@@ -125,7 +124,7 @@ const SPLIT_TABS: Record<Exclude<RevealTab, 'overview'>, SplitTab> = {
     Detail: ToolDetail,
     Footer: ToolFooter,
     layout: (id, data, view) => ({
-      held: holdsTool(id, data.getWorldData().tools ?? [], view.get('toolDraft')),
+      held: holdsTool(id, data.world.tools ?? [], view.get('toolDraft')),
       // Only the draft's editor fills the pane.
       fills: view.get('toolDraft')?.tool.id === id,
     }),
@@ -134,7 +133,7 @@ const SPLIT_TABS: Record<Exclude<RevealTab, 'overview'>, SplitTab> = {
     Toolbar: OptionToolbar,
     List: OptionList,
     Detail: OptionDetail,
-    layout: (id, data) => ({ held: holdsOption(id, data), fills: false }),
+    layout: (id, data) => ({ held: holdsOption(id, data.world), fills: false }),
   },
   openings: {
     Toolbar: OpeningToolbar,

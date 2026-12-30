@@ -20,6 +20,7 @@ import { DESTRUCTIVE_ROW_ACTION_HOVER } from '@/components/EditorRow';
 import { OptionSwitcher } from '@/components/SettingsRows';
 import { CHIP_BASE } from '@/components/Chip';
 import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { useWorldHistoryStep } from '@/contexts/worldRecorder';
 import { chanceChipStyle, relativeChance } from '@/lib/chanceColor';
 import { holdsStartList } from '@/lib/customPersona';
@@ -110,7 +111,10 @@ const KEEP_ORIGIN = { keepOrigin: true };
 
 /** The world's locations as picker rows and display names, placeholders labeled. */
 export function usePlaceBook(): PlaceBook {
-  const { locations, placeholders, placementLetters, placeholderOwners } = useGameData();
+  const locations = useAuthoredWorld('locations');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
   return useMemo<PlaceBook>(() => {
     const names = { letters: placementLetters, owners: placeholderOwners };
     const nameOf = (id: string) => (id === PLAYER_START

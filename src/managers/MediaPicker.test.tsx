@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderMediaTab, undoMediaEdit } from '@/test/mediaTabBench';
 import { mediaFixtureWorld } from '@/test/mediaFixture';
+import { GameDataProvider, useGameData, useGameDataActions, type GameDataActions } from '@/contexts/GameDataContext';
+import { useMediaEntryActions } from './MediaPicker';
 import { measureInWorker, encodeInWorker } from '@/lib/imageOptimWorkerClient';
 import { galleryLinks } from '@/lib/entityImages';
 import type { Entity, GalleryLink } from '@/types';
@@ -222,5 +224,33 @@ describe('Media List image slot', () => {
     expect(ids(bench, 'wick')[0]).toBe(shared);
     expect(ids(bench, 'bram')).toContain(shared);
     expect(entryNamed(bench, 'Odd Wick 1')).toBeDefined();
+  });
+});
+
+describe('Delete From World confirm', () => {
+  it('lists a use written behind it while it is open', async () => {
+    let actions!: GameDataActions;
+    let id = '';
+    let data!: ReturnType<typeof useGameData>;
+    function Reader() { data = useGameData(); return null; }
+    // Draws only for what the hook subscribes to, so a whole-world parent cannot hide a missed read.
+    function Probe() {
+      actions = useGameDataActions();
+      const { askDelete, confirm } = useMediaEntryActions();
+      return <><button onClick={() => askDelete(id)}>Ask</button>{confirm}</>;
+    }
+    render(<GameDataProvider><Probe /><Reader /></GameDataProvider>);
+    const world = mediaFixtureWorld();
+    act(() => actions.loadWorldData(world, true));
+    id = (galleryLinks(data.entities.find((e) => e.id === 'wick')!)[0] as { mediaId: string }).mediaId;
+    expect(data.worldOverview.mediaList?.[id]).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    const dialog = await screen.findByRole('alertdialog');
+    const uses = () => [...dialog.querySelectorAll('[data-media-uses] li')].map((li) => li.textContent);
+    expect(uses()).toEqual(['Odd Wick, Image 1']);
+
+    act(() => actions.setEntities((prev) => prev.map((e) => (e.id === 'bram' ? { ...e, images: [...(e.images ?? []), { mediaId: id }] } : e))));
+
+    expect(uses()).toEqual(['Odd Wick, Image 1', 'Bram, Image 2']);
   });
 });

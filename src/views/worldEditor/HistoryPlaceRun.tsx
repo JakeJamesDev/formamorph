@@ -1,5 +1,5 @@
 import { memo, type MutableRefObject } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useWorldSelect } from '@/contexts/authoredWorldStore';
 import { useWorldHistoryMoves } from '@/contexts/worldRecorder';
 import { useEditorSelections, useEditorView } from '@/contexts/editorViewStore';
 import { useIsMobile } from '@/lib/useIsMobile';
@@ -14,7 +14,6 @@ export function HistoryPlaceRunBody({ publishPlace, canvasPicked }: {
   publishPlace: MutableRefObject<() => void>;
   canvasPicked: MutableRefObject<string[]>;
 }) {
-  const { dictionaries } = useGameData();
   const { place: historyPlace } = useWorldHistoryMoves();
   const isMobile = useIsMobile();
   const tables = useEditorTabTables();
@@ -22,7 +21,7 @@ export function HistoryPlaceRunBody({ publishPlace, canvasPicked }: {
   const selections = useEditorSelections();
   const locationView = useEditorView('locationView');
   const overviewPlace = useEditorView('overviewPlace');
-  const bookOpen = dictionaries.some((b) => b.id === selections.dictionary);
+  const bookOpen = useWorldSelect((world) => world.dictionaries.some((b) => b.id === selections.dictionary));
   // Simple mode hides some panel tabs, so each reads as its first.
   const entryTab = shownSubTab(tables.entryTabs, useEditorView('entryTab'), 'details');
   const bookTab = shownSubTab(tables.bookTabs, useEditorView('bookTab'), 'details');

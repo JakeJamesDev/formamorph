@@ -125,11 +125,29 @@ export const WORLD_INDEX_DEBOUNCE_MS = 500;
  * Rebuilds the World Index once the world rests, so a question after an edit seldom waits for the build. A
  * question asked sooner builds it then, from the same live world.
  */
-export function useWorldIndexWarmup(world: () => WorldIndexInput, { library = false } = {}): void {
+export function useWorldIndexWarmup(
+  world: () => WorldIndexInput,
+  { library = false, subscribe, restMs = WORLD_INDEX_DEBOUNCE_MS }: {
+    library?: boolean;
+    /** For a `world` that reads edits without a new identity. */
+    subscribe?: (edited: () => void) => () => void;
+    restMs?: number;
+  } = {},
+): void {
   useEffect(() => {
-    const timer = setTimeout(() => worldIndexOf(world(), { library }), WORLD_INDEX_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [world, library]);
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      clearTimeout(timer);
+      // The rest starts after the edit's redraw, so a slow redraw does not count as rest.
+      timer = setTimeout(() => { timer = setTimeout(() => worldIndexOf(world(), { library }), restMs); });
+    };
+    arm();
+    const stop = subscribe?.(arm);
+    return () => {
+      clearTimeout(timer);
+      stop?.();
+    };
+  }, [world, library, subscribe, restMs]);
 }
 
 /** The open world, or none. */

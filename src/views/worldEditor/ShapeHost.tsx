@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, type ReactNode } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { memo, type ReactNode, useCallback, useMemo, useRef } from 'react';
+import { buildWorldData, useDerivedWorld, useWorldSelect } from '@/contexts/authoredWorldStore';
 import { useEditorListSearch, useEditorView, useEditorViewStore } from '@/contexts/editorViewStore';
 import { useEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorMode } from '@/lib/editorMode';
@@ -10,8 +10,10 @@ import { splitTab } from './tabs/splitTabs';
 import { useRuleInputs } from './tabs/useRuleInputs';
 
 /** The open tab's layout facts and palette scope, from its selection. It draws its children, not itself. */
-export function ShapeHost({ children }: { children: ReactNode }) {
-  const gameData = useGameData();
+export function ShapeHostBody({ children }: { children: ReactNode }) {
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const allPlaceholders = useDerivedWorld('allPlaceholders');
   const viewStore = useEditorViewStore();
   const { select } = useEditorActions();
   const { advanced } = useEditorMode();
@@ -22,11 +24,21 @@ export function ShapeHost({ children }: { children: ReactNode }) {
   const selectedId = useEditorView(perTabKey('selection', activeTab as RevealTab));
   // A layout asks its tab's rule, so it follows the same inputs.
   useRuleInputs();
-  const layout = selectedId ? split?.layout(selectedId, gameData, { get: viewStore.get, search, advanced }) : undefined;
-  // Overview has no list, and its right column scrolls inside its own tabs, as a tabbed list panel does.
-  const detailFills = activeTab === 'overview' || !!layout?.fills;
-  // Whose panel the palette covers: the entity, or what a tab's layout names.
-  const paletteScopeId = activeTab === 'entities' ? gameData.entities.find((e) => e.id === selectedId)?.id : layout?.scopeId;
+  // The layout's answer, so an edit that leaves it the same redraws nothing.
+  const facts = useWorldSelect((slices) => {
+    const layout = selectedId ? split?.layout(
+      selectedId,
+      { world: buildWorldData(slices), placeholders: allPlaceholders, placementLetters, placeholderOwners },
+      { get: viewStore.get, search, advanced },
+    ) : undefined;
+    // Overview has no list, and its right column scrolls inside its own tabs, as a tabbed list panel does.
+    const fills = activeTab === 'overview' || !!layout?.fills;
+    // Whose panel the palette covers: the entity, or what a tab's layout names.
+    const scopeId = activeTab === 'entities' ? slices.entities.find((e) => e.id === selectedId)?.id : layout?.scopeId;
+    return JSON.stringify([!!layout?.held, fills, scopeId ?? null]);
+  });
+  const [showDetail, detailFills, scopeId] = JSON.parse(facts) as [boolean, boolean, string | null];
+  const paletteScopeId = scopeId ?? undefined;
 
   // A list that owns its slot (the Locations canvas) opts out of the list pane's scroller and of the
   // click-to-deselect that empties the detail panel.
@@ -34,7 +46,6 @@ export function ShapeHost({ children }: { children: ReactNode }) {
   backRef.current = () => { if (split) select(activeTab as RevealTab, null); };
   const back = useCallback(() => backRef.current(), []);
   const hasList = !!split;
-  const showDetail = !!layout?.held;
   const ownsSlot = !!split?.ownsSlot?.(locationView);
   const shape = useMemo<TabShape>(() => ({ hasList, showDetail, ownsSlot, back }), [hasList, showDetail, ownsSlot, back]);
 
@@ -46,3 +57,4 @@ export function ShapeHost({ children }: { children: ReactNode }) {
     </TabShapeContext.Provider>
   );
 }
+export const ShapeHost = memo(ShapeHostBody);

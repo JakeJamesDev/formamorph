@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { SliceStore } from '@/lib/sliceStore';
 
 /**
@@ -34,6 +34,31 @@ export function useStoreSlice<S extends object, K extends keyof S>(
     return store.subscribe(read);
   }, [store, key]);
   return scheduled.current.value;
+}
+
+/**
+ * What `select` reads from `store`, or undefined for a null store. The caller redraws only when the answer changes,
+ * so `select` returns a primitive or a value the store holds.
+ */
+export function useStoreSelect<S extends object, T>(store: SliceStore<S> | null, select: (slices: Readonly<S>) => T): T | undefined {
+  const selectRef = useRef(select);
+  selectRef.current = select;
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const value = store ? select(store.getSnapshot()) : undefined;
+  const shown = useRef(value);
+  shown.current = value;
+  useLayoutEffect(() => {
+    if (!store) return;
+    const read = () => {
+      const next = selectRef.current(store.getSnapshot());
+      if (Object.is(next, shown.current)) return;
+      shown.current = next;
+      redraw();
+    };
+    read();
+    return store.subscribe(read);
+  }, [store]);
+  return value;
 }
 
 const NO_SLICES: readonly never[] = [];

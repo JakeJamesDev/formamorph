@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useAuthoredWorldStore, useWorldActions } from '@/contexts/authoredWorldStore';
 import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
@@ -66,26 +66,34 @@ export const DeleteVrmConfirm = ({ name, users, open, onConfirm, onOpenChange }:
   );
 };
 
+/** Adds an Avatar as one labeled History Step and returns its id. It reads the store at the write. */
+export function useAvatarAdd() {
+  const world = useAuthoredWorldStore();
+  const { updateWorldOverview } = useWorldActions();
+  const step = useMediaStep();
+  return (name: string, file: MediaAsset, hash: string): string => {
+    const { store: next, id } = addWorldVrm(world.get('worldOverview').vrmStore, name, file, hash);
+    void step(stepLabel('add', name), () => updateWorldOverview({ vrmStore: next }));
+    return id;
+  };
+}
+
 /**
  * The world's Avatar store writes: add, rename, replace and delete, each one labeled History Step that keeps
  * the Media tab as its Origin. Adds land after a file read and renames on blur, so both build on the store as
  * it stands then.
  */
 export function useAvatarStore() {
-  const { worldOverview, updateWorldOverview, entities, setEntities } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const entities = useAuthoredWorld('entities');
+  const { updateWorldOverview, setEntities } = useWorldActions();
   const store = worldOverview.vrmStore;
   const storeRef = useRef(store);
   storeRef.current = store;
   const step = useMediaStep();
   const mounted = useMountedRef();
 
-  /** Returns the new Avatar's id. */
-  const add = (name: string, file: MediaAsset, hash: string): string => {
-    const { store: next, id } = addWorldVrm(storeRef.current, name, file, hash);
-    storeRef.current = next;
-    void step(stepLabel('add', name), () => updateWorldOverview({ vrmStore: next }));
-    return id;
-  };
+  const add = useAvatarAdd();
 
   const rename = (id: string, name: string) =>
     step(stepLabel('rename', name), () => updateWorldOverview({ vrmStore: renameWorldVrm(storeRef.current, id, name) }));

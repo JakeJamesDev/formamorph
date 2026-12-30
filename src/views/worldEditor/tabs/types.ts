@@ -1,5 +1,8 @@
 import type { ComponentType } from 'react';
-import type { useGameData } from '@/contexts/GameDataContext';
+import type { PlaceholderOwners } from '@/lib/placeholderHomes';
+import type { PlacementLetters } from '@/lib/placementLetters';
+import type { WorldData } from '@/contexts/authoredWorldStore';
+import type { Placeholder } from '@/types';
 import type { EditorViewStore } from '@/lib/editorViewState';
 import type { ListSearch } from '@/components/listToolbarHooks';
 import type { LocationView } from '../../locationViews';
@@ -9,6 +12,15 @@ import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 export interface SplitView extends Pick<EditorViewStore, 'get'> {
   search: ListSearch;
   advanced: boolean;
+}
+
+/** The world as a layout reads it. */
+export interface SplitData {
+  world: WorldData;
+  /** Every placeholder, scoped ones included. */
+  placeholders: Placeholder[];
+  placementLetters: PlacementLetters;
+  placeholderOwners: PlaceholderOwners;
 }
 
 /** A tab's list and detail, which run only while it is open. Each part reads its own values. */
@@ -24,7 +36,7 @@ export interface SplitTab {
    * What the layout needs from a selection: whether it shows a panel, whether that panel fills the pane, and
    * whose panel the palette covers.
    */
-  layout: (id: string, data: ReturnType<typeof useGameData>, view: SplitView) => {
+  layout: (id: string, data: SplitData, view: SplitView) => {
     held: boolean; fills: boolean; scopeId?: string;
   };
   /** Whether the list draws its own slot: no scroll around it, and no click beside it clears the selection. */

@@ -9,9 +9,11 @@ Model rationale: Default rule: D9 settles the split, and the repo's own lint rul
 **What to build:** A placeholder field redraws only when its vocabulary changes. The placeholder and dictionary stores split into stable calls and per-value reads (spec, D9). A lint rule then refuses the whole-world hook in editor files (D8).
 
 - [ ] A field reads the vocabulary it shows; the placeholder tree and the dictionary tree read the lists.
+- [ ] The Effect's Tags field and `useStatEditorWorld` read only the values they show. A write to items, dictionaries or entity groups does not redraw the inner fields of the Effects detail. A row shows it.
 - [ ] The library editors provide their own stores through the same interface, and their tests pass unchanged.
 - [ ] Row in both layouts: typing an entity's name while a placeholder field shows does not redraw that field, unless its vocabulary changes.
 - [ ] The lint rule refuses both forms of the whole-world hook in editor files, with no exception and no disable comment. Game files still pass.
+- [ ] The lint rule also refuses `useLiveWorldData` in every editor file except the three that D8 allows. The rule's configuration names those files.
 - [ ] Every row of the spec's redraw table has a test in both layouts.
 - [ ] The glossary's Placeholder Store entry names the read side too.
 - [ ] Every existing World Editor and panel test passes with its steps and assertions unchanged; the Landed section lists each test helper and mock that changed.

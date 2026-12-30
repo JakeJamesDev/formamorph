@@ -30,6 +30,26 @@ export const useAuthoredWorldOptional = useRead;
 export const useDerivedWorld = useRead;
 export const useDerivedWorldOptional = useRead;
 export const useGameDataActionsOptional = useWorld;
+export const useWorldActions = useWorld;
+
+/** The store over the mocked world: each read is the value this render holds. */
+export function useAuthoredWorldStore() {
+  const world = useWorld();
+  const slices = new Proxy({}, { get: (_, key) => fieldOf(world, key as Slice) }) as WorldSlices;
+  return { get: (key: Slice) => fieldOf(world, key), getSnapshot: () => slices, snapshot: () => slices, subscribe: () => () => {} };
+}
+
+export const useWorldSelect = <T,>(select: (slices: WorldSlices) => T): T => select(useAuthoredWorldStore().getSnapshot());
+
+export function useLiveWorldData() {
+  const world = useWorld();
+  return (world?.getWorldData as () => unknown)();
+}
+
+export function useReadWorld() {
+  const world = useWorld();
+  return () => (world?.getWorldData as () => unknown)();
+}
 
 export const slicesToRead = (...keys: Slice[]) => keys;
 

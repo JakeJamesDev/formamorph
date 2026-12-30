@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useWorldSelect } from '@/contexts/authoredWorldStore';
 import { useEditorActions } from '@/contexts/editorActionsHost';
 import { SurfaceAppBar } from '@/components/SurfaceAppBar';
 import { TruncatedText } from '@/components/TruncatedText';
@@ -16,10 +16,10 @@ import type { EditorRefs } from './editorParts';
 /** Desktop's app bar. */
 export function AppBarBody({ showBackButton, dockedSearch }: { showBackButton: boolean; dockedSearch: EditorRefs['dockedSearch'] }) {
   const { t } = useTranslation('editor');
-  const { worldOverview } = useGameData();
+  const name = useWorldSelect((world) => world.worldOverview.name);
   const { requestClose, dropFindOpener, navigateToMatch, endDockedSearch } = useEditorActions();
   // Save's face is the only save signal; the bar names the world being edited.
-  const worldName = worldOverview.name.trim();
+  const worldName = name.trim();
   return (
     <SurfaceAppBar
       start={(

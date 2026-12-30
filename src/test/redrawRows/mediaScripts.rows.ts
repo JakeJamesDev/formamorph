@@ -17,6 +17,9 @@ const FIND_WORLD = benchEditorWorld({
   scripts: [script('a', 'Zebra Script')],
 } as unknown as Partial<World>);
 
+// A selection moves the open tab's layout and the History place, and the selection check reads it.
+const SELECT = ['layout host', 'history place', 'selection run', 'detail panel'];
+
 const press = async (element: HTMLElement) => {
   fireEvent.click(element);
   await passTime(100);
@@ -31,10 +34,11 @@ const back = async (layout: Layout, tab: string) => {
 const card = (index: number) => press(document.querySelectorAll<HTMLElement>('[data-media-card]')[index]);
 const row = (name: string) => press(screen.getAllByText(new RegExp(name))[0]);
 
-// The layout parts any tab switch redraws.
+// The layout parts any tab switch redraws, and the parts that draw nothing but read the open tab.
+const RUNS = ['surface run', 'scripts run', 'import media run', 'entity pick', 'layout host', 'history place', 'detail panel'];
 const SWITCH_ON: Record<Layout, readonly string[]> = {
-  desktop: ['routes', 'list pane', 'section rail', 'detail footer'],
-  mobile: ['routes', 'mobile list holder', 'sections bar', 'palette'],
+  desktop: [...RUNS, 'routes', 'list pane', 'section rail', 'detail footer'],
+  mobile: [...RUNS, 'routes', 'mobile list holder', 'sections bar', 'palette'],
 };
 
 const TABS = [
@@ -64,7 +68,7 @@ export const rows: RedrawRow[] = [{
   world: FIND_WORLD,
   mode: 'advanced',
   // Mobile's pushed detail covers the toolbar.
-  redraws: ['find bar', ...SWITCH_ON[layout], 'script list', 'script detail', 'script footer', ...(layout === 'desktop' ? ['script toolbar'] : [])],
+  redraws: ['find bar', 'selection run', ...SWITCH_ON[layout], 'script list', 'script detail', 'script footer', ...(layout === 'desktop' ? ['script toolbar'] : [])],
   twice: ['script list', 'script toolbar'],
   prepare: async () => {
     await open(/Stats/);
@@ -76,13 +80,15 @@ export const rows: RedrawRow[] = [{
   act: () => press(screen.getByRole('button', { name: 'Next match' })),
 })), ...TABS.flatMap(({ tab, label, part, world, noun, selectFirst, selectSecond, onOpen, twiceOnOpen, footer }): RedrawRow[] => {
   const [toolbar, list, detail] = [`${part} toolbar`, `${part} list`, `${part} detail`];
+  // The Scripts run holds the Scripts selection.
+  const runs = part === 'script' ? ['scripts run'] : [];
   const prepareSelected = async () => { await open(tab); await selectFirst(); await passTime(2000); };
   return (['desktop', 'mobile'] as const).flatMap((layout): RedrawRow[] => [{
     change: `Select another ${noun}`,
     layouts: [layout],
     world,
     mode: 'advanced',
-    redraws: [list, detail, ...footer, ...(layout === 'mobile' ? ['mobile list holder'] : [])],
+    redraws: [...SELECT, ...runs, list, detail, ...footer, ...(layout === 'mobile' ? ['mobile list holder'] : [])],
     prepare: async () => { await prepareSelected(); await back(layout, label); await passTime(2000); },
     act: selectSecond,
   }, {

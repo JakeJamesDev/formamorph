@@ -1,5 +1,4 @@
-import { useAuthoredWorldStore } from '@/contexts/authoredWorldStore';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorldStore, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useProvideEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorCommands } from '@/contexts/editorCommandsHost';
 import { useEditorMode } from '@/lib/editorMode';
@@ -13,7 +12,9 @@ export function useProvideActionInputs({ editorRoot, dockedSearch, onClose }: {
   dockedSearch: EditorRefs['dockedSearch'];
   onClose: () => void;
 }) {
-  const { worldId, isWorldDirty, addEntity } = useGameData();
+  const worldId = useDerivedWorld('worldId');
+  const isWorldDirty = useDerivedWorld('isWorldDirty');
+  const { addEntity } = useWorldActions();
   const world = useAuthoredWorldStore();
   const commands = useEditorCommands();
   const { setMode } = useEditorMode();

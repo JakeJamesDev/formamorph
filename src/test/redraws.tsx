@@ -14,6 +14,8 @@ export interface RedrawRow {
   redraws: readonly string[];
   /** Listed parts that commit twice: a tree records its reveal or its fit after the first draw. */
   twice?: readonly string[];
+  /** Listed parts that commit three times: one for each state a save passes through. */
+  thrice?: readonly string[];
   /** Parts in which nothing may commit, a child that redraws alone included. */
   still?: readonly string[];
   /** The world the editor opens over, for a change that needs its own content. */

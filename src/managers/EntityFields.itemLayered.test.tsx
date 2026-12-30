@@ -36,6 +36,12 @@ vi.mock('@/contexts/GameDataContext', async (importOriginal) => ({
 vi.mock('@/contexts/authoredWorldStore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/contexts/authoredWorldStore')>()),
   useAuthoredWorldOptional: (key: string) => (key === 'worldOverview' ? { mediaList: LIST } : undefined),
+  // Delete From World's reads. No case here opens its confirm.
+  useAuthoredWorld: (key: string) => (key === 'worldOverview' ? { mediaList: LIST } : key === 'entities' ? [{ id: 'keeper', name: 'Keeper' }] : []),
+  useDerivedWorld: () => [],
+  useAuthoredWorldStore: () => ({ get: () => [], getSnapshot: () => ({}), subscribe: () => () => {} }),
+  useWorldSelect: () => '',
+  useWorldActions: () => ({ addMedia: vi.fn(), renameMedia: vi.fn(), removeMedia: vi.fn() }),
 }));
 vi.mock('@/lib/useDownscalePrompt', () => ({
   useDownscalePrompt: () => ({ promptImage: async (url: string) => url, promptImagesBatch: async () => 'off', dialog: null, promptWorld: vi.fn() }),

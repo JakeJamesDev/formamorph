@@ -11,7 +11,7 @@ import { useElementSize } from '@/lib/useElementSize';
 import { cn } from '@/lib/utils';
 import WorldOverviewManager from '../../managers/WorldOverviewManager';
 import { RAIL_ROOM_PX } from '../worldEditorTabs';
-import { BenchPanel } from './benchParts';
+import { BenchPanel } from './BenchPanelPart';
 import { SaveStatusButton, SectionRail, SectionsBarPart } from './chromeParts';
 import { DetailPanel } from './detailParts';
 import { useEditorTabTables, useTabShape } from './editorParts';

@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorldStore, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useWorldHistoryMovesOptional } from '@/contexts/worldRecorder';
 import { namedBySlot, type MediaItem } from '@/lib/mediaIndex';
 import { mediaParentSpec, writeBackdrop, writeMediaSlot, writeSoundSlot, type MediaEditor, type MediaWrite, type SoundSlotWrite } from '@/lib/mediaParents';
@@ -57,35 +57,46 @@ export function useMediaStep() {
  * cleared the way that panel clears it, as one History Step that keeps the Media tab as its Origin.
  */
 export function useMediaItemActions() {
-  const { editEntity, locations, updateLocation, dictionaries, updateDictionary, items, updateItem, worldOverview, updateWorldOverview, addMedia, bodies, setBodies, entities, placeholders } = useGameData();
+  const world = useAuthoredWorldStore();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { editEntity, updateLocation, updateDictionary, updateItem, updateWorldOverview, addMedia, setBodies } = useWorldActions();
 
+  // Each read runs at the write, so an edit redraws no panel that only offers these actions.
   const editor = useMemo<MediaEditor>(() => ({
-    overview: (patch) => updateWorldOverview(patch(worldOverview)),
+    overview: (patch) => updateWorldOverview(patch(world.get('worldOverview'))),
     entity: editEntity,
     location: (id, edit) => {
-      const location = locations.find((l) => l.id === id);
+      const location = world.get('locations').find((l) => l.id === id);
       if (location) updateLocation(edit(location));
     },
     dictionary: (id, edit) => {
-      const book = dictionaries.find((d) => d.id === id);
+      const book = world.get('dictionaries').find((d) => d.id === id);
       if (book) updateDictionary(edit(book));
     },
-    body: (id, edit) => setBodies(bodies.map((b) => (b.id === id ? edit(b) : b))),
+    body: (id, edit) => setBodies(world.get('bodies').map((b) => (b.id === id ? edit(b) : b))),
     item: (id, edit) => {
-      const item = items.find((i) => i.id === id);
+      const item = world.get('items').find((i) => i.id === id);
       if (item) updateItem(edit(item));
     },
-    read: { entity: (id) => entities.find((e) => e.id === id), location: (id) => locations.find((l) => l.id === id), body: (id) => bodies.find((b) => b.id === id), item: (id) => items.find((i) => i.id === id), overview: () => worldOverview, mediaList: () => worldOverview.mediaList, subject: (name) => labelPlaceholders(name, placeholders) },
+    read: {
+      entity: (id) => world.get('entities').find((e) => e.id === id),
+      location: (id) => world.get('locations').find((l) => l.id === id),
+      body: (id) => world.get('bodies').find((b) => b.id === id),
+      item: (id) => world.get('items').find((i) => i.id === id),
+      overview: () => world.get('worldOverview'),
+      mediaList: () => world.get('worldOverview').mediaList,
+      subject: (name) => labelPlaceholders(name, placeholders),
+    },
     addMedia,
-  }), [editEntity, locations, updateLocation, dictionaries, updateDictionary, items, updateItem, worldOverview, updateWorldOverview, bodies, setBodies, entities, addMedia, placeholders]);
+  }), [world, editEntity, updateLocation, updateDictionary, updateItem, updateWorldOverview, setBodies, addMedia, placeholders]);
 
   const step = useMediaStep();
   const mounted = useMountedRef();
 
   const run = useCallback((verb: MediaStepVerb, item: MediaItem, next: MediaWrite, write?: () => void) => {
-    const label = mediaParentSpec(item.parent.kind).stepLabel?.(item, worldOverview, next) ?? mediaStepLabel(verb, item);
+    const label = mediaParentSpec(item.parent.kind).stepLabel?.(item, world.get('worldOverview'), next) ?? mediaStepLabel(verb, item);
     return step(label, write ?? (() => writeMediaSlot(editor, item, next)));
-  }, [editor, step, worldOverview]);
+  }, [editor, step, world]);
 
   const replace = useCallback(async (item: MediaItem, media: MediaAsset) => {
     const verb: MediaStepVerb = item.blank ? 'add' : 'replace';
@@ -103,13 +114,13 @@ export function useMediaItemActions() {
   const writeImageLink = useCallback(async (item: MediaItem, link: GalleryLink | null, placed?: string) => {
     const label = mediaStepLabel(link ? (item.blank ? 'add' : 'replace') : 'remove', item);
     if (item.parent.kind !== 'body') return step(label, () => editor.overview(() => ({ thumbnail: storedCover(link) })));
-    const data = link ? placed ?? galleryLinkData(link, worldOverview.mediaList) : undefined;
+    const data = link ? placed ?? galleryLinkData(link, world.get('worldOverview').mediaList) : undefined;
     // A Custom Image sets the Backdrop's aspect (Q15), in the same step as the link.
     const aspect = data ? await readImageAspect(data, null) : null;
     if (!mounted.current) return;
     const id = item.parent.id;
     return step(label, () => editor.body(id, (b) => (link && data ? withBackdropImage(b, link, aspect ?? undefined) : withOutline(b, 'humanoid'))));
-  }, [editor, step, worldOverview.mediaList, mounted]);
+  }, [editor, step, world, mounted]);
   /** Sets a gallery image's Visibility rule Requirements, an ordinary edit with no step of its own. */
   const setRules = useCallback((item: MediaItem, requirements: Requirement[]) => {
     const at = item.galleryIndex;

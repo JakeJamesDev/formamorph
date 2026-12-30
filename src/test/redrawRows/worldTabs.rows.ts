@@ -30,6 +30,9 @@ const WORLD = benchEditorWorld({
   }],
 } as unknown as Partial<World>);
 
+// A selection moves the open tab's layout and the History place, and the selection check reads it.
+const SELECT = ['layout host', 'history place', 'selection run', 'detail panel'];
+
 const press = async (element: HTMLElement) => {
   fireEvent.click(element);
   await passTime(100);
@@ -48,10 +51,11 @@ const back = async (layout: Layout, tab: string) => {
   if (layout === 'mobile') await press(screen.getByRole('button', { name: `Back to ${tab}` }));
 };
 
-// The layout parts any tab switch redraws.
+// The layout parts any tab switch redraws, and the parts that draw nothing but read the open tab.
+const RUNS = ['surface run', 'scripts run', 'import media run', 'entity pick', 'layout host', 'history place', 'detail panel'];
 const SWITCH_ON: Record<Layout, readonly string[]> = {
-  desktop: ['routes', 'list pane', 'section rail', 'detail footer'],
-  mobile: ['routes', 'mobile list holder', 'sections bar', 'palette'],
+  desktop: [...RUNS, 'routes', 'list pane', 'section rail', 'detail footer'],
+  mobile: [...RUNS, 'routes', 'mobile list holder', 'sections bar', 'palette'],
 };
 
 interface Tab {
@@ -73,6 +77,8 @@ const TABS: Tab[] = [
 export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, noun, subTab, footer }): RedrawRow[] => {
   const [toolbar, list, detail] = [`${part} toolbar`, `${part} list`, `${part} detail`];
   const feet = footer ? [`${part} footer`] : [];
+  // The entity pick holds the Locations selection and panel tab.
+  const pick = part === 'location' ? ['entity pick'] : [];
   const selectFirst = async () => { await open(tab); await select(`First ${noun}`); await passTime(2000); };
   return [{
     change: `Fold the ${noun} folder`,
@@ -88,7 +94,7 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, noun, subTab,
     layouts: [layout],
     world: WORLD,
     // Mobile's pushed detail covers the toolbar.
-    redraws: [list, detail, ...feet, ...(layout === 'mobile' ? ['mobile list holder'] : [])],
+    redraws: [...SELECT, ...pick, list, detail, ...feet, ...(layout === 'mobile' ? ['mobile list holder'] : [])],
     prepare: async () => { await selectFirst(); await back(layout, label); await passTime(2000); },
     act: () => select(`Second ${noun}`),
   }, {
@@ -109,7 +115,7 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, noun, subTab,
   }]), {
     change: `Change the ${noun} panel's tab`,
     world: WORLD,
-    redraws: [detail],
+    redraws: [detail, 'history place', ...pick],
     prepare: selectFirst,
     act: () => panelTab(`${noun} Fields`, subTab),
   }];
@@ -120,7 +126,7 @@ rows.push({
   change: 'Pick an entity on the Presence tab',
   layouts: ['desktop'],
   world: WORLD,
-  redraws: ['location list', 'location detail'],
+  redraws: ['location list', 'location detail', 'entity pick'],
   prepare: async () => {
     await open(/Locations/);
     await press(screen.getByRole('radio', { name: 'Canvas' }));

@@ -253,6 +253,23 @@ describe('Check for Updates', () => {
     expect((await storedEntities('w-open'))[0].link).toBeUndefined();
   });
 
+  it('applies through the open world as it is passed now, renamed behind the open review', async () => {
+    await seedLibraryItem('r2');
+    await seedWorld('w-open', 'Open World', [{ id: 'copy-live', name: 'Sedge' }]);
+    const world = () => openWorld('w-open', 'Open World', { entities: [copy({ libraryId: LIBRARY_ID, sourceRevision: 'r1' }, { id: 'copy-live' })] });
+    const before = world();
+    const after = { ...world(), name: 'Renamed World' };
+    const view = render(<Host live={before} />);
+    check();
+    await screen.findByRole('dialog');
+
+    view.rerender(<Host live={after} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Updates' }));
+
+    await waitFor(() => expect(after.read().entities![0]).toMatchObject({ aiDescription: "The author's latest." }));
+    expect(before.read().entities![0]).toMatchObject({ aiDescription: 'What this world holds.' });
+  });
+
   it('cancels without applying anything', async () => {
     await seedLibraryItem('r2');
     await seedWorld('w-1', 'Sedge Landing', [copy({ libraryId: LIBRARY_ID, sourceRevision: 'r1' })]);

@@ -29,7 +29,8 @@ export function ViewPrefsRunBody() {
 export const ViewPrefsRun = memo(ViewPrefsRunBody);
 
 /** Drops the import/export JSON worker when the editor closes; it idles outside those two actions. */
-export function JsonWorkerRun() {
+export function JsonWorkerRunBody() {
   useEffect(() => () => terminateJsonWorker(), []);
   return null;
 }
+export const JsonWorkerRun = memo(JsonWorkerRunBody);

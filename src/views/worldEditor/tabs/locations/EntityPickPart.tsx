@@ -1,5 +1,5 @@
-import { useCallback, type ReactNode } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { memo, type ReactNode, useCallback } from 'react';
+import { useAuthoredWorld } from '@/contexts/authoredWorldStore';
 import { useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
 import { presenceLines } from '@/lib/locationPresenceReasons';
 import type { PresenceReveal } from '@/lib/entityPicking';
@@ -12,12 +12,14 @@ import { EntityPickContext } from './entityPickContext';
  * Holds the World Editor's one entity pick for the canvas and the location panel. It takes its subtree as
  * children, so a pick redraws only the two parts that read it.
  */
-export function EntityPickPart({ reveal, onRevealTaken, children }: {
+export function EntityPickPartBody({ reveal, onRevealTaken, children }: {
   reveal: PresenceReveal | null;
   onRevealTaken: () => void;
   children: ReactNode;
 }) {
-  const { entities, locations, connections } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const locations = useAuthoredWorld('locations');
+  const connections = useAuthoredWorld('connections');
   const { locationTabs } = useEditorTabTables();
   const locationTab = useEditorView('locationTab');
   const shownTab: LocationPanelTab = locationTabs.some((t) => t.value === locationTab) ? locationTab : 'details';
@@ -36,3 +38,4 @@ export function EntityPickPart({ reveal, onRevealTaken, children }: {
   const { entityPick } = useEntityPick({ hasPresenceRow, presenceAt, entityOf, reveal, onRevealTaken, showCanvas });
   return <EntityPickContext.Provider value={entityPick}>{children}</EntityPickContext.Provider>;
 }
+export const EntityPickPart = memo(EntityPickPartBody);

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { RuleHost } from '@/components/editor/ImageRuleCog';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useRuleSource } from '@/contexts/RuleSourceContext';
 import { i18n } from '@/i18n/instance';
 import { useImageFacts, type ImageFacts } from '@/lib/imageFacts';
@@ -53,8 +53,9 @@ export interface Rig {
 
 /** The rig named `entryId`, or undefined once it is gone. */
 export function useRig(entryId: string, initialAs?: string): Rig | undefined {
-  const { worldOverview, addMedia, entities } = useGameData();
-  const list = worldOverview.mediaList;
+  const list = useAuthoredWorld('worldOverview').mediaList;
+  const entities = useAuthoredWorld('entities');
+  const { addMedia } = useWorldActions();
   const entry = layeredEntry(list, entryId);
   const step = useMediaStep();
   const source = useRuleSource();

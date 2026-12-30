@@ -202,7 +202,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
   const { t } = useTranslation('game');
   // The list state and its setters are read through the ref below, so the synchronization pass can run
   // from an effect without re-running on every edit.
-  const { placeholders, locations, updateEntity, updateDictionary, exportEntity, exportDictionary, exportBlocks } = options;
+  const { updateEntity, updateDictionary, exportBlocks } = options;
   const { traits, traitGroups, entities, stats, statGroups, items, worldOptions, worldPlaceholders, weather, defaultTime } = options;
   const traitWorld = useMemo(
     () => ({ traits, traitGroups, entities, stats, statGroups, items, options: worldOptions, placeholders: worldPlaceholders, weather, defaultTime }),
@@ -402,7 +402,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
       const unread = openWorldBlock(supporterCopy, 'saveToLibrary');
       if (unread) { toast.info(unread); return; }
       const source = await saveCopyToLibrary(
-        item, placeholders, locations, undefined,
+        item, latest.current.placeholders, latest.current.locations, undefined,
         traitWorldOf({ traits, traitGroups, entities, stats, statGroups, items, options: worldOptions, placeholders: worldPlaceholders, placeholderGroups }),
         liveStore.current,
         supporterCopy ? { ...supporterCopy, sourceWorldId: worldId } : undefined, liveMedia.current,
@@ -412,7 +412,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     } catch (error) {
       toastError(error, i18n.t(($) => $.game.useLibraryLinking.couldNotSave));
     }
-  }, [applyLink, liveMedia, liveStore, locations, placeholders]);
+  }, [applyLink, liveMedia, liveStore]);
 
   /** A copy added from the picker with its link kept is pending until the world saves. */
   const notePendingLink = useCallback((libraryId: string) => {
@@ -629,8 +629,8 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
   const controlFor = useCallback((item: LinkableContent, advanced: boolean): SelectedContentControl => {
     const kind = kindOf(item);
     const exportItem = () => (kind === 'dictionary'
-      ? exportDictionary(item as Dictionary)
-      : exportEntity(item as Entity));
+      ? latest.current.exportDictionary(item as Dictionary)
+      : latest.current.exportEntity(item as Entity));
     const linked = !!(item.link?.libraryId || item.link?.sourceId);
     return {
       faceLabel: linked ? i18n.t(($) => $.game.useLibraryLinking.openInLibrary) : i18n.t(($) => $.game.useLibraryLinking.saveToLibrary),
@@ -663,7 +663,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
           : [{ label: i18n.t(($) => $.game.useLibraryLinking.linkToLibraryItem), onClick: () => setLinkPickerFor(item) }]),
       ],
     };
-  }, [checkForUpdates, exportBlocks, exportDictionary, exportEntity, pendingIds, repairConnections, saveToLibrary, unlinkItem]);
+  }, [checkForUpdates, exportBlocks, pendingIds, repairConnections, saveToLibrary, unlinkItem]);
 
   /** Open the file picker for a kind's Import file… action. */
   const openImportFile = useCallback((kind: LibraryKind) => {
@@ -744,13 +744,19 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
   /** The world was saved or rolled back, so nothing is waiting on it any more. */
   const clearPendingLinks = useCallback(() => setPendingIds([]), []);
 
-  const dialogs: ReactNode = (
+  // The dialogs call the newest of these, so they rebuild only for what they show.
+  const handlers = useRef({ readImportFile, linkToPicked, confirmImport, syncFromLibrary, confirmConnections });
+  handlers.current = { readImportFile, linkToPicked, confirmImport, syncFromLibrary, confirmConnections };
+  // Read only while the entity editor is open, so a world edit rebuilds no closed dialog.
+  const editorTraitWorld = libraryEditor?.kind === 'entity' ? traitWorld : undefined;
+
+  const dialogs: ReactNode = useMemo(() => (
     <>
       <input
         type="file"
         accept=".json,.png,.webp"
         ref={importInputRef}
-        onChange={readImportFile}
+        onChange={(event) => { void handlers.current.readImportFile(event); }}
         className="hidden"
         aria-hidden
         tabIndex={-1}
@@ -759,26 +765,26 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
         open={!!linkPickerFor}
         onOpenChange={(next) => { if (!next) setLinkPickerFor(null); }}
         kind={linkPickerFor ? kindOf(linkPickerFor) : 'entity'}
-        onLink={linkToPicked}
+        onLink={(pick) => handlers.current.linkToPicked(pick)}
       />
       <ImportContentModal
         kind={importReview?.kind ?? null}
         name={importReview?.item.name ?? ''}
         othersListing={importReview?.othersListing}
         onCancel={() => setImportReview(null)}
-        onConfirm={(link) => { void confirmImport(link); }}
+        onConfirm={(link) => { void handlers.current.confirmImport(link); }}
       />
       {updateDialog}
       <ReplaceLibraryItemDialog ask={ask} onClose={() => setAsk(null)} />
       <HelpTopicModal topicId={HELP_TOPIC} open={helpOpen} onOpenChange={setHelpOpen} />
       <EntityEditorModal
         entityId={libraryEditor?.kind === 'entity' ? libraryEditor.id : null}
-        traitWorld={traitWorld}
-        onClose={() => { setLibraryEditor(null); void syncFromLibrary(); }}
+        traitWorld={editorTraitWorld}
+        onClose={() => { setLibraryEditor(null); void handlers.current.syncFromLibrary(); }}
       />
       <DictionaryEditorModal
         dictionaryId={libraryEditor?.kind === 'dictionary' ? libraryEditor.id : null}
-        onClose={() => { setLibraryEditor(null); void syncFromLibrary(); }}
+        onClose={() => { setLibraryEditor(null); void handlers.current.syncFromLibrary(); }}
       />
       <ConnectReferencesModal
         rows={connect?.rows ?? null}
@@ -791,10 +797,10 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
           latest.current.reopenPicker(kind);
         }}
         onCancel={() => { setConnect(null); setChoices({}); }}
-        onConfirm={confirmConnections}
+        onConfirm={() => handlers.current.confirmConnections()}
       />
     </>
-  );
+  ), [linkPickerFor, importReview, updateDialog, ask, helpOpen, libraryEditor, editorTraitWorld, connect, choices, t]);
 
   return { controlFor, openImportFile, beginAdd, clearPendingLinks, pendingLinks: pendingIds, dialogs };
 }

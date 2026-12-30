@@ -1,5 +1,5 @@
 import { memo, useRef, type ReactNode } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { EditorModeProvider } from '@/components/EditorModeProvider';
 import { useDevRoute } from '@/lib/devRouter';
 import { useTouring } from '@/lib/authoringTour/progress';
@@ -17,7 +17,7 @@ export interface ModeGateProps {
 export function ModeGateBody({ initialTab, requestKey, children }: ModeGateProps) {
   const devRoute = useDevRoute();
   // The Authoring Tour shows Simple while it runs on this world, without touching the stored preference.
-  const { worldId } = useGameData();
+  const worldId = useDerivedWorld('worldId');
   const touring = useTouring(worldId);
   // A request for a tab Simple hides is a request for Advanced.
   const requestedMode: EditorMode | undefined = initialTab && !editorTabsFor(false).some((t) => t.value === initialTab)

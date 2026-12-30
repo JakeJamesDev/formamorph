@@ -2,7 +2,7 @@ import { memo, useEffect, useRef } from 'react';
 import { i18n } from '@/i18n/instance';
 import { useEditorView, useEditorViewSetter, useEditorViewStore } from '@/contexts/editorViewStore';
 import { registerScriptInsert, reportScriptInsert } from '@/lib/formaquestion/scriptInsert';
-import { homeViewOf, listedScriptEntries, useAddScript, useScriptTreeWorld } from '@/managers/useWorldScriptsAdapter';
+import { homeViewOf, listedScriptEntries, useAddScript, useReadScriptTreeWorld } from '@/managers/useWorldScriptsAdapter';
 import { useSelectTab } from '../useSelectTab';
 
 /**
@@ -13,10 +13,10 @@ export function ScriptsRunBody() {
   const store = useEditorViewStore();
   const selectedId = useEditorView('selection:scripts');
   const add = useAddScript(useSelectTab('scripts'), useEditorViewSetter('scriptFocus'));
-  const treeWorld = useScriptTreeWorld();
+  const readTreeWorld = useReadScriptTreeWorld();
   // Read at run time, so neither effect runs again on each keystroke.
-  const latest = useRef({ add, treeWorld });
-  latest.current = { add, treeWorld };
+  const latest = useRef({ add, readTreeWorld });
+  latest.current = { add, readTreeWorld };
 
   // A selection made elsewhere (Find All Uses, search, Insert) opens the view that lists the row as its own.
   // Owners lists every script, so it keeps any.
@@ -24,7 +24,7 @@ export function ScriptsRunBody() {
     if (store.get('scriptShown') === selectedId) return;
     store.set('scriptShown', selectedId);
     if (selectedId === null) return;
-    const entry = listedScriptEntries(latest.current.treeWorld).find((each) => each.key === selectedId);
+    const entry = listedScriptEntries(latest.current.readTreeWorld()).find((each) => each.key === selectedId);
     const own = homeViewOf(selectedId, entry);
     const view = store.get('scriptsView');
     if (own && own !== view && !(view === 'owners' && entry)) store.set('scriptsView', own);

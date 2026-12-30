@@ -1,10 +1,15 @@
-import { createContext, useContext, useMemo, type Context } from 'react';
-import { useStoreSlice, useStoreSlices } from '@/contexts/storeSlice';
+import { createContext, useCallback, useContext, useMemo, type Context } from 'react';
+import { useStoreSelect, useStoreSlice, useStoreSlices } from '@/contexts/storeSlice';
 import { createSliceStore, type SliceStore } from '@/lib/sliceStore';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
+import type { PlacementLetters } from '@/lib/placementLetters';
+import type { WorldChange } from '@/lib/worldChangeSignal';
 import type { WorldSlices } from '@/lib/editorHistory';
 import type { GameDataActions } from '@/contexts/GameDataContext';
-import type { Entity, Placeholder, Stat } from '@/types';
+import type { Entity, Placeholder, Stat, SupporterCopyMarker, World, WorldMetadata } from '@/types';
+
+/** The canonical world payload, which every serialize, save and export path writes. */
+export type WorldData = Omit<World, 'id' | 'version'>;
 
 /** The open world's lists and overview, one slice each. A write applies at once; the provider renders it later. */
 export type AuthoredWorldStore = SliceStore<WorldSlices>;
@@ -57,22 +62,53 @@ export interface DerivedWorld {
   playStats: Stat[];
   /** The entities as play reads them, stat links resolved. */
   playEntities: Entity[];
+  placementLetters: PlacementLetters;
+  isWorldDirty: boolean;
+  /** Undefined while the marker is unread, null for a plain or unsaved world. */
+  supporterCopy: SupporterCopyMarker | null | undefined;
+  worldId: string | null;
+  worldLoad: object | null;
+  isWorldStored: boolean;
+  worldChangedElsewhere: WorldChange | null;
+  worldMetadata: WorldMetadata[];
 }
 
 export const AuthoredWorldContext = createContext<AuthoredWorldStore | null>(null);
 
+/** What a derived value's context holds with no world above, since null and false are values of their own. */
+export const OUTSIDE_WORLD = Symbol('outside world');
+
+type DerivedContext<K extends keyof DerivedWorld> = Context<DerivedWorld[K] | typeof OUTSIDE_WORLD>;
+
+const derivedContext = <K extends keyof DerivedWorld>(): DerivedContext<K> => createContext<DerivedWorld[K] | typeof OUTSIDE_WORLD>(OUTSIDE_WORLD);
+
 /** One context for each derived value, so a change to one redraws no reader of another. */
-export const DERIVED_WORLD_CONTEXTS: { [K in keyof DerivedWorld]: Context<DerivedWorld[K] | null> } = {
-  allPlaceholders: createContext<Placeholder[] | null>(null),
-  placeholderOwners: createContext<PlaceholderOwners | null>(null),
-  playStats: createContext<Stat[] | null>(null),
-  playEntities: createContext<Entity[] | null>(null),
+export const DERIVED_WORLD_CONTEXTS: { [K in keyof DerivedWorld]: DerivedContext<K> } = {
+  allPlaceholders: derivedContext<'allPlaceholders'>(),
+  placeholderOwners: derivedContext<'placeholderOwners'>(),
+  playStats: derivedContext<'playStats'>(),
+  playEntities: derivedContext<'playEntities'>(),
+  placementLetters: derivedContext<'placementLetters'>(),
+  isWorldDirty: derivedContext<'isWorldDirty'>(),
+  supporterCopy: derivedContext<'supporterCopy'>(),
+  worldId: derivedContext<'worldId'>(),
+  worldLoad: derivedContext<'worldLoad'>(),
+  isWorldStored: derivedContext<'isWorldStored'>(),
+  worldChangedElsewhere: derivedContext<'worldChangedElsewhere'>(),
+  worldMetadata: derivedContext<'worldMetadata'>(),
 };
 
 export const GameDataActionsContext = createContext<GameDataActions | null>(null);
 
 /** The world's actions, as `useGameDataActions` gives them, or null outside a world. */
 export const useGameDataActionsOptional = (): GameDataActions | null => useContext(GameDataActionsContext);
+
+/** The world's actions. Throws outside a world. */
+export function useWorldActions(): GameDataActions {
+  const actions = useContext(GameDataActionsContext);
+  if (!actions) throw new Error('useWorldActions must be used within a GameDataProvider');
+  return actions;
+}
 
 /** The store itself, for a call that reads the world when it runs. Throws outside a world. */
 export function useAuthoredWorldStore(): AuthoredWorldStore {
@@ -104,11 +140,52 @@ export function useAuthoredWorldPick<K extends keyof WorldSlices>(keys: readonly
 
 /** One derived value. Throws outside a world. */
 export function useDerivedWorld<K extends keyof DerivedWorld>(key: K): DerivedWorld[K] {
-  const value = useDerivedWorldOptional(key);
-  if (!value) throw new Error('useDerivedWorld must be used within a GameDataProvider');
-  return value;
+  const value = useContext(DERIVED_WORLD_CONTEXTS[key] as DerivedContext<K>);
+  if (value === OUTSIDE_WORLD) throw new Error('useDerivedWorld must be used within a GameDataProvider');
+  return value as DerivedWorld[K];
 }
 
 /** The same, or undefined outside a world. */
-export const useDerivedWorldOptional = <K extends keyof DerivedWorld>(key: K): DerivedWorld[K] | undefined =>
-  useContext(DERIVED_WORLD_CONTEXTS[key]) ?? undefined;
+export function useDerivedWorldOptional<K extends keyof DerivedWorld>(key: K): DerivedWorld[K] | undefined {
+  const value = useContext(DERIVED_WORLD_CONTEXTS[key] as DerivedContext<K>);
+  return value === OUTSIDE_WORLD ? undefined : value as DerivedWorld[K];
+}
+
+/** What `select` reads from the world's slices; the caller redraws only when the answer changes. Throws outside a world. */
+export const useWorldSelect = <T,>(select: (slices: Readonly<WorldSlices>) => T): T => useStoreSelect(useAuthoredWorldStore(), select) as T;
+
+// The canonical world payload: the single field list every serialize/save/export path shares. Add a new
+// world field to the slices and it flows to dirty-detection, save, and download at once. An empty optional
+// list stays absent, so a world without it reads unchanged.
+export function buildWorldData(slices: WorldSlices): WorldData {
+  const { scripts, tools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, skills, skillGroups, options, ...rest } = slices;
+  return {
+    ...rest,
+    ...(scripts.length ? { scripts } : {}),
+    ...(tools.length ? { tools } : {}),
+    ...(items.length ? { items } : {}),
+    ...(itemGroups.length ? { itemGroups } : {}),
+    ...(slots.length ? { slots } : {}),
+    ...(bodies.length ? { bodies } : {}),
+    ...(placements.length ? { placements } : {}),
+    ...(currencies.length ? { currencies } : {}),
+    ...(effects.length ? { effects } : {}),
+    ...(effectGroups.length ? { effectGroups } : {}),
+    ...(skills.length ? { skills } : {}),
+    ...(skillGroups.length ? { skillGroups } : {}),
+    ...(options.length ? { options } : {}),
+  };
+}
+
+/** The whole world, renewed by each edit, for a reader that scans all of it. While not `active`, edits redraw nothing. */
+export function useLiveWorldData(active = true): WorldData {
+  const store = useAuthoredWorldStore();
+  const slices = useStoreSelect(store, (world) => (active ? world : null)) ?? store.getSnapshot();
+  return useMemo(() => buildWorldData(slices), [slices]);
+}
+
+/** The whole world as it stands when called, for work that a click or a timer starts. It subscribes to nothing. */
+export function useReadWorld(): () => WorldData {
+  const store = useAuthoredWorldStore();
+  return useCallback(() => buildWorldData(store.getSnapshot()), [store]);
+}

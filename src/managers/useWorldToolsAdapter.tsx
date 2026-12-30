@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { ToolEditor, type WorldToolCode } from '@/components/modals/ToolEditor';
 import { ToolTryIt, type TryItWorld } from '@/components/modals/ToolTryIt';
 import { toolSummary } from '@/components/modals/toolsView';
 import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorldStore, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { useSettings } from '@/contexts/SettingsContext';
 import { focusOn, useHelpFocus } from '@/lib/formaquestion/helpFocus';
@@ -38,12 +39,28 @@ export function clashNote(clash: WorldToolClash | null): string | null {
 
 /** What a World Tool's script box completes against: the world's names, unsaved edits included, and its card lookup. */
 export function useWorldToolCode(): WorldToolCode {
-  const gameData = useGameData();
+  const store = useAuthoredWorldStore();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
   const { names, placeholderPlaces } = useScriptWorldNames();
-  const lookups = useMemo(() => statBoxLookups(gameData), [gameData]);
+  // The lookup reads the world when a card asks, and builds once for each world it asks about.
+  const built = useRef<{ world: unknown; lookups: ReturnType<typeof statBoxLookups> } | null>(null);
   return useMemo<WorldToolCode>(() => ({
-    names, placeholderPlaces, lookup: (timing) => lookups({ owner: null, timing, self: traitBoxSelf('', '') }),
-  }), [names, placeholderPlaces, lookups]);
+    names, placeholderPlaces, lookup: (timing) => {
+      const world = store.getSnapshot();
+      if (built.current?.world !== world) {
+        built.current = {
+          world,
+          lookups: statBoxLookups({
+            ...world, worldScripts: world.scripts, worldTools: world.tools,
+            placeholders, placementLetters, placeholderOwners,
+          }),
+        };
+      }
+      return built.current.lookups({ owner: null, timing, self: traitBoxSelf('', '') });
+    },
+  }), [names, placeholderPlaces, store, placeholders, placementLetters, placeholderOwners]);
 }
 
 /** Reports the Tool a draft edits, for Formaquestion. The editor is shared with Settings, whose Tools are no world items. */

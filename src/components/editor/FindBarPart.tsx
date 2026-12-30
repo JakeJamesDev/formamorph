@@ -1,5 +1,5 @@
-import { memo, useCallback, useMemo } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useAuthoredWorld, useAuthoredWorldStore, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
 import { useEditorMode } from '@/lib/editorMode';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
@@ -19,35 +19,51 @@ interface FindBarPartProps {
 }
 
 /** Collects the fields a search reads, over the world as it is when the search runs. */
-function useSearchCollector() {
-  const world = useGameData();
+function useSearchCollector(searching: MutableRefObject<boolean>) {
+  const world = useAuthoredWorldStore();
+  const placeholders = useDerivedWorld('allPlaceholders');
   const { advanced } = useEditorMode();
   const writeScripts = useScriptWrites();
   const {
-    worldOverview, stats, statGroups, entities, entityGroups, locations, connections, traits, traitGroups, dictionaries, placeholders,
-    placeholderGroups, items, itemGroups, worldScripts, worldTools, effects, effectGroups, skills, skillGroups,
     updateWorldOverview, updateStat, updateStatGroup, updateEntity, updateEntityGroup, updateLocation, updateConnection, updateTrait,
     updateTraitGroup, updateDictionary, updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup,
     updateEffect, updateEffectGroup, updateSkill, updateSkillGroup, updateWorldTool,
-  } = world;
+  } = useWorldActions();
+  // Counts the edits made while a search runs; a new identity makes the bar collect again.
+  const [edits, setEdits] = useState(0);
+  useEffect(() => world.subscribe(() => { if (searching.current) setEdits((n) => n + 1); }), [world, searching]);
   // A hit on a tab this mode hides has nowhere to navigate to, so it isn't a hit.
   const reachable = useMemo(() => new Set<string>(editorTabsFor(advanced).map((t) => t.value)), [advanced]);
-  return useCallback(() => collectSearchTargets({
-    worldOverview, stats, statGroups, entities, entityGroups, locations, connections, traits, traitGroups, dictionaries, placeholders,
-    placeholderGroups, items, itemGroups, scripts: worldScripts, tools: worldTools, updateWorldOverview, updateStat, updateStatGroup, updateEntity,
+  return useCallback(() => {
+    void edits;
+    const {
+      worldOverview, stats, statGroups, entities, entityGroups, locations, connections, traits, traitGroups, dictionaries,
+      placeholderGroups, items, itemGroups, scripts, tools, effects, effectGroups, skills, skillGroups,
+    } = world.getSnapshot();
+    return collectSearchTargets({
+      worldOverview, stats, statGroups, entities, entityGroups, locations, connections, traits, traitGroups, dictionaries, placeholders,
+      placeholderGroups, items, itemGroups, scripts, tools, updateWorldOverview, updateStat, updateStatGroup, updateEntity,
+      updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary, updateDictionaryEntry,
+      updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup,
+      skills, updateSkill, skillGroups, updateSkillGroup, advanced, writeScripts, updateTool: updateWorldTool,
+    }).filter((t) => reachable.has(t.tab));
+  }, [edits, world, reachable, advanced, placeholders, writeScripts, updateWorldOverview, updateStat, updateStatGroup, updateEntity,
     updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary, updateDictionaryEntry,
-    updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, skills, updateSkill, skillGroups, updateSkillGroup, advanced, writeScripts, updateTool: updateWorldTool,
-  }).filter((t) => reachable.has(t.tab)), [reachable, advanced, worldOverview, stats, updateStatGroup, statGroups, entities, entityGroups, locations,
-    connections, traits, traitGroups, dictionaries, placeholders, placeholderGroups, items, itemGroups, worldScripts, worldTools, updateWorldOverview,
-    updateStat, updateEntity, updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary,
-    updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups,
-    updateEffectGroup, skills, updateSkill, skillGroups, updateSkillGroup, writeScripts, updateWorldTool]);
+    updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, updateEffect, updateEffectGroup, updateSkill,
+    updateSkillGroup, updateWorldTool]);
 }
 
 export function FindBarPartBody({ layout, onNavigate, onClose, onLeave }: FindBarPartProps) {
-  const { placeholders, placementLetters, placeholderOwners, placeholderGroups, addPlaceholder } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placeholderGroups = useAuthoredWorld('placeholderGroups');
+  const { addPlaceholder } = useWorldActions();
   const { advanced } = useEditorMode();
-  const collect = useSearchCollector();
+  // A ref, so starting a search redraws nothing here.
+  const searching = useRef(layout === 'floating');
+  const onSearchingChange = useCallback((on: boolean) => { searching.current = on; }, []);
+  const collect = useSearchCollector(searching);
   const focusSignal = useEditorView('dockedFocusSignal');
   const expanded = useEditorView('dockedExpanded');
   const setExpanded = useEditorViewSetter('dockedExpanded');
@@ -60,6 +76,7 @@ export function FindBarPartBody({ layout, onNavigate, onClose, onLeave }: FindBa
       ? { focusSignal, expanded, onExpandedChange: setExpanded, fieldAttributes: DOCKED_FIELD, onLeave }
       : { startWithReplace }),
     targets: collect,
+    onSearchingChange,
     placeholders,
     placementLetters,
     placeholderOwners,

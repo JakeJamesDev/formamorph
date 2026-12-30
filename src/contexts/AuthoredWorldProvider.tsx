@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import type { Context, ReactNode } from 'react';
 import {
-  AuthoredWorldContext, DERIVED_WORLD_CONTEXTS, type AuthoredWorldStore, type DerivedWorld,
+  AuthoredWorldContext, DERIVED_WORLD_CONTEXTS, OUTSIDE_WORLD, type AuthoredWorldStore, type DerivedWorld,
 } from '@/contexts/authoredWorldStore';
 
-const { allPlaceholders: AllPlaceholders, placeholderOwners: Owners, playStats: PlayStats, playEntities: PlayEntities } = DERIVED_WORLD_CONTEXTS;
+const DERIVED_KEYS = Object.keys(DERIVED_WORLD_CONTEXTS) as (keyof DerivedWorld)[];
 
 /** Binds the per-value world hooks to one world; null hides the world above from each of them. */
 export const AuthoredWorldProvider = ({ world, children }: {
@@ -11,12 +11,10 @@ export const AuthoredWorldProvider = ({ world, children }: {
   children: ReactNode;
 }) => (
   <AuthoredWorldContext.Provider value={world?.store ?? null}>
-    <AllPlaceholders.Provider value={world?.derived.allPlaceholders ?? null}>
-      <Owners.Provider value={world?.derived.placeholderOwners ?? null}>
-        <PlayStats.Provider value={world?.derived.playStats ?? null}>
-          <PlayEntities.Provider value={world?.derived.playEntities ?? null}>{children}</PlayEntities.Provider>
-        </PlayStats.Provider>
-      </Owners.Provider>
-    </AllPlaceholders.Provider>
+    {DERIVED_KEYS.reduceRight<ReactNode>((child, key) => {
+      // Each key's context takes that key's value, a pairing the reduce loses.
+      const Value = DERIVED_WORLD_CONTEXTS[key] as unknown as Context<unknown>;
+      return <Value.Provider value={world ? world.derived[key] : OUTSIDE_WORLD}>{child}</Value.Provider>;
+    }, children)}
   </AuthoredWorldContext.Provider>
 );

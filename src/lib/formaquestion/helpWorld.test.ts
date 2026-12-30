@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { emptyToolSnapshot } from '@/lib/tools/toolSnapshot';
 import { sampleToolSnapshot } from '@/lib/tools/sampleToolSnapshot';
 import { emptyCodeWorld, openWorld } from '@/test/helpFixtures';
-import { createHelpWorldRegistry, helpWorld, useHelpWorld, useHelpWorldSource } from './helpWorld';
+import { createHelpWorldRegistry, helpWorld, useHelpWorld, useHelpWorldSource, useWorldIndexWarmup } from './helpWorld';
 import { allSpelledTokens } from '@/test/chipTokens';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 import type { ToolSnapshot } from '@/lib/tools/toolSnapshot';
 
 /** A snapshot with its chip lookup read out over every token a prompt can spell, so two builds compare by value. */
@@ -92,5 +93,26 @@ describe('the registry hooks', () => {
     expect(statNames()).toEqual(['Wit']);
     game.unmount();
     expect(helpWorld.get()).toBeUndefined();
+  });
+});
+
+describe('the World Index warmup', () => {
+  // Real timers: the case is a redraw that holds the thread for longer than the rest.
+  it('does not count a slow redraw after an edit as rest', async () => {
+    let edit = () => {};
+    const subscribe = (edited: () => void) => { edit = edited; return () => {}; };
+    const world = vi.fn((): WorldIndexInput => ({
+      worldOverview: { name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [] },
+      stats: [], locations: [], entities: [], traits: [], dictionaries: [], items: [],
+    }));
+    const restMs = 50;
+    const warmup = renderHook(() => useWorldIndexWarmup(world, { subscribe, restMs }));
+    edit();
+    const redrawn = performance.now() + restMs * 2;
+    while (performance.now() < redrawn) { /* the redraw */ }
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(world).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(world).toHaveBeenCalled());
+    warmup.unmount();
   });
 });

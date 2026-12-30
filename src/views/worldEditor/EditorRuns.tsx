@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld, useReadWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useWorldHistoryMoves } from '@/contexts/worldRecorder';
 import { useEditorView, useEditorViewStore } from '@/contexts/editorViewStore';
 import { useEditorActions } from '@/contexts/editorActionsHost';
@@ -28,9 +28,12 @@ import type { EditorRefs } from './editorParts';
 
 /** Saves the world by hand and on its own, and publishes the Save face. */
 export function AutoSaveRunBody() {
-  const {
-    worldId, isWorldDirty, isWorldStored, saveWorld: saveWorldCtx, discardChanges, worldChangedElsewhere, supporterCopy,
-  } = useGameData();
+  const worldId = useDerivedWorld('worldId');
+  const isWorldDirty = useDerivedWorld('isWorldDirty');
+  const isWorldStored = useDerivedWorld('isWorldStored');
+  const worldChangedElsewhere = useDerivedWorld('worldChangedElsewhere');
+  const supporterCopy = useDerivedWorld('supporterCopy');
+  const { saveWorld: saveWorldCtx, discardChanges } = useWorldActions();
   const store = useEditorViewStore();
   const commands = useEditorCommands();
   const { editorAutoSave, editorAutoSaveIdleSeconds } = useSettings();
@@ -98,14 +101,16 @@ export const AutoSaveRun = memo(AutoSaveRunBody);
 
 /** Export World and its dialogs. */
 export function WorldExportDialogsBody() {
-  const { worldId, getWorldData, supporterCopy } = useGameData();
+  const worldId = useDerivedWorld('worldId');
+  const supporterCopy = useDerivedWorld('supporterCopy');
+  const readWorld = useReadWorld();
   const exportWorldBlock = openWorldBlock(supporterCopy, 'exportWorld');
   const { promptWorld, dialog: downscaleDialog } = useDownscalePrompt();
   const { exportWorld, dialog: worldExportDialog } = useWorldExport(promptWorld);
   useRegisterEditorCommands({
     exportWorld: () => {
       if (exportWorldBlock) return;
-      const world: World = { id: worldId ?? '', version: APP_VERSION, ...getWorldData() };
+      const world: World = { id: worldId ?? '', version: APP_VERSION, ...readWorld() };
       exportWorld(world);
     },
   });
@@ -115,7 +120,7 @@ export const WorldExportDialogs = memo(WorldExportDialogsBody);
 
 /** The unsaved-changes prompt. The prompt's state stays here, so opening it redraws only this part. */
 export function ExitPromptBody({ onClose }: { onClose: () => void }) {
-  const { worldChangedElsewhere } = useGameData();
+  const worldChangedElsewhere = useDerivedWorld('worldChangedElsewhere');
   const commands = useEditorCommands();
   const autoSaved = useEditorView('autoSaved');
   const [open, setOpen] = useState(false);
@@ -143,7 +148,8 @@ export const ExitPrompt = memo(ExitPromptBody);
 /** After a save or delete in another tab: reload, keep this copy, or leave. */
 export function ChangedElsewhereBody({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('editor');
-  const { worldChangedElsewhere, reloadWorld, keepWorldCopy } = useGameData();
+  const worldChangedElsewhere = useDerivedWorld('worldChangedElsewhere');
+  const { reloadWorld, keepWorldCopy } = useWorldActions();
   const commands = useEditorCommands();
   const mounted = useMountedRef();
   // The load starts History over; this visit's links go with the copy they were made in.
@@ -166,7 +172,7 @@ export function LeaveRunBody({ leaveRef, exitRef, editorRoot }: {
   exitRef?: MutableRefObject<EditorExit | null>;
   editorRoot: EditorRefs['root'];
 }) {
-  const { isWorldDirty } = useGameData();
+  const isWorldDirty = useDerivedWorld('isWorldDirty');
   const actions = useEditorActions();
   const commands = useEditorCommands();
   const autoSaved = useEditorView('autoSaved');

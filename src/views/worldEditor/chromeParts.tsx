@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld, useWorldSelect } from '@/contexts/authoredWorldStore';
 import { useEditorView } from '@/contexts/editorViewStore';
 import { useEditorActions } from '@/contexts/editorActionsHost';
 import { useEditorCommands } from '@/contexts/editorCommandsHost';
@@ -32,11 +32,9 @@ const RAIL_STORAGE_KEY = 'formamorph.worldEditor.navRail';
 
 /** "This world has hidden data", as a yes or no. Only Simple mode hides anything. */
 function useHasHiddenData(): boolean {
-  const { getWorldData, stats, entities, locations, traits, dictionaries, placeholders, worldTools } = useGameData();
   const { advanced } = useEditorMode();
-  return !advanced && worldUsesAdvancedFeatures({
-    worldOverview: getWorldData().worldOverview, stats, entities, locations, traits, dictionaries, placeholders, tools: worldTools,
-  });
+  const placeholders = useDerivedWorld('allPlaceholders');
+  return useWorldSelect((world) => !advanced && worldUsesAdvancedFeatures({ ...world, placeholders }));
 }
 
 export function ModeSwitchBody() {
@@ -77,7 +75,7 @@ export const ModeSwitch = memo(ModeSwitchBody);
 /** Save and its menu. Both modes and both layouts reach Export World here. */
 export function SaveStatusButtonBody({ iconOnly = false }: { iconOnly?: boolean }) {
   const { t } = useTranslation('editor');
-  const { supporterCopy } = useGameData();
+  const supporterCopy = useDerivedWorld('supporterCopy');
   const commands = useEditorCommands();
   const status = useEditorView('saveStatus');
   const { editorAutoSave, setEditorAutoSave } = useSettings();

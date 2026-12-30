@@ -30,6 +30,16 @@ const landPass = async () => {
 
 const openBenchBeforePass = async () => { await addUnplacedEntity(); await openBench(); };
 
+/** Moves the open panel to the other desktop place. */
+const movePanel = async (label: string) => {
+  fireEvent.click(screen.getByRole('button', { name: label }));
+  await passTime(50);
+};
+const dockBeforePass = async () => {
+  await openBenchBeforePass();
+  await movePanel('Pop Out');
+};
+
 const landPassInOpenBench = async () => {
   await landPass();
   expect(screen.getAllByText('Issues (2)').length).toBeGreaterThan(0);
@@ -42,20 +52,25 @@ export const rows: RedrawRow[] = [{
   prepare: addUnplacedEntity,
   act: landPass,
 }, {
-  change: 'New findings arrive with the Test Bench docked',
+  change: 'New findings arrive with the Test Bench embedded',
   layouts: ['desktop'],
   redraws: ['bench run', 'bench button', 'bench panel'],
   prepare: openBenchBeforePass,
   act: landPassInOpenBench,
 }, {
+  change: 'New findings arrive with the Test Bench docked',
+  layouts: ['desktop'],
+  redraws: ['bench run', 'bench button', 'bench panel'],
+  prepare: dockBeforePass,
+  act: landPassInOpenBench,
+}, {
   change: 'New findings arrive with the Test Bench sheet open',
   layouts: ['mobile'],
-  // The sheet's panel is inside `bench drawer`'s module, so its text stands for its redraw.
-  redraws: ['bench run', 'bench button'],
+  redraws: ['bench run', 'bench button', 'bench panel'],
   prepare: openBenchBeforePass,
   act: landPassInOpenBench,
 }, {
-  change: 'A pass that changes no finding arrives with the Test Bench docked',
+  change: 'A pass that changes no finding arrives with the Test Bench embedded',
   layouts: ['desktop'],
   // The flask shows the count alone, which holds.
   redraws: ['bench run', 'bench panel'],

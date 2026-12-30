@@ -1,14 +1,13 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Panel, PanelResizeHandle } from 'react-resizable-panels';
-import { TestBench } from '@/components/editor/TestBench';
 import { MediaPublishMeter } from '../../managers/MediaHeader';
-import { PanelErrorBoundary } from '@/components/PanelErrorBoundary';
 import { Card } from '@/components/ui/card';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { useEditorCommands } from '@/contexts/editorCommandsHost';
 import { useEditorView } from '@/contexts/editorViewStore';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { BenchPanel } from './BenchPanelPart';
 
 /** The Test Bench in each place it can sit, and the size it measures. */
 
@@ -16,18 +15,6 @@ import { useIsMobile } from '@/lib/useIsMobile';
 export function PublishMeterPart() {
   return <MediaPublishMeter bytes={useEditorView('publishBytes')} />;
 }
-
-export function BenchPanelBody() {
-  const panel = useEditorView('benchPanel');
-  const issues = useEditorView('benchIssues');
-  if (!panel || !issues) return null;
-  return (
-    <PanelErrorBoundary>
-      <TestBench {...panel} issues={issues} />
-    </PanelErrorBoundary>
-  );
-}
-export const BenchPanel = memo(BenchPanelBody);
 
 /** Desktop's third pane, while the Bench is docked there. */
 export function BenchDockBody() {

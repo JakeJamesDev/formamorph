@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorldStore, useDerivedWorld, useReadWorld } from '@/contexts/authoredWorldStore';
 import { useWorldHistoryMoves } from '@/contexts/worldRecorder';
 import { useEditorView, useEditorViewSetter } from '@/contexts/editorViewStore';
 import { useEditorActions } from '@/contexts/editorActionsHost';
@@ -38,7 +38,10 @@ export interface EditorRoutesProps {
 
 /** What steers the editor from outside its own controls: requests, the dev-router, shortcuts and History. */
 export function EditorRoutesBody({ initialTab, initialOverviewTab, initialTarget, requestKey: landingKey, editorRoot }: EditorRoutesProps) {
-  const { worldId, getWorldData, supporterCopy } = useGameData();
+  const worldId = useDerivedWorld('worldId');
+  const supporterCopy = useDerivedWorld('supporterCopy');
+  const readWorld = useReadWorld();
+  const store = useAuthoredWorldStore();
   const actions = useEditorActions();
   const { select, showTab, openFind, openWorldSource, addEntityDraft } = actions;
   const requestKey = useRequestKey(landingKey);
@@ -178,9 +181,9 @@ export function EditorRoutesBody({ initialTab, initialOverviewTab, initialTarget
 
   // ── Formaquestion ─────────────────────────────────────────────────────────
   // It reads the world as the editor holds it, unsaved edits included.
-  const editorToolWorld = useCallback(() => editorToolSnapshot(getWorldData()), [getWorldData]);
-  useWorldIndexWarmup(getWorldData);
-  useHelpWorldSource(editorToolWorld, getWorldData, { lean: 'editor', world: getWorldData, open: openWorldSource, addEntity: addEntityDraft, supporterCopy: () => supporterCopy });
+  const editorToolWorld = useCallback(() => editorToolSnapshot(readWorld()), [readWorld]);
+  useWorldIndexWarmup(readWorld, { subscribe: store.subscribe });
+  useHelpWorldSource(editorToolWorld, readWorld, { lean: 'editor', world: readWorld, open: openWorldSource, addEntity: addEntityDraft, supporterCopy: () => supporterCopy });
 
   // ── History ───────────────────────────────────────────────────────────────
   const historyMoves = useWorldHistoryMoves();

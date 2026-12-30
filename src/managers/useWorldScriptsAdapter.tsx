@@ -13,6 +13,7 @@ import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
 import type { DetailSideAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorldStore, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { useCodeCardNavigation } from '@/lib/codeCardNavigation';
 import { BlueprintIcon, EffectIcon, ELEMENT_ICONS, EntityIcon, ItemIcon, SkillIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
@@ -148,15 +149,12 @@ export const homeViewOf = (id: string, entry: ScriptEntry | undefined): ScriptsV
 /** Writes the slices a script edit rewrote through the per-record writers, so a typed run is one Step and a
  *  write that spans homes lands in one commit. */
 export function useScriptWrites() {
-  const world = useGameData();
-  const { updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateSkill, updateWorldTool } = world;
-  const latest = useRef(world);
-  latest.current = world;
+  const world = useAuthoredWorldStore();
+  const { updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateSkill, updateWorldTool } = useWorldActions();
   return useCallback((edits: readonly ScriptEdit[]) => {
-    const now = latest.current;
     const before: ScriptSlices = {
-      scripts: now.worldScripts, stats: now.stats, traits: now.traits, entities: now.entities,
-      items: now.items, effects: now.effects, skills: now.skills, tools: now.worldTools,
+      scripts: world.get('scripts'), stats: world.get('stats'), traits: world.get('traits'), entities: world.get('entities'),
+      items: world.get('items'), effects: world.get('effects'), skills: world.get('skills'), tools: world.get('tools'),
     };
     const next = editScripts(before, edits);
     const changed = <T,>(was: readonly T[], is: readonly T[] | undefined) => (is ?? []).filter((record, i) => record !== was[i]);
@@ -175,7 +173,7 @@ export function useScriptWrites() {
     changed(before.entities, next.entities).forEach(({ id }) => editEntity(id, (live) => (
       editScripts({ stats: [], traits: [], entities: [live] }, edits).entities?.[0] ?? live
     )));
-  }, [updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateSkill, updateWorldTool]);
+  }, [world, updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateSkill, updateWorldTool]);
 }
 
 /** The item a script's box shows, for Formaquestion: the world script, or what holds any other. A linked row is its Blueprint. */
@@ -324,6 +322,21 @@ export function holdsScript(id: string, data: ReturnType<ReturnType<typeof useGa
     || ownerParentIds(scriptOwnerGroups(world, entries)).includes(id);
 }
 
+/** The same world as it stands when called, for a writer. No edit redraws the caller. */
+export function useReadScriptTreeWorld(): () => ScriptTreeWorld {
+  const world = useAuthoredWorldStore();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const latest = useRef(placeholders);
+  latest.current = placeholders;
+  return useCallback(() => {
+    const { scripts, stats, statGroups, traits, traitGroups, entities, items, itemGroups, effects, effectGroups, skills, skillGroups, tools } = world.getSnapshot();
+    return {
+      scripts, stats, statGroups, traits, traitGroups, entities, placeholders: latest.current, items, itemGroups, effects, effectGroups,
+      skills, skillGroups, worldTools: tools,
+    };
+  }, [world]);
+}
+
 /** The world as the script lists read it, renewed only when one of its slices changes. */
 export function useScriptTreeWorld(): ScriptTreeWorld {
   const {
@@ -337,22 +350,19 @@ export function useScriptTreeWorld(): ScriptTreeWorld {
 /** Adds a script to a home and selects it, with the focus on its box. One identity while its callers keep theirs. */
 export function useAddScript(onSelect: (id: string | null) => void, setFocusKey: (key: string) => void) {
   const write = useScriptWrites();
-  // Read at add time, so the call does not change with each keystroke.
-  const treeWorld = useScriptTreeWorld();
-  const world = useRef(treeWorld);
-  world.current = treeWorld;
+  const readWorld = useReadScriptTreeWorld();
   return useCallback((home: ScriptHomeRef, timing: ScriptTiming, name: string, code = '') => {
     // A turn timing's rows take their places in the list, and the new script the last, so it reads everything above
     // it. An item's, Effect's or Skill's script goes last in its own list with no `order`.
     const turn = isTurnHome(home);
-    const rows = turn ? scriptsByTiming(worldScriptEntries(world.current))[timing] : [];
+    const rows = turn ? scriptsByTiming(worldScriptEntries(readWorld()))[timing] : [];
     const script: Script = { ...newScript(timing, code), ...(name && { name }), ...(turn && { order: rows.length }) };
     const places = rows.flatMap((entry, order) => (entry.script.order === order ? [] : [{ entry, order }]));
     write([...orderEdits(places), { home, edit: (scripts) => [...scripts, script] }]);
     const key = scriptEntryKey(home, script.id);
     setFocusKey(key);
     onSelect(key);
-  }, [write, onSelect, setFocusKey]);
+  }, [write, onSelect, setFocusKey, readWorld]);
 }
 
 /** What the Scripts toolbar draws: the + control and the folds. */

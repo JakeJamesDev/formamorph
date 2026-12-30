@@ -28,6 +28,9 @@ const WORLD = benchEditorWorld({
   // Only the slices these rows read; the loader fills in the rest.
 } as unknown as Partial<World>);
 
+// A selection moves the open tab's layout and the History place, and the selection check reads it.
+const SELECT = ['layout host', 'history place', 'selection run', 'detail panel'];
+
 const press = async (element: HTMLElement) => {
   fireEvent.click(element);
   await passTime(100);
@@ -42,10 +45,11 @@ const back = async (layout: Layout, tab: string) => {
   if (layout === 'mobile') await press(screen.getByRole('button', { name: `Back to ${tab}` }));
 };
 
-// The layout parts any tab switch redraws.
+// The layout parts any tab switch redraws, and the parts that draw nothing but read the open tab.
+const RUNS = ['surface run', 'scripts run', 'import media run', 'entity pick', 'layout host', 'history place', 'detail panel'];
 const SWITCH_ON: Record<Layout, readonly string[]> = {
-  desktop: ['routes', 'list pane', 'section rail', 'detail footer'],
-  mobile: ['routes', 'mobile list holder', 'sections bar', 'palette'],
+  desktop: [...RUNS, 'routes', 'list pane', 'section rail', 'detail footer'],
+  mobile: [...RUNS, 'routes', 'mobile list holder', 'sections bar', 'palette'],
 };
 
 const TABS = [
@@ -73,7 +77,7 @@ export const rows: RedrawRow[] = TABS.flatMap(({ tab, label, part, first, second
     layouts: [layout],
     ...world,
     // Mobile's pushed detail covers the toolbar.
-    redraws: [list, detail, ...onSelect, ...(layout === 'mobile' ? ['mobile list holder'] : [])],
+    redraws: [...SELECT, list, detail, ...onSelect, ...(layout === 'mobile' ? ['mobile list holder'] : [])],
     prepare: async () => { await selectFirst(); await back(layout, label); await passTime(2000); },
     act: () => select(second),
   });

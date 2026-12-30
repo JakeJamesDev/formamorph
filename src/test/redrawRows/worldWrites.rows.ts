@@ -10,21 +10,16 @@ const WORLD = benchEditorWorld({
   effects: [{ id: 'a', name: 'First Effect', description: '', order: 0, duration: { unit: 'turns', amount: 1 } }],
 } as unknown as Partial<World>);
 
-// The parts that still read the whole world.
-const WHOLE_WORLD = [
-  'mode gate', 'bench run', 'mode switch', 'save status', 'palette', 'auto save', 'exit prompt', 'changed elsewhere',
-  'export dialogs', 'link dialogs', 'routes', 'leave', 'tour run',
-];
-
 const row = (
   change: string, still: readonly string[], write: (game: Parameters<RedrawRow['act']>[1]) => void, onDesktop: readonly string[] = [],
 ): RedrawRow[] => (['desktop', 'mobile'] as const).map((layout) => ({
   change,
   layouts: [layout],
   world: WORLD,
-  redraws: [...WHOLE_WORLD, ...(layout === 'desktop' ? ['app bar', 'find bar', ...onDesktop] : [])],
-  // The world turns dirty, and the status then follows.
-  twice: ['save status'],
+  // Past the history pill and the save status, these draw nothing. `bench run`: its scan measures and checks
+  // every list, the written one included. `auto save`, `history host` (the editor actions' inputs) and `leave`
+  // read the dirty flag, which this write flips.
+  redraws: ['history pill', 'save status', 'bench run', 'auto save', 'history host', 'leave', ...(layout === 'desktop' ? onDesktop : [])],
   still,
   prepare: async () => {
     openEditorTab(/Effects/);

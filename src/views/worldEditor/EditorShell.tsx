@@ -1,6 +1,6 @@
 import { memo, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { PanelGroup, Panel, PanelResizeHandle, type ImperativePanelGroupHandle } from 'react-resizable-panels';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { DetailFooterScope } from '@/components/ui/detail-footer';
 import { useEditorActions } from '@/contexts/editorActionsHost';
@@ -59,7 +59,8 @@ export interface EditorShellProps {
 
 /** What the open world hands every field, apart from the shell so a world edit redraws no layout. */
 function WorldProviders({ children }: { children: ReactNode }) {
-  const { worldId, supporterCopy } = useGameData();
+  const worldId = useDerivedWorld('worldId');
+  const supporterCopy = useDerivedWorld('supporterCopy');
   // A code card's Open and Find All Uses, as this editor answers them.
   const { openCodeCardItem, goToCodeUse } = useEditorActions();
   const codeCardNavigation = useMemo<CodeCardNavigation>(() => ({ open: openCodeCardItem, goToUse: goToCodeUse }), [openCodeCardItem, goToCodeUse]);

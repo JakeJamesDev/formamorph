@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type MutableRefObject } from 'react';
+import { createContext, useContext, useMemo, type MutableRefObject, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { useLibraryLinking } from '@/lib/useLibraryLinking';
 import type { FieldReveal } from '../useHistoryReveal';
@@ -38,7 +38,9 @@ export interface EditorRefs {
   dockedSearch: MutableRefObject<HTMLDivElement | null>;
 }
 
-export const LinkingContext = createContext<LinkingHandle | null>(null);
+export const LinkingContext = createContext<Pick<LinkingHandle, 'controlFor' | 'openImportFile' | 'clearPendingLinks' | 'pendingLinks'> | null>(null);
+/** The links' own dialogs, apart so an open one redraws no tab. */
+export const LinkingDialogsContext = createContext<ReactNode>(null);
 /** The links' add call alone, stable for the editor's life, for the closed Add From Library dialogs. */
 export const BeginAddContext = createContext<LinkingHandle['beginAdd'] | null>(null);
 /** The field a History move asks the Overview panel to flash. */

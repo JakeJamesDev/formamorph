@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint } from '@/components/ui/typography';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useGameDataActionsOptional } from '@/contexts/authoredWorldStore';
 import { RuleSourceContext, useRuleSource } from '@/contexts/RuleSourceContext';
 import { TraitStoreContext } from '@/contexts/TraitStoreContext';
 import { labelPlaceholders } from '@/lib/placementLetters';
@@ -79,7 +79,7 @@ const never = () => false;
 export function useHasRuleSource(): boolean {
   const build = useContext(RuleSourceContext);
   const store = useContext(TraitStoreContext);
-  const world = useGameDataOptional();
+  const world = useGameDataActionsOptional();
   return !!(build ?? store ?? world);
 }
 

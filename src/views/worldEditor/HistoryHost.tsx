@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, type ReactNode } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { memo, type ReactNode, useCallback, useMemo, useRef } from 'react';
+import { useDerivedWorld, useReadWorld } from '@/contexts/authoredWorldStore';
 import { useWorldHistoryMoves } from '@/contexts/worldRecorder';
 import { useEditorViewSetter, useEditorViewStore } from '@/contexts/editorViewStore';
 import { useEditorActions } from '@/contexts/editorActionsHost';
@@ -18,13 +18,14 @@ import { TAB_RULES } from './tabs/tabRules';
  * History's side of the editor: the reveals a move or a jump shows, and the links the Locations canvas holds
  * to them. It draws its children, not itself.
  */
-export function HistoryHost({ editorRoot, dockedSearch, onClose, children }: {
+export function HistoryHostBody({ editorRoot, dockedSearch, onClose, children }: {
   editorRoot: EditorRefs['root'];
   dockedSearch: EditorRefs['dockedSearch'];
   onClose: () => void;
   children: ReactNode;
 }) {
-  const { worldId, getWorldData } = useGameData();
+  const worldId = useDerivedWorld('worldId');
+  const readWorld = useReadWorld();
   const viewStore = useEditorViewStore();
   const actions = useEditorActions();
   const historyMoves = useWorldHistoryMoves();
@@ -35,10 +36,10 @@ export function HistoryHost({ editorRoot, dockedSearch, onClose, children }: {
   const clearSearch = useCallback(() => setFilter(''), [setFilter]);
 
   // Read at call time, so History asks the world of the move's commit.
-  const latest = useRef({ getWorldData, advanced });
-  latest.current = { getWorldData, advanced };
+  const latest = useRef({ readWorld, advanced });
+  latest.current = { readWorld, advanced };
   const holds = useCallback((tab: RevealTab, id: string) => tab !== 'overview'
-    && TAB_RULES[tab].opens(id, { world: latest.current.getWorldData(), view: viewStore, advanced: latest.current.advanced }), [viewStore]);
+    && TAB_RULES[tab].opens(id, { world: latest.current.readWorld(), view: viewStore, advanced: latest.current.advanced }), [viewStore]);
 
   // Before useHistoryReveal: its layout effect navigates, and must read this commit.
   useProvideActionInputs({ editorRoot, dockedSearch, onClose });
@@ -71,3 +72,4 @@ export function HistoryHost({ editorRoot, dockedSearch, onClose, children }: {
     </FieldRevealContext.Provider>
   );
 }
+export const HistoryHost = memo(HistoryHostBody);

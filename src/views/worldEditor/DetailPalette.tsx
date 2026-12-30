@@ -1,5 +1,5 @@
 import { memo, useContext } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld } from '@/contexts/authoredWorldStore';
 import PlaceholderPaletteBar from '@/components/prompt/PlaceholderPaletteBar';
 import { useEditorMode } from '@/lib/editorMode';
 import { cn } from '@/lib/utils';
@@ -9,7 +9,7 @@ import { PaletteScopeContext } from './editorParts';
  *  and the palette leaves out whatever would loop back into the value being edited. Over an entity's or
  *  book's panel its own scoped placeholders come first and read bare. `capped` rounds it to the card's corners. */
 export function DetailPaletteBody({ capped = false }: { capped?: boolean }) {
-  const { placeholders } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
   const { advanced } = useEditorMode();
   const paletteScopeId = useContext(PaletteScopeContext);
   if (!advanced) return null;

@@ -39,7 +39,7 @@ vi.mock('@/views/worldEditor/AppBar', async (real) => (await import('@/test/redr
 }));
 vi.mock('@/views/worldEditor/chromeParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
   ModeSwitch: 'mode switch',
-  HistoryPart: 'history pill',
+  HistoryPart: 'history part',
   BenchButton: 'bench button',
   SaveStatusButton: 'save status',
   FindButton: 'find button',
@@ -47,11 +47,13 @@ vi.mock('@/views/worldEditor/chromeParts', async (real) => (await import('@/test
   SectionRail: 'section rail',
   SectionsBarPart: 'sections bar',
 }));
+vi.mock('@/components/editor/HistoryPill', async (real) => (await import('@/test/redraws')).countedModule(await real(), { HistoryPill: 'history pill' }));
 vi.mock('@/views/worldEditor/DetailPalette', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
   DetailPalette: 'palette',
 }));
 vi.mock('@/views/worldEditor/detailParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
   DetailFooterPart: 'detail footer',
+  DetailPanel: 'detail panel',
 }));
 vi.mock('@/views/worldEditor/listParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
   ListPane: 'list pane',
@@ -60,8 +62,8 @@ vi.mock('@/views/worldEditor/listParts', async (real) => (await import('@/test/r
   MobileFooter: 'mobile footer',
 }));
 vi.mock('@/views/worldEditor/TourHost', async (real) => (await import('@/test/redraws')).countedModule(await real(), { TourHost: 'tour run' }));
+vi.mock('@/views/worldEditor/BenchPanelPart', async (real) => (await import('@/test/redraws')).countedModule(await real(), { BenchPanel: 'bench panel' }));
 vi.mock('@/views/worldEditor/benchParts', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
-  BenchPanel: 'bench panel',
   BenchDock: 'bench dock',
   BenchDrawer: 'bench drawer',
 }));
@@ -77,6 +79,26 @@ vi.mock('@/views/worldEditor/dialogParts', async (real) => (await import('@/test
 }));
 vi.mock('@/views/worldEditor/LinkingHost', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
   LinkingDialogs: 'link dialogs',
+  LinkingHost: 'linking host',
+}));
+vi.mock('@/views/worldEditor/HistoryHost', async (real) => (await import('@/test/redraws')).countedModule(await real(), { HistoryHost: 'history host' }));
+vi.mock('@/views/worldEditor/HistoryPlaceRun', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  HistoryPlaceRun: 'history place',
+}));
+vi.mock('@/views/worldEditor/ShapeHost', async (real) => (await import('@/test/redraws')).countedModule(await real(), { ShapeHost: 'layout host' }));
+vi.mock('@/views/worldEditor/TabRuns', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  SurfaceRun: 'surface run',
+  ViewPrefsRun: 'view prefs run',
+  JsonWorkerRun: 'json worker run',
+}));
+vi.mock('@/views/worldEditor/tabs/scripts/ScriptsRun', async (real) => (await import('@/test/redraws')).countedModule(await real(), { ScriptsRun: 'scripts run' }));
+vi.mock('@/views/worldEditor/tabs/SelectionRun', async (real) => (await import('@/test/redraws')).countedModule(await real(), { SelectionRun: 'selection run' }));
+vi.mock('@/views/worldEditor/tabs/locations/EntityPickPart', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  EntityPickPart: 'entity pick',
+}));
+vi.mock('@/views/worldEditor/tabs/media/MediaRuns', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
+  ImportMediaRun: 'import media run',
+  OptimizeImagesRun: 'optimize images run',
 }));
 vi.mock('@/views/worldEditor/EditorRuns', async (real) => (await import('@/test/redraws')).countedModule(await real(), {
   AutoSaveRun: 'auto save',
@@ -195,7 +217,7 @@ describe.each<Layout>(['desktop', 'mobile'])('redraws on %s', (layout) => {
     await row.act(layout, view.ctx());
     for (const part of new Set([...countedParts(), ...row.redraws])) {
       const message = `${part}, ${layout}, ${row.change}`;
-      if (row.redraws.includes(part)) expect(commitsOf(part), message).toBe(row.twice?.includes(part) ? 2 : 1);
+      if (row.redraws.includes(part)) expect(commitsOf(part), message).toBe(row.thrice?.includes(part) ? 3 : row.twice?.includes(part) ? 2 : 1);
       else expect(runsOf(part), message).toBe(0);
     }
     for (const part of row.still ?? []) expect(innerCommitsOf(part), `inside ${part}, ${layout}, ${row.change}`).toBe(0);

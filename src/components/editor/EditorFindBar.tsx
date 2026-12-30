@@ -51,6 +51,8 @@ interface EditorFindBarProps {
   fieldAttributes?: Readonly<Record<string, string>>;
   /** The fields to search, or a collector the bar calls only while a search runs. */
   targets: SearchTarget[] | (() => SearchTarget[]);
+  /** Told when the bar starts or stops searching, so a host watches the fields only meanwhile. */
+  onSearchingChange?: (searching: boolean) => void;
   placeholders: Placeholder[];
   /** The document's placement letters, so a chip answers a search by the name it shows. */
   placementLetters: PlacementLetters;
@@ -190,7 +192,7 @@ const NO_TARGETS: SearchTarget[] = [];
 /** The bar's state and markup. A component that calls this holds that state as its own. */
 export function useFindBarView({
   layout = 'floating', focusSignal, onLeave, expanded = false, onExpandedChange, fieldAttributes,
-  targets: source, placeholders, placementLetters, placeholderOwners, placeholderGroups, allowPlaceholderReplace, startWithReplace = false, onNavigate, onAddPlaceholder, onClose,
+  targets: source, onSearchingChange, placeholders, placementLetters, placeholderOwners, placeholderGroups, allowPlaceholderReplace, startWithReplace = false, onNavigate, onAddPlaceholder, onClose,
 }: EditorFindBarProps) {
   const { t } = useTranslation('editor');
   const docked = layout === 'docked';
@@ -225,6 +227,7 @@ export function useFindBarView({
   useEffect(() => { if (startWithReplace) setShowReplace(true); }, [startWithReplace]);
   // Floating shows only while the author searches; docked searches while its field holds text.
   const searching = !docked || query !== '';
+  useEffect(() => { onSearchingChange?.(searching); }, [searching, onSearchingChange]);
   const targets = useMemo(
     () => (typeof source !== 'function' ? source : searching ? source() : NO_TARGETS),
     [source, searching],

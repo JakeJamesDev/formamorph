@@ -124,6 +124,7 @@ Authors see no change (Q5). A part redraws only when what it shows changes.
   - Ticket 10 adds the derived values that Effects reads. Ticket 11 adds the rest.
 - **D8. Two ways to read.** Editor files use per-value hooks. The game keeps the whole-world hook, which keeps its shape. A component moves over completely in one step and never mixes the two. A lint rule refuses the whole-world hook in editor files once the last one has moved.
   - A file that only writes uses the stable actions context from Large World Performance, and never redraws for the world.
+  - Three readers scan the whole world, so they may follow all of it through one live hook: the Test Bench run, the tour run while a tour runs, and the In Game pane, which shows only during a tour. No other editor file uses that hook.
   - A hook that the game and the editor share takes per-value reads too. The game's result stays the same.
   - Ticket 10 moves every shared hook and part that the Effects list or detail runs. Ticket 11 moves the other shared ones.
   - A list that the open tab reads for a name or a picker counts as shown, so a write to it may redraw that tab.
@@ -184,6 +185,9 @@ A good test does what an author does and asserts on what the author sees, or cou
 | A write to a world list the open tab does not show | the history pill, and the save status when its state changes |
 
 - A part that reads a derived value, such as the combined placeholders, may redraw when that value changes. The ticket that moves the part adds its row.
+- The table lists the parts that an author sees. An always-mounted part that draws nothing, such as the Test Bench run or the selection check, may run once when the change writes a value it reads. The row names it with that reason.
+  - Apart from the full scans that D8 allows, it reads single values only, and a value it does not read gives zero runs. What it hands out keeps its identity while it is equal, so it redraws no visible part without a change.
+- During a tour, any write may also redraw the In Game pane, because it shows prompts built from the whole world.
 - A failure names the part, the layout and the change.
 - Each row must bite: put one whole-world read or one inline prop back, and the row fails.
 
@@ -205,7 +209,7 @@ A good test does what an author does and asserts on what the author sees, or cou
 - The ten are the `WorldEditor.<name>.test.tsx` files named `fieldIdentity`, `authoringTour`, `scriptsTab`, `openingsTab`, `autoSave`, `tourStart`, `scriptSurfaces`, `historyFieldPulse`, `history` and `findFocus`.
 - Put the base and the branch in two folders on server-pc with `git archive`. Link `node_modules` from the formamorph clone that the test timing uses there.
 - Start both runs together, with two workers each, while no gate run or test timing works. Then move both folders to the server's trash folder.
-- A ticket that changes typing also reports the `typing` step of the editor-speed harness. The last recorded typing result there was 264 to 288 ms (p95) at 6x CPU slowdown.
+- A ticket that changes typing also reports the `typing` step of the editor-speed harness. The last recorded typing result there was 264 to 288 ms (p95) at 6x CPU slowdown. Ticket 11 repairs the harness, so its later results do not compare with that one. Each ticket compares its base with its branch.
 
 ## Out of Scope
 

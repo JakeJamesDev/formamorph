@@ -10,8 +10,11 @@ const rename = async () => {
   await passTime(100);
 };
 
-// Both layouts. `bench run` owns the mode's effect on the Bench and draws nothing.
-const ADVANCED = ['bench run', 'mode switch', 'palette', 'routes'];
+// Both layouts. `bench run` owns the mode's effect on the Bench and draws nothing. The rest after `routes`
+// draw nothing and read the mode's tab tables.
+const ADVANCED = [
+  'bench run', 'mode switch', 'palette', 'routes', 'history host', 'history place', 'layout host', 'selection run', 'entity pick',
+];
 
 export const rows: RedrawRow[] = [{
   change: 'Saved fades to the muted Save',

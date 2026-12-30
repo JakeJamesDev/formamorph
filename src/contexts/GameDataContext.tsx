@@ -38,6 +38,8 @@ import { followedLibraryId } from '@/lib/publishLinks';
 import { AuthoredWorldProvider } from '@/contexts/AuthoredWorldProvider';
 import {
   createAuthoredWorldStore, GameDataActionsContext, useGameDataActionsOptional, type AuthoredWorldStore, type DerivedWorld,
+  buildWorldData,
+  type WorldData,
 } from '@/contexts/authoredWorldStore';
 import { useDictionaryStoreState, DictionaryStoreProvider } from '@/contexts/DictionaryStoreContext';
 import { PlaceholderStoreProvider } from '@/contexts/PlaceholderStoreContext';
@@ -90,7 +92,6 @@ import { i18n } from '@/i18n/instance';
 /** What a world save answers: done, or the error that stopped it with the world it could not store. */
 export type SaveResult = { ok: true } | { ok: false; error: unknown; world: World };
 
-type WorldData = Omit<World, 'id' | 'version'>;
 
 /** A world's Supporter Copy marker. The world loaded from the same store, so a failed read means a plain world. */
 const readSupporterCopy = (worldId: string): Promise<SupporterCopyMarker | null> =>
@@ -98,29 +99,6 @@ const readSupporterCopy = (worldId: string): Promise<SupporterCopyMarker | null>
 
 /** A fresh, empty "Default" book — the ≥1-book invariant's seed. */
 const makeDefaultBook = (): Dictionary => ({ id: randomUUID(), name: i18n.t(($) => $.game.dictionaryStore.defaultBookName), enabled: true, entries: [] });
-
-// The canonical world payload: the single field list every serialize/save/export path shares. Add a new
-// world field to the slices and it flows to dirty-detection, save, and download at once. An empty optional
-// list stays absent, so a world without it reads unchanged.
-function buildWorldData(slices: WorldSlices): WorldData {
-  const { scripts, tools, items, itemGroups, slots, bodies, placements, currencies, effects, effectGroups, skills, skillGroups, options, ...rest } = slices;
-  return {
-    ...rest,
-    ...(scripts.length ? { scripts } : {}),
-    ...(tools.length ? { tools } : {}),
-    ...(items.length ? { items } : {}),
-    ...(itemGroups.length ? { itemGroups } : {}),
-    ...(slots.length ? { slots } : {}),
-    ...(bodies.length ? { bodies } : {}),
-    ...(placements.length ? { placements } : {}),
-    ...(currencies.length ? { currencies } : {}),
-    ...(effects.length ? { effects } : {}),
-    ...(effectGroups.length ? { effectGroups } : {}),
-    ...(skills.length ? { skills } : {}),
-    ...(skillGroups.length ? { skillGroups } : {}),
-    ...(options.length ? { options } : {}),
-  };
-}
 
 /** The store's slices as this render shows them, with one identity while every slice is equal. */
 function useCommittedSlices(store: AuthoredWorldStore): WorldSlices {
@@ -1065,8 +1043,12 @@ function useProvideGameData() {
   ]);
 
   const derived = useMemo<DerivedWorld>(
-    () => ({ allPlaceholders: placeholders, placeholderOwners: placeholderOwnerIndex, playStats, playEntities }),
-    [placeholders, placeholderOwnerIndex, playStats, playEntities],
+    () => ({
+      allPlaceholders: placeholders, placeholderOwners: placeholderOwnerIndex, playStats, playEntities, placementLetters,
+      isWorldDirty, supporterCopy, worldId, worldLoad, isWorldStored: worldStored, worldChangedElsewhere, worldMetadata,
+    }),
+    [placeholders, placeholderOwnerIndex, playStats, playEntities, placementLetters, isWorldDirty, supporterCopy, worldId,
+      worldLoad, worldStored, worldChangedElsewhere, worldMetadata],
   );
   const world = useMemo(() => ({ store, derived }), [store, derived]);
 
