@@ -14,12 +14,29 @@ import { parenthetical } from './usedBy';
 type Requirements = readonly Requirement[] | undefined;
 type PictureGate = Pick<RecordGate<'mapBackground'>, 'keys' | 'nodes' | 'requirements'> & { path: string };
 
+// One pass of the world answers every trait of one build.
+const builds = new WeakMap<PageContext, ReadonlyMap<string, readonly string[]>>();
+
 /** One line per user of the trait, as the "Used by:" block lists them. */
-export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string[] {
+export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): readonly string[] {
+  let users = builds.get(page);
+  if (!users) builds.set(page, (users = usersByTrait(page)));
+  return users.get(id) ?? [];
+}
+
+/** The users of each trait id, in the order the world holds them. */
+function usersByTrait(page: PageContext): Map<string, string[]> {
   const { world } = page;
-  const namesTrait = (requirements: Requirements) => !!requirements?.some((requirement) => requirement.all.some((condition) => condition.kind === 'trait' && condition.id === id));
-  const users: string[] = [];
-  const condition = (user: string, requirements: Requirements, how: string) => { if (namesTrait(requirements)) users.push(`${user} (${how})`); };
+  const found = new Map<string, string[]>();
+  const use = (id: string, user: string) => {
+    const users = found.get(id);
+    if (users) users.push(user);
+    else found.set(id, [user]);
+  };
+  const namedTraits = (requirements: Requirements) => new Set((requirements ?? []).flatMap((requirement) =>
+    requirement.all.flatMap((condition) => (condition.kind === 'trait' ? [condition.id] : []))));
+  const condition = (user: string, requirements: Requirements, how: string) =>
+    namedTraits(requirements).forEach((id) => use(id, `${user} (${how})`));
   const picture = (gate: PictureGate, links: readonly GalleryLink[], user: string, owner: string) => {
     const index = Number(gate.keys[1]);
     if (gate.path === 'images.requires') {
@@ -30,9 +47,9 @@ export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string
     }
   };
   const gives = <R extends TraitRow | ItemModifierRow | EffectRow>(rows: readonly R[] | undefined) =>
-    (rows ?? []).filter((row): row is R & TraitModifierRow => row.kind === 'trait' && row.traitId === id);
+    (rows ?? []).filter((row): row is R & TraitModifierRow => row.kind === 'trait');
   const givenBy = (user: string, rows: readonly (TraitRow | EffectRow)[] | undefined) =>
-    gives(rows).forEach(() => users.push(`${user} (gives it)`));
+    gives(rows).forEach((row) => use(row.traitId, `${user} (gives it)`));
   const traitRows = (user: string, trait: Trait) => {
     gatesOf('trait', trait).forEach((gate) => condition(user, gate.requirements, 'Requires'));
     givenBy(user, trait.modifiers);
@@ -43,8 +60,8 @@ export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string
 
   const originals = { traits: world.traits, traitGroups: world.traitGroups ?? [] };
   const linked = (entity: Entity) => (entity.traitLinks ?? []).forEach((link) => {
-    if (broughtIds(originals, link.originalId).includes(id)) {
-      users.push(`Entity ${entity.name} (${link.originalId === id ? 'links it' : `links its group ${link.originalName}`})`);
+    for (const id of new Set(broughtIds(originals, link.originalId))) {
+      use(id, `Entity ${entity.name} (${link.originalId === id ? 'links it' : `links its group ${link.originalName}`})`);
     }
     const gates = gatesOf('traitLink', link);
     Object.entries(link.overrides ?? {}).forEach(([traitId, { modifiers }]) => {
@@ -92,7 +109,7 @@ export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string
     const links = galleryLinks(item);
     const gates = gatesOf('item', { ...item, images: links });
     gates.filter((gate) => gate.path === 'equipRequires').forEach((gate) => condition(user, gate.requirements, 'Equip Requirements'));
-    gives(item.modifiers).forEach((row) => users.push(
+    gives(item.modifiers).forEach((row) => use(row.traitId,
       `${user}${parenthetical(ITEM_WHEN_PROMPT_LABEL[row.when], actsOnce(row) && row.duration ? spanWord(row.duration) : undefined)}`));
     gates.filter((gate) => gate.path !== 'equipRequires').forEach((gate) => picture(gate, links, user, item.name));
   });
@@ -108,8 +125,8 @@ export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string
   for (const option of world.options ?? []) {
     if (option.type !== 'preset') continue;
     option.values.forEach((value) => value.rows.forEach((row) => {
-      if (row.kind === 'trait' && row.traitId === id) users.push(`Preset ${option.name}, value ${value.name} (turns it ${row.on ? 'on' : 'off'})`);
+      if (row.kind === 'trait') use(row.traitId, `Preset ${option.name}, value ${value.name} (turns it ${row.on ? 'on' : 'off'})`);
     }));
   }
-  return users;
+  return found;
 }

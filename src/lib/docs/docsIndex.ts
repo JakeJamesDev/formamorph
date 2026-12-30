@@ -345,7 +345,9 @@ export function createDocsIndex({ pages, sidebar = '', fillerWords = true, hubDe
       return stem;
     });
   const order = sidebarOrder(sidebar);
-  const rank = (page: string) => (order.includes(page) ? order.indexOf(page) : order.length);
+  // A page listed twice keeps its first place.
+  const places = new Map(order.map((page, at) => [page, at] as const).reverse());
+  const rank = (page: string) => places.get(page) ?? order.length;
   const pageNames = Object.keys(pages).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   const byPage = new Map(pageNames.map((page) => [page, splitPage(page, pages[page], cutMarker)]));
   const all = [...byPage.values()].flat();

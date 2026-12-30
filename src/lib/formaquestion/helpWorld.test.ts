@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { emptyToolSnapshot } from '@/lib/tools/toolSnapshot';
 import { sampleToolSnapshot } from '@/lib/tools/sampleToolSnapshot';
 import { emptyCodeWorld, openWorld } from '@/test/helpFixtures';
-import { createHelpWorldRegistry, helpWorld, useHelpWorld, useHelpWorldSource, useWorldIndexWarmup } from './helpWorld';
+import { createHelpWorldRegistry, helpWorld, setWorldReading, useHelpWorld, useHelpWorldSource, useWorldIndexWarmup } from './helpWorld';
 import { allSpelledTokens } from '@/test/chipTokens';
 import type { WorldIndexInput } from './worldKinds/worldLists';
 import type { ToolSnapshot } from '@/lib/tools/toolSnapshot';
@@ -106,6 +106,7 @@ describe('the World Index warmup', () => {
       stats: [], locations: [], entities: [], traits: [], dictionaries: [], items: [],
     }));
     const restMs = 50;
+    setWorldReading(true);
     const warmup = renderHook(() => useWorldIndexWarmup(world, { subscribe, restMs }));
     edit();
     const redrawn = performance.now() + restMs * 2;
@@ -114,5 +115,6 @@ describe('the World Index warmup', () => {
     expect(world).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(world).toHaveBeenCalled());
     warmup.unmount();
+    setWorldReading(false);
   });
 });

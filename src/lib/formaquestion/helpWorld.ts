@@ -121,9 +121,23 @@ export function useHelpWorldSource(snapshot: ToolSnapshotSource, authored: StatC
 /** How long the World Index waits after the last edit before it rebuilds. */
 export const WORLD_INDEX_DEBOUNCE_MS = 500;
 
+let reading = false;
+const readingListeners = new Set<() => void>();
+const onReading = (listener: () => void) => {
+  readingListeners.add(listener);
+  return () => readingListeners.delete(listener);
+};
+
+/** Says whether a question could read the open world now: Formaquestion is open with Read the World on. */
+export function setWorldReading(next: boolean): void {
+  if (next === reading) return;
+  reading = next;
+  readingListeners.forEach((listener) => listener());
+}
+
 /**
- * Rebuilds the World Index once the world rests, so a question after an edit seldom waits for the build. A
- * question asked sooner builds it then, from the same live world.
+ * While a question could read the world, rebuilds the World Index once the world rests, so a question after an edit
+ * seldom waits for the build. A question asked sooner builds it then, from the same live world.
  */
 export function useWorldIndexWarmup(
   world: () => WorldIndexInput,
@@ -134,7 +148,9 @@ export function useWorldIndexWarmup(
     restMs?: number;
   } = {},
 ): void {
+  const wanted = useSyncExternalStore(onReading, () => reading, () => reading);
   useEffect(() => {
+    if (!wanted) return;
     let timer: ReturnType<typeof setTimeout>;
     const arm = () => {
       clearTimeout(timer);
@@ -147,7 +163,7 @@ export function useWorldIndexWarmup(
       clearTimeout(timer);
       stop?.();
     };
-  }, [world, library, subscribe, restMs]);
+  }, [wanted, world, library, subscribe, restMs]);
 }
 
 /** The open world, or none. */

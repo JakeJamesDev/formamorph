@@ -97,12 +97,14 @@ const namedWords = (routine: string, words: ReasonWords): ReasonWords => {
 /** The Presence reasons of `entity` at `locationId` in words, each led by its Routine's name when the entity has
  *  two or more (Q18). A Generic entity has no chance and no led-to line. */
 function reasonWords(entity: Entity, locationId: string, world: PlacesWorld, presence: Presence): ReasonWords[] {
+  const here = presence.places.find((p) => p.place === locationId);
+  if (!here) return [];
   const routines = entity.routines ?? [];
   // A Player's Starting Location Start is certain here only when it stands for one place.
   const playerStartCertain = startingLocationIds(world.locations).length === 1;
   const words: ReasonWords[] = [];
   const add = (next: ReasonWords) => { if (!words.some((w) => w.fixed === next.fixed)) words.push(next); };
-  for (const reason of presence.places.find((p) => p.place === locationId)?.reasons ?? []) {
+  for (const reason of here.reasons) {
     if (reason.kind === 'member') continue;
     const routine = routines.find((r) => r.id === reason.routineId);
     const starts = routine?.starts ?? [];

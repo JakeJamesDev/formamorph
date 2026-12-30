@@ -27,6 +27,7 @@ import {
 } from '@/lib/formaquestion/windowBox';
 import { bubbleLayout, resizeChat, resizeMascot, FALLBACK_BASE, type BubbleHeights, type BubbleInput, type BubbleLayout } from '@/lib/formaquestion/bubbleLayout';
 import { chatChrome } from '@/lib/formaquestion/helpSettings';
+import { setWorldReading } from '@/lib/formaquestion/helpWorld';
 import type { MenuActions } from './FormaquestionMenu';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { useMorphFullscreen } from '@/lib/useMorphFullscreen';
@@ -183,6 +184,11 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
   // The conversation lives here, so it outlives the window. The AI check runs only while the window is open.
   const [settings, changeSettings] = useHelpSettings();
   const ai = useHelpAi(open, settings);
+  // An open world builds its World Index ahead only while a question could read it.
+  useEffect(() => {
+    setWorldReading(open && settings.readWorld);
+    return () => setWorldReading(false);
+  }, [open, settings.readWorld]);
   const chat = useHelpChat(index, ai, settings);
   const sent = chat.exchanges.length > 0;
   const page = useBubblePage(chat.exchanges);

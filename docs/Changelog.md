@@ -144,7 +144,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Selecting and folding on the World Editor's Entities, Effects and Skills tabs now does less work.** This helps large worlds most. Your selection and folded groups stay as before.
     - **Selecting and folding on the World Editor's Dictionaries, Placeholders, Tools, Openings and Options tabs now does less work.** This helps large worlds most. Your selection and folded groups stay as before.
     - **Selecting on the World Editor's Media and Scripts tabs now does less work.** This helps large worlds most. Your selection stays as before.
-    - **The World Editor no longer freezes in large worlds after it opens and when you pause editing.** In a test world with 400 entities and 300 locations, each freeze drops from about 20 seconds to under 1.
+    - **The World Editor no longer freezes in large worlds after it opens and when you pause editing.** A test world with 400 entities froze for about 20 seconds each time. Now a short pause remains only while Formaquestion is open.
     - **The World Editor does less work for each letter you type.** In large worlds, a letter now redraws fewer parts of the editor.
   - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
