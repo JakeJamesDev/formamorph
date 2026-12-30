@@ -8,7 +8,7 @@ import { accentAtChance, BENCHED, chanceChipStyle, type ChanceStyle } from '@/li
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { tintMarkStyle } from '@/lib/previewTint';
 import { EditorModeContext } from '@/lib/editorMode';
-import type { GameLocation, Placeholder, PlaceholderGroup, Stat, Trait, TraitGroup } from '@/types';
+import type { GameLocation, Placeholder, PlaceholderGroup, Stat, Trait, TraitGroup, WorldOption } from '@/types';
 import type { PinsWorld } from '@/components/editor/PlaceholderPinsSection';
 import LibraryPlaceholdersEditor from './LibraryPlaceholdersEditor';
 import PlaceholderManager from './PlaceholderManager';
@@ -49,7 +49,7 @@ vi.mock('@/contexts/placeholderStoreHooks', () => ({
 // editor with no world at all.
 interface TestWorld {
   traits: Trait[]; traitGroups: TraitGroup[]; locations: GameLocation[]; stats: Stat[]; placeholders: Placeholder[];
-  placeholderGroups?: PlaceholderGroup[];
+  placeholderGroups?: PlaceholderGroup[]; options?: WorldOption[];
 }
 let gameData: PinsWorld | null = null;
 /** The world as the host last rendered it — what a test reads a write back from. */
@@ -804,6 +804,7 @@ describe('PlaceholderManager — the preview sample', () => {
     // Nothing here writes back; the tip only needs the owner index.
     const noWrite = {
       updateTrait: () => {}, updateEntity: () => {}, updateLocation: () => {}, updateStat: () => {}, updatePlaceholder: () => {},
+      updateOption: () => {},
     };
     gameData = {
       ...noWrite,
@@ -971,6 +972,7 @@ describe('PlaceholderManager — the Pins section', () => {
       updateLocation: (l) => setState((w) => ({ ...w, locations: swap(w.locations, l) })),
       updateStat: (s) => setState((w) => ({ ...w, stats: swap(w.stats, s) })),
       updatePlaceholder: (p) => setState((w) => ({ ...w, placeholders: swap(w.placeholders, p) })),
+      updateOption: (o) => setState((w) => ({ ...w, options: swap(w.options ?? [], o) })),
       // No entity in this world owns a trait.
       updateEntity: () => {},
     };
@@ -1037,6 +1039,30 @@ describe('PlaceholderManager — the Pins section', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Remove Pin' })[1]);
     expect(location('fen').placeholderPins).toBeUndefined();
     expect(values().map((v) => v.value)).toEqual(['Hollow', 'Marrow', 'Snowfall']);
+  });
+
+  it('adds, edits and removes a pin on a World Option', async () => {
+    const season: WorldOption = {
+      id: 'season', name: 'Season', type: 'choice', default: 'wet', shownToPlayer: true, midGame: false,
+      values: [{ id: 'wet', name: 'Wet' }, { id: 'dry', name: 'Dry' }],
+    };
+    const wetPins = () => {
+      const option = world().options![0];
+      return option.type === 'choice' ? option.values[0].placeholderPins : null;
+    };
+    render(<Host initial={{ ...base(), options: [season] }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Add Pin' }));
+    await openAndPick(screen.getByRole('combobox', { name: 'Pin Kind' }), 'World Option');
+    const picker = await opened(screen.getByRole('combobox', { name: 'New Pin Source' }));
+    await userEvent.selectOptions(picker, within(picker).getAllByRole('option')[1]);
+    expect(wetPins()).toEqual([{ placeholderId: 'town', value: '' }]);
+
+    const row = () => values().findIndex((_, i) => /Season/.test(sources()[i].selectedOptions[0].textContent ?? ''));
+    fireEvent.change(values()[row()], { target: { value: 'Fen Town' } });
+    expect(wetPins()).toEqual([{ placeholderId: 'town', value: 'Fen Town', valueId: phValueId('Fen Town') }]);
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Remove Pin' })[row()]);
+    expect(wetPins()).toBeUndefined();
   });
 
   it('offers a value picker that leaves this placeholder’s own values out', async () => {

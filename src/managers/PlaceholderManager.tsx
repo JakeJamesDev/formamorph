@@ -208,7 +208,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
   const world = useMemo(() => pinWorld && actions && {
     ...pinWorld,
     updateTrait: actions.updateTrait, updateEntity: actions.updateEntity, updateLocation: actions.updateLocation,
-    updateStat: actions.updateStat, updatePlaceholder: actions.updatePlaceholder,
+    updateStat: actions.updateStat, updatePlaceholder: actions.updatePlaceholder, updateOption: actions.updateOption,
   }, [pinWorld, actions]);
   const { advanced } = useEditorMode();
   /** A Roll span's producer, named the way the palette and the letters name it: `Molly › Eyes` away from

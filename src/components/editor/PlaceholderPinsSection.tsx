@@ -14,10 +14,10 @@ import {
   removePinAt, sameSource, updatePinAt,
   type PinEditorWorld, type PinRow, type PinSourceKind, type PinSourceOption, type PinSourceRef,
 } from '@/lib/placeholderPins';
-import type { Entity, GameLocation, Placeholder, PlaceholderPin, Stat, Trait } from '@/types';
+import type { Entity, GameLocation, Placeholder, PlaceholderPin, Stat, Trait, WorldOption } from '@/types';
 import { Hint, Meta } from '@/components/ui/typography';
 
-/** The world the section reads pins from and writes them back to: the four source lists, and the writer
+/** The world the section reads pins from and writes them back to: the source lists, and the writer
  *  for each. The world editor's data store is one. */
 export interface PinsWorld extends PinEditorWorld {
   updateTrait: (trait: Trait) => void;
@@ -25,6 +25,7 @@ export interface PinsWorld extends PinEditorWorld {
   updateLocation: (location: GameLocation) => void;
   updateStat: (stat: Stat) => void;
   updatePlaceholder: (placeholder: Placeholder) => void;
+  updateOption: (option: WorldOption) => void;
 }
 
 /**

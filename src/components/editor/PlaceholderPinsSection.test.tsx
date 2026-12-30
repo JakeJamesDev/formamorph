@@ -23,7 +23,7 @@ beforeAll(() => {
     if (n >= PER_KIND) data = removePinAt(data, row.source, row.pin);
   }
   const noop = () => {};
-  world = { ...data, updateTrait: noop, updateEntity: noop, updateLocation: noop, updateStat: noop, updatePlaceholder: noop };
+  world = { ...data, updateTrait: noop, updateEntity: noop, updateLocation: noop, updateStat: noop, updatePlaceholder: noop, updateOption: noop };
 });
 
 describe('PlaceholderPinsSection on the pin world', () => {
