@@ -465,12 +465,12 @@ function petalPieces(random, width, height, keepOut) {
   });
 }
 
-/** The effects the picker offers, first one by default. */
+/** The effects the picker offers, first one by default. Picking one also sets its accent color. */
 const EFFECTS = {
-  confetti: { label: 'Confetti', pieces: confettiPieces },
-  snow: { label: 'Snow', pieces: snowPieces },
-  hearts: { label: 'Hearts', pieces: heartPieces },
-  petals: { label: 'Rose Petals', pieces: petalPieces },
+  confetti: { label: 'Confetti', accent: '#f7c948', pieces: confettiPieces },
+  snow: { label: 'Snow', accent: '#9fd8ff', pieces: snowPieces },
+  hearts: { label: 'Hearts', accent: '#ff9fbe', pieces: heartPieces },
+  petals: { label: 'Rose Petals', accent: '#f2607d', pieces: petalPieces },
 };
 
 /** Replaces only the effect layer, so text edits stay on the card. */
@@ -757,7 +757,13 @@ async function start() {
   };
 
   picker.addEventListener('change', show);
-  effectPicker.addEventListener('change', showEffect);
+  const accentPicker = document.getElementById('accent');
+  const showAccent = () => document.documentElement.style.setProperty('--accent', accentPicker.value);
+  effectPicker.addEventListener('change', () => {
+    accentPicker.value = EFFECTS[effectPicker.value].accent;
+    showAccent();
+    showEffect();
+  });
   document.getElementById('card').addEventListener('input', () => {
     if (current) drawPosts(current.contest, current.entries);
   });
@@ -791,9 +797,7 @@ async function start() {
     seed += 1;
     showEffect();
   });
-  document.getElementById('accent').addEventListener('input', (event) => {
-    document.documentElement.style.setProperty('--accent', event.target.value);
-  });
+  accentPicker.addEventListener('input', showAccent);
   // Keep-out boxes are measured, so the fonts must be in place first.
   await document.fonts.ready;
   await show();
