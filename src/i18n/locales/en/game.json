@@ -3820,7 +3820,8 @@
       "parameter": "parameter",
       "slot": "slot",
       "worldOption": "World Option",
-      "currency": "Currency"
+      "currency": "Currency",
+      "effect": "Effect"
     },
     "scoped": {
       "global": {
@@ -3868,7 +3869,9 @@
       "worldOption_one": "{{count, number}} World Option",
       "worldOption_other": "{{count, number}} World Options",
       "currency_one": "{{count, number}} currency",
-      "currency_other": "{{count, number}} currencies"
+      "currency_other": "{{count, number}} currencies",
+      "effect_one": "{{count, number}} Effect",
+      "effect_other": "{{count, number}} Effects"
     },
     "rows": {
       "type": "Type",
@@ -3898,7 +3901,13 @@
       "step": "Step",
       "shownToPlayer": "Shown to Player",
       "changeableDuringPlay": "Changeable During Play",
-      "items": "Items"
+      "items": "Items",
+      "duration": "Duration",
+      "whenAppliedAgain": "When Applied Again",
+      "separateBySource": "Separate by Source",
+      "tags": "Tags",
+      "hidden": "Hidden",
+      "comesFrom": "Comes From"
     },
     "aiOnly": "AI only",
     "aiAndPlayer": "AI and player",
@@ -3927,7 +3936,25 @@
       "stat": "Stat",
       "items": "Items",
       "name": "Name Only"
-    }
+    },
+    "durations": {
+      "instant": "Instant"
+    },
+    "stackModes": {
+      "extend": "Extend",
+      "stack": "Stack",
+      "stackUpTo_one": "Stack, up to {{count, number}} copy",
+      "stackUpTo_other": "Stack, up to {{count, number}} copies"
+    },
+    "sources": {
+      "item": "Item {{name}}",
+      "skill": "Skill {{name}}",
+      "trait": "Trait {{name}}",
+      "traitOf": "Trait {{name}} of {{owner}}",
+      "deletedTraitOf": "Deleted trait of {{owner}}"
+    },
+    "bodyChange": "Body {{name}}",
+    "noBody": "No Body"
   },
   "importReport": {
     "outletEntries": "outlet entries",

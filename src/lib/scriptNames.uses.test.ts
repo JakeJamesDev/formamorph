@@ -17,7 +17,8 @@ const ITEMS: Record<ScriptNameKind, ((id: string) => CodeCardItem) | null> = {
   location: (locationId) => ({ kind: 'location', locationId }),
   worldOption: (optionId) => ({ kind: 'worldOption', optionId }),
   currency: (currencyId) => ({ kind: 'currency', currencyId }),
-  dictionaryEntry: null, item: null, effect: null, skill: null,
+  effect: (effectId) => ({ kind: 'effect', effectId }),
+  dictionaryEntry: null, item: null, skill: null,
   body: null, equipSlot: null, opening: null, mediaEntry: null, layer: null,
 };
 

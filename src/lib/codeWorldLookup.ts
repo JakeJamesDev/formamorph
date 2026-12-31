@@ -5,7 +5,7 @@
  */
 
 import type {
-  Body, Connection, Currency, Dictionary, Entity, EntityGroup, GameLocation, Item, ItemStatFacet, Placeholder, Placement, Script, ScriptTiming, Slot, Stat, StatGroup, Trait, TraitGroup, ValuedWorldOption,
+  Body, Connection, Currency, Dictionary, Effect, EffectRow, Entity, EntityGroup, GameLocation, Item, ItemStatFacet, Placeholder, Placement, Script, ScriptTiming, Skill, Slot, Stat, StatGroup, Trait, TraitGroup, ValuedWorldOption,
 } from '@/types';
 import { idsAt, samplePlacement, type PlacesOf } from './entityPlaces';
 import { setupGates, setupWorldOf } from './setupGates';
@@ -15,11 +15,13 @@ import { rowAmountShown, rowPerLabel } from './regenUnits';
 import { positionedCast } from './entityPresence';
 import { sampleStart } from './startingLocation';
 import { effectiveCopy } from './blueprints';
+import { effectGivers, type EffectGiver } from './recordSources';
 import { canBePlayer, editorGateInput, resolveOwners, type OwnerWorld } from './owners';
 import { ancestors, parentLookup } from './ancestors';
 import { playsOnlyWhenPicked } from './entityRelationships';
 import { startingGateStats } from './gateStats';
 import { pinsTargeting, type PinEditorWorld } from './placeholderPins';
+import type { ScriptHomeRef } from './worldScripts';
 import type { CodeCardItem } from './codeCards';
 import { itemUses } from './codeItemUses';
 import { statUses } from './codeStatUses';
@@ -149,6 +151,38 @@ export interface CodeCurrencyRecord extends Named {
   items: readonly { name: string; worth: number }[];
 }
 
+/** Who gives a record, by code name. `owner` is the entity of an own trait or an overriding link. */
+export interface CodeSource {
+  kind: 'item' | 'skill' | 'trait';
+  name: string;
+  owner?: string;
+  deleted?: true;
+}
+
+export interface CodeEffectRecord extends Named {
+  effect: Effect;
+  /** Each row as the card says it, such as "Vigor max +10" or "Trait Brave". */
+  changes: readonly string[];
+  /** Each item, Skill and trait that gives it, once each. */
+  sources: readonly CodeSource[];
+}
+
+/** The record a held script belongs to, which its `self` reads. */
+export type CodeHeldRef = { kind: 'item' | 'effect' | 'skill'; id: string };
+
+/** The record a script's home holds it on, for the homes that hold their own scripts. */
+export function heldRefOf(home: ScriptHomeRef): CodeHeldRef | undefined {
+  switch (home.kind) {
+    case 'item': return { kind: 'item', id: home.itemId };
+    case 'effect': return { kind: 'effect', id: home.effectId };
+    case 'skill': return { kind: 'skill', id: home.skillId };
+    default: return undefined;
+  }
+}
+
+/** That record's card facts. */
+export type CodeHeldRecord = { kind: 'effect'; record: CodeEffectRecord };
+
 /** What `owner` holds in the box. */
 export type CodeOwnerRecord =
   | { kind: 'empty' }
@@ -179,6 +213,10 @@ export interface CodeWorldLookup {
   option(key: string): CodeOptionRecord | null;
   /** The Currency `currencies` keys as `key`. */
   currency(key: string): CodeCurrencyRecord | null;
+  /** The Effect `effects` keys as `key`. */
+  effect(key: string): CodeEffectRecord | null;
+  /** The record the box's `self` reads, where the box is a held script's. */
+  heldSelf(): CodeHeldRecord | null;
   /** The entities the player can play. */
   persona(): readonly string[];
   /** Every box and line whose code reaches the item. */
@@ -196,6 +234,8 @@ export interface CodeBox {
   self: Stat;
   /** A trait box's trait. A Blueprint trait's owners are the entities whose links run its scripts. */
   traitId?: string;
+  /** A held script's record. */
+  held?: CodeHeldRef;
 }
 
 /** A trait box's `self` in a lookup that takes a stat: nothing reads it as one, since a trait's `self` card is
@@ -219,11 +259,11 @@ export interface CodeCardWorld extends PinEditorWorld, WorldScriptsSource, World
   connections?: readonly Connection[];
   /** The authored items a Requires line can name, with the scripts Find All Uses reads. Absent ⇒ none. */
   items?: readonly (Item & { scripts?: Script[] })[];
-  /** The Effects whose scripts Find All Uses reads. Absent ⇒ none. */
-  effects?: EffectScriptsSource['effects'];
+  /** The Effects a card describes, with the scripts Find All Uses reads. Absent ⇒ none. */
+  effects?: readonly Effect[];
   effectGroups?: EffectScriptsSource['effectGroups'];
   /** The Skills whose scripts Find All Uses reads. Absent ⇒ none. */
-  skills?: SkillScriptsSource['skills'];
+  skills?: readonly Skill[];
   skillGroups?: SkillScriptsSource['skillGroups'];
   /** Where the items start and what wears them, which the Present row's gates read. Absent ⇒ none. */
   placements?: readonly Placement[];
@@ -262,6 +302,8 @@ export function lazyLookup(make: () => CodeWorldLookup): CodeWorldLookup {
     location: (key, mapKey) => at().location(key, mapKey),
     option: (key) => at().option(key),
     currency: (key) => at().currency(key),
+    effect: (key) => at().effect(key),
+    heldSelf: () => at().heldSelf(),
     persona: () => at().persona(),
     uses: (item) => at().uses(item),
   };
@@ -312,16 +354,66 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
     const stat = stats.get(id);
     return stat ? owners.codeName(stat.name) : undefined;
   };
-  const changesOf = (trait: Trait): string[] => [
-    ...traitStatRows(trait).map((row) => {
-      const unit = stats.get(row.statId)?.type === 'percentage' ? '%' : '';
-      const name = statName(row.statId);
-      const amount = signedAmount(rowAmountShown(row), unit);
-      const per = rowPerLabel(row);
-      return name === undefined ? missingStatChange(row.facet, amount, per)
-        : i18n.t(($) => $.game.codeWorldLookup.change, { stat: facetLabel(row.facet, name), amount, per });
-    }),
-  ];
+  const statChange = (row: Parameters<typeof rowAmountShown>[0] & { statId: string; facet: ItemStatFacet }): string => {
+    const unit = stats.get(row.statId)?.type === 'percentage' ? '%' : '';
+    const name = statName(row.statId);
+    const amount = signedAmount(rowAmountShown(row), unit);
+    const per = rowPerLabel(row);
+    return name === undefined ? missingStatChange(row.facet, amount, per)
+      : i18n.t(($) => $.game.codeWorldLookup.change, { stat: facetLabel(row.facet, name), amount, per });
+  };
+  const changesOf = (trait: Trait): string[] => traitStatRows(trait).map(statChange);
+  const allTraits = () => [...world.traits, ...world.entities.flatMap((entity) => entity.traits ?? [])];
+  /** An Effect's row as its card says it. A gone trait, Skill or body is left out; a gone stat reads as on a trait card. */
+  const effectChange = (row: EffectRow): string[] => {
+    const named = (list: readonly { id: string; name: string }[], id: string) => {
+      const found = list.find((each) => each.id === id);
+      return found && owners.codeName(found.name);
+    };
+    switch (row.kind) {
+      case 'stat': return [statChange(row)];
+      case 'trait': {
+        const name = named(allTraits(), row.traitId);
+        return name ? [i18n.t(($) => $.game.codeCards.sources.trait, { name })] : [];
+      }
+      case 'skill': {
+        const name = named(world.skills ?? [], row.skillId);
+        return name ? [i18n.t(($) => $.game.codeCards.sources.skill, { name })] : [];
+      }
+      case 'body': {
+        if (row.pick?.kind === 'none') return [i18n.t(($) => $.game.codeCards.noBody)];
+        const name = row.pick && named(world.bodies ?? [], row.pick.id);
+        return name ? [i18n.t(($) => $.game.codeCards.bodyChange, { name })] : [];
+      }
+    }
+  };
+  const sourceOf = (giver: EffectGiver): CodeSource & { id: string } => {
+    switch (giver.kind) {
+      case 'item': return { kind: 'item', id: giver.item.id, name: owners.codeName(giver.item.name) };
+      case 'skill': return { kind: 'skill', id: giver.skill.id, name: owners.codeName(giver.skill.name) };
+      case 'trait': return { kind: 'trait', id: giver.trait.id, name: owners.codeName(giver.trait.name), ...(giver.entity && { owner: owners.codeName(giver.entity.name) }) };
+      case 'linkedTrait': {
+        const name = allTraits().find((trait) => trait.id === giver.traitId)?.name;
+        return {
+          kind: 'trait', id: giver.traitId, owner: owners.codeName(giver.entity.name),
+          ...(name === undefined ? { name: '', deleted: true as const } : { name: owners.codeName(name) }),
+        };
+      }
+    }
+  };
+  /** Each giver once, however many of its rows give it. */
+  const sourcesOf = (givers: readonly EffectGiver[]): CodeSource[] => {
+    const found = new Map(givers.map((giver) => {
+      const source = sourceOf(giver);
+      return [`${source.kind}:${source.id}:${'entity' in giver ? giver.entity?.id ?? '' : ''}`, source] as const;
+    }));
+    return [...found.values()].map(({ kind, name, owner, deleted }) => ({ kind, name, ...(owner !== undefined && { owner }), ...(deleted && { deleted }) }));
+  };
+  const effectRecord = (effect: Effect): CodeEffectRecord => ({
+    effect,
+    changes: (effect.modifiers ?? []).flatMap(effectChange),
+    sources: sourcesOf(effectGivers(effect.id, world)),
+  });
   const nameOf = (entityId: string) => named.get(entityId)?.name || unnamedEntity();
   // The help AI reads fixed-mode clauses (Q7), so an unnamed host reads as the English “this entity”.
   const traitRecord = (trait: Trait, entityId?: string): CodeTraitRecord => ({
@@ -401,6 +493,16 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       const same = valuedOptions(world.options).filter((option) => option.name === key);
       const option = same.at(-1);
       return option ? { option, ...sharedName(same) } : null;
+    },
+    /** `effects` keys each Effect by code name, a later one winning. */
+    effect(key: string): CodeEffectRecord | null {
+      const same = (world.effects ?? []).filter((effect) => owners.codeName(effect.name) === key);
+      const effect = same.at(-1);
+      return effect ? { ...effectRecord(effect), ...sharedName(same) } : null;
+    },
+    effectById(id: string): CodeEffectRecord | null {
+      const effect = world.effects?.find((each) => each.id === id);
+      return effect ? effectRecord(effect) : null;
     },
     currency(key: string): CodeCurrencyRecord | null {
       const list = world.currencies ?? [];
@@ -602,6 +704,12 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
     location: (key, mapKey) => cards()?.location(key, mapKey) ?? null,
     option: (key) => cards()?.option(key) ?? null,
     currency: (key) => cards()?.currency(key) ?? null,
+    effect: (key) => cards()?.effect(key) ?? null,
+    heldSelf() {
+      // Items and Skills get their records with their cards.
+      const record = box.held?.kind === 'effect' ? cards()?.effectById(box.held.id) : null;
+      return record ? { kind: 'effect', record } : null;
+    },
     persona: () => owners.playable.map(entityName),
     uses: (item) => {
       if (item.kind === 'stat') return statUses(owners, item, world);

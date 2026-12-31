@@ -34,6 +34,7 @@ describe('code hover card reference', () => {
       expect(within(clash).queryByText('Range')).not.toBeInTheDocument();
       expect(sample(name, 'World Option')).toHaveTextContent('(World Option) options["Reply Length"]: string');
       expect(sample(name, 'Currency')).toHaveTextContent(/\(Currency\) currencies\.Coin.*Copper Coin: 1, Silver Coin: 10/);
+      expect(sample(name, 'Effect')).toHaveTextContent(/\(Effect\) effects\.Poisoned.*Stack, up to 3 copies.*Item Venom Vial/);
     }
   });
 

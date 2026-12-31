@@ -390,6 +390,7 @@ src/lib/reasoningDialect.ts
 src/lib/reasoningEffort.ts
 src/lib/reasoningIdentity.ts
 src/lib/reasoningObservation.ts
+src/lib/recordSources.ts
 src/lib/redactUrl.ts
 src/lib/regenUnits.ts
 src/lib/rehypeQuoteSpans.ts

@@ -3899,7 +3899,8 @@
       "parameter": "аргумент",
       "slot": "слот",
       "worldOption": "опция мира",
-      "currency": "валюта"
+      "currency": "валюта",
+      "effect": "эффект"
     },
     "scoped": {
       "global": {
@@ -3965,7 +3966,11 @@
       "currency_one": "{{count, number}} валюта",
       "currency_few": "{{count, number}} валюты",
       "currency_many": "{{count, number}} валют",
-      "currency_other": "{{count, number}} валюты"
+      "currency_other": "{{count, number}} валюты",
+      "effect_one": "{{count, number}} эффект",
+      "effect_few": "{{count, number}} эффекта",
+      "effect_many": "{{count, number}} эффектов",
+      "effect_other": "{{count, number}} эффекта"
     },
     "rows": {
       "type": "Тип",
@@ -3995,7 +4000,13 @@
       "step": "Шаг",
       "shownToPlayer": "Видна игроку",
       "changeableDuringPlay": "Можно менять во время игры",
-      "items": "Предметы"
+      "items": "Предметы",
+      "duration": "Длительность",
+      "whenAppliedAgain": "При повторном наложении",
+      "separateBySource": "Отдельно по источникам",
+      "tags": "Теги",
+      "hidden": "Скрытый",
+      "comesFrom": "Откуда берётся"
     },
     "aiOnly": "Только ИИ",
     "aiAndPlayer": "ИИ и игрок",
@@ -4026,7 +4037,27 @@
       "stat": "Параметр",
       "items": "Предметы",
       "name": "Только название"
-    }
+    },
+    "durations": {
+      "instant": "Мгновенно"
+    },
+    "stackModes": {
+      "extend": "Продлевать",
+      "stack": "Складывать",
+      "stackUpTo_one": "Складывать, не более {{count, number}} копии",
+      "stackUpTo_few": "Складывать, не более {{count, number}} копий",
+      "stackUpTo_many": "Складывать, не более {{count, number}} копий",
+      "stackUpTo_other": "Складывать, не более {{count, number}} копии"
+    },
+    "sources": {
+      "item": "Предмет {{name}}",
+      "skill": "Навык {{name}}",
+      "trait": "Черта {{name}}",
+      "traitOf": "Черта {{name}} персонажа {{owner}}",
+      "deletedTraitOf": "Удалённая черта у {{owner}}"
+    },
+    "bodyChange": "Тело {{name}}",
+    "noBody": "Без тела"
   },
   "importReport": {
     "outletEntries": "записи-аутлеты",

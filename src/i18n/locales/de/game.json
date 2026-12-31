@@ -3775,7 +3775,8 @@
       "parameter": "Parameter",
       "slot": "Slot",
       "worldOption": "Weltoption",
-      "currency": "Währung"
+      "currency": "Währung",
+      "effect": "Effekt"
     },
     "scoped": {
       "global": {
@@ -3823,7 +3824,9 @@
       "worldOption_one": "{{count, number}} Weltoption",
       "worldOption_other": "{{count, number}} Weltoptionen",
       "currency_one": "{{count, number}} Währung",
-      "currency_other": "{{count, number}} Währungen"
+      "currency_other": "{{count, number}} Währungen",
+      "effect_one": "{{count, number}} Effekt",
+      "effect_other": "{{count, number}} Effekte"
     },
     "rows": {
       "type": "Typ",
@@ -3853,7 +3856,13 @@
       "step": "Schrittweite",
       "shownToPlayer": "Sichtbar für Spieler",
       "changeableDuringPlay": "Im Spiel änderbar",
-      "items": "Gegenstände"
+      "items": "Gegenstände",
+      "duration": "Dauer",
+      "whenAppliedAgain": "Bei erneuter Anwendung",
+      "separateBySource": "Nach Quelle aufteilen",
+      "tags": "Tags",
+      "hidden": "Verborgen",
+      "comesFrom": "Stammt von"
     },
     "aiOnly": "Nur KI",
     "aiAndPlayer": "KI und Spieler",
@@ -3882,7 +3891,25 @@
       "stat": "Statuswert",
       "items": "Gegenstände",
       "name": "Nur Name"
-    }
+    },
+    "durations": {
+      "instant": "Sofort"
+    },
+    "stackModes": {
+      "extend": "Verlängern",
+      "stack": "Stapeln",
+      "stackUpTo_one": "Stapeln, bis zu {{count, number}} Kopie",
+      "stackUpTo_other": "Stapeln, bis zu {{count, number}} Kopien"
+    },
+    "sources": {
+      "item": "Gegenstand {{name}}",
+      "skill": "Fähigkeit {{name}}",
+      "trait": "Eigenschaft {{name}}",
+      "traitOf": "Eigenschaft {{name}} von {{owner}}",
+      "deletedTraitOf": "Gelöschtes Merkmal von {{owner}}"
+    },
+    "bodyChange": "Körper {{name}}",
+    "noBody": "Kein Körper"
   },
   "importReport": {
     "outletEntries": "Outlet-Einträge",

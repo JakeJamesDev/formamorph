@@ -3837,7 +3837,8 @@
       "parameter": "parámetro",
       "slot": "ranura",
       "worldOption": "opción del mundo",
-      "currency": "moneda"
+      "currency": "moneda",
+      "effect": "efecto"
     },
     "scoped": {
       "global": {
@@ -3885,7 +3886,10 @@
       "worldOption_one": "{{count, number}} opción del mundo",
       "worldOption_other": "{{count, number}} opciones del mundo",
       "currency_one": "{{count, number}} moneda",
-      "currency_other": "{{count, number}} monedas"
+      "currency_other": "{{count, number}} monedas",
+      "effect_one": "{{count, number}} efecto",
+      "effect_many": "{{count, number}} efectos",
+      "effect_other": "{{count, number}} efectos"
     },
     "rows": {
       "type": "Tipo",
@@ -3915,7 +3919,13 @@
       "step": "Paso",
       "shownToPlayer": "Visible para el jugador",
       "changeableDuringPlay": "Se puede cambiar durante la partida",
-      "items": "Objetos"
+      "items": "Objetos",
+      "duration": "Duración",
+      "whenAppliedAgain": "Al aplicarse de nuevo",
+      "separateBySource": "Separar por origen",
+      "tags": "Etiquetas",
+      "hidden": "Oculto",
+      "comesFrom": "Proviene de"
     },
     "aiOnly": "Solo la IA",
     "aiAndPlayer": "La IA y el jugador",
@@ -3945,7 +3955,26 @@
       "stat": "Estadística",
       "items": "Objetos",
       "name": "Solo el nombre"
-    }
+    },
+    "durations": {
+      "instant": "Instantáneo"
+    },
+    "stackModes": {
+      "extend": "Extender",
+      "stack": "Acumular",
+      "stackUpTo_one": "Acumular, hasta {{count, number}} copia",
+      "stackUpTo_many": "Acumular, hasta {{count, number}} copias",
+      "stackUpTo_other": "Acumular, hasta {{count, number}} copias"
+    },
+    "sources": {
+      "item": "Objeto {{name}}",
+      "skill": "Habilidad {{name}}",
+      "trait": "Rasgo {{name}}",
+      "traitOf": "Rasgo {{name}} de {{owner}}",
+      "deletedTraitOf": "Rasgo eliminado de {{owner}}"
+    },
+    "bodyChange": "Cuerpo {{name}}",
+    "noBody": "Sin cuerpo"
   },
   "importReport": {
     "outletEntries": "entradas outlet",

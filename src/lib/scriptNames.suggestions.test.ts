@@ -154,8 +154,8 @@ describe('what a suggested name carries', () => {
     expect(codeCompletions(code, from, homeOptions())?.options.find((option) => option.label === label)?.info).toBe(info);
   });
 
-  // Items, effects and skills have no card yet, so none shows a broken one.
-  it.each(['return items.«Torch».name;', 'return effects.«Poisoned».name;'])('gets no card: %s', (marked) => {
+  // Items and skills have no card yet, so none shows a broken one.
+  it.each(['return items.«Torch».name;', 'return skills.«Tracking».name;'])('gets no card: %s', (marked) => {
     const { code, from } = readRow({ code: marked });
     expect(codeCard(code, from + 1, homeOptions())).toBeNull();
   });
@@ -163,6 +163,7 @@ describe('what a suggested name carries', () => {
   it.each([
     ['return options.«Gore»;', 'options.Gore'],
     ['return currencies.«Gold».name;', 'currencies.Gold'],
+    ['return effects.«Poisoned».name;', 'effects.Poisoned'],
     ['return items.Torch.«name»;', 'Item.name'],
     ['return items.Torch.placeholders.«Edge»;', 'items.Torch.placeholders.Edge'],
   ])('heads a member card with its route: %s', (marked, path) => {

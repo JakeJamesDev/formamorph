@@ -192,8 +192,8 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
   },
   effect: {
     key: [
-      { id: 'effect in brackets', noUses: true, code: 'return effects["«Poisoned»"].name;', name: 'Poisoned' },
-      { id: 'effect in an Effect script', noUses: true, code: 'return effects.«Poisoned».name;', name: 'Poisoned', home: 'effect' },
+      { id: 'effect in brackets', code: 'return effects["«Poisoned»"].name;', name: 'Poisoned' },
+      { id: 'effect in an Effect script', code: 'return effects.«Poisoned».name;', name: 'Poisoned', home: 'effect' },
     ],
     call: [],
     assign: [],
@@ -294,7 +294,7 @@ const record = <T>(value: { id: string; name: string } & Partial<T>): T => value
 /** The id of each name that a rename or a Find All Uses search starts from. */
 export const ROW_IDS: Record<string, string> = {
   Trust: 'trust', Vigor: 'vigor', Brave: 'brave', "Devil's Mark": 'mark', Scarred: 'scarred', Calm: 'calm',
-  Mood: 'mood', Hair: 'hair', Edge: 'edge', Beast: 'beast', Mara: 'mara', Fauna: 'fauna', Cellar: 'cellar', Gore: 'gore', Gold: 'gold',
+  Mood: 'mood', Hair: 'hair', Edge: 'edge', Beast: 'beast', Mara: 'mara', Fauna: 'fauna', Cellar: 'cellar', Gore: 'gore', Gold: 'gold', Poisoned: 'poisoned',
 };
 
 /** Every name a row may suggest, by kind. */
@@ -327,7 +327,7 @@ const FAUNA: Dictionary = { id: 'fauna', name: 'Fauna', entries: [{ id: 'wolf', 
 const CELLAR = record<GameLocation>({ id: 'cellar', name: 'Cellar', isStarting: true });
 const WORLD_ITEMS = [record<Item>({ id: 'torch', name: 'Torch' }), record<Item>({ id: 'sword', name: 'Iron Sword' })];
 const WORLD_CURRENCIES = [record<Currency>({ id: 'gold', name: 'Gold', backing: { kind: 'name' } })];
-const WORLD_EFFECTS = [record<Effect>({ id: 'poisoned', name: 'Poisoned' })];
+const WORLD_EFFECTS = [record<Effect>({ id: 'poisoned', name: 'Poisoned', description: '', duration: { kind: 'permanent' }, modifiers: [] })];
 const WORLD_SKILLS = [record<Skill>({ id: 'tracking', name: 'Tracking' })];
 const WORLD_OPTIONS = [record<WorldOption>({ id: 'gore', name: 'Gore', type: 'boolean' })];
 const WORLD_BODIES = [record<Body>({ id: 'wolf-form', name: 'Wolf form' })];

@@ -142,7 +142,7 @@ describe('Find All Uses for other kinds', () => {
     const at: CodeCardWorld = {
       ...world,
       items: [{ id: 'tonic', name: 'Tonic', modifiers: [], equipRequires: [], scripts: [{ id: 'drink', timing: 'used', code: '// sip\nif (traits.Brave.enabled) memories.append("Bold.");' }] }],
-      effects: [{ id: 'poison', name: 'Poison', scripts: [{ id: 'tick', timing: 'eachTurn', code: 'const b = traits.Brave;' }] }],
+      effects: [{ id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: [{ id: 'tick', timing: 'eachTurn', code: 'const b = traits.Brave;' }] }],
     };
     const owners = statCodeOwners({ ...at, placeholders });
     const uses = statBoxLookup(owners, { owner: null, timing: 'after', self: courage }, at).uses({ kind: 'trait', traitId: 'brave' });

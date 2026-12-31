@@ -49,6 +49,7 @@ const WORLD: World = benchEditorWorld({
       traits: [{ id: 'm-calm', name: 'Calm', modifiers: [], order: 0 }, { id: 'm-wary', name: 'Wary', modifiers: [], order: 1 }],
     },
   ],
+  effects: [{ id: 'e1', name: 'Poisoned', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
   options: [{ id: 'o1', name: 'Gore', type: 'boolean', default: false, shownToPlayer: true, midGame: true }],
   // Three rows, so the list opens with every row collapsed.
   currencies: ['Copper', 'Silver', 'Gold'].map((name) => ({ id: name.toLowerCase(), name, backing: { kind: 'name' } })),
@@ -87,6 +88,7 @@ describe('Open from a code card', () => {
     ['an entity', { kind: 'entity', entityId: 'mara' }, /Entities/, 'Mara'],
     ['a dictionary', { kind: 'dictionary', dictionaryId: 'b1' }, /Dictionar/, 'Fen Lore'],
     ['a World Option', { kind: 'worldOption', optionId: 'o1' }, /Options/, 'Gore'],
+    ['an Effect', { kind: 'effect', effectId: 'e1' }, /Effects/, 'Poisoned'],
   ])('selects and reveals %s', async (_, item, tab, name) => {
     renderWorldEditorBench(WORLD, 'advanced');
     openFromWarmth(item);

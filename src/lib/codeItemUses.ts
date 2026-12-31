@@ -6,7 +6,7 @@
 import { boxOwnerOf, codeBoxOwnerOf } from './codeBoxOwner';
 import { codeCard, reachedPlaceholderOwners, type CodeCardItem } from './codeCards';
 import { boxUses, type CodeUse } from './codeUses';
-import { traitBoxSelf, type CodeBox, type CodeCardWorld, type CodeWorldLookup } from './codeWorldLookup';
+import { heldRefOf, traitBoxSelf, type CodeBox, type CodeCardWorld, type CodeWorldLookup } from './codeWorldLookup';
 import type { CodeSurface } from './codeSurface';
 import type { SurfaceAnalysisOptions } from './statCodeAnalysis';
 import { cardWorldNames, statBoxAnalysisOptions } from './statCodeBoxOptions';
@@ -36,6 +36,7 @@ function matcherOf(item: OtherUseItem, world: CodeCardWorld): (found: CodeCardIt
     case 'location': return (found) => found.kind === 'location' && found.locationId === item.locationId;
     case 'worldOption': return (found) => found.kind === 'worldOption' && found.optionId === item.optionId;
     case 'currency': return (found) => found.kind === 'currency' && found.currencyId === item.currencyId;
+    case 'effect': return (found) => found.kind === 'effect' && found.effectId === item.effectId;
     case 'placeholder': {
       const copies = new Set(world.placeholders.filter((p) => p.blueprintId === item.placeholderId).map((p) => p.id));
       return (found) => found.kind === 'placeholder' && (found.placeholderId === item.placeholderId || copies.has(found.placeholderId));
@@ -115,11 +116,11 @@ export function itemUses(
     });
     return boxUses(owners, box, matchingOffsets(box.code, options, matches));
   });
-  // An item's, Effect's or Skill's box reads as its editor reads it: no owner, and `self` the record, which no lookup holds.
+  // An item's, Effect's or Skill's box reads as its editor reads it: no owner, and `self` the record.
   const heldUses = (surface: CodeSurface) => (box: HeldScriptBox) => {
     const options = statBoxAnalysisOptions(names, {
       selfName: '', surface: scriptSurface(surface, box.timing),
-      lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', '') }),
+      lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', ''), held: heldRefOf(box.home) }),
     });
     return boxUses(owners, box, matchingOffsets(box.code, options, matches));
   };

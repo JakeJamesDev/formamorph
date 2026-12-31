@@ -9,7 +9,7 @@ import type { CodeUse } from '@/lib/codeUses';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import type { SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { cardWorldNames, statBoxAnalysisOptions } from '@/lib/statCodeBoxOptions';
-import type { Currency, Dictionary, Entity, Item, Placeholder, Stat, Trait, WorldOption } from '@/types';
+import type { Currency, Dictionary, Effect, Entity, Item, Placeholder, Stat, Trait, WorldOption } from '@/types';
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
@@ -41,11 +41,18 @@ const length: WorldOption = {
 const coins = [{ id: 'copper', name: 'Copper Coin' }, { id: 'silver', name: 'Silver Coin' }] as Item[];
 const coin: Currency = { id: 'coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'copper', worth: 1 }, { itemId: 'silver', worth: 10 }] } };
 
+const poisoned: Effect = {
+  id: 'poisoned', name: 'Poisoned', description: 'Venom that slows the body.', duration: { kind: 'time', hours: 2 },
+  stackMode: 'stack', maxCopies: 3, perSource: true, hidden: true, tags: ['poison'],
+  modifiers: [{ id: 'e0', kind: 'stat', statId: 'stamina', facet: 'max', amount: -10 }],
+};
+const vial = { id: 'vial', name: 'Venom Vial', modifiers: [{ id: 'v0', kind: 'effect', effectId: 'poisoned', when: 'used' }] } as Item;
+
 const placeholders = [mood];
 const placeholderOwners: PlaceholderOwners = new Map();
 const world: CodeCardWorld = {
   traits: [brave], traitGroups: [], entities: [tom], locations: [], stats, statGroups: [], placeholders, placeholderOwners, dictionaries: [fauna],
-  options: [length], items: coins, currencies: [coin],
+  options: [length], items: [...coins, vial], currencies: [coin], effects: [poisoned],
 };
 
 /** The options a stat code box passes, bound to the sample world and to Courage's own box. */
@@ -66,6 +73,7 @@ const SAMPLES = [
   { title: 'Name Clash', code: 'return stats.Lu|ck.value;' },
   { title: 'World Option', code: 'return options["Reply Len|gth"];' },
   { title: 'Currency', code: 'return currencies.Co|in.balance();' },
+  { title: 'Effect', code: 'return effects.Pois|oned;' },
 ] as const;
 
 /** The uses a Fatigue search finds: a world stat's box, an entity's own box, and a Blueprint no one owns. */

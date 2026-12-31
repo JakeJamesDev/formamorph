@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { slicesToRead, useAuthoredWorldPick, useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
 import { codeBoxOwnerOf } from '@/lib/codeBoxOwner';
-import { statBoxLookups, traitBoxSelf, type CodeCardWorld } from '@/lib/codeWorldLookup';
+import { heldRefOf, statBoxLookups, traitBoxSelf, type CodeCardWorld } from '@/lib/codeWorldLookup';
 import { ownerOfHome } from '@/lib/sandboxSnapshot';
 import { ownerStatsOf, scriptHomeOf, type ScriptBoxWorld } from '@/lib/scriptBoxHome';
 import { useScriptWorldNames } from '@/lib/useScriptWorldNames';
@@ -50,8 +50,9 @@ export function useScriptBoxContext(home: ScriptHomeRef, offWorld?: ScriptBoxWor
     const trait = 'trait' in unitHome ? unitHome.trait : undefined;
     const selfName = 'stat' in unitHome ? unitHome.stat.name : trait?.name ?? '';
     const lookupSelf = 'stat' in unitHome ? unitHome.stat : traitBoxSelf(trait?.id ?? '', selfName);
+    const held = heldRefOf(home);
     const lookup = lookups
-      ? (timing: ScriptTiming) => lookups({ owner, timing, self: lookupSelf, ...(trait && { traitId: trait.id }) })
+      ? (timing: ScriptTiming) => lookups({ owner, timing, self: lookupSelf, ...(trait && { traitId: trait.id }), ...(held && { held }) })
       : undefined;
     return {
       home: unitHome, selfName, owner, names, world: foldWorld, ownerStats, ...(ownerStatNames && { ownerStatNames }), placeholderPlaces, lookup,

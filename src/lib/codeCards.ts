@@ -11,8 +11,8 @@ import { namedEntries } from '@/lib/loreToggles';
 import { canBePlayer } from '@/lib/owners';
 import type { DocTarget } from '@/lib/docs/docsLinks';
 import type {
-  CodeCurrencyRecord, CodeCurrencyStat, CodeDictionaryRecord, CodeEntityRecord, CodeItemScope, CodeLocationRecord, CodeOptionRecord, CodeOwnersRecord, CodeOwnerRecord, CodePlaceholderOwner,
-  CodePlaceholderRecord, CodeStatRecord, CodeTraitRecord, CodeWorldLookup, SameName,
+  CodeCurrencyRecord, CodeCurrencyStat, CodeDictionaryRecord, CodeEffectRecord, CodeEntityRecord, CodeItemScope, CodeLocationRecord, CodeOptionRecord, CodeOwnersRecord, CodeOwnerRecord, CodePlaceholderOwner,
+  CodePlaceholderRecord, CodeSource, CodeStatRecord, CodeTraitRecord, CodeWorldLookup, SameName,
 } from '@/lib/codeWorldLookup';
 import { placeholderKindLabel, placeholderKindNoun, placeholderWeight } from '@/lib/placeholders';
 import { regenPer, regenUnitOf } from '@/lib/regenUnits';
@@ -22,8 +22,9 @@ import { isUnknownEntry, memberEntries, placeholderAt, placeholderNameCount, typ
 import { isIdentifier } from '@/lib/statCodePaths';
 import { parseCode, resolveCodeName, type ArrayElement, type CodeMapOwner, type CodeValue, type PlaceholderOwner, type RecordKind } from '@/lib/statCodeResolver';
 import { DAYPART_OPTIONS, parseTemplateSlots } from '@/lib/statCodeTemplates';
+import { durationLabel } from '@/lib/timedRowMigration';
 import { choiceDefault, optionRange, optionStep, snapNumber } from '@/lib/worldOptions';
-import type { CurrencyBacking, Placeholder, RegenUnit, Stat, TraitMode, ValuedWorldOption } from '@/types';
+import type { CurrencyBacking, Effect, ItemEffectDuration, Placeholder, RegenUnit, Stat, TraitMode, ValuedWorldOption } from '@/types';
 
 /** What a name the code declares is, as the author wrote it. */
 export type DeclarationKind = 'const' | 'let' | 'var' | 'function' | 'class' | 'parameter';
@@ -32,7 +33,7 @@ export type DeclarationKind = 'const' | 'let' | 'var' | 'function' | 'class' | '
  *  code declares, or a template slot. */
 export type CodeCardKind =
   | 'global' | 'property' | 'method' | 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location'
-  | 'worldOption' | 'currency'
+  | 'worldOption' | 'currency' | 'effect'
   | DeclarationKind | 'slot';
 
 /** The card's first line: what the name is, the path it reads as, and its type. A declared name has no type. */
@@ -59,6 +60,7 @@ function kindLabel(kind: CodeCardKind): string {
     case 'location': return i18n.t(($) => $.game.codeCards.kinds.location);
     case 'worldOption': return i18n.t(($) => $.game.codeCards.kinds.worldOption);
     case 'currency': return i18n.t(($) => $.game.codeCards.kinds.currency);
+    case 'effect': return i18n.t(($) => $.game.codeCards.kinds.effect);
     case 'parameter': return i18n.t(($) => $.game.codeCards.kinds.parameter);
     case 'slot': return i18n.t(($) => $.game.codeCards.kinds.slot);
     case 'const': case 'let': case 'var': case 'function': case 'class': return kind;
@@ -100,7 +102,8 @@ export type CodeCardItem =
   | { kind: 'dictionary'; dictionaryId: string }
   | { kind: 'location'; locationId: string }
   | { kind: 'worldOption'; optionId: string }
-  | { kind: 'currency'; currencyId: string };
+  | { kind: 'currency'; currencyId: string }
+  | { kind: 'effect'; effectId: string };
 
 /** One Allowed Values line. A weight of 0 never draws, so the card fades it. */
 export interface CodeCardValue {
@@ -131,6 +134,8 @@ export interface CodeCard {
   /** Absent where the name is no field a write could reach. */
   access?: CodeAccess;
   description?: string;
+  /** The record a `self` card describes, under the general line. */
+  recordDescription?: string;
   allowedValues?: CodeCardValues;
   /** World Details, from the box's lookup. */
   rows?: CodeCardRow[];
@@ -275,7 +280,7 @@ export function statRows(record: CodeStatRecord): CodeCardRow[] {
   return STAT_ROWS.filter((row) => !row.drops?.(full)).map((row) => ({ label: row.label, value: row.value(full) }));
 }
 
-type CountedKind = 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location' | 'worldOption' | 'currency';
+type CountedKind = 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location' | 'worldOption' | 'currency' | 'effect';
 
 function sameNameValue(kind: CountedKind, count: number): string {
   switch (kind) {
@@ -288,6 +293,7 @@ function sameNameValue(kind: CountedKind, count: number): string {
     case 'location': return i18n.t(($) => $.game.codeCards.sameName.location, { count });
     case 'worldOption': return i18n.t(($) => $.game.codeCards.sameName.worldOption, { count });
     case 'currency': return i18n.t(($) => $.game.codeCards.sameName.currency, { count });
+    case 'effect': return i18n.t(($) => $.game.codeCards.sameName.effect, { count });
   }
 }
 
@@ -528,10 +534,63 @@ function currencyDetails({ currency, isDefault, stat, items }: CodeCurrencyRecor
   return { rows, item: { kind: 'currency', currencyId: currency.id } };
 }
 
+function effectDurationText(duration: ItemEffectDuration): string {
+  switch (duration.kind) {
+    case 'time': return durationLabel(duration.hours);
+    case 'instant': return i18n.t(($) => $.game.codeCards.durations.instant);
+    case 'permanent': return i18n.t(($) => $.game.modifiers.untilRemoved);
+  }
+}
+
+/** Undefined at Refresh, which is the default. */
+function stackText({ stackMode, maxCopies }: Effect): string | undefined {
+  switch (stackMode) {
+    case 'extend': return i18n.t(($) => $.game.codeCards.stackModes.extend);
+    case 'stack': return maxCopies === undefined ? i18n.t(($) => $.game.codeCards.stackModes.stack)
+      : i18n.t(($) => $.game.codeCards.stackModes.stackUpTo, { count: maxCopies });
+    default: return undefined;
+  }
+}
+
+function sourceText({ kind, name, owner, deleted }: CodeSource): string {
+  if (deleted) return i18n.t(($) => $.game.codeCards.sources.deletedTraitOf, { owner });
+  switch (kind) {
+    case 'item': return i18n.t(($) => $.game.codeCards.sources.item, { name });
+    case 'skill': return i18n.t(($) => $.game.codeCards.sources.skill, { name });
+    case 'trait': return owner === undefined ? i18n.t(($) => $.game.codeCards.sources.trait, { name })
+      : i18n.t(($) => $.game.codeCards.sources.traitOf, { name, owner });
+  }
+}
+
+function effectRows({ effect, changes, sources }: CodeEffectRecord): CodeCardRow[] {
+  const yes = i18n.t(($) => $.game.codeCards.yes);
+  const stack = stackText(effect);
+  return [
+    { label: i18n.t(($) => $.game.codeCards.rows.duration), value: effectDurationText(effect.duration) },
+    ...(stack ? [{ label: i18n.t(($) => $.game.codeCards.rows.whenAppliedAgain), value: stack }] : []),
+    ...(effect.perSource ? [{ label: i18n.t(($) => $.game.codeCards.rows.separateBySource), value: yes }] : []),
+    ...(changes.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.changes), value: listText(changes) }] : []),
+    ...(effect.tags?.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.tags), value: listText(effect.tags) }] : []),
+    ...(effect.hidden ? [{ label: i18n.t(($) => $.game.codeCards.rows.hidden), value: yes }] : []),
+    ...(sources.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.comesFrom), value: listText(sources.map(sourceText)) }] : []),
+  ];
+}
+
+const effectDetails = (record: CodeEffectRecord): Pick<CodeCard, 'description' | 'rows' | 'item'> => ({
+  ...(record.effect.description ? { description: record.effect.description } : {}),
+  rows: effectRows(record),
+  item: { kind: 'effect', effectId: record.effect.id },
+});
+
 /** `self`, `owner` and `persona` as the lookup's world holds them, laid over their surface card. */
 function boxGlobal(card: CodeCard, lookup: CodeWorldLookup, options: SurfaceAnalysisOptions): CodeCard {
   switch (card.signature.path) {
     case 'self': {
+      const held = lookup.heldSelf();
+      if (held) {
+        const { description, ...details } = effectDetails(held.record);
+        return { ...card, ...details, ...(description ? { recordDescription: description } : {}) };
+      }
       // A trait script's `self` is its trait, as its owner's map keys it.
       if (options.surface.selfIs === 'trait') {
         const record = options.selfName ? lookup.trait({ route: options.owner ? 'owner' : 'world' }, options.selfName) : null;
@@ -724,6 +783,13 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
       const record = options.lookup?.currency(name.key);
       if (!record) return options.currencies && !options.currencies.some((each) => each.name === name.key) ? null : card;
       return keyCard(card, 'currency', record.sameName, () => currencyDetails(record));
+    }
+    case 'effect': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
+      const card = world('effect', keyPath('effects', name.key), 'Effect');
+      const record = options.lookup?.effect(name.key);
+      if (!record) return options.effects && !options.effects.some((each) => each.name === name.key) ? null : card;
+      return keyCard(card, 'effect', record.sameName, () => effectDetails(record));
     }
     case 'declared': {
       const line = code.slice(0, name.at).split('\n').length;

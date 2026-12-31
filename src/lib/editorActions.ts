@@ -219,6 +219,7 @@ export function createEditorActions(store: EditorViewStore) {
       case 'dictionary': return navigateToItem('dictionary', item.dictionaryId);
       case 'location': return navigateToItem('locations', item.locationId);
       case 'worldOption': return navigateToItem('options', item.optionId);
+      case 'effect': return navigateToItem('effects', item.effectId);
       // A Currency is a row of the Items tab's Currencies entry, which opens it.
       case 'currency':
         requestCurrencyReveal(item.currencyId);
