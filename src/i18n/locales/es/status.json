@@ -2324,17 +2324,9 @@
       "state": "draft",
       "hash": "953ff75c7c415daa"
     },
-    "codeRenameOffer.sharedName.statOnEffectHolder": {
+    "codeRenameOffer.sharedName.other": {
       "state": "draft",
-      "hash": "31e5f73fa1d9e55a"
-    },
-    "codeRenameOffer.sharedName.statOnItemHolder": {
-      "state": "draft",
-      "hash": "20e6517d2748f9b2"
-    },
-    "codeRenameOffer.sharedName.statOnItemOrEffectHolder": {
-      "state": "draft",
-      "hash": "d899357802fe670e"
+      "hash": "f81f66f32b757268"
     },
     "codeRenameOffer.title": {
       "state": "draft",

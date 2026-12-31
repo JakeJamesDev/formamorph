@@ -1,38 +1,36 @@
 /**
- * What a rename owes the stat code that already names the thing.
+ * What a rename owes the code that already names the thing.
  *
  * The maps the sandbox injects are keyed by name, so a stat, placeholder, or trait that gets a new name
  * leaves every `stats.Health`, `placeholders['Mood']`, or `traits.Brave` in the world pointing at nothing.
- * A placeholder reaches further still: it names the code name of every stat and trait whose own name
- * carries it as a chip, and it is a step of every `placeholders` path that passes through it. These
- * functions find all of that and rewrite it, pure over the code text, so the editor's offer, its tests, and
- * anything later that wants the same rewrite all read one implementation.
+ * A placeholder reaches further still: it names the code name of every entry whose own name carries it as a
+ * chip, and it is a step of every `placeholders` path that passes through it. These functions find all of
+ * that and rewrite it, pure over the code text, so the editor's offer, its tests, and anything later that
+ * wants the same rewrite all read one implementation.
  *
- * Only the exact map-lookup forms are touched: a dot or a plain string key hanging off the map's own name.
- * A comparison against the name, a key an escape hides, and a key only a run could compute are all left
- * alone, because rewriting them would need judgment the Test Bench is the net for.
+ * Which names a box holds is the resolver's answer. A comparison against the name, a key an escape hides,
+ * and a key only a run could compute are left alone.
  */
 
-import type { Entity, GalleryLink, MediaList, Placeholder, Script, Stat, StatGroup, Tool, TraitGroup } from '@/types';
+import type { Entity, GalleryLink, MediaList, Placeholder, Script, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
 import { canBePlayer } from './owners';
 import {
-  codeRenameChains, layerNameReferences, locationMoveKeys, mediaNameKeys, namedImageWrites,
-  type ChainRoot, type CodeRenameKey, type MediaSubject,
+  codeRenameChains, layerNameReferences, mediaNameKeys, namedImageWrites, rewrittenKey, spliced,
+  type CodeRenameKey, type CodeSplice, type MediaSubject,
 } from './codeRenameChains';
-import type { PlaceholderOwnerRef, PlaceholderOwners } from './placeholderHomes';
-import {
-  placeholderPathMap, walkPlaceholderPath,
-  type PlaceholderPathMap, type PlaceholderPathNode, type PlaceholderPathSource,
-} from './statCodePaths';
+import type { PlaceholderOwners } from './placeholderHomes';
+import { placeholderPathMap, type PlaceholderPathNode, type PlaceholderPathSource } from './statCodePaths';
 import { openingNameReferences, type OwnerGuard } from './openingNameCode';
 import { statCodeName } from './statCodeNames';
-import type { TraitOwnerMaps } from './statCodeTraits';
+import { ownedTraitNames } from './statCodeTraits';
+import { renameVerdicts, type NameChange, type RenameNames } from './scriptRenameNames';
+import type { ScriptNameKind } from './statCodeResolver';
 import type { EffectScriptHome, SkillScriptHome } from './worldScripts';
-import { filledScripts } from './scripts';
+import { blueprintItemIds } from './traitTree';
 import { worldScriptOwner } from './codeUses';
 import {
-  boxReferences, effectScriptBoxes, isHeldScriptBox, itemScriptBoxes, nameHomeOf, skillScriptBoxes, statCodeBoxes, statCodeOwners, traitCodeBoxes, worldScriptBoxes, worldToolBoxes,
-  type CodeHome, type CodeOwners, type EffectScriptsSource, type ItemScriptHome, type SkillScriptsSource, type StatNameHome, type TraitCodeHome, type WorldScriptHome, type WorldToolHome,
+  effectScriptBoxes, itemScriptBoxes, skillScriptBoxes, statCodeBoxes, statCodeOwners, traitCodeBoxes, worldScriptBoxes, worldToolBoxes,
+  type CodeHome, type CodeOwner, type CodeOwners, type EffectScriptsSource, type ItemScriptHome, type SkillScriptsSource, type TraitCodeHome, type WorldScriptHome, type WorldToolHome,
 } from './statCodeTargets';
 
 /** The name-keyed maps a rename can reach. */
@@ -42,40 +40,9 @@ export type RenameRoot = 'stats' | 'placeholders' | 'traits' | 'locations' | 'op
  *  instead, and a Layer by a key under any media owner's `layers`. */
 type MapRoot = Exclude<RenameRoot, 'locations' | 'media' | 'layers' | 'openings'>;
 
-const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-
-/** The key names of each chain off `root` in any of the stat's scripts. */
-export const statCodeChains = (stat: Stat, root: ChainRoot): string[][] =>
-  filledScripts(stat).flatMap((script) => codeRenameChains(script.code, root)).map((chain) => chain.map((key) => key.name));
-
 /** Every exact map-lookup of `name` under `root`: the first key of each chain that reads as it. */
 export const codeRenameReferences = (code: string, root: MapRoot, name: string): CodeRenameKey[] =>
   codeRenameChains(code, root).map((chain) => chain[0]).filter((key) => key.name === name);
-
-/** `name` inside `quote`, with that quote and any backslash escaped. */
-const quoted = (name: string, quote: string) =>
-  `${quote}${name.replace(/\\/g, '\\\\').replace(new RegExp(quote, 'g'), `\\${quote}`)}${quote}`;
-
-/** One stretch of code and what replaces it. */
-export interface CodeSplice {
-  from: number;
-  to: number;
-  insert: string;
-}
-
-/** `code` with every splice applied. Back to front, so an earlier splice keeps a later one's offsets. */
-export const spliced = (code: string, edits: readonly CodeSplice[]): string =>
-  [...edits]
-    .sort((a, b) => b.from - a.from)
-    .reduce((out, edit) => out.slice(0, edit.from) + edit.insert + out.slice(edit.to), code);
-
-/** What one key becomes: the key alone where the author's form survives, the whole member expression where
- *  a dot form has to become a bracket to hold a name no identifier can spell. */
-export function rewrittenKey(key: CodeRenameKey, newName: string): CodeSplice {
-  if (key.quote) return { from: key.keyFrom, to: key.keyTo, insert: quoted(newName, key.quote) };
-  if (IDENTIFIER.test(newName)) return { from: key.keyFrom, to: key.keyTo, insert: newName };
-  return { from: key.objectTo, to: key.memberTo, insert: `${key.optional ? '?.' : ''}[${quoted(newName, "'")}]` };
-}
 
 /** `code` with every exact map-lookup of `oldName` under `root` renamed to `newName`. Everything else stays
  *  byte for byte, so a second run changes nothing. */
@@ -88,109 +55,6 @@ const nodeKey = (node: PlaceholderPathNode) => (node.placeholder ? `p:${node.pla
 
 /** The new key each node takes, by `nodeKey`, for the nodes a rename moves. */
 type PathRenames = ReadonlyMap<string, string>;
-
-/** The new name each old one takes under one root, for the code names a rename moves. */
-type NameRenames = ReadonlyMap<string, string>;
-
-/**
- * The keys of one chain that a rename moves, resolved against the map as it read before the edit.
- *
- * Resolution rather than name matching is what keeps a rename of Molly's `Hair` off a world-level
- * `placeholders.Hair`. More than one key can move at once: an owner named through a chip is renamed by the
- * same edit that renames the placeholder behind the chip. Each prefix goes through the one walk, so a key that lost to a
- * member of its parent is left alone here exactly as it is everywhere else.
- */
-function pathSplices(
-  map: PlaceholderPathMap, chain: readonly CodeRenameKey[], renames: PathRenames, start: PlaceholderPathNode | null = null,
-): CodeSplice[] {
-  const edits: CodeSplice[] = [];
-  const segments = chain.map((key) => key.name);
-  for (let at = 0; at < chain.length; at += 1) {
-    const { node, rest } = walkPlaceholderPath(map, segments.slice(0, at + 1), start);
-    if (rest.length || !node) break;
-    const moved = renames.get(nodeKey(node));
-    if (moved !== undefined) edits.push(rewrittenKey(chain[at], moved));
-  }
-  return edits;
-}
-
-/** Each owner entry's node as code reaches it before a rename: by code name, and the persona's candidates. */
-interface OwnedStarts {
-  entities: ReadonlyMap<string, PlaceholderPathNode>;
-  dictionaries: ReadonlyMap<string, PlaceholderPathNode>;
-  /** Every playable entity's node, since the editor can't know which one plays. */
-  persona: readonly PlaceholderPathNode[];
-}
-
-/** Every rewrite one rename asks of a stat's code, as the splices each root contributes. */
-interface CodeRewrite {
-  /** The map a rename walks as a tree, the nodes it moves there, and where each owner entry's walk starts.
-   *  Absent where nothing moves. */
-  paths?: { map: PlaceholderPathMap; renames: PathRenames; owned: OwnedStarts };
-  /** The bare-name lookups that move, per root. */
-  names: ReadonlyMap<ChainRoot, NameRenames>;
-  /** The trait names that move inside entity trait maps, and whose maps they move in. Absent where none do. */
-  entityTraits?: { moved: NameRenames; owners: TraitOwnerMaps };
-}
-
-/** The splices for one entity trait map's key: `traits` at `at`, the trait name after it. */
-function entityTraitSplice(chain: readonly CodeRenameKey[], at: number, moved: NameRenames): CodeSplice | null {
-  const key = chain[at + 1];
-  const to = key && chain[at].name === 'traits' ? moved.get(key.name) : undefined;
-  return to === undefined ? null : rewrittenKey(key, to);
-}
-
-/**
- * The splices `rewrite` asks of `code`.
- *
- * Every splice is measured against `code` as it stands, for the caller to apply in one pass, so a rename whose new name
- * is another's old name cannot rewrite its own output — `stats.Beast` becoming `stats.BeastLord` beside a
- * separate `BeastLord` that is itself moving.
- */
-function rewriteSplices(code: string, rewrite: CodeRewrite): CodeSplice[] {
-  const edits: CodeSplice[] = [];
-  if (rewrite.paths) {
-    const { map, renames, owned } = rewrite.paths;
-    for (const chain of codeRenameChains(code, 'placeholders')) edits.push(...pathSplices(map, chain, renames));
-    // eslint-disable-next-line i18next/no-literal-string -- script globals, code
-    for (const [root, starts] of [['entities', owned.entities], ['dictionaries', owned.dictionaries]] as const) {
-      for (const chain of codeRenameChains(code, root)) {
-        const start = chain[1]?.name === 'placeholders' ? starts.get(chain[0].name) : undefined;
-        if (start) edits.push(...pathSplices(map, chain.slice(2), renames, start));
-      }
-    }
-    for (const chain of codeRenameChains(code, 'persona')) {
-      if (chain[0].name !== 'placeholders') continue;
-      const path = chain.slice(1).map((key) => key.name);
-      // How many steps of the path a start's own tree answers; a trailing member such as `.value` is not one.
-      const reach = (start: PlaceholderPathNode) => path.length - walkPlaceholderPath(map, path, start).rest.length;
-      const movers = owned.persona.map((start) => ({ start, found: pathSplices(map, chain.slice(1), renames, start) }));
-      const mover = movers.find(({ found }) => found.length);
-      if (!mover) continue;
-      // Another playable entity answering as deep may be the one played, so the path stays.
-      const depth = reach(mover.start);
-      if (owned.persona.filter((start) => reach(start) >= depth).length > 1) continue;
-      edits.push(...mover.found);
-    }
-  }
-  for (const [root, moved] of rewrite.names) {
-    for (const chain of codeRenameChains(code, root)) {
-      const to = moved.get(chain[0].name);
-      if (to !== undefined) edits.push(rewrittenKey(chain[0], to));
-    }
-  }
-  if (rewrite.entityTraits) {
-    const { moved, owners } = rewrite.entityTraits;
-    const splices = [
-      ...(owners.persona ? codeRenameChains(code, 'persona').map((chain) => entityTraitSplice(chain, 0, moved)) : []),
-      ...codeRenameChains(code, 'entities')
-        .filter((chain) => owners.entities.includes(chain[0].name))
-        .map((chain) => entityTraitSplice(chain, 1, moved)),
-    ];
-    edits.push(...splices.filter((splice): splice is CodeSplice => splice !== null));
-  }
-  return edits;
-}
 
 /**
  * The item kinds a find-and-replace can rename, keyed by the prefix their search targets carry.
@@ -320,8 +184,11 @@ export interface CodeRenameInput {
   statGroups?: readonly StatGroup[];
   /** Every dictionary in the world. A rename moves the code name of a book whose name carries it. */
   dictionaries?: readonly { name: string }[];
-  /** Whose trait maps hold a renamed trait. Absent, only `traits` follows the rename. */
-  traitOwnerMaps?: TraitOwnerMaps;
+  /** The renamed trait. With it, a trait rename follows every route to that trait. */
+  traitId?: string;
+  /** Every Currency and World Option, for the code names a placeholder rename moves. */
+  currencies?: readonly { name: string }[];
+  worldOptions?: readonly { name: string }[];
   /** The names the other entries of this kind carry. A rename onto one of them is a duplicate, which the
    *  duplicate-name warning already covers, so it gets no offer. */
   otherNames: readonly string[];
@@ -397,95 +264,113 @@ function movedNodes(
   return moved;
 }
 
-/** The code names one list of entries takes before and after, for the names that move. */
-function movedNames(
-  entries: readonly { name: string }[], before: PlaceholderPathSource, after: PlaceholderPathSource,
-): NameRenames {
-  const moved = new Map<string, string>();
-  for (const entry of entries) {
-    const from = statCodeName(entry.name, before.list);
-    const to = statCodeName(entry.name, after.list);
-    // A name already claimed keeps its first answer: two entries whose chipped names read alike are one key.
-    if (from && to && from !== to && !moved.has(from)) moved.set(from, to);
-  }
-  return moved;
-}
+/** A code name, or nothing where the name reads as none. */
+const changed = (name: string, before: PlaceholderPathSource, after: PlaceholderPathSource): NameChange =>
+  ({ before: statCodeName(name, before.list), after: statCodeName(name, after.list) });
 
-/**
- * Every rewrite a rename of one tree node asks for.
- *
- * The tree is read twice, once with the subject's old name and once with its new one. A node whose key
- * differs between the two readings is one every path through it has to follow. The same two readings answer
- * the derived code names: a stat or a trait named through the renamed chip is keyed by a name that moves
- * with it.
- */
-function treeRewrite(
-  source: PlaceholderPathSource,
-  subject: CodeRenameSubject,
-  oldName: string,
-  newName: string,
-  stats: readonly { name: string }[],
-  traits: readonly { name: string }[],
-  entities: NonNullable<CodeRenameInput['entities']>,
-  dictionaries: readonly { name: string }[],
-): CodeRewrite {
-  const before = sourceNaming(source, subject, oldName);
-  const after = sourceNaming(source, subject, newName);
-  const renames = movedNodes(before, after, subject, newName);
-  const names = new Map<ChainRoot, NameRenames>();
-  // eslint-disable-next-line i18next/no-literal-string -- script globals, code
-  for (const [root, entries] of [['stats', stats], ['traits', traits], ['entities', entities], ['dictionaries', dictionaries]] as const) {
-    const moved = movedNames(entries, before, after);
-    if (moved.size) names.set(root, moved);
-  }
-  // An entity or a book is keyed by its code name, which is what the rename carries.
-  if (subject.kind === 'entity' || subject.kind === 'dictionary') {
-    // eslint-disable-next-line i18next/no-literal-string -- script globals, code
-    const root = subject.kind === 'entity' ? 'entities' : 'dictionaries';
-    names.set(root, new Map([...names.get(root) ?? [], [oldName, newName]]));
-  }
-  if (!renames.size) return { names };
-  const map = placeholderPathMap(before);
-  // Later wins a shared code name, as the sandbox keys it.
-  const startsOf = (kind: PlaceholderOwnerRef['kind']) =>
-    new Map([...map.owners.values()].filter((node) => node.owner?.kind === kind).map((node) => [node.name, node]));
-  const persona = entities.flatMap((entity) => {
-    const node = entity.id !== undefined && canBePlayer(entity) ? map.owners.get(entity.id) : undefined;
-    return node ? [node] : [];
-  });
-  return { paths: { map, renames, owned: { entities: startsOf('entity'), dictionaries: startsOf('dictionary'), persona } }, names };
-}
+/** One name map for a direct rename: the renamed entry, then every other entry, which keeps its name. */
+const directChanges = (from: string, to: string, otherNames: readonly string[]): NameChange[] =>
+  [{ before: from, after: to }, ...otherNames.map((name) => ({ before: name.trim(), after: name.trim() }))];
 
-/**
- * Every key that reaches the renamed stat and no other, as the rewrites a stat rename offers.
- *
- * Routes resolve against the world as it read before the edit, with the renamed stat under its old name. A
- * key that also reaches another stat of that name, such as `persona.stats.X` where two entities that can be
- * played both hold an X, is left alone. An item's, Effect's or Skill's script's `owner` is any entity that can have it: its
- * key is sure where only the renamed stat answers, and the author's pick where another holder's stat does too.
- */
-function statRenameBoxes(input: CodeRenameInput, renamed: RenamedStat, from: string, to: string): PickBox[] {
-  const named = (stat: Stat) => (stat.id === renamed.id ? { ...stat, name: from } : stat);
+/** The kind of name each root renames, for a root that is one map of one entry per name. */
+/* eslint-disable no-restricted-syntax -- script name kinds, code */
+const ROOT_KINDS: Partial<Record<RenameRoot, ScriptNameKind>> = {
+  stats: 'stat', traits: 'trait', placeholders: 'placeholder', locations: 'location', options: 'worldOption', effects: 'effect', skills: 'skill',
+};
+/* eslint-enable no-restricted-syntax */
+
+/** The world's names before the edit and after it. A chip rename moves each name that carries the chip. */
+function renameNames(input: CodeRenameInput, from: string, to: string): { names: RenameNames; owners: CodeOwners } {
+  const { root, subject, stat: renamed, traitId, otherNames, entities = [], dictionaries = [] } = input;
+  const source = input.placeholders ?? { list: [] };
+  const before = subject ? sourceNaming(source, subject, from) : source;
+  const after = subject ? sourceNaming(source, subject, to) : source;
+  const chip = subject?.kind === 'placeholder';
+
+  // The world as it read before the edit: the renamed entry under its old name.
+  const oldStat = (stat: Stat) => (renamed && stat.id === renamed.id ? { ...stat, name: from } : stat);
+  const oldEntities = entities.map((entity) => ({
+    ...entity,
+    ...(renamed && entity.id === renamed.entityId && entity.stats && { stats: entity.stats.map(oldStat) }),
+    ...(traitId !== undefined && entity.traits && { traits: entity.traits.map((trait) => (trait.id === traitId ? { ...trait, name: from } : trait)) }),
+    ...(subject?.kind === 'entity' && entity.id === subject.id && { name: from }),
+  }));
   const owners = statCodeOwners({
-    stats: renamed.entityId === undefined ? input.stats.map(named) : input.stats,
-    statGroups: input.statGroups,
-    entities: (input.entities ?? []).map((entity) =>
-      (entity.id === renamed.entityId && entity.stats ? { ...entity, stats: entity.stats.map(named) } : entity)),
-    placeholders: input.placeholders?.list ?? [],
+    stats: renamed && renamed.entityId === undefined ? input.stats.map(oldStat) : input.stats,
+    statGroups: input.statGroups, entities: oldEntities, placeholders: before.list,
   });
-  const ownerId = renamed.entityId ?? null;
-  const isRenamed = (home: StatNameHome) => home.statId === renamed.id && home.entityId === ownerId;
-  const holders = owners.all.filter((owner) => owner.entity !== null).map((owner) => ({ owner }));
+
+  const maps = new Map<ScriptNameKind, readonly NameChange[]>();
+  const direct = subject ? subject.kind : ROOT_KINDS[root];
+  if (chip) {
+    const lists: [ScriptNameKind, readonly { name: string }[]][] = [
+      ['entity', entities], ['dictionary', dictionaries], ['location', input.locations ?? []], ['worldOption', input.worldOptions ?? []],
+      ['item', input.items ?? []], ['currency', input.currencies ?? []], ['effect', input.effects ?? []], ['skill', input.skills ?? []],
+    ];
+    for (const [kind, list] of lists) maps.set(kind, list.map((entry) => changed(entry.name, before, after)).filter((change) => change.before));
+  } else if (direct) {
+    maps.set(direct, directChanges(from, to, otherNames));
+  }
+
+  const statNames: RenameNames['stats'] = chip || renamed ? {
+    world: owners.world,
+    entities: new Map(owners.all.flatMap((owner) => (owner.entity ? [[owner.entity.id, owner] as const] : []))),
+    change: (owner: CodeOwner, stat: Stat) => {
+      if (chip) return changed(stat.name, before, after);
+      const name = owners.codeName(stat.name);
+      // A linked stat reads its Blueprint's name, so it is the world's.
+      const entityId = owner.entity && !owner.linkOf.has(stat.id) ? owner.entity.id : undefined;
+      return { before: name, after: stat.id === renamed!.id && entityId === renamed!.entityId ? to : name };
+    },
+  } : undefined;
+
+  const traitWorld = (list: readonly Trait[], entityList: readonly Entity[], placeholders: readonly Placeholder[]) => ({
+    world: list.map((trait) => ({ id: trait.id, name: statCodeName(trait.name, placeholders) })),
+    entities: ownedTraitNames({ traits: list, traitGroups: input.traitGroups ?? [], entities: entityList }, placeholders),
+  });
+  let traitNames: RenameNames['traits'];
+  if (chip || traitId !== undefined) {
+    const current = (input.traits ?? []) as readonly Trait[];
+    const was = traitWorld(current.map((trait) => (traitId !== undefined && trait.id === traitId ? { ...trait, name: from } : trait)), oldEntities, before.list);
+    const is = traitWorld(current, entities, after.list);
+    const zip = (old: readonly { id?: string; name: string }[], now: readonly { id?: string; name: string }[] = []) => {
+      const byId = new Map(now.map((entry) => [entry.id, entry.name]));
+      return old.map((entry) => ({ before: entry.name, after: !chip && entry.id === traitId ? to : byId.get(entry.id) ?? entry.name }));
+    };
+    const blueprint = blueprintItemIds({ traits: current as Trait[], traitGroups: input.traitGroups ?? [] });
+    traitNames = {
+      world: zip(was.world, is.world),
+      blueprint: zip(was.world, is.world).filter((_, at) => blueprint.has(was.world[at].id!)),
+      entities: new Map([...was.entities].map(([id, list]) => [id, zip(list, is.entities.get(id))])),
+    };
+  }
+
+  const renames = subject && input.placeholders ? movedNodes(before, after, subject, to) : null;
+  const entityIds = new Map<string, string[]>();
+  for (const entity of oldEntities) {
+    const name = owners.codeName(entity.name);
+    entityIds.set(name, [...entityIds.get(name) ?? [], entity.id]);
+  }
+  return {
+    owners,
+    names: {
+      maps, stats: statNames, traits: traitNames, entityIds,
+      ...(renames?.size && { paths: { map: placeholderPathMap(before), renames, nodeKey } }),
+      playable: entities.filter(canBePlayer).map((entity) => entity.id),
+      everyEntity: entities.map((entity) => entity.id),
+    },
+  };
+}
+
+/** Every key of every box that the rename touches: the sure ones, and those the author picks. */
+function nameRenameBoxes(input: CodeRenameInput, from: string, to: string): PickBox[] {
+  const { names, owners } = renameNames(input, from, to);
   const picks = pickBoxes(input);
   return renameBoxes(input, owners).flatMap(({ box, name }) => {
     const found = picks.start(box, name);
-    const held = isHeldScriptBox(box);
-    for (const reference of boxReferences(owners, held ? { ...box, runs: holders } : box)) {
-      const homes = reference.targets.map(nameHomeOf);
-      if (!homes.some(isRenamed)) continue;
-      const splice = rewrittenKey(reference.key, to);
-      if (homes.every(isRenamed)) found.sure.push(splice);
-      else if (held && reference.route === 'owner') picks.pick(found, splice);
+    for (const { key, to: next, pick } of renameVerdicts(box, names)) {
+      if (pick) picks.pick(found, rewrittenKey(key, next));
+      else found.sure.push(rewrittenKey(key, next));
     }
     return picks.kept(found);
   });
@@ -546,13 +431,6 @@ function pickBoxes(input: CodeRenameInput) {
   };
 }
 
-/** The edits `splicesOf` asks of each box, one per place the code is authored, and how many keys they cover. */
-function boxEdits(
-  boxes: ReturnType<typeof renameBoxes>, splicesOf: (box: ReturnType<typeof renameBoxes>[number]['box']) => CodeSplice[],
-): { edits: CodeRenameEdit[]; references: number } {
-  return scriptEdits(boxes.map(({ box, name }) => ({ home: box.home, name, id: box.id, code: box.code, splices: splicesOf(box) })));
-}
-
 /** One script's splices folded into the edit of the place it is authored, and how many keys they cover. */
 function scriptEdits(
   scripts: readonly { home: CodeRenameEdit['home']; name: string; id: string; code: string; splices: readonly CodeSplice[] }[],
@@ -570,18 +448,12 @@ function scriptEdits(
   return { edits: [...edits.values()], references };
 }
 
-/** Every `location.move("<from>")` in every box, rewritten to `to`. Only a literal can be proven to name the place. */
-function locationRenameEdits(input: CodeRenameInput, from: string, to: string): { edits: CodeRenameEdit[]; references: number } {
-  return boxEdits(renameBoxes(input), (box) => locationMoveKeys(box.code)
-    .filter((key) => key.name === from)
-    .map((key) => rewrittenKey(key, to)));
-}
-
 /** Every literal naming Media Entry `from` in a media assignment or comparison, in every box, rewritten to `to`. */
 function mediaRenameEdits(input: CodeRenameInput, from: string, to: string): { edits: CodeRenameEdit[]; references: number } {
-  return boxEdits(renameBoxes(input), (box) => mediaNameKeys(box.code)
-    .filter((key) => key.name === from)
-    .map((key) => rewrittenKey(key, to)));
+  return scriptEdits(renameBoxes(input).map(({ box, name }) => ({
+    home: box.home, name, id: box.id, code: box.code,
+    splices: mediaNameKeys(box.code).filter((key) => key.name === from).map((key) => rewrittenKey(key, to)),
+  })));
 }
 
 /** The image ids a named owner's slots link: its gallery, or a location's images. */
@@ -723,21 +595,12 @@ const pickPlan = (root: RenameRoot, oldName: string, newName: string, boxes: Pic
  * blank name, a name another entry of the same kind already carries, or a name no stat's code references.
  */
 export function planCodeRename(input: CodeRenameInput): CodeRenamePlan | null {
-  const { root, stats, traits = [], entities = [], dictionaries = [], otherNames, placeholders, subject, traitOwnerMaps } = input;
+  const { root, otherNames, subject } = input;
   const from = input.oldName.trim();
   const to = input.newName.trim();
   // Trimmed on both sides of the comparison: the field's text is what an author typed, and a name that
   // differs from another only by its spaces is the duplicate the warning already covers.
   if (!from || !to || from === to || otherNames.some((name) => name.trim() === to)) return null;
-  if (root === 'stats' && input.stat) {
-    return pickPlan(root, from, to, statRenameBoxes(input, input.stat, from, to));
-  }
-  if (root === 'locations') {
-    // A name two locations share reaches the first, so which calls the rename moved can't be told.
-    if (otherNames.some((name) => name.trim() === from)) return null;
-    const found = locationRenameEdits(input, from, to);
-    return found.references ? { root, oldName: from, newName: to, ...found } : null;
-  }
   if (root === 'media') {
     const found = mediaRenameEdits(input, from, to);
     return found.references ? { root, oldName: from, newName: to, noun: input.noun, ...found } : null;
@@ -748,15 +611,6 @@ export function planCodeRename(input: CodeRenameInput): CodeRenamePlan | null {
   if (root === 'openings') {
     return input.opening ? pickPlan(root, from, to, openingRenameBoxes(input, input.opening, from, to)) : null;
   }
-  // A rename that names its node follows the tree. Without one — a caller that knows only the name — the
-  // bare-name form is all that can be proven, which is what every root but `placeholders` has anyway.
-  const moved: NameRenames = new Map([[from, to]]);
-  const rewrite: CodeRewrite = placeholders && subject
-    ? treeRewrite(placeholders, subject, from, to, stats, traits, entities, dictionaries)
-    : {
-      names: new Map(root === 'traits' && traitOwnerMaps?.world === false ? [] : [[root, moved]]),
-      ...(root === 'traits' && traitOwnerMaps ? { entityTraits: { moved, owners: traitOwnerMaps } } : {}),
-    };
-  const { edits, references } = boxEdits(renameBoxes(input), (box) => rewriteSplices(box.code, rewrite));
-  return references ? { root, subject, oldName: from, newName: to, edits, references } : null;
+  const plan = pickPlan(root, from, to, nameRenameBoxes(input, from, to));
+  return plan && subject ? { ...plan, subject } : plan;
 }

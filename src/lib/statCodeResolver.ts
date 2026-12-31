@@ -22,10 +22,14 @@ export type CodeMapOwner =
   | { route: 'owner' }
   | { route: 'persona' }
   | { route: 'entity'; entity: string }
+  /** One entity the code doesn't name, such as `e` in `location.present.some((e) => …)`. */
+  | { route: 'unnamed' }
   | { route: 'dictionary'; dictionary: string }
-  | { route: 'item'; item: string };
+  | { route: 'item'; item: string }
+  /** `self` in an item, Effect or Skill script: the entry that has the script. */
+  | { route: 'self' };
 
-export type StatOwner = Exclude<CodeMapOwner, { route: 'dictionary' | 'item' }>;
+export type StatOwner = Exclude<CodeMapOwner, { route: 'dictionary' | 'item' | 'self' }>;
 export type TraitOwner = StatOwner;
 export type PlaceholderOwner = CodeMapOwner;
 
@@ -185,6 +189,12 @@ const NAME_NODES = new Set(['VariableName', 'VariableDefinition', 'PropertyName'
 /** The nodes a `var` or a parameter stops at, and those a `const` or `let` stops at. */
 const FUNCTION_SCOPES = new Set(['Script', 'FunctionDeclaration', 'FunctionExpression', 'ArrowFunction', 'MethodDeclaration']);
 const BLOCK_SCOPES = new Set([...FUNCTION_SCOPES, 'Block', 'ForStatement', 'CatchClause', 'SwitchBody']);
+
+/** An entity's maps of names. */
+const OWNER_MAP_KEYS: ReadonlySet<string> = new Set(['stats', 'traits', 'placeholders']);
+
+/** The surfaces whose `self` is a record that can hold placeholders of its own. */
+const HELD_SURFACES: ReadonlySet<string | undefined> = new Set(['item', 'effect', 'skill']);
 
 /** The world's maps of one record per name. */
 const RECORD_MAPS: ReadonlyMap<string, RecordKind> = new Map([['items', 'item'], ['currencies', 'currency'], ['effects', 'effect'], ['skills', 'skill']]);
@@ -372,7 +382,8 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
   function stepValue(base: CodeValue, key: string | null): CodeValue | null {
     if (base.is === 'statMap') return { is: 'stat', owner: base.owner, key };
     if (base.is === 'recordMap') return { is: 'record', of: base.of, key };
-    if (key === null) return null;
+    // `entities[x]` is an entity too, whose name only a run knows.
+    if (key === null) return base.is === 'entityMap' ? { is: 'element', of: 'entity' } : null;
     switch (base.is) {
       case 'stat':
         return key === 'previous' ? { is: 'statPrevious', stat: base } : key === 'delta' ? { is: 'statDelta', stat: base } : null;
@@ -386,6 +397,7 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
       // eslint-disable-next-line i18next/no-literal-string -- a script path, code
       case 'listed': return base.path === 'location' ? locationList(key, `location.${key}`) : null;
       case 'entity': return ownerMap({ route: 'entity', entity: base.key }, key);
+      case 'element': return base.of === 'entity' && OWNER_MAP_KEYS.has(key) ? ownerMap({ route: 'unnamed' }, key) : null;
       case 'persona': return ownerMap({ route: 'persona' }, key);
       case 'owner': return ownerMap({ route: 'owner' }, key);
       case 'dictionary':
@@ -449,6 +461,8 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     // An index picks one element: `memories[0]`, `memories[i]`.
     const array = node.getChild('[') && object ? arrayOf(object) : null;
     if (array && (key === null || /^\d+$/.test(key.name))) return { is: 'element', of: array.of };
+    // An item, Effect or Skill script's `self` names no field but its entry's own placeholders.
+    if (object && key?.name === 'placeholders' && isHeldSelf(object)) return { is: 'placeholders', owner: { route: 'self' }, path: [] };
     const base = object ? valueOf(object) : null;
     const stepped = base && stepValue(base, key?.name ?? null);
     if (stepped) return stepped;
@@ -456,6 +470,16 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     if (array?.of === 'memory' && bracket && key) return { is: 'element', of: 'memory' };
     const path = dottedPath(node, code);
     return path !== null && surface.members.has(path) ? { is: 'listed', path } : null;
+  }
+
+  /** Whether `node` reads a held script's `self`, directly or through a variable set once. */
+  function isHeldSelf(node: SyntaxNode, seen = new Set<number>()): boolean {
+    if (!HELD_SURFACES.has(surface.kind) || node.name !== 'VariableName') return false;
+    const text = code.slice(node.from, node.to);
+    const def = bindingAt(text, node.from)?.def;
+    if (!def) return text === 'self' && !declaredAt().has('self');
+    const equals = def.parent?.name === 'VariableDeclaration' && def.nextSibling?.name === 'Equals' ? def.nextSibling : null;
+    return !seen.has(def.from) && !!equals?.nextSibling && isHeldSelf(equals.nextSibling, seen.add(def.from));
   }
 
   /** The array an expression is, or null where it is no array of known elements. */

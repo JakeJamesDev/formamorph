@@ -465,6 +465,7 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
         return target ? traitsOn([target.entity.id], key) : [];
       }
       case 'persona': return traitsOn(owners.playable.map((target) => target.entity.id), key);
+      case 'unnamed': return [];
     }
   };
 
@@ -513,6 +514,7 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
           const shared = withStat.every((found) => found.stat.id === id);
           return { stat: shared ? owners.statWorld.stats.find((stat) => stat.id === id) ?? null : null, owners: withStat.map((found) => entityName(found.owner)) };
         }
+        case 'unnamed': return null;
       }
     },
     trait(owner, key) {

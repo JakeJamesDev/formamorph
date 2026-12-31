@@ -17,6 +17,7 @@ const MARKS: Record<string, 'error' | 'warning'> = {
 /** Rows that get no mark yet. Ticket 05 fills these. */
 const NOT_YET = new Set([
   'stat through a variable', 'trait on owner', 'trait through a variable', 'trait through a variable named as the global',
+  'trait on owner in an own trait', 'trait on owner in a link override',
   'trait in backticks', 'trait with an escaped quote', 'placeholder on owner', 'placeholder on an item', 'entry dot',
   'location dot', 'location in brackets', 'item dot', 'item in brackets', 'item in an item script', 'currency in brackets',
   'effect in brackets', 'effect in an Effect script', 'skill in brackets', 'skill in a Skill script',

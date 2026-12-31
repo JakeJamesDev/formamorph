@@ -15,7 +15,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { openingRenameScope } from '@/lib/openingNameCode';
 import { pickedEdits, planCodeRename, type CodeRenamePlan, type MediaRenameNoun, type PickBox, type RenameRoot } from '@/lib/statCodeRename';
 import { setStatLinkScripts, withStatLinks } from '@/lib/statLinks';
-import { traitOwnerMaps } from '@/lib/statCodeTraits';
 import { scriptsOf, withScriptCode } from '@/lib/scripts';
 import { withToolCode } from '@/lib/tools/worldTools';
 import type { Stat, StatLink, Trait, TraitLink } from '@/types';
@@ -123,20 +122,12 @@ function whereText(t: TFunction<'editor'>, { home, name, entity, scriptNumber }:
   return t(($) => $.editor.codeRenameOffer.where.line, { owner, line });
 }
 
-/** Why a pick may name something else: another Layer or Opening of the name, or another holder's stat, the
- *  holder being of the item, the Effect, or either where the picks sit in both. A Skill script's `owner` is its user. */
+/** Why a pick may name something else: another Layer, Opening or entry of the old name. */
 function sharedNameText(t: TFunction<'editor'>, plan: CodeRenamePlan): string {
   const values = { oldName: plan.oldName };
   if (plan.root === 'layers') return t(($) => $.editor.codeRenameOffer.sharedName.layer, values);
   if (plan.root === 'openings') return t(($) => $.editor.codeRenameOffer.sharedName.opening, values);
-  const kinds = new Set(unsureOf(plan).map(({ box }) => box.home.kind));
-  if (kinds.has('skill')) {
-    return kinds.size === 1 ? t(($) => $.editor.codeRenameOffer.sharedName.statOnSkillUser, values)
-      : t(($) => $.editor.codeRenameOffer.sharedName.statOnScriptOwner, values);
-  }
-  return !kinds.has('effect') ? t(($) => $.editor.codeRenameOffer.sharedName.statOnItemHolder, values)
-    : kinds.has('item') ? t(($) => $.editor.codeRenameOffer.sharedName.statOnItemOrEffectHolder, values)
-      : t(($) => $.editor.codeRenameOffer.sharedName.statOnEffectHolder, values);
+  return t(($) => $.editor.codeRenameOffer.sharedName.other, values);
 }
 
 /** What the dialog says above the picks: after a sure count, or alone. */
@@ -169,11 +160,9 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
     const entities = world?.entities ?? [], locations = world?.locations ?? [];
     const placeholders = { list: allPlaceholders ?? [], owners: placeholderOwners };
     // What a Layer rename reads to tell which Layered Image a script resolves to.
-    const layered = { mediaList: world?.worldOverview?.mediaList, locations: world?.locations };
+    const layered = { mediaList: world?.worldOverview?.mediaList };
     for (let i = 0; i < queue.length; i += 1) {
-      const { traitId, openingOwner, ...request } = queue[i];
-      const maps = traitId === undefined ? undefined
-        : traitOwnerMaps({ traits, traitGroups, entities }, placeholders.list, traitId);
+      const { openingOwner, ...request } = queue[i];
       const opening = request.root === 'openings' && openingOwner
         ? openingRenameScope({ worldOpenings: world?.worldOverview?.openings, entities, locations }, openingOwner, request.oldName, placeholders.list)
         : null;
@@ -181,7 +170,8 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
         ...request, stats, statGroups, traits, traitGroups, entities, placeholders,
         dictionaries: world?.dictionaries ?? [], worldScripts: world?.scripts ?? [], worldTools: world?.tools ?? [],
         items: world?.items ?? [], effects: world?.effects ?? [], effectGroups: world?.effectGroups,
-        skills: world?.skills ?? [], skillGroups: world?.skillGroups, traitOwnerMaps: maps,
+        skills: world?.skills ?? [], skillGroups: world?.skillGroups,
+        locations, currencies: world?.currencies ?? [], worldOptions: world?.options ?? [],
         ...(request.root === 'layers' ? layered : {}),
         ...(opening && { opening }),
       });

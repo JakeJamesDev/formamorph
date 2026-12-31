@@ -148,11 +148,11 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 **Renames**
 
 - Every kind reads the one full script list: world, World Tool, item, Effect, Skill, stat, trait, entity-owned stat, entity-owned trait, and both kinds of link override. The short second list goes away.
-- The owner rule (Q2) is one function for stats, traits and placeholders. It decides "certain", "check" or "leave".
+- The owner rule (Q2) is one function for stats, traits and placeholders. It decides "certain", "check" or "leave". A reference is certain when only the renamed entry can answer it, as in stat renames today. An entity that the code does not name, such as `e` in `e.traits.Brave`, follows the same rule.
 - An unclear `owner.` reference goes on the check list in every script, Blueprint scripts included (Q15).
 - Compared text can mean any owner's entry. It changes when only the renamed entry has that name. Otherwise it goes on the check list. A Blueprint and its links count as one entry.
 - The persona rules stay. A `persona.` path that two playable entities can answer keeps its current result.
-- A shared name (Q8) makes each reference an entry on the check list, for every kind. Effects, Skills, World Options, entities, dictionaries and traits change from "all at once" to this list. Openings and Layers keep their own rules.
+- A shared name (Q8) makes each reference an entry on the check list, for every kind. Effects, Skills, World Options, entities, dictionaries and traits change from "all at once" to this list. Openings and Layers keep their own rules. For two locations of one name, the list has their `location.move` calls too.
 - A name that an entity and a location share counts as shared in a call that accepts both.
 - A rename to a name that another entry has raises no dialog, as today. The old references then get the mark for an unknown name.
 - A placeholder rename also moves the code names that its Placeholder Chip is part of. Today it does this for stats, traits, entities and dictionaries. It gains items, Effects, Skills, Currencies, World Options, locations, Bodies and Slots, where the name can hold a chip.
@@ -180,6 +180,8 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 **Suggestions**
 
 - Inside quotes, the module says which kind fits the place, and the list holds that kind. A place that accepts an entity or a location suggests both.
+- A certain kind that has no list in the editor suggests nothing, and never stat names. Media Entries and Layers have none. Openings have one, so `opening.name === ""` suggests them.
+- A Layer's variant is named as a Media Entry, as renames read it today.
 - After the dot of a map, the list holds the map's own names. A name that needs brackets keeps its current handling.
 - After the dot of an entry, such as `items.Torch.`, the list holds that entry's members, as it does for a stat or a location. Those members get their hover card too. The name itself gets its card from `script-name-cards`.
 

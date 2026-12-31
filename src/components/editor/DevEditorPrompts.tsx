@@ -54,6 +54,23 @@ const LAYER_PLAN: CodeRenamePlan = {
   ],
 };
 
+// A trait rename where another entity has a trait of the name: nothing sure, two references to pick.
+const TRAIT_PLAN: CodeRenamePlan = {
+  root: 'traits',
+  oldName: 'Brave',
+  newName: 'Bold',
+  edits: [],
+  references: 0,
+  pickBoxes: [
+    { home: { kind: 'item', itemId: 'dev-torch' }, name: 'Torch', id: 'a', code: '', sure: [], unsure: [
+      { id: '1', text: 'owner.traits.Brave.enabled', line: 2, splice: SPLICE },
+    ] },
+    { home: { kind: 'world' }, name: 'World', scriptNumber: 1, id: 'b', code: '', sure: [], unsure: [
+      { id: '2', text: 'location.present.some((e) => e.traits.Brave)', line: 5, splice: SPLICE },
+    ] },
+  ],
+};
+
 // An Elf-style trait: pointed ears where the Avatar has them, and silver hair.
 const PREVIEW_ROWS: TraitLookRows = { morphPins: [{ name: 'Ear Shape', value: 1 }], colorPins: [{ channel: 'hair', color: '#c8ccd8' }] };
 
@@ -104,7 +121,7 @@ function windowMask(): string {
 }
 
 /** DEV: the questions an edit asks partway through, raised on canned text. Every answer closes it and writes nothing.
- *  `codeRename` with `fixture=layers` shows a Layer rename with references to pick. */
+ *  `codeRename` with `fixture=layers` or `fixture=traits` shows that rename with references to pick. */
 export function DevEditorPrompts({ modal, fixture, tab }: { modal: string | undefined; fixture?: string; tab?: string }) {
   const [done, setDone] = useState(false);
   const [slot, setSlot] = useState(0);
@@ -119,7 +136,7 @@ export function DevEditorPrompts({ modal, fixture, tab }: { modal: string | unde
     return <WeatherMaskEditor open pictures={pictures} mask={edit || tab === 'plain' ? windowMask() : undefined} sharedCount={edit ? 3 : 1} onSave={close} onClose={close} />;
   }
   if (modal === 'appearancePreview' || modal === 'statAppearancePreview') return <DevAppearancePreview onClose={close} stat={modal === 'statAppearancePreview'} />;
-  if (modal === 'codeRename') return <CodeRenameDialog open plan={fixture === 'layers' ? LAYER_PLAN : PLAN} onApply={close} onSettle={close} />;
+  if (modal === 'codeRename') return <CodeRenameDialog open plan={fixture === 'layers' ? LAYER_PLAN : fixture === 'traits' ? TRAIT_PLAN : PLAN} onApply={close} onSettle={close} />;
   if (modal === 'savedElsewhere' || modal === 'deletedElsewhere') {
     return <ChangedElsewhereDialog change={modal === 'savedElsewhere' ? 'saved' : 'deleted'} onLeave={close} onKeepMine={close} />;
   }

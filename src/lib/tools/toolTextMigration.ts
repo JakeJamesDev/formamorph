@@ -2,7 +2,7 @@
 
 import { javascriptLanguage } from '@codemirror/lang-javascript';
 import type { SyntaxNode, Tree } from '@lezer/common';
-import { spliced, type CodeSplice } from '@/lib/statCodeRename';
+import { spliced, type CodeSplice } from '@/lib/codeRenameChains';
 import { children } from '@/lib/statLookupMigration';
 import { declaredNames, memberKey } from '@/lib/codeTreeNames';
 import { NO_CONTEXT, SCRIPT_TEXT_REWRITES } from '@/lib/scriptTextMigration';

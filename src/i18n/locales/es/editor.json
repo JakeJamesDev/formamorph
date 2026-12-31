@@ -295,9 +295,7 @@
     "sharedName": {
       "layer": "Otra imagen por capas también tiene una capa llamada “{{oldName}}”",
       "opening": "Otro dueño también puede tener un comienzo llamado “{{oldName}}”",
-      "statOnItemHolder": "Otra entidad que puede llevar el objeto también tiene una estadística llamada “{{oldName}}”",
-      "statOnItemOrEffectHolder": "Otra entidad que puede llevar el objeto o el efecto también tiene una estadística llamada “{{oldName}}”",
-      "statOnEffectHolder": "Otra entidad que puede llevar el efecto también tiene una estadística llamada “{{oldName}}”"
+      "other": "Otra entrada del mundo también se llama “{{oldName}}”"
     },
     "unsureAfterSure_one": "{{sharedName}}. Puede que esta referencia la nombre a ella. Márcala para actualizarla también.",
     "unsureAfterSure_many": "{{sharedName}}. Puede que estas referencias la nombren a ella. Marca las que quieras actualizar también.",

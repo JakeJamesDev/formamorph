@@ -9,6 +9,8 @@
 import { javascriptLanguage } from '@codemirror/lang-javascript';
 import type { SyntaxNode } from '@lezer/common';
 import { MEDIA_MEMBER_KIND } from './mediaOverrides';
+import { filledScripts } from './scripts';
+import type { Stat } from '@/types';
 
 /** Every global a chain can hang off. */
 export type ChainRoot = 'stats' | 'placeholders' | 'traits' | 'owner' | 'entities' | 'persona' | 'dictionaries' | 'options' | 'effects' | 'skills';
@@ -286,4 +288,35 @@ export function locationMoveKeys(code: string): CodeRenameKey[] {
     if (key) found.push(key);
   } while (cursor.next());
   return found;
+}
+
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+
+/** The key names of each chain off `root` in any of the stat's scripts. */
+export const statCodeChains = (stat: Stat, root: ChainRoot): string[][] =>
+  filledScripts(stat).flatMap((script) => codeRenameChains(script.code, root)).map((chain) => chain.map((key) => key.name));
+
+/** `name` inside `quote`, with that quote and any backslash escaped. */
+const quoted = (name: string, quote: string) =>
+  `${quote}${name.replace(/\\/g, '\\\\').replace(new RegExp(quote, 'g'), `\\${quote}`)}${quote}`;
+
+/** One stretch of code and what replaces it. */
+export interface CodeSplice {
+  from: number;
+  to: number;
+  insert: string;
+}
+
+/** `code` with every splice applied. Back to front, so an earlier splice keeps a later one's offsets. */
+export const spliced = (code: string, edits: readonly CodeSplice[]): string =>
+  [...edits]
+    .sort((a, b) => b.from - a.from)
+    .reduce((out, edit) => out.slice(0, edit.from) + edit.insert + out.slice(edit.to), code);
+
+/** What one key becomes: the key alone where the author's form survives, the whole member expression where
+ *  a dot form has to become a bracket to hold a name no identifier can spell. */
+export function rewrittenKey(key: CodeRenameKey, newName: string): CodeSplice {
+  if (key.quote) return { from: key.keyFrom, to: key.keyTo, insert: quoted(newName, key.quote) };
+  if (IDENTIFIER.test(newName)) return { from: key.keyFrom, to: key.keyTo, insert: newName };
+  return { from: key.objectTo, to: key.memberTo, insert: `${key.optional ? '?.' : ''}[${quoted(newName, "'")}]` };
 }

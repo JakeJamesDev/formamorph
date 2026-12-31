@@ -458,7 +458,6 @@ src/lib/statCodeExecutor.ts
 src/lib/statCodeNames.ts
 src/lib/statCodePaths.ts
 src/lib/statCodePlaceholders.ts
-src/lib/statCodeRename.ts
 src/lib/statCodeResolver.ts
 src/lib/statCodeRoutes.ts
 src/lib/statCodeSurface.ts

@@ -57,9 +57,10 @@ describe('a location rename in location.move', () => {
     expect(rename({ worldScripts: scripts, newName: 'Inn' })).toBeNull();
   });
 
-  // Calls by a shared name reach the first location with it, so a rename of one of the two can't say which calls moved.
-  it('offers nothing while another location still carries the old name', () => {
-    expect(rename({ worldScripts: scripts, otherNames: ['Inn'] })).toBeNull();
+  it('lists a call for the author while another location still carries the old name, and changes none', () => {
+    const plan = rename({ worldScripts: scripts, otherNames: ['Inn'] });
+    expect(plan?.edits).toEqual([]);
+    expect(plan?.pickBoxes?.flatMap((box) => box.unsure.map((reference) => reference.text))).toEqual(['location.move("Inn");']);
   });
 
   it('reads a location’s find-and-replace target as a location rename', () => {

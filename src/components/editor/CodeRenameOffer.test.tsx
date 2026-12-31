@@ -343,7 +343,7 @@ describe('the rename offer', () => {
     render(<Harness root="stats" initial="Gale" otherNames={[]} renamed={{ id: 'g', entityId: 'ann' }} />);
     const user = await renameTo('Gust');
 
-    expect(screen.getByText(/Another entity that can hold the item also has a stat named “Gale”/)).toBeInTheDocument();
+    expect(screen.getByText(/Something else in this world is also named “Gale”/)).toBeInTheDocument();
     expect(screen.getByText('Item “Torch”, line 1')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Update Code' }));
@@ -381,7 +381,7 @@ describe('the rename offer', () => {
     render(<Harness root="stats" initial="Gale" otherNames={[]} renamed={{ id: 'g', entityId: 'ann' }} />);
     const user = await renameTo('Gust');
 
-    expect(screen.getByText(/Another entity that can hold the Effect also has a stat named “Gale”/)).toBeInTheDocument();
+    expect(screen.getByText(/Something else in this world is also named “Gale”/)).toBeInTheDocument();
     expect(screen.getByText('Effect “Venom”, line 1')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Update Code' }));

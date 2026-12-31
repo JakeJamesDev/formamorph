@@ -224,3 +224,9 @@ describe('the owner root', () => {
     expect(messages('return persona.stats.Trust + 1;', owned)).toEqual(['persona.stats.Trust is a whole stat, not a number. Use persona.stats.Trust.value.']);
   });
 });
+
+describe('a placeholder chain no path names', () => {
+  it('reports nothing for an entity the code does not pin', () => {
+    expect(messages('return location.present[0].placeholders.Nope.value;', world)).toEqual([]);
+  });
+});

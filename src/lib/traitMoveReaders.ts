@@ -7,7 +7,7 @@ import type { GateAt } from '@/lib/gates';
 import type { Entity, Placeholder, Stat, Trait, TraitGroup } from '@/types';
 import { blueprintsSubtreeIds, groupsBelow } from './blueprintGroups';
 import { canBePlayer } from './owners';
-import { statCodeChains } from './statCodeRename';
+import { statCodeChains } from './codeRenameChains';
 import { statCodeName } from './statCodeNames';
 import { resolvedEntityStats, statBlueprintIds } from './statLinks';
 

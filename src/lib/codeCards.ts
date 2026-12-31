@@ -147,6 +147,9 @@ function ownerPrefix(owner: CodeMapOwner): string {
     case 'entity': return `${keyPath('entities', owner.entity)}.`;
     case 'dictionary': return `${keyPath('dictionaries', owner.dictionary)}.`;
     case 'item': return `${keyPath('items', owner.item)}.`;
+    case 'self': return 'self.';
+    // No path names it, so the card shows the map alone.
+    case 'unnamed': return '';
   }
   /* eslint-enable i18next/no-literal-string */
 }

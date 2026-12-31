@@ -5,7 +5,7 @@
 
 import { javascriptLanguage } from '@codemirror/lang-javascript';
 import type { SyntaxNode } from '@lezer/common';
-import { spliced, type CodeSplice } from './statCodeRename';
+import { spliced, type CodeSplice } from './codeRenameChains';
 import { memberStep } from './statCodePaths';
 import { children } from './statLookupMigration';
 import { statCodeName } from './statCodeNames';

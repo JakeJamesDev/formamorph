@@ -274,9 +274,7 @@
     "sharedName": {
       "layer": "Ein anderes Ebenenbild hat ebenfalls eine Ebene namens „{{oldName}}“",
       "opening": "Ein anderer Besitzer hat vielleicht ebenfalls einen Einstieg namens „{{oldName}}“",
-      "statOnItemHolder": "Eine andere Entität, die den Gegenstand haben kann, hat ebenfalls einen Statuswert namens „{{oldName}}“",
-      "statOnItemOrEffectHolder": "Eine andere Entität, die den Gegenstand oder Effekt haben kann, hat ebenfalls einen Statuswert namens „{{oldName}}“",
-      "statOnEffectHolder": "Eine andere Entität, die den Effekt haben kann, hat ebenfalls einen Statuswert namens „{{oldName}}“"
+      "other": "Etwas anderes in dieser Welt heißt ebenfalls „{{oldName}}“"
     },
     "unsureAfterSure_one": "{{sharedName}}. Dieser Verweis könnte stattdessen das andere meinen. Markiere ihn, um ihn ebenfalls zu aktualisieren.",
     "unsureAfterSure_other": "{{sharedName}}. Diese Verweise könnten stattdessen das andere meinen. Markiere die, die ebenfalls aktualisiert werden sollen.",

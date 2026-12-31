@@ -16,7 +16,7 @@ import { placeholderKindNoun } from '@/lib/placeholders';
 import { hasEntityKey } from '@/lib/statCodeNames';
 import { memberRenameKey } from '@/lib/codeRenameChains';
 import { openingNameReferences } from '@/lib/openingNameCode';
-import { rewrittenKey } from '@/lib/statCodeRename';
+import { rewrittenKey } from '@/lib/codeRenameChains';
 import { findSlotRanges, parseTemplateSlots } from '@/lib/statCodeTemplates';
 import type { Placeholder } from '@/types';
 import {
@@ -329,7 +329,7 @@ function statNamesOf(options: AnalysisOptions, owner: StatOwner): readonly strin
   if (owner.route === 'world') return options.statNames ?? null;
   if (owner.route === 'owner') return options.ownerStatNames ?? null;
   const { entities } = options;
-  if (!entities) return null;
+  if (!entities || owner.route === 'unnamed') return null;
   if (owner.route === 'persona') return entities.filter((entity) => entity.persona).flatMap((entity) => entity.stats ?? []);
   return keyedEntity(entities, owner.entity)?.stats ?? [];
 }
@@ -381,6 +381,7 @@ function placeholderRouteOf(owner: PlaceholderOwner, path: readonly string[]): P
     case 'item': return { kind: 'item', owner: owner.item, segments };
     // The box owner's placeholders are not given to the editor.
     case 'owner': return null;
+    case 'unnamed': case 'self': return null;
     default: return { kind: owner.route, segments };
   }
 }

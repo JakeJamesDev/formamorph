@@ -146,12 +146,20 @@ const alert = stats["Alert Level"].value;
 return owner.stats.Rage.value + alert / 2;
 ```
 
-You can rename a stat, a trait, a placeholder, a location or an Opening that code names. The **Update Code References** dialog then asks whether to change the name in that code too:
+You can rename a stat, a trait, a placeholder, an entity, a dictionary, a location, an Effect, a Skill, a World Option or an Opening that code names. The **Update Code References** dialog then asks whether to change the name in that code too:
 
 - **Update Code** changes the name in that code.
 - **Leave Code** keeps the code as it is.
 
-Item scripts are included. In an item script, `owner` is whoever holds the item. So when you rename a character's stat and another character also has a stat of that name, the dialog lists each `owner.stats` reference for you to check.
+Renaming a placeholder can also rename what holds its chip, such as an item called `{{Metal}} Sword`. The dialog updates code that uses those names too.
+
+Sometimes the editor can't tell which one your code means. The dialog then lists that line for you to check:
+
+- Two locations, Effects, Skills or other things of one kind have the same name.
+- The code says `owner`, and more than one entity that it can be has a stat, trait or placeholder of that name.
+- The code reads an entity from a list, such as `location.present.some((e) => e.traits.Brave)`, and more than one entity has a stat, trait or placeholder of that name.
+
+In an item's script, `self.placeholders` is that item's own placeholders, so renaming one changes only that item's code. A `persona` reference stays as written when different playable entities could resolve it.
 
 Renaming an Opening changes the names that `opening.name` is compared with, such as `opening.name === "ambush"`. Two owners can each have an Opening of the same name, so the dialog reads the owner your code tests:
 

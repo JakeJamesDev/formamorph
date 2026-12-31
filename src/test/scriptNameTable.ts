@@ -16,10 +16,11 @@ import {
 import { statCodeOwners } from '@/lib/statCodeTargets';
 import { worldToolSurface } from '@/lib/tools/worldToolSurface';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import type { Currency, Dictionary, Effect, Entity, GameLocation, Item, Placeholder, Skill, Stat, Trait, WorldOption } from '@/types';
+import type { Currency, Dictionary, Effect, Entity, GameLocation, Item, Placeholder, Skill, Stat, Trait, TraitLink, WorldOption } from '@/types';
 
-/** Where a row's code sits. `entity` is Mara's own stat box, whose `owner` is Mara. */
-export type ScriptHomeKind = 'stat' | 'entity' | 'world' | 'trait' | 'tool' | 'item' | 'effect' | 'skill';
+/** Where a row's code sits. `entity` is Mara's own stat box, whose `owner` is Mara. `ownTrait` is Mara's own
+ *  trait, and `linkTrait` is Mara's link that overrides Brave's scripts. */
+export type ScriptHomeKind = 'stat' | 'entity' | 'world' | 'trait' | 'ownTrait' | 'linkTrait' | 'tool' | 'item' | 'effect' | 'skill';
 
 export interface ScriptNameRow {
   id: string;
@@ -58,6 +59,8 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
       { id: 'trait on owner', code: 'return owner.traits.«Scarred».enabled;', name: 'Scarred', home: 'entity', route: { owner } },
       { id: 'trait on persona', code: 'return persona.traits.«Calm».enabled;', name: 'Calm', route: { owner: persona } },
       { id: 'trait on an entity', code: "return entities['Mara'].traits['«Scarred»'].enabled;", name: 'Scarred', route: { owner: mara } },
+      { id: 'trait on owner in an own trait', code: 'return owner.traits.«Scarred».enabled;', name: 'Scarred', home: 'ownTrait', route: { owner } },
+      { id: 'trait on owner in a link override', code: 'return owner.traits.«Scarred».enabled;', name: 'Scarred', home: 'linkTrait', route: { owner } },
       { id: 'trait through a variable', code: 'const mine = owner.traits;\nreturn mine.«Scarred».enabled;', name: 'Scarred', home: 'entity', route: { owner } },
       { id: 'trait through a variable named as the global', code: 'const traits = owner.traits;\nreturn traits.«Scarred».enabled;', name: 'Scarred', home: 'entity', route: { owner } },
       { id: 'trait in backticks', code: 'return traits[`«Brave»`].enabled;', name: 'Brave', route: { owner: world } },
@@ -196,11 +199,17 @@ export const TABLE_WORLD: CodeCardWorld & { currencies: Currency[] } = {
 export function worldWithCode(code: string, home: ScriptHomeKind = 'world'): typeof TABLE_WORLD {
   const scripts = [{ id: 's', timing: 'after' as const, code }];
   const withScripts = <T extends object>(list: T[]) => list.map((entry, at) => (at === 0 ? { ...entry, scripts } : entry));
+  const link: TraitLink = { id: 'link', originalId: 'brave', kind: 'trait', originalName: 'Brave', groupId: null, overrides: { brave: { scripts: { value: scripts, blueprint: [] } } } };
+  const maraIn: Partial<Record<ScriptHomeKind, Entity>> = {
+    entity: { ...MARA, stats: withScripts([...MARA.stats!]) },
+    ownTrait: { ...MARA, traits: withScripts([...MARA.traits!]) },
+    linkTrait: { ...MARA, traitLinks: [link] },
+  };
   return {
     ...TABLE_WORLD,
     stats: home === 'stat' ? withScripts(WORLD_STATS) : WORLD_STATS,
     traits: home === 'trait' ? withScripts(WORLD_TRAITS) : WORLD_TRAITS,
-    entities: home === 'entity' ? [{ ...MARA, stats: withScripts([...MARA.stats!]) }, ANN] : [MARA, ANN],
+    entities: [maraIn[home] ?? MARA, ANN],
     worldScripts: home === 'world' ? scripts : [],
     worldTools: home === 'tool' ? [scriptWorldTool('t', 'Tool', code)] : [],
     items: home === 'item' ? withScripts(WORLD_ITEMS) : WORLD_ITEMS,
@@ -214,17 +223,20 @@ export function homeOptions(home: ScriptHomeKind = 'world'): SurfaceAnalysisOpti
   const names = cardWorldNames(TABLE_WORLD);
   const owners = statCodeOwners({ ...TABLE_WORLD, placeholders: WORLD_PLACEHOLDERS });
   const entityOwner = { kind: 'entity' as const, entityId: 'mara' };
+  // A box whose `owner` is Mara.
+  const onMara = home === 'entity' || home === 'ownTrait' || home === 'linkTrait';
   const lookup = statBoxLookup(owners, {
-    owner: home === 'entity' ? entityOwner : null, timing: 'after', self: home === 'stat' ? WORLD_STATS[0] : traitBoxSelf('', ''),
+    owner: onMara ? entityOwner : null, timing: 'after', self: home === 'stat' ? WORLD_STATS[0] : traitBoxSelf('', ''),
   }, TABLE_WORLD);
   const surface = {
     stat: STAT_CODE_SURFACE, entity: STAT_CODE_SURFACE, world: WORLD_SCRIPT_SURFACE, trait: TRAIT_SCRIPT_SURFACE,
+    ownTrait: TRAIT_SCRIPT_SURFACE, linkTrait: TRAIT_SCRIPT_SURFACE,
     item: ITEM_SCRIPT_SURFACE, effect: EFFECT_SCRIPT_SURFACE, skill: SKILL_SCRIPT_SURFACE, tool: null,
   }[home];
   return statBoxAnalysisOptions(names, {
     selfName: home === 'stat' ? 'Vigor' : home === 'entity' ? 'Trust' : '',
     surface: surface ? scriptSurface(surface, 'after') : worldToolSurface([], 'after'),
-    ...(home === 'entity' && { owner: { kind: 'entity', statNames: ['Trust'] } }),
+    ...(onMara && { owner: { kind: 'entity', statNames: ['Trust'] } }),
     lookup,
   });
 }
