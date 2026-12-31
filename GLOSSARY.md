@@ -820,6 +820,10 @@ _Avoid_: self (the running stat's own entry), persona (the played entity)
 One box of JavaScript with a **Timing**, kept on a stat, on a trait, on the world or on an **item**. Its home decides what `self` is and when the script is in force; the surface is otherwise the same. It reads the world and writes through `self`, other stats, **placeholders** and traits. A script that names `player` can tell or ask the player.
 _Avoid_: stat code, code box, formula (a returned number is one use), macro
 
+**Script Name**:
+A place where a **Script** names a part of the world: a map key such as `effects.Poisoned`, or text in a call, an assignment or a comparison, such as `location.name === "Cellar"`. One module says which kind of part it means. A name breaks when the part is renamed and the Script is not.
+_Avoid_: reference, identifier, symbol
+
 **Timing**:
 When a **Script** runs: **Before the AI**, **After the AI**, **During AI Output**, **At Game Start** or **When a Trait Switches**. An **item**'s scripts have five Timings of their own, the **item timings**. The Timing menu is the only way to move a script between timings. Inside one timing, scripts run one by one in the Scripts tab's order, and an optional `order` decides who runs first.
 _Avoid_: hook, phase, trigger (a Test Bench Instrument), event
