@@ -55,6 +55,7 @@ The author gets one rule: item and Effect calls take effect in the order the Scr
 - **Q8.** Q6 also covers `moveTo` and a use whose item becomes another.
 - **Q9.** An item whose use sets a Body wins over the Script's own Body write.
 - **Q10.** A trait that a Script turns on counts the items that the same Script gives or takes, so the log shows its switch once. (The user, 2026-12-30: fix gap 1 before the close.)
+- **Q11.** A later Script's own Body write wins over an item that an earlier Script of the same Timing used. (The user, 2026-12-30, in the close review.) Q9 holds inside one Script.
 
 ## User Stories
 
@@ -82,6 +83,7 @@ The author gets one rule: item and Effect calls take effect in the order the Scr
 22. As a player, I want a save from an older version to load and re-roll, so that I keep my playthrough.
 23. As a maintainer, I want one landing step for every mode, so that a fix in one mode reaches all of them.
 24. As a maintainer, I want one table test that crosses the writes with the modes, so that a new difference fails a test.
+25. As an author, I want a later Script's Body write to win over an earlier Script's item, so that the last Script decides the Body.
 
 ## Implementation Decisions
 
@@ -103,16 +105,17 @@ The author gets one rule: item and Effect calls take effect in the order the Scr
 
 - Each Effect call records how many item calls its own Script made before it. The count is over calls, not over the calls that worked, so a skipped call moves nothing.
 - The chain keeps one list of item and Effect calls. A Script's calls join it in call order when its writes enter the chain, in play and in a replay. When runs merge, their lists join end to end, so no position needs an offset.
-- Automatic unequips and the items that a payment moves are entries in the same list. A payment's items move after its Script's own calls, as today.
+- Automatic unequips and the items that a payment moves are entries in the same list. A payment's items move after its Script's own calls, as today. So a paid coin's On First Obtain starts there too (ticket 03).
 - When Item Instances moved while a run waited, the landing applies the same list again, so the order stays.
 - The settle walks the list in groups. Item calls with no Effect call between them are one group, and so are Effect calls with no item call between them. Each group lands in full before the next: its Effects, then the traits they and the items grant, then its plain rows.
 - Every group reads the Item Instances that the run left. So a ring's bound is in force for a potion in the same Script, as today.
-- Trait gates, Requirements and Bodies settle once, after the last group. A brief dip between two groups switches no gated trait and unequips nothing.
+- Trait gates, Requirements and Bodies settle once, after the last group. A brief dip between two groups switches no gated trait and unequips nothing. The gates of granted traits hold still between groups too (ticket 02's review).
 - Inside a group of item calls, uses start before first gains, as today.
 - A first gain belongs to the group of the item call that first brought the item to that owner: `give`, `moveTo`, or a use whose item becomes another (Q6, Q8). A first gain that no call brought starts with the first group. An item that leaves again in the same run starts none, as today.
 - The settle between Scripts takes the same list. So an item does not unequip for an Effect that the same Script ended. That settle runs when it runs today.
 - A Script that an item, an Effect or a switch fires is a Script of its own. Its calls land after all the calls of the Script that fired it, and before the next Script's.
 - Q4 orders item and Effect calls only. A Script's own stat, trait and Body writes land before all of them, whatever line they are on. So an item whose use sets a Body wins over the Script's own Body write (Q9). In a turn, the Script's write wins today. Between turns, the item wins today.
+- When a Timing runs several Scripts, each Script's Body write takes its place in the list ahead of that Script's own calls. So it wins over the items of earlier Scripts and loses to the items of its own (Q11). It splits no group. It changes no slot check, and the settle writes one Body line, for the Body that wins. Stat and trait writes keep today's order: a later Script's `Health = 15` still gets an earlier Script's +20 tonic.
 - An Effect that an equipped item holds is outside this rule. `remove` does not end it, as today.
 - When a Script moves a trait and makes item calls, the chain settles its traits over the items that those calls leave (Q10). The item calls still land after the traits, so an equip can require a trait that the same Script turned on.
 
@@ -134,6 +137,7 @@ The author gets one rule: item and Effect calls take effect in the order the Scr
 1. The one landing step, the log's Script-first order, the banner cause and the item's Body (Q1 to Q3, Q9).
 2. The call order for uses and Effect calls, its saved field and the settle's log in call order (Q4, Q7). It needs step 1, because separate settles cannot follow one order.
 3. The call order for first gains (Q6, Q8). It needs step 2's groups. Until then, every first gain starts with the first group.
+4. The place of a Script's Body write between the Scripts of one Timing (Q11). The close review of 2026-12-30 found it.
 
 Each step is the ticket with the same number. All steps ship in the same release. Step 1 alone breaks "end Poisoned, then drink" between turns, which works today. Its ticket names this, and step 2 blocks the release.
 
@@ -158,7 +162,7 @@ Each step is the ticket with the same number. All steps ship in the same release
 - **Seam 2: the mounted re-roll tests.** An On Call Tool and a During AI Output Script each end an Effect and then drink. The turn is saved, loaded and re-rolled, and the Effect stays. The same turn with the field removed loads, and each Script's Effect calls land after its item calls. An After the AI Script shows only that a re-roll follows the turn's order. Regenerate Choices leaves the state the turn left.
 - One Test Bench test: the Skills instrument shows the call order for a When Used Script.
 - Prior art: the Script Landing's landing, replay, gates and between-turns suites with their recording fake, and the mounted re-roll suites.
-- The On First Obtain fault behind Q6 reproduces in a turn (2026-12-30). The walk by groups ran on the settle alone, and gave the right state for the clamp and the Instant Effect rows. The one list, the saved field and the re-rolls are not run yet. Steps 2 and 3 reproduce each fault first. A fault that does not reproduce goes to the spec session.
+- The On First Obtain fault behind Q6 reproduces in a turn (2026-12-30). The walk by groups ran on the settle alone, and gave the right state for the clamp and the Instant Effect rows. Steps 2 and 3 then built and tested the one list, the saved field and the re-rolls.
 - Speed: a test on 2026-12-30 ran the one settle against 450 landing tests in 18 seconds and 986 mounted game view tests in 6 minutes. All passed, so no test in those suites states the old state. That variant had no call order, new log order or banner change, so those can still break a test.
 
 ## Out of Scope
@@ -174,5 +178,8 @@ Each step is the ticket with the same number. All steps ship in the same release
 ## Further Notes
 
 - A smaller patch also cured the four states: write the run's stats and traits once, and keep the separate settles. It was rejected. It leaves items and Effects in a different order in each mode, and it cannot follow a Script's call order.
-- The test that compared the modes is a throwaway in `.scratch/landorder/`. Its Scripts are the start of the Seam 1 table.
+- The throwaway test that compared the modes is gone. Its Scripts became the start of the Seam 1 table, `scriptLanding.order.test.ts`.
 - **Gap 1 is fixed (Q10).** (Ticket 01 found it.) A Script gives the Tome and turns on Sage, which requires the Tome. The log said that Sage was acquired, switched off and switched on. The chain settled traits before it applied the Script's item calls. v3.12.0 has the same order in its code.
+- **Left for the close** (review of 2026-12-30):
+  - A backlog line: an Effect call that raises a stat, then an equip that needs that stat. The equip is refused, also when a later Script makes it. The log names the reason. The code before this spec did the same.
+  - Fixes: the unused `live` default of `commitItemInstances`; the name `grantLinesSeen` in the settle; the test titles "a trait whose requirement the same Script brings" and "settles at the landing…"; the repeated item helpers in the table test; and the changelog's three call-order lines and the After the AI line that sits outside the Scripts group.
