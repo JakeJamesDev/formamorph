@@ -190,6 +190,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Escape now closes only the suggestion list in World Editor code boxes, tags, placeholder pins and AI Language.** Before, it could also close the window or full screen.
   - **Enter and Tab now keep a value you type in full when a field suggests values.** Before, they could pick another one. This covers placeholder pins, AI Language and image model fields.
   - **Escape now closes Settings and other windows while a tutorial note shows.** Before, it did nothing until you closed the note. In the World Editor and Community Creations, it goes back as usual.
+  - **A tooltip now stays open while you point at its button, even when another button turns off.** Before, it could close in Formaquestion as an answer finished.
   - **An item that an After the AI script uses now keeps its stat change.** This holds when the script also applies an effect or changes a Body. When a Trait Switches scripts no longer run twice, and the Traits banner says when a script turned a trait off.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.

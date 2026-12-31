@@ -337,7 +337,8 @@ describe('Import Media away from its tab', () => {
 
     await waitFor(() => expect(names(bench)).toContain('Pier at Dusk'));
     openEditorTab(/^Media$/);
-    expect(screen.getByLabelText('Image Name')).toHaveValue('Pier at Dusk');
+    // The import selects the new card after its Step lands, so the list has the name first.
+    expect(await screen.findByLabelText('Image Name')).toHaveValue('Pier at Dusk');
   });
 
   it('asks about a large image only on the Media tab', async () => {
