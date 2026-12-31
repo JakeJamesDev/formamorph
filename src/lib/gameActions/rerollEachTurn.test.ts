@@ -1,20 +1,12 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-
-import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { harborWorld } from '@/test/harborWorld';
+import { playedGame, playedGameSuite, type PlayedGame } from '@/test/playedGame';
 import type { Effect, Entity, Item, Placement, PlayerStat, Script, World } from '@/types';
-import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** A stat re-roll's Effect step: expiry, then the Each Turn ticks, as the live turn ran them. */
 
-vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
-vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
-vi.mock('react-toastify', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
-  ToastContainer: () => null,
-}));
+playedGameSuite();
 
 const stat = (id: string, name: string): PlayerStat => ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] });
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [], stats: [stat('nerve', 'Nerve')] };
@@ -30,71 +22,32 @@ const worldOf = (effect: Effect, { quantity = 1, scripts = [] }: { quantity?: nu
   return { ...harborWorld({ stats: [stat('vigor', 'Vigor')], entities: [ash] }), items: [item], effects: [effect], placements: [placement], scripts };
 };
 
-let live: TestGameplay | null = null;
-const Probe = () => { live = useTestGameplay(); return null; };
-const gameplay = () => {
-  if (!live) throw new Error('no gameplay yet');
-  return live;
-};
+let game: PlayedGame;
+const gameplay = () => game.state();
 const nerve = () => gameplay().entityStats.ash?.find((s) => s.id === 'nerve')?.value;
 const endTimes = () => (gameplay().modifiers.ash ?? []).map((copy) => copy.endsAt);
 const effectLines = (from: number) => gameplay().logEntries.slice(from).map((entry) => entry.text).filter((text) => text.startsWith('Bleed'));
 
-function stubEndpoint() {
-  const calls = { stats: 0 };
-  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
-    if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    const { messages } = JSON.parse(init.body as string) as { messages: { role: string; content: string }[] };
-    const system = messages.find((m) => m.role === 'system')?.content ?? '';
-    if (system.includes('stat tracker')) {
-      calls.stats += 1;
-      return sseResponse(sseReply('{"Global Stats": {"Vigor": 0}}'));
-    }
-    return sseResponse(sseReply('The night passes.'));
-  }));
-  return calls;
-}
-
-const regenerateStats = () => screen.getAllByRole('button', { name: 'Regenerate Stats' }).at(-1)!;
-
 /** Starts `world`, uses the Tonic `uses` times at hour 0, then plays one turn; hands back the log length before the turn. */
 async function useThenPlay(world: World, uses = 1) {
-  renderGameViewer(world, { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
-  const calls = stubEndpoint();
-  await screen.findByPlaceholderText(/Type your action/);
-  await waitFor(() => expect(gameplay().itemInstances).toHaveLength(1));
-  gameplay().setActiveTab('inventory');
+  game = playedGame(world, { replies: { stats: '{"Global Stats": {"Vigor": 0}}', narration: 'The night passes.' } });
+  game.start({ persona: { ref: { source: 'world', entityId: 'ash' } } });
+  expect(gameplay().itemInstances).toHaveLength(1);
   for (let n = 1; n <= uses; n += 1) {
-    fireEvent.click(await screen.findByRole('button', { name: 'Use Tonic' }));
-    await waitFor(() => expect(Object.values(gameplay().modifiers).flat()).toHaveLength(n));
+    await game.use('tonic');
+    expect(Object.values(gameplay().modifiers).flat()).toHaveLength(n);
   }
   const before = gameplay().logEntries.length;
-  // Regenerate Stats sits on the Stats tab.
-  act(() => gameplay().setActiveTab('stats'));
-  fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I rest.' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-  await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
-  await waitFor(() => expect(regenerateStats()).toBeEnabled());
-  return { calls, before };
+  await game.send('I rest.');
+  return { before };
 }
 
-async function rerollStats(calls: { stats: number }) {
-  const before = calls.stats;
+/** Re-rolls the stats; hands back the log length before it. */
+async function rerollStats() {
   const from = gameplay().logEntries.length;
-  fireEvent.click(regenerateStats());
-  await waitFor(() => expect(calls.stats).toBe(before + 1));
-  await waitFor(() => expect(regenerateStats()).toBeEnabled());
+  await game.rerollStats();
   return from;
 }
-
-beforeEach(async () => {
-  for (const { id } of await getAllSaveRecords()) await deleteSaveRecord(id);
-  live = null;
-  localStorage.clear();
-  localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
-  localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
-});
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('a stat re-roll\'s Effect step', () => {
   // Bleed starts at hour 0 from the Tonic and ends at 2; the turn takes four hours.
@@ -104,10 +57,10 @@ describe('a stat re-roll\'s Effect step', () => {
   const fourHours = script('rest', 'before', 'clock.advance(240);');
 
   it.each([['stack'], ['extend']] as const)('ends a %s copy the turn outlasted, as the live turn did', async (stackMode) => {
-    const { calls } = await useThenPlay(worldOf(bleed({ stackMode }), { scripts: [fourHours] }));
-    await waitFor(() => expect(nerve()).toBe(50));
+    await useThenPlay(worldOf(bleed({ stackMode }), { scripts: [fourHours] }));
+    expect(nerve()).toBe(50);
     expect(gameplay().modifiers).toEqual({});
-    const from = await rerollStats(calls);
+    const from = await rerollStats();
     expect(nerve()).toBe(50);
     expect(gameplay().modifiers).toEqual({});
     expect(effectLines(from)).toEqual(['Bleed ended', 'Bleed: Nerve +5']);
@@ -117,9 +70,9 @@ describe('a stat re-roll\'s Effect step', () => {
     const poison: Effect = {
       id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: eachTurn('owner.stats.Nerve.value -= args.minutes / 60;'),
     };
-    const { calls } = await useThenPlay(worldOf(poison, { scripts: [fourHours] }));
-    await waitFor(() => expect(nerve()).toBe(46));
-    await rerollStats(calls);
+    await useThenPlay(worldOf(poison, { scripts: [fourHours] }));
+    expect(nerve()).toBe(46);
+    await rerollStats();
     expect(nerve()).toBe(46);
     expect(endTimes()).toEqual([undefined]);
   });
@@ -129,9 +82,9 @@ describe('a stat re-roll\'s Effect step', () => {
       id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: eachTurn('owner.stats.Nerve.value -= args.minutes / 60;'),
     };
     const world = worldOf(poison, { scripts: [script('rest', 'before', 'effects.Bleed.apply(persona); clock.advance(240);')] });
-    const { calls } = await useThenPlay(world, 0);
-    await waitFor(() => expect(nerve()).toBe(46));
-    await rerollStats(calls);
+    await useThenPlay(world, 0);
+    expect(nerve()).toBe(46);
+    await rerollStats();
     expect(nerve()).toBe(46);
     expect(endTimes()).toEqual([undefined]);
   });
@@ -140,13 +93,13 @@ describe('a stat re-roll\'s Effect step', () => {
     'matches the live turn when After the AI applies a %s copy again: stats, end times and log lines',
     async (stackMode) => {
       const again = script('again', 'after', 'effects.Bleed.apply(persona);');
-      const { calls, before } = await useThenPlay(worldOf(bleed({ stackMode }), { scripts: [fourHours, again] }));
-      await waitFor(() => expect(endTimes()).toEqual([6]));
+      const { before } = await useThenPlay(worldOf(bleed({ stackMode }), { scripts: [fourHours, again] }));
+      expect(endTimes()).toEqual([6]);
       const liveTurn = { nerve: nerve(), ends: endTimes(), lines: effectLines(before) };
       expect(liveTurn).toEqual({
         nerve: 45, ends: [6], lines: ['Bleed ended', 'Bleed: Nerve +5', 'Bleed started', 'Bleed: Nerve -5'],
       });
-      const from = await rerollStats(calls);
+      const from = await rerollStats();
       expect({ nerve: nerve(), ends: endTimes(), lines: effectLines(from) }).toEqual(liveTurn);
     },
   );
@@ -156,12 +109,12 @@ describe('a stat re-roll\'s Effect step', () => {
   const copies = () => ({ nerve: nerve(), ends: endTimes(), started: gameplay().modifiers.ash?.map((copy) => copy.startedAt) });
 
   it('ends an After the AI copy relative to the final end time when that script changes the minutes, as the re-roll does', async () => {
-    const { calls } = await useThenPlay(worldOf(sixHourStack, { scripts: [script('apply', 'after', 'effects.Bleed.apply(persona); clock.advance(240);')] }), 0);
+    await useThenPlay(worldOf(sixHourStack, { scripts: [script('apply', 'after', 'effects.Bleed.apply(persona); clock.advance(240);')] }), 0);
     expect(gameplay().gameTime).toBe(4);
-    await waitFor(() => expect(endTimes()).toEqual([10]));
+    expect(endTimes()).toEqual([10]);
     const liveTurn = copies();
     expect(liveTurn).toEqual({ nerve: 45, ends: [10], started: [4] });
-    await rerollStats(calls);
+    await rerollStats();
     expect(copies()).toEqual(liveTurn);
   });
 
@@ -175,11 +128,11 @@ describe('a stat re-roll\'s Effect step', () => {
     'matches the live turn when After the AI advances the clock past the end of the %s copy it applies again',
     async (_name, stackMode, expected) => {
       const again = script('again', 'after', 'effects.Bleed.apply(persona); clock.advance(240);');
-      const { calls, before } = await useThenPlay(worldOf(bleed({ stackMode }), { scripts: [again] }));
+      const { before } = await useThenPlay(worldOf(bleed({ stackMode }), { scripts: [again] }));
       expect(gameplay().gameTime).toBe(4);
       const liveTurn = { ...copies(), lines: effectLines(before) };
       expect(liveTurn).toEqual(expected);
-      const from = await rerollStats(calls);
+      const from = await rerollStats();
       expect(gameplay().gameTime).toBe(4);
       expect({ ...copies(), lines: effectLines(from) }).toEqual(liveTurn);
     },
@@ -188,23 +141,23 @@ describe('a stat re-roll\'s Effect step', () => {
   it('ticks regen before and after the script that advanced the clock, as the live turn did', async () => {
     // The script caps the first hour's regen at 55, so the other three hours land on it: 55 + 3 * 10 = 85.
     const world = worldOf(bleed(), { scripts: [script('cap', 'after', 'stats.Vigor.value = Math.min(stats.Vigor.value, 55); clock.advance(240);')] });
-    const { calls } = await useThenPlay({ ...world, stats: [{ ...stat('vigor', 'Vigor'), regen: 10 }] }, 0);
+    await useThenPlay({ ...world, stats: [{ ...stat('vigor', 'Vigor'), regen: 10 }] }, 0);
     const vigor = () => gameplay().globalStats.find((s) => s.id === 'vigor')?.value;
-    await waitFor(() => expect(vigor()).toBe(85));
-    await rerollStats(calls);
+    expect(vigor()).toBe(85);
+    await rerollStats();
     expect(vigor()).toBe(85);
   });
 
   it('ends a During AI Output copy relative to the final end time and never ticks it that turn, in the re-roll as in the turn', async () => {
     const scripts = [script('apply', 'output', 'effects.Bleed.apply(persona);'), script('rest', 'after', 'clock.advance(240);')];
     const ticking = { ...sixHourStack, scripts: eachTurn('owner.stats.Nerve.value -= 1;') };
-    const { calls, before } = await useThenPlay(worldOf(ticking, { scripts }), 0);
+    const { before } = await useThenPlay(worldOf(ticking, { scripts }), 0);
     expect(gameplay().gameTime).toBe(4);
     const liveTurn = { nerve: 45, ends: [10], started: [4] };
-    await waitFor(() => expect(copies()).toEqual(liveTurn));
+    expect(copies()).toEqual(liveTurn);
     const liveLines = effectLines(before);
     for (let again = 0; again < 2; again += 1) {
-      const from = await rerollStats(calls);
+      const from = await rerollStats();
       expect(copies()).toEqual(liveTurn);
       expect(effectLines(from)).toEqual(liveLines);
     }
@@ -212,10 +165,10 @@ describe('a stat re-roll\'s Effect step', () => {
 
   it('keeps a copy that a During AI Output script removed removed', async () => {
     const scripts = [script('cure', 'output', 'effects.Bleed.remove(persona);')];
-    const { calls } = await useThenPlay(worldOf(bleed({ duration: { kind: 'permanent' } }), { scripts }));
-    await waitFor(() => expect(gameplay().modifiers).toEqual({}));
+    await useThenPlay(worldOf(bleed({ duration: { kind: 'permanent' } }), { scripts }));
+    expect(gameplay().modifiers).toEqual({});
     expect(nerve()).toBe(50);
-    await rerollStats(calls);
+    await rerollStats();
     expect(gameplay().modifiers).toEqual({});
     expect(nerve()).toBe(50);
   });
