@@ -20,6 +20,7 @@ import { randomUUID } from '@/lib/uuid';
 import { findMatches, refusesBlueprintInsert, replaceAll, spliceText } from '@/lib/worldSearch';
 import { blueprintIds } from '@/lib/placeholderBlueprints';
 import { dropBlueprintChips } from '@/lib/blueprintChips';
+import { copyNamesOf } from '@/lib/blueprintCopies';
 import { codeNameReader, codeRenameTarget } from '@/lib/statCodeRename';
 import { useCodeRenameOffer } from '@/lib/useCodeRename';
 import type { SearchMatch, SearchTarget } from '@/lib/worldSearch';
@@ -318,10 +319,11 @@ export function useFindBarView({
     // Only the entries of the same kind can be the duplicate the warning covers: an entity and a
     // placeholder both open a `placeholders` path, but neither takes the other's name.
     const kind = target.itemKey.slice(0, target.itemKey.indexOf(':'));
+    const copyNames = renamed.subject?.kind === 'placeholder' ? copyNamesOf(placeholders, renamed.subject.id) : undefined;
     const otherNames = nameTargets
       .filter((other) => other.itemKey !== target.itemKey && other.itemKey.startsWith(`${kind}:`))
       .map((other) => read(other.value));
-    offerCodeRename({ ...renamed, oldName: read(target.value), newName: read(next), otherNames });
+    offerCodeRename({ ...renamed, oldName: read(target.value), newName: read(next), otherNames, ...(copyNames && { copyNames }) });
   }, [offerCodeRename, placeholders, nameTargets]);
 
   const replaceCurrent = () => {

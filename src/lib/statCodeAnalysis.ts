@@ -338,13 +338,14 @@ export const traitsOfEntity = (entities: readonly CodeEntityNames[], name: strin
 export const keyedEntity = (entities: readonly CodeEntityNames[], name: string): CodeEntityNames | undefined =>
   (hasEntityKey(name) ? entities.findLast((entity) => entity.name === name) : undefined);
 
-/** The stat names a stat map keys: the world's, the box owner's, every persona entity's, or one entity's.
- *  Null where the names are not given. */
+/** The stat names a stat map keys: the world's, the box owner's, every persona entity's, one entity's, or any
+ *  entity's where the code names none. Null where the names are not given. */
 function statNamesOf(options: AnalysisOptions, owner: StatOwner): readonly string[] | null {
   if (owner.route === 'world') return options.statNames ?? null;
   if (owner.route === 'owner') return options.ownerStatNames ?? null;
   const { entities } = options;
-  if (!entities || owner.route === 'unnamed') return null;
+  if (!entities) return null;
+  if (owner.route === 'unnamed') return [...new Set(entities.flatMap((entity) => entity.stats ?? []))];
   if (owner.route === 'persona') return entities.filter((entity) => entity.persona).flatMap((entity) => entity.stats ?? []);
   return keyedEntity(entities, owner.entity)?.stats ?? [];
 }
@@ -355,8 +356,8 @@ function traitNamesOf(options: AnalysisOptions, owner: TraitOwner): readonly str
   if (owner.route === 'world') return options.traits ?? null;
   if (owner.route === 'persona') return personaTraitsOf(options.entities);
   if (owner.route === 'entity') return options.entities ? traitsOfEntity(options.entities, owner.entity) : null;
-  const ids = options.lookup?.ownerEntityIds();
-  const held = ids && options.entities?.filter((entity) => ids.includes(entity.id));
+  const ids = owner.route === 'unnamed' ? undefined : options.lookup?.ownerEntityIds();
+  const held = owner.route === 'unnamed' ? options.entities : ids && options.entities?.filter((entity) => ids.includes(entity.id));
   return held ? [...new Set(held.flatMap((entity) => entity.traits.map((trait) => trait.name)))] : null;
 }
 
@@ -614,7 +615,10 @@ function textNameEntries(kind: ScriptNameKind, options: AnalysisOptions): Surfac
       [...(options.traits ?? []), ...(options.entities ?? []).flatMap((entity) => entity.traits.map((trait) => trait.name))], 'trait', false);
     case 'entity': return options.entities ? entityNameEntries(options.entities, false) : [];
     case 'dictionary': return mapNameEntries(books.map((book) => book.name), 'dictionary', false);
-    case 'placeholder': return options.placeholders ? placeholderNameEntries(pathMapOf(options.placeholders).top) : [];
+    case 'placeholder': {
+      const map = options.placeholders && pathMapOf(options.placeholders);
+      return map ? placeholderNameEntries([...map.top, ...map.owners.values()]) : [];
+    }
     /* eslint-disable i18next/no-literal-string -- completion detail kinds, code */
     case 'dictionaryEntry': return books.flatMap((book) => keyedEntries((book.entries ?? []).map((entry) => entry.name), 'entry',
       (name) => i18n.t(($) => $.game.statCodeAnalysis.dictionaryEntry, { name, dictionary: book.name }), false));
@@ -679,6 +683,8 @@ function placeholderMembersAt(
 /** The members of one element of each array shape. */
 const ELEMENT_FIELDS: Record<ArrayElement, readonly SurfaceEntry[]> = {
   memory: MEMORY_ENTRY_FIELDS, entity: ENTITY_FIELDS, exit: LOCATION_EXIT_FIELDS, genericInstance: GENERIC_INSTANCE_FIELDS,
+  // A pair is a plain array, so it has no field of its own.
+  entityPair: [],
 };
 
 /** What a resolved expression carries after its dot, or null where nothing can be shown. A wrong list would
@@ -1561,7 +1567,11 @@ function checkScriptName(name: ResolvedCodeName, check: NameCheck): (CodeDiagnos
       if (!names || names.includes(ref.name)) return [];
       return [nearWarning(ref, tx(($) => $.game.codeReport.analysis.dictionaryNoEntry, { dictionary: name.dictionary, name: ref.name }), names)];
     }
-    case 'worldOption': return [options.optionNames ? checkEntryName(ref, options.optionNames, 'World Option') : null];
+    case 'worldOption': {
+      // `options` has the built-in object methods in play, so `options.hasOwnProperty(…)` is no option name.
+      if (!options.optionNames || (ref.name in Object.prototype && !options.optionNames.includes(ref.name))) return [];
+      return [checkEntryName(ref, options.optionNames, 'World Option')];
+    }
     case 'location': case 'item': case 'currency': case 'effect': case 'skill': {
       const known = knownNames(name.kind, options);
       if (!known || known.names.includes(ref.name)) return [];

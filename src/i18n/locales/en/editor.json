@@ -286,17 +286,23 @@
       "entityStat": "{{entity}}’s stat “{{name}}”",
       "trait": "Trait “{{name}}”",
       "stat": "Stat “{{name}}”",
-      "line": "{{owner}}, line {{line}}"
+      "line": "{{owner}}, line {{line}}",
+      "renamed": "{{where}} · “{{oldName}}” becomes “{{newName}}”"
     },
     "sharedName": {
       "layer": "Another Layered Image also has a Layer named “{{oldName}}”",
       "opening": "Another owner may also have an Opening named “{{oldName}}”",
-      "other": "Something else in this world is also named “{{oldName}}”"
+      "other": "Something else in this world is also named “{{oldName}}”",
+      "several": "Other things in this world also have these names"
     },
     "unsureAfterSure_one": "{{sharedName}}. This reference may name it instead. Check it to update it too.",
     "unsureAfterSure_other": "{{sharedName}}. These references may name it instead. Check the ones to update too.",
+    "unsureAfterSureMixed_one": "{{sharedName}}. This reference may name one of those instead. Check it to update it too.",
+    "unsureAfterSureMixed_other": "{{sharedName}}. These references may name one of those instead. Check the ones to update too.",
     "unsureAlone_one": "{{sharedName}}, so this reference may name either one. Check it to update to “{{newName}}”.",
-    "unsureAlone_other": "{{sharedName}}, so these references may name either one. Check the ones to update to “{{newName}}”."
+    "unsureAlone_other": "{{sharedName}}, so these references may name either one. Check the ones to update to “{{newName}}”.",
+    "unsureAloneMixed_one": "{{sharedName}}, so this reference may name either one. Check it to update it.",
+    "unsureAloneMixed_other": "{{sharedName}}, so these references may name either one. Check the ones to update."
   },
   "colorRowsField": {
     "skin": "Skin",

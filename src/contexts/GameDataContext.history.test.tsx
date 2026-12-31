@@ -85,6 +85,30 @@ describe('the world history', () => {
     expect(statIds(ctx())).toEqual(['hunger', 'warmth']);
   });
 
+  it('gives the Copies of a renamed Blueprint placeholder its new name, and one Undo takes back both', async () => {
+    // Mara's Copy is stored under its own name, as an older world can be.
+    const { ctx, history } = await open(world('w-copies', {
+      placeholderGroups: [BLUEPRINTS], placeholders: [garb],
+      entities: [
+        entity('wick', { placeholders: [{ ...garb, id: 'c1', groupId: undefined, blueprintId: 'garb' }] }),
+        entity('mara', { placeholders: [{ ...garb, id: 'c2', groupId: undefined, blueprintId: 'garb', name: 'Old Garb' }] }),
+      ],
+    }));
+    const names = () => ['garb', 'c1', 'c2'].map((id) => ctx().placeholders.find((p) => p.id === id)?.name);
+    // Loading keeps the differing name.
+    expect(names()).toEqual(['Class Garb', 'Class Garb', 'Old Garb']);
+
+    // Another edit of the Blueprint renames no Copy.
+    await act1(() => ctx().updatePlaceholder({ ...ctx().placeholders.find((p) => p.id === 'garb')!, values: [{ id: 'tabard', text: 'a red tabard' }] }));
+    expect(names()).toEqual(['Class Garb', 'Class Garb', 'Old Garb']);
+
+    await act1(() => ctx().updatePlaceholder({ ...ctx().placeholders.find((p) => p.id === 'garb')!, name: 'Uniform' }));
+    expect(names()).toEqual(['Uniform', 'Uniform', 'Uniform']);
+
+    await act1(() => history().undo());
+    expect(names()).toEqual(['Class Garb', 'Class Garb', 'Old Garb']);
+  });
+
   it("undoes a Preview's Save, its slider and color rows together, in one step", async () => {
     const elf: Trait = { id: 'elf', name: 'Elf', modifiers: [], morphPins: [{ name: 'Ear Shape', value: 0.6 }] };
     const { ctx, history } = await open(world('w-preview', { traits: [elf] }));

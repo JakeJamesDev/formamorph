@@ -5,7 +5,7 @@ import { chipFieldWorld } from '@/test/chipFieldWorld';
 import { detachLink } from './traitLinks';
 import { applyOwnedTraitDrop } from './traitTree';
 import { copyOf } from './blueprints';
-import { copyNeeds, isUntouchedCopy, neededCopies, syncBlueprintCopies, type CopyWorld } from './blueprintCopies';
+import { copyNeeds, isUntouchedCopy, neededCopies, renameCopies, syncBlueprintCopies, type CopyWorld } from './blueprintCopies';
 
 const chip = (id: string) => encodePlaceholderToken({ id, mode: 'world', placementId: `p-${id}` });
 const value = (id: string, text: string, extra: Partial<PlaceholderValue> = {}): PlaceholderValue => ({ id, text, ...extra });
@@ -331,5 +331,14 @@ describe('a placeholder a blueprint owns', () => {
     const lined = { ...garb, values: [value('tabard', `a tabard, ${chip('lining')}`)] };
     const w = world({ placeholders: [lined, lining, heritage, eyes], entities: [entity('a', { traitLinks: [link('l1', 'paladin')] })] });
     expect(needs(w, 'a')).toEqual(['garb', 'heritage']);
+  });
+});
+
+describe('renameCopies', () => {
+  it('renames the Copy beside an entity’s own placeholder, and keeps the list when no name differs', () => {
+    const entities = [entity('wick', { placeholders: [eyes, copy('c1', 'garb', { name: 'Old Garb' })] })];
+    const renamed = renameCopies(entities, 'garb', 'Uniform');
+    expect(renamed[0].placeholders?.map((p) => p.name)).toEqual(['Eyes', 'Uniform']);
+    expect(renameCopies(renamed, 'garb', 'Uniform')).toBe(renamed);
   });
 });

@@ -189,6 +189,13 @@ describe('dismissal', () => {
   });
 });
 
+describe('a built-in object method on options', () => {
+  it('gives no finding, and a typo still does', () => {
+    expect(nameFindings(world('return options.hasOwnProperty("Gore");'))).toEqual([]);
+    expect(nameFindings(world('return options.Gorre;'))).toHaveLength(1);
+  });
+});
+
 describe('the bundled worlds', () => {
   const bundled = import.meta.glob<{ default: RuleWorld }>('../../defaultworlds/*.json', { eager: true });
 

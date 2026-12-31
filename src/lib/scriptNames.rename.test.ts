@@ -18,6 +18,9 @@ const AT_RISK: Record<string, [ScriptNameKind, string]> = {
   'the author’s own variable': ['trait', 'Brave'], 'plain text': ['trait', 'Brave'],
   'text in backticks with a value in it': ['trait', 'Brave'], 'a global the code declares again': ['trait', 'Brave'],
   'args in a World Tool': ['trait', 'Brave'], 'a variable set twice': ['trait', 'Scarred'],
+  'an empty variable given two values': ['trait', 'Scarred'],
+  'an empty variable given a compound write': ['trait', 'Scarred'], 'the second name of a declared pattern': ['trait', 'Scarred'],
+  'the second part of an entity': ['trait', 'Scarred'], 'the rest of a pair': ['trait', 'Scarred'],
   'a variable of another function': ['trait', 'Brave'], 'a callback that also reads self': ['stat', 'Vigor'],
 };
 

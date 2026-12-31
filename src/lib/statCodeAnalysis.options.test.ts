@@ -20,6 +20,13 @@ describe('World Option names in scripts', () => {
     expect(messages('options["Nothing Like It"] = 1;')).toEqual(['No World Option is named “Nothing Like It”.']);
   });
 
+  // A play run gives `options` the built-in object methods, so the editor and World Doctor report none of them.
+  it('leaves a built-in object method unmarked, and only that', () => {
+    expect(messages('return options.hasOwnProperty("Lit") && options.toString();')).toEqual([]);
+    expect(messages('return options.hasOwnPropery("Lit");')).toEqual(['No World Option is named “hasOwnPropery”.']);
+    expect(codeDiagnostics('return stats.hasOwnProperty("Lit");', { ...box, statNames: ['Vigor'] }).map((d) => d.severity)).toEqual(['error']);
+  });
+
   it('flags a name two Options share', () => {
     expect(messages('options.Lit = true;', { ...box, optionNames: ['Lit', 'Lit'] }))
       .toEqual(['2 World Options are named “Lit”. This reads the last one authored.']);

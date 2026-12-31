@@ -78,8 +78,9 @@ export type CodeValue =
 /** The kinds of world record a script reads from a map of its own. */
 export type RecordKind = 'item' | 'currency' | 'effect' | 'skill';
 
-/** The element shapes an array can hold: a `memories` entry, an entity entry as `present` holds, or an exit. */
-export type ArrayElement = 'memory' | 'entity' | 'exit' | 'genericInstance';
+/** The element shapes an array can hold: a `memories` entry, an entity entry as `present` holds, an exit, or an
+ *  `Object.entries(entities)` pair, whose second part is the entity. */
+export type ArrayElement = 'memory' | 'entity' | 'exit' | 'genericInstance' | 'entityPair';
 
 export type CodeStatValue = Extract<CodeValue, { is: 'stat' }>;
 type ArrayValue = Extract<CodeValue, { is: 'array' }>;
@@ -166,12 +167,21 @@ const ELEMENT_CALLBACK = new Set([
   'every', 'filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flatMap', 'forEach', 'map', 'some', 'sort', 'toSorted',
 ]);
 
-/** The name a callback binds as its first parameter, or null for a pattern or no parameter. */
+/** What a callback binds as its first parameter, a name or an array pattern, or null for none. */
 function firstParam(callback: SyntaxNode | undefined): SyntaxNode | null {
   if (callback?.name !== 'ArrowFunction' && callback?.name !== 'FunctionExpression') return null;
   const first = callback.getChild('ParamList')?.firstChild;
   const param = first?.name === '(' ? first.nextSibling : first;
-  return param?.name === 'VariableDefinition' ? param : null;
+  return param?.name === 'VariableDefinition' || param?.name === 'ArrayPattern' ? param : null;
+}
+
+/** Whether `definition` is the second name of an array pattern: `e` in `[name, e]` or `[, e]`. */
+function isSecondOfPattern(definition: SyntaxNode): boolean {
+  if (definition.parent?.name !== 'ArrayPattern') return false;
+  let commas = 0;
+  for (let at = definition.prevSibling; at; at = at.prevSibling) if (at.name === ',') commas += 1;
+  // A rest element is an array, not the second part.
+  return commas === 1 && definition.prevSibling?.name !== 'Spread';
 }
 
 const DELTA_SOURCES = new Set(DELTA_MEMBERS.map((member) => member.name));
@@ -209,8 +219,9 @@ export function keyOwner(node: SyntaxNode): SyntaxNode | null {
   return parent?.name === 'MemberExpression' ? parent : null;
 }
 
-/** One variable of one scope. `def` is null where the code sets the name twice. */
-interface Binding { at: number; def: SyntaxNode | null; from: number; to: number }
+/** One variable of one scope. `def` is null where the code sets the name twice. `late` is the one value of a
+ *  variable that starts empty. */
+interface Binding { at: number; def: SyntaxNode | null; late?: SyntaxNode; from: number; to: number }
 
 /** The scope a definition's name lives in. */
 function scopeOf(definition: SyntaxNode): SyntaxNode {
@@ -248,6 +259,22 @@ const BINDING_NODES = new Set([
 ]);
 /* eslint-enable no-restricted-syntax */
 
+/** Whether a declaration gives its name no value: `let m;`, `let m = null;`. */
+function startsEmpty(definition: SyntaxNode, code: string): boolean {
+  if (definition.parent?.name !== 'VariableDeclaration') return false;
+  const equals = definition.nextSibling;
+  if (equals?.name !== 'Equals') return true;
+  const value = equals.nextSibling;
+  return !!value && ['null', 'undefined'].includes(code.slice(value.from, value.to));
+}
+
+/** The value a plain `=` gives the name at `target`, or null for any other write. */
+function writtenValue(target: SyntaxNode): SyntaxNode | null {
+  const write = target.parent;
+  const plain = write?.name === 'AssignmentExpression' && write.from === target.from && target.nextSibling?.name === 'Equals';
+  return plain ? write.lastChild : null;
+}
+
 /** Every variable of the code, by name. */
 function variableBindings(code: string, tree: Tree): Map<string, Binding[]> {
   const bindings = new Map<string, Binding[]>();
@@ -280,9 +307,15 @@ function variableBindings(code: string, tree: Tree): Map<string, Binding[]> {
       if (target?.name === 'VariableName') writes.push(target);
     }
   } while (cursor.next());
+  const sets = new Map<Binding, SyntaxNode[]>();
   for (const write of writes) {
     const binding = innermost(bindings.get(textOf(write)), write.from);
-    if (binding) binding.def = null;
+    if (binding) sets.set(binding, [...(sets.get(binding) ?? []), write]);
+  }
+  for (const [binding, targets] of sets) {
+    const value = targets.length === 1 && binding.def && startsEmpty(binding.def, code) ? writtenValue(targets[0]) : null;
+    if (value) binding.late = value;
+    else binding.def = null;
   }
   return bindings;
 }
@@ -352,6 +385,7 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     try {
       if (!source.element) return valueOf(source.node);
       const array = arrayOf(source.node);
+      if (source.second) return array?.of === 'entityPair' ? { is: 'element', of: 'entity' } : null;
       return array && { is: 'element', of: array.of };
     } finally {
       reading.delete(binding.at);
@@ -359,11 +393,16 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
   }
 
   /** The expression a variable takes its value from. */
-  function sourceOf({ def }: Binding): VariableSource | null {
+  function sourceOf({ def: name, late }: Binding): VariableSource | null {
+    if (late) return { node: late, element: false };
+    const second = !!name && isSecondOfPattern(name);
+    // A pattern's second name takes its value from the element the whole pattern takes.
+    const def = second ? name?.parent : name;
     const parent = def?.parent;
     if (!def || !parent) return null;
     /* eslint-disable i18next/no-literal-string -- syntax node names, code */
     if (parent.name === 'VariableDeclaration') {
+      if (second) return null;
       const equals = def.nextSibling;
       return equals?.name === 'Equals' && equals.nextSibling ? { node: equals.nextSibling, element: false } : null;
     }
@@ -376,7 +415,7 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
       if (args && call && ELEMENT_CALLBACK.has(call.method) && firstParam(collectArgs(args)[0])?.from === def.from) iterated = call.object;
     }
     /* eslint-enable i18next/no-literal-string */
-    return iterated && iterated.name !== ')' ? { node: iterated, element: true } : null;
+    return iterated && iterated.name !== ')' ? { node: iterated, element: true, ...(second && { second }) } : null;
   }
 
   /** What a bare name is at `pos`. A variable hides a global of its name. Proof wins over the stat guess. */
@@ -435,16 +474,26 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     return null;
   }
 
-  /** `Object.values(<stat map>)`'s map, or null for any other call. */
-  function valuesOfStatMap(call: SyntaxNode): Extract<CodeValue, { is: 'statMap' }> | null {
+  /** The map `Object.<method>(…)` reads, or null for any other call. */
+  function objectCallMap(call: SyntaxNode, method: 'values' | 'entries'): CodeValue | null {
     const callee = call.firstChild;
-    if (call.name !== 'CallExpression' || callee?.name !== 'MemberExpression' || dottedPath(callee, code) !== 'Object.values') return null;
+    if (call.name !== 'CallExpression' || callee?.name !== 'MemberExpression' || dottedPath(callee, code) !== `Object.${method}`) return null;
     // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
     const args = call.getChild('ArgList');
     const inner = args ? collectArgs(args) : [];
-    if (inner.length !== 1) return null;
-    const map = valueOf(inner[0]);
+    return inner.length === 1 ? valueOf(inner[0]) : null;
+  }
+
+  /** `Object.values(<stat map>)`'s map, or null for any other call. */
+  function valuesOfStatMap(call: SyntaxNode): Extract<CodeValue, { is: 'statMap' }> | null {
+    const map = objectCallMap(call, 'values');
     return map?.is === 'statMap' ? map : null;
+  }
+
+  /** `Object.values(entities)` or `Object.entries(entities)`, or null for any other call. */
+  function entityList(call: SyntaxNode): ArrayValue | null {
+    if (objectCallMap(call, 'values')?.is === 'entityMap') return { is: 'array', of: 'entity', path: null };
+    return objectCallMap(call, 'entries')?.is === 'entityMap' ? { is: 'array', of: 'entityPair', path: null } : null;
   }
 
   /** What an expression is, or null where the tree can't show it. */
@@ -454,6 +503,8 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     if (node.name === 'CallExpression') {
       const call = methodCall(node, code);
       if (!call) return null;
+      const entities = entityList(node);
+      if (entities) return entities;
       if (SAME_ARRAY.has(call.method)) {
         const array = arrayOf(call.object);
         return array && { ...array, path: null };
@@ -472,6 +523,13 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     const bracket = !node.getChild('PropertyName');
     const iterated = bracket && object ? valuesOfStatMap(object) : null;
     if (iterated) return { is: 'stat', owner: iterated.owner, key: null };
+    // The entity of an `Object.entries(entities)` pair: `pair[1]`.
+    // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
+    const number = object && node.getChild('[') ? node.getChild('Number') : null;
+    if (object && number && code.slice(number.from, number.to) === '1') {
+      const pair = valueOf(object);
+      if (pair?.is === 'element' && pair.of === 'entityPair') return { is: 'element', of: 'entity' };
+    }
     // An index picks one element: `memories[0]`, `memories[i]`.
     const array = node.getChild('[') && object ? arrayOf(object) : null;
     if (array && (key === null || /^\d+$/.test(key.name))) return { is: 'element', of: array.of };
@@ -490,10 +548,10 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
   function isHeldSelf(node: SyntaxNode, seen = new Set<number>()): boolean {
     if (!HELD_SURFACES.has(surface.kind) || node.name !== 'VariableName') return false;
     const text = code.slice(node.from, node.to);
-    const def = bindingAt(text, node.from)?.def;
-    if (!def) return text === 'self' && !declaredAt().has('self');
-    const equals = def.parent?.name === 'VariableDeclaration' && def.nextSibling?.name === 'Equals' ? def.nextSibling : null;
-    return !seen.has(def.from) && !!equals?.nextSibling && isHeldSelf(equals.nextSibling, seen.add(def.from));
+    const binding = bindingAt(text, node.from);
+    if (!binding?.def) return text === 'self' && !declaredAt().has('self');
+    const source = sourceOf(binding);
+    return !seen.has(binding.at) && !!source && !source.element && isHeldSelf(source.node, seen.add(binding.at));
   }
 
   /** The array an expression is, or null where it is no array of known elements. */

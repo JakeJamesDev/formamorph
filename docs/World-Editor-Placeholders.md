@@ -266,7 +266,7 @@ A copy is a placeholder that an entity owns. It follows its blueprint's values a
 
 - **A copy appears when a trait needs it.** Add, link or move a trait that pins or places a blueprint, and its owner gets a copy. Copies of the blueprints that its values place come with it.
 - **A top-level trait makes copies for every Playable and Persona-Only entity** and for the Custom Persona entity, so each playable persona can customize them.
-- **A copy is named after its blueprint**, such as *Albus.Class Garb*. You can't rename it. Each owner has one copy per blueprint.
+- **A copy is named after its blueprint**, such as *Albus.Class Garb*. You can't rename it. Rename the blueprint, and each copy takes the new name. Each owner has one copy per blueprint.
 - **A copy stays with its owner.** A drag to another owner, the world list or a group is refused. **Duplicate** is hidden.
 - **An untouched copy goes when its last use leaves.** A copy you edited stays, so your work is never deleted. The Test Bench notes it.
 

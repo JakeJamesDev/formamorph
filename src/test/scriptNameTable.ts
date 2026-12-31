@@ -44,6 +44,7 @@ const owner = { route: 'owner' } as const;
 const persona = { route: 'persona' } as const;
 const mara = { route: 'entity', entity: 'Mara' } as const;
 const torch = { route: 'item', item: 'Torch' } as const;
+const unnamed = { route: 'unnamed' } as const;
 
 const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: ScriptNameRow[] } } = {
   stat: {
@@ -53,6 +54,10 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
       { id: 'stat on owner', code: 'return owner.stats.«Trust».value;', name: 'Trust', home: 'entity', route: { owner } },
       { id: 'stat on an entity', code: 'return entities.Mara.stats["«Trust»"].value;', name: 'Trust', route: { owner: mara } },
       { id: 'stat through a variable', code: 'const all = stats;\nreturn all.«Vigor».value;', name: 'Vigor', route: { owner: world } },
+      { id: 'stat on entity values', code: 'return Object.values(entities).some((e) => e.stats.«Trust».value > 1);', name: 'Trust', route: { owner: unnamed } },
+      { id: 'stat on entity pairs', code: 'return Object.entries(entities).some(([, e]) => e.stats.«Trust».value > 1);', name: 'Trust', route: { owner: unnamed } },
+      { id: 'stat in a loop over entity values', code: 'for (const e of Object.values(entities)) return e.stats.«Trust».value;', name: 'Trust', route: { owner: unnamed } },
+      { id: 'stat in a loop over entity pairs', code: 'for (const [id, e] of Object.entries(entities)) return e.stats.«Trust».value;', name: 'Trust', route: { owner: unnamed } },
     ],
     call: [],
     assign: [],
@@ -76,6 +81,16 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
       { id: 'trait through a variable named as the global', code: 'const traits = owner.traits;\nreturn traits.«Scarred».enabled;', name: 'Scarred', home: 'entity', route: { owner } },
       { id: 'trait in backticks', code: 'return traits[`«Brave»`].enabled;', name: 'Brave', route: { owner: world } },
       { id: 'trait with an escaped quote', code: "return traits['«Devil\\'s Mark»'].enabled;", name: "Devil's Mark", route: { owner: world } },
+      { id: 'trait on entity values', code: 'return Object.values(entities).filter((e) => e.traits.«Scarred»).length;', name: 'Scarred', route: { owner: unnamed } },
+      { id: 'trait on a found entity', code: 'return Object.values(entities).find((e) => e.name).traits.«Scarred».enabled;', name: 'Scarred', route: { owner: unnamed } },
+      { id: 'trait on entity pairs', code: 'Object.entries(entities).forEach(([name, e]) => e.traits.«Scarred»);', name: 'Scarred', route: { owner: unnamed } },
+      { id: 'trait on the second part of a pair', code: 'return Object.entries(entities).some((pair) => pair[1].traits.«Scarred»);', name: 'Scarred', route: { owner: unnamed } },
+      { id: 'trait in a loop over entity values', code: 'for (const e of Object.values(entities)) return e.traits.«Scarred».enabled;', name: 'Scarred', route: { owner: unnamed } },
+      { id: 'trait in a loop over entity pairs', code: 'for (const [, e] of Object.entries(entities)) return e.traits.«Scarred».enabled;', name: 'Scarred', route: { owner: unnamed } },
+      { id: 'trait through a variable set later', code: 'let m;\nm = owner.traits;\nreturn m.«Scarred».enabled;', name: 'Scarred', home: 'entity', route: { owner } },
+      { id: 'trait through the second variable of one declaration', code: 'let count, mine = owner.traits;\nreturn mine.«Scarred».enabled;', name: 'Scarred', home: 'entity', route: { owner } },
+      { id: 'trait through a variable that starts null', code: 'let m = null;\nm = owner.traits;\nreturn m.«Scarred».enabled;', name: 'Scarred', home: 'entity', route: { owner } },
+      { id: 'trait through a variable set in a branch', code: 'let m = undefined;\nif (self.value > 1) { m = owner.traits; }\nreturn m.«Scarred».enabled;', name: 'Scarred', home: 'entity', route: { owner } },
     ],
     call: [],
     assign: [],
@@ -274,6 +289,11 @@ export const NO_NAME_ROWS: Pick<ScriptNameRow, 'id' | 'code' | 'home'>[] = [
   { id: 'a global the code declares again', code: 'const traits = {};\nreturn traits.«Brave»;' },
   { id: 'args in a World Tool', code: 'return args.«Brave»;', home: 'tool' },
   { id: 'a variable set twice', code: 'let mine = owner.traits;\nmine = traits;\nreturn mine.«Scarred»;', home: 'entity' },
+  { id: 'an empty variable given two values', code: 'let mine;\nmine = owner.traits;\nmine = traits;\nreturn mine.«Scarred»;', home: 'entity' },
+  { id: 'an empty variable given a compound write', code: 'let mine;\nmine += owner.traits;\nreturn mine.«Scarred»;', home: 'entity' },
+  { id: 'the second name of a declared pattern', code: 'const [, mine] = owner.traits;\nreturn mine.«Scarred»;', home: 'entity' },
+  { id: 'the second part of an entity', code: 'return Object.values(entities)[0][1].traits.«Scarred»;' },
+  { id: 'the rest of a pair', code: 'for (const [, ...rest] of Object.entries(entities)) return rest.traits.«Scarred»;' },
   { id: 'a variable of another function', code: 'function a() { const mine = traits; return mine; }\nfunction b() { return mine.«Brave»; }' },
   { id: 'a callback that also reads self', code: 'return location.present.some((e) => self.value > 1 && e.«Vigor»);', home: 'stat' },
 ];

@@ -647,8 +647,9 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     const where = { tab: TAB.placeholders, itemId: ph.id, itemLabel: labeled(ph.name, i18n.t(($) => $.editor.worldSearch.untitled.placeholder)) };
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add, addEach } = bind(`placeholder:${ph.id}`, ph, src.updatePlaceholder);
+    // A Copy is named by its Blueprint.
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add(chipField(where, 'placeholder', 'name'), 'name', i18n.t(($) => $.editor.placeholderManager.name), ph.name, (r, v) => ({ ...r, name: v }));
+    if (!ph.blueprintId) add(chipField(where, 'placeholder', 'name'), 'name', i18n.t(($) => $.editor.placeholderManager.name), ph.name, (r, v) => ({ ...r, name: v }));
     // Each value edits its own text; the record's id stays, so its weight and its trait pins follow it and
     // there is nothing to carry across.
     // `?? []` throughout: hand-edited world JSON can omit the field the type calls required, and the scan

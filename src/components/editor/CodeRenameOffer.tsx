@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Hint } from '@/components/ui/typography';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { openingRenameScope } from '@/lib/openingNameCode';
-import { pickedEdits, planCodeRename, type CodeRenamePlan, type MediaRenameNoun, type PickBox, type RenameRoot } from '@/lib/statCodeRename';
+import { pickedEdits, planCodeRename, type CodeRenamePlan, type MediaRenameNoun, type PickBox, type RenamePick, type RenameRoot } from '@/lib/statCodeRename';
 import { setStatLinkScripts, withStatLinks } from '@/lib/statLinks';
 import { scriptsOf, withScriptCode } from '@/lib/scripts';
 import { withToolCode } from '@/lib/tools/worldTools';
@@ -127,18 +127,35 @@ function whereText(t: TFunction<'editor'>, { home, name, entity, scriptNumber }:
 }
 
 /** Why a pick may name something else: another Layer, Opening or entry of the old name. */
-function sharedNameText(t: TFunction<'editor'>, plan: CodeRenamePlan): string {
-  const values = { oldName: plan.oldName };
+function sharedNameText(t: TFunction<'editor'>, plan: CodeRenamePlan, oldName: string): string {
+  const values = { oldName };
   if (plan.root === 'layers') return t(($) => $.editor.codeRenameOffer.sharedName.layer, values);
   if (plan.root === 'openings') return t(($) => $.editor.codeRenameOffer.sharedName.opening, values);
   return t(($) => $.editor.codeRenameOffer.sharedName.other, values);
 }
 
-/** What the dialog says above the picks: after a sure count, or alone. */
-const unsureLead = (t: TFunction<'editor'>, plan: CodeRenamePlan, count: number) =>
-  (plan.references
-    ? t(($) => $.editor.codeRenameOffer.unsureAfterSure, { sharedName: sharedNameText(t, plan), count })
-    : t(($) => $.editor.codeRenameOffer.unsureAlone, { sharedName: sharedNameText(t, plan), newName: plan.newName, count }));
+/** The one value every entry has, or null where they differ. */
+const shared = <T,>(values: readonly T[]): T | null => (values.every((value) => value === values[0]) ? values[0] : null);
+
+/** Where a row's reference is, and the name it reads where that is not the renamed one. */
+function rowText(t: TFunction<'editor'>, { box, line, renamed }: RenamePick & { box: PickBox }) {
+  const where = whereText(t, box, line);
+  return renamed ? t(($) => $.editor.codeRenameOffer.where.renamed, { where, oldName: renamed.oldName, newName: renamed.newName }) : where;
+}
+
+/** What the dialog says above the picks: after a sure count, or alone. It names a name only where every row has it. */
+function unsureLead(t: TFunction<'editor'>, plan: CodeRenamePlan, picks: readonly RenamePick[]) {
+  const count = picks.length;
+  const oldName = shared(picks.map((pick) => pick.renamed?.oldName ?? plan.oldName));
+  const newName = shared(picks.map((pick) => pick.renamed?.newName ?? plan.newName));
+  const sharedName = oldName === null ? t(($) => $.editor.codeRenameOffer.sharedName.several) : sharedNameText(t, plan, oldName);
+  if (plan.references) {
+    return oldName === null ? t(($) => $.editor.codeRenameOffer.unsureAfterSureMixed, { sharedName, count })
+      : t(($) => $.editor.codeRenameOffer.unsureAfterSure, { sharedName, count });
+  }
+  return newName === null ? t(($) => $.editor.codeRenameOffer.unsureAloneMixed, { sharedName, count })
+    : t(($) => $.editor.codeRenameOffer.unsureAlone, { sharedName, newName, count });
+}
 
 /** Mount the offer and its dialog. Everything under it can ask through `useCodeRenameOffer`. */
 export function CodeRenameProvider({ children }: { children: ReactNode }) {
@@ -326,7 +343,7 @@ export function CodeRenameDialog({ plan, open, onApply, onSettle }: {
           <AlertDialogTitle>{t(($) => $.editor.codeRenameOffer.title)}</AlertDialogTitle>
           <AlertDialogDescription>
             {plan && (plan.references > 0 || !unsure.length) && renameQuestion(t, plan)}
-            {plan && unsure.length > 0 && <>{plan.references > 0 && ' '}{unsureLead(t, plan, unsure.length)}</>}
+            {plan && unsure.length > 0 && <>{plan.references > 0 && ' '}{unsureLead(t, plan, unsure)}</>}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {unsure.length > 0 && (
@@ -340,7 +357,7 @@ export function CodeRenameDialog({ plan, open, onApply, onSettle }: {
                     </span>
                     <span className="min-w-0">
                       <code className="block truncate font-mono">{reference.text}</code>
-                      <Hint as="span">{whereText(t, reference.box, reference.line)}</Hint>
+                      <Hint as="span">{rowText(t, reference)}</Hint>
                     </span>
                   </label>
                 </li>

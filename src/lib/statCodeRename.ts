@@ -206,6 +206,8 @@ export interface CodeRenameInput {
   /** The world's placeholder tree. With `subject`, the rename follows paths rather than bare names. */
   placeholders?: PlaceholderPathSource;
   subject?: CodeRenameSubject;
+  /** The renamed Blueprint placeholder's Copies, id → stored name before the edit. */
+  copyNames?: Readonly<Record<string, string>>;
   /** The renamed stat. With it, a stat rename follows every route to that stat, in every box. */
   stat?: RenamedStat;
   /** The renamed Opening's owner. An Opening rename without it offers nothing. */
@@ -238,17 +240,27 @@ export interface ImageSlotOwner {
 const ownersRenaming = (owners: PlaceholderOwners | undefined, id: string, name: string) =>
   (owners && new Map([...owners].map(([key, ref]) => [key, ref.id === id ? { ...ref, name } : ref])));
 
+/** Whether `entry` is a Copy of the renamed placeholder. A rename gives each Copy the new name. */
+const isCopyOf = (entry: { blueprintId?: string }, subject: CodeRenameSubject): boolean =>
+  subject.kind === 'placeholder' && entry.blueprintId === subject.id;
+
 /**
- * The tree as it reads with the subject carrying one name.
+ * The tree as it reads with the subject carrying one name. Its Copies carry it too, or their name in `copyNames`.
  *
  * The list is always a fresh array, even where nothing about it changes. `placeholderPathMap` caches on the
  * list's identity, so handing it the world's own array under fabricated owners would evict the map every
  * other surface in the editor is reading.
  */
-const sourceNaming = (source: PlaceholderPathSource, subject: CodeRenameSubject, name: string): PlaceholderPathSource =>
-  (isOwnerSubject(subject)
-    ? { list: [...source.list], owners: ownersRenaming(source.owners, subject.id, name) }
-    : { list: source.list.map((entry) => (entry.id === subject.id ? { ...entry, name } : entry)), owners: source.owners });
+const sourceNaming = (
+  source: PlaceholderPathSource, subject: CodeRenameSubject, name: string, copyNames: CodeRenameInput['copyNames'] = {},
+): PlaceholderPathSource => {
+  if (isOwnerSubject(subject)) return { list: [...source.list], owners: ownersRenaming(source.owners, subject.id, name) };
+  const list = source.list.map((entry) => {
+    if (entry.id === subject.id) return { ...entry, name };
+    return isCopyOf(entry, subject) ? { ...entry, name: copyNames[entry.id] ?? name } : entry;
+  });
+  return { list, owners: source.owners };
+};
 
 /**
  * The nodes whose key a rename moves, by `nodeKey`.
@@ -261,8 +273,10 @@ function movedNodes(
   before: PlaceholderPathSource, after: PlaceholderPathSource, subject: CodeRenameSubject, newName: string,
 ): PathRenames {
   const moved = new Map<string, string>();
-  // eslint-disable-next-line i18next/no-literal-string -- node keys, code
+  /* eslint-disable i18next/no-literal-string -- node keys, code */
   if (!isOwnerSubject(subject)) moved.set(`p:${subject.id}`, newName);
+  for (const entry of before.list) if (isCopyOf(entry, subject)) moved.set(`p:${entry.id}`, newName);
+  /* eslint-enable i18next/no-literal-string */
   const seen = new Set<string>();
   for (const [held, was] of before.owners ?? []) {
     const now = after.owners?.get(held);
@@ -295,7 +309,7 @@ const ROOT_KINDS: Partial<Record<RenameRoot, ScriptNameKind>> = {
 function renameNames(input: CodeRenameInput, from: string, to: string): { names: RenameNames; owners: CodeOwners } {
   const { root, subject, stat: renamed, traitId, otherNames, entities = [], dictionaries = [] } = input;
   const source = input.placeholders ?? { list: [] };
-  const before = subject ? sourceNaming(source, subject, from) : source;
+  const before = subject ? sourceNaming(source, subject, from, input.copyNames) : source;
   const after = subject ? sourceNaming(source, subject, to) : source;
   const chip = subject?.kind === 'placeholder';
 
@@ -388,7 +402,9 @@ function nameRenameBoxes(input: CodeRenameInput, from: string, to: string): Pick
   return renameBoxes(input, owners).flatMap(({ box, name }) => {
     const found = picks.start(box, name);
     for (const { key, to: next, pick } of renameVerdicts(box, names)) {
-      if (pick) picks.pick(found, rewrittenKey(key, next));
+      // A chip rename moves names that only hold the renamed one, such as “Metal Sword” for “Metal”.
+      const renamed = key.name === from ? undefined : { oldName: key.name, newName: next };
+      if (pick) picks.pick(found, rewrittenKey(key, next), undefined, renamed);
       else found.sure.push(rewrittenKey(key, next));
     }
     return picks.kept(found);
@@ -440,11 +456,11 @@ function pickBoxes(input: CodeRenameInput) {
       };
     },
     /** `text` is the reference as written; absent, the line that holds it. */
-    pick: (found: PickBox, splice: CodeSplice, text?: string) => {
+    pick: (found: PickBox, splice: CodeSplice, text?: string, renamed?: RenamePick['renamed']) => {
       picked += 1;
       const lines = found.code.slice(0, splice.from).split('\n');
       const lineText = found.code.split('\n')[lines.length - 1].trim();
-      found.unsure.push({ id: String(picked), text: text ?? lineText, line: lines.length, splice });
+      found.unsure.push({ id: String(picked), text: text ?? lineText, line: lines.length, splice, ...(renamed && { renamed }) });
     },
     kept: (found: PickBox): PickBox[] => (found.sure.length || found.unsure.length ? [found] : []),
   };
@@ -608,6 +624,8 @@ export interface RenamePick {
   text: string;
   line: number;
   splice: CodeSplice;
+  /** The name the reference reads and its new form, where that is not the renamed name itself. */
+  renamed?: { oldName: string; newName: string };
 }
 
 /** One script a Layer or stat rename reads: the keys it rewrites outright, and those the author picks. */

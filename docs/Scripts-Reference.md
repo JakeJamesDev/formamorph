@@ -153,7 +153,7 @@ You can rename a stat, a trait, a placeholder, an entity, a dictionary, a locati
 - **Update Code** changes the name in that code.
 - **Leave Code** keeps the code as it is.
 
-Renaming a placeholder can also rename what holds its chip, such as an item called `{{Metal}} Sword`. The dialog updates code that uses those names too.
+Renaming a placeholder can also rename what holds its chip, such as an item called `{{Metal}} Sword`. The dialog updates code that uses those names too. Renaming a [blueprint](World-Editor-Placeholders#blueprints) renames its copies. The dialog also covers code such as `entities.Mara.placeholders.Coat`.
 
 Sometimes the editor can't tell which one your code means. The dialog then lists that line for you to check:
 

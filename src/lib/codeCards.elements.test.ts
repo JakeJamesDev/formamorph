@@ -44,6 +44,7 @@ describe('an array element’s card', () => {
     ['the current location', 'location.present[0].follo|wing;', 'following'],
     ['a locations entry', 'locations.Inn.present.find((e) => e.inScene).loca|tion;', 'location'],
     ['a callback over present', 'location.present.some((e) => e.na|me === "Tor");', 'name'],
+    ['the second part of a pair', 'for (const [, e] of Object.entries(entities)) e.na|me;', 'name'],
   ])('reads an entity field through %s', (_form, doc, field) => {
     const card = cardAt(doc);
     expect(card?.signature).toMatchObject({ kind: 'property', path: `Entity.${field}` });

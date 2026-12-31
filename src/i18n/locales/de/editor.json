@@ -277,17 +277,23 @@
       "entityStat": "Statuswert „{{name}}“ von {{entity}}",
       "trait": "Eigenschaft „{{name}}“",
       "stat": "Statuswert „{{name}}“",
-      "line": "{{owner}}, Zeile {{line}}"
+      "line": "{{owner}}, Zeile {{line}}",
+      "renamed": "{{where}} · aus „{{oldName}}“ wird „{{newName}}“"
     },
     "sharedName": {
       "layer": "Ein anderes Ebenenbild hat ebenfalls eine Ebene namens „{{oldName}}“",
       "opening": "Ein anderer Besitzer hat vielleicht ebenfalls einen Einstieg namens „{{oldName}}“",
-      "other": "Etwas anderes in dieser Welt heißt ebenfalls „{{oldName}}“"
+      "other": "Etwas anderes in dieser Welt heißt ebenfalls „{{oldName}}“",
+      "several": "Auch anderes in dieser Welt trägt diese Namen"
     },
     "unsureAfterSure_one": "{{sharedName}}. Dieser Verweis könnte stattdessen das andere meinen. Markiere ihn, um ihn ebenfalls zu aktualisieren.",
     "unsureAfterSure_other": "{{sharedName}}. Diese Verweise könnten stattdessen das andere meinen. Markiere die, die ebenfalls aktualisiert werden sollen.",
+    "unsureAfterSureMixed_one": "{{sharedName}}. Dieser Verweis kann stattdessen eines davon meinen. Markiere ihn, um ihn ebenfalls zu aktualisieren.",
+    "unsureAfterSureMixed_other": "{{sharedName}}. Diese Verweise können stattdessen eines davon meinen. Markiere die, die ebenfalls aktualisiert werden sollen.",
     "unsureAlone_one": "{{sharedName}}, daher kann dieser Verweis beide meinen. Markiere ihn, um ihn auf „{{newName}}“ zu aktualisieren.",
-    "unsureAlone_other": "{{sharedName}}, daher können diese Verweise beide meinen. Markiere die, die auf „{{newName}}“ aktualisiert werden sollen."
+    "unsureAlone_other": "{{sharedName}}, daher können diese Verweise beide meinen. Markiere die, die auf „{{newName}}“ aktualisiert werden sollen.",
+    "unsureAloneMixed_one": "{{sharedName}}, daher kann dieser Verweis beide meinen. Markiere ihn, um ihn zu aktualisieren.",
+    "unsureAloneMixed_other": "{{sharedName}}, daher können diese Verweise beide meinen. Markiere die, die aktualisiert werden sollen."
   },
   "colorRowsField": {
     "skin": "Haut",

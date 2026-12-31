@@ -148,15 +148,25 @@ describe('the rename offer from Find and Replace', () => {
       kind: 'World Option', over: { options: [{ id: 'o', type: 'boolean', name: 'Old Lamp', default: false }] },
       code: 'return options["Old Lamp"].value;', skip: 1,
     },
-  ])('asks when Replace changes the name of the $kind', async ({ kind, over, code, skip }) => {
+    {
+      // Mara's Copy is stored as "Cloak", so only the Blueprint's name matches the search.
+      kind: 'placeholder',
+      over: {
+        placeholderGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, order: 0, system: 'blueprints' }],
+        placeholders: [{ id: 'coat', name: 'Old', groupId: 'bp', values: [] }],
+        entities: [{ id: 'mara', name: 'Mara', placeholders: [{ id: 'copy', name: 'Cloak', blueprintId: 'coat', values: [{ id: 'wool', text: 'wool' }] }] }],
+      },
+      code: 'return entities.Mara.placeholders.Cloak;', after: 'return entities.Mara.placeholders.New;',
+    },
+  ])('asks when Replace changes the name of the $kind', async ({ kind, over, code, skip, after }) => {
     const { ctx } = render({ ...over, scripts: script(code) } as Partial<World>, findBar);
     // One match, the name: Replace All would also rewrite the script text, and leave the offer nothing.
     // The Scripts tab comes before Options, so its match is first and `skip` steps past it.
     const user = await findAndPress('Old', 'New', 'Replace', skip);
 
-    expect(await screen.findByText(new RegExp(`names the ${kind} “Old Lamp”`))).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(`names the ${kind} “${after ? 'Old' : 'Old Lamp'}”`))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Update Code' }));
-    expect(ctx().worldScripts[0].code).toBe(code.replace('Old Lamp', 'New Lamp'));
+    expect(ctx().worldScripts[0].code).toBe(after ?? code.replace('Old Lamp', 'New Lamp'));
   });
 
   it('leaves the script as it is on Replace, and says why', async () => {

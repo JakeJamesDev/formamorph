@@ -90,9 +90,9 @@ describe('a compared placeholder name', () => {
     const code = 'return Object.values(owner.placeholders)[0].name === "Mood";';
     const plan = planCodeRename({
       root: 'placeholders', oldName: 'Mood', newName: 'Zed', stats: [], otherNames: [], worldScripts: world(code),
-      subject: { kind: 'placeholder', id: 'bp' },
+      subject: { kind: 'placeholder', id: 'bp' }, copyNames: { copy: 'Mood' },
       placeholders: {
-        list: [{ id: 'bp', name: 'Zed', values: [] }, { id: 'copy', name: 'Mood', values: [], blueprintId: 'bp' }],
+        list: [{ id: 'bp', name: 'Zed', values: [] }, { id: 'copy', name: 'Zed', values: [], blueprintId: 'bp' }],
         owners: new Map([['copy', { kind: 'entity', id: 'mara', name: 'Mara' }]]),
       },
       entities: [{ id: 'mara', name: 'Mara' }],

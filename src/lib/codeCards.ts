@@ -182,7 +182,7 @@ function ownerPrefix(owner: CodeMapOwner): string {
 
 /** The type an element of each array shape has. */
 // eslint-disable-next-line no-restricted-syntax -- script type names
-const ELEMENT_ROOT: Record<ArrayElement, string> = { memory: 'Memory', entity: 'Entity', exit: 'Exit', genericInstance: 'GenericEntityInstance' };
+const ELEMENT_ROOT: Record<ArrayElement, string> = { memory: 'Memory', entity: 'Entity', exit: 'Exit', genericInstance: 'GenericEntityInstance', entityPair: 'Array' };
 
 /** The script type of an equipment name. */
 const equipmentRoot = { body: { type: 'Body' }, equipSlot: { type: 'Slot' } } as const;

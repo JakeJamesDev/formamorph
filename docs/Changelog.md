@@ -213,6 +213,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Escape now closes Settings and other windows while a tutorial note shows.** Before, it did nothing until you closed the note. In the World Editor and Community Creations, it goes back as usual.
   - **A tooltip now stays open while you point at its button, even when another button turns off.** Before, it could close in Formaquestion as an answer finished.
   - **A rename updates scripts that write the old name as text.** Find All Uses lists those lines too, such as a location check or a give call. Backtick text updates as well.
+  - **Renaming in the World Editor now updates more of your scripts.** A renamed blueprint renames its copies. Rename offers also follow names a script reads through lists or sets later. `options.hasOwnProperty` is no longer an error.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.

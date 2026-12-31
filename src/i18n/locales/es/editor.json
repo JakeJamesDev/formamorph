@@ -302,19 +302,27 @@
       "entityStat": "Estadística “{{name}}” de {{entity}}",
       "trait": "Rasgo “{{name}}”",
       "stat": "Estadística “{{name}}”",
-      "line": "{{owner}}, línea {{line}}"
+      "line": "{{owner}}, línea {{line}}",
+      "renamed": "{{where}} · “{{oldName}}” pasa a ser “{{newName}}”"
     },
     "sharedName": {
       "layer": "Otra imagen por capas también tiene una capa llamada “{{oldName}}”",
       "opening": "Otro dueño también puede tener un comienzo llamado “{{oldName}}”",
-      "other": "Otra entrada del mundo también se llama “{{oldName}}”"
+      "other": "Otra entrada del mundo también se llama “{{oldName}}”",
+      "several": "Otras entradas del mundo también tienen estos nombres"
     },
     "unsureAfterSure_one": "{{sharedName}}. Puede que esta referencia la nombre a ella. Márcala para actualizarla también.",
     "unsureAfterSure_many": "{{sharedName}}. Puede que estas referencias la nombren a ella. Marca las que quieras actualizar también.",
     "unsureAfterSure_other": "{{sharedName}}. Puede que estas referencias la nombren a ella. Marca las que quieras actualizar también.",
+    "unsureAfterSureMixed_one": "{{sharedName}}. Esta referencia puede referirse a una de esas. Márcala para actualizarla también.",
+    "unsureAfterSureMixed_many": "{{sharedName}}. Estas referencias pueden referirse a una de esas. Marca las que también quieras actualizar.",
+    "unsureAfterSureMixed_other": "{{sharedName}}. Estas referencias pueden referirse a una de esas. Marca las que también quieras actualizar.",
     "unsureAlone_one": "{{sharedName}}, así que esta referencia puede nombrar a cualquiera de los dos. Márcala para actualizarla a “{{newName}}”.",
     "unsureAlone_many": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar a “{{newName}}”.",
-    "unsureAlone_other": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar a “{{newName}}”."
+    "unsureAlone_other": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar a “{{newName}}”.",
+    "unsureAloneMixed_one": "{{sharedName}}, así que esta referencia puede nombrar a cualquiera de los dos. Márcala para actualizarla.",
+    "unsureAloneMixed_many": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar.",
+    "unsureAloneMixed_other": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar."
   },
   "colorRowsField": {
     "skin": "Piel",

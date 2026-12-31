@@ -16,8 +16,9 @@ export interface TextSlot {
   id?: true;
 }
 
-/** Where a variable's value comes from: its initializer, or one element of an iterated list. */
-export interface VariableSource { node: SyntaxNode; element: boolean }
+/** Where a variable's value comes from: its one value, or one element of an iterated list. `second` takes the
+ *  element's second part, as `[, e]` does. */
+export interface VariableSource { node: SyntaxNode; element: boolean; second?: boolean }
 
 export interface ShapeDeps {
   code: string;
@@ -146,6 +147,8 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
       const source = variableSource(name, node.from);
       if (source !== undefined) {
         if (!source || reading.has(source.node.from)) return null;
+        // Only the value walk knows the second part of an element.
+        if (source.second) return fromValue(valueOf(node));
         reading.add(source.node.from);
         try {
           const shape = shapeOf(source.node);

@@ -14,6 +14,7 @@ const MARKS: Record<string, 'error' | 'warning'> = {
   'trait dot': 'error', 'trait in a trait box': 'error', 'trait in a World Tool': 'error', 'trait in backticks': 'error', 'trait with an escaped quote': 'error',
   'trait on persona': 'warning', 'trait on an entity': 'warning', 'trait on owner': 'warning', 'trait on owner in an own trait': 'warning',
   'trait on owner in a link override': 'warning', 'trait through a variable': 'warning', 'trait through a variable named as the global': 'warning',
+  'trait through a variable set later': 'warning', 'trait through the second variable of one declaration': 'warning', 'trait through a variable that starts null': 'warning', 'trait through a variable set in a branch': 'warning',
   'placeholder dot': 'error', 'placeholder on an entity': 'warning', 'placeholder on a book': 'warning', 'placeholder on owner': 'warning',
   'placeholder on an item': 'warning',
   'entity dot': 'warning', 'entity in brackets': 'warning', 'dictionary dot': 'warning', 'entry dot': 'warning',

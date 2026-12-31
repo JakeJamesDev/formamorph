@@ -15,7 +15,7 @@ import { dropRelationshipsTo } from '@/lib/entityRelationships';
 import { dropLinksTo, removeBlueprints } from '@/lib/traitLinks';
 import { mapAllGates, mapOverviewGates, type ConditionMap } from '@/lib/gates';
 import { dropStatLinksTo, playStatWorld, removeStatBlueprints } from '@/lib/statLinks';
-import { neededCopies, syncBlueprintCopies } from '@/lib/blueprintCopies';
+import { neededCopies, syncBlueprintCopies, renameCopies } from '@/lib/blueprintCopies';
 import { withoutSpentFallback } from '@/lib/legacyVrm';
 import { dropLocationFromConnections } from '@/lib/locationGraph';
 import { removeLocationPromotingChildren } from '@/lib/locationTree';
@@ -736,6 +736,8 @@ function useProvideGameData() {
     // update path this replaces so the world's own pin sweep runs beside it.
     writeListHolding(updated.id, list => releasePlaceholderOwners(list.map(p => (p.id === updated.id ? updated : p))));
     if (!before) return;
+    // A Copy carries its Blueprint's name, so one edit, and one Undo, moves them together.
+    if (!updated.blueprintId && updated.name !== before.name) set.entities(prev => renameCopies(prev, updated.id, updated.name));
     const renames = renamedPlaceholderValues(before.values ?? [], updated.values ?? []);
     if (renames.length) set.traits(prev => repinRenamedValues(prev, updated.id, renames));
   }), [keyedTo, set, writeListHolding]);

@@ -62,6 +62,11 @@ describe('collectSearchTargets', () => {
     expect(collectSearchTargets(updatersOnly)).toEqual([]);
   });
 
+  it('offers no write to a Copy’s name, which follows its Blueprint', () => {
+    const { src } = sources({ placeholders: [{ id: 'c1', name: 'Coat', blueprintId: 'bp', values: [{ id: 'v', text: 'wool' }] }] });
+    expect(collectSearchTargets(src).map((t) => t.fieldKey)).toEqual(['values[0]']);
+  });
+
   it('keeps scanning a placeholder that carries no values array at all', () => {
     // Same reason as the slice above: hand-edited world JSON can omit it, and the scan runs in the render.
     const { src } = sources({ placeholders: [{ id: 'p1', name: 'Season' } as Placeholder] });

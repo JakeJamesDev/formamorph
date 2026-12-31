@@ -49,6 +49,22 @@ describe('what a suggestion list holds', () => {
     return labelsAt(clean, from, homeOptions(home)).filter((label) => names.includes(label));
   };
 
+  // Compared text can hold the name of any owner's placeholder, as a stat or trait name can.
+  it.each([
+    ['return "«»" in owner.placeholders;', 'entity' as const],
+    ['return Object.values(owner.placeholders).some((p) => p.name === "«»");', 'entity' as const],
+    ['return Object.values(placeholders)[0].name === "«»";', 'world' as const],
+  ])('holds every owner’s placeholders and the world’s in %s', (code, home) => {
+    expect(worldNames(code, home).sort()).toEqual(['Beast', 'Edge', 'Hair', 'Mood']);
+  });
+
+  // The second part of a pattern is no element of the list, so it names none of the list's entries.
+  it('holds no Skill name for the second part of a Skill', () => {
+    const skills = (code: string) => worldNames(code).filter((label) => WORLD_NAMES.skill.includes(label));
+    expect(skills('for (const s of persona.skills) if (s.name === "«»") {}')).not.toEqual([]);
+    expect(skills('for (const [, s] of persona.skills) if (s.name === "«»") {}')).toEqual([]);
+  });
+
   it('holds only the owner’s traits after a variable set to them', () => {
     expect(worldNames('const traits = owner.traits;\ntraits.«»', 'entity')).toEqual(['Scarred']);
   });
