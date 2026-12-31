@@ -1,6 +1,6 @@
 # 06: Add Cards for Bodies and Slots
 
-Status: ready-for-human
+Status: done
 Blocked by: 05 — Show Cards on Names in Text
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

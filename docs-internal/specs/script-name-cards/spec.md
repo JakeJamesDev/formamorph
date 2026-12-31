@@ -1,8 +1,8 @@
 # Spec: Script Name Cards
 
-Status: ready-for-agent
+Status: done
 Spec session: script-name-cards — spec
-Status note: Its code waits for tickets of `script-names`. The cards on map keys and their Find All Uses wait for script-names/02. The cards on text, the Body and Slot cards, and Find All Uses for text wait for script-names/07.
+Status note: 2026-12-31. Tickets 01–06 done; last landing 9539800fc. Review: spec text corrected, findings fixed in 3076774f3, 3 gaps deferred to the backlog. Closed red: src/lib/statCodeTurn.slices.test.ts failed once in the full test run, then passed alone and in the later gate run. Lint green.
 
 Every **Script Name** explains itself. Effects, items, Skills, Currencies, World Options, Bodies and Slots get the hover card and Find All Uses that stats and traits have.
 
@@ -50,7 +50,7 @@ All from the user, 2026-12-31.
 
 **Follows from the rulings (confirmed in Q18)**
 
-- A name that the world does not have gets no card. Today an unknown location still gets one, and ticket 01 removes it. Its error or warning explains it.
+- A name that the world does not have gets no card. Its error or warning explains it.
 - The row for where a thing comes from lists what the author set up. It leaves out scripts, because Find All Uses lists those.
 - Where Open is hidden today, it stays hidden for the new kinds. These places are the editor of a user Tool, the library editor and the template dialog. The script of a World Tool shows both links, as today.
 
@@ -110,7 +110,7 @@ Q2 replaces one decision of the `code-hover-cards` spec: a string that is not a 
 - The card model adds no second reader. It keeps no list of maps, calls or members of its own.
 - For text, script-names/07 owns the lookup from a name to the entries it fits. The cards use that lookup and build no second one. If it lacks a kind, this effort adds the kind to it.
 - The module does not know the world. The world lookup of the cards finds the entry behind a name, as it does for the old kinds.
-- The lookup finds the entry that play reads, and the form decides that. For a map key it is the later of two entries, but an enabled dictionary entry wins over a disabled one. Calls differ: `location.move("Cellar")` takes the first, and `items.Torch.give("Cellar")` takes the later. Today the card of `locations.Cellar` shows the first Cellar while the script reads the later one, so the lookup needs the form. Placeholders inside an owner or another placeholder have the same fault. Ticket 01 corrects the path walk that they share with warnings and renames. A test compares the lookup with the sandbox for each map and call, so the two cannot drift.
+- The lookup finds the entry that play reads, and the form decides that. For a map key it is the later of two entries, but an enabled dictionary entry wins over a disabled one. Calls differ: `location.move("Cellar")` takes the first, and `items.Torch.give("Cellar")` takes the later. So the lookup needs the form. Placeholders inside an owner or another placeholder follow the same rule, in the path walk that they share with warnings and renames. A test compares the lookup with the sandbox for each map and call, so the two cannot drift.
 - World Option names are the raw names, without Placeholder Chips. A Preset is not in `options`, so it has no card and does not count in a clash.
 
 **Which card a name gets**
@@ -127,6 +127,7 @@ Q2 replaces one decision of the `code-hover-cards` spec: a string that is not a 
   - The later stat, entity or location has an Enabled requirement. For a location, one on a location above it counts too.
   - The later entity is in play only when the player picks it as the persona.
   - An earlier entity can be the persona, because the played persona keeps its name.
+- Text in `give` or `moveTo` has one more case: an entity and a location share the name, and the location has an Enabled requirement. The card then shows only the clash.
 - A dictionary is no such case, although the player or a script can switch it on or off. The card reads its authored setting.
 - Text in a call reads one entry where play picks one. A Slot name in `equip` fits every Slot with that name, because the item decides which one counts.
 - Text that can name an entity or a location looks in both lists. Where play picks one, the card shows that one, and the shared-name row names both kinds. `entry.moveTo("Harbor")` picks the location. Compared text that matches both shows only the clash.
@@ -135,6 +136,7 @@ Q2 replaces one decision of the `code-hover-cards` spec: a string that is not a 
 - A route that reaches several owners keeps its current card. The row does not count across owners. Compared text that fits the entries of several owners, such as `trait.name === "Brave"`, gets that same card with its Owners row. A Blueprint and its links count as one entry.
   - A global stat or trait is "You" in that row, and it comes first. A world placeholder is "World".
   - When one of those owners has two entries of that name, the card shows only the clash. Its count is that of the largest list, such as "2 stats".
+  - A linked Blueprint stat is in the list of each entity that links it, and not in the list of You. With two such entities, the row names both.
   - Dictionaries are not owners. Compared text that fits an entry in each of two dictionaries shows only the clash, with "2 entries".
 - When compared text fits an entity and a location, the signature names both kinds: "(entity or location) Harbor".
 - An editor without the lists of a kind, such as the one for a library character, shows the signature only. This is what it does today.
@@ -155,13 +157,14 @@ A row at its default or without content is left out, except where the table says
 
 - Allowed Values of a choice are its value names. Those of an on/off Option are `true` and `false`, since a script reads those.
 - A number Option has the row Range, such as "0 – 10", and the row Step, which is left out at 1. The Default row shows what a script reads: the value name, `true` or `false`, or the number. A choice without values has no Default row and no Allowed Values.
-- A Currency that a stat backs has the row Stat. A persona's own stat reads "Grit (Tom)", and a linked Blueprint stat reads "Grit (Blueprint stat)". A Currency that items back has the row Items, as one list: "Copper Coin: 1, Silver Coin: 10". A backing that no longer exists leaves its row out.
+- A Currency that a stat backs has the row Stat. A persona's own stat reads "Grit (Tom)", and a linked Blueprint stat reads "Grit (Blueprint stat)". A Currency that items back has the row Items, as one list: "Copper Coin: 1, Silver Coin: 10". A backing that no longer exists leaves its row out. So does a Skill's deleted cost stat.
 - The card of a World Option has the Writable badge. In the script of a user Tool it has the Read-Only badge.
 - A scaled result reads as its base amount and the word "scaled", such as "Health −20, scaled". The full formula stays in the editor.
 - A Skill result on the user reads "On the user: Health −5". When the Skill's Target is the user, no result has that lead.
 - An Effect in a Skill's Results or an item's Changes reads "Effect Poisoned", without power or duration. A removal reads "Remove Effect Poisoned" or "Remove every Effect tagged “poison”". An item's change starts with when it acts, such as "After Use: Effect Poisoned".
 - An item with one Slot shows its name alone. An item without a Currency has no price, so it shows no Value.
 - An item's source row reads "You", "Entity Mara", "Location Cellar" or "Entity Mara (World Option Kit: Full)". An on/off Option reads `true` or `false`, as on its own card.
+- An unnamed holder or giver reads as its kind alone, such as "Entity". An unnamed Slot is left out of Slots, and an unnamed Body or item is left out of a Slot card's lists. A Link that overrides a deleted trait reads "Deleted trait of Mara".
 - A capacity of 1 shows no number.
 - A Body without Slots, a Slot that no Body has and a Slot that no item fits read "None" in that row. An item fits a Slot when its slot rule names the Slot, under Either of or All of.
 - The source row works as follows. An Effect lists the items, Skills and traits that give it. A Skill lists the entities that have it, and the items, Effects and traits that give it. An item lists the player, the entities and the locations that have it in a new game. Where a World Option places the item, the row names the Option and its value. Each name carries its kind, such as "Item Venom Vial". A trait that a character owns names the character too. So does a trait whose Link on a character replaces the rows that give the entry. A Link without that change adds no name, because the trait itself is the source. A source with two such rows shows once.
@@ -178,7 +181,7 @@ A row at its default or without content is left out, except where the table says
 
 **`self`**
 
-- In an item's, Effect's or Skill's script, the `self` card keeps its general line and gains the record's description, rows, Open and Find All Uses. The editor and Find All Uses both have to know which record a script belongs to. Today they pass a blank one.
+- In an item's, Effect's or Skill's script, the `self` card keeps its general line and gains the record's description, rows, Open and Find All Uses. The editor and Find All Uses both have to know which record a script belongs to.
 
 **Open**
 

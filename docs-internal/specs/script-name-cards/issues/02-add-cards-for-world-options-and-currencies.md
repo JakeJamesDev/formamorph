@@ -1,6 +1,6 @@
 # 02: Add Cards for World Options and Currencies
 
-Status: ready-for-human
+Status: done
 Blocked by: 01 — Show Which Entry a Script Reads When Names Are Shared
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

@@ -1,6 +1,6 @@
 # 05: Show Cards on Names in Text
 
-Status: ready-for-human
+Status: done
 Blocked by: 04, script-names/07
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

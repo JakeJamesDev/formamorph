@@ -1,6 +1,6 @@
 # 01: Show Which Entry a Script Reads When Names Are Shared
 
-Status: ready-for-human
+Status: done
 Blocked by: script-names/02
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

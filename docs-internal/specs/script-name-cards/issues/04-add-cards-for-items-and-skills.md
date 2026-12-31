@@ -1,6 +1,6 @@
 # 04: Add Cards for Items and Skills
 
-Status: ready-for-human
+Status: done
 Blocked by: 03 — Add Cards for Effects
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
