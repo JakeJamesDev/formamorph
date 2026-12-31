@@ -66,7 +66,7 @@ An entity can use only the Skills it has. See [Give a Skill to an Entity](#give-
 | Field | What it holds |
 |---|---|
 | **Name** | The Skill's name |
-| **Description** | What the Skill does, for the player |
+| **Player-Facing Description** | What the Skill does, for the player |
 | **AI Description** | What the Skill does in a few words, for the AI |
 
 ## Use

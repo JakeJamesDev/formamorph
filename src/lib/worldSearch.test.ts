@@ -636,7 +636,7 @@ describe('Items, Scripts and Tools', () => {
       ...src, skills: [skill], updateSkill: (next) => written.push(next), skillGroups: [group], updateSkillGroup: (next) => written.push(next),
     }), 'Bell', LOOSE).filter((m) => m.target.tab === 'skills');
     expect(matches.map((m) => [m.target.itemId, m.target.fieldLabel])).toEqual([
-      ['k1', 'Name'], ['k1', 'Description'], ['k1', 'AI Description'], ['g1', 'Group Name'],
+      ['k1', 'Name'], ['k1', 'Player-Facing Description'], ['k1', 'AI Description'], ['g1', 'Group Name'],
     ]);
     replaceAll(matches, () => 'Gong');
     expect(written).toEqual([

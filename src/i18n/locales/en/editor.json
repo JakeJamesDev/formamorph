@@ -487,7 +487,7 @@
     "unnamedSkill": "Skill",
     "fieldsStrip": "Skill Fields",
     "name": "Name",
-    "description": "Description",
+    "description": "Player-Facing Description",
     "descriptionHint": "Shows the player what the Skill does",
     "aiDescription": "AI Description",
     "aiDescriptionHint": "Tells the AI what the Skill does in a few words",

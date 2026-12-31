@@ -123,7 +123,7 @@ describe('the Skill panel', () => {
 
   it('writes the Profile fields, and drops an emptied AI Description', () => {
     const stored = openSkill(drain, 'Profile');
-    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Takes Vigor.' } });
+    fireEvent.change(screen.getByLabelText('Player-Facing Description'), { target: { value: 'Takes Vigor.' } });
     fireEvent.change(screen.getByLabelText('AI Description'), { target: { value: '' } });
     const { aiDescription: _ai, ...rest } = drain;
     expect(stored()).toStrictEqual({ ...rest, description: 'Takes Vigor.' });
