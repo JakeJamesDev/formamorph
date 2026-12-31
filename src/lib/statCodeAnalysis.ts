@@ -24,7 +24,7 @@ import {
 } from '@/lib/codeSurface';
 import type { SandboxDictionaryEntry } from '@/lib/statCodeExecutor';
 import {
-  clockFieldsAt, partialPlayerCalls, PLAYER_CALL_ENTRIES, DELTA_FIELDS, DELTA_MEMBERS, PREVIOUS_FIELDS, SELF_WRITABLE_FIELDS, STAT_CODE_SURFACE, STAT_FIELDS,
+  clockFieldsAt, CURRENCY_FIELDS, EFFECT_FIELDS, ITEM_FIELDS, SKILL_FIELDS, partialPlayerCalls, PLAYER_CALL_ENTRIES, DELTA_FIELDS, DELTA_MEMBERS, PREVIOUS_FIELDS, SELF_WRITABLE_FIELDS, STAT_CODE_SURFACE, STAT_FIELDS,
   DICTIONARY_ENTRY_FIELDS, DICTIONARY_FIELDS, DICTIONARY_WRITABLE_FIELD, ENTITY_FIELDS, GENERIC_INSTANCE_FIELDS, LOCATION_ENTRY_FIELDS, LOCATION_EXIT_FIELDS, MEMORY_ENTRY_FIELDS, PERSONA_FIELDS, SELF_TRAIT_FIELDS, SWITCHED_TRAIT_FIELDS, TRAIT_ENTRY_FIELDS, TRAIT_WRITABLE_FIELD, placeholderEntryFields,
 } from '@/lib/statCodeSurface';
 import {
@@ -33,8 +33,8 @@ import {
 } from '@/lib/statCodePaths';
 import {
   codeResolver, declaredNames, keyOwner, memberKey, parseCode, statLikeNames,
-  type ArrayElement, type CodeOwnerKind, type CodeValue, type EntryRef, type PlaceholderOwner, type ResolvedCodeName, type StatOwner,
-  type TraitOwner,
+  type ArrayElement, type CodeOwnerKind, type CodeValue, type EntryRef, type PlaceholderOwner, type RecordKind, type ResolvedCodeName,
+  type StatOwner, type TraitOwner,
 } from '@/lib/statCodeResolver';
 
 export type { CodeOwnerKind };
@@ -146,6 +146,12 @@ export const englishCodeText = (): CodeText => i18n.getFixedT(ENGLISH, 'game');
 /** The words of the `codeDiagnostics` call in progress. */
 let tx: CodeText;
 
+/** One world record under its code name. */
+export interface CodeRecordName {
+  id: string;
+  name: string;
+}
+
 export interface AnalysisOptions {
   /** The words findings take. Default: the UI Language. */
   text?: CodeText;
@@ -160,6 +166,12 @@ export interface AnalysisOptions {
   entities?: readonly CodeEntityNames[];
   /** The world's location code names, in authored order. Absent, location names are not offered. */
   locations?: readonly string[];
+  /** The world's items, Currencies, Effects and Skills under their code names: what each map keys. Absent, that
+   *  map's names are not offered. */
+  items?: readonly CodeRecordName[];
+  currencies?: readonly CodeRecordName[];
+  effects?: readonly CodeRecordName[];
+  skills?: readonly CodeRecordName[];
   /** The global stat names, in authored order: what `stats` keys in every box. Absent, stat names are neither
    *  offered nor checked. */
   statNames?: readonly string[];
@@ -190,7 +202,7 @@ function statRulesOf(surface: CodeSurface) {
   const has = (name: string) => surface.statMaps && surfaceHasGlobal(surface, name);
   return {
     stats: has('stats'), self: has('self'), owner: has('owner'), placeholders: has('placeholders'), traits: has('traits'),
-    persona: has('persona'), entities: has('entities'), dictionaries: has('dictionaries'),
+    persona: has('persona'), entities: has('entities'), dictionaries: has('dictionaries'), items: has('items'),
   };
 }
 
@@ -344,7 +356,7 @@ const personaTraitEntries = (names: readonly string[], dotted: boolean): Surface
     .map((name) => ({ name, detail: 'trait', info: i18n.t(($) => $.game.statCodeAnalysis.personaTrait, { name }) }));
 
 /** Which tree a placeholder chain walks: the world's `placeholders`, or one owner entry's `placeholders`. */
-type PlaceholderRouteKind = 'world' | 'entity' | 'persona' | 'dictionary';
+type PlaceholderRouteKind = 'world' | 'entity' | 'persona' | 'dictionary' | 'item';
 
 /** One placeholder chain: where it starts, the owner's name where an entry names one, and its keys. */
 interface PlaceholderRoute {
@@ -355,9 +367,9 @@ interface PlaceholderRoute {
 
 /** The global each route hangs off. */
 /* eslint-disable no-restricted-syntax -- global names, typed by MissingName['root'] */
-const ROUTE_GLOBAL: Record<PlaceholderRouteKind, Exclude<MissingName['root'], 'stats' | 'traits'>> = {
-  world: 'placeholders', entity: 'entities', persona: 'persona', dictionary: 'dictionaries',
-};
+const ROUTE_GLOBAL = {
+  world: 'placeholders', entity: 'entities', persona: 'persona', dictionary: 'dictionaries', item: 'items',
+} as const satisfies Record<PlaceholderRouteKind, MissingName['root'] | 'items'>;
 /* eslint-enable no-restricted-syntax */
 
 /** The route a resolved `placeholders` value walks. */
@@ -366,6 +378,7 @@ function placeholderRouteOf(owner: PlaceholderOwner, path: readonly string[]): P
   switch (owner.route) {
     case 'entity': return { kind: 'entity', owner: owner.entity, segments };
     case 'dictionary': return { kind: 'dictionary', owner: owner.dictionary, segments };
+    case 'item': return { kind: 'item', owner: owner.item, segments };
     // The box owner's placeholders are not given to the editor.
     case 'owner': return null;
     default: return { kind: owner.route, segments };
@@ -392,7 +405,8 @@ function routeStart(
     // eslint-disable-next-line i18next/no-literal-string -- the global's name as a path key, not text
     return { ...emptyOwner('persona'), children: played.flatMap((entity) => map.owners.get(entity.id)?.children ?? []) };
   }
-  const named = (route.kind === 'entity' ? options.entities : placeholders.dictionaries)?.findLast((owner) => owner.name === route.owner);
+  const owners = route.kind === 'entity' ? options.entities : route.kind === 'item' ? options.items : placeholders.dictionaries;
+  const named = owners?.findLast((owner) => owner.name === route.owner);
   return named ? map.owners.get(named.id) ?? emptyOwner(named.name) : undefined;
 }
 
@@ -482,8 +496,26 @@ export function placeholderAt(
   return rest.length === 0 ? node?.placeholder ?? null : null;
 }
 
-/** The names a stat, trait, entity or dictionary map keys, as entries: null where they are not given, undefined
- *  for any other value. `dotted` keeps only the names a `.` can reach. */
+/** One entry per distinct name a map keys. `dotted` keeps only the names a `.` can reach. */
+const keyedEntries = (names: readonly string[], detail: string, info: (name: string) => string, dotted: boolean): SurfaceEntry[] =>
+  [...new Set(names)]
+    .filter((name) => hasEntityKey(name) && (!dotted || isIdentifier(name)))
+    .map((name) => ({ name, detail, info: info(name) }));
+
+/** What the suggestion list says about one record of each map. */
+const RECORD_NAMES: Record<RecordKind, { list: (options: AnalysisOptions) => readonly CodeRecordName[] | undefined; info: (name: string) => string }> = {
+  item: { list: (options) => options.items, info: (name) => i18n.t(($) => $.game.statCodeAnalysis.itemInWorld, { name }) },
+  currency: { list: (options) => options.currencies, info: (name) => i18n.t(($) => $.game.statCodeAnalysis.currencyInWorld, { name }) },
+  effect: { list: (options) => options.effects, info: (name) => i18n.t(($) => $.game.statCodeAnalysis.effectInWorld, { name }) },
+  skill: { list: (options) => options.skills, info: (name) => i18n.t(($) => $.game.statCodeAnalysis.skillInWorld, { name }) },
+};
+
+/** The fields of one record of each map. */
+const RECORD_FIELDS: Record<RecordKind, readonly SurfaceEntry[]> = {
+  item: ITEM_FIELDS, currency: CURRENCY_FIELDS, effect: EFFECT_FIELDS, skill: SKILL_FIELDS,
+};
+
+/** The names a map keys, as entries: null where they are not given, undefined for a value that is no map of names. */
 function mapKeyEntries(map: CodeValue, options: AnalysisOptions, dotted: boolean): SurfaceEntry[] | null | undefined {
   switch (map.is) {
     case 'statMap': {
@@ -499,20 +531,26 @@ function mapKeyEntries(map: CodeValue, options: AnalysisOptions, dotted: boolean
       const books = options.placeholders?.dictionaries;
       return books ? mapNameEntries(books.map((book) => book.name), 'dictionary', dotted) : null;
     }
+    /* eslint-disable i18next/no-literal-string -- completion detail kinds, code */
     case 'dictionaryEntryMap': {
       const books = options.placeholders?.dictionaries;
       if (!books) return null;
       // An unknown book reads as the blank book, whose entries map is empty.
       const book = books.findLast((each) => each.name === map.dictionary);
       const entries = book ? book.entries : [];
-      return entries && [...new Set(entries.map((entry) => entry.name))]
-        .filter((name) => hasEntityKey(name) && (!dotted || isIdentifier(name)))
-        .map((name) => ({
-          name, detail: 'entry', info: i18n.t(($) => $.game.statCodeAnalysis.dictionaryEntry, { name, dictionary: map.dictionary }),
-        }));
+      return entries && keyedEntries(entries.map((entry) => entry.name), 'entry',
+        (name) => i18n.t(($) => $.game.statCodeAnalysis.dictionaryEntry, { name, dictionary: map.dictionary }), dotted);
     }
-    case 'locationMap': return options.locations ? [...new Set(options.locations)].filter((name) => hasEntityKey(name) && (!dotted || isIdentifier(name)))
-      .map((name) => ({ name, detail: 'location', info: i18n.t(($) => $.game.statCodeAnalysis.locationInWorld, { name }) })) : null;
+    case 'locationMap': return options.locations
+      ? keyedEntries(options.locations, 'location', (name) => i18n.t(($) => $.game.statCodeAnalysis.locationInWorld, { name }), dotted) : null;
+    case 'recordMap': {
+      const { list, info } = RECORD_NAMES[map.of];
+      const records = list(options);
+      return records ? keyedEntries(records.map((record) => record.name), map.of, info, dotted) : null;
+    }
+    case 'optionMap': return options.optionNames
+      ? keyedEntries(options.optionNames, 'option', (name) => i18n.t(($) => $.game.statCodeAnalysis.optionInWorld, { name }), dotted) : null;
+    /* eslint-enable i18next/no-literal-string */
     default: return undefined;
   }
 }
@@ -583,6 +621,7 @@ function membersOf(value: CodeValue, options: SurfaceAnalysisOptions, rules: Sta
     case 'dictionary': return DICTIONARY_FIELDS;
     case 'dictionaryEntry': return DICTIONARY_ENTRY_FIELDS;
     case 'locationEntry': return LOCATION_ENTRY_FIELDS;
+    case 'record': return RECORD_FIELDS[value.of];
     case 'clock': return clockFieldsAt(value.path);
     case 'array': return value.path === null ? null : options.surface.members.get(value.path) ?? null;
     case 'element': return ELEMENT_FIELDS[value.of];
@@ -763,7 +802,8 @@ const worldTraitRef: TraitEntryOf = (node, code) => entryRef(node, code, 'traits
 /** A placeholder chain off the tree: its route, the owner's key where an entry names one, and its keys, each
  *  with where it is written. A step whose key only a run could know ends the chain, as the text parser does. */
 interface PlaceholderChain {
-  kind: PlaceholderRouteKind;
+  // Lint follows no chain through an item.
+  kind: Exclude<PlaceholderRouteKind, 'item'>;
   owner?: EntryRef;
   refs: EntryRef[];
 }
@@ -1319,7 +1359,10 @@ export function codeCompletions(
 
   // Inside a string literal the useful list is the world's own stat names — the one place a typo fails
   // silently rather than throwing.
-  if (node.name === 'String') {
+  // A backtick literal holds a name only as a bracket key; anywhere else it is prose.
+  // eslint-disable-next-line i18next/no-literal-string -- syntax node names, code
+  const backtick = node.name === 'TemplateString' && !node.getChild('Interpolation');
+  if (node.name === 'String' || backtick) {
     const quote = code[node.from];
     const innerFrom = node.from + 1;
     const innerTo = code[node.to - 1] === quote && node.to - 1 > node.from ? node.to - 1 : node.to;
@@ -1329,6 +1372,7 @@ export function codeCompletions(
     const map = object ? resolver.valueOf(object) : null;
     const keys = map && bracketKeys(map, options, rules);
     if (keys) return { from: innerFrom, to: innerTo, options: keys.map((entry) => asCompletion(entry, 'text')) };
+    if (backtick) return null;
     // Any other string. The whole literal is replaced, not the part before the caret — a name half-typed in
     // the middle of an old one would otherwise leave its tail behind.
     if (!rules.stats) return null;

@@ -9,7 +9,7 @@ import { locationMoveKey } from '@/lib/codeRenameChains';
 import { isPlaceholderEntryMember } from '@/lib/statCodePaths';
 import { DELTA_MEMBERS } from '@/lib/statCodeSurface';
 import { findSlotRanges } from '@/lib/statCodeTemplates';
-import { declarations, declaredNames, memberKey, parseCode, type EntryRef } from '@/lib/codeTreeNames';
+import { declarations, declaredNames, memberKey, nameKey, parseCode, type EntryRef } from '@/lib/codeTreeNames';
 
 export { declarations, declaredNames, memberKey, parseCode, type EntryRef };
 
@@ -22,9 +22,10 @@ export type CodeMapOwner =
   | { route: 'owner' }
   | { route: 'persona' }
   | { route: 'entity'; entity: string }
-  | { route: 'dictionary'; dictionary: string };
+  | { route: 'dictionary'; dictionary: string }
+  | { route: 'item'; item: string };
 
-export type StatOwner = Exclude<CodeMapOwner, { route: 'dictionary' }>;
+export type StatOwner = Exclude<CodeMapOwner, { route: 'dictionary' | 'item' }>;
 export type TraitOwner = StatOwner;
 export type PlaceholderOwner = CodeMapOwner;
 
@@ -61,7 +62,14 @@ export type CodeValue =
   /** One element of such an array. */
   | { is: 'element'; of: ArrayElement }
   /** An exact path the surface lists members for, like `Math` or `scene.location`. */
-  | { is: 'listed'; path: string };
+  | { is: 'listed'; path: string }
+  | { is: 'recordMap'; of: RecordKind }
+  /** One entry of such a map. `key` is null where only a run could name it. */
+  | { is: 'record'; of: RecordKind; key: string | null }
+  | { is: 'optionMap' };
+
+/** The kinds of world record a script reads from a map of its own. */
+export type RecordKind = 'item' | 'currency' | 'effect' | 'skill';
 
 /** The element shapes an array can hold: a `memories` entry, an entity entry as `present` holds, or an exit. */
 export type ArrayElement = 'memory' | 'entity' | 'exit' | 'genericInstance';
@@ -69,8 +77,17 @@ export type ArrayElement = 'memory' | 'entity' | 'exit' | 'genericInstance';
 export type CodeStatValue = Extract<CodeValue, { is: 'stat' }>;
 type ArrayValue = Extract<CodeValue, { is: 'array' }>;
 
+/** The kinds of name a script reads from the world. */
+export type ScriptNameKind = 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'dictionaryEntry' | 'location' | 'worldOption' | RecordKind;
+
+/** How the code writes a name. */
+export type ScriptNameForm = 'key';
+
+/** One Script Name: its kind, key, span, form and route. */
+export type ScriptName = Extract<ResolvedCodeName, { kind: ScriptNameKind }> & { form: ScriptNameForm };
+
 /** The name at a position, by kind, with its key and span. A bracket key's span holds its quotes. */
-export type ResolvedCodeName = { key: string; from: number; to: number } & (
+export type ResolvedCodeName = { key: string; from: number; to: number; form?: ScriptNameForm } & (
   | { kind: 'global' }
   | { kind: 'member'; of: CodeValue }
   | { kind: 'stat'; owner: StatOwner }
@@ -81,6 +98,7 @@ export type ResolvedCodeName = { key: string; from: number; to: number } & (
   | { kind: 'dictionaryEntry'; dictionary: string }
   /** A `locations` key, or the place a `location.move("<name>")` call names. */
   | { kind: 'location' }
+  | { kind: RecordKind | 'worldOption' }
   | { kind: 'declared'; at: number }
   | { kind: 'slot' }
 );
@@ -162,7 +180,14 @@ function dottedPath(node: SyntaxNode, code: string): string | null {
 }
 
 /** The nodes that can name something. */
-const NAME_NODES = new Set(['VariableName', 'VariableDefinition', 'PropertyName', 'String']);
+const NAME_NODES = new Set(['VariableName', 'VariableDefinition', 'PropertyName', 'String', 'TemplateString']);
+
+/** The nodes a `var` or a parameter stops at, and those a `const` or `let` stops at. */
+const FUNCTION_SCOPES = new Set(['Script', 'FunctionDeclaration', 'FunctionExpression', 'ArrowFunction', 'MethodDeclaration']);
+const BLOCK_SCOPES = new Set([...FUNCTION_SCOPES, 'Block', 'ForStatement', 'CatchClause', 'SwitchBody']);
+
+/** The world's maps of one record per name. */
+const RECORD_MAPS: ReadonlyMap<string, RecordKind> = new Map([['items', 'item'], ['currencies', 'currency'], ['effects', 'effect'], ['skills', 'skill']]);
 /* eslint-enable no-restricted-syntax, i18next/no-literal-string */
 
 /** The member expression `node` sits in directly, as its key or as its object. */
@@ -171,10 +196,90 @@ export function keyOwner(node: SyntaxNode): SyntaxNode | null {
   return parent?.name === 'MemberExpression' ? parent : null;
 }
 
-/** One reading of `code`. `ownNames` reads a global the code declares as the author's own, as a card does. */
-export function codeResolver(
-  code: string, options: ResolverOptions, { ownNames = false, tree = parseCode(code) }: { ownNames?: boolean; tree?: Tree } = {},
-) {
+/** One variable of one scope. `def` is null where the code sets the name twice. */
+interface Binding { at: number; def: SyntaxNode | null; from: number; to: number }
+
+/** The scope a definition's name lives in. */
+function scopeOf(definition: SyntaxNode): SyntaxNode {
+  let at = definition.parent ?? definition;
+  // A function's own name belongs to the scope around the function.
+  if (at.name === 'FunctionDeclaration' && at.parent) at = at.parent;
+  let stops = BLOCK_SCOPES;
+  for (let up: SyntaxNode | null = at; up && !BLOCK_SCOPES.has(up.name); up = up.parent) {
+    // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
+    if (up.getChild('var')) stops = FUNCTION_SCOPES;
+  }
+  while (at.parent && !stops.has(at.name) && at.name !== 'ParamList') at = at.parent;
+  return at.name === 'ParamList' && at.parent ? at.parent : at;
+}
+
+/** Whether `node` sits on the left of an `=`, where a pattern sets names and declares none. */
+function inAssignmentTarget(node: SyntaxNode): boolean {
+  for (let at = node; at.parent && !BLOCK_SCOPES.has(at.parent.name); at = at.parent) {
+    if (at.parent.name === 'AssignmentExpression') return at.from === at.parent.from;
+  }
+  return false;
+}
+
+/** The name node a definition or a shorthand `{a}` pattern holds, or null for any other node. */
+function definitionName(node: SyntaxNode): SyntaxNode | null {
+  if (node.name === 'VariableDefinition') return node;
+  if (node.name !== 'PatternProperty' || node.getChild(':')) return null;
+  return node.firstChild?.name === 'PropertyName' ? node.firstChild : null;
+}
+
+/** The nodes that declare or set a variable. */
+/* eslint-disable no-restricted-syntax -- syntax node names, code */
+const BINDING_NODES = new Set([
+  'VariableDefinition', 'PatternProperty', 'AssignmentExpression', 'ForOfSpec', 'ForInSpec', 'PostfixExpression', 'UnaryExpression',
+]);
+/* eslint-enable no-restricted-syntax */
+
+/** Every variable of the code, by name. */
+function variableBindings(code: string, tree: Tree): Map<string, Binding[]> {
+  const bindings = new Map<string, Binding[]>();
+  const writes: SyntaxNode[] = [];
+  const textOf = (node: SyntaxNode) => code.slice(node.from, node.to);
+  const cursor = tree.cursor();
+  do {
+    if (!BINDING_NODES.has(cursor.type.name)) continue;
+    const { node } = cursor;
+    const name = definitionName(node);
+    if (name) {
+      if (inAssignmentTarget(name)) {
+        writes.push(name);
+        continue;
+      }
+      const scope = scopeOf(name);
+      const found = bindings.get(textOf(name)) ?? [];
+      const again = found.find((each) => each.from === scope.from && each.to === scope.to);
+      if (again) again.def = null;
+      else bindings.set(textOf(name), [...found, { at: name.from, def: name, from: scope.from, to: scope.to }]);
+    } else if (node.name !== 'PatternProperty') {
+      /* eslint-disable i18next/no-literal-string -- syntax node names and operators, code */
+      const operator = node.getChild('ArithOp');
+      if (node.name.endsWith('aryExpression') || node.name === 'PostfixExpression') {
+        if (!operator || !['++', '--'].includes(textOf(operator))) continue;
+      }
+      /* eslint-enable i18next/no-literal-string */
+      const target = node.name.startsWith('For') ? node.firstChild?.nextSibling
+        : node.name === 'UnaryExpression' ? node.lastChild : node.firstChild;
+      if (target?.name === 'VariableName') writes.push(target);
+    }
+  } while (cursor.next());
+  for (const write of writes) {
+    const binding = innermost(bindings.get(textOf(write)), write.from);
+    if (binding) binding.def = null;
+  }
+  return bindings;
+}
+
+/** The binding of the smallest scope around `pos`. */
+const innermost = (bindings: readonly Binding[] | undefined, pos: number): Binding | undefined =>
+  bindings?.filter((each) => each.from <= pos && pos <= each.to).sort((a, b) => (a.to - a.from) - (b.to - b.from))[0];
+
+/** One reading of `code`. */
+export function codeResolver(code: string, options: ResolverOptions, { tree = parseCode(code) }: { tree?: Tree } = {}) {
   const { surface } = options;
   const has = (name: string) => surface.statMaps && surfaceHasGlobal(surface, name);
   let declared: Map<string, number> | undefined;
@@ -183,11 +288,14 @@ export function codeResolver(
   const isStatLike = (name: string) => (statLike ??= statLikeNames(code, tree)).has(name);
   const selfOwner: StatOwner = options.owner ? { route: 'owner' } : { route: 'world' };
 
-  /** What a bare name is: one of the sandbox's maps, a listed built-in, or a stat bound by the code. */
-  function rootValue(name: string): CodeValue | null {
-    // A global the code declares is the author's own, and so is everything below it.
-    if (has(name) && ownNames && declaredAt().has(name)) return null;
+  let bindings: Map<string, Binding[]> | undefined;
+  const bindingAt = (name: string, pos: number) => innermost((bindings ??= variableBindings(code, tree)).get(name), pos);
+
+  /** What the sandbox keys by a bare name: one of its maps, or a listed built-in. */
+  function globalValue(name: string): CodeValue | null {
     if (has(name)) {
+      const record = RECORD_MAPS.get(name);
+      if (record) return { is: 'recordMap', of: record };
       switch (name) {
         case 'stats': return { is: 'statMap', owner: { route: 'world' } };
         // A world script's `self` is an empty object, so it has no fields to name.
@@ -203,65 +311,67 @@ export function codeResolver(
         case 'owner': return { is: 'owner' };
         case 'dictionaries': return { is: 'dictionaryMap' };
         case 'locations': return { is: 'locationMap' };
+        case 'options': return { is: 'optionMap' };
         case 'clock': return { is: 'clock', path: 'clock' };
         case 'trait': return { is: 'switchedTrait' };
         case 'memories': return { is: 'array', of: 'memory', path: 'memories' };
       }
     }
-    if (surface.members.has(name)) return { is: 'listed', path: name };
-    if ((has('stats') || has('self')) && isStatLike(name)) return { is: 'stat', owner: null, key: null };
-    const element = elementBindings()?.get(name);
-    return element ? { is: 'element', of: element } : null;
+    return surface.members.has(name) ? { is: 'listed', path: name } : null;
   }
 
-  // Null during the scan, so the scan never reads its own bindings.
-  let bindings: Map<string, ArrayElement | null> | null | undefined;
-  /** The names the code binds to one element of a known array: a callback's first parameter, or a for-of binding.
-   *  A name bound to two element shapes, or declared anywhere else, binds neither. */
-  function elementBindings(): Map<string, ArrayElement | null> | null {
-    if (bindings !== undefined) return bindings;
-    bindings = null;
-    const found = new Map<string, ArrayElement | null>();
-    const bound = new Set<number>();
-    const bind = (binding: SyntaxNode | null | undefined, array: CodeValue | null) => {
-      if (!binding || array?.is !== 'array') return;
-      const name = code.slice(binding.from, binding.to);
-      found.set(name, found.has(name) && found.get(name) !== array.of ? null : array.of);
-      bound.add(binding.from);
-    };
-    const cursor = tree.cursor();
-    do {
-      if (cursor.type.name === 'CallExpression') {
-        const call = methodCall(cursor.node, code);
-        if (call && ELEMENT_CALLBACK.has(call.method)) {
-          // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
-          const args = cursor.node.getChild('ArgList');
-          bind(firstParam(args ? collectArgs(args)[0] : undefined), valueOf(call.object));
-        }
-      } else if (cursor.type.name === 'ForOfSpec') {
-        // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
-        const of = cursor.node.getChild('of');
-        const iterated = of?.nextSibling;
-        // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
-        if (iterated && iterated.name !== ')') bind(cursor.node.getChild('VariableDefinition'), valueOf(iterated));
+  // The definitions being read, so `const a = a` ends.
+  const reading = new Set<number>();
+  const values = new Map<number, CodeValue | null>();
+  function variableValue(binding: Binding): CodeValue | null {
+    const known = values.get(binding.at);
+    if (known !== undefined) return known;
+    const value = readVariable(binding);
+    values.set(binding.at, value);
+    return value;
+  }
+
+  /** What a variable holds, where the tree proves it: its one value, or one element of a known array. */
+  function readVariable({ def }: Binding): CodeValue | null {
+    const parent = def?.parent;
+    if (!def || !parent || reading.has(def.from)) return null;
+    reading.add(def.from);
+    try {
+      /* eslint-disable i18next/no-literal-string -- syntax node names, code */
+      if (parent.name === 'VariableDeclaration') {
+        const equals = def.nextSibling;
+        return equals?.name === 'Equals' && equals.nextSibling ? valueOf(equals.nextSibling) : null;
       }
-    } while (cursor.next());
-    // The walk is whole-document, so a name the code also declares elsewhere is the author's own.
-    const names = tree.cursor();
-    do {
-      const definition = names.type.name === 'VariableDefinition' ? names.node
-        : names.type.name === 'PatternProperty' ? names.node.firstChild : null;
-      if (definition && !bound.has(definition.from) && found.has(code.slice(definition.from, definition.to))) {
-        found.set(code.slice(definition.from, definition.to), null);
+      let iterated: SyntaxNode | null | undefined;
+      if (parent.name === 'ForOfSpec') {
+        iterated = parent.getChild('of')?.nextSibling;
+      } else if (parent.name === 'ParamList') {
+        const args = parent.parent?.parent;
+        const call = args?.name === 'ArgList' && args.parent ? methodCall(args.parent, code) : null;
+        if (args && call && ELEMENT_CALLBACK.has(call.method) && firstParam(collectArgs(args)[0])?.from === def.from) iterated = call.object;
       }
-    } while (names.next());
-    bindings = found;
-    return bindings;
+      /* eslint-enable i18next/no-literal-string */
+      const array = iterated && iterated.name !== ')' ? arrayOf(iterated) : null;
+      return array && { is: 'element', of: array.of };
+    } finally {
+      reading.delete(def.from);
+    }
+  }
+
+  /** What a bare name is at `pos`. A variable hides a global of its name. Proof wins over the stat guess. */
+  function rootValue(name: string, pos: number): CodeValue | null {
+    const variable = bindingAt(name, pos);
+    const known = variable ? variableValue(variable) : globalValue(name);
+    if (known) return known;
+    // A global the code declares again is the author's own. So is a world script's `self`, which names no field.
+    if (has(name)) return null;
+    return (has('stats') || has('self')) && isStatLike(name) ? { is: 'stat', owner: null, key: null } : null;
   }
 
   /** What `base` holds under `key`. A null key is one only a run could name; only a stat map resolves it. */
   function stepValue(base: CodeValue, key: string | null): CodeValue | null {
     if (base.is === 'statMap') return { is: 'stat', owner: base.owner, key };
+    if (base.is === 'recordMap') return { is: 'record', of: base.of, key };
     if (key === null) return null;
     switch (base.is) {
       case 'stat':
@@ -283,6 +393,9 @@ export function codeResolver(
         return key === 'placeholders' ? { is: 'placeholders', owner: { route: 'dictionary', dictionary: base.key }, path: [] } : null;
       case 'dictionaryEntryMap': return { is: 'dictionaryEntry', dictionary: base.dictionary, key };
       case 'clock': return base.path === 'clock' && key === 'previous' ? { is: 'clock', path: 'clock.previous' } : null;
+      case 'record':
+        return base.of === 'item' && base.key !== null && key === 'placeholders'
+          ? { is: 'placeholders', owner: { route: 'item', item: base.key }, path: [] } : null;
       default: return null;
     }
   }
@@ -310,7 +423,8 @@ export function codeResolver(
 
   /** What an expression is, or null where the tree can't show it. */
   function valueOf(node: SyntaxNode): CodeValue | null {
-    if (node.name === 'VariableName') return rootValue(code.slice(node.from, node.to));
+    if (node.name === 'VariableName') return rootValue(code.slice(node.from, node.to), node.from);
+    if (node.name === 'ParenthesizedExpression') return node.firstChild?.nextSibling ? valueOf(node.firstChild.nextSibling) : null;
     if (node.name === 'CallExpression') {
       const call = methodCall(node, code);
       if (!call) return null;
@@ -327,7 +441,7 @@ export function codeResolver(
     }
     if (node.name !== 'MemberExpression') return null;
     const object = node.firstChild;
-    const key = memberKey(node, code);
+    const key = nameKey(node, code);
     // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
     const bracket = !node.getChild('PropertyName');
     const iterated = bracket && object ? valuesOfStatMap(object) : null;
@@ -363,22 +477,26 @@ export function codeResolver(
     const object = member.firstChild;
     const base = object ? valueOf(object) : null;
     const span = { key: ref.name, from: ref.from, to: ref.to };
+    // eslint-disable-next-line i18next/no-literal-string -- a name form id
+    const written = { ...span, form: 'key' as const };
     if (!base) {
       const path = object ? dottedPath(object, code) : null;
       return path !== null && surface.members.has(path) ? { ...span, kind: 'member', of: { is: 'listed', path } } : null;
     }
     switch (base.is) {
-      case 'statMap': return { ...span, kind: 'stat', owner: base.owner };
-      case 'traitMap': return { ...span, kind: 'trait', owner: base.owner };
-      case 'entityMap': return { ...span, kind: 'entity' };
-      case 'dictionaryMap': return { ...span, kind: 'dictionary' };
-      case 'dictionaryEntryMap': return { ...span, kind: 'dictionaryEntry', dictionary: base.dictionary };
-      case 'locationMap': return { ...span, kind: 'location' };
+      case 'statMap': return { ...written, kind: 'stat', owner: base.owner };
+      case 'traitMap': return { ...written, kind: 'trait', owner: base.owner };
+      case 'entityMap': return { ...written, kind: 'entity' };
+      case 'dictionaryMap': return { ...written, kind: 'dictionary' };
+      case 'dictionaryEntryMap': return { ...written, kind: 'dictionaryEntry', dictionary: base.dictionary };
+      case 'locationMap': return { ...written, kind: 'location' };
+      case 'recordMap': return { ...written, kind: base.of };
+      case 'optionMap': return { ...written, kind: 'worldOption' };
       case 'placeholders':
         // Below the first key a member wins over a child of the same name, and nothing hangs off a member.
         if (base.path.slice(1).some(isPlaceholderEntryMember)) return null;
         if (base.path.length > 0 && isPlaceholderEntryMember(ref.name)) return { ...span, kind: 'member', of: base };
-        return { ...span, kind: 'placeholder', owner: base.owner, path: [...base.path, ref.name] };
+        return { ...written, kind: 'placeholder', owner: base.owner, path: [...base.path, ref.name] };
       default: return { ...span, kind: 'member', of: base };
     }
   }
@@ -399,9 +517,10 @@ export function codeResolver(
         return at === undefined ? null : { kind: 'declared', key: text, from: node.from, to: node.to, at };
       }
       case 'VariableName': {
-        const at = declaredAt().get(text);
-        if (at !== undefined) return { kind: 'declared', key: text, from: node.from, to: node.to, at };
         const known = surface.globals.some((entry) => entry.name === text) || surface.builtins.some((entry) => entry.name === text);
+        // A global keeps its meaning outside the scope of a variable that takes its name.
+        const at = bindingAt(text, node.from)?.at ?? (known ? undefined : declaredAt().get(text));
+        if (at !== undefined) return { kind: 'declared', key: text, from: node.from, to: node.to, at };
         return known ? { kind: 'global', key: text, from: node.from, to: node.to } : null;
       }
       case 'PropertyName': {
@@ -409,7 +528,7 @@ export function codeResolver(
         const at = node.parent?.name === 'PatternProperty' ? declaredAt().get(text) : undefined;
         if (at !== undefined) return { kind: 'declared', key: text, from: node.from, to: node.to, at };
         const member = node.parent;
-        const ref = member?.name === 'MemberExpression' ? memberKey(member, code) : null;
+        const ref = member?.name === 'MemberExpression' ? nameKey(member, code) : null;
         return member && ref ? stepName(member, ref) : null;
       }
       default: {
@@ -418,13 +537,30 @@ export function codeResolver(
         if (move) return { kind: 'location', key: move.name, from: node.from, to: node.to };
         // A string names something otherwise only as a bracket key; `x === "Health"` names nothing.
         const member = keyOwner(node);
-        const ref = member ? memberKey(member, code) : null;
+        const ref = member ? nameKey(member, code) : null;
         return member && ref ? stepName(member, ref) : null;
       }
     }
   }
 
-  return { tree, valueOf, valueBefore, nameAt };
+  /** Every Script Name in the code, in code order. */
+  function names(): ScriptName[] {
+    const found: ScriptName[] = [];
+    const cursor = tree.cursor();
+    do {
+      const { node } = cursor;
+      if (node.name !== 'MemberExpression') continue;
+      const ref = nameKey(node, code);
+      // The object of a member is no key of it.
+      const name = ref && node.firstChild && ref.from > node.firstChild.from ? stepName(node, ref) : null;
+      if (name?.form && name.kind !== 'global' && name.kind !== 'member' && name.kind !== 'declared' && name.kind !== 'slot') {
+        found.push({ ...name, form: name.form });
+      }
+    } while (cursor.next());
+    return found.sort((a, b) => a.from - b.from);
+  }
+
+  return { tree, valueOf, valueBefore, nameAt, names };
 }
 
 /** The arguments of a call's list, parse errors included, so a half-typed list never reads as one argument. */
@@ -438,4 +574,7 @@ function collectArgs(args: SyntaxNode): SyntaxNode[] {
 
 /** The name at `pos` in `code`, or null where nothing the code reaches is named there. */
 export const resolveCodeName = (code: string, pos: number, options: ResolverOptions): ResolvedCodeName | null =>
-  codeResolver(code, options, { ownNames: true }).nameAt(pos);
+  codeResolver(code, options).nameAt(pos);
+
+/** Every Script Name in `code`. */
+export const codeNames = (code: string, options: ResolverOptions): ScriptName[] => codeResolver(code, options).names();

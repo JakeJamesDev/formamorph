@@ -221,7 +221,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 | 04 | Play gives scripts the fixed location names (Q13) | — |
 | 05 | Warnings move to the module (Q5, Q10, Q14) | 03, 04 |
 | 06 | Renames read map keys from the module: `owner.` routes, shared names and chips. The check list gets its text for every kind (Q2, Q8, Q15) | 01, 02, 04 |
-| 07 | Renames and Find All Uses follow names in text, together, so that both agree (Q4). In `script-name-cards`, the cards on text, the Body and Slot cards, and Find All Uses for text wait for this ticket | 03, 06 |
+| 07 | Renames and Find All Uses follow names in text, together, so that both agree (Q4). In `script-name-cards`, the cards on text, the Body and Slot cards, and Find All Uses for text wait for this ticket. It uses their lookup for map keys | 03, 06, `script-name-cards/01` |
 | 08 | The dialog for items, Currencies, Bodies and Slots, and for Find and Replace (Q3) | 07 |
 | 09 | World Doctor (Q9, Q12) | 05 |
 

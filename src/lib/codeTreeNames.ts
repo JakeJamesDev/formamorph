@@ -33,6 +33,27 @@ export interface EntryRef {
   to: number;
 }
 
+/** The name a quoted or backtick literal holds, or null where only a run could know it. */
+function literalText(node: SyntaxNode, code: string): string | null {
+  const quote = code[node.from];
+  // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name
+  if (node.to - node.from < 2 || code[node.to - 1] !== quote || node.getChild('Interpolation')) return null;
+  const inner = code.slice(node.from + 1, node.to - 1);
+  // Only an escaped quote or backslash reads without running the code.
+  return inner.replace(/\\[\\'"`]/g, '').includes('\\') ? null : inner.replace(/\\([\\'"`])/g, '$1');
+}
+
+/** `memberKey`, with backtick and escaped-quote keys read too: the key as a run reads it. */
+export function nameKey(node: SyntaxNode, code: string): EntryRef | null {
+  /* eslint-disable i18next/no-literal-string -- syntax tree node names */
+  const property = node.getChild('PropertyName');
+  if (property) return { name: code.slice(property.from, property.to), from: property.from, to: property.to };
+  const literal = node.getChild('String') ?? node.getChild('TemplateString');
+  /* eslint-enable i18next/no-literal-string */
+  const name = literal && literalText(literal, code);
+  return literal && name !== null ? { name, from: literal.from, to: literal.to } : null;
+}
+
 /** The key one member names, or null for a key only a run could know. */
 export function memberKey(node: SyntaxNode, code: string): EntryRef | null {
   // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name

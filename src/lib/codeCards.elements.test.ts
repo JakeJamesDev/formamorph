@@ -51,6 +51,11 @@ describe('an array element’s card', () => {
     expect(card?.access).toBe('readOnly');
   });
 
+  it('reads one parameter name by the array of its own callback', () => {
+    expect(cardAt('memories.map((x) => x.te|xt); location.present.map((x) => x.name);')?.signature).toMatchObject({ path: 'Memory.text' });
+    expect(cardAt('memories.map((x) => x.text); location.present.map((x) => x.na|me);')?.signature).toMatchObject({ path: 'Entity.name' });
+  });
+
   it.each(['pin', 'forget', 'remove'])('shows the %s verb on an element', (verb) => {
     const entry = MEMORY_ENTRY_FIELDS.find((each) => each.name === verb);
     const card = cardAt(`memories[0].${verb.slice(0, 2)}|${verb.slice(2)}();`);
@@ -76,7 +81,6 @@ describe('an array element’s card', () => {
     ['a string list’s element', 'return narration.sent[0].len|gth;', output],
     ['an array of no known shape', 'entities.Tor.aliases[0].len|gth;', options],
     ['the author’s own array', 'const memories = []; memories[0].te|xt;', options],
-    ['a name bound to two element shapes', 'memories.map((x) => x.text); location.present.map((x) => x.na|me);', options],
     ['a member the element lacks', 'memories[0].ag|e;', options],
     ['a name the code also declares', 'memories.forEach((x) => x.text); const x = {}; x.te|xt;', options],
     ['a joined array', 'memories.concat(location.present)[0].te|xt;', options],

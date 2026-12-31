@@ -19,7 +19,7 @@ import { regenPer, regenUnitOf } from '@/lib/regenUnits';
 import { statMin, statStartValue } from '@/lib/statDescriptorGeometry';
 import { isUnknownEntry, memberEntries, placeholderAt, type SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { isIdentifier } from '@/lib/statCodePaths';
-import { parseCode, resolveCodeName, type ArrayElement, type CodeMapOwner, type CodeValue, type PlaceholderOwner } from '@/lib/statCodeResolver';
+import { parseCode, resolveCodeName, type ArrayElement, type CodeMapOwner, type CodeValue, type PlaceholderOwner, type RecordKind } from '@/lib/statCodeResolver';
 import { DAYPART_OPTIONS, parseTemplateSlots } from '@/lib/statCodeTemplates';
 import type { Placeholder, RegenUnit, Stat, TraitMode } from '@/types';
 
@@ -144,6 +144,7 @@ function ownerPrefix(owner: CodeMapOwner): string {
     case 'persona': return 'persona.';
     case 'entity': return `${keyPath('entities', owner.entity)}.`;
     case 'dictionary': return `${keyPath('dictionaries', owner.dictionary)}.`;
+    case 'item': return `${keyPath('items', owner.item)}.`;
   }
   /* eslint-enable i18next/no-literal-string */
 }
@@ -151,6 +152,10 @@ function ownerPrefix(owner: CodeMapOwner): string {
 /** The type an element of each array shape has. */
 // eslint-disable-next-line no-restricted-syntax -- script type names
 const ELEMENT_ROOT: Record<ArrayElement, string> = { memory: 'Memory', entity: 'Entity', exit: 'Exit', genericInstance: 'GenericEntityInstance' };
+
+/** The type an entry of each record map has. */
+// eslint-disable-next-line no-restricted-syntax -- script type names
+const RECORD_ROOT: Record<RecordKind, string> = { item: 'Item', currency: 'Currency', effect: 'Effect', skill: 'Skill' };
 
 /** What a member's path starts with: the type an entry of a map has, or the exact path of a one-off object. */
 function memberRootName(value: CodeValue): string {
@@ -167,6 +172,7 @@ function memberRootName(value: CodeValue): string {
     case 'dictionaryEntry': return 'DictionaryEntry';
     case 'locationEntry': return 'Location';
     case 'persona': return 'persona';
+    case 'record': return RECORD_ROOT[value.of];
     case 'clock': case 'listed': return value.path;
     case 'array': return value.path ?? 'Array';
     case 'element': return ELEMENT_ROOT[value.of];
@@ -488,6 +494,8 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
   const name = resolveCodeName(code, pos, options);
   // A misspelled name is the diagnostic's to explain, not a card's.
   if (!name || isUnknownEntry(name, options)) return null;
+  // These kinds have no card yet.
+  if (name.kind === 'item' || name.kind === 'currency' || name.kind === 'effect' || name.kind === 'skill' || name.kind === 'worldOption') return null;
   const span = { from: name.from, to: name.to };
   const world = (kind: CodeCardKind, path: string, type: string): CodeCard => ({ ...span, signature: { kind, path, type } });
   switch (name.kind) {

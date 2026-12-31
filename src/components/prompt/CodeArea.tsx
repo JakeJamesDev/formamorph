@@ -86,19 +86,19 @@ interface CodeAreaProps {
   traits?: readonly CodeTraitPlace[];
   /** The world's entities and their trait names, completed after `entities` and `persona.traits` and checked by name. */
   entities?: readonly CodeEntityNames[];
-  /** The world's location code names, completed after `locations` and listed by the Variable menu. */
+  /** The world's location code names, completed after `locations` and suggested and listed by the Variable menu. */
   locations?: readonly string[];
   /** The World Option names, checked after `options`. */
   optionNames?: readonly string[];
   /** The names the world's Openings carry, checked after `opening.name`. */
   openingNames?: readonly string[];
-  /** The world's items by code name, listed by the Variable menu. */
+  /** The world's items by code name, suggested and listed by the Variable menu. */
   items?: readonly { id: string; name: string }[];
-  /** The world's Currencies by code name, listed by the Variable menu. */
+  /** The world's Currencies by code name, suggested and listed by the Variable menu. */
   currencies?: readonly { id: string; name: string }[];
-  /** The world's Effects by code name, listed by the Variable menu. */
+  /** The world's Effects by code name, suggested and listed by the Variable menu. */
   effects?: readonly { id: string; name: string }[];
-  /** The world's Skills by code name, listed by the Variable menu. */
+  /** The world's Skills by code name, suggested and listed by the Variable menu. */
   skills?: readonly { id: string; name: string }[];
   /** The Variable menu's tree where the surface has no stat maps, built on each open. Absent there, no menu. With stat
    *  maps, these groups come before the stat tree's. */
@@ -357,6 +357,10 @@ export function CodeArea(props: CodeAreaProps) {
         traits: latest.current.traits?.map((trait) => trait.name),
         entities: latest.current.entities,
         locations: latest.current.locations,
+        items: latest.current.items,
+        currencies: latest.current.currencies,
+        effects: latest.current.effects,
+        skills: latest.current.skills,
         optionNames: latest.current.optionNames,
         openingNames: latest.current.openingNames,
         lookup: () => latest.current.lookup,
@@ -409,6 +413,8 @@ export function CodeArea(props: CodeAreaProps) {
   useEffect(() => { session?.setTraits(traitNames); }, [session, traitNames]);
   useEffect(() => { session?.setEntities(props.entities); }, [session, props.entities]);
   useEffect(() => { session?.setLocations(props.locations); }, [session, props.locations]);
+  const { items, currencies, effects, skills } = props;
+  useEffect(() => { session?.setRecords({ items, currencies, effects, skills }); }, [session, items, currencies, effects, skills]);
   useEffect(() => { session?.setOptionNames(props.optionNames); }, [session, props.optionNames]);
   useEffect(() => { session?.setOpeningNames(props.openingNames); }, [session, props.openingNames]);
   const { revealLine, autoFocus } = props;

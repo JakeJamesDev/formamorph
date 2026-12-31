@@ -1,7 +1,7 @@
 # 07: Follow Names in Text in Renames and Find All Uses
 
 Status: ready-for-agent
-Blocked by: 03, 06
+Blocked by: 03, 06, script-name-cards/01
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
 Model rationale: No named risk. 06 sets the owner rule and the check list, and 03 names the text. This ticket joins them.
@@ -18,7 +18,7 @@ Renaming a location updates every form that names it: `entities.Mira.move("Cella
 - Find All Uses reads the module for the kinds that have it today, in every form. It gains the text forms in this same ticket, so that its list and a rename agree.
 - One difference is the user's ruling in `script-name-cards` (its Q16): with a shared name, Find All Uses lists a map key only for the entry that the script reads. When only play can decide which entry a map key reads, the line counts for each entry (its Q19). Two cases are two stats where the later one has an Enabled requirement, and two entities where an earlier one can be the persona. Compared text counts for every entry it fits. A rename lists the line for both.
 - **This ticket owns the lookup from a name in text to the entries it fits.** It takes every kind in the spec, Items, Currencies, Bodies and Slots included. Their renames stay in 08. The cards on text in `script-name-cards` use it.
-- The lookup from a map key to the entry that a script reads belongs to ticket 01 of `script-name-cards`. When it is on main, use it. When it is not, build it here, and they use yours. A later location wins a shared name, but `codeWorldLookup.ts` returns the first one today.
+- The lookup from a map key to the entry that a script reads belongs to ticket 01 of `script-name-cards`. It is on main before this ticket starts. Use it here.
 - The old rename readers for `location.move`, media, Layer and Opening names go away.
 
 The Skills guide loses the sentence that `skill.name === "Mend"` stays as written. The Scripts Reference gains the comparisons.

@@ -277,6 +277,8 @@ export interface CodeSession {
   setEntities: (entities: readonly CodeEntityNames[] | undefined) => void;
   /** The world's location code names, for completions after `locations`. */
   setLocations: (locations: readonly string[] | undefined) => void;
+  /** The world's items, Currencies, Effects and Skills, for completions on their maps. */
+  setRecords: (records: CodeRecords) => void;
   /** The World Option names, checked after `options`. */
   setOptionNames: (names: readonly string[] | undefined) => void;
   setOpeningNames: (names: readonly string[] | undefined) => void;
@@ -286,7 +288,10 @@ export interface CodeSession {
   destroy: () => void;
 }
 
-export interface CodeSessionOptions {
+/** The record maps' names, as the analysis reads them. */
+type CodeRecords = Pick<SurfaceAnalysisOptions, 'items' | 'currencies' | 'effects' | 'skills'>;
+
+export interface CodeSessionOptions extends CodeRecords {
   doc: string;
   ariaLabel: string;
   placeholder?: string;
@@ -362,12 +367,13 @@ export function createCodeSession(options: CodeSessionOptions): CodeSession {
   let traits: readonly string[] | undefined = options.traits;
   let entities: readonly CodeEntityNames[] | undefined = options.entities;
   let locations: readonly string[] | undefined = options.locations;
+  let records: CodeRecords = { items: options.items, currencies: options.currencies, effects: options.effects, skills: options.skills };
   let optionNames: readonly string[] | undefined = options.optionNames;
   let openingNames: readonly string[] | undefined = options.openingNames;
 
   /** What the analysis reads the code against, as it stands now. */
   const analysisOptions = (): SurfaceAnalysisOptions => ({
-    surface, slots: options.slots, statNames, owner, ownerStatNames, selfName, placeholders, traits, entities, locations, optionNames, openingNames, lookup: options.lookup?.(),
+    surface, slots: options.slots, statNames, owner, ownerStatNames, selfName, placeholders, traits, entities, locations, ...records, optionNames, openingNames, lookup: options.lookup?.(),
   });
 
   /** The one completion source. Everything it offers comes from the analysis module; nothing here knows
@@ -586,6 +592,9 @@ export function createCodeSession(options: CodeSessionOptions): CodeSession {
     },
     setLocations(next) {
       locations = next;
+    },
+    setRecords(next) {
+      records = next;
     },
     setOptionNames(next) {
       if (next === optionNames) return;

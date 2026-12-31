@@ -124,13 +124,14 @@ export interface StatBoxSpec {
 
 /** The reader's options for one stat code box under the world's `names`. */
 export const statBoxAnalysisOptions = (
-  { placeholders, traitNames, entities, statNames, places, optionNames, openingNames }: Pick<StatCodeNames, 'placeholders' | 'traitNames' | 'entities' | 'statNames' | 'places'>
-    & Partial<Pick<StatCodeNames, 'optionNames' | 'openingNames'>>,
+  { placeholders, traitNames, entities, statNames, places, optionNames, openingNames, items, currencies, effects, skills }: Pick<StatCodeNames, 'placeholders' | 'traitNames' | 'entities' | 'statNames' | 'places'>
+    & Partial<Pick<StatCodeNames, 'optionNames' | 'openingNames' | 'items' | 'currencies' | 'effects' | 'skills'>>,
   { selfName, owner, lookup, surface = STAT_CODE_SURFACE }: StatBoxSpec = {},
 ): SurfaceAnalysisOptions => ({
   surface,
   placeholders, traits: traitNames, entities, statNames, ...(optionNames && { optionNames }), ...(openingNames && { openingNames }),
   ...(places && { locations: places.locations.map((location) => location.name) }),
+  ...(items && { items }), ...(currencies && { currencies }), ...(effects && { effects }), ...(skills && { skills }),
   // A global box's `owner.stats` is empty; an owner given no names leaves them unchecked.
   ...(!owner ? { ownerStatNames: [] } : owner.statNames ? { ownerStatNames: owner.statNames } : {}),
   ...(owner && { owner: owner.kind }), ...(selfName && { selfName }), ...(lookup && { lookup }),

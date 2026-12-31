@@ -455,6 +455,11 @@ export function WorldToolCodeArea({ tool, worldCode, onChange, ariaLabel }: {
       placeholders={worldAnalysis.placeholders}
       entities={worldAnalysis.entities}
       locations={worldAnalysis.locations}
+      items={worldAnalysis.items}
+      currencies={worldAnalysis.currencies}
+      effects={worldAnalysis.effects}
+      skills={worldAnalysis.skills}
+      optionNames={worldAnalysis.optionNames}
       traits={worldCode?.names.traitPlaces}
       owner={null}
       lookup={worldAnalysis.lookup}
@@ -585,6 +590,11 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
           placeholders={userAnalysis.placeholders}
           entities={userAnalysis.entities}
           locations={userAnalysis.locations}
+          items={userAnalysis.items}
+          currencies={userAnalysis.currencies}
+          effects={userAnalysis.effects}
+          skills={userAnalysis.skills}
+          optionNames={userAnalysis.optionNames}
           traits={codeNames?.traitPlaces}
           owner={null}
           info={<ScriptReference globals={userAnalysis.surface.globals} />}
