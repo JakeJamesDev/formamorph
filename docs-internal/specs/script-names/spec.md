@@ -49,6 +49,7 @@ All from the user, 2026-12-31.
 - **Q13.** Scripts reach a location by its fixed name in play too, as in the editor and in Test Code. Today a location with a Placeholder Chip in its name has its rolled name in play. (After the review)
 - **Q14.** An unknown location is an error as a map key and in a call. Q13 removes the reason for a warning. A comparison keeps the warning of Q10. (After the review)
 - **Q15.** Unclear `owner.` references in Blueprint scripts are listed too. Stat renames skip them today, so stats change as well. (After the review)
+- **Q16.** Tickets 10, 11 and 12 fix the nine gaps that the check after ticket 09 found. The user chose all nine. The spec session wrote the rules for them, which the sections below hold. (After the landings)
 
 Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` stays as written.
 
@@ -134,6 +135,8 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - `args.from`, `args.to` and `opening.owner` can be an entity or a location, so the answer gives both kinds.
 - The `args` of a World Tool are the author's own, so their kind is unknown.
 - A variable has its meaning only inside its own function. A variable that the code sets twice is unknown.
+- A variable that starts empty and gets one value later is set once: `let m; m = owner.traits;`. A start value of `null` or `undefined` counts as empty.
+- `Object.values(entities)` and `Object.entries(entities)` hold entities that the code does not name, as `location.present` does. Their callbacks, `for...of` loops and `find` results are certain. The second part of an `Object.entries` pair is the entity.
 - Proof wins over a guess. Today, a callback that also reads `self` or `stats` turns its variable into a stat. Such a guess can still give suggestions, but it is never certain.
 - So `persona.skills.some((skill) => skill.name === "Mend")` is certain. A `skill` that the author declares from an unknown value is not.
 - A rename never changes text of an unknown kind. The dialog does not list it either.
@@ -157,6 +160,8 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - A name that an entity and a location share counts as shared in a call that accepts both.
 - A rename to a name that another entry has raises no dialog, as today. The old references then get the mark for an unknown name.
 - A placeholder rename also moves the code names that its Placeholder Chip is part of. Today it does this for stats, traits, entities and dictionaries. It gains items, Effects, Skills, Currencies, World Options, locations, Bodies and Slots, where the name can hold a chip.
+- A Copy is always named after its Blueprint. So a rename of a Blueprint placeholder renames its Copies too, and scripts that name a Copy follow. Today a Copy keeps its old name in play, and the rename changes compared text only, which breaks the script. A Copy whose name differs already changes with the next rename. No world changes when it loads.
+- In the dialog, each row names what the code names. After a rename of Metal, the row for `items["Metal Sword"]` says "Metal Sword" and its new name, never "Metal".
 - Items, Currencies, Bodies and Slots raise the dialog from their name fields, with the timing the other name fields have. A Slot is refused in play today when its name is unknown, so its old name breaks the script as well.
 - Find and Replace raises the same dialog for each kind whose name it can change. It gains items, Effects and Skills.
 - The check list has text for stats only. Ticket 06 gives it text that fits every kind.
@@ -170,6 +175,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 | Stat, trait, World Option, entity, dictionary, placeholder, Opening, Media Entry, Layer | As today |
 
 - A call that takes an entity or a location gives a warning when neither list has the name. An unknown character is a warning, and the call accepts one. Where the box has no list for one of the two kinds, the name gets no mark.
+- `options.hasOwnProperty("Gore")` works in play, so a built-in object method on `options` gets no mark. The other maps do not have these methods in play, so `stats.hasOwnProperty` keeps its error.
 - An item's, Effect's or Skill's own placeholder is a warning, as an entity's is. So is a dictionary entry.
 - Items are an error because scripts can name only authored items. The `items` map leaves out items made in play.
 - A key on `owner.traits` is checked against the traits of the same owners that `owner.stats` uses today. It is always a warning. Where those owners are unknown, it gets no mark.
@@ -186,6 +192,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - Inside quotes, the module says which kind fits the place, and the list holds that kind. A place that accepts an entity or a location suggests both.
 - A certain kind that has no list in the editor suggests nothing, and never stat names. Media Entries and Layers have none. Openings have one, so `opening.name === ""` suggests them.
 - A Layer's variant is named as a Media Entry, as renames read it today.
+- Text that names a placeholder suggests the placeholders of every owner, as text for a stat or a trait does. Today it suggests only the world's.
 - After the dot of a map, the list holds the map's own names. A name that needs brackets keeps its current handling.
 - After the dot of an entry, such as `items.Torch.`, the list holds that entry's members, as it does for a stat or a location. Those members get their hover card too. The name itself gets its card from `script-name-cards`.
 
@@ -205,6 +212,22 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - `location.name === "Cellar"` is a location, so it no longer counts as a stat. A `.name` comparison of an unknown kind gives no finding. Today it does, so a typo in `s.name === "Helth"` with an unknown `s` is no longer reported.
 - The rule for a script that overrides a trait reads compared stat names today. It moves to the module.
 - Worlds that look clean today can show new findings. The changelog says so.
+
+**Stat moves (ticket 11)**
+
+- The editor refuses to move a stat when a script would read nothing afterwards. That check asks the module, so it sees the names that a rename sees.
+- It reads every script in the world. Item, Effect, Skill and World Tool scripts are new there.
+- The move goes through when another entry still answers the reference. For an entity that the code does not name, and for `owner` in an item, Effect or Skill script, any entity that has a stat of that name afterwards is enough.
+- Compared text stops a move only when the code shows which owner's list it reads, and that list loses the name. In `Object.values(entities.Mara.stats).some((s) => s.name === "Trust")` the list is Mara's. Where the code does not show it, the move goes through.
+- The module gives the owner of the list that compared text reads, where the code shows it. Only the move check uses it. Suggestions, warnings and renames keep their rules.
+- The note names the item, Effect, Skill or World Tool whose script reads the stat.
+
+**Find and Replace (ticket 12)**
+
+- It also searches the names of Currencies, Bodies, Slots and World Options, and the other text that a World Option holds.
+- A replace that changes one of those names raises the rename dialog.
+- A replace that would leave a script with a syntax error leaves that script as it is, and the notice says so. The rename dialog can then offer the correct form. A script that had a syntax error before can still change.
+- A replace still changes any matching text in a script, such as a comment. The author asked for that.
 
 **Files**
 
@@ -230,6 +253,9 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 | 07 | Renames and Find All Uses follow names in text, together, so that both agree (Q4). In `script-name-cards`, the cards on text, the Body and Slot cards, and Find All Uses for text wait for this ticket. It uses their lookup for map keys | 03, 06, `script-name-cards/01` |
 | 08 | The dialog for items, Currencies, Bodies and Slots, and for Find and Replace (Q3) | 07 |
 | 09 | World Doctor (Q9, Q12) | 05 |
+| 10 | Names that the readers still miss, Copies included (Q16) | — |
+| 11 | Stat moves read every script through the module (Q16) | 10 |
+| 12 | Find and Replace: four more kinds, and no broken script (Q16) | — |
 
 ## Testing Decisions
 
@@ -272,6 +298,7 @@ The current files for suggestions, warnings, renames and Find All Uses are the p
 
 ## Further Notes
 
+- **Accepted gaps**, from the check after ticket 09. A Layer rename that two Layered Images share misses an image that the code writes in an unusual way, because `namedImageWrites` reads plain text only. It is the one reader outside the module that stays. `"" in owner.traits` suggests the names of every owner. With two characters named Mara, Find All Uses and the marks count the later one, also while the player plays the earlier one.
 - **Known loss.** World Doctor no longer guesses that an unknown `.name` comparison means a stat. The old loop `stats.find(s => s.name === "X")` is rewritten to `stats.X` in a global stat's scripts when a world loads, so few scripts still have it.
 - The backlog note in the `owner-route-open-stat-writes` spec about trait and placeholder renames is done by ticket 01.
 - The world-tools ruling Q50 covers `location.move` only. Q4 and Q8 here extend it.
