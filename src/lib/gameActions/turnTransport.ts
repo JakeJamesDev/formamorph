@@ -14,6 +14,7 @@ import type { DebugTurn, GameViewStore } from '@/lib/gameViewState';
 import { cantFitLanding, type CantFitLanding } from '@/lib/hostedAi/cantFitTurn';
 import { hostedSession } from '@/lib/hostedAi/hostedSession';
 import { narrationRevealListener, type CrawlReveal, type PacedReveal } from '@/lib/narrationRevealListener';
+import { formerRowsIn } from '@/lib/oldNames';
 import { openOutputRun, type OutputRun } from '@/lib/outputRun';
 import { toolsSupported } from '@/lib/reasoningEffort';
 import { getRevealReleased } from '@/lib/revealTimingStore';
@@ -289,7 +290,7 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
     const { cast, prior, hidden, names, old } = run.sceneListContext.current;
     const entities = names ? [...names.current.characters] : sent;
     const isHidden = hiddenNameCheck(hidden, entities);
-    playStore.set('visibleEntities', (previous) => buildSceneList({ cast, entities, former: [...names?.former.characters ?? [], ...old?.rowsIn(event.text) ?? []], narrationSoFar: event.text, priorNarration: prior, previous })
+    playStore.set('visibleEntities', (previous) => buildSceneList({ cast, entities, former: [...formerRowsIn(event.text, names?.former.characters ?? []), ...old?.rowsIn(event.text) ?? []], narrationSoFar: event.text, priorNarration: prior, previous })
       .filter((row) => !isHidden(row.name) && !old?.isDeleted(row.name)));
   };
 

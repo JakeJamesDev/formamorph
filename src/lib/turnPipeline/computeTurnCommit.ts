@@ -6,7 +6,7 @@ import type { ClockReading, WorldCalendar } from '@/lib/gameClock';
 import { FLAT_HOURS_PER_TURN, readingHours } from '@/lib/gameClock';
 import { materializeDiscoveredEntity } from '@/lib/runtimeCharacters';
 import { withIdsFor, withNameOf } from '@/lib/characterIds';
-import { sameCharacterName } from '@/lib/entityMatch';
+import { isNameAmong, sameCharacterName } from '@/lib/entityMatch';
 import type { OldNames } from '@/lib/oldNames';
 import { randomUUID } from '@/lib/uuid';
 import type { FoundSkillUse, SkillScene } from '@/lib/skillPass';
@@ -71,6 +71,8 @@ export interface TurnCommitContext {
   codeWrites?: WorldWrites;
   /** Names a code discovery leaves alone: every entity's. Absent ⇒ none. */
   heldNames?: readonly string[];
+  /** The names characters had before a rename in this turn. A `discover` of one adds nobody. */
+  formerNames?: readonly string[];
   /** The old and deleted names. A `discover` of one adds nobody. */
   oldNames?: OldNames;
   /** Who the turn's participants and diaries can name, for the ids it saves. */
@@ -346,7 +348,7 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
 
   const newEntityId = context.newEntityId ?? randomUUID;
   const held = (name: string) => [...context.heldNames ?? [], ...context.knownDiscoveredNames].some((known) => sameCharacterName(known, name))
-    || !!context.oldNames?.isTaken(name);
+    || isNameAmong(name, context.formerNames ?? []) || !!context.oldNames?.isTaken(name);
   let entities = turn.entities ?? [];
   for (const { name, description } of writes.discover ?? []) {
     if (held(name)) continue;

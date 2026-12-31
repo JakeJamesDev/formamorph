@@ -24,7 +24,7 @@ export interface CastNames {
   allFormer: NamedCast;
 }
 
-type WorldExclusions = Required<Pick<CandidateExclusions, 'characters' | 'terms'>>;
+type WorldExclusions = Required<Pick<CandidateExclusions, 'characters' | 'terms'>> & Pick<CandidateExclusions, 'former'>;
 type Named = Pick<Entity, 'id' | 'name'>;
 
 export const NOBODY: NamedCast = { characters: [], places: [] };
@@ -128,7 +128,8 @@ export const looseNamesIn = (
   text: string, candidates: readonly string[], characters: readonly Entity[], former: readonly Entity[] = [],
 ): string[] => candidates.filter((name) => matchNamesLoose(text, formsOf(name, characters, former)).length > 0);
 
-/** The exclusions of both moments, so a name from before a rename is nobody new either. */
-export const joinExclusions = (a: WorldExclusions, b: WorldExclusions): WorldExclusions => ({
-  characters: [...new Set([...a.characters, ...b.characters])], terms: [...new Set([...a.terms, ...b.terms])],
+/** The exclusions after a rename, with the names from `before` it, so none of those is somebody new. */
+export const joinExclusions = (now: WorldExclusions, before: WorldExclusions): WorldExclusions => ({
+  characters: now.characters, terms: [...new Set([...now.terms, ...before.terms])],
+  former: [...new Set([...before.former ?? [], ...before.characters])].filter((name) => !now.characters.includes(name)),
 });

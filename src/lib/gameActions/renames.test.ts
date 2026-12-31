@@ -6,6 +6,7 @@ import { harborWorld } from '@/test/harborWorld';
 import { callingTool, type MoveReplies } from '@/test/moveTurns';
 import { phValues } from '@/test/placeholderValues';
 import { playedGame, playedGameSuite, type PlayedGame } from '@/test/playedGame';
+import { oneRoutine } from '@/test/routines';
 import { hanging } from '@/test/turnActionsFixture';
 import { waitSoon } from '@/test/waitSoon';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
@@ -119,6 +120,64 @@ describe('a character renamed in the turn', () => {
     expect(seen()).toEqual([['Vexora', true]]);
     expect(asked('choices')).toContain('**Vexora**');
     expect(game.calls('discoverEntity')).toBe(0);
+  });
+
+  describe('from a name of everyday words', () => {
+    const toIlsa: BooleanWorldOption = {
+      ...renamed, onPins: [{ placeholderId: 'who', value: 'Ilsa' }], offPins: [{ placeholderId: 'who', value: 'Guard' }],
+    };
+    const guardWorld = (over: Partial<World>) => worldOf({
+      entities: [character('guard', chip('who'))], ...over, options: [toIlsa],
+      placeholders: [{ id: 'who', name: 'Who', values: phValues(['Guard', 'Ilsa']) }],
+    });
+    const acts = (name: string) => `The wind drops. ${name} nods and says, "I am ${name}." The wind thanks ${name}, then ${name} smiles at the wind.`;
+
+    it.each(WAYS.slice(0, 2))('leaves a longer name to a new character, by %s', async (_way, over) => {
+      open(guardWorld(over));
+      await turn(acts('Guard Vorn'));
+      expect(game.turn().entities).toEqual(['Guard Vorn']);
+      expect(seen()).toEqual([['Guard Vorn', true]]);
+    });
+
+    it.each(WAYS.slice(0, 2))('still finds them by the whole name, by %s', async (_way, over) => {
+      open(guardWorld(over));
+      await turn(acts('Guard'));
+      expect(game.turn().entities).toEqual(['Ilsa']);
+      expect(seen()).toEqual([['Ilsa', true]]);
+    });
+
+    it('lists no renamed character while a longer name streams in', async () => {
+      open(guardWorld(before(OPTION)));
+      narrate = (signal) => hanging(sseReply('Guard Vorn lifts the lantern. The wind').slice(0, -1), signal);
+      sendOnly();
+      await waitSoon(() => expect(game.state().fullMessageHistory.at(-1)?.content).toContain('The wind'));
+      expect(seen()).toEqual([]);
+      game.actions.abortGeneration();
+      await game.settled();
+    });
+
+    it.each([['Guard Vorn', ['Guard Vorn']], ['Guard', []]])('lets a script discover the longer name only: %s', async (name, added) => {
+      open(guardWorld({ scripts: [script('b', 'before', OPTION), script('a', 'after', `discover('${name}', 'A stranger.');`)] }));
+      await turn('The wind drops.');
+      expect(game.state().discoveredEntities.map(({ entity }) => entity.name)).toEqual(added);
+    });
+
+    it.each([['Guard Vorn', 'yard'], ['Guard', 'square']])('calls them over from a place next door by the whole name only: %s', async (name, place) => {
+      const away = character('guard', chip('who'), {
+        kind: 'unique', locations: ['yard'], routines: oneRoutine([{ id: 'start', place: 'yard', weight: 1, schedule: [] }], 'anywhere'),
+      });
+      open(guardWorld({
+        ...before(OPTION), entities: [away], locations: [SQUARE, HALL, { id: 'yard', name: 'Yard', parentId: 'square' } as GameLocation],
+      }));
+      await turn(`${name} lifts the lantern.`);
+      expect(game.state().entityPositions.guard).toBe(place);
+    });
+
+    it('meets nobody by a longer name', async () => {
+      open(guardWorld({ ...before(OPTION), entities: [character('guard', chip('who'), { strangerName: 'a hooded figure' })] }));
+      await turn(acts('Guard Vorn'));
+      expect(game.state().metEntities).toEqual([]);
+    });
   });
 
   it('stays in the scene through the turns before, under the new name', async () => {

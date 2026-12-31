@@ -39,6 +39,7 @@ import { farDestinationNames, walkableDestinationEntries } from '@/lib/locationC
 import { playthroughBooks, withLoreToggles } from '@/lib/loreToggles';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { closedTurns } from '@/lib/memoryView';
+import { formerRowsIn } from '@/lib/oldNames';
 import type { PersonaPick } from '@/lib/persona';
 import type { PlayNames, PlayReads, PlayState } from '@/lib/playReads';
 import { NO_BOX_SHARE, NO_EARLY_GO, type PlaythroughStore } from '@/lib/playthroughState';
@@ -875,7 +876,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           changeLocation(turnLocation);
           addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: turnLocation.name }));
         }
-        meetNamed(turnNarration, (turnLocation ?? currentLocation)?.id, startReads, [...named.allEntities, ...castNames.former.characters, ...oldNames().rowsIn(turnNarration)]);
+        meetNamed(turnNarration, (turnLocation ?? currentLocation)?.id, startReads, [...named.allEntities, ...formerRowsIn(turnNarration, castNames.former.characters), ...oldNames().rowsIn(turnNarration)]);
         const sceneEntities = presentSceneEntities(
           named.allEntities,
           turnParticipants,
@@ -1231,7 +1232,8 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         fixedTurnHours,
         calendar,
         codeWrites: turnWorldWrites,
-        heldNames: [...named.entities, ...castNames.former.characters].map((entity) => entity.name),
+        heldNames: named.entities.map((entity) => entity.name),
+        formerNames: castNames.former.characters.map((entity) => entity.name),
         cast: named.allEntities,
         oldNames: oldNames(),
         diaryNames: named.diaryNames,

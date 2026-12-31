@@ -29,6 +29,10 @@ function isWholeIn(text: string, name: string): boolean {
   return matchNames(rest, [name], { partial: false }).length > 0;
 }
 
+/** `rows` as `text` can bear them out: a former name of everyday words counts only where it is the whole name. */
+export const formerRowsIn = (text: string, rows: readonly Entity[]): Entity[] =>
+  rows.filter((row) => !isEverydayName(row.name) || isWholeIn(text, row.name));
+
 /**
  * `given` is each name the turns gave a character, the latest turn first. `cast` is every character the playthrough
  * holds, `characters` those the reply is read over, and `suppressed` the names the player deleted.
@@ -55,6 +59,6 @@ export function oldNamesOf(
       const found = meansNow(name) ? undefined : formerIn(readable, name);
       return found ? byId.get(found.id)!.name : name;
     },
-    rowsIn: (text) => rows.filter((row) => !isEverydayName(row.name) || isWholeIn(text, row.name)),
+    rowsIn: (text) => formerRowsIn(text, rows),
   };
 }

@@ -1,7 +1,7 @@
 import type { Entity, GameLocation, SceneEntity } from "@/types";
 import { idsAt, positionsIn } from "../entityPlaces";
 import { castNamesIn, looseNamesIn } from "../castNames";
-import type { OldNames } from "../oldNames";
+import { formerRowsIn, type OldNames } from "../oldNames";
 import { isNameAmong, matchNames, matchNamesLoose, sameCharacterName, stripQuotedSpeech } from "../entityMatch";
 import { extractCharacterCandidates, collectCandidateEvidence, type CandidateExclusions } from "../characterCandidates";
 import { buildSceneList, type DirectorCastMember } from "../stagedPlanning";
@@ -66,8 +66,8 @@ export function readNarration(input: NarrationReadingInput): NarrationReading {
   const leftOut = (name: string) => hidden(name) || !!old?.isDeleted(name);
 
   const prose = stripQuotedSpeech(narration);
-  const inProse = [...former, ...old?.rowsIn(prose) ?? []];
-  const inNarration = [...former, ...old?.rowsIn(narration) ?? []];
+  const inProse = [...formerRowsIn(prose, former), ...old?.rowsIn(prose) ?? []];
+  const inNarration = [...formerRowsIn(narration, former), ...old?.rowsIn(narration) ?? []];
   // An old name counts by the match below, and only where this reply has it: earlier turns keep its evidence.
   const narratedNames = extractCharacterCandidates(prose, exclusions, collectCandidateEvidence(priorNarration))
     .filter((name) => !old || old.nameNow(name) === name);

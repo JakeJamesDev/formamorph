@@ -23,7 +23,8 @@ import type { PlaythroughStore } from '@/lib/playthroughState';
 import { logTo } from '@/lib/playthroughWrites';
 import { scriptPlaces } from '@/lib/positionPlay';
 import { partOf, playedEntityIds } from '@/lib/scope';
-import { sameCharacterName } from '@/lib/entityMatch';
+import { isNameAmong } from '@/lib/entityMatch';
+import { formerRowsIn } from '@/lib/oldNames';
 import { pruneScriptPins } from '@/lib/scriptPins';
 import type { ScriptPromptHost } from '@/lib/scriptPrompts';
 import { addTell, NO_SHOWS, pruneTells } from '@/lib/scriptTells';
@@ -280,7 +281,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
       ignoresDiscover: (name) => {
         const { replaced, names } = run.runningTurn.current?.reads ?? {};
         // A rename in this turn can reach no stored turn, so the followed cast answers for it.
-        return !!names?.former.characters.some((former) => sameCharacterName(former.name, name))
+        return isNameAmong(name, (names?.former.characters ?? []).map((former) => former.name))
           || oldNamesFrom(state, play, run, reads.allEntities(), state.fullMessageHistory, replaced).isTaken(name);
       },
       pinsFor: reads.pinsFor, ...resolvers, prompts: port.prompts,
@@ -602,7 +603,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
       mode: 'live', commit: turnCommit, signal, location: turn.location, thresholdStats: playedSideAt(r, start), context: turn.context,
       entityMove: turn.entityMove, prose: turn.prose, told: turn.told, queuedChanges: turn.queuedChanges, action: turn.action, onCallWorld: turn.onCallWorld,
       entities: r.cast(undefined, names).entities, allEntities: r.allEntities(undefined, names), locations: r.places(undefined, names).locations,
-      former: [...running.reads.names?.former.characters ?? [], ...turn.context.oldNames?.rowsIn(turn.prose) ?? []],
+      former: [...formerRowsIn(turn.prose, running.reads.names?.former.characters ?? []), ...turn.context.oldNames?.rowsIn(turn.prose) ?? []],
     }, landingOf(running, () => toolCalls?.armed('after') ?? [], start.runtimeItems, undefined, start),
     turnScripts({}, { live: liveOutputSource(running) }));
     if (run.landingController.current?.signal === signal) run.landingController.current = null;
