@@ -138,6 +138,8 @@ return health;
 
 A name with a space needs brackets: `stats["Hit Points"].value`. An unknown name reads as a blank entry, with every number `0` and `enabled` false. A typo never throws.
 
+The editor underlines an unknown name and offers the nearest one. It checks text too, such as `location.move("<Location>")` or `location.name === "<Location>"`.
+
 In an entity's script, read the entity's own stats through `owner.stats`. Read another entity's stats through `entities.<Entity>.stats`:
 
 ```javascript

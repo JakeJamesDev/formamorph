@@ -19,7 +19,7 @@ import type { CodeSurface } from '@/lib/codeSurface';
 import type { CodeWorldLookup } from '@/lib/codeWorldLookup';
 import type { CodeCardNavigation } from '@/lib/codeCardNavigation';
 import type { CodeSession } from '@/components/prompt/codeSession';
-import type { CodeEntityNames, CodePlaceholders, CodeTraitPlace } from '@/lib/statCodeAnalysis';
+import type { CodeEntityNames, CodePlaceholders, CodeTraitPlace, SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 
 function InsertMenu({ items, label, Icon, onPick }: {
   items: readonly InsertSnippet[]; label: string; Icon: LucideIcon; onPick: (snippet: InsertSnippet) => void;
@@ -88,6 +88,12 @@ interface CodeAreaProps {
   entities?: readonly CodeEntityNames[];
   /** The world's location code names, completed after `locations` and suggested and listed by the Variable menu. */
   locations?: readonly string[];
+  /** The ids a call takes in place of a location name. */
+  locationIds?: readonly string[];
+  /** The item, Effect or Skill that has the script. */
+  selfEntry?: SurfaceAnalysisOptions['selfEntry'];
+  /** The code runs outside the world these lists come from. */
+  offWorld?: true;
   /** The World Option names, checked after `options`. */
   optionNames?: readonly string[];
   /** The names the world's Openings carry, checked after `opening.name`. */
@@ -360,6 +366,9 @@ export function CodeArea(props: CodeAreaProps) {
         traits: latest.current.traits?.map((trait) => trait.name),
         entities: latest.current.entities,
         locations: latest.current.locations,
+        locationIds: latest.current.locationIds,
+        selfEntry: latest.current.selfEntry,
+        offWorld: latest.current.offWorld,
         items: latest.current.items,
         currencies: latest.current.currencies,
         effects: latest.current.effects,
@@ -418,6 +427,8 @@ export function CodeArea(props: CodeAreaProps) {
   useEffect(() => { session?.setTraits(traitNames); }, [session, traitNames]);
   useEffect(() => { session?.setEntities(props.entities); }, [session, props.entities]);
   useEffect(() => { session?.setLocations(props.locations); }, [session, props.locations]);
+  const { locationIds, selfEntry, offWorld } = props;
+  useEffect(() => { session?.setScope({ locationIds, selfEntry, offWorld }); }, [session, locationIds, selfEntry, offWorld]);
   const { items, currencies, effects, skills, bodies, equipSlots } = props;
   useEffect(() => {
     session?.setRecords({ items, currencies, effects, skills, bodies, equipSlots });

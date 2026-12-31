@@ -55,7 +55,7 @@ describe('entities in stat code', () => {
   it('warns on an unknown entity name with a suggestion, since a library entity can have it', () => {
     const [problem] = statCodeDiagnostics('return entities.Mia.traits.Scarred.enabled ? 1 : 0;', { entities });
     expect(problem).toMatchObject({ severity: 'warning' });
-    expect(problem.message).toBe('Unknown entity name “Mia”. A library entity can have it. Did you mean “Mira”?');
+    expect(problem.message).toBe('Unknown entity name “Mia”. A library or discovered entity can have it. Did you mean “Mira”?');
   });
 
   it('warns on a trait the entity’s set does not have, and reads the later entity’s set for a shared name', () => {

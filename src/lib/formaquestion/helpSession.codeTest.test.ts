@@ -392,7 +392,8 @@ describe('a code test call in every timing and on every owner', () => {
     );
     // A Blueprint trait's owners vary, so the reader leaves `owner.stats` unchecked.
     expect(wary).toEqual(ran([], { dropped: ['Unknown stat names. Writes ignored: owner.stats.Rage.value.'] }));
-    expect(nope).toEqual(ran(['stats.Int.value = 9']));
+    // The world has no trait with the compared name, which warns and still runs.
+    expect(nope).toEqual({ ...ran(['stats.Int.value = 9']), warnings: [{ line: 1, message: 'No trait is named “Nope”.', text: "'Nope'" }] });
   });
 
   it('asks for the name of a trait it was not given', async () => {

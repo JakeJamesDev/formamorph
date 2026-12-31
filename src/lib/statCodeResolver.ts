@@ -597,6 +597,13 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     return slot && key !== null ? { kind: 'text', ...slot, key, from: node.from, to: node.to } : null;
   }
 
+  /** What the key of a member expression names, or null where it names nothing. */
+  function memberName(node: SyntaxNode): ResolvedCodeName | null {
+    const ref = nameKey(node, code);
+    // The object of a member is no key of it.
+    return ref && node.firstChild && ref.from > node.firstChild.from ? stepName(node, ref) : null;
+  }
+
   /** Every Script Name in the code, in code order. */
   function names(): ScriptName[] {
     const found: ScriptName[] = [];
@@ -608,9 +615,7 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
         if (written) found.push(written);
       }
       if (node.name !== 'MemberExpression') continue;
-      const ref = nameKey(node, code);
-      // The object of a member is no key of it.
-      const name = ref && node.firstChild && ref.from > node.firstChild.from ? stepName(node, ref) : null;
+      const name = memberName(node);
       if (name?.form === 'key' && name.kind !== 'global' && name.kind !== 'member' && name.kind !== 'declared' && name.kind !== 'slot') {
         found.push({ ...name, form: name.form });
       }
@@ -618,7 +623,7 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     return found.sort((a, b) => a.from - b.from);
   }
 
-  return { tree, valueOf, valueBefore, nameAt, names, slotAt: slotOf, isLayers };
+  return { tree, valueOf, valueBefore, nameAt, names, memberName, textName, slotAt: slotOf, isLayers };
 }
 
 /** The name at `pos` in `code`, or null where nothing the code reaches is named there. */

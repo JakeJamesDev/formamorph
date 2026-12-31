@@ -5829,15 +5829,26 @@
         "entity": "No entity is named “{{name}}”.",
         "dictionary": "No dictionary is named “{{name}}”.",
         "worldOption": "No World Option is named “{{name}}”.",
-        "opening": "No Opening is named “{{name}}”."
+        "opening": "No Opening is named “{{name}}”.",
+        "dictionaryEntry": "No dictionary entry is named “{{name}}”.",
+        "location": "No location is named “{{name}}”.",
+        "item": "No item is named “{{name}}”.",
+        "currency": "No Currency is named “{{name}}”.",
+        "effect": "No Effect is named “{{name}}”.",
+        "skill": "No Skill is named “{{name}}”.",
+        "body": "No Body is named “{{name}}”.",
+        "equipSlot": "No Equipment Slot is named “{{name}}”."
       },
       "unknownPlaceholder": "Unknown placeholder name “{{name}}”.",
       "unknownPlaceholderUnder": "Unknown placeholder name “{{name}}” under “{{parent}}”.",
       "shadowedChild": "Every placeholder has a {{name}} member, which shadows the placeholder named “{{name}}” under “{{parent}}”. Code can’t read that placeholder.",
       "unknownPersonaPlaceholder": "Unknown persona placeholder name “{{name}}”. A library persona can have it.",
       "ownerNoPlaceholder": "“{{owner}}” has no placeholder named “{{name}}”.",
+      "noOwnerPlaceholder": "No owner has a placeholder named “{{name}}”.",
+      "noOwnerTrait": "No owner has a trait named “{{name}}”.",
+      "dictionaryNoEntry": "“{{dictionary}}” has no entry named “{{name}}”.",
       "unknownLibraryName": {
-        "entity": "Unknown entity name “{{name}}”. A library entity can have it.",
+        "entity": "Unknown entity name “{{name}}”. A library or discovered entity can have it.",
         "dictionary": "Unknown dictionary name “{{name}}”. A library dictionary can have it."
       },
       "ownerNoStat": "“{{owner}}” has no stat named “{{name}}”.",

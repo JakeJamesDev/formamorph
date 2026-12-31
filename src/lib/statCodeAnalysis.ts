@@ -15,7 +15,6 @@ import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import { placeholderKindNoun } from '@/lib/placeholders';
 import { hasEntityKey } from '@/lib/statCodeNames';
 import { memberRenameKey } from '@/lib/codeRenameChains';
-import { openingNameReferences } from '@/lib/openingNameCode';
 import { rewrittenKey } from '@/lib/codeRenameChains';
 import { findSlotRanges, parseTemplateSlots } from '@/lib/statCodeTemplates';
 import type { Placeholder } from '@/types';
@@ -32,7 +31,7 @@ import {
   walkPlaceholderPath, type PlaceholderPathMap, type PlaceholderPathNode,
 } from '@/lib/statCodePaths';
 import {
-  codeResolver, declaredNames, keyOwner, memberKey, parseCode, statLikeNames,
+  codeResolver, declaredNames, keyOwner, memberKey, statLikeNames,
   type ArrayElement, type CodeOwnerKind, type CodeValue, type EntryRef, type PlaceholderOwner, type RecordKind, type ResolvedCodeName, type ScriptNameKind,
   type StatOwner, type TraitOwner,
 } from '@/lib/statCodeResolver';
@@ -166,6 +165,10 @@ export interface AnalysisOptions {
   entities?: readonly CodeEntityNames[];
   /** The world's location code names, in authored order. Absent, location names are not offered. */
   locations?: readonly string[];
+  /** The world's location ids, which a `move` call takes too. */
+  locationIds?: readonly string[];
+  /** The code doesn't run in the world these lists come from, so no place or record name is checked. */
+  offWorld?: true;
   /** The world's items, Currencies, Effects and Skills under their code names: what each map keys. Absent, that
    *  map's names are not offered. */
   items?: readonly CodeRecordName[];
@@ -190,6 +193,9 @@ export interface AnalysisOptions {
   /** The name of the stat the code belongs to, so a write to that name counts as its own: through
    *  `owner.stats` in an owned box, through `stats` in a global stat's. */
   selfName?: string;
+  /** The item, Effect or Skill that has the script, whose placeholders `self.placeholders` holds. `ownsList` says the
+   *  whole placeholder list is its own, as off world. Absent, those names are neither offered nor checked. */
+  selfEntry?: CodeRecordName & { ownsList?: true };
   /** What a card asks the world when it opens. Absent, cards show no World Details. Never a lint input. */
   lookup?: CodeWorldLookup;
 }
@@ -293,7 +299,6 @@ const KEY_STEP = String.raw`(?:\??\.([A-Za-z_$][\w$]*)|\??\.?\[\s*["']([^"'\\]*)
  *  in group 1 or 2, absent for the other two. */
 const OWNER_STATS_MAP = `(?:entities${KEY_STEP}|persona|owner)\\??\\.stats`;
 /* eslint-enable no-restricted-syntax */
-const OWNER_STATS_EXPRESSION = new RegExp(`^${OWNER_STATS_MAP}$`);
 /** One entry of any stat map, the key literal or computed: every key reads a stat, if only a blank one. The
  *  map is `stats`, or an owner's `stats`. */
 const STAT_ENTRY_EXPRESSION = new RegExp(`^(?:stats|${OWNER_STATS_MAP})(\\??\\.[A-Za-z_$][\\w$]*|\\??\\.?\\[[^[\\]]*\\])$`);
@@ -302,9 +307,6 @@ const STAT_ENTRY_EXPRESSION = new RegExp(`^(?:stats|${OWNER_STATS_MAP})(\\??\\.[
 const ITERATED_STAT_EXPRESSION = new RegExp(
   `^Object\\.values\\(\\s*(?:stats|${OWNER_STATS_MAP})\\s*\\)(?:\\.(?:find|at|pop|shift)(?<args>\\(.*\\))|\\[[^[\\]]*\\])$`,
 );
-
-/** The entity an `entities.Name…` expression names, from a match of one of the patterns above. */
-const entityNamed = (match: RegExpExecArray) => match[1] ?? match[2];
 
 /** One entry per distinct entity name. `dotted` keeps only the names a `.` can reach. */
 const entityNameEntries = (entities: readonly CodeEntityNames[], dotted: boolean): SurfaceEntry[] =>
@@ -321,10 +323,6 @@ export const traitsOfEntity = (entities: readonly CodeEntityNames[], name: strin
 /** The last authored entity called `name`, which the sandbox keys. An unnamed one is not keyed. */
 export const keyedEntity = (entities: readonly CodeEntityNames[], name: string): CodeEntityNames | undefined =>
   (hasEntityKey(name) ? entities.findLast((entity) => entity.name === name) : undefined);
-
-/** The global an owner-stats match starts at: `persona`, `owner`, or `entities`. */
-const statsRootOf = (match: RegExpExecArray): 'persona' | 'owner' | 'entities' =>
-  (match[0].startsWith('persona') ? 'persona' : match[0].startsWith('owner') ? 'owner' : 'entities');
 
 /** The stat names a stat map keys: the world's, the box owner's, every persona entity's, or one entity's.
  *  Null where the names are not given. */
@@ -465,6 +463,12 @@ function placeholderWalk(
 ): { start: PlaceholderPathNode | null; segments: readonly string[] } | null {
   const { placeholders } = options;
   if (!placeholders) return null;
+  if (owner.route === 'self') {
+    const { selfEntry } = options;
+    if (!selfEntry) return null;
+    if (selfEntry.ownsList) return { start: null, segments: path };
+    return { start: pathMapOf(placeholders).owners.get(selfEntry.id) ?? emptyOwner(selfEntry.name), segments: path };
+  }
   if (owner.route === 'owner') {
     const ids = rules.owner ? options.lookup?.ownerEntityIds() : undefined;
     if (!ids) return null;
@@ -954,13 +958,22 @@ const suggested = (diagnostic: CodeDiagnostic, suggestion: string | null, missin
   return missing ? { ...diagnostic, missing } : diagnostic;
 };
 
-/** A fix on a map key, rewritten by the rename offer's key splice. Any other fix stays as it is. */
+/** `text` as a literal in the quote style `quote`. */
+function quotedText(quote: string, text: string): string {
+  const escaped = text.replaceAll('\\', '\\\\').replaceAll(quote, `\\${quote}`);
+  return `${quote}${quote === '`' ? escaped.replaceAll('${', '\\${') : escaped}${quote}`;
+}
+
+/** A fix on a name, written as the code writes it: a map key by the rename offer's key splice, and other quoted text
+ *  in its own quote style. Any other fix stays as it is. */
 function keyFix(fix: CodeFix, code: string, tree: Tree): CodeFix {
   const node = tree.resolveInner(fix.from, 1);
   const member = node.from === fix.from && node.to === fix.to ? keyOwner(node) : null;
   const object = member?.firstChild;
   const key = member && object && object.from < fix.from ? memberRenameKey(member, object, code) : null;
-  return key ? { ...fix, ...rewrittenKey(key, fix.insert) } : fix;
+  if (key) return { ...fix, ...rewrittenKey(key, fix.insert) };
+  const quote = code[fix.from];
+  return /["'`]/.test(quote) ? { ...fix, insert: quotedText(quote, fix.insert) } : fix;
 }
 
 /** Every name a node of `map` takes, under any owner. */
@@ -982,67 +995,11 @@ function checkSharedKey(map: PlaceholderPathMap, { name, from, to }: EntryRef): 
   return { from, to, severity: 'warning', message };
 }
 
-/**
- * What is wrong with a path: a name several world rows share, a segment that resolves to no entry, or a child whose
- * name loses to a member every entry has. Each complaint marks the segment that carries it.
- */
-function checkPlaceholderPath(refs: readonly EntryRef[], placeholders: CodePlaceholders): CodeDiagnostic[] {
-  const map = pathMapOf(placeholders);
-  const out: CodeDiagnostic[] = [];
-  // The first segment is the only one a duplicate rule applies to; below it, a name is either a child or
-  // nothing at all.
-  const shared = checkSharedKey(map, refs[0]);
-  if (shared) out.push(shared);
-  const { node, rest, shadowed } = walkPlaceholderPath(map, refs.map((ref) => ref.name));
-  if (rest.length === 0) return out;
-  const ref = refs[refs.length - rest.length];
-  if (shadowed && node) {
-    out.push(shadowedChild(ref, node));
-    return out;
-  }
-  // A member read off an entry is the path ending, not a miss.
-  if (node?.placeholder && isPlaceholderEntryMember(ref.name)) return out;
-  const candidates = node ? node.children.map((entry) => entry.name) : [...map.keys.keys()];
-  const suggestion = nearestName(ref.name, candidates);
-  const lead = node ? tx(($) => $.game.codeReport.analysis.unknownPlaceholderUnder, { name: ref.name, parent: placeholderPathLabel(node.path) })
-    : tx(($) => $.game.codeReport.analysis.unknownPlaceholder, { name: ref.name });
-  const segments = refs.slice(0, refs.length - rest.length + 1).map((at) => at.name);
-  out.push(suggested({
-    from: ref.from, to: ref.to, severity: 'error', message: withSuggestion(lead, suggestion),
-  }, suggestion, !suggestion && !heldNear(ref.name, placeholderNames(map)) && { kind: 'placeholder', root: 'placeholders', segments }));
-  return out;
-}
-
 /** The warning for a child that a member of every placeholder entry shadows. */
 const shadowedChild = (ref: EntryRef, parent: PlaceholderPathNode): CodeDiagnostic => ({
   from: ref.from, to: ref.to, severity: 'warning',
   message: tx(($) => $.game.codeReport.analysis.shadowedChild, { name: ref.name, parent: placeholderPathLabel(parent.path) }),
 });
-
-/** What is wrong with a path through an owner's `placeholders`: a key that resolves to no placeholder, or a child that
- *  loses to a member. A warning, since a library owner can carry it. */
-function checkOwnedPlaceholderPath(
-  chain: PlaceholderChain, placeholders: CodePlaceholders, options: AnalysisOptions, rules: StatRules,
-): CodeDiagnostic | null {
-  const route = routeOfChain(chain);
-  const start = routeStart(route, placeholders, options, rules);
-  if (!start || !chain.refs.length) return null;
-  const map = pathMapOf(placeholders);
-  const { node, rest, shadowed } = walkPlaceholderPath(map, route.segments, start);
-  if (rest.length === 0 || !node) return null;
-  const ref = chain.refs[chain.refs.length - rest.length];
-  if (shadowed) return shadowedChild(ref, node);
-  if (node.placeholder && isPlaceholderEntryMember(ref.name)) return null;
-  const lead = node !== start
-    ? tx(($) => $.game.codeReport.analysis.unknownPlaceholderUnder, { name: ref.name, parent: placeholderPathLabel(node.path) })
-    : chain.kind === 'persona' ? tx(($) => $.game.codeReport.analysis.unknownPersonaPlaceholder, { name: ref.name })
-      : tx(($) => $.game.codeReport.analysis.ownerNoPlaceholder, { owner: route.owner, name: ref.name });
-  const suggestion = nearestName(ref.name, node.children.map((child) => child.name));
-  const segments = [...route.owner === undefined ? [] : [route.owner], ...route.segments.slice(0, route.segments.length - rest.length + 1)];
-  return suggested({
-    from: ref.from, to: ref.to, severity: 'warning', message: withSuggestion(lead, suggestion),
-  }, suggestion, !suggestion && !heldNear(ref.name, placeholderNames(map)) && { kind: 'placeholder', root: ROUTE_GLOBAL[chain.kind], segments });
-}
 
 /** What is wrong with an assignment to a whole owned placeholder rather than to its `value`. */
 function checkOwnedEntryWrite(
@@ -1333,67 +1290,272 @@ function checkOwnerName(ref: EntryRef, names: readonly string[], noun: 'entity' 
   );
 }
 
-const checkEntityName = (ref: EntryRef, entities: readonly CodeEntityNames[]) =>
-  checkOwnerName(ref, keyedEntityNames(entities), 'entity');
-
-/** A stat key off an owner's `stats`: the map `entities.Name.stats`, `persona.stats` or `owner.stats`, and the key. */
-function ownerStatRef(node: SyntaxNode, code: string): { match: RegExpExecArray; ref: EntryRef } | null {
-  const map = node.firstChild;
-  if (map?.name !== 'MemberExpression') return null;
-  const match = OWNER_STATS_EXPRESSION.exec(code.slice(map.from, map.to));
-  const ref = match && memberKey(node, code);
-  return match && ref?.name ? { match, ref } : null;
-}
-
-/** What is wrong with a stat name off an owner's `stats`. The owner's own list is exact: an unknown name is an
- *  error, but a warning in a Blueprint box, where an owner can hold more than its group. Another entity's or the
- *  persona's can be a library entity's, so it is only a warning. */
-function checkOwnerStatName(
-  { match, ref }: { match: RegExpExecArray; ref: EntryRef }, options: AnalysisOptions,
-): CodeDiagnostic | null {
-  const root = statsRootOf(match);
-  if (root === 'owner') {
+/** What is wrong with a stat key. The world's list and the owner's own are exact: an unknown name is an error, but a
+ *  warning in a Blueprint box, where an owner can hold more than its group. Another entity's or the persona's can be a
+ *  library entity's, so it is only a warning. */
+function checkStatKey(owner: StatOwner, ref: EntryRef, options: AnalysisOptions): CodeDiagnostic | null {
+  if (owner.route === 'world') {
+    return options.statNames
+      ? checkEntryName(ref, options.statNames, 'stat', undefined, { kind: 'stat', root: 'stats', segments: [ref.name] }) : null;
+  }
+  if (owner.route === 'owner') {
     const problem = options.ownerStatNames ? checkEntryName(ref, options.ownerStatNames, 'stat') : null;
     return problem && options.owner === 'blueprint' ? { ...problem, severity: 'warning' } : problem;
   }
-  const entity = root === 'entities' && options.entities ? keyedEntity(options.entities, entityNamed(match)) : undefined;
-  const withStats = root === 'persona' ? (options.entities ?? []).filter((each) => each.persona && each.stats) : entity?.stats ? [entity] : [];
+  if (owner.route === 'unnamed') return null;
+  const entity = owner.route === 'entity' && options.entities ? keyedEntity(options.entities, owner.entity) : undefined;
+  const withStats = owner.route === 'persona'
+    ? (options.entities ?? []).filter((each) => each.persona && each.stats) : entity?.stats ? [entity] : [];
   if (withStats.length === 0) return null;
   const names = [...new Set(withStats.flatMap((each) => each.stats ?? []))];
   if (names.includes(ref.name)) return null;
   const lead = entity ? tx(($) => $.game.codeReport.analysis.ownerNoStat, { owner: entity.name, name: ref.name })
     : tx(($) => $.game.codeReport.analysis.unknownPersonaStat, { name: ref.name });
-  const suggestion = nearestName(ref.name, names);
-  return suggested({ from: ref.from, to: ref.to, severity: 'warning', message: withSuggestion(lead, suggestion) }, suggestion);
+  return nearWarning(ref, lead, names);
+}
+
+/** A warning on `ref` with the nearest of `names` as its fix. */
+function nearWarning({ name, from, to }: EntryRef, lead: string, names: readonly string[], missing: MissingName | false = false): CodeDiagnostic {
+  const suggestion = nearestName(name, [...new Set(names)]);
+  return suggested({ from, to, severity: 'warning', message: withSuggestion(lead, suggestion) }, suggestion, missing);
 }
 
 /** What is wrong with a trait name on a known entity: its set has no trait called that. A later library
  *  entity can take the name with another set, so this is only a warning. */
 function checkEntityTraitName(
-  { entity, trait }: { entity: EntryRef; trait: EntryRef }, entities: readonly CodeEntityNames[], held: ReadonlySet<string>,
+  entity: string, trait: EntryRef, entities: readonly CodeEntityNames[], held: ReadonlySet<string>,
 ): CodeDiagnostic | null {
-  const names = traitsOfEntity(entities, entity.name);
+  const names = traitsOfEntity(entities, entity);
   if (!names || names.includes(trait.name)) return null;
-  const suggestion = nearestName(trait.name, [...new Set(names)]);
-  const lead = tx(($) => $.game.codeReport.analysis.ownerNoTrait, { owner: entity.name, name: trait.name });
-  return suggested(
-    { from: trait.from, to: trait.to, severity: 'warning', message: withSuggestion(lead, suggestion) },
-    suggestion, !heldNear(trait.name, held) && { kind: 'trait', root: 'entities', segments: [entity.name, trait.name] },
-  );
+  const lead = tx(($) => $.game.codeReport.analysis.ownerNoTrait, { owner: entity, name: trait.name });
+  return nearWarning(trait, lead, names, !heldNear(trait.name, held) && { kind: 'trait', root: 'entities', segments: [entity, trait.name] });
 }
 
 /** What is wrong with a persona trait name: no persona in the world holds it. A library persona may still
  *  hold it, so this is only a warning. */
-function checkPersonaTraitName({ name, from, to }: EntryRef, names: readonly string[], held: ReadonlySet<string>): CodeDiagnostic | null {
-  if (names.includes(name)) return null;
-  const lead = tx(($) => $.game.codeReport.analysis.unknownPersonaTrait, { name });
-  const suggestion = nearestName(name, [...new Set(names)]);
-  return suggested(
-    { from, to, severity: 'warning', message: withSuggestion(lead, suggestion) },
-    suggestion, !heldNear(name, held) && { kind: 'trait', root: 'persona', segments: [name] },
-  );
+function checkPersonaTraitName(ref: EntryRef, names: readonly string[], held: ReadonlySet<string>): CodeDiagnostic | null {
+  if (names.includes(ref.name)) return null;
+  const lead = tx(($) => $.game.codeReport.analysis.unknownPersonaTrait, { name: ref.name });
+  return nearWarning(ref, lead, names, !heldNear(ref.name, held) && { kind: 'trait', root: 'persona', segments: [ref.name] });
 }
 
+/** The entities `owner` holds, where the box knows its owner as well as its `owner.stats` check does. */
+function knownOwners(options: AnalysisOptions): readonly CodeEntityNames[] | null {
+  const ids = options.owner && options.ownerStatNames ? options.lookup?.ownerEntityIds() : undefined;
+  const held = ids && options.entities?.filter((entity) => ids.includes(entity.id));
+  return held?.length ? held : null;
+}
+
+/** What is wrong with a trait name on `owner`. Only a warning: an owner can gain a trait in play. */
+function checkOwnerTraitName(ref: EntryRef, options: AnalysisOptions): CodeDiagnostic | null {
+  const owners = knownOwners(options);
+  const names = owners && traitNamesOf(options, { route: 'owner' });
+  if (!owners || !names || names.includes(ref.name)) return null;
+  const lead = owners.length === 1 ? tx(($) => $.game.codeReport.analysis.ownerNoTrait, { owner: owners[0].name, name: ref.name })
+    : tx(($) => $.game.codeReport.analysis.noOwnerTrait, { name: ref.name });
+  return nearWarning(ref, lead, names);
+}
+
+/** What the checks of one reading share. */
+interface NameCheck {
+  options: AnalysisOptions;
+  rules: StatRules;
+  personaTraits: readonly string[] | null;
+  heldTraits: ReadonlySet<string>;
+}
+
+type PlaceholderName = Extract<ResolvedCodeName, { kind: 'placeholder' }>;
+
+/** The walk a placeholder key ends, from where its route starts, or null where the box can't check it. */
+function checkedWalk(owner: PlaceholderOwner, path: readonly string[], { options, rules }: NameCheck) {
+  if (owner.route === 'owner' && !knownOwners(options)) return null;
+  const walk = placeholderWalk(owner, path, options, rules);
+  if (!walk || !options.placeholders) return null;
+  const map = pathMapOf(options.placeholders);
+  return { map, start: walk.start, ...walkPlaceholderPath(map, walk.segments, walk.start) };
+}
+
+/** The one entry an owned route reads, where the box can name it. */
+function placeholderOwnerName(owner: PlaceholderOwner, options: AnalysisOptions): string | undefined {
+  switch (owner.route) {
+    case 'entity': return owner.entity;
+    case 'dictionary': return owner.dictionary;
+    case 'item': return owner.item;
+    case 'self': return options.selfEntry?.name;
+    case 'owner': {
+      const owners = knownOwners(options);
+      return owners?.length === 1 ? owners[0].name : undefined;
+    }
+    default: return undefined;
+  }
+}
+
+/**
+ * What is wrong with one key of a placeholder path: a name several of the world's rows share, or a key that resolves
+ * to no placeholder. The world's own list is exact; an owned one is a warning, since a library owner can carry it.
+ */
+function checkPlaceholderKey({ owner, path, key: name, from, to }: PlaceholderName, check: NameCheck): CodeDiagnostic[] {
+  const walked = checkedWalk(owner, path, check);
+  if (!walked) return [];
+  const { map, start, node, rest, shadowed } = walked;
+  const ref: EntryRef = { name, from, to };
+  const world = owner.route === 'world';
+  // The first key is the only one a duplicate rule applies to; below it, a name is either a child or nothing.
+  const shared = world && path.length === 1 ? checkSharedKey(map, ref) : null;
+  const out = shared ? [shared] : [];
+  // Two or more keys left means an earlier key carries the complaint.
+  if (rest.length !== 1) return out;
+  if (shadowed && node) return [...out, shadowedChild(ref, node)];
+  if (node?.placeholder && isPlaceholderEntryMember(name)) return out;
+  const under = node !== start && node
+    ? tx(($) => $.game.codeReport.analysis.unknownPlaceholderUnder, { name, parent: placeholderPathLabel(node.path) }) : null;
+  const ownerName = placeholderOwnerName(owner, check.options);
+  const lead = under ?? (world ? tx(($) => $.game.codeReport.analysis.unknownPlaceholder, { name })
+    : owner.route === 'persona' ? tx(($) => $.game.codeReport.analysis.unknownPersonaPlaceholder, { name })
+      : ownerName === undefined ? tx(($) => $.game.codeReport.analysis.noOwnerPlaceholder, { name })
+        : tx(($) => $.game.codeReport.analysis.ownerNoPlaceholder, { owner: ownerName, name }));
+  const candidates = node ? node.children.map((child) => child.name) : [...map.keys.keys()];
+  const suggestion = nearestName(name, candidates);
+  // A run can add a missing name only on the routes it reaches by path.
+  const root: MissingName['root'] | null = owner.route === 'world' ? 'placeholders' : owner.route === 'entity' ? 'entities'
+    : owner.route === 'persona' ? 'persona' : owner.route === 'dictionary' ? 'dictionaries' : null;
+  const segments = [...(!world && owner.route !== 'persona' && ownerName !== undefined ? [ownerName] : []), ...path];
+  const missing = root && !suggestion && !heldNear(name, placeholderNames(map)) && { kind: 'placeholder' as const, root, segments };
+  return [...out, suggested(
+    { from, to, severity: world ? 'error' : 'warning', message: withSuggestion(lead, suggestion) }, suggestion, missing || false,
+  )];
+}
+
+/** The kinds only the open world can name: a user Tool and a library entity run in other worlds. */
+const WORLD_ONLY_KINDS: Partial<Record<ScriptNameKind, true>> = {
+  location: true, item: true, currency: true, effect: true, skill: true, body: true, equipSlot: true,
+};
+
+/** The names of one kind and the ids a place takes beside them, or null where the box has no list. */
+function knownNames(kind: ScriptNameKind, options: AnalysisOptions): { names: readonly string[]; ids?: readonly string[] } | null {
+  const books = options.placeholders?.dictionaries;
+  const records = (list: readonly CodeRecordName[] | undefined) =>
+    list ? { names: list.map((record) => record.name), ids: list.map((record) => record.id) } : null;
+  const listed = (names: readonly string[] | undefined) => (names ? { names } : null);
+  if (options.offWorld && WORLD_ONLY_KINDS[kind]) return null;
+  // Compared text can mean any owner's stat or trait. An empty union says the box knows none.
+  const anyOwners = (names: readonly string[]) => (names.length ? { names } : null);
+  switch (kind) {
+    case 'stat': return anyOwners([
+      ...(options.statNames ?? []), ...(options.ownerStatNames ?? []), ...(options.entities ?? []).flatMap((entity) => entity.stats ?? []),
+    ]);
+    case 'trait': return anyOwners([
+      ...(options.traits ?? []), ...(options.entities ?? []).flatMap((entity) => entity.traits.map((trait) => trait.name)),
+    ]);
+    case 'entity': return listed(options.entities && keyedEntityNames(options.entities));
+    case 'dictionary': return listed(books?.map((book) => book.name));
+    case 'dictionaryEntry': return books?.some((book) => book.entries)
+      ? { names: books.flatMap((book) => (book.entries ?? []).map((entry) => entry.name)) } : null;
+    case 'placeholder': return options.placeholders ? { names: [...placeholderNames(pathMapOf(options.placeholders))] } : null;
+    case 'location': return options.locations ? { names: options.locations, ids: options.locationIds } : null;
+    case 'worldOption': return listed(options.optionNames);
+    case 'opening': return listed(options.openingNames);
+    case 'body': return records(options.bodies);
+    case 'equipSlot': return records(options.equipSlots);
+    case 'item': case 'currency': case 'effect': case 'skill': return records(RECORD_NAMES[kind].list(options));
+    case 'mediaEntry': case 'layer': return null;
+  }
+}
+
+/** The sentence for a name of `kind` the world does not have. */
+function unknownSentence(kind: ScriptNameKind, name: string): string {
+  switch (kind) {
+    case 'stat': return noneNamedSentence('stat', name);
+    case 'trait': return noneNamedSentence('trait', name);
+    case 'entity': return tx(($) => $.game.codeReport.analysis.unknownLibraryName.entity, { name });
+    case 'dictionary': return tx(($) => $.game.codeReport.analysis.unknownLibraryName.dictionary, { name });
+    case 'worldOption': return noneNamedSentence('World Option', name);
+    case 'placeholder': return tx(($) => $.game.codeReport.analysis.unknownPlaceholder, { name });
+    case 'dictionaryEntry': return tx(($) => $.game.codeReport.analysis.noneNamed.dictionaryEntry, { name });
+    case 'location': return tx(($) => $.game.codeReport.analysis.noneNamed.location, { name });
+    case 'item': return tx(($) => $.game.codeReport.analysis.noneNamed.item, { name });
+    case 'currency': return tx(($) => $.game.codeReport.analysis.noneNamed.currency, { name });
+    case 'effect': return tx(($) => $.game.codeReport.analysis.noneNamed.effect, { name });
+    case 'skill': return tx(($) => $.game.codeReport.analysis.noneNamed.skill, { name });
+    case 'body': return tx(($) => $.game.codeReport.analysis.noneNamed.body, { name });
+    case 'equipSlot': return tx(($) => $.game.codeReport.analysis.noneNamed.equipSlot, { name });
+    case 'opening': return tx(($) => $.game.codeReport.analysis.noneNamed.opening, { name });
+    // No list holds these, so no mark reads a sentence for them.
+    case 'mediaEntry': case 'layer': return '';
+  }
+}
+
+/** What is wrong with a name written as text: none of the place's kinds has it. A comparison only reads false, and a
+ *  library or discovered entity can have a name, so both are warnings. */
+function checkTextName(
+  { kinds, form, id, key, from, to }: Extract<ResolvedCodeName, { kind: 'text' }>, options: AnalysisOptions,
+): CodeDiagnostic | null {
+  // Empty text means "none". An Opening comparison has no such meaning.
+  if (!key && !kinds.includes('opening')) return null;
+  // An Option named as text is another world's to know.
+  if (options.offWorld && kinds.includes('worldOption')) return null;
+  const names: string[] = [];
+  for (const kind of kinds) {
+    const known = knownNames(kind, options);
+    if (!known || known.names.includes(key) || (id && known.ids?.includes(key))) return null;
+    names.push(...known.names);
+  }
+  const entity = kinds.includes('entity');
+  const suggestion = nearestName(key, [...new Set(names)]);
+  return suggested({
+    from, to, severity: form === 'compare' || entity ? 'warning' : 'error',
+    message: withSuggestion(unknownSentence(entity ? 'entity' : kinds[0], key), suggestion),
+  }, suggestion);
+}
+
+/** What is wrong with one name the module reads. */
+function checkScriptName(name: ResolvedCodeName, check: NameCheck): (CodeDiagnostic | null)[] {
+  const { options } = check;
+  if (name.kind === 'text') return [checkTextName(name, options)];
+  if (name.kind === 'member') {
+    // A child named like a member every placeholder has can't be read.
+    if (name.of.is !== 'placeholders') return [];
+    const walked = checkedWalk(name.of.owner, [...name.of.path, name.key], check);
+    return walked?.shadowed && walked.node && walked.rest.length === 1 ? [shadowedChild({ name: name.key, from: name.from, to: name.to }, walked.node)] : [];
+  }
+  // The empty key reaches an unnamed stat, which no name list carries.
+  if (!name.key && name.kind === 'stat') return [];
+  const ref: EntryRef = { name: name.key, from: name.from, to: name.to };
+  switch (name.kind) {
+    case 'stat': return [checkStatKey(name.owner, ref, options)];
+    case 'trait': {
+      const { owner } = name;
+      if (owner.route === 'world') return [options.traits ? checkTraitName(ref, options.traits, check.heldTraits) : null];
+      if (owner.route === 'persona') return [check.personaTraits ? checkPersonaTraitName(ref, check.personaTraits, check.heldTraits) : null];
+      if (owner.route === 'entity') return [options.entities ? checkEntityTraitName(owner.entity, ref, options.entities, check.heldTraits) : null];
+      return [owner.route === 'owner' ? checkOwnerTraitName(ref, options) : null];
+    }
+    case 'placeholder': return checkPlaceholderKey(name, check);
+    case 'entity': {
+      if (!options.entities || (name.id && options.entities.some((entity) => entity.id === ref.name))) return [];
+      return [checkOwnerName(ref, keyedEntityNames(options.entities), 'entity')];
+    }
+    case 'dictionary': {
+      const books = options.placeholders?.dictionaries;
+      return [books ? checkOwnerName(ref, books.map((book) => book.name), 'dictionary') : null];
+    }
+    case 'dictionaryEntry': {
+      const entries = options.placeholders?.dictionaries?.findLast((book) => book.name === name.dictionary)?.entries;
+      const names = entries?.map((entry) => entry.name);
+      if (!names || names.includes(ref.name)) return [];
+      return [nearWarning(ref, tx(($) => $.game.codeReport.analysis.dictionaryNoEntry, { dictionary: name.dictionary, name: ref.name }), names)];
+    }
+    case 'worldOption': return [options.optionNames ? checkEntryName(ref, options.optionNames, 'World Option') : null];
+    case 'location': case 'item': case 'currency': case 'effect': case 'skill': {
+      const known = knownNames(name.kind, options);
+      if (!known || known.names.includes(ref.name)) return [];
+      const suggestion = nearestName(ref.name, [...new Set(known.names)]);
+      const message = withSuggestion(unknownSentence(name.kind, ref.name), suggestion);
+      return [suggested({ from: ref.from, to: ref.to, severity: 'error', message }, suggestion)];
+    }
+    default: return [];
+  }
+}
 
 const asCompletion = (entry: SurfaceEntry, type: CompletionKind, boost?: number): CodeCompletion => ({
   label: entry.name, detail: entry.detail, info: entry.info, type, ...(boost === undefined ? {} : { boost }),
@@ -1547,7 +1709,8 @@ function diagnosticsOf(code: string, options: SurfaceAnalysisOptions): CodeDiagn
   const { surface } = options;
   const known = surfaceKnownNames(surface);
   const rules = statRulesOf(surface);
-  const tree = parseCode(code);
+  const resolver = codeResolver(code, options);
+  const { tree } = resolver;
   const ranges = slotRanges(code, options);
   const diagnostics: CodeDiagnostic[] = [];
   const declared = declaredNames(code, tree);
@@ -1563,11 +1726,11 @@ function diagnosticsOf(code: string, options: SurfaceAnalysisOptions): CodeDiagn
   const personaTraits = personaTraitsOf(options.entities);
   // Every trait name any owner holds: a miss among these is a wrong owner, not a missing trait.
   const heldTraits = new Set([...options.traits ?? [], ...(options.entities ?? []).flatMap((entity) => entity.traits.map((trait) => trait.name))]);
+  const nameCheck: NameCheck = { options, rules, personaTraits, heldTraits };
   const entitiesInScope = rules.entities && !declared.has('entities');
   const dictionariesInScope = rules.dictionaries && !declared.has('dictionaries');
   const statsInScope = rules.stats && !declared.has('stats');
   /* eslint-disable i18next/no-literal-string -- sandbox global names, not text */
-  const optionsInScope = surfaceHasGlobal(surface, 'options') && !declared.has('options');
   const clockInScope = rules.stats && !declared.has('clock');
   const selfInScope = rules.self && !declared.has('self');
   const switchedTraitInScope = surfaceHasGlobal(surface, 'trait') && !declared.has('trait');
@@ -1671,55 +1834,10 @@ function diagnosticsOf(code: string, options: SurfaceAnalysisOptions): CodeDiagn
     if (cursor.type.name === 'CallExpression' && isPlaceholderWriteCall(cursor.node, code, chainRootInScope)) {
       sawPlaceholderWrite = true;
     }
-    const chain = cursor.type.name === 'MemberExpression' && options.placeholders ? placeholderChainRoute(cursor.node, code) : null;
-    if (chain && options.placeholders && chainRootInScope(ROUTE_GLOBAL[chain.kind])) {
-      // Every nesting of one chain is visited, and each reports the same complaint at the same span, so the
-      // duplicate filter below leaves one of each rather than one per nesting.
-      const refs = chain.refs.filter((ref) => !overlapsAny(ref.from, ref.to, ranges));
-      const owned = chain.kind === 'world' ? null : checkOwnedPlaceholderPath({ ...chain, refs }, options.placeholders, options, rules);
-      if (chain.kind === 'world' && refs.length) diagnostics.push(...checkPlaceholderPath(refs, options.placeholders));
-      if (owned) diagnostics.push(owned);
-    }
-    if (cursor.type.name === 'MemberExpression' && options.placeholders?.dictionaries && dictionariesInScope) {
-      const ref = entryRef(cursor.node, code, 'dictionaries');
-      const names = options.placeholders.dictionaries.map((book) => book.name);
-      const problem = ref && !overlapsAny(ref.from, ref.to, ranges) ? checkOwnerName(ref, names, 'dictionary') : null;
-      if (problem) diagnostics.push(problem);
-    }
-    if (cursor.type.name === 'MemberExpression' && options.traits && traitsInScope) {
-      const ref = entryRef(cursor.node, code, 'traits');
-      const problem = ref && !overlapsAny(ref.from, ref.to, ranges) ? checkTraitName(ref, options.traits, heldTraits) : null;
-      if (problem) diagnostics.push(problem);
-    }
-    if (cursor.type.name === 'MemberExpression' && personaTraits && personaInScope) {
-      const ref = personaTraitRef(cursor.node, code);
-      const problem = ref && !overlapsAny(ref.from, ref.to, ranges) ? checkPersonaTraitName(ref, personaTraits, heldTraits) : null;
-      if (problem) diagnostics.push(problem);
-    }
-    if (cursor.type.name === 'MemberExpression' && options.entities && entitiesInScope) {
-      const entity = entryRef(cursor.node, code, 'entities');
-      const parts = entityTraitParts(cursor.node, code);
-      const problem = entity && !overlapsAny(entity.from, entity.to, ranges) ? checkEntityName(entity, options.entities)
-        : parts && !overlapsAny(parts.trait.from, parts.trait.to, ranges) ? checkEntityTraitName(parts, options.entities, heldTraits) : null;
-      if (problem) diagnostics.push(problem);
-    }
-    if (cursor.type.name === 'MemberExpression' && options.statNames && statsInScope) {
-      const ref = entryRef(cursor.node, code, 'stats');
-      // The empty key reaches an unnamed stat, which no name list carries.
-      const problem = ref?.name && !overlapsAny(ref.from, ref.to, ranges) ? checkEntryName(ref, options.statNames, 'stat', undefined, { kind: 'stat', root: 'stats', segments: [ref.name] }) : null;
-      if (problem) diagnostics.push(problem);
-    }
-    if (cursor.type.name === 'MemberExpression' && options.optionNames && optionsInScope) {
-      const ref = entryRef(cursor.node, code, 'options');
-      const problem = ref && !overlapsAny(ref.from, ref.to, ranges) ? checkEntryName(ref, options.optionNames, 'World Option') : null;
-      if (problem) diagnostics.push(problem);
-    }
-    if (cursor.type.name === 'MemberExpression') {
-      const statRef = ownerStatRef(cursor.node, code);
-      const root = statRef && statsRootOf(statRef.match);
-      const reachable = root === 'owner' ? ownerInScope : root === 'persona' ? personaInScope : root === 'entities' && entitiesInScope;
-      const problem = statRef && reachable && !overlapsAny(statRef.ref.from, statRef.ref.to, ranges) ? checkOwnerStatName(statRef, options) : null;
-      if (problem) diagnostics.push(problem);
+    const named = cursor.type.name === 'MemberExpression' ? resolver.memberName(cursor.node)
+      : cursor.type.name === 'String' || cursor.type.name === 'TemplateString' ? resolver.textName(cursor.node) : null;
+    if (named && !inSlot(named.from, named.to)) {
+      diagnostics.push(...checkScriptName(named, nameCheck).filter((problem) => problem !== null));
     }
     if (cursor.type.name === 'MemberExpression' && clockInScope) {
       const problem = checkClockField(cursor.node, code);
@@ -1761,20 +1879,6 @@ function diagnosticsOf(code: string, options: SurfaceAnalysisOptions): CodeDiagn
         : notAvailable(surface, name),
     }, suggestion));
   } while (cursor.next());
-
-  // eslint-disable-next-line i18next/no-literal-string -- sandbox global name, not text
-  if (options.openingNames && surfaceHasGlobal(surface, 'opening') && !declared.has('opening')) {
-    for (const { key } of openingNameReferences(code)) {
-      if (overlapsAny(key.keyFrom, key.keyTo, ranges) || options.openingNames.includes(key.name)) continue;
-      const suggestion = nearestName(key.name, [...new Set(options.openingNames)]);
-      const quote = key.quote ?? '"';
-      const safe = suggestion !== null && !suggestion.includes(quote) && !suggestion.includes('\\');
-      diagnostics.push(suggested({
-        from: key.keyFrom, to: key.keyTo, severity: 'warning',
-        message: withSuggestion(tx(($) => $.game.codeReport.analysis.noneNamed.opening, { name: key.name }), suggestion),
-      }, safe ? `${quote}${suggestion}${quote}` : null));
-    }
-  }
 
   // Code with no return can still set a stat through self or the map, pin a placeholder, or switch a trait.
   // Code that does none of these changes nothing. A missing return on code the parser couldn't finish reading

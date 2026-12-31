@@ -107,6 +107,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - Its answer for one position covers every form in the table below, not only map keys. It gives the same facts as the answer for the whole code, and all possible kinds. Suggestions and hover cards need it.
 - It gains an answer for the whole code, which warnings, renames, Find All Uses and World Doctor need.
 - The form matters when two entries share a name. A map key reads one entry. Compared text fits every entry with that name.
+- The answer for the whole code also has a Layer key whose owner is not proven, such as `rig.layers.Hat`, and it says so. A Layer rename needs that key. It gets no suggestion, card or warning.
 - No reader keeps its own list of maps, calls or members that hold a name. The separate readers for `location.move`, media names, Opening names, Body writes and compared stat names go away as their callers move.
 
 **The forms of a Script Name**
@@ -122,7 +123,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - A call that takes an entity or a location accepts both kinds. The module gives both possible kinds, and the caller looks in both lists.
 - Only four places accept an id: the two `move` calls, `equip`, and the entity key before `.diary`. There, the id of an entry of the right kind is known, and a rename leaves it alone. Everywhere else an id is an unknown name.
 - `discover("<name>")` can create a character. Its name gets no warning.
-- Text with a `${}` in it is not a Script Name. Text in backticks without one is, and so is text with an escaped quote. A rename keeps the quote style.
+- Text with a `${}` in it is not a Script Name. Text in backticks without one is, and so is text with an escaped quote. A rename keeps the quote style. This holds for media, Opening and Layer renames too, which leave backtick text alone today.
 - Empty text in a comparison gets no warning, because many members read `""` for none. It still gets suggestions. Openings keep their current warning.
 
 **When a kind is certain (Q4)**
@@ -168,6 +169,8 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 | Any kind in compared text | Warning |
 | Stat, trait, World Option, entity, dictionary, placeholder, Opening, Media Entry, Layer | As today |
 
+- A call that takes an entity or a location gives a warning when neither list has the name. An unknown character is a warning, and the call accepts one. Where the box has no list for one of the two kinds, the name gets no mark.
+- An item's, Effect's or Skill's own placeholder is a warning, as an entity's is. So is a dictionary entry.
 - Items are an error because scripts can name only authored items. The `items` map leaves out items made in play.
 - A key on `owner.traits` is checked against the traits of the same owners that `owner.stats` uses today. It is always a warning. Where those owners are unknown, it gets no mark.
 - A known Slot is any Slot of the world, not only one on the holder's Body.

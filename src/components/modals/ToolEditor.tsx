@@ -455,6 +455,7 @@ export function WorldToolCodeArea({ tool, worldCode, onChange, ariaLabel }: {
       placeholders={worldAnalysis.placeholders}
       entities={worldAnalysis.entities}
       locations={worldAnalysis.locations}
+      locationIds={worldAnalysis.locationIds}
       items={worldAnalysis.items}
       currencies={worldAnalysis.currencies}
       effects={worldAnalysis.effects}
@@ -592,6 +593,8 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
           placeholders={userAnalysis.placeholders}
           entities={userAnalysis.entities}
           locations={userAnalysis.locations}
+          locationIds={userAnalysis.locationIds}
+          offWorld
           items={userAnalysis.items}
           currencies={userAnalysis.currencies}
           effects={userAnalysis.effects}

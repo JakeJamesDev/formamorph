@@ -320,7 +320,6 @@ src/lib/oklab.ts
 src/lib/oldNames.ts
 src/lib/onMap.ts
 src/lib/openingCondition.ts
-src/lib/openingNameCode.ts
 src/lib/openingRecord.ts
 src/lib/openingState.ts
 src/lib/openingSwitches.ts

@@ -51,6 +51,8 @@ export interface StatCodeNames {
   optionNames: string[];
   /** The names the world's Openings carry, any owner. Absent ⇒ unchecked. */
   openingNames?: string[];
+  /** No world is open, as in the library: its records and places are unknown rather than none. */
+  offWorld?: true;
 }
 
 /** The world as play reads it, with links read through their Blueprints. */
@@ -75,6 +77,7 @@ export interface StatCodeNameWorld {
   slots?: readonly Pick<Slot, 'id' | 'name'>[];
   options?: readonly Pick<WorldOption, 'name' | 'type'>[];
   openingNames?: readonly string[];
+  offWorld?: true;
 }
 
 /** `locations` under their code names, standing where a run with no playthrough stands: the starting one, else
@@ -109,6 +112,7 @@ export function statCodeWorldNames(world: StatCodeNameWorld): StatCodeNames {
     equipSlots: (world.slots ?? []).filter((slot) => slot.name).map(({ id, name }) => ({ id, name })),
     optionNames: (world.options ?? []).filter((option) => option.type !== 'preset').map((option) => option.name),
     ...(world.openingNames && { openingNames: [...world.openingNames] }),
+    ...(world.offWorld && { offWorld: world.offWorld }),
   };
 }
 
@@ -127,19 +131,26 @@ export interface StatBoxSpec {
   lookup?: CodeWorldLookup;
   /** Absent = stat code's. */
   surface?: CodeSurface;
+  /** The item, Effect or Skill that has the script. */
+  selfEntry?: { id: string; name: string };
 }
 
 /** The reader's options for one stat code box under the world's `names`. */
 export const statBoxAnalysisOptions = (
-  { placeholders, traitNames, entities, statNames, places, optionNames, openingNames, items, currencies, effects, skills, bodies, equipSlots }: Pick<StatCodeNames, 'placeholders' | 'traitNames' | 'entities' | 'statNames' | 'places'>
-    & Partial<Pick<StatCodeNames, 'optionNames' | 'openingNames' | 'items' | 'currencies' | 'effects' | 'skills' | 'bodies' | 'equipSlots'>>,
-  { selfName, owner, lookup, surface = STAT_CODE_SURFACE }: StatBoxSpec = {},
+  { placeholders, traitNames, entities, statNames, places, optionNames, openingNames, items, currencies, effects, skills, bodies, equipSlots, offWorld }: Pick<StatCodeNames, 'placeholders' | 'traitNames' | 'entities' | 'statNames' | 'places'>
+    & Partial<Pick<StatCodeNames, 'optionNames' | 'openingNames' | 'items' | 'currencies' | 'effects' | 'skills' | 'bodies' | 'equipSlots' | 'offWorld'>>,
+  { selfName, selfEntry, owner, lookup, surface = STAT_CODE_SURFACE }: StatBoxSpec = {},
 ): SurfaceAnalysisOptions => ({
   surface,
   placeholders, traits: traitNames, entities, statNames, ...(optionNames && { optionNames }), ...(openingNames && { openingNames }),
-  ...(places && { locations: places.locations.map((location) => location.name) }),
-  ...(items && { items }), ...(currencies && { currencies }), ...(effects && { effects }), ...(skills && { skills }),
-  ...(bodies && { bodies }), ...(equipSlots && { equipSlots }),
+  // Off world these lists are unknown, so none of their names is offered or checked.
+  ...(!offWorld && {
+    ...(places && { locations: places.locations.map((location) => location.name), locationIds: places.locations.map((location) => location.id) }),
+    ...(items && { items }), ...(currencies && { currencies }), ...(effects && { effects }), ...(skills && { skills }),
+    ...(bodies && { bodies }), ...(equipSlots && { equipSlots }),
+  }),
+  ...(offWorld && { offWorld }),
+  ...(selfEntry && { selfEntry: { ...selfEntry, ...(offWorld && { ownsList: true as const }) } }),
   // A global box's `owner.stats` is empty; an owner given no names leaves them unchecked.
   ...(!owner ? { ownerStatNames: [] } : owner.statNames ? { ownerStatNames: owner.statNames } : {}),
   ...(owner && { owner: owner.kind }), ...(selfName && { selfName }), ...(lookup && { lookup }),
