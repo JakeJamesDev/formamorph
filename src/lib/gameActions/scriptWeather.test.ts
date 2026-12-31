@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { calendarFrom } from '@/lib/gameClock';
 import { isDaylight } from '@/lib/weather';
 import { sseFrame, sseResponse } from '@/test/aiTextFixtures';
@@ -32,7 +32,6 @@ vi.mock('@/lib/outputRun', async (importOriginal) => {
   };
 });
 playedGameSuite();
-afterEach(() => { vi.restoreAllMocks(); });
 
 const stat = (id: string, name: string): PlayerStat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 1000, value: 0, regen: 0, descriptors: [] });

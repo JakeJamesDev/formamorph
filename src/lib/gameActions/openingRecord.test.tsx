@@ -32,7 +32,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const stat = (id: string, name: string, value: number): PlayerStat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [] });
 const moves = (statId: string, amount: number) => [{ id: `${statId}-${amount}`, kind: 'stat' as const, statId, facet: 'value' as const, amount }];
- 
+
 const person = (id: string, nerve: number, traits: Trait[] = []): Entity => ({
   id, name: id, persona: true, locations: ['harbor'], knownIn: ['harbor'], stats: [stat('nerve', 'Nerve', nerve)], traits,
 });

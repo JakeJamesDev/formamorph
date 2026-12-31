@@ -29,12 +29,12 @@ export interface PlayedGameOptions extends Pick<TurnOptions, 'offersTools' | 'pl
   thinkingMode?: AiSettingsSnapshot['thinkingMode'];
 }
 
-/** Sets up a suite of played games: no chrome delay, no saves left over, and the endpoint stub gone after each test. */
+/** Sets up a suite of played games: no chrome delay, no saves left over, and no endpoint stub or spy after each test. */
 export const playedGameSuite = () => {
   beforeAll(() => setTurnChromeEnterMsForTests(0));
   afterAll(() => setTurnChromeEnterMsForTests(TURN_CHROME_ENTER_MS));
   beforeEach(async () => { for (const { id } of await getAllSaveRecords()) await deleteSaveRecord(id); });
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 };
 
 /** A reply that sends `text` once `ready` settles. */
@@ -51,9 +51,6 @@ export const drained = async () => {
   for (let n = 0; n < 50; n += 1) await new Promise((resolve) => { setImmediate(resolve); });
   await new Promise((resolve) => { setTimeout(resolve, 20); });
 };
-
-/** Long enough for a loaded machine; every wait ends as soon as its check holds. */
-const LIMIT_MS = 5000;
 
 /**
  * One unmounted game over `world`: its new-game start, turns, re-rolls, panel actions and saves are the app's own
@@ -109,15 +106,15 @@ export const playedGame = (world: World, { host: hostOptions, replies = {}, sett
   const settled = () => waitSoon(() => {
     expect(playStore.get('isWaitingForAI')).toBe(false);
     expect(run.abortController.current).toBeNull();
-  }, LIMIT_MS);
+  });
   const runner = createActionListRunner(() => t.landing.listLanding.port);
   /** Waits out an action's runs: the list takes no other action while it is busy. */
-  const listIdle = () => waitSoon(() => expect(runner.busy()).toBeFalsy(), LIMIT_MS);
+  const listIdle = () => waitSoon(() => expect(runner.busy()).toBeFalsy());
   /** Runs `reroll`, which sends one more `kind` request, to its end. */
   const rerolled = async (kind: string, reroll: () => void) => {
     const before = calls(kind);
     reroll();
-    await waitSoon(() => expect(calls(kind)).toBe(before + 1), LIMIT_MS);
+    await waitSoon(() => expect(calls(kind)).toBe(before + 1));
     await settled();
   };
 

@@ -60,6 +60,8 @@ async function playOneTurn(world: World, inventory: string, picks: NewGamePicks 
   await game.send('I pay.');
 }
 
+const wren = { id: 'l-wren', name: 'Wren', persona: true } as Entity;
+
 describe('a stat Currency', () => {
   it('moves the stat once, and the stat request omits it while the Inventory pass is due', async () => {
     await playOneTurn(statWorld(), pay('you', 'the harbor guard', '30'));
@@ -97,12 +99,13 @@ describe('a stat Currency', () => {
     expect(statNow('funds')).toBe(20);
   });
 
-  // A held library persona gives the Custom Persona entity its name, so the entity pays by that name alone.
+  // A held library persona gives the Custom Persona entity its name, and the entity keeps its own aliases.
   it.each([
     ['its own name while the library does not hold the picked persona', 'Ash', undefined],
-    ["the held library persona's name", 'Wren', { id: 'l-wren', name: 'Wren', persona: true } as Entity],
+    ["the held library persona's name", 'Wren', wren],
+    ['its own alias beside the held library persona', 'the courier', wren],
   ])('charges the Custom Persona entity by %s (Q81)', async (_case, payer, libraryEntity) => {
-    const ash = { id: 'ash', name: 'Ash', customPersona: true, stats: [stat('funds', 'Funds', 50)] } as Entity;
+    const ash = { id: 'ash', name: 'Ash', aliases: ['the courier'], customPersona: true, stats: [stat('funds', 'Funds', 50)] } as Entity;
     const world: World = { ...harborWorld({ stats: [vigor], entities: [ash] }), currencies: [CREDITS] };
     await playOneTurn(world, pay(payer, 'the harbor guard', '30'), { persona: { ref: { source: 'library', entityId: 'l-wren' }, libraryEntity } });
     expect(gameplay().entityStats.ash?.find((s) => s.id === 'funds')?.value).toBe(20);

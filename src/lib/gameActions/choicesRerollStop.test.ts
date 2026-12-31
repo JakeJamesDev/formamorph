@@ -149,7 +149,6 @@ describe('a Stop while the choices request runs', () => {
     await drained();
     expect(turnState()).toEqual(turn);
   });
-
 });
 
 describe('a stopped choices re-roll', () => {

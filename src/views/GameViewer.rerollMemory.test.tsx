@@ -7,7 +7,7 @@ import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import { playerEdit } from '@/lib/namedMemories';
 import { parseTurnContent } from '@/lib/turnDigest';
-import type { Entity, PlayerStat, Script, Tool, Trait, World } from '@/types';
+import type { Entity, PlayerStat, Script, Trait, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The re-rolls of script memory that need the game view: an item script's writes, which land once the turn ends, a Stop
@@ -32,9 +32,9 @@ const LOW = [
 
 // The world's older optional arrays have no place here, so the literal is cast.
 const GOT = 'memories.pin("Got it."); memories.append("A gem.");';
-const worldOf = (scripts: readonly Script[], tools: readonly Tool[], got: string): World => ({
+const worldOf = (scripts: readonly Script[], got: string): World => ({
   ...harborWorld({ stats: [vigor], entities: [entity('mara', 'Mara'), { ...entity('bram', 'Bram'), strangerName: 'a smith' }, { ...entity('ash', 'Ash'), persona: true, personaOnly: true }] }),
-  traits: [brave], scripts, tools,
+  traits: [brave], scripts,
   items: [{ id: 'gem', name: 'Gem', equipRequires: [], modifiers: [], scripts: [script('got', 'gained', got)] }],
 } as unknown as World);
 
@@ -84,8 +84,8 @@ async function clickChoicesReroll() {
   await waitFor(() => expect(button()).toBeEnabled());
   fireEvent.click(button());
 }
-async function playTurn(scripts: readonly Script[], tools: readonly Tool[] = [], got = GOT) {
-  renderGameViewer(worldOf(scripts, tools, got), { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
+async function playTurn(scripts: readonly Script[], got = GOT) {
+  renderGameViewer(worldOf(scripts, got), { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
   await screen.findByPlaceholderText(/Type your action/);
   stubEndpoint();
   await sendTurn();
@@ -137,7 +137,7 @@ describe('script memory in a stat re-roll', () => {
     onTestFinished(leave);
     gain = true;
     const code = LOW.replace(/}$/, '} else { memories.pin("Vigor is fine."); memories.append("Warm."); }');
-    await playTurn([script('low', 'after', code)], [], 'player.confirm("Keep it?");');
+    await playTurn([script('low', 'after', code)], 'player.confirm("Keep it?");');
     const before = memoryState();
     answering = false;
     delta = -1;
@@ -152,7 +152,7 @@ describe('script memory in a stat re-roll', () => {
 
   it('leaves an item script\'s pin and named memory as the player changed them', async () => {
     gain = true;
-    await playTurn([], [], 'memories.pin("Got " + stats.Vigor.value); memories.pin("Other " + stats.Vigor.value); memories.pin("Gem", "Vigor " + stats.Vigor.value);');
+    await playTurn([], 'memories.pin("Got " + stats.Vigor.value); memories.pin("Other " + stats.Vigor.value); memories.pin("Gem", "Vigor " + stats.Vigor.value);');
     await waitFor(() => expect(texts()).toEqual(['Got 41', 'Other 41', 'Vigor 41']));
     act(() => gameplay().setMemoryNotes((notes) => playerEdit(notes, notes[2].id, 'My gem.').map((note, at) => (at ? note : { ...note, text: 'By hand.' }))));
     for (const value of [-1, -3]) {
@@ -169,9 +169,9 @@ const onLow = (verbs: string, otherwise = '') => `${ROW}if (turn.number === 1) {
 const verbsState = () => structuredClone({ pins: gameplay().memoryPins, edits: gameplay().turnTextEdits, texts: texts() });
 const firstId = () => parseTurnContent(gameplay().fullMessageHistory.find(({ role }) => role === 'assistant')!.content)!.turnId!;
 /** Turn 1 makes the row, the player writes a Custom line, and turn 2 runs `scripts` with Vigor low. */
-async function playLow(scripts: readonly Script[], tools: readonly Tool[] = [], got = GOT) {
+async function playLow(scripts: readonly Script[], got = GOT) {
   delta = 0;
-  await playTurn(scripts, tools, got);
+  await playTurn(scripts, got);
   act(() => gameplay().setMemoryNotes((notes) => [...notes, { id: 'n1', text: 'Note.', anchorTurn: 2 }]));
   const start = verbsState();
   delta = -9;
@@ -182,7 +182,7 @@ async function playLow(scripts: readonly Script[], tools: readonly Tool[] = [], 
 describe('script edits, removals and verdicts on memory rows in a stat re-roll', () => {
   it('lands a verb only the re-rolled script makes, and an item script\'s once', async () => {
     gain = true;
-    const { start, id } = await playLow([script('a', 'after', onLow('', 'row.forget();'))], [], `${ROW}if (turn.number === 2) line.edit("Got " + stats.Vigor.value);`);
+    const { start, id } = await playLow([script('a', 'after', onLow('', 'row.forget();'))], `${ROW}if (turn.number === 2) line.edit("Got " + stats.Vigor.value);`);
     await waitFor(() => expect(texts()).toEqual(['Got 41']));
     expect(gameplay().memoryPins).toEqual(start.pins);
     await rerollTo(-1);
@@ -195,7 +195,7 @@ describe('script edits, removals and verdicts on memory rows in a stat re-roll',
 
   it('leaves a row the player changed, whatever a re-rolled item script does', async () => {
     gain = true;
-    await playLow([], [], `${ROW}if (turn.number === 2) line.edit("Got " + stats.Vigor.value);`);
+    await playLow([], `${ROW}if (turn.number === 2) line.edit("Got " + stats.Vigor.value);`);
     await waitFor(() => expect(texts()).toEqual(['Got 41']));
     act(() => gameplay().setMemoryNotes((notes) => notes.map((note) => ({ ...note, text: 'Mine.' }))));
     await rerollTo(-1);
@@ -209,7 +209,7 @@ describe('script edits, removals and verdicts on memory rows in a stat re-roll',
     });
     onTestFinished(leave);
     gain = true;
-    await playLow([script('a', 'after', onLow('row.remove(); line.edit("Changed.");', 'row.forget(); line.edit("Other.");'))], [], 'player.confirm("Keep it?");');
+    await playLow([script('a', 'after', onLow('row.remove(); line.edit("Changed.");', 'row.forget(); line.edit("Other.");'))], 'player.confirm("Keep it?");');
     const before = memoryState();
     answering = false;
     delta = -1;

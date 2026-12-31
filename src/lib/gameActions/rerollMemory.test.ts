@@ -143,7 +143,6 @@ describe('script memory in a stat re-roll', () => {
     await game.settled();
     expect(memoryState()).toEqual({ ...before, notes: [...before.notes, { id: 'n1', text: 'Mine.', anchorTurn: 2 }] });
   });
-
 });
 
 /** A turn 2 script works on turn 1's memory row and on a Custom line, when Vigor is low. */
@@ -275,5 +274,4 @@ describe('script memory in a choices re-roll', () => {
     expect({ ...after, history: null, pages: null }).toEqual({ ...kept, history: null, pages: null });
     expect(turn().scriptMemory).toEqual(expect.objectContaining({ meets: ['bram'] }));
   });
-
 });

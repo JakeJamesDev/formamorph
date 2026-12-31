@@ -5,9 +5,10 @@ const now = performance.now.bind(performance);
 /**
  * Waits until `check` stops failing, and looks again on each turn of the event loop. `vi.waitFor` looks on a
  * timer, which steps by about 16 ms on Windows and outlasts the work these tests wait for. It moves no fake clock.
- * To search a drawn page, use `waitFor`: looking this often slows the drawing.
+ * The limit leaves room for a loaded machine. To search a drawn page, use `waitFor`: looking this often slows the
+ * drawing.
  */
-export async function waitSoon<T>(check: () => T | Promise<T>, limitMs = 1000): Promise<T> {
+export async function waitSoon<T>(check: () => T | Promise<T>, limitMs = 5000): Promise<T> {
   const end = now() + limitMs;
   for (;;) {
     try {

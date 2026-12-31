@@ -66,7 +66,7 @@ const asked = (kind: string) => (JSON.parse(game.bodies(kind).at(-1)!) as { mess
 
 function open(world: World) {
   game = playedGame(world, {
-    offersTools: !!world.tools, settings: { locationAutoApply: true },
+    offersTools: !!world.tools, settings: { locationAutoApply: true, describeCharacters: true },
     replies: {
       narration: (_nth, signal) => narrate(signal), choices: '1. Look around\n2. Wait', stats: '',
       router: () => moves.router ?? 'NONE', playerPlace: () => moves.narrated ?? 'Square',
@@ -94,6 +94,7 @@ describe('a character renamed in the turn', () => {
     expect(game.turn().entities).toEqual(['Vexora']);
     expect(seen()).toEqual([['Vexora', true]]);
     expect(asked('choices')).toContain('**Vexora**');
+    expect(game.calls('discoverEntity')).toBe(0);
   });
 
   it.each(WAYS)('takes part under the new name when the reply uses the old one, by %s', async (_way, over) => {
@@ -103,6 +104,7 @@ describe('a character renamed in the turn', () => {
     expect(game.turn().entities).toEqual(['Vexora']);
     expect(seen()).toEqual([['Vexora', true]]);
     expect(asked('choices')).toContain('**Vexora**');
+    expect(game.calls('discoverEntity')).toBe(0);
   });
 
   it('stays in the scene through the turns before, under the new name', async () => {

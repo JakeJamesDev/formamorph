@@ -120,6 +120,8 @@ async function start(scripts: readonly Script[] = [], options: { ticks?: boolean
       },
       inventory: JSON.stringify({ operations: [{ op: 'gain', item: 'Gem', quantity: 1, owner: '', to: 'you' }] }),
       choices: '1. Wait\n2. Go',
+      // Past the flat hour, so a re-roll that loses the turn's measured time lands other stats.
+      clock: '5 hours',
       narration: (nth, signal) => (holdNarration ? hanging([], signal) : `The bell rings ${nth}.`),
     },
   });

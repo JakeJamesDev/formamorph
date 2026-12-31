@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { queueSkill } from '@/lib/actionList';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { bodyFixture } from '@/test/bodyFixture';
@@ -14,7 +14,6 @@ import type { AITurnResult, Effect, Entity, Item, PlayerStat, Requirement, Scrip
 /** The time a Script advances serves every later Script, requirement and Effect of the turn, and of its re-rolls. */
 
 playedGameSuite();
-afterEach(() => { vi.restoreAllMocks(); });
 
 const stat = (id: string, name: string): PlayerStat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 1000, value: 0, regen: 0, descriptors: [] });

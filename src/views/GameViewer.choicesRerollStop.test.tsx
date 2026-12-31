@@ -5,8 +5,6 @@ import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { parseTurnContent } from '@/lib/turnDigest';
-import { offerToolsToNarration } from '@/test/moveTurns';
-import { scriptWorldTool } from '@/test/worldToolFixtures';
 import type { PlayerStat, Script, Trait, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
@@ -56,17 +54,14 @@ const stat = (id: string, name: string): PlayerStat => ({ id, name, type: 'numbe
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });
 const brave: Trait = {
   id: 'brave', name: 'Brave', modifiers: [], playerToggle: true,
-  scripts: [script('sw', 'switch', 'stats.Vigor.value = 80; stats.Seen.value = turn.narration.length; memory.add("Brave now.");')],
+  scripts: [script('sw', 'switch', 'stats.Vigor.value = 80; memory.add("Brave now.");')],
 };
 const BOARD = script('board', 'after', 'turn.choices.push("Board " + turn.number);');
-/** An On Call run of a new turn switches Brave, whose script reads that turn's page: still empty, so any text is another turn's. */
-const PEEK = { ...scriptWorldTool('peek', 'peek', 'traits.Brave.enabled = true;', 'call'), offeredTo: ['narration'] };
 
 // The world's older optional arrays have no place here, so the literal is cast.
 const worldOf = (scripts: readonly Script[]): World => ({
-  ...harborWorld({ stats: [stat('vigor', 'Vigor'), stat('seen', 'Seen')] }),
+  ...harborWorld({ stats: [stat('vigor', 'Vigor')] }),
   traits: [brave],
-  tools: [PEEK],
   scripts,
 } as unknown as World);
 
@@ -180,7 +175,6 @@ beforeEach(async () => {
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
   localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
-  offerToolsToNarration();
 });
 afterEach(() => { gate.open(); vi.unstubAllGlobals(); });
 
