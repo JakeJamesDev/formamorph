@@ -25,6 +25,7 @@ import type { ScriptHomeRef } from './worldScripts';
 import type { CodeCardItem } from './codeCards';
 import { itemUses } from './codeItemUses';
 import { statUses } from './codeStatUses';
+import { nameUseOffsets } from './codeNameUses';
 import type { CodeUse } from './codeUses';
 import { blueprintGroupStats, statBlueprintIds } from './statLinks';
 import { valuedOptions } from './worldOptions';
@@ -712,9 +713,11 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
     },
     persona: () => owners.playable.map(entityName),
     uses: (item) => {
-      if (item.kind === 'stat') return statUses(owners, item, world);
       // Other kinds are read the way their cards are, so they need the world beyond its stats.
-      return world ? itemUses(owners, world, item, (other) => statBoxLookup(owners, other, world)) : [];
+      if (!world) return item.kind === 'stat' ? statUses(owners, item) : [];
+      const nameOffsets = nameUseOffsets(owners, world, item);
+      return item.kind === 'stat' ? statUses(owners, item, world, nameOffsets)
+        : itemUses(owners, world, item, (other) => statBoxLookup(owners, other, world), nameOffsets);
     },
   };
 }

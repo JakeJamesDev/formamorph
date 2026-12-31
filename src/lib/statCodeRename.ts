@@ -15,17 +15,18 @@
 import type { Entity, GalleryLink, MediaList, Placeholder, Script, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
 import { canBePlayer } from './owners';
 import {
-  codeRenameChains, layerNameReferences, mediaNameKeys, namedImageWrites, rewrittenKey, spliced,
+  codeRenameChains, layersOwner, namedImageWrites, rewrittenKey, spliced,
   type CodeRenameKey, type CodeSplice, type MediaSubject,
 } from './codeRenameChains';
 import type { PlaceholderOwners } from './placeholderHomes';
 import { placeholderPathMap, type PlaceholderPathNode, type PlaceholderPathSource } from './statCodePaths';
-import { openingNameReferences, type OwnerGuard } from './openingNameCode';
+import { openingGuard, type OwnerGuard } from './openingNameCode';
 import { statCodeName } from './statCodeNames';
 import { ownedTraitNames } from './statCodeTraits';
-import { renameVerdicts, type NameChange, type RenameNames } from './scriptRenameNames';
+import { boxNames, memberAt, nameKeyOf, renameVerdicts, type NameChange, type RenameNames } from './scriptRenameNames';
 import type { ScriptNameKind } from './statCodeResolver';
 import type { EffectScriptHome, SkillScriptHome } from './worldScripts';
+import { declaredNames } from './codeTreeNames';
 import { blueprintItemIds } from './traitTree';
 import { worldScriptOwner } from './codeUses';
 import {
@@ -73,6 +74,8 @@ const TARGET_ROOTS: Record<string, { root: RenameRoot; kind?: CodeRenameSubject[
   // so what the offer says. The two spellings meet here.
   book: { root: 'placeholders', kind: 'dictionary' },
 };
+/** The kinds one call takes either of, such as `give`. */
+const SHARED_CALL_KINDS: Partial<Record<ScriptNameKind, ScriptNameKind>> = { entity: 'location', location: 'entity' };
 /* eslint-enable no-restricted-syntax */
 
 /** What a replaced search target renames: its map, and the tree node it moves. Null where the replace is
@@ -310,6 +313,12 @@ function renameNames(input: CodeRenameInput, from: string, to: string): { names:
     for (const [kind, list] of lists) maps.set(kind, list.map((entry) => changed(entry.name, before, after)).filter((change) => change.before));
   } else if (direct) {
     maps.set(direct, directChanges(from, to, otherNames));
+    // A call takes an entity or a location, so a name the other kind has makes it shared.
+    const other = SHARED_CALL_KINDS[direct];
+    if (other) {
+      const list = other === 'entity' ? entities : input.locations ?? [];
+      maps.set(other, list.map((entry) => changed(entry.name, before, before)));
+    }
   }
 
   const statNames: RenameNames['stats'] = chip || renamed ? {
@@ -448,11 +457,40 @@ function scriptEdits(
   return { edits: [...edits.values()], references };
 }
 
+/** Each text in `box` that names `from` as `kind`, as the key a rename rewrites. */
+function textKeys(box: RenameBox, kind: ScriptNameKind, from: string): { key: CodeRenameKey; tree: ReturnType<typeof boxNames>['tree'] }[] {
+  const { tree, names } = boxNames(box);
+  return names.flatMap((name) => {
+    const key = name.kind === 'text' && name.key === from && name.kinds.includes(kind) ? nameKeyOf(box.code, tree, name) : null;
+    return key ? [{ key, tree }] : [];
+  });
+}
+
+/** One place a script names Layer `from`: a key under some `layers`, or text before `in` one. */
+function layerReferences(box: RenameBox, from: string): { key: CodeRenameKey; subject: MediaSubject; text: string }[] {
+  const { code } = box;
+  const { tree, names } = boxNames(box);
+  const declared = declaredNames(code, tree);
+  const held = names.flatMap((name) => {
+    if (name.kind !== 'layer' || name.key !== from) return [];
+    const key = nameKeyOf(code, tree, name);
+    const member = memberAt((at) => tree.resolveInner(at, 1), name.from);
+    const layers = member?.firstChild;
+    return key && member && layers ? [{ key, subject: layersOwner(layers, code, declared), text: code.slice(member.from, member.to) }] : [];
+  });
+  const compared = textKeys(box, 'layer', from).map(({ key }) => {
+    const comparison = tree.resolveInner(key.keyFrom, 1).parent!;
+    const layers = comparison.lastChild!;
+    return { key, subject: layersOwner(layers, code, declared), text: code.slice(comparison.from, comparison.to) };
+  });
+  return [...held, ...compared].sort((a, b) => a.key.keyFrom - b.key.keyFrom);
+}
+
 /** Every literal naming Media Entry `from` in a media assignment or comparison, in every box, rewritten to `to`. */
 function mediaRenameEdits(input: CodeRenameInput, from: string, to: string): { edits: CodeRenameEdit[]; references: number } {
   return scriptEdits(renameBoxes(input).map(({ box, name }) => ({
     home: box.home, name, id: box.id, code: box.code,
-    splices: mediaNameKeys(box.code).filter((key) => key.name === from).map((key) => rewrittenKey(key, to)),
+    splices: textKeys(box, 'mediaEntry', from).map(({ key }) => rewrittenKey(key, to)),
   })));
 }
 
@@ -511,8 +549,7 @@ function layerRenameBoxes(input: CodeRenameInput, from: string, to: string): Pic
   const picks = pickBoxes(input);
   return boxes.flatMap(({ box, name }) => {
     const found = picks.start(box, name);
-    for (const reference of layerNameReferences(box.code)) {
-      if (reference.key.name !== from) continue;
+    for (const reference of layerReferences(box, from)) {
       const verdict = verdictOf(reference.subject);
       if (verdict === 'skip') continue;
       const splice = rewrittenKey(reference.key, to);
@@ -544,10 +581,9 @@ function openingRenameBoxes(input: CodeRenameInput, scope: OpeningRenameScope, f
   const picks = pickBoxes(input);
   return renameBoxes(input).flatMap(({ box, name }) => {
     const found = picks.start(box, name);
-    for (const { key, guard } of openingNameReferences(box.code)) {
-      if (key.name !== from) continue;
+    for (const { key, tree } of textKeys(box, 'opening', from)) {
       const splice = rewrittenKey(key, to);
-      const verdict = openingVerdict(guard, scope);
+      const verdict = openingVerdict(openingGuard(tree.resolveInner(key.keyFrom, 1), box.code), scope);
       if (verdict === 'sure') found.sure.push(splice);
       else if (verdict === 'pick') picks.pick(found, splice);
     }

@@ -61,12 +61,17 @@ describe('a Media Entry rename in scripts', () => {
         'const o = { image: "Wounded" }; o.image = "Wounded";',
         'stats.Wounded.value = 1; stats["Wounded"].value = 2;',
         'memories.append("Wounded");',
-        'persona.image = `Wounded`; persona.image = pick("Wounded");',
+        'persona.image = pick("Wounded"); persona.image = `Wounded${1}`;',
         'persona.image += "Wounded"; if (persona.image < "Wounded") {}',
         'if (persona.name === "Wounded") {}',
       ].join('\n')),
     });
     expect(plan).toBeNull();
+  });
+
+  it('rewrites a backtick name and a name with an escaped quote, each in its own quotes', () => {
+    const plan = rename({ oldName: "Tor's", worldScripts: world("persona.image = `Tor's`; owner.image = 'Tor\\'s';") });
+    expect(plan?.edits[0].scripts.w).toBe("persona.image = `Bleeding`; owner.image = 'Bleeding';");
   });
 
   it('rewrites an Item Instance image under items', () => {
@@ -99,5 +104,23 @@ describe('a Media Entry rename in scripts', () => {
     const plan = rename({ worldScripts: world(code) });
     const after = plan!.edits[0].scripts.w;
     expect(mediaNameKeys(after).map((key) => key.name)).toEqual(['Bleeding', 'Bleeding', 'Bleeding']);
+  });
+});
+
+describe('a media member whose owner the code does not name', () => {
+  it.each([
+    'entities[x].image = "Wounded";',
+    'entities[x].instances[0].sound = "Wounded";',
+    'items.Lamp.instances[0].image = "Wounded";',
+    'location.present[0].image = "Wounded";',
+    'location.present[0].instances[0].image = "Wounded";',
+    'for (const e of location.present) e.image = "Wounded";',
+    'location.present.forEach((e) => { if (e.sound === "Wounded") {} });',
+    'locations[x].ambience = "Wounded";',
+    'if (entities[x]?.image === "Wounded") {}',
+    'if ("Wounded" === locations[x]?.image) {}',
+    'items[x].instances[y].image ??= "Wounded";',
+  ])('rewrites %s', (code) => {
+    expect(rename({ worldScripts: world(code) })?.edits[0]?.scripts.w).toBe(code.replace('"Wounded"', '"Bleeding"'));
   });
 });

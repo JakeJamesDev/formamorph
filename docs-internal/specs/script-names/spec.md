@@ -198,7 +198,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 
 - World Doctor asks the module. Its rules for names read every script in the world, World Tools included. Its other rules keep their current scripts.
 - Its rules for unknown stats, Bodies and media keep their ids and their severities, so a dismissed finding stays dismissed. In a few stat cases World Doctor gives an error where the editor warns, as today.
-- All other kinds share one new rule for errors and one for warnings, with the editor's severities. Unknown compared text of any kind goes to the warning rule (Q10).
+- All other kinds share one new rule for errors and one for warnings, with the editor's severities. Unknown compared text of any kind goes to the warning rule (Q10). Media is the exception: its own rule is a warning already, so compared media text stays there. A dismissed finding for a compared stat name can come back once, as a warning.
 - A finding of a new rule is identified by its kind and name too. So a dismissed typo does not hide a later one in the same script.
 - Each finding opens the row that holds the script.
 - `location.name === "Cellar"` is a location, so it no longer counts as a stat. A `.name` comparison of an unknown kind gives no finding. Today it does, so a typo in `s.name === "Helth"` with an unknown `s` is no longer reported.

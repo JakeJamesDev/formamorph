@@ -148,7 +148,7 @@ const alert = stats["Alert Level"].value;
 return owner.stats.Rage.value + alert / 2;
 ```
 
-You can rename a stat, a trait, a placeholder, an entity, a dictionary, a location, an Effect, a Skill, a World Option or an Opening that code names. The **Update Code References** dialog then asks whether to change the name in that code too:
+You can rename a stat, a trait, a placeholder, an entity, a dictionary, a location, an Effect, a Skill, a World Option or an Opening that code names. The **Update Code References** dialog then asks whether to change the name in that code too. This covers a name written as text, such as `location.move("Cellar")`, `items.Torch.give("Cellar")`, `location.name === "Cellar"` or a `switch` case:
 
 - **Update Code** changes the name in that code.
 - **Leave Code** keeps the code as it is.
@@ -158,6 +158,7 @@ Renaming a placeholder can also rename what holds its chip, such as an item call
 Sometimes the editor can't tell which one your code means. The dialog then lists that line for you to check:
 
 - Two locations, Effects, Skills or other things of one kind have the same name.
+- A call such as `give` accepts both an entity and a location, and one of each has the name.
 - The code says `owner`, and more than one entity that it can be has a stat, trait or placeholder of that name.
 - The code reads an entity from a list, such as `location.present.some((e) => e.traits.Brave)`, and more than one entity has a stat, trait or placeholder of that name.
 

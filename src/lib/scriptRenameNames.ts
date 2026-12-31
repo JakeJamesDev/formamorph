@@ -1,7 +1,7 @@
 /** What a rename does with each name a script holds. */
 
 import type { SyntaxNode } from '@lezer/common';
-import { locationMoveKeys, type CodeRenameKey } from './codeRenameChains';
+import type { CodeRenameKey } from './codeRenameChains';
 import type { PlaceholderOwnerRef } from './placeholderHomes';
 import { isPlaceholderEntryMember, type PlaceholderPathMap, type PlaceholderPathNode } from './statCodePaths';
 import { codeResolver, type CodeMapOwner, type ScriptName, type ScriptNameKind } from './statCodeResolver';
@@ -135,8 +135,26 @@ function placeholderStarts(owner: CodeMapOwner, box: RenameScriptBox, map: Place
   }
 }
 
+/** Every Script Name in one box, with the tree it was read from. */
+export function boxNames(box: RenameScriptBox) {
+  const resolver = codeResolver(box.code, { surface: surfaceOf(box) });
+  return { tree: resolver.tree, names: resolver.names() };
+}
+
+/** The key a rename rewrites for one name: a map key, or text. Null for a key no member holds. */
+export function nameKeyOf(code: string, tree: ReturnType<typeof boxNames>['tree'], name: ScriptName): CodeRenameKey | null {
+  const first = code[name.from];
+  const quote = '"\'`'.includes(first) ? first : null;
+  const written = { name: name.key, keyFrom: name.from, keyTo: name.to, quote };
+  if (name.kind === 'text') return { ...written, optional: false, objectTo: name.from, memberTo: name.to };
+  const member = memberAt((from) => tree.resolveInner(from, 1), name.from);
+  const object = member?.firstChild;
+  if (!member || !object) return null;
+  return { ...written, optional: code.slice(object.to, member.to).trimStart().startsWith('?.'), objectTo: object.to, memberTo: member.to };
+}
+
 /** The member expression that holds the name at `from`. */
-function memberAt(resolveInner: (at: number) => SyntaxNode, from: number): SyntaxNode | null {
+export function memberAt(resolveInner: (at: number) => SyntaxNode, from: number): SyntaxNode | null {
   let at: SyntaxNode | null = resolveInner(from);
   while (at && at.name !== 'MemberExpression') at = at.parent;
   return at;
@@ -150,7 +168,7 @@ function chainOf(member: SyntaxNode): SyntaxNode {
 }
 
 /** Every node `segments` reach below `start`. Two children of one name both count, so the reference is listed (Q8). */
-function reached(start: PlaceholderPathNode, segments: readonly string[]): PlaceholderPathNode[] {
+export function reached(start: PlaceholderPathNode, segments: readonly string[]): PlaceholderPathNode[] {
   return segments.reduce<PlaceholderPathNode[]>((nodes, segment) => nodes.flatMap((node) => (
     node.placeholder && isPlaceholderEntryMember(segment) ? [] : node.children.filter((child) => child.name === segment)
   )), [start]);
@@ -190,28 +208,62 @@ function verdict(name: string, candidates: readonly Candidate[], persona: boolea
   return { to: moved.after, pick: !agreed };
 }
 
+/** Every placeholder node of the tree, once each. */
+function placeholderNodes({ claims, owners }: PlaceholderPathMap): PlaceholderPathNode[] {
+  const seen = new Set<PlaceholderPathNode>();
+  const walk = (node: PlaceholderPathNode) => {
+    if (seen.has(node)) return;
+    seen.add(node);
+    node.children.forEach(walk);
+  };
+  for (const claim of claims) walk(claim.node);
+  for (const node of owners.values()) walk(node);
+  return [...seen].filter((node) => node.placeholder);
+}
+
+/** The entries of one kind that text can mean. Compared text means any owner's entry. */
+function textCandidates(kind: ScriptNameKind, key: string, names: RenameNames): Candidate[] {
+  const { stats, traits, paths } = names;
+  const named = (list: readonly NameChange[], owner: string | null) =>
+    list.flatMap((change) => (change.before === key ? [{ owner, after: change.after }] : []));
+  if (kind === 'stat' && stats) {
+    return [[stats.world, null] as const, ...[...stats.entities].map(([id, owner]) => [owner, id] as const)]
+      .flatMap(([owner, id]) => named(owner.stats.map((stat) => stats.change(owner, stat)), id));
+  }
+  if (kind === 'trait' && traits) {
+    return [...named(traits.world, null), ...[...traits.entities].flatMap(([id, list]) => named(list, id))];
+  }
+  if (kind === 'placeholder' && paths) {
+    const nodes = placeholderNodes(paths.map);
+    const moved = new Map(nodes.flatMap((node) => {
+      const after = paths.renames.get(paths.nodeKey(node));
+      return after === undefined ? [] : [[node.placeholder!.id, after] as const];
+    }));
+    // A Copy reads under its Blueprint's name, so it moves with the Blueprint.
+    return nodes.flatMap((node) => (node.name === key
+      ? [{ owner: null, after: moved.get(node.placeholder!.blueprintId ?? node.placeholder!.id) ?? node.name }] : []));
+  }
+  return mapCandidates(names, kind, key);
+}
+
 /** Every key of `box` the rename touches, in code order. */
 export function renameVerdicts(box: RenameScriptBox, names: RenameNames): NameVerdict[] {
   const { code } = box;
-  const resolver = codeResolver(code, { surface: surfaceOf(box) });
-  const scriptNames = resolver.names();
-  const at = (from: number) => resolver.tree.resolveInner(from, 1);
+  const { tree, names: scriptNames } = boxNames(box);
+  const at = (from: number) => tree.resolveInner(from, 1);
   const found: NameVerdict[] = [];
   const add = (key: CodeRenameKey, candidates: readonly Candidate[], persona = false) => {
     const decided = verdict(key.name, candidates, persona);
     if (decided) found.push({ key, ...decided });
   };
   for (const name of scriptNames) {
-    // Text in a call, an assignment or a comparison is not renamed here.
-    if (name.kind === 'text') continue;
-    const member = memberAt(at, name.from);
-    const object = member?.firstChild;
-    if (!member || !object) continue;
-    const first = code[name.from];
-    const key: CodeRenameKey = {
-      name: name.key, keyFrom: name.from, keyTo: name.to, quote: '"\'`'.includes(first) ? first : null,
-      optional: code.slice(object.to, member.to).trimStart().startsWith('?.'), objectTo: object.to, memberTo: member.to,
-    };
+    const key = nameKeyOf(code, tree, name);
+    if (!key) continue;
+    // Layers, Openings and Media Entries have their own renames.
+    if (name.kind === 'text') {
+      add(key, name.kinds.flatMap((kind) => textCandidates(kind, name.key, names)));
+      continue;
+    }
     const persona = 'owner' in name && name.owner.route === 'persona';
     switch (name.kind) {
       case 'stat': add(key, statCandidates(name, box, names), persona); break;
@@ -219,7 +271,7 @@ export function renameVerdicts(box: RenameScriptBox, names: RenameNames): NameVe
       case 'placeholder': {
         let full = name.path;
         if (persona) {
-          const chain = chainOf(member);
+          const chain = chainOf(memberAt(at, name.from)!);
           for (const other of scriptNames) {
             if (other.kind !== 'placeholder' || other.from < chain.from || other.to > chain.to || other.path.length <= full.length) continue;
             if (name.path.every((segment, step) => other.path[step] === segment)) full = other.path;
@@ -231,7 +283,5 @@ export function renameVerdicts(box: RenameScriptBox, names: RenameNames): NameVe
       default: add(key, mapCandidates(names, name.kind, name.key));
     }
   }
-  // A call names a location with no map, so the map walk above doesn't read it.
-  for (const key of locationMoveKeys(code)) add(key, mapCandidates(names, 'location', key.name));
   return found.sort((a, b) => a.key.keyFrom - b.key.keyFrom);
 }

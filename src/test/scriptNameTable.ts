@@ -57,9 +57,9 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
     call: [],
     assign: [],
     compare: [
-      { id: 'compare a stat from stats', code: 'return Object.values(stats)[0].name === "«Vigor»";', name: 'Vigor', noUses: true },
-      { id: 'case on a stat name', code: 'switch (Object.values(stats)[0].name) { case "«Vigor»": return 1; }\nreturn 0;', name: 'Vigor', noUses: true },
-      { id: 'compare a stat from a list of stats', code: 'return Object.values(stats).some((each) => each.name === "«Vigor»");', name: 'Vigor', noUses: true },
+      { id: 'compare a stat from stats', code: 'return Object.values(stats)[0].name === "«Vigor»";', name: 'Vigor' },
+      { id: 'case on a stat name', code: 'switch (Object.values(stats)[0].name) { case "«Vigor»": return 1; }\nreturn 0;', name: 'Vigor' },
+      { id: 'compare a stat from a list of stats', code: 'return Object.values(stats).some((each) => each.name === "«Vigor»");', name: 'Vigor' },
     ],
   },
   trait: {
@@ -80,8 +80,8 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
     call: [],
     assign: [],
     compare: [
-      { id: 'compare a trait name', code: 'return Object.values(traits)[0].name === "«Brave»";', name: 'Brave', noUses: true },
-      { id: 'compare the own trait name', code: 'return self.name === "«Brave»";', name: 'Brave', home: 'trait', noUses: true },
+      { id: 'compare a trait name', code: 'return Object.values(traits)[0].name === "«Brave»";', name: 'Brave' },
+      { id: 'compare the own trait name', code: 'return self.name === "«Brave»";', name: 'Brave', home: 'trait' },
     ],
   },
   placeholder: {
@@ -95,7 +95,7 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
     call: [],
     assign: [],
     compare: [
-      { id: 'compare a placeholder name', code: 'return Object.values(placeholders)[0].name === "«Mood»";', name: 'Mood', noUses: true },
+      { id: 'compare a placeholder name', code: 'return Object.values(placeholders)[0].name === "«Mood»";', name: 'Mood' },
     ],
   },
   entity: {
@@ -104,21 +104,21 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
       { id: 'entity in brackets', code: 'return entities["«Mara»"].name;', name: 'Mara' },
     ],
     call: [
-      { id: 'give to an entity', code: 'items.Torch.give("«Mara»");', name: 'Mara', also: 'location', noUses: true },
-      { id: 'move an instance to an entity', code: 'instance.moveTo("«Mara»");', name: 'Mara', home: 'item', also: 'location', noUses: true },
-      { id: 'apply an effect', code: 'effects.Poisoned.apply("«Mara»");', name: 'Mara', noUses: true },
-      { id: 'source of an effect', code: 'effects.Poisoned.apply("Ann", { from: "«Mara»" });', name: 'Mara', noUses: true },
-      { id: 'remove an effect', code: 'effects.Poisoned.remove("«Mara»");', name: 'Mara', noUses: true },
-      { id: 'balance of a holder', code: 'return currencies.Gold.balance("«Mara»");', name: 'Mara', noUses: true },
-      { id: 'payer', code: 'currencies.Gold.pay("«Mara»", persona, 5);', name: 'Mara', noUses: true },
-      { id: 'payee', code: 'currencies.Gold.pay(persona, "«Mara»", 5);', name: 'Mara', noUses: true },
+      { id: 'give to an entity', code: 'items.Torch.give("«Mara»");', name: 'Mara', also: 'location' },
+      { id: 'move an instance to an entity', code: 'instance.moveTo("«Mara»");', name: 'Mara', home: 'item', also: 'location' },
+      { id: 'apply an effect', code: 'effects.Poisoned.apply("«Mara»");', name: 'Mara' },
+      { id: 'source of an effect', code: 'effects.Poisoned.apply("Ann", { from: "«Mara»" });', name: 'Mara' },
+      { id: 'remove an effect', code: 'effects.Poisoned.remove("«Mara»");', name: 'Mara' },
+      { id: 'balance of a holder', code: 'return currencies.Gold.balance("«Mara»");', name: 'Mara' },
+      { id: 'payer', code: 'currencies.Gold.pay("«Mara»", persona, 5);', name: 'Mara' },
+      { id: 'payee', code: 'currencies.Gold.pay(persona, "«Mara»", 5);', name: 'Mara' },
     ],
     assign: [],
     compare: [
-      { id: 'compare an instance owner', code: 'return persona.items[0].owner === "«Mara»";', name: 'Mara', noUses: true },
-      { id: 'compare an entity name from either side', code: 'return "«Mara»" !== owner.name;', name: 'Mara', home: 'entity', noUses: true },
-      { id: 'compare where an item came from', code: 'return args.from.name === "«Mara»";', name: 'Mara', home: 'item', also: 'location', noUses: true },
-      { id: 'name in the entities map', code: 'return "«Mara»" in entities;', name: 'Mara', noUses: true },
+      { id: 'compare an instance owner', code: 'return persona.items[0].owner === "«Mara»";', name: 'Mara' },
+      { id: 'compare an entity name from either side', code: 'return "«Mara»" !== owner.name;', name: 'Mara', home: 'entity' },
+      { id: 'compare where an item came from', code: 'return args.from.name === "«Mara»";', name: 'Mara', home: 'item', also: 'location' },
+      { id: 'name in the entities map', code: 'return "«Mara»" in entities;', name: 'Mara' },
     ],
   },
   dictionary: {
@@ -126,7 +126,7 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
     call: [],
     assign: [],
     compare: [
-      { id: 'compare a book name', code: 'return Object.values(dictionaries)[0].name === "«Fauna»";', name: 'Fauna', noUses: true },
+      { id: 'compare a book name', code: 'return Object.values(dictionaries)[0].name === "«Fauna»";', name: 'Fauna' },
     ],
   },
   dictionaryEntry: {
@@ -144,17 +144,17 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
     ],
     call: [
       { id: 'move the player', code: 'location.move("«Cellar»");', name: 'Cellar' },
-      { id: 'move an entity', code: 'entities.Mara.move("«Cellar»");', name: 'Cellar', noUses: true },
-      { id: 'give to a place', code: 'items.Torch.give("«Cellar»");', name: 'Cellar', also: 'entity', noUses: true },
-      { id: 'move in backticks', code: 'location.move(`«Cellar»`);', name: 'Cellar', noUses: true },
+      { id: 'move an entity', code: 'entities.Mara.move("«Cellar»");', name: 'Cellar' },
+      { id: 'give to a place', code: 'items.Torch.give("«Cellar»");', name: 'Cellar', also: 'entity' },
+      { id: 'move in backticks', code: 'location.move(`«Cellar»`);', name: 'Cellar' },
     ],
     assign: [],
     compare: [
-      { id: 'compare the location name', code: 'return location.name === "«Cellar»";', name: 'Cellar', noUses: true },
-      { id: 'compare an entity location', code: 'return entities.Mara.location == "«Cellar»";', name: 'Cellar', noUses: true },
-      { id: 'compare a location through a variable', code: 'const place = entities.Mara.location;\nreturn place === "«Cellar»";', name: 'Cellar', noUses: true },
-      { id: 'case on a location', code: 'switch (location.name) { case "«Cellar»": return 1; }\nreturn 0;', name: 'Cellar', noUses: true },
-      { id: 'compare a parent location', code: 'return location.parent != "«Cellar»";', name: 'Cellar', noUses: true },
+      { id: 'compare the location name', code: 'return location.name === "«Cellar»";', name: 'Cellar' },
+      { id: 'compare an entity location', code: 'return entities.Mara.location == "«Cellar»";', name: 'Cellar' },
+      { id: 'compare a location through a variable', code: 'const place = entities.Mara.location;\nreturn place === "«Cellar»";', name: 'Cellar' },
+      { id: 'case on a location', code: 'switch (location.name) { case "«Cellar»": return 1; }\nreturn 0;', name: 'Cellar' },
+      { id: 'compare a parent location', code: 'return location.parent != "«Cellar»";', name: 'Cellar' },
     ],
   },
   worldOption: {
@@ -347,7 +347,7 @@ export const TABLE_WORLD: CodeCardWorld & { currencies: Currency[] } = {
 
 /** The world with `code` in the script home `home`, and no other script. */
 export function worldWithCode(code: string, home: ScriptHomeKind = 'world'): typeof TABLE_WORLD {
-  const scripts = [{ id: 's', timing: 'after' as const, code }];
+  const scripts = [{ id: 's', timing: home === 'item' ? 'gained' as const : 'after' as const, code }];
   const withScripts = <T extends object>(list: T[]) => list.map((entry, at) => (at === 0 ? { ...entry, scripts } : entry));
   const link: TraitLink = { id: 'link', originalId: 'brave', kind: 'trait', originalName: 'Brave', groupId: null, overrides: { brave: { scripts: { value: scripts, blueprint: [] } } } };
   const maraIn: Partial<Record<ScriptHomeKind, Entity>> = {

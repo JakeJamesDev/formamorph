@@ -22,9 +22,6 @@ const ITEMS: Record<ScriptNameKind, ((id: string) => CodeCardItem) | null> = {
   body: null, equipSlot: null, opening: null, mediaEntry: null, layer: null,
 };
 
-/** Rows that Find All Uses does not list yet (ticket 07). */
-const NOT_YET = new Set(['stat through a variable', 'trait in backticks', 'trait with an escaped quote', 'name in the options map', 'compare the purchase currency']);
-
 describe('Find All Uses', () => {
   it.each(allRows().filter(({ row }) => !row.noUses))('$row.id', ({ kind, row }) => {
     const { code, from } = readRow(row);
@@ -32,8 +29,7 @@ describe('Find All Uses', () => {
     const owners = statCodeOwners({ ...world, placeholders: WORLD_PLACEHOLDERS });
     const lookup = statBoxLookup(owners, { owner: null, timing: 'after', self: WORLD_STATS[0] }, world);
     const lines = lookup.uses(ITEMS[kind]!(ROW_IDS[row.name])).map((use) => use.line);
-    // A row that starts to be listed leaves the list above.
-    expect(lines).toEqual(NOT_YET.has(row.id) ? [] : [code.slice(0, from).split('\n').length]);
+    expect(lines).toEqual([code.slice(0, from).split('\n').length]);
   });
 
   it('lists nothing while no script names the item', () => {

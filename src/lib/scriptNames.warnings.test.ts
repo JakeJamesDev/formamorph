@@ -55,6 +55,10 @@ describe('warnings', () => {
     }
   });
 
+  it('a Layer key with an unproven owner is not marked', () => {
+    expect(codeDiagnostics('return rig.layers.Hatzz.opacity;', homeOptions()).filter((mark) => mark.message.includes('Hatzz'))).toEqual([]);
+  });
+
   it.each(NO_NAME_ROWS)('$id is not marked', (row) => {
     expect(codeDiagnostics(readRow(row).code, homeOptions(row.home))).toEqual([]);
   });

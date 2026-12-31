@@ -167,30 +167,17 @@ function subjectOf(root: string, [name, ...rest]: readonly (string | null)[]): M
   return root === 'items' && copy ? { kind: 'item', name } : null;
 }
 
-/** One Layer key a script spells under some `layers`, and whose it is where the code says. */
-export interface LayerNameReference {
-  key: CodeRenameKey;
-  subject: MediaSubject;
-  /** The reference as written, from its first name through the Layer key. */
-  text: string;
+/** The chain of names before `.layers` where `node` is a step under one. Null where it is none, or where a step
+ *  leaves the media owners. */
+export function layerStep(node: SyntaxNode, code: string): { root: string | null; steps: (string | null)[] } | null {
+  return isLayerStep(node, code) ? subjectChain(node.firstChild?.firstChild ?? null, code) : null;
 }
 
-/** Every Layer name a script spells as a key under a `layers` member: `entities.X.layers.Hat`,
- *  `layers["Hair (Back)"]`, or a local's `guard.layers.Helmet`. A computed Layer key is no key. */
-export function layerNameReferences(code: string): LayerNameReference[] {
-  if (!code || !code.includes('layers')) return [];
-  const found: { key: CodeRenameKey; chain: NonNullable<ReturnType<typeof subjectChain>>; text: string }[] = [];
-  const shadowed = new Set<string>();
-  const cursor = javascriptLanguage.parser.parse(code).cursor();
-  do {
-    if (cursor.type.name === 'VariableDefinition') shadowed.add(code.slice(cursor.from, cursor.to));
-    if (cursor.type.name !== 'MemberExpression' || !isLayerStep(cursor.node, code)) continue;
-    const layers = cursor.node.firstChild;
-    const key = layers && memberRenameKey(cursor.node, layers, code);
-    const chain = layers && subjectChain(layers.firstChild, code);
-    if (key && chain) found.push({ key, chain, text: code.slice(cursor.from, cursor.to) });
-  } while (cursor.next());
-  return found.map(({ key, chain, text }) => ({ key, text, subject: resolvedSubject(chain, shadowed) }));
+/** Whose `layers` the node `layers` is, where the code names the owner outright. `declared` holds the names the
+ *  script declares over. */
+export function layersOwner(layers: SyntaxNode, code: string, declared: ReadonlySet<string>): MediaSubject {
+  const chain = subjectChain(layers.firstChild, code);
+  return chain && resolvedSubject(chain, declared);
 }
 
 /** The owner a chain names, once the whole script shows which globals it declares over. */
@@ -258,36 +245,6 @@ export function mediaNameKeys(code: string): CodeRenameKey[] {
     }
   } while (cursor.next());
   return found.filter(({ root }) => MEDIA_ROOTS.has(root) && !shadowed.has(root)).map(({ key }) => key);
-}
-
-/** The place `location.move("<name>")` names when `literal` is its first argument, as a key to rewrite. */
-export function locationMoveKey(literal: SyntaxNode, code: string): CodeRenameKey | null {
-  const args = literal.parent;
-  const call = args?.name === 'ArgList' ? args.parent : null;
-  const callee = call?.name === 'CallExpression' ? call.firstChild : null;
-  const object = callee?.name === 'MemberExpression' ? callee.firstChild : null;
-  // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name
-  const method = callee?.getChild('PropertyName');
-  if (!args || object?.name !== 'VariableName' || code.slice(object.from, object.to) !== 'location') return null;
-  // The first argument follows the `(`. Nodes are made per read, so the match is by place.
-  if (!method || code.slice(method.from, method.to) !== 'move' || args.firstChild?.nextSibling?.from !== literal.from) return null;
-  const text = stringText(literal, code);
-  return text && { name: text.name, keyFrom: literal.from, keyTo: literal.to, quote: text.quote, optional: false, objectTo: literal.from, memberTo: literal.to };
-}
-
-/** Every place named by a `location.move("<name>")` call in `code`, in source order. A computed name is no key, and
- *  where the author declares a `location` of their own none of its calls is the sandbox's. */
-export function locationMoveKeys(code: string): CodeRenameKey[] {
-  if (!code.includes('location')) return [];
-  const found: CodeRenameKey[] = [];
-  const cursor = javascriptLanguage.parser.parse(code).cursor();
-  do {
-    if (cursor.type.name === 'VariableDefinition' && code.slice(cursor.from, cursor.to) === 'location') return [];
-    if (cursor.type.name !== 'String') continue;
-    const key = locationMoveKey(cursor.node, code);
-    if (key) found.push(key);
-  } while (cursor.next());
-  return found;
 }
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;

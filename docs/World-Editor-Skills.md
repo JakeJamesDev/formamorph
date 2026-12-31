@@ -157,7 +157,7 @@ The **Scripts** tab runs code **When Used**, for a result no row can make, like 
 - ⏱️ For a Skill the story used, the script runs after the turn's other changes and reads their result. For one used from the **Skills** tab, it runs before the AI writes.
 - 🔁 For a Skill the story used, regenerating the turn's stats runs it again, with the same targets and outcome.
 - ⏳ An **After the AI** script still reads a Skill the story used this turn as ready.
-- ✏️ Renaming a Skill offers to update the scripts that read it as `skills.Mend`. Text such as `skill.name === "Mend"` stays as written.
+- ✏️ Renaming a Skill offers to update the scripts that read it as `skills.Mend`.
 - 📜 The World Editor's **Scripts** tab lists every Skill's scripts in its **Owners** view, and edits them there too. See [How to Review Every Script in One Place](ScriptsGuide#how-to-review-every-script-in-one-place).
 
 To try a script, pick its user, its target and **Hit** or **Missed** under **Test Code**. The Test Bench's [Skills](Test-Bench#skills) tab runs it as part of a whole use.

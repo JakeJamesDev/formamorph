@@ -9,13 +9,9 @@ import { pickedEdits, planCodeRename, type CodeRenameInput, type RenameRoot } fr
 const ROOTS: Record<ScriptNameKind, RenameRoot | null> = {
   stat: 'stats', trait: 'traits', placeholder: 'placeholders', entity: 'placeholders', dictionary: 'placeholders',
   location: 'locations', worldOption: 'options', effect: 'effects', skill: 'skills',
-  dictionaryEntry: null, item: null, currency: null, body: null, equipSlot: null, opening: null, mediaEntry: null, layer: null,
+  mediaEntry: 'media', layer: 'layers', opening: 'openings',
+  dictionaryEntry: null, item: null, currency: null, body: null, equipSlot: null,
 };
-
-/** Text rows that rename already rewrites through its own readers. */
-const TEXT_DONE = new Set(['move the player']);
-/** Rows that rename does not rewrite yet. Ticket 07 fills the text rows and Layers. */
-const NOT_YET = new Set(allRows().filter(({ form, row }) => form !== 'key' && !TEXT_DONE.has(row.id)).map(({ row }) => row.id));
 
 /** The name each no-name row would lose to a wrong rename. */
 const AT_RISK: Record<string, [ScriptNameKind, string]> = {
@@ -40,6 +36,7 @@ function renamed(kind: ScriptNameKind, name: string, code: string, home: ScriptH
     worldScripts: world.worldScripts, worldTools: world.worldTools, items: world.items, effects: world.effects, skills: world.skills,
     ...(kind === 'stat' && { stat: { id, ...(id === 'trust' && { entityId: 'mara' }) } }),
     ...(kind === 'trait' && { traitId: id }), locations: world.locations,
+    ...(kind === 'opening' && { opening: { ownerNames: null, shared: false } }),
     ...((kind === 'placeholder' || kind === 'entity' || kind === 'dictionary') && { subject: { kind, id } }),
   };
   const plan = planCodeRename(input);
@@ -64,12 +61,8 @@ function expected(row: Pick<ScriptNameRow, 'code'>) {
 describe('rename', () => {
   it.each(allRows())('$row.id', ({ kind, row }) => {
     const result = renamed(kind, row.name, readRow(row).code, row.home);
-    // A dictionary entry, an item and a Currency have no name field that offers a rewrite.
+    // These kinds have no name field that offers a rewrite.
     if (!ROOTS[kind]) {
-      expect(result).toBeNull();
-      return;
-    }
-    if (NOT_YET.has(row.id)) {
       expect(result).toBeNull();
       return;
     }

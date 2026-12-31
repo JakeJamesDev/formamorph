@@ -93,6 +93,17 @@ describe('the module’s two answers', () => {
     expect(codeNames(code, options).filter((name) => name.from <= from && from < name.to)).toEqual([]);
   });
 
+  // The one place the two answers differ: a rename reads a key under any `.layers`, a position names it only
+  // where the code shows the owner.
+  it('lists a Layer key with an unproven owner that one position does not name', () => {
+    const code = 'return rig.layers.Hat.opacity;';
+    const options = homeOptions();
+    expect(resolveCodeName(code, code.indexOf('Hat'), options)?.form).toBeUndefined();
+    expect(codeNames(code, options)).toEqual([
+      { kind: 'layer', unproven: true, form: 'key', key: 'Hat', from: code.indexOf('Hat'), to: code.indexOf('Hat') + 3 },
+    ]);
+  });
+
   it('gives every name of the code, in code order', () => {
     const code = 'if (traits.Brave.enabled) {\n  return entities.Mara.stats.Trust.value + items["Iron Sword"].name;\n}';
     expect(codeNames(code, homeOptions()).map((name) => `${name.kind} ${name.key}`))

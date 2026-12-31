@@ -96,6 +96,7 @@ src/lib/codeCards.ts
 src/lib/codeGuideLinks.ts
 src/lib/codeItemUses.ts
 src/lib/codeNameShapes.ts
+src/lib/codeNameUses.ts
 src/lib/codeOnly.ts
 src/lib/codeRenameChains.ts
 src/lib/codeStatUses.ts
@@ -416,8 +417,10 @@ src/lib/scope.ts
 src/lib/scriptChainPace.ts
 src/lib/scriptMemory.ts
 src/lib/scriptMoney.ts
+src/lib/scriptNameEntries.ts
 src/lib/scriptPins.ts
 src/lib/scriptPrompts.ts
+src/lib/scriptRenameNames.ts
 src/lib/scriptSandbox.ts
 src/lib/scriptTells.ts
 src/lib/scriptTestSamples.ts

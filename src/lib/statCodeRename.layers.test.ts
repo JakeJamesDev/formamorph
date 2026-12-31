@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity, GalleryLink, LayeredMediaEntry, MediaList, Script } from '@/types';
 import { pickedEdits, planCodeRename, type CodeRenameInput } from './statCodeRename';
-import { layerNameReferences } from './codeRenameChains';
 
 const world = (code: string): Script[] => [{ id: 'w', timing: 'after', code }];
 const renamed = (root: 'layers' | 'media', from: string, to: string, code: string) =>
@@ -33,16 +32,16 @@ describe('a Layer rename in scripts', () => {
       'entities.Wren.layers.Hair.variant = "Hat"; entities.Wren.layers[name].opacity = 1;',
       'entities.Wren.stats.layers.Hat = 1;',
     ].join('\n');
-    expect(layerNameReferences(code).map(({ key }) => key.name)).toEqual(['Hair']);
     expect(renamed('layers', 'Hat', 'Helmet', code)).toBeUndefined();
   });
 
   it('reads a local’s `layers` as a reference whose owner only a run can name (Q41)', () => {
     const code = 'rig.layers.Hat = 1;\n{ const location = pick(); location.layers.Hat.opacity = 1; }\nentities.Wren.items[0].layers.Hat = 1;';
-    expect(layerNameReferences(code).map(({ subject, text }) => ({ subject, text }))).toEqual([
-      { subject: null, text: 'rig.layers.Hat' },
-      { subject: null, text: 'location.layers.Hat' },
-      { subject: null, text: 'entities.Wren.items[0].layers.Hat' },
+    // Two Layered Images have a Hat, so a reference with no owner is one the author picks.
+    const plan = planOf(code, { oldName: 'Hat' })!;
+    expect(plan.references).toBe(0);
+    expect(plan.pickBoxes?.flatMap((box) => box.unsure.map(({ text }) => text))).toEqual([
+      'rig.layers.Hat', 'location.layers.Hat', 'entities.Wren.items[0].layers.Hat',
     ]);
   });
 

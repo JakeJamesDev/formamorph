@@ -118,6 +118,13 @@ function comparisonOf(literal: SyntaxNode, code: string): SyntaxNode | null {
   return isOpeningMember(other, code, 'name') ? parent : null;
 }
 
+/** The owner the code ties the Opening name `literal` to. */
+export function openingGuard(literal: SyntaxNode, code: string): OwnerGuard {
+  const parent = literal.parent;
+  const comparison = parent?.name === 'CaseLabel' ? parent.parent?.parent : parent;
+  return comparison ? guardOf(comparison, code) : { kind: 'unknown' };
+}
+
 /** Every literal `code` compares with `opening.name`, in source order, each with the owner the code ties it to.
  *  Where the author declares an `opening` of their own none of its members is the sandbox's. */
 export function openingNameReferences(code: string): OpeningNameReference[] {

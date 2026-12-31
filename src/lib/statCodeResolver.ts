@@ -5,6 +5,7 @@
 
 import type { SyntaxNode, Tree } from '@lezer/common';
 import { surfaceHasGlobal, type CodeSurface } from '@/lib/codeSurface';
+import { layerStep } from '@/lib/codeRenameChains';
 import { nameShapes, type VariableSource } from '@/lib/codeNameShapes';
 import { isPlaceholderEntryMember } from '@/lib/statCodePaths';
 import { DELTA_MEMBERS } from '@/lib/statCodeSurface';
@@ -109,7 +110,10 @@ export type ResolvedCodeName = { key: string; from: number; to: number; form?: S
   | { kind: 'dictionary' }
   | { kind: 'dictionaryEntry'; dictionary: string }
   | { kind: 'location' }
-  | { kind: RecordKind | 'worldOption' | 'layer' }
+  | { kind: RecordKind | 'worldOption' }
+  /** `unproven`: a key under some `.layers` whose owner the code does not show. Only `names()` reports it, and it
+   *  gets no mark. */
+  | { kind: 'layer'; unproven?: true }
   /** A name written as text. Two kinds where the place takes either. */
   | { kind: 'text'; kinds: readonly ScriptNameKind[]; form: TextForm; card?: true }
   | { kind: 'declared'; at: number }
@@ -385,8 +389,11 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
   function stepValue(base: CodeValue, key: string | null): CodeValue | null {
     if (base.is === 'statMap') return { is: 'stat', owner: base.owner, key };
     if (base.is === 'recordMap') return { is: 'record', of: base.of, key };
-    // `entities[x]` is an entity too, whose name only a run knows.
-    if (key === null) return base.is === 'entityMap' ? { is: 'element', of: 'entity' } : null;
+    // `entities[x]` is an entity too, and `locations[x]` a location, whose name only a run knows.
+    if (key === null) {
+      if (base.is === 'locationMap') return { is: 'listed', path: 'location' };
+      return base.is === 'entityMap' ? { is: 'element', of: 'entity' } : null;
+    }
     switch (base.is) {
       case 'stat':
         return key === 'previous' ? { is: 'statPrevious', stat: base } : key === 'delta' ? { is: 'statDelta', stat: base } : null;
@@ -618,6 +625,10 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
       const name = memberName(node);
       if (name?.form === 'key' && name.kind !== 'global' && name.kind !== 'member' && name.kind !== 'declared' && name.kind !== 'slot') {
         found.push({ ...name, form: name.form });
+      } else if (layerStep(node, code)) {
+        const ref = nameKey(node, code);
+        // The object of a member is no key of it.
+        if (ref && ref.from > node.firstChild!.from) found.push({ kind: 'layer', unproven: true, form: 'key', key: ref.name, from: ref.from, to: ref.to });
       }
     } while (cursor.next());
     return found.sort((a, b) => a.from - b.from);
