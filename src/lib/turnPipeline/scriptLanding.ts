@@ -38,7 +38,9 @@ import { reportChainFailure } from '@/lib/chainFailure';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { LiveSnapshot } from '@/lib/globalSaveFields';
 import type { PlayState } from '@/lib/playReads';
-import { landEffectWrites, landInventoryWrites, settleBodyWrites, type BetweenTurnsContext, type BetweenTurnsEffects } from './scriptLandingBetweenTurns';
+import {
+  keepsMisfits, runItemEventRuns, runWritesOf, settleRunWrites, startOnceLanded, type BetweenTurnsContext, type BetweenTurnsEffects,
+} from './scriptLandingBetweenTurns';
 import { applyScriptOps, landStatEvents, worldHolding } from './scriptOps';
 
 export { worldHolding };
@@ -730,20 +732,17 @@ export async function replayQuietly(
     return null;
   }
   try {
-    const baseWrites = baseWritesOf(result.worldWrites);
-    const effectWrites = result.worldWrites?.effects;
-    if (!held || (!result.items && !baseWrites && !effectWrites)) return { result, left, ...(held && { items: held.items }) };
+    const writes = runWritesOf(result);
+    const { items: wrote, effects: effectWrites, baseWrites } = writes;
+    if (!held || (!wrote && !baseWrites && !effectWrites)) return { result, left, ...(held && { items: held.items }) };
     const { items, runtimeItems, settleWorld, now } = held;
     const base = left ?? over;
-    const instances = result.items?.instances ?? items.instances;
+    const instances = wrote?.instances ?? items.instances;
     const settled = settleInventory({
-      instances, runtimeItems, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, at.reads(at.target.state()).traitState(), run.traits),
-      ledger: items.effects, modifiers: items.modifierCopies, itemUses: result.items?.itemUses ?? [], now, bodies: items.bodies,
+      instances, runtimeItems, previous: wrote?.from ?? items.instances, traits: codeStateOver(base, at.reads(at.target.state()).traitState(), run.traits),
+      ledger: items.effects, modifiers: items.modifierCopies, itemUses: wrote?.itemUses ?? [], now, bodies: items.bodies,
       ...(baseWrites && { baseWrites }), ...(effectWrites && { effectWrites }),
-    }, {
-      ...settleWorld({ ...items, instances }, result),
-      keepMisfits: !!result.items?.requirementsOnly && !baseWrites && !effectWrites,
-    });
+    }, { ...settleWorld({ ...items, instances }, result), keepMisfits: keepsMisfits(writes) });
     return { result, left: codeStateOf(settled.traits, base), items: heldItemsOf(settled) };
   } catch (error) {
     console.error("Error processing stat code:", error);
@@ -781,16 +780,6 @@ export interface LandedScriptRun {
 }
 
 
-/** The live state with what `run` changed on it, which a run's item and Effect settles commit whole. */
-function liveWithRun(run: ScriptAssembly, result: StatCodeTurnResult, live: TraitRuntimeState): TraitRuntimeState {
-  const { writtenBy, held, inForce, ownersUnder, traits } = run;
-  return {
-    ...(result.traits ? codeStateOver(writtenBy(result), live, traits) : live),
-    stats: overlayStatCodeResult(live.stats, result, inForce),
-    entityStats: withOwnerCodeResults(live.entityStats ?? {}, result.owners, ownersUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {})),
-  };
-}
-
 const TRAIT_SLICES = ['globalStats', 'globalTraits', 'disabledTraitIds', 'appliedTraitValues', 'cascadeOffTraitIds', 'ownedTraits', 'entityStats'] as const;
 
 /** The trait slices of `state`, which a settle that committed changed. */
@@ -820,60 +809,47 @@ export function landScriptRun(
     const reads = () => at.reads(step.state);
     let result = ran;
     landStatEvents(port, result.statEvents, resolvePH);
-    const baseWrites = baseWritesOf(result.worldWrites);
-    const traitsBefore = traitSlicesOf(step.state);
-    // Options, the weather and the clock apply first, so every settle below reads them. The last two land at the commit.
+    const before = reads().traitState();
+    // Options, the weather and the clock apply first, so the settle below reads them. The last two land at the commit.
     const { optionWrites } = result;
     step.set('worldOptionValues', (prev) => withOptionWrites(prev, optionWrites));
     carryWeather(at.context.runningTurn(), result.worldWrites?.weather);
     carryClock(at.context.runningTurn(), run.turn.state.clock, result.worldWrites?.minutes);
-    // A script's inventory writes apply here, once; the turn's other world writes ride on.
-    const inventory = result.worldWrites?.inventory;
-    if (inventory?.length && result.items) {
-      // The stats and traits apply below, and the settle reads them already.
-      landInventoryWrites(at, step, inventory, result.items, totals, liveWithRun(run, result, reads().traitState()), baseWrites);
-      result = { ...result, worldWrites: withoutInventory(result.worldWrites) };
-    }
-    // A script's Effect writes land here, once, through the Effect settle.
-    const effectWrites = result.worldWrites?.effects;
-    if (effectWrites?.length) {
-      landEffectWrites(at, step, effectWrites, totals, liveWithRun(run, result, reads().traitState()));
-      result = { ...result, worldWrites: withoutEffects(result.worldWrites) };
-    }
-    // A settle that committed holds the run's stats and traits, which laid again would undo what it moved.
-    const committed = !sameSlices(traitSlicesOf(step.state), traitsBefore);
-    // A script's Body writes apply here, once, and settle at once (Q56). They apply after the inventory writes the
-    // chain checked under them, or this settle would fire the chain's unequips again.
-    if (baseWrites) {
-      settleBodyWrites(at, step, totals, baseWrites);
-      result = { ...result, worldWrites: withoutBodies(result.worldWrites) };
-    }
     const { loreWrites, mediaWrites, owners, pinWrites } = result;
-    const settled = sameSlices(traitSlicesOf(step.state), traitsBefore) ? undefined : codeStateOf(reads().traitState(), {
-      codePins: withPinWrites(basePins, pinWrites), loreToggles: withLoreWrites(baseLore, loreWrites), mediaOverrides: withMediaWrites(baseMedia, mediaWrites),
-    });
     step.set('loreToggles', (prev) => withLoreWrites(prev, loreWrites));
     step.set('mediaOverrides', (prev) => withMediaWrites(prev, mediaWrites));
-    // Onto the latest values, as the player's stats below: the regen tick can apply while the run awaits.
-    const ownersInForce = ownersUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {});
-    if (!committed) step.set('entityStats', (prev) => withOwnerCodeResults(prev, owners, ownersInForce));
     step.set('codePins', (prev) => withPinWrites(prev, pinWrites));
+    // The run's stats and traits land once, ahead of the settle that reads them. Onto the latest values: the regen
+    // tick can apply while the run awaits.
+    const ownersInForce = ownersUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {});
+    step.set('entityStats', (prev) => withOwnerCodeResults(prev, owners, ownersInForce));
     if (result.traits) {
-      if (!committed) writeRunTraits(step, reads().recordOwned, result.traits);
+      writeRunTraits(step, reads().recordOwned, result.traits);
       for (const line of result.traits.log) port.log(line);
     }
+    if (result.traits || changedAnyStat(result)) {
+      // The bars are keyed by the name the player reads, so the run's stats resolve theirs here.
+      const codeChanges = appliedStatDeltas(stats, resolveStatNames(result.stats, resolvePH));
+      // Onto the LATEST stats: the run read the pre-`await` baseline, and anything applied meanwhile must survive.
+      step.set('globalStats', (prev) => overlayStatCodeResult(prev, ran, inForce));
+      // Into the live delta feedback, so a code stat's bar animates as the history view's diff shows it.
+      step.set('statDeltas', (prev) => deltasAdded(prev, null, codeChanges));
+      // The commit resets the bar deltas mid-turn, so the share of the runs before the AI is laid over that again.
+      // The start scripts, the before box and the output scripts can move one stat, so their shares add.
+      if (readsTurnStart(run.timing)) step.set('beforeBoxShare', (prev) => sumDeltas(prev, codeChanges));
+    }
+    const traitsWritten = traitSlicesOf(step.state);
+    const writes = runWritesOf(result);
+    const unequips = settleRunWrites(at, step, writes, totals, before);
+    if (unequips.length) startOnceLanded(at, () => runItemEventRuns(at, unequips, totals));
+    // The settle applied these, so the turn's world writes carry them no further.
+    if (writes.items) result = { ...result, worldWrites: withoutInventory(result.worldWrites) };
+    if (writes.effects) result = { ...result, worldWrites: withoutEffects(result.worldWrites) };
+    if (writes.baseWrites) result = { ...result, worldWrites: withoutBodies(result.worldWrites) };
+    const settled = sameSlices(traitSlicesOf(step.state), traitsWritten) ? undefined : codeStateOf(reads().traitState(), {
+      codePins: withPinWrites(basePins, pinWrites), loreToggles: withLoreWrites(baseLore, loreWrites), mediaOverrides: withMediaWrites(baseMedia, mediaWrites),
+    });
     landed = { written: writtenBy(result), gateStats: result.gateStats, world: result.worldWrites, choices: result.choices, settled, optionWrites };
-    if (!result.traits && !changedAnyStat(result)) return;
-    // The bars are keyed by the name the player reads, so the run's stats resolve theirs here.
-    const codeChanges = appliedStatDeltas(stats, resolveStatNames(result.stats, resolvePH));
-    // Onto the LATEST stats: the run read the pre-`await` baseline, and anything applied meanwhile must survive.
-    const final = result;
-    if (!committed) step.set('globalStats', (prev) => overlayStatCodeResult(prev, final, inForce));
-    // Into the live delta feedback, so a code stat's bar animates as the history view's diff shows it.
-    step.set('statDeltas', (prev) => deltasAdded(prev, null, codeChanges));
-    // The commit resets the bar deltas mid-turn, so the share of the runs before the AI is laid over that again.
-    // The start scripts, the before box and the output scripts can move one stat, so their shares add.
-    if (readsTurnStart(run.timing)) step.set('beforeBoxShare', (prev) => sumDeltas(prev, codeChanges));
   });
   return landed;
 }

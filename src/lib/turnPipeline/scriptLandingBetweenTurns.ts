@@ -10,7 +10,7 @@ import {
   type ActionTotals, type ChainedItems, type ItemRunsResult, type StatCodeTurn, type StatCodeTurnResult,
 } from '@/lib/statCodeTurn';
 import {
-  causedSwitches, traitSwitchEvents, type CausedSwitch, type TraitRuntimeState, type TraitSwitchEvent, type TraitWorld,
+  causedSwitches, requirementOffNames, traitSwitchEvents, type CausedSwitch, type TraitRuntimeState, type TraitSwitchEvent, type TraitWorld,
 } from '@/lib/traitRuntime';
 import { landSwitchRun } from '@/lib/switchRunLanding';
 import { filledScriptsAt, hasCode } from '@/lib/scripts';
@@ -116,8 +116,11 @@ function landOnLatest(at: ScriptLanding, step: LandStep, ran: WorldWrites | unde
 }
 
 /** Lands a run between turns (`landsWhole` off): only what it changed lands on the state play reached meanwhile.
- *  Hands back its held writes (`writesLatestTurn`), the inventory, Effect, Body and weather writes it landed taken out. */
-export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: ScriptAssembly, result: StatCodeTurnResult, totals: ActionTotals): WorldWrites | undefined {
+ *  `itemRun` is an item or Effect run's item writes. Returns its held writes (`writesLatestTurn`), the inventory,
+ *  Effect, Body and weather writes it landed taken out, and the automatic unequips its settle found. */
+export function landBetweenTurnsRun(
+  at: ScriptLanding, step: LandStep, run: ScriptAssembly, result: StatCodeTurnResult, totals: ActionTotals, itemRun?: RunItems,
+): { left: WorldWrites | undefined; unequips: readonly ItemScriptEvent[] } {
   const { port, context } = at;
   const { stats, held, entityPrevious, world, resolvePH } = run;
   const reads = at.reads(step.state);
@@ -143,12 +146,6 @@ export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: Scri
   const weatherLands = !context.turnRunning();
   if (weatherLands) landLatestWeather(at, step, result.worldWrites?.weather);
   else carryWeather(context.runningTurn(), result.worldWrites?.weather);
-  // An item run hands its inventory writes back apart, so only a switch run still holds any.
-  const inventory = result.worldWrites?.inventory;
-  const baseWrites = baseWritesOf(result.worldWrites);
-  if (inventory?.length && result.items) landInventoryWrites(at, step, inventory, result.items, totals, undefined, baseWrites);
-  const effectWrites = result.worldWrites?.effects;
-  if (effectWrites?.length) landEffectWrites(at, step, effectWrites, totals);
   step.set('codePins', (prev) => withPinWrites(prev, result.pinWrites));
   step.set('loreToggles', (prev) => withLoreWrites(prev, result.loreWrites));
   step.set('mediaOverrides', (prev) => withMediaWrites(prev, result.mediaWrites));
@@ -157,12 +154,15 @@ export function landBetweenTurnsRun(at: ScriptLanding, step: LandStep, run: Scri
     if (!trait || !dropped.has(trait)) port.log(line);
   });
   step.set('statDeltas', (prev) => deltasAdded(prev, null, appliedStatDeltas(resolveStatNames(latest.stats, resolvePH), resolveStatNames(landed.stats, resolvePH))));
+  const writes = { ...runWritesOf(result), ...(itemRun && { items: itemRun }) };
   // A trait or Body change settles at once between turns, as a Traits tab toggle does (Q56). A running turn settles at its commit.
-  if (baseWrites || (landed !== latest && !context.turnRunning())) settleBodyWrites(at, step, totals, baseWrites);
-  // A run between turns moves no story time, so the reply's Scripts do not hear its minutes.
-  at.heard?.({ ...result, worldWrites: withoutMinutes(result.worldWrites) });
+  const unequips = settleRunWrites(at, step, writes, totals, latest, landed !== latest && !context.turnRunning());
+  // A run between turns moves no story time, so the reply's Scripts do not hear its minutes. An item run's Body writes
+  // landed with its items.
+  const heard = itemRun ? withoutBodies(result.worldWrites) : result.worldWrites;
+  at.heard?.({ ...result, worldWrites: withoutMinutes(heard) });
   const left = withoutEffects(withoutBodies(withoutInventory(result.worldWrites)));
-  return weatherLands ? withoutWeather(left) : left;
+  return { left: weatherLands ? withoutWeather(left) : left, unequips };
 }
 
 /** What a commit switched: the traits before and after, the world the later ones hold under, and the action's totals.
@@ -211,7 +211,11 @@ async function runSwitches(
       const turn = switchedFrom ? { ...played, switchedFrom } : played;
       const result = await runSwitchScripts(turn, events, totals);
       if (!result || stopped()) return;
-      at.target.land((step) => landOnLatest(at, step, landBetweenTurnsRun(at, step, run, result, totals), reroll));
+      at.target.land((step) => {
+        const { left, unequips } = landBetweenTurnsRun(at, step, run, result, totals);
+        if (unequips.length) startOnceLanded(at, () => runItemEventRuns(at, unequips, totals));
+        landOnLatest(at, step, left, reroll);
+      });
     } catch (error) {
       reportChainFailure("Error processing stat code:", error);
     }
@@ -219,7 +223,7 @@ async function runSwitches(
 }
 
 /** Starts the runs `step` fires once it landed, detached unless the landing follows them. */
-function startOnceLanded(at: ScriptLanding, start: () => Promise<void> | undefined): void {
+export function startOnceLanded(at: ScriptLanding, start: () => Promise<void> | undefined): void {
   at.target.afterLand(() => {
     const run = start();
     if (run) at.follow?.(run);
@@ -233,35 +237,24 @@ export function commitItems(at: ScriptLanding, step: LandStep, totals: ActionTot
   return committed.events;
 }
 
-/** A run's Item Instances landed: the run's own writes when nothing moved them meanwhile, else its writes again on top. */
-function landRunItems(at: ScriptLanding, step: LandStep, ran: ItemRunsResult, start: readonly ItemInstance[], totals: ActionTotals, baseWrites: Record<string, BodyPick> | undefined) {
-  const liveInstances = step.state.itemInstances;
-  const landed = sameInstances(liveInstances, start) ? ran
-    : { ...ran, ...applyScriptOps(at.reads(step.state).inventoryReads(() => step.state.effectTime), liveInstances, ran.ops, undefined, undefined, baseWrites) };
-  return commitItems(at, step, totals, landed.instances, liveInstances, landed.diagnostics, landed.itemUses, undefined, baseWrites, ran.offByBody);
-}
-
-/** An item or Effect run's result landed between turns, its Body writes left to its Item Instances' commit. */
-function landRunResult(at: ScriptLanding, step: LandStep, run: ScriptAssembly, ran: ItemRunsResult, moved: boolean, totals: ActionTotals, reroll: RerollRun | null) {
-  const baseWrites = moved ? baseWritesOf(ran.result?.worldWrites) : undefined;
-  if (ran.result) {
-    const result = baseWrites ? { ...ran.result, worldWrites: withoutBodies(ran.result.worldWrites) } : ran.result;
-    landOnLatest(at, step, landBetweenTurnsRun(at, step, run, result, totals), reroll);
-  }
-  return baseWrites;
-}
-
-/** An item or Effect run's writes landed in one land step; resolves with the automatic unequips its commit settled. */
+/** An item or Effect run's writes landed in one land step; resolves with the automatic unequips its settle found. */
 function landItemRun(
   at: ScriptLanding, run: ScriptAssembly, ran: ItemRunsResult, start: readonly ItemInstance[], totals: ActionTotals, reroll: RerollRun | null,
 ): Promise<readonly ItemScriptEvent[]> {
   return landed(at.target, (step) => {
-    // Body writes apply with the runs' inventory writes, which the chain checked under them.
+    // Body writes apply with the runs' item writes, which the chain checked under them.
     const moved = ran.instances !== start;
-    const baseWrites = landRunResult(at, step, run, ran, moved, totals, reroll);
-    if (moved) return landRunItems(at, step, ran, start, totals, baseWrites);
-    for (const line of ran.diagnostics) at.port.log(line);
-    return [];
+    const items: RunItems | undefined = moved
+      ? { from: start, instances: ran.instances, ops: ran.ops, log: ran.diagnostics, itemUses: ran.itemUses, offByBody: ran.offByBody }
+      : undefined;
+    let unequips: readonly ItemScriptEvent[];
+    if (ran.result) {
+      const landedRun = landBetweenTurnsRun(at, step, run, ran.result, totals, items);
+      landOnLatest(at, step, landedRun.left, reroll);
+      unequips = landedRun.unequips;
+    } else unequips = settleRunWrites(at, step, { items }, totals, at.reads(step.state).traitState());
+    if (!moved) for (const line of ran.diagnostics) at.port.log(line);
+    return unequips;
   });
 }
 
@@ -372,28 +365,72 @@ async function landEachRun<T>(
   });
 }
 
-/** What a run's inventory writes left, written in `step`. Its item events ran in the chain; Item Instances that moved
- *  during the run take the writes again, on top. Only the commit's own settle can still fire one, detached. */
-export function landInventoryWrites(
-  at: ScriptLanding, step: LandStep, ops: readonly InventoryOp[], items: ChainedItems, totals: ActionTotals,
-  over?: TraitRuntimeState, baseWrites?: Record<string, BodyPick>,
-): void {
-  const live = step.state.itemInstances;
-  const landed = sameInstances(live, items.from)
-    ? { instances: items.instances, diagnostics: items.log, itemUses: items.itemUses }
-    : applyScriptOps(at.reads(step.state).inventoryReads(() => step.state.effectTime), live, ops, over, undefined, baseWrites);
-  const unequips = commitItems(
-    at, step, totals, landed.instances, live, landed.diagnostics, landed.itemUses, over, baseWrites, items.offByBody, undefined,
-    items.requirementsOnly && !baseWrites,
-  );
-  if (unequips.length) startOnceLanded(at, () => runItemEventRuns(at, unequips, totals));
+/** A run's item writes: what they left, and the calls to apply again over Item Instances that moved meanwhile. */
+export interface RunItems extends Pick<ChainedItems, 'from' | 'instances' | 'log' | 'itemUses' | 'offByBody' | 'requirementsOnly'> {
+  ops: readonly InventoryOp[];
 }
 
-/** A run's Effect writes, settled over the step's state and written; `over` is the state the run wrote. */
-export function landEffectWrites(at: ScriptLanding, step: LandStep, writes: readonly EffectCodeWrite[], totals: ActionTotals, over?: TraitRuntimeState): void {
+/** The item, Effect and Body writes one settle lands for a run. */
+export interface RunWrites {
+  items?: RunItems;
+  effects?: readonly EffectCodeWrite[];
+  baseWrites?: Record<string, BodyPick>;
+}
+
+/** The writes `result` still holds for a settle. An item or Effect run returns its item writes apart. */
+export function runWritesOf(result: StatCodeTurnResult): RunWrites {
+  const { inventory, effects } = result.worldWrites ?? {};
+  const baseWrites = baseWritesOf(result.worldWrites);
+  return {
+    ...(inventory?.length && result.items ? { items: { ...result.items, ops: inventory } } : {}),
+    ...(effects?.length ? { effects } : {}),
+    ...(baseWrites ? { baseWrites } : {}),
+  };
+}
+
+/** Whether a settle of `writes` leaves a misfit Body to the commit: a Requirements unequip is its only change. */
+export const keepsMisfits = ({ items, effects, baseWrites }: RunWrites): boolean => !!items?.requirementsOnly && !effects && !baseWrites;
+
+/** Shows every trait the run turned off through a requirement, the chain's own and the settle's, as a Script's. */
+function showScriptCascade(at: ScriptLanding, step: LandStep, before: TraitRuntimeState, shownBefore: PlayState['traitCascade']): void {
+  const reads = at.reads(step.state);
+  const off = requirementOffNames(before, reads.traitState(), reads.gatedWorld(), (trait) => at.context.resolvePH(trait.name));
+  if (off.length) step.set('traitCascade', { off, because: { kind: 'script' } });
+  // This step's settle named a trait that a later pass brought back.
+  else if (step.state.traitCascade !== shownBefore) step.set('traitCascade', null);
+}
+
+/**
+ * The one settle of a run's item, Effect and Body writes, over a state that already holds its stats and traits.
+ * `full` also settles a run of only traits or stats (Q56). The caller fires the returned unequips.
+ */
+export function settleRunWrites(
+  at: ScriptLanding, step: LandStep, writes: RunWrites, totals: ActionTotals, before: TraitRuntimeState, full = false,
+): readonly ItemScriptEvent[] {
+  const shown = step.state.traitCascade;
+  const unequips = settleOnce(at, step, writes, totals, full);
+  showScriptCascade(at, step, before, shown);
+  return unequips;
+}
+
+function settleOnce(at: ScriptLanding, step: LandStep, writes: RunWrites, totals: ActionTotals, full: boolean): readonly ItemScriptEvent[] {
+  const { items, effects, baseWrites } = writes;
+  if (!items && !effects) {
+    if (baseWrites || full) settleBodyWrites(at, step, totals, baseWrites);
+    return [];
+  }
   const live = step.state.itemInstances;
-  const unequips = commitItems(at, step, totals, live, live, [], [], over, undefined, undefined, writes);
-  if (unequips.length) startOnceLanded(at, () => runItemEventRuns(at, unequips, totals));
+  let landed: { instances: readonly ItemInstance[]; lines: readonly string[]; itemUses: ChainedItems['itemUses'] };
+  if (!items) landed = { instances: live, lines: [], itemUses: [] };
+  else if (sameInstances(live, items.from)) landed = { instances: items.instances, lines: items.log, itemUses: items.itemUses };
+  else {
+    const again = applyScriptOps(at.reads(step.state).inventoryReads(() => step.state.effectTime), live, items.ops, undefined, undefined, baseWrites);
+    landed = { instances: again.instances, lines: again.diagnostics, itemUses: again.itemUses };
+  }
+  return commitItems(
+    at, step, totals, landed.instances, live, landed.lines, landed.itemUses, undefined, baseWrites, items?.offByBody, effects,
+    !full && keepsMisfits(writes), { kind: 'script' },
+  );
 }
 
 /** The step's Item Instances and traits settled at once, with the base Bodies a script wrote: a Body or trait change

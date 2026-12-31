@@ -96,6 +96,7 @@ The author gets one rule: item and Effect calls take effect in the order the Scr
 - In a turn, a settle whose only change is a Requirements unequip still leaves a misfit Body to the commit.
 - The lines for skipped calls and for unequips between Scripts come before the settle's own lines, as today.
 - The settle's caller names the banner cause. The landing step passes "script". The panels and the **Inventory Pass** keep "item change".
+- The banner names every trait that a Script's write turned off through a requirement and that is still off when the run has landed. The chain's own settle turns some of them off before the landing, so the step adds those to the names its settle gives. A trait that the Script switched off itself is not named, and neither is a Hidden one. This is the same in a turn, in a stat re-roll and between turns.
 
 **Call order**
 
@@ -137,7 +138,7 @@ Each step is the ticket with the same number. All steps ship in the same release
 ## Testing Decisions
 
 - A good test here runs real Scripts through the real sandbox. It asserts the state the run leaves, the log, and how often each switch Script ran. It never asserts how many settles ran.
-- **Seam 1: the Script Landing's interface.** One table crosses the mixes of writes (stat, trait, item use, equip, Effect, Body) with the modes (a turn, between turns, replay). Each row asserts one expected state for every mode, and one expected log for a turn and between turns. The log compares without the name of the Script that made a switch, which differs by mode. The quiet replay writes no log, so its rows assert state only. The four Scripts in the Problem Statement are rows.
+- **Seam 1: the Script Landing's interface.** One table crosses the mixes of writes (stat, trait, item use, equip, Effect, Body) with the modes (a turn, the replay of a stat re-roll, between turns, and the quiet replay of Regenerate Choices). Each row asserts one expected state for every mode, and one expected log for every mode but the quiet replay. The log compares without the name of the Script that made a switch, which differs by mode. The quiet replay writes no log, so its rows assert state only. It also fires no switch Script for a switch that a settle makes (Script Run Order Q52, Script Chain Gates G3). So its rows leave out what such a Script writes, and they name G3. The switch itself must match. The four Scripts in the Problem Statement are rows.
 - The table must fail on today's code for those four rows and for the log order. The ticket shows that run.
 - Call-order rows at Seam 1, each in both orders: use and `remove`, use and `removeEffects`, use and `apply` under each **When Applied Again** setting, and `remove` against `give`, `moveTo` and a Becomes item, for an item with an On First Obtain Effect. Rows for `remove` run with the Effect held from the start, and without it.
 - More rows:
@@ -160,14 +161,18 @@ Each step is the ticket with the same number. All steps ship in the same release
 
 ## Out of Scope
 
+- The switch Scripts and When Unequipped Scripts that Regenerate Choices does not run (Script Chain Gates G3). Its state matches the turn except for their writes.
 - When a granted trait or stat effect of an item starts between Scripts. It still waits for the commit (Script Chain Gates Q1).
 - The order of a Script's stat, trait and Body writes against its item and Effect calls.
 - The turn commit's own settle, and the order inside a Skill Use.
 - The **Test Bench**'s script check, which lands nothing. Its Skills instrument lands runs on a store of its own through the same step, so it follows this spec.
 - A trait change from an item or Skill Script that runs in a turn after the turn's own settle. If the run writes no item, Effect or Body, a misfit item stays on until the next settle, as today.
+- The lines the chain logs when it settles traits before it applies the same Script's item calls (gap 1 below).
 - An Effect settle that reports what each call did, and the other cards of the 2026-12-30 architecture review.
 
 ## Further Notes
 
 - A smaller patch also cured the four states: write the run's stats and traits once, and keep the separate settles. It was rejected. It leaves items and Effects in a different order in each mode, and it cannot follow a Script's call order.
 - The test that compared the modes is a throwaway in `.scratch/landorder/`. Its Scripts are the start of the Seam 1 table.
+- **Gaps for the triage at the end of this spec.**
+  - **Gap 1.** (Ticket 01.) A Script gives the Tome and turns on Sage, which requires the Tome. The log says that Sage was acquired, switched off and switched on. The chain settles traits before it applies the Script's item calls, although Script Chain Gates puts all of a Script's writes first. Sage ends on, and its switch Script runs once. v3.12.0 was not checked. The landing does not cause it.

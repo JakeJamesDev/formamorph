@@ -1271,6 +1271,23 @@ export function settleTraits(
   };
 }
 
+/** The banner names of the traits a requirement holds off in `after` and not in `before`; Hidden ones have none. */
+export function requirementOffNames(
+  before: TraitRuntimeState, after: TraitRuntimeState, world: TraitWorld, nameOf: (trait: Trait) => string,
+): string[] {
+  const label = labeler(world, nameOf);
+  const named = (trait: Trait | undefined, ownerId: OwnerId) => (trait && !isHidden(trait) ? [label(trait, ownerId)] : []);
+  const global = (after.cascadeOffTraitIds?.global ?? []).flatMap((id) =>
+    (before.cascadeOffTraitIds?.global?.includes(id) ? [] : named(after.traits.find((t) => t.id === id), null)));
+  const owners = new Set([...Object.keys(after.cascadeOffTraitIds?.owners ?? {}), ...Object.keys(after.ownedTraits ?? {})]);
+  return [...global, ...[...owners].flatMap((ownerId) => {
+    const picks = (after.cascadeOffTraitIds?.owners?.[ownerId] ?? []).filter((id) => !before.cascadeOffTraitIds?.owners?.[ownerId]?.includes(id));
+    // A grant that arrives locked was never on, so only one that was on counts.
+    const grants = (after.ownedTraits?.[ownerId]?.grantedOff ?? []).filter((id) => inForceOwned(before, ownerId, id));
+    return [...new Set([...picks, ...grants])].flatMap((id) => named(ownedTrait(world, id, ownerId)?.trait, ownerId));
+  })];
+}
+
 /**
  * The player's switch of an owner's trait in that entity's lists. The trait moves the entity's own stats and,
  * by its global rows, the global stats, played or not. Switching on retires its active exclusive siblings in

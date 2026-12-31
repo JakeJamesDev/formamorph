@@ -47,7 +47,7 @@ export function commitItemInstances(
   step: LandStep, reads: LandReads, effects: PlayEffects,
   instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[],
   live: TraitRuntimeState = reads.traitState(), baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[],
-  effectWrites?: readonly EffectCodeWrite[], keepMisfits?: boolean,
+  effectWrites?: readonly EffectCodeWrite[], keepMisfits?: boolean, because: CascadeReason = { kind: 'itemChange' },
 ): ItemCommit {
   const world = reads.gatedWorld();
   const held = reads.liveItems();
@@ -66,7 +66,7 @@ export function commitItemInstances(
   step.set('bodies', settled.bodies);
   for (const line of [...lines, ...settled.log, ...settled.bodyLog]) effects.log(line);
   effects.callouts(settled.changes);
-  step.set('traitCascade', settled.cascadeNames.length ? { off: settled.cascadeNames, because: { kind: 'itemChange' } } : null);
+  step.set('traitCascade', settled.cascadeNames.length ? { off: settled.cascadeNames, because } : null);
   return { events: settled.events, from: live, to: settled.traits, world };
 }
 
