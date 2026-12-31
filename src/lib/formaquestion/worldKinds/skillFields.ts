@@ -4,8 +4,8 @@ import { ITEM_WHEN_PROMPT_LABEL } from '@/lib/items';
 import { skillChance, skillWhere } from '@/lib/skills';
 import { durationText } from '@/lib/timedRowMigration';
 import { SKILL_PANEL_TABS, type SkillPanelTab } from '@/views/skillPanelTabs';
-import { grantsSkill } from '@/lib/grantRows';
-import type { Entity, Skill, SkillRow, SkillTargetKind, SkillWhere, Trait } from '@/types';
+import { skillGivers } from '@/lib/recordSources';
+import type { Skill, SkillRow, SkillTargetKind, SkillWhere } from '@/types';
 import { block, fact, rows, text, variantText, type FieldTable, type VariantTables } from './fieldTable';
 import { effectWord, equationText, limitWords, powerWord, spanWord } from './modifierText';
 import type { PageContext } from './pageContext';
@@ -60,24 +60,17 @@ export const SKILL_TARGET_WORDS: Record<SkillTargetKind, string> = {
 };
 export const SKILL_WHERE_WORDS: Record<SkillWhere, string> = { both: 'Both', combat: 'Combat', outOfCombat: 'Out of Combat' };
 
-const traitGivers = (id: string, traits: readonly Trait[], owner?: string): string[] =>
-  traits.filter((trait) => trait.modifiers.some(grantsSkill(id))).map((trait) => `Trait ${trait.name}${owner ? ` of ${owner}` : ''}`);
-
-/** The rows a Link overrides on the traits it brings; the rows it reads live are the original's. */
-const linkGivers = (id: string, entity: Entity, { traitName }: PageContext): string[] => (entity.traitLinks ?? []).flatMap((link) =>
-  Object.entries(link.overrides ?? {}).filter(([, { modifiers }]) => modifiers?.value.some(grantsSkill(id)))
-    .map(([traitId]) => `Trait ${traitName(traitId)}, linked on ${entity.name}`));
-
 /** Who has the Skill and what gives it: entities, items, Effects, world traits, then each entity's own traits and Link overrides. */
 function holdersOf({ id }: Skill, page: PageContext): string[] {
-  const { world } = page;
-  return [
-    ...world.entities.filter((entity) => entity.skills?.includes(id)).map((entity) => `Entity ${entity.name}`),
-    ...(world.items ?? []).flatMap((item) => item.modifiers.filter(grantsSkill(id)).map((row) => `Item ${item.name}${parenthetical(ITEM_WHEN_PROMPT_LABEL[row.when])}`)),
-    ...(world.effects ?? []).filter((effect) => effect.modifiers.some(grantsSkill(id))).map((effect) => `Effect ${effect.name}`),
-    ...traitGivers(id, world.traits),
-    ...world.entities.flatMap((entity) => [...traitGivers(id, entity.traits ?? [], entity.name), ...linkGivers(id, entity, page)]),
-  ];
+  return skillGivers(id, page.world).map((giver) => {
+    switch (giver.kind) {
+      case 'entity': return `Entity ${giver.entity.name}`;
+      case 'item': return `Item ${giver.item.name}${parenthetical(ITEM_WHEN_PROMPT_LABEL[giver.row.when])}`;
+      case 'effect': return `Effect ${giver.effect.name}`;
+      case 'trait': return `Trait ${giver.trait.name}${giver.entity ? ` of ${giver.entity.name}` : ''}`;
+      case 'linkedTrait': return `Trait ${page.traitName(giver.traitId)}, linked on ${giver.entity.name}`;
+    }
+  });
 }
 
 export const SKILL_FIELDS: FieldTable<Skill, SkillPanelTab> = {

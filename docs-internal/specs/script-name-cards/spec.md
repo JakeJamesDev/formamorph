@@ -154,6 +154,10 @@ A row at its default or without content is left out, except where the table says
 - A Currency that a stat backs has the row Stat. A persona's own stat reads "Grit (Tom)", and a linked Blueprint stat reads "Grit (Blueprint stat)". A Currency that items back has the row Items, as one list: "Copper Coin: 1, Silver Coin: 10". A backing that no longer exists leaves its row out.
 - The card of a World Option has the Writable badge. In the script of a user Tool it has the Read-Only badge.
 - A scaled result reads as its base amount and the word "scaled", such as "Health −20, scaled". The full formula stays in the editor.
+- A Skill result on the user reads "On the user: Health −5". When the Skill's Target is the user, no result has that lead.
+- An Effect in a Skill's Results or an item's Changes reads "Effect Poisoned", without power or duration. A removal reads "Remove Effect Poisoned" or "Remove every Effect tagged “poison”". An item's change starts with when it acts, such as "After Use: Effect Poisoned".
+- An item with one Slot shows its name alone. An item without a Currency has no price, so it shows no Value.
+- An item's source row reads "You", "Entity Mara", "Location Cellar" or "Entity Mara (World Option Kit: Full)". An on/off Option reads `true` or `false`, as on its own card.
 - A capacity of 1 shows no number.
 - The source row works as follows. An Effect lists the items, Skills and traits that give it. A Skill lists the entities that have it, and the items, Effects and traits that give it. An item lists the player, the entities and the locations that have it in a new game. Where a World Option places the item, the row names the Option and its value. Each name carries its kind, such as "Item Venom Vial". A trait that a character owns names the character too. So does a trait whose Link on a character replaces the rows that give the entry. A Link without that change adds no name, because the trait itself is the source. A source with two such rows shows once.
 - The source row's label is **Comes From**, for all three kinds.

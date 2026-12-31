@@ -216,7 +216,7 @@ describe('an Effect script’s box', () => {
     );
     const effects = [{ id: 'e1', name: 'Poisoned', description: '', duration: { kind: 'permanent' as const }, modifiers: [] }];
     act(() => { result.current.data.loadWorldData({ ...world, effects }); });
-    expect(result.current.box.lookup?.('eachTurn').heldSelf()?.record.effect.id).toBe('e1');
+    expect(result.current.box.lookup?.('eachTurn').heldSelf()).toMatchObject({ kind: 'effect', record: { effect: { id: 'e1' } } });
   });
 });
 

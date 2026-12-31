@@ -11,9 +11,11 @@ import { namedEntries } from '@/lib/loreToggles';
 import { canBePlayer } from '@/lib/owners';
 import type { DocTarget } from '@/lib/docs/docsLinks';
 import type {
-  CodeCurrencyRecord, CodeCurrencyStat, CodeDictionaryRecord, CodeEffectRecord, CodeEntityRecord, CodeItemScope, CodeLocationRecord, CodeOptionRecord, CodeOwnersRecord, CodeOwnerRecord, CodePlaceholderOwner,
-  CodePlaceholderRecord, CodeSource, CodeStatRecord, CodeTraitRecord, CodeWorldLookup, SameName,
+  CodeCurrencyRecord, CodeCurrencyStat, CodeDictionaryRecord, CodeEffectRecord, CodeEntityRecord, CodeHeldRecord, CodeItemRecord, CodeItemScope, CodeLocationRecord, CodeOptionRecord, CodeOwnersRecord, CodeOwnerRecord,
+  CodePlaceholderOwner, CodePlaceholderRecord, CodeSkillRecord, CodeSource, CodeStatRecord, CodeTraitRecord, CodeWorldLookup, SameName,
 } from '@/lib/codeWorldLookup';
+import { ITEM_WHEN_LABEL, itemStackable, stateWord, WHEN_EMPTY_LABEL } from '@/lib/items';
+import { skillChance, skillWhere } from '@/lib/skills';
 import { placeholderKindLabel, placeholderKindNoun, placeholderWeight } from '@/lib/placeholders';
 import { regenPer, regenUnitOf } from '@/lib/regenUnits';
 import { statMin, statStartValue } from '@/lib/statDescriptorGeometry';
@@ -24,7 +26,7 @@ import { parseCode, resolveCodeName, type ArrayElement, type CodeMapOwner, type 
 import { DAYPART_OPTIONS, parseTemplateSlots } from '@/lib/statCodeTemplates';
 import { durationLabel } from '@/lib/timedRowMigration';
 import { choiceDefault, optionRange, optionStep, snapNumber } from '@/lib/worldOptions';
-import type { CurrencyBacking, Effect, ItemEffectDuration, Placeholder, RegenUnit, Stat, TraitMode, ValuedWorldOption } from '@/types';
+import type { CurrencyBacking, Effect, ItemEffectDuration, Placeholder, RegenUnit, SkillTargetKind, Stat, TraitMode, ValuedWorldOption } from '@/types';
 
 /** What a name the code declares is, as the author wrote it. */
 export type DeclarationKind = 'const' | 'let' | 'var' | 'function' | 'class' | 'parameter';
@@ -33,7 +35,7 @@ export type DeclarationKind = 'const' | 'let' | 'var' | 'function' | 'class' | '
  *  code declares, or a template slot. */
 export type CodeCardKind =
   | 'global' | 'property' | 'method' | 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location'
-  | 'worldOption' | 'currency' | 'effect'
+  | 'worldOption' | 'currency' | 'effect' | 'item' | 'skill'
   | DeclarationKind | 'slot';
 
 /** The card's first line: what the name is, the path it reads as, and its type. A declared name has no type. */
@@ -61,6 +63,8 @@ function kindLabel(kind: CodeCardKind): string {
     case 'worldOption': return i18n.t(($) => $.game.codeCards.kinds.worldOption);
     case 'currency': return i18n.t(($) => $.game.codeCards.kinds.currency);
     case 'effect': return i18n.t(($) => $.game.codeCards.kinds.effect);
+    case 'item': return i18n.t(($) => $.game.codeCards.kinds.item);
+    case 'skill': return i18n.t(($) => $.game.codeCards.kinds.skill);
     case 'parameter': return i18n.t(($) => $.game.codeCards.kinds.parameter);
     case 'slot': return i18n.t(($) => $.game.codeCards.kinds.slot);
     case 'const': case 'let': case 'var': case 'function': case 'class': return kind;
@@ -103,7 +107,9 @@ export type CodeCardItem =
   | { kind: 'location'; locationId: string }
   | { kind: 'worldOption'; optionId: string }
   | { kind: 'currency'; currencyId: string }
-  | { kind: 'effect'; effectId: string };
+  | { kind: 'effect'; effectId: string }
+  | { kind: 'item'; itemId: string }
+  | { kind: 'skill'; skillId: string };
 
 /** One Allowed Values line. A weight of 0 never draws, so the card fades it. */
 export interface CodeCardValue {
@@ -280,7 +286,7 @@ export function statRows(record: CodeStatRecord): CodeCardRow[] {
   return STAT_ROWS.filter((row) => !row.drops?.(full)).map((row) => ({ label: row.label, value: row.value(full) }));
 }
 
-type CountedKind = 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location' | 'worldOption' | 'currency' | 'effect';
+type CountedKind = 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location' | 'worldOption' | 'currency' | 'effect' | 'item' | 'skill';
 
 function sameNameValue(kind: CountedKind, count: number): string {
   switch (kind) {
@@ -294,6 +300,8 @@ function sameNameValue(kind: CountedKind, count: number): string {
     case 'worldOption': return i18n.t(($) => $.game.codeCards.sameName.worldOption, { count });
     case 'currency': return i18n.t(($) => $.game.codeCards.sameName.currency, { count });
     case 'effect': return i18n.t(($) => $.game.codeCards.sameName.effect, { count });
+    case 'item': return i18n.t(($) => $.game.codeCards.sameName.item, { count });
+    case 'skill': return i18n.t(($) => $.game.codeCards.sameName.skill, { count });
   }
 }
 
@@ -336,14 +344,18 @@ const requirementLine = (clauses: readonly string[], first: boolean): string => 
   return first ? joined : i18n.t(($) => $.game.codeCards.requiresOr, { clauses: joined });
 };
 
+/** One line per Requirement. */
+const requiresRows = (requires: readonly (readonly string[])[]): CodeCardRow[] => (requires.length
+  ? [{ label: i18n.t(($) => $.game.codeCards.rows.requires), value: requires.map((requirement, i) => requirementLine(requirement, i === 0)).join('\n') }]
+  : []);
+
 /** A trait's World Details: Mode, then Requires and Changes where set, then the owners. Only the owners where they differ (Q37). */
 export function traitRows(record: CodeTraitRecord | CodeOwnersRecord): CodeCardRow[] {
   if (!record.trait) return [ownersRow(record.owners)];
   const { trait, requires, changes, owners, scope } = record;
   return [
     { label: i18n.t(($) => $.game.codeCards.rows.mode), value: traitModeLabel(trait.mode ?? 'optional') },
-    // One line per Requirement.
-    ...(requires.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.requires), value: requires.map((requirement, i) => requirementLine(requirement, i === 0)).join('\n') }] : []),
+    ...requiresRows(requires),
     ...(changes.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.changes), value: listText(changes) }] : []),
     // A global trait has no owner to list (Q8).
     ...(scope === 'global' ? [] : [ownersRow(owners)]),
@@ -552,13 +564,121 @@ function stackText({ stackMode, maxCopies }: Effect): string | undefined {
   }
 }
 
-function sourceText({ kind, name, owner, deleted }: CodeSource): string {
+function sourceName({ kind, name, owner, deleted }: CodeSource): string {
   if (deleted) return i18n.t(($) => $.game.codeCards.sources.deletedTraitOf, { owner });
   switch (kind) {
+    case 'you': return i18n.t(($) => $.game.codeCards.sources.you);
+    case 'entity': return i18n.t(($) => $.game.codeCards.sources.entity, { name });
+    case 'location': return i18n.t(($) => $.game.codeCards.sources.location, { name });
+    case 'effect': return i18n.t(($) => $.game.codeCards.sources.effect, { name });
     case 'item': return i18n.t(($) => $.game.codeCards.sources.item, { name });
     case 'skill': return i18n.t(($) => $.game.codeCards.sources.skill, { name });
     case 'trait': return owner === undefined ? i18n.t(($) => $.game.codeCards.sources.trait, { name })
       : i18n.t(($) => $.game.codeCards.sources.traitOf, { name, owner });
+  }
+}
+
+function sourceText(source: CodeSource): string {
+  const holder = sourceName(source);
+  const { option } = source;
+  return option ? i18n.t(($) => $.game.codeCards.sources.withOption, { holder, name: option.name, value: option.value }) : holder;
+}
+
+const comesFromRows = (sources: readonly CodeSource[]): CodeCardRow[] => (sources.length
+  ? [{ label: i18n.t(($) => $.game.codeCards.rows.comesFrom), value: listText(sources.map(sourceText)) }]
+  : []);
+
+/** `lines` one below the other, cut at the cap. Each can hold a comma of its own. */
+function linesText(lines: readonly string[]): string {
+  const shown = lines.slice(0, CARD_LIST_CAP).join('\n');
+  return lines.length > CARD_LIST_CAP ? i18n.t(($) => $.game.codeCards.listMore, { shown, count: lines.length - CARD_LIST_CAP }) : shown;
+}
+
+function slotsText(record: CodeItemRecord): string {
+  const [first, ...rest] = record.slots;
+  if (!rest.length) return first;
+  const names = listText(record.slots);
+  return record.item.slotRule?.mode === 'all'
+    ? i18n.t(($) => $.game.codeCards.slotModes.all, { names })
+    : i18n.t(($) => $.game.codeCards.slotModes.either, { names });
+}
+
+function whenEmptyText({ kind, item, state }: NonNullable<CodeItemRecord['whenEmpty']>): string {
+  switch (kind) {
+    case 'stays': case 'gone': return WHEN_EMPTY_LABEL[kind];
+    case 'becomes': return item ? i18n.t(($) => $.game.codeCards.whenEmpty.becomes, { name: item }) : WHEN_EMPTY_LABEL[kind];
+    case 'changesState': return state ? i18n.t(($) => $.game.codeCards.whenEmpty.changesState, { state }) : WHEN_EMPTY_LABEL[kind];
+  }
+}
+
+function itemRows(record: CodeItemRecord): CodeCardRow[] {
+  const { item, value, slots, whenEmpty, requires, changes, sources } = record;
+  const yes = i18n.t(($) => $.game.codeCards.yes);
+  const state = stateWord(item.state);
+  const changeLines = changes.map(({ when, text }) => i18n.t(($) => $.game.codeCards.timedChange, { when: ITEM_WHEN_LABEL[when], change: text }));
+  return [
+    ...(value !== undefined ? [{ label: i18n.t(($) => $.game.codeCards.rows.value), value }] : []),
+    ...(slots.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.slots), value: slotsText(record) }] : []),
+    ...(item.uses !== undefined ? [{ label: i18n.t(($) => $.game.codeCards.rows.uses), value: formatNumber(item.uses) }] : []),
+    ...(whenEmpty ? [{ label: i18n.t(($) => $.game.codeCards.rows.whenEmpty), value: whenEmptyText(whenEmpty) }] : []),
+    ...(state ? [{ label: i18n.t(($) => $.game.codeCards.rows.state), value: state }] : []),
+    ...(itemStackable(item) ? [] : [{ label: i18n.t(($) => $.game.codeCards.rows.stackable), value: i18n.t(($) => $.game.codeCards.no) }]),
+    ...(item.bound ? [{ label: i18n.t(($) => $.game.codeCards.rows.bound), value: yes }] : []),
+    ...requiresRows(requires),
+    ...(changeLines.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.changes), value: linesText(changeLines) }] : []),
+    ...comesFromRows(sources),
+  ];
+}
+
+const itemDetails = (record: CodeItemRecord): Pick<CodeCard, 'description' | 'rows' | 'item'> => ({
+  ...(record.item.playerDescription ? { description: record.item.playerDescription } : {}),
+  rows: itemRows(record),
+  item: { kind: 'item', itemId: record.item.id },
+});
+
+function skillTargetLabel(target: SkillTargetKind): string {
+  switch (target) {
+    case 'self': return i18n.t(($) => $.game.codeCards.skillTargets.self);
+    case 'one': return i18n.t(($) => $.game.codeCards.skillTargets.one);
+    case 'allies': return i18n.t(($) => $.game.codeCards.skillTargets.allies);
+    case 'enemies': return i18n.t(($) => $.game.codeCards.skillTargets.enemies);
+    case 'everyone': return i18n.t(($) => $.game.codeCards.skillTargets.everyone);
+  }
+}
+
+function skillRows({ skill, cost, requires, results, sources }: CodeSkillRecord): CodeCardRow[] {
+  const where = skillWhere(skill);
+  const chance = skillChance(skill);
+  return [
+    { label: i18n.t(($) => $.game.codeCards.rows.target), value: skillTargetLabel(skill.target) },
+    ...(cost ? [{ label: i18n.t(($) => $.game.codeCards.rows.cost), value: `${formatNumber(cost.amount)} ${cost.stat}` }] : []),
+    ...(skill.cooldown !== undefined ? [{ label: i18n.t(($) => $.game.codeCards.rows.cooldown), value: durationLabel(skill.cooldown) }] : []),
+    ...(where === 'both' ? [] : [{
+      label: i18n.t(($) => $.game.codeCards.rows.where),
+      value: where === 'combat' ? i18n.t(($) => $.game.codeCards.skillWheres.combat) : i18n.t(($) => $.game.codeCards.skillWheres.outOfCombat),
+    }]),
+    ...(chance < 100 ? [{ label: i18n.t(($) => $.game.codeCards.rows.successChance), value: `${formatNumber(chance)}%` }] : []),
+    ...requiresRows(requires),
+    ...(results.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.results), value: linesText(results) }] : []),
+    ...comesFromRows(sources),
+  ];
+}
+
+function skillDetails({ skill, ...record }: CodeSkillRecord): Pick<CodeCard, 'description' | 'rows' | 'item'> {
+  const description = skill.description || skill.aiDescription;
+  return {
+    ...(description ? { description } : {}),
+    rows: skillRows({ skill, ...record }),
+    item: { kind: 'skill', skillId: skill.id },
+  };
+}
+
+/** A held script's record, as its `self` card shows it. */
+function heldDetails(held: CodeHeldRecord): Pick<CodeCard, 'description' | 'rows' | 'item'> {
+  switch (held.kind) {
+    case 'item': return itemDetails(held.record);
+    case 'effect': return effectDetails(held.record);
+    case 'skill': return skillDetails(held.record);
   }
 }
 
@@ -572,7 +692,7 @@ function effectRows({ effect, changes, sources }: CodeEffectRecord): CodeCardRow
     ...(changes.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.changes), value: listText(changes) }] : []),
     ...(effect.tags?.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.tags), value: listText(effect.tags) }] : []),
     ...(effect.hidden ? [{ label: i18n.t(($) => $.game.codeCards.rows.hidden), value: yes }] : []),
-    ...(sources.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.comesFrom), value: listText(sources.map(sourceText)) }] : []),
+    ...comesFromRows(sources),
   ];
 }
 
@@ -588,7 +708,7 @@ function boxGlobal(card: CodeCard, lookup: CodeWorldLookup, options: SurfaceAnal
     case 'self': {
       const held = lookup.heldSelf();
       if (held) {
-        const { description, ...details } = effectDetails(held.record);
+        const { description, ...details } = heldDetails(held);
         return { ...card, ...details, ...(description ? { recordDescription: description } : {}) };
       }
       // A trait script's `self` is its trait, as its owner's map keys it.
@@ -723,6 +843,13 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
       const card = world('placeholder', name.path.reduce(keyPath, `${ownerPrefix(name.owner)}placeholders`), 'Placeholder');
       const { lookup } = options;
       if (!lookup) return card;
+      // Only the box knows which item its `self` is.
+      if (name.owner.route === 'self') {
+        const held = lookup.heldPlaceholder(name.path);
+        // A name the item lacks gets no card.
+        if (!held) return held === null ? null : card;
+        return keyCard(card, 'placeholder', held.count > 1 ? { count: held.count } : undefined, () => placeholderDetails(held.record), held.record.scope);
+      }
       // A route that reaches two or more entities follows Q37 (T15-1).
       const reached = reachedEntities(name.owner, options);
       const placeholder = reached.length < 2 && placeholderAt(name.owner, name.path, options);
@@ -790,6 +917,20 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
       const record = options.lookup?.effect(name.key);
       if (!record) return options.effects && !options.effects.some((each) => each.name === name.key) ? null : card;
       return keyCard(card, 'effect', record.sameName, () => effectDetails(record));
+    }
+    case 'item': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
+      const card = world('item', keyPath('items', name.key), 'Item');
+      const record = options.lookup?.item(name.key);
+      if (!record) return options.items && !options.items.some((each) => each.name === name.key) ? null : card;
+      return keyCard(card, 'item', record.sameName, () => itemDetails(record));
+    }
+    case 'skill': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
+      const card = world('skill', keyPath('skills', name.key), 'Skill');
+      const record = options.lookup?.skill(name.key);
+      if (!record) return options.skills && !options.skills.some((each) => each.name === name.key) ? null : card;
+      return keyCard(card, 'skill', record.sameName, () => skillDetails(record));
     }
     case 'declared': {
       const line = code.slice(0, name.at).split('\n').length;

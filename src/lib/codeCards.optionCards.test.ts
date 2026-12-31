@@ -205,7 +205,7 @@ describe('a Currency card', () => {
 // A new item kind without a case here fails the typecheck.
 const CARD_PATHS: Record<CodeCardItem['kind'], string> = {
   stat: 'stats.Vigor', trait: 'traits.Brave', placeholder: 'placeholders.Mood', entity: 'entities.Mara',
-  dictionary: 'dictionaries.Fauna', location: 'locations.Cellar', worldOption: 'options.Gore', currency: 'currencies.Gold', effect: 'effects.Poisoned',
+  dictionary: 'dictionaries.Fauna', location: 'locations.Cellar', worldOption: 'options.Gore', currency: 'currencies.Gold', effect: 'effects.Poisoned', item: 'items.Torch', skill: 'skills.Tracking',
 };
 
 describe('Find All Uses', () => {

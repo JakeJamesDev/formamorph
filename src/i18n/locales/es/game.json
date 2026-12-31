@@ -3838,7 +3838,9 @@
       "slot": "ranura",
       "worldOption": "opción del mundo",
       "currency": "moneda",
-      "effect": "efecto"
+      "effect": "efecto",
+      "item": "objeto",
+      "skill": "habilidad"
     },
     "scoped": {
       "global": {
@@ -3889,7 +3891,13 @@
       "currency_other": "{{count, number}} monedas",
       "effect_one": "{{count, number}} efecto",
       "effect_many": "{{count, number}} efectos",
-      "effect_other": "{{count, number}} efectos"
+      "effect_other": "{{count, number}} efectos",
+      "item_one": "{{count, number}} objeto",
+      "item_many": "{{count, number}} objetos",
+      "item_other": "{{count, number}} objetos",
+      "skill_one": "{{count, number}} habilidad",
+      "skill_many": "{{count, number}} habilidades",
+      "skill_other": "{{count, number}} habilidades"
     },
     "rows": {
       "type": "Tipo",
@@ -3925,7 +3933,20 @@
       "separateBySource": "Separar por origen",
       "tags": "Etiquetas",
       "hidden": "Oculto",
-      "comesFrom": "Proviene de"
+      "comesFrom": "Proviene de",
+      "value": "Valor",
+      "slots": "Ranuras",
+      "uses": "Usos",
+      "whenEmpty": "Al agotarse",
+      "state": "Estado",
+      "stackable": "Apilable",
+      "bound": "Vinculado",
+      "target": "Objetivo",
+      "cost": "Coste",
+      "cooldown": "Enfriamiento",
+      "where": "Dónde",
+      "successChance": "Probabilidad de éxito",
+      "results": "Resultados"
     },
     "aiOnly": "Solo la IA",
     "aiAndPlayer": "La IA y el jugador",
@@ -3971,10 +3992,41 @@
       "skill": "Habilidad {{name}}",
       "trait": "Rasgo {{name}}",
       "traitOf": "Rasgo {{name}} de {{owner}}",
-      "deletedTraitOf": "Rasgo eliminado de {{owner}}"
+      "deletedTraitOf": "Rasgo eliminado de {{owner}}",
+      "effect": "Efecto {{name}}",
+      "entity": "Entidad {{name}}",
+      "location": "Lugar {{name}}",
+      "you": "Tú",
+      "withOption": "{{holder}} (Opción del mundo {{name}}: {{value}})"
     },
     "bodyChange": "Cuerpo {{name}}",
-    "noBody": "Sin cuerpo"
+    "noBody": "Sin cuerpo",
+    "results": {
+      "scaled": "{{result}}, escalado",
+      "removeEffect": "Quitar el Efecto {{name}}",
+      "removeTag": "Quitar todos los Efectos con la etiqueta “{{tag}}”",
+      "onUser": "Sobre el usuario: {{result}}"
+    },
+    "slotModes": {
+      "either": "Cualquiera de {{names}}",
+      "all": "Todas: {{names}}"
+    },
+    "whenEmpty": {
+      "becomes": "Se convierte en {{name}}",
+      "changesState": "Cambia el estado a {{state}}"
+    },
+    "timedChange": "{{when}}: {{change}}",
+    "skillTargets": {
+      "self": "El usuario",
+      "one": "Una entidad",
+      "allies": "Todos los aliados",
+      "enemies": "Todos los enemigos",
+      "everyone": "Todas las entidades aquí"
+    },
+    "skillWheres": {
+      "combat": "Combate",
+      "outOfCombat": "Fuera de combate"
+    }
   },
   "importReport": {
     "outletEntries": "entradas outlet",

@@ -3821,7 +3821,9 @@
       "slot": "slot",
       "worldOption": "World Option",
       "currency": "Currency",
-      "effect": "Effect"
+      "effect": "Effect",
+      "item": "item",
+      "skill": "Skill"
     },
     "scoped": {
       "global": {
@@ -3871,7 +3873,11 @@
       "currency_one": "{{count, number}} currency",
       "currency_other": "{{count, number}} currencies",
       "effect_one": "{{count, number}} Effect",
-      "effect_other": "{{count, number}} Effects"
+      "effect_other": "{{count, number}} Effects",
+      "item_one": "{{count, number}} item",
+      "item_other": "{{count, number}} items",
+      "skill_one": "{{count, number}} Skill",
+      "skill_other": "{{count, number}} Skills"
     },
     "rows": {
       "type": "Type",
@@ -3907,7 +3913,20 @@
       "separateBySource": "Separate by Source",
       "tags": "Tags",
       "hidden": "Hidden",
-      "comesFrom": "Comes From"
+      "comesFrom": "Comes From",
+      "value": "Value",
+      "slots": "Slots",
+      "uses": "Uses",
+      "whenEmpty": "When Empty",
+      "state": "State",
+      "stackable": "Stackable",
+      "bound": "Bound",
+      "target": "Target",
+      "cost": "Cost",
+      "cooldown": "Cooldown",
+      "where": "Where",
+      "successChance": "Success Chance",
+      "results": "Results"
     },
     "aiOnly": "AI only",
     "aiAndPlayer": "AI and player",
@@ -3951,10 +3970,41 @@
       "skill": "Skill {{name}}",
       "trait": "Trait {{name}}",
       "traitOf": "Trait {{name}} of {{owner}}",
-      "deletedTraitOf": "Deleted trait of {{owner}}"
+      "deletedTraitOf": "Deleted trait of {{owner}}",
+      "effect": "Effect {{name}}",
+      "entity": "Entity {{name}}",
+      "location": "Location {{name}}",
+      "you": "You",
+      "withOption": "{{holder}} (World Option {{name}}: {{value}})"
     },
     "bodyChange": "Body {{name}}",
-    "noBody": "No Body"
+    "noBody": "No Body",
+    "results": {
+      "scaled": "{{result}}, scaled",
+      "removeEffect": "Remove Effect {{name}}",
+      "removeTag": "Remove every Effect tagged “{{tag}}”",
+      "onUser": "On the user: {{result}}"
+    },
+    "slotModes": {
+      "either": "Either of {{names}}",
+      "all": "All of {{names}}"
+    },
+    "whenEmpty": {
+      "becomes": "Becomes {{name}}",
+      "changesState": "Changes State to {{state}}"
+    },
+    "timedChange": "{{when}}: {{change}}",
+    "skillTargets": {
+      "self": "The User",
+      "one": "One Entity",
+      "allies": "All Allies",
+      "enemies": "All Enemies",
+      "everyone": "All Entities Here"
+    },
+    "skillWheres": {
+      "combat": "Combat",
+      "outOfCombat": "Out of Combat"
+    }
   },
   "importReport": {
     "outletEntries": "outlet entries",

@@ -9,7 +9,7 @@ import type { CodeUse } from '@/lib/codeUses';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import type { SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { cardWorldNames, statBoxAnalysisOptions } from '@/lib/statCodeBoxOptions';
-import type { Currency, Dictionary, Effect, Entity, Item, Placeholder, Stat, Trait, WorldOption } from '@/types';
+import type { Currency, Dictionary, Effect, Entity, GameLocation, Item, Placeholder, Placement, Skill, Stat, Trait, WorldOption } from '@/types';
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
@@ -48,11 +48,43 @@ const poisoned: Effect = {
 };
 const vial = { id: 'vial', name: 'Venom Vial', modifiers: [{ id: 'v0', kind: 'effect', effectId: 'poisoned', when: 'used' }] } as Item;
 
+// Enough holders that Comes From stops at its cap.
+const places = ['Cellar', 'Attic', 'Gatehouse', 'Chapel', 'Stables', 'Armory', 'Library', 'Kitchen', 'Watchtower']
+  .map((name) => ({ id: name.toLowerCase(), name }) as GameLocation);
+const placements: Placement[] = [{ kind: 'you' as const }, { kind: 'entity' as const, id: 'tom' }, ...places.map(({ id }) => ({ kind: 'location' as const, id }))]
+  .map((where, index) => ({ id: `torch-${index}`, where, quantity: 1, source: { kind: 'item', itemId: 'torch' } }));
+const kit: WorldOption = {
+  id: 'kit', name: 'Kit', type: 'choice', default: 'full', shownToPlayer: true, midGame: false,
+  values: [{ id: 'full', name: 'Full', placements: placements.slice(1, 5).map((placement) => ({ ...placement, id: `kit-${placement.id}` })) }],
+};
+const torch: Item = {
+  id: 'torch', name: 'Torch', playerDescription: 'A pitch torch that burns for an hour.', value: 3, currencyId: 'coin',
+  slotRule: { mode: 'either', slotIds: ['left', 'right'] }, uses: 3, whenEmpty: { kind: 'becomes', itemId: 'stick' }, state: 'dry',
+  stackable: false, bound: true, equipRequires: [{ all: [{ kind: 'trait', id: 'brave' }] }],
+  modifiers: [
+    { id: 't0', kind: 'effect', effectId: 'poisoned', when: 'used' },
+    { id: 't1', kind: 'stat', statId: 'stamina', facet: 'max', amount: 5, when: 'equipped' },
+  ],
+};
+const stick = { id: 'stick', name: 'Charred Stick', modifiers: [] } as unknown as Item;
+const bite: Skill = {
+  id: 'bite', name: 'Bite', description: 'A quick bite that leaves venom behind.', cost: { statId: 'stamina', amount: 10 }, cooldown: 2,
+  where: 'combat', successChance: 75, target: 'one', requires: [{ all: [{ kind: 'trait', id: 'brave' }] }],
+  rows: [
+    { id: 'b0', kind: 'stat', statId: 'stamina', facet: 'value', amount: -20, scale: { direction: 'lower', terms: [] } },
+    { id: 'b1', kind: 'stat', statId: 'stamina', facet: 'value', amount: -5, on: 'user' },
+    { id: 'b2', kind: 'effect', effectId: 'poisoned' },
+    { id: 'b3', kind: 'removeEffects', pick: { kind: 'tag', tag: 'ward' } },
+  ],
+};
+const fang = { id: 'fang', name: 'Fang Charm', modifiers: [{ id: 'f0', kind: 'skill', skillId: 'bite', when: 'owned' }] } as unknown as Item;
+
 const placeholders = [mood];
 const placeholderOwners: PlaceholderOwners = new Map();
 const world: CodeCardWorld = {
-  traits: [brave], traitGroups: [], entities: [tom], locations: [], stats, statGroups: [], placeholders, placeholderOwners, dictionaries: [fauna],
-  options: [length], items: [...coins, vial], currencies: [coin], effects: [poisoned],
+  traits: [brave], traitGroups: [], entities: [{ ...tom, skills: ['bite'] }], locations: places, stats, statGroups: [], placeholders, placeholderOwners, dictionaries: [fauna],
+  options: [length, kit], items: [...coins, vial, torch, stick, fang], currencies: [coin], effects: [poisoned], skills: [bite], placements,
+  slots: [{ id: 'left', name: 'Left Hand' }, { id: 'right', name: 'Right Hand' }],
 };
 
 /** The options a stat code box passes, bound to the sample world and to Courage's own box. */
@@ -74,6 +106,8 @@ const SAMPLES = [
   { title: 'World Option', code: 'return options["Reply Len|gth"];' },
   { title: 'Currency', code: 'return currencies.Co|in.balance();' },
   { title: 'Effect', code: 'return effects.Pois|oned;' },
+  { title: 'Item', code: 'return items.Tor|ch;' },
+  { title: 'Skill', code: 'return skills.Bi|te;' },
 ] as const;
 
 /** The uses a Fatigue search finds: a world stat's box, an entity's own box, and a Blueprint no one owns. */

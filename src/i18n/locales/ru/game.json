@@ -3900,7 +3900,9 @@
       "slot": "слот",
       "worldOption": "опция мира",
       "currency": "валюта",
-      "effect": "эффект"
+      "effect": "эффект",
+      "item": "предмет",
+      "skill": "навык"
     },
     "scoped": {
       "global": {
@@ -3970,7 +3972,15 @@
       "effect_one": "{{count, number}} эффект",
       "effect_few": "{{count, number}} эффекта",
       "effect_many": "{{count, number}} эффектов",
-      "effect_other": "{{count, number}} эффекта"
+      "effect_other": "{{count, number}} эффекта",
+      "item_one": "{{count, number}} предмет",
+      "item_few": "{{count, number}} предмета",
+      "item_many": "{{count, number}} предметов",
+      "item_other": "{{count, number}} предмета",
+      "skill_one": "{{count, number}} навык",
+      "skill_few": "{{count, number}} навыка",
+      "skill_many": "{{count, number}} навыков",
+      "skill_other": "{{count, number}} навыка"
     },
     "rows": {
       "type": "Тип",
@@ -4006,7 +4016,20 @@
       "separateBySource": "Отдельно по источникам",
       "tags": "Теги",
       "hidden": "Скрытый",
-      "comesFrom": "Откуда берётся"
+      "comesFrom": "Откуда берётся",
+      "value": "Стоимость",
+      "slots": "Слоты",
+      "uses": "Заряды",
+      "whenEmpty": "Когда пуст",
+      "state": "Состояние",
+      "stackable": "Складывается в стопку",
+      "bound": "Привязан",
+      "target": "Цель",
+      "cost": "Цена",
+      "cooldown": "Перезарядка",
+      "where": "Где",
+      "successChance": "Шанс успеха",
+      "results": "Результаты"
     },
     "aiOnly": "Только ИИ",
     "aiAndPlayer": "ИИ и игрок",
@@ -4054,10 +4077,41 @@
       "skill": "Навык {{name}}",
       "trait": "Черта {{name}}",
       "traitOf": "Черта {{name}} персонажа {{owner}}",
-      "deletedTraitOf": "Удалённая черта у {{owner}}"
+      "deletedTraitOf": "Удалённая черта у {{owner}}",
+      "effect": "Эффект {{name}}",
+      "entity": "Сущность {{name}}",
+      "location": "Локация {{name}}",
+      "you": "Вы",
+      "withOption": "{{holder}} (Опция мира {{name}}: {{value}})"
     },
     "bodyChange": "Тело {{name}}",
-    "noBody": "Без тела"
+    "noBody": "Без тела",
+    "results": {
+      "scaled": "{{result}}, масштабируется",
+      "removeEffect": "Снять Эффект {{name}}",
+      "removeTag": "Снять все Эффекты с тегом «{{tag}}»",
+      "onUser": "На пользователя: {{result}}"
+    },
+    "slotModes": {
+      "either": "Любой из {{names}}",
+      "all": "Все из {{names}}"
+    },
+    "whenEmpty": {
+      "becomes": "Превращается в {{name}}",
+      "changesState": "Состояние меняется на {{state}}"
+    },
+    "timedChange": "{{when}}: {{change}}",
+    "skillTargets": {
+      "self": "Пользователь",
+      "one": "Одна сущность",
+      "allies": "Все союзники",
+      "enemies": "Все враги",
+      "everyone": "Все сущности здесь"
+    },
+    "skillWheres": {
+      "combat": "Бой",
+      "outOfCombat": "Вне боя"
+    }
   },
   "importReport": {
     "outletEntries": "записи-аутлеты",

@@ -170,16 +170,16 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
   },
   item: {
     key: [
-      { id: 'item dot', noUses: true, code: 'return items.«Torch».name;', name: 'Torch' },
-      { id: 'item in brackets', noUses: true, code: 'return items["«Iron Sword»"].name;', name: 'Iron Sword' },
-      { id: 'item in an item script', noUses: true, code: 'return items.«Torch».name;', name: 'Torch', home: 'item' },
+      { id: 'item dot', code: 'return items.«Torch».name;', name: 'Torch' },
+      { id: 'item in brackets', code: 'return items["«Iron Sword»"].name;', name: 'Iron Sword' },
+      { id: 'item in an item script', code: 'return items.«Torch».name;', name: 'Torch', home: 'item' },
     ],
     call: [],
     assign: [],
     compare: [
-      { id: 'compare an instance item', code: 'return persona.items.some((entry) => entry.item === "«Torch»");', name: 'Torch', noUses: true },
-      { id: 'name in the items map', code: 'return "«Torch»" in items;', name: 'Torch', noUses: true },
-      { id: 'compare the own item name', code: 'return self.name === "«Torch»";', name: 'Torch', home: 'item', noUses: true },
+      { id: 'compare an instance item', code: 'return persona.items.some((entry) => entry.item === "«Torch»");', name: 'Torch' },
+      { id: 'name in the items map', code: 'return "«Torch»" in items;', name: 'Torch' },
+      { id: 'compare the own item name', code: 'return self.name === "«Torch»";', name: 'Torch', home: 'item' },
     ],
   },
   currency: {
@@ -198,18 +198,18 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
     call: [],
     assign: [],
     compare: [
-      { id: 'compare an active effect', code: 'return persona.effects.some((each) => each.name === "«Poisoned»");', name: 'Poisoned', noUses: true },
+      { id: 'compare an active effect', code: 'return persona.effects.some((each) => each.name === "«Poisoned»");', name: 'Poisoned' },
     ],
   },
   skill: {
     key: [
-      { id: 'skill in brackets', noUses: true, code: 'return skills["«Tracking»"].name;', name: 'Tracking' },
-      { id: 'skill in a Skill script', noUses: true, code: 'return skills.«Tracking».name;', name: 'Tracking', home: 'skill' },
+      { id: 'skill in brackets', code: 'return skills["«Tracking»"].name;', name: 'Tracking' },
+      { id: 'skill in a Skill script', code: 'return skills.«Tracking».name;', name: 'Tracking', home: 'skill' },
     ],
     call: [],
     assign: [],
     compare: [
-      { id: 'compare a held skill', code: 'return persona.skills.some((skill) => skill.name === "«Tracking»");', name: 'Tracking', noUses: true },
+      { id: 'compare a held skill', code: 'return persona.skills.some((skill) => skill.name === "«Tracking»");', name: 'Tracking' },
     ],
   },
   body: {
@@ -295,6 +295,7 @@ const record = <T>(value: { id: string; name: string } & Partial<T>): T => value
 export const ROW_IDS: Record<string, string> = {
   Trust: 'trust', Vigor: 'vigor', Brave: 'brave', "Devil's Mark": 'mark', Scarred: 'scarred', Calm: 'calm',
   Mood: 'mood', Hair: 'hair', Edge: 'edge', Beast: 'beast', Mara: 'mara', Fauna: 'fauna', Cellar: 'cellar', Gore: 'gore', Gold: 'gold', Poisoned: 'poisoned',
+  Torch: 'torch', 'Iron Sword': 'sword', Tracking: 'tracking',
 };
 
 /** Every name a row may suggest, by kind. */

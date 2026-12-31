@@ -40,6 +40,8 @@ export function nameUseOffsets(owners: CodeOwners, world: CodeCardWorld, item: C
       case 'worldOption': return entry.kind === 'worldOption' && entry.id === item.optionId;
       case 'currency': return entry.kind === 'currency' && entry.id === item.currencyId;
       case 'effect': return entry.kind === 'effect' && entry.id === item.effectId;
+      case 'item': return entry.kind === 'item' && entry.id === item.itemId;
+      case 'skill': return entry.kind === 'skill' && entry.id === item.skillId;
     }
   };
 

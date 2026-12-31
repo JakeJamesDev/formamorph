@@ -71,6 +71,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **Scripts:**
     - **Hovering over an Effect name in a script now opens a card about it.** The card lists its duration, changes and sources. An Effect's `self` shows the same details, with **Find All Uses**.
+    - **Item and Skill names in a script now open a card on hover.** The card lists their changes and where they come from. `self` in its own script shows the same details, with **Find All Uses**.
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
   - **The test suite now names each test file that got slower than its first five suite runs.** It is a file to time alone. More than 10 at once print one line. The recorded times moved to the git folder, so a dependency install keeps them.

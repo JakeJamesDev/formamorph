@@ -11,7 +11,7 @@ Spec: `docs-internal/specs/script-name-cards/spec.md` (Which card a name gets; F
 
 Pointing at `"Cellar"` in `location.name === "Cellar"` shows the card that `locations.Cellar` has. Text in a call, an assignment, a comparison and a `switch` case all work, for the old kinds and the new ones. Bodies and Slots wait for 06.
 
-- The kind and the place come from the `script-names` module. The entries come from the lookup of `script-names` 07. If that lookup lacks a kind, add the kind to it. Build no second one.
+- The kind and the place come from the `script-names` module. The entries come from the lookup of `script-names` 07, which landed in 279bd6bcf: `nameEntries(world, owners?)(kinds, name)` in `@/lib/scriptNameEntries`. It has every kind, and it counts a Blueprint, its links and its Copies once. It is not on `CodeWorldLookup`. Build no second one.
 - Compared text fits every entry with that name, and so does a name before `in`, as in `"Lantern" in items`. When it fits two or more, the card shows only the signature and the **Same Name** row.
 - Text in a call reads one entry where play picks one. `location.move("Cellar")` takes the first, and `items.Torch.give("Cellar")` takes the later.
 - Text that can name an entity or a location looks in both lists. `entry.moveTo("Harbor")` shows the location, and its row reads "1 entity, 1 location".

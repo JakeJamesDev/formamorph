@@ -35,6 +35,8 @@ describe('code hover card reference', () => {
       expect(sample(name, 'World Option')).toHaveTextContent('(World Option) options["Reply Length"]: string');
       expect(sample(name, 'Currency')).toHaveTextContent(/\(Currency\) currencies\.Coin.*Copper Coin: 1, Silver Coin: 10/);
       expect(sample(name, 'Effect')).toHaveTextContent(/\(Effect\) effects\.Poisoned.*Stack, up to 3 copies.*Item Venom Vial/);
+      expect(sample(name, 'Item')).toHaveTextContent(/\(item\) items\.Torch.*Either of Left Hand, Right Hand.*and 3 more/);
+      expect(sample(name, 'Skill')).toHaveTextContent(/\(Skill\) skills\.Bite.*On the user.*Entity Tom, Item Fang Charm/);
     }
   });
 
