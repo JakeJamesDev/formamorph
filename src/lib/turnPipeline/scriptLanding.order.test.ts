@@ -278,15 +278,18 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const drink = 'for (const copy of persona.items) if (copy.item === "Tonic") copy.use();';
-const useShape = 'for (const copy of persona.items) if (copy.item === "Shape") copy.use();';
-const equipAll = (item: string) => `for (const copy of persona.items) if (copy.item === "${item}") copy.equip();`;
+/** Code that calls `verb` on each copy of `item` the persona has. */
+const each = (verb: 'use' | 'equip' | 'lose') => (item: string) => `for (const copy of persona.items) if (copy.item === "${item}") copy.${verb}();`;
+const takeAll = each('use');
+const equipAll = each('equip');
+const loseAll = each('lose');
+const drink = takeAll('Tonic');
+const useShape = takeAll('Shape');
 const equipCharm = equipAll('Charm');
 const equipSash = equipAll('Sash');
-const equipRing = 'for (const copy of persona.items) if (copy.item === "Ring") copy.equip();';
+const equipRing = equipAll('Ring');
 const apply = 'effects.Poisoned.apply(persona);';
 const boldOn = 'traits.Bold.enabled = true;';
-const takeAll = (name: string) => `for (const copy of persona.items) if (copy.item === "${name}") copy.use();`;
 const endPoison = 'effects.Poisoned.remove(persona);';
 const endToxins = 'persona.removeEffects("toxin");';
 const giveIdol = 'items.Idol.give(persona);';
@@ -430,7 +433,7 @@ const ROWS: Row[] = [
   },
   {
     name: 'a potion, an Effect and then the belt that makes room for it', setup: { instances: [instance('c-tonic', 'tonic'), instance('c-belt', 'belt')], health: { value: 10, max: 20 } },
-    code: `${drink} ${apply} for (const copy of persona.items) if (copy.item === "Belt") copy.equip();`,
+    code: `${drink} ${apply} ${equipAll('Belt')}`,
     state: { health: 30, effects: 2, items: ['c-belt*', 'c-tonic'] }, log: ['Belt: Max Health +50', 'Tonic: Health +20', 'Poisoned started'],
   },
   {
@@ -486,7 +489,7 @@ const ROWS: Row[] = [
   },
   {
     name: 'an item that one call brings and a later call takes away', code: takeAll('Husk'),
-    setup: { instances: [instance('c-husk', 'husk')], next: 'for (const copy of persona.items) if (copy.item === "Idol") copy.lose();' }, state: { effects: 0, items: [] }, log: [],
+    setup: { instances: [instance('c-husk', 'husk')], next: loseAll('Idol') }, state: { effects: 0, items: [] }, log: [],
   },
   {
     name: 'remove, then a second copy of an item held with no first gain yet', code: `${endPoison} ${giveIdol}`, setup: { instances: [instance('c-idol', 'idol')] },
@@ -664,11 +667,9 @@ describe('an automatic unequip before the Item Instances move', () => {
   });
 });
 
-describe('a trait whose requirement the same Script brings', () => {
-  const lose = 'for (const copy of persona.items) if (copy.item === "Tome") copy.lose();';
-
+describe('a trait whose requirement the same Script takes away', () => {
   it.each(MODES)('turns off once when the Script takes the item away in %s', async (mode) => {
-    const ran = await land(mode, `traits.Sage.enabled = true; ${lose}`, { instances: [instance('c-tome', 'tome')] });
+    const ran = await land(mode, `traits.Sage.enabled = true; ${loseAll('Tome')}`, { instances: [instance('c-tome', 'tome')] });
     expect(ran.fake.state().disabledTraitIds).toContain('sage');
     expect(ran.log.filter((line) => line.includes('trait'))).toHaveLength(1);
     expect(ran.log.filter((line) => line.includes('switched off: Sage'))).toHaveLength(1);
@@ -733,8 +734,7 @@ describe('the Traits banner', () => {
   });
 
   it.each(MODES)('names no trait that comes back in the same run in %s', async (mode) => {
-    const lose = 'for (const copy of persona.items) if (copy.item === "Tome") copy.lose();';
-    const ran = await land(mode, lose, { instances: [instance('c-tome', 'tome')], traitsOn: [sage], next: 'items.Tome.give(persona);' });
+    const ran = await land(mode, loseAll('Tome'), { instances: [instance('c-tome', 'tome')], traitsOn: [sage], next: 'items.Tome.give(persona);' });
     expect(ran.log).toContain('Trait switched off: Sage');
     expect(ran.state.traits).toEqual(['sage']);
     expect(ran.state.items).not.toContain('c-tome');
@@ -742,7 +742,7 @@ describe('the Traits banner', () => {
   });
 
   it.each(MODES)('names a trait that the Script turned on and then off in %s', async (mode) => {
-    const setup: Setup = { instances: [instance('c-tome', 'tome')], next: 'for (const copy of persona.items) if (copy.item === "Tome") copy.lose();' };
+    const setup: Setup = { instances: [instance('c-tome', 'tome')], next: loseAll('Tome') };
     const ran = await land(mode, 'traits.Sage.enabled = true;', setup);
     expect(ran.state.traits).toEqual(['sage']);
     expect(ran.fake.state().disabledTraitIds).toContain('sage');

@@ -327,8 +327,8 @@ describe('During AI Output', () => {
       inventory: {
         ...stateInventory({ items: [gem] }),
         apply: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [{ instanceId: 'c-gem' } as never], useOps: [0], gains: [] }),
-        settle: (instances, uses) => {
-          settled.push(uses.length);
+        settle: (instances, calls) => {
+          settled.push(calls.filter((call) => call.kind === 'item' && call.use).length);
           const held = instances.find((c) => c.equipped);
           return held ? {
             instances: instances.map((c) => (c === held ? { ...c, equipped: undefined } : c)),

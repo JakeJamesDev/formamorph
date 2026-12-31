@@ -429,7 +429,7 @@ function settleOnce(at: ScriptLanding, step: LandStep, writes: RunWrites, totals
     landed = { instances: again.instances, lines: again.diagnostics, calls: callsAppliedAgain(calls, again) };
   }
   return commitItems(
-    at, step, totals, landed.instances, live, landed.lines, [], undefined, baseWrites, items?.offByBody, landed.calls,
+    at, step, totals, landed.instances, live, landed.lines, [], baseWrites, items?.offByBody, landed.calls,
     !full && keepsMisfits(writes), { kind: 'script' },
   );
 }

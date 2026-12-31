@@ -41,14 +41,15 @@ export function writeTraitState(step: SliceAccess<PlaythroughState>, recordOwned
 /** The story time a settle over `state` reads. */
 export const settleNow = (state: PlayState) => state.effectTime ?? state.gameTime;
 
-/** `instances` settled over `live` (absent ⇒ the step's trait state) and written, `previous` naming the items whose
+/** `instances` settled over the step's trait state and written, `previous` naming the items whose
  *  grants leave. The caller fires the switch scripts the commit settled. */
 export function commitItemInstances(
   step: LandStep, reads: LandReads, effects: PlayEffects,
   instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[],
-  live: TraitRuntimeState = reads.traitState(), baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[],
+  baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[],
   calls?: readonly ScriptCall[], keepMisfits?: boolean, because: CascadeReason = { kind: 'itemChange' },
 ): ItemCommit {
+  const live = reads.traitState();
   const world = reads.gatedWorld();
   const held = reads.liveItems();
   const settled = settleInventory(

@@ -380,13 +380,13 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
         },
         modifierWorld, (id) => entityStatTraitsInForce(granted.state.ownedTraits, tw, id),
       );
-      const grantLinesSeen = [...grants.diagnostics, ...chain.diagnostics];
-      log.push(...switchLines, ...effectLog(held, resolve), ...unreported(grantLinesSeen));
+      const grantDiagnostics = [...grants.diagnostics, ...chain.diagnostics];
+      log.push(...switchLines, ...effectLog(held, resolve), ...unreported(grantDiagnostics));
       notes.push(
         ...applied.diagnostics, ...switchLines, ...held.diagnostics,
         ...unreported([...grants.diagnostics, ...grants.hiddenDiagnostics, ...chain.diagnostics]),
       );
-      for (const line of [...grantLinesSeen, ...grants.hiddenDiagnostics]) reported.add(line);
+      for (const line of [...grantDiagnostics, ...grants.hiddenDiagnostics]) reported.add(line);
       Object.assign(bodyWrites, bodyWritesOf(acts, [
         ...(first && state.applications) || [],
         ...acts.flatMap((act) => applicationsOf([act]).map((application) => ({ ...application, call: act.call }))),

@@ -98,10 +98,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **After the AI scripts now wait for the trait scripts that the story's item changes and Skills start.** They read the Options, weather and stats those scripts set, in Regenerate Stats too. The next prompt also waits after a Before the AI script or an On Call Tool.
     - **When a script uses an item, the log now shows each Effect and stat change once.** Before, each line appeared twice. The stats themselves changed only once.
     - **An entity or location that a script renames before the reply now stays in the scene that same turn.** The game finds it by its new name and its old one. This covers Before the AI scripts, On Call Tools, and names that an Option or a placeholder pin sets.
-    - **A script's item and Effect calls now apply in the order you wrote them.** Remove Poisoned, then use a vial that applies it, and the persona is Poisoned. Before, the game applied them in an order of its own. Regenerate Stats follows the same order, except for calls saved in older saves.
-    - **An item's On First Obtain now applies at the script call that brought the item.** Remove an Effect, then give an item that applies it, and the Effect stays. Before, your order didn't count.
+    - **A script's item and Effect calls now apply in the order you wrote them.** This covers On First Obtain, which starts at the call that brought the item. A later Skill script's Body also wins over an earlier script's item. Regenerate Stats follows the same order, except for calls saved in older saves.
+    - **An item that an After the AI script uses now keeps its stat change.** This holds when the script also applies an effect or changes a Body. When a Trait Switches scripts no longer run twice, and the Traits banner says when a script turned a trait off.
     - **The log no longer shows a trait turning off and on when one script also gives the item it requires.** The trait turns on once. This also covers a script that takes off an item the trait forbids.
-    - **A later Skill script's Body now wins over an earlier script's item.**
   - **Openings:**
     - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
     - **Regenerating page one draws from the same openings as your start, and keeps traits you switched before your first action.** The draw follows those switches. Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.
@@ -195,7 +194,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Enter and Tab now keep a value you type in full when a field suggests values.** Before, they could pick another one. This covers placeholder pins, AI Language and image model fields.
   - **Escape now closes Settings and other windows while a tutorial note shows.** Before, it did nothing until you closed the note. In the World Editor and Community Creations, it goes back as usual.
   - **A tooltip now stays open while you point at its button, even when another button turns off.** Before, it could close in Formaquestion as an answer finished.
-  - **An item that an After the AI script uses now keeps its stat change.** This holds when the script also applies an effect or changes a Body. When a Trait Switches scripts no longer run twice, and the Traits banner says when a script turned a trait off.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.
