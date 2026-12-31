@@ -1,6 +1,6 @@
 # 06: Make the Map Drag Cost Test Ignore Machine Load
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-31: the full test run failed once in `src/lib/canvasDragSession.test.ts`, a file that this effort did not change
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)

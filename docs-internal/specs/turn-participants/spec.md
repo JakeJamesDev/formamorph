@@ -1,7 +1,7 @@
 # Spec: Turn Participants
 
 Status: done
-Status note: Closed on 2026-12-31. Tickets 01–05 landed; the last landing is c1eddc9f3. Review: spec text corrected, one fault fixed in eebcb6a6a. 2 gaps deferred to the backlog. Closed red: src/lib/canvasDragSession.test.ts, a speed test outside this effort that passes alone. Ticket 06 is open for it.
+Status note: Closed on 2026-12-31. Tickets 01–06 landed; the last landing is b166f4667. Review: spec text corrected, one fault fixed in eebcb6a6a. 2 gaps deferred to the backlog. The close's full test run failed once in src/lib/canvasDragSession.test.ts, a speed test outside this effort, and ticket 06 replaced its timing (b166f4667). Lint green.
 Spec session: turn-participants — spec
 
 Each stored turn records the id of every **Turn Participant**. A renamed character keeps its past turns, its diary and its place In Scene. A deleted character stays deleted.
