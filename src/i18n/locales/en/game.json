@@ -3818,7 +3818,9 @@
       "entry": "entry",
       "location": "location",
       "parameter": "parameter",
-      "slot": "slot"
+      "slot": "slot",
+      "worldOption": "World Option",
+      "currency": "Currency"
     },
     "scoped": {
       "global": {
@@ -3862,7 +3864,11 @@
       "entry_one": "{{count, number}} entry",
       "entry_other": "{{count, number}} entries",
       "location_one": "{{count, number}} location",
-      "location_other": "{{count, number}} locations"
+      "location_other": "{{count, number}} locations",
+      "worldOption_one": "{{count, number}} World Option",
+      "worldOption_other": "{{count, number}} World Options",
+      "currency_one": "{{count, number}} currency",
+      "currency_other": "{{count, number}} currencies"
     },
     "rows": {
       "type": "Type",
@@ -3887,7 +3893,12 @@
       "stat": "Stat",
       "canPlay": "Can Play",
       "triggerKeywords": "Trigger Keywords",
-      "sameName": "Same Name"
+      "sameName": "Same Name",
+      "default": "Default",
+      "step": "Step",
+      "shownToPlayer": "Shown to Player",
+      "changeableDuringPlay": "Changeable During Play",
+      "items": "Items"
     },
     "aiOnly": "AI only",
     "aiAndPlayer": "AI and player",
@@ -3905,7 +3916,18 @@
     "statScoped": "{{name}} ({{kind}})",
     "libraryPersonaNote": "Under a library persona, read the Custom Persona through entities[...]",
     "ownerEmpty": "Empty in a global stat’s script. Writes through it are ignored.",
-    "declaredOnLine": "Declared on line {{line}}"
+    "declaredOnLine": "Declared on line {{line}}",
+    "no": "No",
+    "optionTypes": {
+      "choice": "Choice",
+      "boolean": "On or Off",
+      "number": "Number"
+    },
+    "currencyTypes": {
+      "stat": "Stat",
+      "items": "Items",
+      "name": "Name Only"
+    }
   },
   "importReport": {
     "outletEntries": "outlet entries",

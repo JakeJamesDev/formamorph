@@ -13,7 +13,7 @@ import type { ScriptBoxContext } from './ScriptBox';
 /** Every list a box's cards, its home and its owner's stats read. */
 const reads = slicesToRead(
   'worldOverview', 'stats', 'statGroups', 'locations', 'connections', 'entities', 'entityGroups', 'traits', 'traitGroups', 'dictionaries',
-  'placeholderGroups', 'scripts', 'tools', 'items', 'slots', 'bodies', 'placements', 'effects', 'effectGroups', 'skills', 'skillGroups', 'options',
+  'placeholderGroups', 'scripts', 'tools', 'items', 'slots', 'bodies', 'placements', 'effects', 'effectGroups', 'skills', 'skillGroups', 'options', 'currencies',
 );
 
 const NO_WORLD: ScriptBoxWorld = { stats: [], statGroups: [], traits: [], traitGroups: [], entities: [] };

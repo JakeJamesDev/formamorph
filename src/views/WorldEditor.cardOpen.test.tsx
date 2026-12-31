@@ -49,6 +49,9 @@ const WORLD: World = benchEditorWorld({
       traits: [{ id: 'm-calm', name: 'Calm', modifiers: [], order: 0 }, { id: 'm-wary', name: 'Wary', modifiers: [], order: 1 }],
     },
   ],
+  options: [{ id: 'o1', name: 'Gore', type: 'boolean', default: false, shownToPlayer: true, midGame: true }],
+  // Three rows, so the list opens with every row collapsed.
+  currencies: ['Copper', 'Silver', 'Gold'].map((name) => ({ id: name.toLowerCase(), name, backing: { kind: 'name' } })),
 } as Partial<World>);
 
 let scrolled: Element[];
@@ -83,6 +86,7 @@ describe('Open from a code card', () => {
     ['a placeholder', { kind: 'placeholder', placeholderId: 'p1' }, /Placeholders/, 'Capital'],
     ['an entity', { kind: 'entity', entityId: 'mara' }, /Entities/, 'Mara'],
     ['a dictionary', { kind: 'dictionary', dictionaryId: 'b1' }, /Dictionar/, 'Fen Lore'],
+    ['a World Option', { kind: 'worldOption', optionId: 'o1' }, /Options/, 'Gore'],
   ])('selects and reveals %s', async (_, item, tab, name) => {
     renderWorldEditorBench(WORLD, 'advanced');
     openFromWarmth(item);
@@ -91,6 +95,19 @@ describe('Open from a code card', () => {
     const row = selectedRows().find((candidate) => candidate.textContent?.includes(name));
     expect(row, `${name}'s row is selected`).toBeTruthy();
     await waitFor(() => expect(scrolled).toContain(row));
+  });
+
+  it('expands a Currency in a collapsed list and focuses its row', async () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openFromWarmth({ kind: 'currency', currencyId: 'silver' });
+
+    expect(sectionTab(/Items/)).toHaveAttribute('aria-selected', 'true');
+    const row = await waitFor(() => document.querySelector<HTMLElement>('[data-currency-id="silver"]')!);
+    expect(within(row).getByRole('textbox', { name: 'Currency Name' })).toBeTruthy();
+    // The other rows stay collapsed.
+    expect(screen.getAllByRole('textbox', { name: 'Currency Name' })).toHaveLength(1);
+    await waitFor(() => expect(row.contains(document.activeElement)).toBe(true));
+    expect(scrolled).toContain(row);
   });
 
   it.each<[string, CodeCardItem, string, string]>([

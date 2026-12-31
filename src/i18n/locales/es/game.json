@@ -3835,7 +3835,9 @@
       "entry": "entrada",
       "location": "lugar",
       "parameter": "parámetro",
-      "slot": "ranura"
+      "slot": "ranura",
+      "worldOption": "opción del mundo",
+      "currency": "moneda"
     },
     "scoped": {
       "global": {
@@ -3879,7 +3881,11 @@
       "entry_one": "{{count, number}} entrada",
       "entry_other": "{{count, number}} entradas",
       "location_one": "{{count, number}} lugar",
-      "location_other": "{{count, number}} lugares"
+      "location_other": "{{count, number}} lugares",
+      "worldOption_one": "{{count, number}} opción del mundo",
+      "worldOption_other": "{{count, number}} opciones del mundo",
+      "currency_one": "{{count, number}} moneda",
+      "currency_other": "{{count, number}} monedas"
     },
     "rows": {
       "type": "Tipo",
@@ -3904,7 +3910,12 @@
       "stat": "Estadística",
       "canPlay": "Se puede jugar",
       "triggerKeywords": "Palabras clave de activación",
-      "sameName": "Mismo nombre"
+      "sameName": "Mismo nombre",
+      "default": "Predeterminado",
+      "step": "Paso",
+      "shownToPlayer": "Visible para el jugador",
+      "changeableDuringPlay": "Se puede cambiar durante la partida",
+      "items": "Objetos"
     },
     "aiOnly": "Solo la IA",
     "aiAndPlayer": "La IA y el jugador",
@@ -3923,7 +3934,18 @@
     "statScoped": "{{name}} ({{kind}})",
     "libraryPersonaNote": "Con una persona de la biblioteca, lee la persona personalizada mediante entities[...]",
     "ownerEmpty": "Vacío en el script de una estadística global. Lo que se escriba a través de él se ignora.",
-    "declaredOnLine": "Declarado en la línea {{line}}"
+    "declaredOnLine": "Declarado en la línea {{line}}",
+    "no": "No",
+    "optionTypes": {
+      "choice": "Opción",
+      "boolean": "Activado o desactivado",
+      "number": "Número"
+    },
+    "currencyTypes": {
+      "stat": "Estadística",
+      "items": "Objetos",
+      "name": "Solo el nombre"
+    }
   },
   "importReport": {
     "outletEntries": "entradas outlet",

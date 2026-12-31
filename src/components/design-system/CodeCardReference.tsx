@@ -9,7 +9,7 @@ import type { CodeUse } from '@/lib/codeUses';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import type { SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { cardWorldNames, statBoxAnalysisOptions } from '@/lib/statCodeBoxOptions';
-import type { Dictionary, Entity, Placeholder, Stat, Trait } from '@/types';
+import type { Currency, Dictionary, Entity, Item, Placeholder, Stat, Trait, WorldOption } from '@/types';
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
@@ -34,10 +34,18 @@ const mood: Placeholder = {
 const tom: Entity = { id: 'tom', name: 'Tom', persona: true };
 const fauna: Dictionary = { id: 'fauna', name: 'Fauna', description: 'Animals of the marsh.', entries: [] };
 
+const length: WorldOption = {
+  id: 'length', name: 'Reply Length', type: 'choice', playerDescription: 'How long each reply is.',
+  values: [{ id: 'short', name: 'Short' }, { id: 'long', name: 'Long' }], default: 'short', shownToPlayer: true, midGame: false,
+};
+const coins = [{ id: 'copper', name: 'Copper Coin' }, { id: 'silver', name: 'Silver Coin' }] as Item[];
+const coin: Currency = { id: 'coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'copper', worth: 1 }, { itemId: 'silver', worth: 10 }] } };
+
 const placeholders = [mood];
 const placeholderOwners: PlaceholderOwners = new Map();
 const world: CodeCardWorld = {
   traits: [brave], traitGroups: [], entities: [tom], locations: [], stats, statGroups: [], placeholders, placeholderOwners, dictionaries: [fauna],
+  options: [length], items: coins, currencies: [coin],
 };
 
 /** The options a stat code box passes, bound to the sample world and to Courage's own box. */
@@ -56,6 +64,8 @@ const SAMPLES = [
   { title: 'Declared Name', code: 'const total = stats.Courage.value;\nreturn tot|al;' },
   { title: 'Same Name', code: 'return stats.Gr|it.value;' },
   { title: 'Name Clash', code: 'return stats.Lu|ck.value;' },
+  { title: 'World Option', code: 'return options["Reply Len|gth"];' },
+  { title: 'Currency', code: 'return currencies.Co|in.balance();' },
 ] as const;
 
 /** The uses a Fatigue search finds: a world stat's box, an entity's own box, and a Blueprint no one owns. */

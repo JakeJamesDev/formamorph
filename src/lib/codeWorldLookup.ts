@@ -5,7 +5,7 @@
  */
 
 import type {
-  Body, Connection, Dictionary, Entity, EntityGroup, GameLocation, Item, ItemStatFacet, Placeholder, Placement, Script, ScriptTiming, Slot, Stat, StatGroup, Trait, TraitGroup,
+  Body, Connection, Currency, Dictionary, Entity, EntityGroup, GameLocation, Item, ItemStatFacet, Placeholder, Placement, Script, ScriptTiming, Slot, Stat, StatGroup, Trait, TraitGroup, ValuedWorldOption,
 } from '@/types';
 import { idsAt, samplePlacement, type PlacesOf } from './entityPlaces';
 import { setupGates, setupWorldOf } from './setupGates';
@@ -24,7 +24,8 @@ import type { CodeCardItem } from './codeCards';
 import { itemUses } from './codeItemUses';
 import { statUses } from './codeStatUses';
 import type { CodeUse } from './codeUses';
-import { blueprintGroupStats } from './statLinks';
+import { blueprintGroupStats, statBlueprintIds } from './statLinks';
+import { valuedOptions } from './worldOptions';
 import { placeholderPathMap } from './statCodePaths';
 import { codeDictionaries } from './statCodePlaceholders';
 import type { StatOwner, TraitOwner } from './statCodeResolver';
@@ -131,6 +132,23 @@ export interface CodeLocationRecord extends Named {
   present: readonly string[];
 }
 
+export interface CodeOptionRecord extends Named {
+  option: ValuedWorldOption;
+}
+
+/** The stat that backs a Currency: a global or Blueprint stat, or one an entity owns. */
+export type CodeCurrencyStat = { name: string } & ({ scope: 'global' | 'blueprint' } | { owner: string });
+
+export interface CodeCurrencyRecord extends Named {
+  currency: Currency;
+  /** The world's first Currency, which a new item takes. */
+  isDefault: boolean;
+  /** Absent where the Currency has no stat the world still holds. */
+  stat?: CodeCurrencyStat;
+  /** Each item that backs it and still exists, with its worth. */
+  items: readonly { name: string; worth: number }[];
+}
+
 /** What `owner` holds in the box. */
 export type CodeOwnerRecord =
   | { kind: 'empty' }
@@ -157,6 +175,10 @@ export interface CodeWorldLookup {
   dictionary(key: string): CodeDictionaryRecord | null;
   /** The location `location.move` resolves by id or code name, or with `mapKey`, the one a `locations` key reads. */
   location(key: string, mapKey?: boolean): CodeLocationRecord | null;
+  /** The World Option `options` keys as `key`. */
+  option(key: string): CodeOptionRecord | null;
+  /** The Currency `currencies` keys as `key`. */
+  currency(key: string): CodeCurrencyRecord | null;
   /** The entities the player can play. */
   persona(): readonly string[];
   /** Every box and line whose code reaches the item. */
@@ -192,6 +214,8 @@ export interface CodeCardWorld extends PinEditorWorld, WorldScriptsSource, World
   /** Absent ⇒ none. */
   locations?: readonly GameLocation[];
   /** Absent ⇒ none. */
+  currencies?: readonly Currency[];
+  /** Absent ⇒ none. */
   connections?: readonly Connection[];
   /** The authored items a Requires line can name, with the scripts Find All Uses reads. Absent ⇒ none. */
   items?: readonly (Item & { scripts?: Script[] })[];
@@ -205,7 +229,7 @@ export interface CodeCardWorld extends PinEditorWorld, WorldScriptsSource, World
   placements?: readonly Placement[];
   slots?: readonly Slot[];
   bodies?: readonly Body[];
-  /** The World Options a Requires line can name. Absent ⇒ none. */
+  /** The World Options a Requires line or a card can name. Absent ⇒ none. */
   options?: OwnerWorld['options'];
   /** The world's own Openings, which an Opening Condition's line names. Absent ⇒ none. */
   worldOverview?: LensWorld['worldOverview'];
@@ -236,6 +260,8 @@ export function lazyLookup(make: () => CodeWorldLookup): CodeWorldLookup {
     entity: (key) => at().entity(key),
     dictionary: (key) => at().dictionary(key),
     location: (key, mapKey) => at().location(key, mapKey),
+    option: (key) => at().option(key),
+    currency: (key) => at().currency(key),
     persona: () => at().persona(),
     uses: (item) => at().uses(item),
   };
@@ -306,6 +332,15 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
     // Entity owners only: global scope holds a Blueprint trait too, and is never an owner (Q8).
     owners: gateTrees(gate).flatMap((owner) => (owner.id !== null && owner.traits.some((held) => held.id === trait.id) ? [nameOf(owner.id)] : [])),
   });
+  const currencyStat = (id: string): CodeCurrencyStat | undefined => {
+    const name = statName(id);
+    if (name === undefined) return undefined;
+    if (owners.statWorld.stats.some((stat) => stat.id === id)) {
+      return { name, scope: statBlueprintIds({ stats: owners.statWorld.stats, statGroups: world.statGroups ?? [] }).has(id) ? 'blueprint' : 'global' };
+    }
+    const holder = world.entities.find((entity) => entity.stats?.some((stat) => stat.id === id));
+    return holder && { name, owner: owners.codeName(holder.name) };
+  };
   const placeholderNames = (ownerId: string) => map.owners.get(ownerId)?.children.map((child) => child.name) ?? [];
 
   return {
@@ -360,6 +395,25 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       const id = same.at(-1)?.id;
       const dictionary = world.dictionaries?.find((book) => book.id === id);
       return dictionary ? { dictionary, placeholders: placeholderNames(dictionary.id), ...sharedName(same) } : null;
+    },
+    /** `options` keys each Option by its name as typed, a later one winning. */
+    option(key: string): CodeOptionRecord | null {
+      const same = valuedOptions(world.options).filter((option) => option.name === key);
+      const option = same.at(-1);
+      return option ? { option, ...sharedName(same) } : null;
+    },
+    currency(key: string): CodeCurrencyRecord | null {
+      const list = world.currencies ?? [];
+      const same = list.filter((currency) => owners.codeName(currency.name) === key);
+      const currency = same.at(-1);
+      if (!currency) return null;
+      const { backing } = currency;
+      const stat = backing.kind === 'stat' ? currencyStat(backing.statId) : undefined;
+      const items = backing.kind !== 'items' ? [] : backing.items.flatMap(({ itemId, worth }) => {
+        const item = world.items?.find((candidate) => candidate.id === itemId);
+        return item ? [{ name: owners.codeName(item.name), worth }] : [];
+      });
+      return { currency, isDefault: list[0].id === currency.id, ...(stat && { stat }), items, ...sharedName(same) };
     },
     /** A map key reads the later of two names. `location.move` takes the id first, then the first of two names. */
     location(key: string, mapKey?: boolean): CodeLocationRecord | null {
@@ -546,6 +600,8 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
     },
     dictionary: (key) => cards()?.dictionary(key) ?? null,
     location: (key, mapKey) => cards()?.location(key, mapKey) ?? null,
+    option: (key) => cards()?.option(key) ?? null,
+    currency: (key) => cards()?.currency(key) ?? null,
     persona: () => owners.playable.map(entityName),
     uses: (item) => {
       if (item.kind === 'stat') return statUses(owners, item, world);

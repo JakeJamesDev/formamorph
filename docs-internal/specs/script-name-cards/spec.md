@@ -150,6 +150,8 @@ A row at its default or without content is left out, except where the table says
 | Slot | None | Bodies with the capacity in each (always) · Items that fit (always) |
 
 - Allowed Values of a choice are its value names. Those of an on/off Option are `true` and `false`, since a script reads those.
+- A number Option has the row Range, such as "0 – 10", and the row Step, which is left out at 1. The Default row shows what a script reads: the value name, `true` or `false`, or the number. A choice without values has no Default row and no Allowed Values.
+- A Currency that a stat backs has the row Stat. A persona's own stat reads "Grit (Tom)", and a linked Blueprint stat reads "Grit (Blueprint stat)". A Currency that items back has the row Items, as one list: "Copper Coin: 1, Silver Coin: 10". A backing that no longer exists leaves its row out.
 - The card of a World Option has the Writable badge. In the script of a user Tool it has the Read-Only badge.
 - A scaled result reads as its base amount and the word "scaled", such as "Health −20, scaled". The full formula stays in the editor.
 - A capacity of 1 shows no number.

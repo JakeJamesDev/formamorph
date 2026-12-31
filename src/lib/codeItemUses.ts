@@ -34,6 +34,8 @@ function matcherOf(item: OtherUseItem, world: CodeCardWorld): (found: CodeCardIt
     case 'entity': return (found) => found.kind === 'entity' && found.entityId === item.entityId;
     case 'dictionary': return (found) => found.kind === 'dictionary' && found.dictionaryId === item.dictionaryId;
     case 'location': return (found) => found.kind === 'location' && found.locationId === item.locationId;
+    case 'worldOption': return (found) => found.kind === 'worldOption' && found.optionId === item.optionId;
+    case 'currency': return (found) => found.kind === 'currency' && found.currencyId === item.currencyId;
     case 'placeholder': {
       const copies = new Set(world.placeholders.filter((p) => p.blueprintId === item.placeholderId).map((p) => p.id));
       return (found) => found.kind === 'placeholder' && (found.placeholderId === item.placeholderId || copies.has(found.placeholderId));

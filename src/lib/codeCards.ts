@@ -11,17 +11,19 @@ import { namedEntries } from '@/lib/loreToggles';
 import { canBePlayer } from '@/lib/owners';
 import type { DocTarget } from '@/lib/docs/docsLinks';
 import type {
-  CodeDictionaryRecord, CodeEntityRecord, CodeItemScope, CodeLocationRecord, CodeOwnersRecord, CodeOwnerRecord, CodePlaceholderOwner,
+  CodeCurrencyRecord, CodeCurrencyStat, CodeDictionaryRecord, CodeEntityRecord, CodeItemScope, CodeLocationRecord, CodeOptionRecord, CodeOwnersRecord, CodeOwnerRecord, CodePlaceholderOwner,
   CodePlaceholderRecord, CodeStatRecord, CodeTraitRecord, CodeWorldLookup, SameName,
 } from '@/lib/codeWorldLookup';
 import { placeholderKindLabel, placeholderKindNoun, placeholderWeight } from '@/lib/placeholders';
 import { regenPer, regenUnitOf } from '@/lib/regenUnits';
 import { statMin, statStartValue } from '@/lib/statDescriptorGeometry';
+import { OPTIONS_GLOBAL } from '@/lib/statCodeExecutor';
 import { isUnknownEntry, memberEntries, placeholderAt, placeholderNameCount, type SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { isIdentifier } from '@/lib/statCodePaths';
 import { parseCode, resolveCodeName, type ArrayElement, type CodeMapOwner, type CodeValue, type PlaceholderOwner, type RecordKind } from '@/lib/statCodeResolver';
 import { DAYPART_OPTIONS, parseTemplateSlots } from '@/lib/statCodeTemplates';
-import type { Placeholder, RegenUnit, Stat, TraitMode } from '@/types';
+import { choiceDefault, optionRange, optionStep, snapNumber } from '@/lib/worldOptions';
+import type { CurrencyBacking, Placeholder, RegenUnit, Stat, TraitMode, ValuedWorldOption } from '@/types';
 
 /** What a name the code declares is, as the author wrote it. */
 export type DeclarationKind = 'const' | 'let' | 'var' | 'function' | 'class' | 'parameter';
@@ -30,6 +32,7 @@ export type DeclarationKind = 'const' | 'let' | 'var' | 'function' | 'class' | '
  *  code declares, or a template slot. */
 export type CodeCardKind =
   | 'global' | 'property' | 'method' | 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location'
+  | 'worldOption' | 'currency'
   | DeclarationKind | 'slot';
 
 /** The card's first line: what the name is, the path it reads as, and its type. A declared name has no type. */
@@ -54,6 +57,8 @@ function kindLabel(kind: CodeCardKind): string {
     case 'dictionary': return i18n.t(($) => $.game.codeCards.kinds.dictionary);
     case 'entry': return i18n.t(($) => $.game.codeCards.kinds.entry);
     case 'location': return i18n.t(($) => $.game.codeCards.kinds.location);
+    case 'worldOption': return i18n.t(($) => $.game.codeCards.kinds.worldOption);
+    case 'currency': return i18n.t(($) => $.game.codeCards.kinds.currency);
     case 'parameter': return i18n.t(($) => $.game.codeCards.kinds.parameter);
     case 'slot': return i18n.t(($) => $.game.codeCards.kinds.slot);
     case 'const': case 'let': case 'var': case 'function': case 'class': return kind;
@@ -93,7 +98,10 @@ export type CodeCardItem =
   | { kind: 'placeholder'; placeholderId: string }
   | { kind: 'entity'; entityId: string }
   | { kind: 'dictionary'; dictionaryId: string }
-  | { kind: 'location'; locationId: string };
+  | { kind: 'location'; locationId: string }
+  | { kind: 'worldOption'; optionId: string }
+  | { kind: 'currency'; currencyId: string };
+
 /** One Allowed Values line. A weight of 0 never draws, so the card fades it. */
 export interface CodeCardValue {
   text: string;
@@ -267,7 +275,7 @@ export function statRows(record: CodeStatRecord): CodeCardRow[] {
   return STAT_ROWS.filter((row) => !row.drops?.(full)).map((row) => ({ label: row.label, value: row.value(full) }));
 }
 
-type CountedKind = 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location';
+type CountedKind = 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location' | 'worldOption' | 'currency';
 
 function sameNameValue(kind: CountedKind, count: number): string {
   switch (kind) {
@@ -278,6 +286,8 @@ function sameNameValue(kind: CountedKind, count: number): string {
     case 'dictionary': return i18n.t(($) => $.game.codeCards.sameName.dictionary, { count });
     case 'entry': return i18n.t(($) => $.game.codeCards.sameName.entry, { count });
     case 'location': return i18n.t(($) => $.game.codeCards.sameName.location, { count });
+    case 'worldOption': return i18n.t(($) => $.game.codeCards.sameName.worldOption, { count });
+    case 'currency': return i18n.t(($) => $.game.codeCards.sameName.currency, { count });
   }
 }
 
@@ -348,8 +358,11 @@ function traitDetails(record: CodeTraitRecord | CodeOwnersRecord): Pick<CodeCard
 /** Each value with its weight, weights a Copy changes included. */
 export function placeholderValues(placeholder: Placeholder): CodeCardValues {
   const values = placeholder.values.map((value) => ({ text: value.text, weight: placeholderWeight(placeholder, value) }));
-  return { values: values.slice(0, CARD_LIST_CAP), more: Math.max(0, values.length - CARD_LIST_CAP) };
+  return cappedValues(values);
 }
+
+const cappedValues = (values: CodeCardValues['values']): CodeCardValues =>
+  ({ values: values.slice(0, CARD_LIST_CAP), more: Math.max(0, values.length - CARD_LIST_CAP) });
 
 function placeholderDetails(record: CodePlaceholderRecord | CodeOwnersRecord): Pick<CodeCard, 'rows' | 'item' | 'allowedValues'> {
   if (!record.placeholder) return { rows: [ownersRow(record.owners)] };
@@ -424,6 +437,95 @@ function locationDetails({ location, present }: CodeLocationRecord): Pick<CodeCa
     ],
     item: { kind: 'location', locationId: location.id },
   };
+}
+
+function optionTypeLabel(type: ValuedWorldOption['type']): string {
+  switch (type) {
+    case 'choice': return i18n.t(($) => $.game.codeCards.optionTypes.choice);
+    case 'boolean': return i18n.t(($) => $.game.codeCards.optionTypes.boolean);
+    case 'number': return i18n.t(($) => $.game.codeCards.optionTypes.number);
+  }
+}
+
+/** The type a script reads an Option as. */
+function optionValueType(type: ValuedWorldOption['type']): string {
+  /* eslint-disable i18next/no-literal-string -- script type names */
+  switch (type) {
+    case 'choice': return 'string';
+    case 'boolean': return 'boolean';
+    case 'number': return 'number';
+  }
+  /* eslint-enable i18next/no-literal-string */
+}
+
+/** What a script reads in a new game, as the card writes it. Absent for a choice with no values. */
+function optionDefaultText(option: ValuedWorldOption): string | undefined {
+  switch (option.type) {
+    case 'choice': {
+      const id = choiceDefault(option.values, option.default);
+      return option.values.find((value) => value.id === id)?.name;
+    }
+    case 'boolean': return String(option.default);
+    case 'number': return formatNumber(snapNumber(option, option.default));
+  }
+}
+
+/** Each value a script can read, or undefined for a number, whose Range row says it. */
+function optionValues(option: ValuedWorldOption): CodeCardValues | undefined {
+  if (option.type === 'number') return undefined;
+  const texts = option.type === 'boolean' ? [String(true), String(false)] : option.values.map((value) => value.name);
+  if (!texts.length) return undefined;
+  return cappedValues(texts.map((text) => ({ text })));
+}
+
+function optionRows(option: ValuedWorldOption): CodeCardRow[] {
+  const fallback = optionDefaultText(option);
+  const no = i18n.t(($) => $.game.codeCards.no);
+  const rows: CodeCardRow[] = [{ label: i18n.t(($) => $.game.codeCards.rows.type), value: optionTypeLabel(option.type) }];
+  if (fallback !== undefined) rows.push({ label: i18n.t(($) => $.game.codeCards.rows.default), value: fallback });
+  if (option.type === 'number') {
+    const { lo, hi } = optionRange(option);
+    rows.push({ label: i18n.t(($) => $.game.codeCards.rows.range), value: `${formatNumber(lo)} – ${formatNumber(hi)}` });
+    if (optionStep(option) !== 1) rows.push({ label: i18n.t(($) => $.game.codeCards.rows.step), value: formatNumber(optionStep(option)) });
+  }
+  if (!option.shownToPlayer) rows.push({ label: i18n.t(($) => $.game.codeCards.rows.shownToPlayer), value: no });
+  if (!option.midGame) rows.push({ label: i18n.t(($) => $.game.codeCards.rows.changeableDuringPlay), value: no });
+  return rows;
+}
+
+function optionDetails({ option }: CodeOptionRecord): Pick<CodeCard, 'description' | 'rows' | 'item' | 'allowedValues'> {
+  const values = optionValues(option);
+  return {
+    ...(option.playerDescription ? { description: option.playerDescription } : {}),
+    rows: optionRows(option),
+    ...(values ? { allowedValues: values } : {}),
+    item: { kind: 'worldOption', optionId: option.id },
+  };
+}
+
+function currencyTypeLabel(kind: CurrencyBacking['kind']): string {
+  switch (kind) {
+    case 'stat': return i18n.t(($) => $.game.codeCards.currencyTypes.stat);
+    case 'items': return i18n.t(($) => $.game.codeCards.currencyTypes.items);
+    case 'name': return i18n.t(($) => $.game.codeCards.currencyTypes.name);
+  }
+}
+
+/** "Grit (Tom)" for an owned stat, "Grit (Blueprint stat)" for a Blueprint one, else its name. */
+function currencyStatText(stat: CodeCurrencyStat): string {
+  if ('scope' in stat && stat.scope === 'global') return stat.name;
+  const kind = 'owner' in stat ? stat.owner : scopedKind({ kind: 'stat', scope: stat.scope });
+  return i18n.t(($) => $.game.codeCards.statScoped, { name: stat.name, kind });
+}
+
+function currencyDetails({ currency, isDefault, stat, items }: CodeCurrencyRecord): Pick<CodeCard, 'rows' | 'item'> {
+  const rows: CodeCardRow[] = [{ label: i18n.t(($) => $.game.codeCards.rows.type), value: currencyTypeLabel(currency.backing.kind) }];
+  if (stat) rows.push({ label: i18n.t(($) => $.game.codeCards.rows.stat), value: currencyStatText(stat) });
+  if (items.length) {
+    rows.push({ label: i18n.t(($) => $.game.codeCards.rows.items), value: listText(items.map(({ name, worth }) => `${name}: ${formatNumber(worth)}`)) });
+  }
+  if (isDefault) rows.push({ label: i18n.t(($) => $.game.codeCards.rows.default), value: i18n.t(($) => $.game.codeCards.yes) });
+  return { rows, item: { kind: 'currency', currencyId: currency.id } };
 }
 
 /** `self`, `owner` and `persona` as the lookup's world holds them, laid over their surface card. */
@@ -525,8 +627,6 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
   const name = resolveCodeName(code, pos, options);
   // A misspelled name is the diagnostic's to explain, not a card's.
   if (!name || isUnknownEntry(name, options)) return null;
-  // These kinds have no card yet.
-  if (name.kind === 'item' || name.kind === 'currency' || name.kind === 'effect' || name.kind === 'skill' || name.kind === 'worldOption') return null;
   const span = { from: name.from, to: name.to };
   const world = (kind: CodeCardKind, path: string, type: string): CodeCard => ({ ...span, signature: { kind, path, type } });
   switch (name.kind) {
@@ -605,6 +705,23 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
       // A location the world doesn't have gets no card.
       if (!record) return options.locations && !options.locations.includes(name.key) ? null : card;
       return keyCard(card, 'location', record.sameName, () => locationDetails(record));
+    }
+    case 'worldOption': {
+      const record = options.lookup?.option(name.key);
+      const type = record ? optionValueType(record.option.type) : undefined;
+      // The box's surface says whether its scripts can write an Option.
+      const access = options.surface.globals.find((entry) => entry.name === OPTIONS_GLOBAL)?.access ?? 'writable';
+      const card: CodeCard = { ...span, signature: { kind: 'worldOption', path: keyPath(OPTIONS_GLOBAL, name.key), ...(type && { type }) }, access };
+      // A Preset, or a name the world doesn't have, gets no card.
+      if (!record) return options.optionNames && !options.optionNames.includes(name.key) ? null : card;
+      return keyCard(card, 'worldOption', record.sameName, () => optionDetails(record));
+    }
+    case 'currency': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
+      const card = world('currency', keyPath('currencies', name.key), 'Currency');
+      const record = options.lookup?.currency(name.key);
+      if (!record) return options.currencies && !options.currencies.some((each) => each.name === name.key) ? null : card;
+      return keyCard(card, 'currency', record.sameName, () => currencyDetails(record));
     }
     case 'declared': {
       const line = code.slice(0, name.at).split('\n').length;

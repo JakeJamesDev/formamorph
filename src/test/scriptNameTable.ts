@@ -96,8 +96,8 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
   },
   worldOption: {
     key: [
-      { id: 'option dot', noUses: true, code: 'return options.«Gore»;', name: 'Gore' },
-      { id: 'option in brackets', noUses: true, code: 'return options["«Gore»"];', name: 'Gore' },
+      { id: 'option dot', code: 'return options.«Gore»;', name: 'Gore' },
+      { id: 'option in brackets', code: 'return options["«Gore»"];', name: 'Gore' },
     ],
   },
   item: {
@@ -108,7 +108,7 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
     ],
   },
   currency: {
-    key: [{ id: 'currency in brackets', noUses: true, code: 'return currencies["«Gold»"].name;', name: 'Gold' }],
+    key: [{ id: 'currency in brackets', code: 'return currencies["«Gold»"].name;', name: 'Gold' }],
   },
   effect: {
     key: [
@@ -152,7 +152,7 @@ const record = <T>(value: { id: string; name: string } & Partial<T>): T => value
 /** The id of each name that a rename or a Find All Uses search starts from. */
 export const ROW_IDS: Record<string, string> = {
   Trust: 'trust', Vigor: 'vigor', Brave: 'brave', "Devil's Mark": 'mark', Scarred: 'scarred', Calm: 'calm',
-  Mood: 'mood', Hair: 'hair', Edge: 'edge', Beast: 'beast', Mara: 'mara', Fauna: 'fauna', Cellar: 'cellar',
+  Mood: 'mood', Hair: 'hair', Edge: 'edge', Beast: 'beast', Mara: 'mara', Fauna: 'fauna', Cellar: 'cellar', Gore: 'gore', Gold: 'gold',
 };
 
 /** Every name a row may suggest, by kind. */
@@ -179,7 +179,7 @@ const ANN: Entity = { id: 'ann', name: 'Ann', persona: true, traits: [trait('cal
 const FAUNA: Dictionary = { id: 'fauna', name: 'Fauna', entries: [{ id: 'wolf', name: 'Wolf', key: ['wolf'], value: 'A wolf.' } as Dictionary['entries'][number]] };
 const CELLAR = record<GameLocation>({ id: 'cellar', name: 'Cellar', isStarting: true });
 const WORLD_ITEMS = [record<Item>({ id: 'torch', name: 'Torch' }), record<Item>({ id: 'sword', name: 'Iron Sword' })];
-const WORLD_CURRENCIES = [record<Currency>({ id: 'gold', name: 'Gold' })];
+const WORLD_CURRENCIES = [record<Currency>({ id: 'gold', name: 'Gold', backing: { kind: 'name' } })];
 const WORLD_EFFECTS = [record<Effect>({ id: 'poisoned', name: 'Poisoned' })];
 const WORLD_SKILLS = [record<Skill>({ id: 'tracking', name: 'Tracking' })];
 const WORLD_OPTIONS = [record<WorldOption>({ id: 'gore', name: 'Gore', type: 'boolean' })];

@@ -15,7 +15,9 @@ const ITEMS: Record<ScriptNameKind, ((id: string) => CodeCardItem) | null> = {
   entity: (entityId) => ({ kind: 'entity', entityId }),
   dictionary: (dictionaryId) => ({ kind: 'dictionary', dictionaryId }),
   location: (locationId) => ({ kind: 'location', locationId }),
-  dictionaryEntry: null, worldOption: null, item: null, currency: null, effect: null, skill: null,
+  worldOption: (optionId) => ({ kind: 'worldOption', optionId }),
+  currency: (currencyId) => ({ kind: 'currency', currencyId }),
+  dictionaryEntry: null, item: null, effect: null, skill: null,
 };
 
 /** Rows that Find All Uses does not list yet (ticket 07). */

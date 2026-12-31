@@ -3897,7 +3897,9 @@
       "entry": "запись",
       "location": "локация",
       "parameter": "аргумент",
-      "slot": "слот"
+      "slot": "слот",
+      "worldOption": "опция мира",
+      "currency": "валюта"
     },
     "scoped": {
       "global": {
@@ -3955,7 +3957,15 @@
       "location_one": "{{count, number}} локация",
       "location_few": "{{count, number}} локации",
       "location_many": "{{count, number}} локаций",
-      "location_other": "{{count, number}} локации"
+      "location_other": "{{count, number}} локации",
+      "worldOption_one": "{{count, number}} опция мира",
+      "worldOption_few": "{{count, number}} опции мира",
+      "worldOption_many": "{{count, number}} опций мира",
+      "worldOption_other": "{{count, number}} опции мира",
+      "currency_one": "{{count, number}} валюта",
+      "currency_few": "{{count, number}} валюты",
+      "currency_many": "{{count, number}} валют",
+      "currency_other": "{{count, number}} валюты"
     },
     "rows": {
       "type": "Тип",
@@ -3980,7 +3990,12 @@
       "stat": "Параметр",
       "canPlay": "Можно играть",
       "triggerKeywords": "Ключевые слова-триггеры",
-      "sameName": "То же имя"
+      "sameName": "То же имя",
+      "default": "По умолчанию",
+      "step": "Шаг",
+      "shownToPlayer": "Видна игроку",
+      "changeableDuringPlay": "Можно менять во время игры",
+      "items": "Предметы"
     },
     "aiOnly": "Только ИИ",
     "aiAndPlayer": "ИИ и игрок",
@@ -4000,7 +4015,18 @@
     "statScoped": "{{name}} ({{kind}})",
     "libraryPersonaNote": "При персоне из библиотеки читайте свою персону через entities[...]",
     "ownerEmpty": "Пусто в скрипте глобального параметра. Запись через него игнорируется.",
-    "declaredOnLine": "Объявлено в строке {{line}}"
+    "declaredOnLine": "Объявлено в строке {{line}}",
+    "no": "Нет",
+    "optionTypes": {
+      "choice": "Выбор",
+      "boolean": "Вкл. или выкл.",
+      "number": "Число"
+    },
+    "currencyTypes": {
+      "stat": "Параметр",
+      "items": "Предметы",
+      "name": "Только название"
+    }
   },
   "importReport": {
     "outletEntries": "записи-аутлеты",

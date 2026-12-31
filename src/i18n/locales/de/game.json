@@ -3773,7 +3773,9 @@
       "entry": "Eintrag",
       "location": "Ort",
       "parameter": "Parameter",
-      "slot": "Slot"
+      "slot": "Slot",
+      "worldOption": "Weltoption",
+      "currency": "Währung"
     },
     "scoped": {
       "global": {
@@ -3817,7 +3819,11 @@
       "entry_one": "{{count, number}} Eintrag",
       "entry_other": "{{count, number}} Einträge",
       "location_one": "{{count, number}} Ort",
-      "location_other": "{{count, number}} Orte"
+      "location_other": "{{count, number}} Orte",
+      "worldOption_one": "{{count, number}} Weltoption",
+      "worldOption_other": "{{count, number}} Weltoptionen",
+      "currency_one": "{{count, number}} Währung",
+      "currency_other": "{{count, number}} Währungen"
     },
     "rows": {
       "type": "Typ",
@@ -3842,7 +3848,12 @@
       "stat": "Statuswert",
       "canPlay": "Spielbar",
       "triggerKeywords": "Auslöse-Schlüsselwörter",
-      "sameName": "Gleicher Name"
+      "sameName": "Gleicher Name",
+      "default": "Standard",
+      "step": "Schrittweite",
+      "shownToPlayer": "Sichtbar für Spieler",
+      "changeableDuringPlay": "Im Spiel änderbar",
+      "items": "Gegenstände"
     },
     "aiOnly": "Nur KI",
     "aiAndPlayer": "KI und Spieler",
@@ -3860,7 +3871,18 @@
     "statScoped": "{{name}} ({{kind}})",
     "libraryPersonaNote": "Unter einer Bibliotheks-Persona liest du die eigene Persona über entities[...]",
     "ownerEmpty": "Im Skript eines globalen Statuswerts leer. Schreibzugriffe darüber werden ignoriert.",
-    "declaredOnLine": "Deklariert in Zeile {{line}}"
+    "declaredOnLine": "Deklariert in Zeile {{line}}",
+    "no": "Nein",
+    "optionTypes": {
+      "choice": "Option",
+      "boolean": "An oder Aus",
+      "number": "Zahl"
+    },
+    "currencyTypes": {
+      "stat": "Statuswert",
+      "items": "Gegenstände",
+      "name": "Nur Name"
+    }
   },
   "importReport": {
     "outletEntries": "Outlet-Einträge",

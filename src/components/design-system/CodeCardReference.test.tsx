@@ -32,6 +32,8 @@ describe('code hover card reference', () => {
       expect(clash).toHaveTextContent('(global stat) stats.Luck: Stat');
       expect(clash).toHaveTextContent('2 stats');
       expect(within(clash).queryByText('Range')).not.toBeInTheDocument();
+      expect(sample(name, 'World Option')).toHaveTextContent('(World Option) options["Reply Length"]: string');
+      expect(sample(name, 'Currency')).toHaveTextContent(/\(Currency\) currencies\.Coin.*Copper Coin: 1, Silver Coin: 10/);
     }
   });
 

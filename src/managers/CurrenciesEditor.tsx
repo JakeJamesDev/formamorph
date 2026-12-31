@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -17,9 +17,11 @@ import { useHelpFocus } from '@/lib/formaquestion/helpFocus';
 import { EQUIPMENT_FOCUS } from '@/lib/formaquestion/sharedFocus';
 import { currencyStatGroups, type CurrencyStatGroup } from '@/lib/currency/statGroups';
 import { currencyUsedBy } from '@/lib/currencyDeletes';
+import { clearCurrencyReveal, useCurrencyReveal } from '@/lib/currencyReveal';
 import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
+import { useLanding } from '@/lib/surface/useLanding';
 import { randomUUID } from '@/lib/uuid';
 import { i18n } from '@/i18n/instance';
 import type { Currency, CurrencyBacking, Item } from '@/types';
@@ -45,6 +47,9 @@ const kindLabel = (kind: CurrencyBacking['kind']): string => {
   }
 };
 
+const currencyRow = (id: string): HTMLElement | null =>
+  [...document.querySelectorAll<HTMLElement>('[data-currency-id]')].find((row) => row.dataset.currencyId === id) ?? null;
+
 /** The Items tab's Currencies entry: the world's money, in order. The first is the one a new item takes. */
 const CurrenciesEditor = () => {
   const { t } = useTranslation(['editor', 'shared']);
@@ -62,6 +67,15 @@ const CurrenciesEditor = () => {
   const groups = useMemo(() => currencyStatGroups({ stats, statGroups, entities }), [stats, statGroups, entities]);
   const collapse = useCardCollapse(currencies.map((c) => c.id));
   const [pending, setPending] = useState<{ currency: Currency; text: string } | null>(null);
+  const reveal = useCurrencyReveal();
+  const land = useLanding(currencyRow);
+  const { open } = collapse;
+  useEffect(() => {
+    if (!reveal) return;
+    open(reveal.currencyId);
+    land(reveal.currencyId);
+    clearCurrencyReveal();
+  }, [reveal, open, land]);
   // A Currency no item is priced in goes at once; one in use asks first.
   const askRemove = (currency: Currency) => {
     const text = currencyUsedBy(items, currency.id);
@@ -163,7 +177,7 @@ function SortableCurrency({ currency, currencies, items, groups, isDefault, expa
   };
   return (
     // The node wraps the row and its fields, so an expanded Currency moves as one piece.
-    <div ref={setNodeRef} style={dragStyle(drag)}>
+    <div ref={setNodeRef} style={dragStyle(drag)} data-currency-id={currency.id}>
       <EditorRow
         gripProps={{ ...attributes, ...listeners }}
         selected={false}
