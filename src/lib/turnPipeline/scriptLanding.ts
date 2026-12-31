@@ -29,6 +29,7 @@ import { FLAT_HOURS_PER_TURN } from '@/lib/gameClock';
 import type { PinSet } from '@/lib/ownedTraitsInPlay';
 import { runRowKeys } from '@/lib/worldScripts';
 import { baseWritesOf, withoutEffects } from '@/lib/worldWrites';
+import { hasItemOrEffectCalls } from '@/lib/inventory/scriptCalls';
 import { withOptionWrites } from '@/lib/worldOptions';
 import type { GateStats } from '@/lib/traitGates';
 import { silentPrompts, type ScriptPromptHost } from '@/lib/scriptPrompts';
@@ -383,7 +384,7 @@ export function scriptInventoryStep(
       const world = { ...at.settleWorldOf(gate), quietGateSwitches: true, keepMisfits: requirementsOnly };
       // This settle follows every Script that moves a Gate's value, so it runs in full only with something to take off.
       // After an item or Effect call, the stats still hold effects the settle would move, so the check can't read them.
-      const asHeld = instances === held().instances && !calls.length;
+      const asHeld = instances === held().instances && !hasItemOrEffectCalls(calls);
       if (requirementsOnly && asHeld && !hasBrokenEquip(state, world)) return { instances, events: [], log: [] };
       const settled = settleInventory(state, world);
       // The other lines are the grants' and effects', which the commit's own settle writes.

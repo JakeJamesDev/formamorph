@@ -101,6 +101,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A script's item and Effect calls now apply in the order you wrote them.** Remove Poisoned, then use a vial that applies it, and the persona is Poisoned. Before, the game applied them in an order of its own. Regenerate Stats follows the same order, except for calls saved in older saves.
     - **An item's On First Obtain now applies at the script call that brought the item.** Remove an Effect, then give an item that applies it, and the Effect stays. Before, your order didn't count.
     - **The log no longer shows a trait turning off and on when one script also gives the item it requires.** The trait turns on once. This also covers a script that takes off an item the trait forbids.
+    - **A later Skill script's Body now wins over an earlier script's item.**
   - **Openings:**
     - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
     - **Regenerating page one draws from the same openings as your start, and keeps traits you switched before your first action.** The draw follows those switches. Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.

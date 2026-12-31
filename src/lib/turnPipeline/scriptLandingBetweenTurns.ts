@@ -5,7 +5,7 @@
  */
 import { deltasAdded } from '@/lib/statDeltaState';
 import type { ItemScriptEvent } from '@/lib/inventory';
-import { callsAppliedAgain, opsOf, type ScriptCall } from '@/lib/inventory/scriptCalls';
+import { callsAppliedAgain, hasItemOrEffectCalls, opsOf, type ScriptCall } from '@/lib/inventory/scriptCalls';
 import {
   callsOf, runEffectTick, runItemScripts, runSkillUse, runSwitchScripts, withoutBodies, withoutInventory, withPinWrites,
   type ActionTotals, type ChainedItems, type ItemRunsResult, type StatCodeTurn, type StatCodeTurnResult,
@@ -244,7 +244,7 @@ function landItemRun(
 ): Promise<readonly ItemScriptEvent[]> {
   return landed(at.target, (step) => {
     // Body writes apply with the runs' item writes, which the chain checked under them.
-    const lands = ran.instances !== start || !!ran.calls.length;
+    const lands = ran.instances !== start || hasItemOrEffectCalls(ran.calls);
     const items: RunItems | undefined = lands
       ? { from: start, instances: ran.instances, log: ran.diagnostics, offByBody: ran.offByBody }
       : undefined;
@@ -383,7 +383,7 @@ export function runWritesOf(result: StatCodeTurnResult): RunWrites {
   const calls = callsOf(result);
   return {
     ...(result.worldWrites?.inventory?.length && result.items ? { items: result.items } : {}),
-    ...(calls.length ? { calls } : {}),
+    ...(hasItemOrEffectCalls(calls) ? { calls } : {}),
     ...(baseWrites ? { baseWrites } : {}),
   };
 }

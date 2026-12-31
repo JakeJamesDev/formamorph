@@ -17,12 +17,14 @@ import { actionTotals } from '@/lib/statCodeTurn';
 import { heldCopyId } from '@/lib/modifierSettle';
 import { liveItemsOf } from '@/lib/playReads';
 import type { AuthoredData, PlaythroughRead, ScriptAssembly } from './scriptLanding';
-import type { Currency, Effect, Entity, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, Trait } from '@/types';
+import type { BodyPick, Currency, Effect, Entity, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, Trait } from '@/types';
 
 const fx: Effect = { id: 'fx-poison', name: 'Poisoned', description: '', duration: { kind: 'permanent' }, modifiers: [], tags: ['toxin'] };
 const usable = (id: string, name: string, modifiers: Item['modifiers']): Item => ({ id, name, stackable: false, equipRequires: [], modifiers });
 const tonic = usable('tonic', 'Tonic', [{ id: 'heal', kind: 'stat', when: 'used', statId: 'health', facet: 'value', amount: 20 }]);
 const shape = usable('shape', 'Shape', [{ id: 'form', kind: 'body', when: 'used', pick: { kind: 'body', id: 'serpent' } }]);
+/** A use sets Serpent, and its When Used Script sets Humanoid. */
+const molt: Item = { ...shape, id: 'molt', name: 'Molt', scripts: [{ id: 'sw-molt', timing: 'used', code: 'persona.body = "Humanoid";' }] };
 const ring: Item = {
   ...usable('ring', 'Ring', [{ id: 'grant', kind: 'trait', when: 'equipped', traitId: 'brave' }]), slotRule: { mode: 'either', slotIds: ['hand'] },
 };
@@ -54,7 +56,9 @@ const blessed: Effect = { ...fx, id: 'fx-blessed', name: 'Blessed', tags: [], mo
 const warm: Effect = { ...fx, id: 'fx-warm', name: 'Warm', tags: [], duration: { kind: 'time', hours: 3 } };
 const lasting: Effect = { ...warm, id: 'fx-lasting', name: 'Lasting', stackMode: 'extend' };
 const heaped: Effect = { ...warm, id: 'fx-heaped', name: 'Heaped', stackMode: 'stack', maxCopies: 1 };
-const effects = [fx, drain, fortified, blessed, sap, warm, lasting, heaped];
+/** Sets the Body to Serpent at once. */
+const turned: Effect = { ...fx, id: 'fx-turned', name: 'Turned', tags: [], duration: { kind: 'instant' }, modifiers: [{ id: 'turn', kind: 'body', pick: { kind: 'body', id: 'serpent' } }] };
+const effects = [fx, drain, fortified, blessed, sap, warm, lasting, heaped, turned];
 const gives = (effectId: string, hours?: number, when: 'used' | 'firstObtain' = 'used'): Item['modifiers'][number] =>
   ({ id: 'gives', kind: 'effect', when, effectId, ...(hours && { duration: { kind: 'time', hours } }) });
 /** One use each, so a second use of one is skipped. */
@@ -91,7 +95,7 @@ const token = usable('token', 'Token', [{ id: 'grant', kind: 'trait', when: 'fir
 const robe: Item = { ...usable('robe', 'Robe', []), slotRule: { mode: 'either', slotIds: ['hand'] }, equipRequires: [{ all: [{ kind: 'trait', id: 'sage' }] }] };
 /** Only the Bold can wear it. */
 const vest: Item = { ...robe, id: 'vest', name: 'Vest', equipRequires: [{ all: [{ kind: 'trait', id: 'bold' }] }] };
-const items: Item[] = [vest, robe, token, shrine, ...baseItems, tonic, shape, ring, tome, chain, charm, sash, vial, dram, ...vials, relic, belt, bell, penny, idol, husk, totem];
+const items: Item[] = [vest, robe, token, shrine, ...baseItems, tonic, shape, ring, tome, chain, charm, sash, vial, dram, ...vials, relic, belt, bell, penny, idol, husk, totem, molt];
 
 /** Each switch Script adds its own amount to Strength, so Strength counts the runs: Brave 1, Bold 10, Sage 100. */
 const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'sw-brave', timing: 'switch', code: 'stats.Strength.value += 1;' }] };
@@ -137,15 +141,17 @@ interface Setup {
   running?: true;
   /** The Item Instances that play moves to once the run has read its own. */
   moved?: ItemInstance[];
-  /** A second Script, after the row's own. */
-  next?: string;
+  /** The persona's base Body is Serpent before the run, over the default Humanoid. */
+  serpent?: true;
+  /** The Scripts after the row's own. */
+  next?: string | string[];
 }
 const ringOn = instance('c-ring', 'ring', { equipped: { slotId: 'hand', order: 1 } });
 const poison: ModifierCopy = { copyId: 'p0', origin: { kind: 'effect', effectId: 'fx-poison' }, startedAt: 0, values: {} };
 const CARRIED = [instance('c-tonic', 'tonic'), instance('c-ring', 'ring')];
 
-const authored = (code: string, next?: string): AuthoredData => {
-  const codes = next ? [code, next] : [code];
+const authored = (code: string, next: string | string[] = []): AuthoredData => {
+  const codes = [code, ...[next].flat()];
   const base = authoredData([], {
     stats: [strength(0)], effects, items, traits: worldTraits, statEntities: [{ ...mira, stats: [health(0)] }] as AuthoredData['statEntities'],
     entities: { world: [rook, mira], library: [] },
@@ -158,7 +164,7 @@ const authored = (code: string, next?: string): AuthoredData => {
 };
 
 /** A landing over its own store, its reads live from that store, and the runs its lands fire. */
-function setUp(code: string, { instances = CARRIED, braveOn, hale: haleOn, traitsOn = [], owned, cascadeOff, running, next, copies, moved, health: own }: Setup) {
+function setUp(code: string, { instances = CARRIED, braveOn, hale: haleOn, traitsOn = [], owned, cascadeOff, running, next, copies, moved, serpent: wasSerpent, health: own }: Setup) {
   const world = authored(code, next);
   const ref: { fake?: FakeLanding } = {};
   const readOf = (stats: PlayerStat[]): PlaythroughRead => {
@@ -180,7 +186,7 @@ function setUp(code: string, { instances = CARRIED, braveOn, hale: haleOn, trait
   };
   const fake = fakeScriptLanding({
     stats: START, instances, effects, items, traits: worldTraits, entities: [rook, mira], skills: world.skills,
-    state: { entityStats: own ? { mira: [health(own.value, own.max)] } : OWN(), ...(copies && { modifiers: { mira: copies } }), globalTraits: traitsOn, ...(cascadeOff && { cascadeOffTraitIds: cascadeOff }), ...((braveOn || haleOn) && { ownedTraits: { mira: { chosen: haleOn ? ['hale'] : [], ...(braveOn && { granted: ['brave'] }) } } }),
+    state: { entityStats: own ? { mira: [health(own.value, own.max)] } : OWN(), ...(copies && { modifiers: { mira: copies } }), ...(wasSerpent && { bodies: { base: { '': SERPENT } } }), globalTraits: traitsOn, ...(cascadeOff && { cascadeOffTraitIds: cascadeOff }), ...((braveOn || haleOn) && { ownedTraits: { mira: { chosen: haleOn ? ['hale'] : [], ...(braveOn && { granted: ['brave'] }) } } }),
       ...(owned && { ownedTraits: { mira: owned } }) },
     context: {
       ...(running && { turnRunning: () => true }),
@@ -284,6 +290,11 @@ const takeAll = (name: string) => `for (const copy of persona.items) if (copy.it
 const endPoison = 'effects.Poisoned.remove(persona);';
 const endToxins = 'persona.removeEffects("toxin");';
 const giveIdol = 'items.Idol.give(persona);';
+const toHumanoid = 'persona.body = "Humanoid";';
+const toSerpent = 'persona.body = "Serpent";';
+const HUMANOID: BodyPick = { kind: 'body', id: 'humanoid' };
+const SERPENT: BodyPick = { kind: 'body', id: 'serpent' };
+const SHAPED: Setup = { instances: [instance('c-shape', 'shape')] };
 const takeIdol = 'for (const copy of entities.Rook.items) copy.moveTo(persona);';
 /** Each call that brings the Idol, with the Item Instances it starts from and leaves. */
 const BRINGS = [
@@ -506,6 +517,51 @@ const ROWS: Row[] = [
     quiet: { strength: 6 },
     log: ['Trait switched on: Brave (by Totem)', 'Totem: Health +20', 'Sapped: Health -15', 'Brave: Strength +1'],
   },
+  {
+    name: 'an item off under a Body that a later Script overwrites', code: useShape,
+    setup: { instances: [instance('c-shape', 'shape'), ringOn], braveOn: true, next: toHumanoid },
+    state: { strength: 7, brave: false, items: ['c-ring', 'c-shape'] },
+    quiet: { strength: 6 },
+    log: ['Trait switched off: Brave (by Ring)', 'Body: Humanoid. Unequipped Ring', 'Brave: Strength +1'],
+  },
+  {
+    name: 'an item that sets a Body, then a later Script\'s Body write', code: useShape, setup: { ...SHAPED, serpent: true, next: toHumanoid },
+    state: { body: HUMANOID }, log: ['Body: Humanoid'],
+  },
+  {
+    name: 'a Body write, then a later Script\'s item that sets a Body', code: toHumanoid, setup: { ...SHAPED, next: useShape },
+    state: { body: SERPENT }, log: ['Body: Serpent'],
+  },
+  {
+    name: 'a Body write above the Script\'s own item that sets a Body', code: `${toHumanoid} ${useShape}`, setup: SHAPED,
+    state: { body: SERPENT }, log: ['Body: Serpent'],
+  },
+  {
+    name: 'a Body write between two uses of an earlier and a later Script', code: useShape,
+    setup: { instances: [instance('c-shape', 'shape'), instance('c-shape2', 'shape')], next: [toHumanoid, useShape] },
+    state: { body: SERPENT }, log: ['Body: Serpent'],
+  },
+  {
+    name: 'a Body write between a give and the next Script\'s use', code: 'items.Relic.give(persona);',
+    setup: { instances: [instance('c-vial', 'warmth')], next: `${toSerpent} ${takeAll('Warmth')}` },
+    state: { ends: ['1h x1'], body: SERPENT }, log: ['Warm started', 'Body: Serpent'],
+  },
+  {
+    name: 'a Body write between two Effect calls', code: apply, setup: { next: `${toSerpent} ${endPoison}` },
+    state: { effects: 0, body: SERPENT }, log: ['Poisoned started', 'Poisoned ended', 'Body: Serpent'],
+  },
+  {
+    name: 'an Instant Effect that sets a Body, then a later Script\'s Body write', code: 'effects.Turned.apply(persona);',
+    setup: { serpent: true, next: toHumanoid }, state: { body: HUMANOID }, log: ['Body: Humanoid'],
+  },
+  {
+    name: 'a Body write above the Script\'s own Instant Effect that sets a Body', code: `${toHumanoid} effects.Turned.apply(persona);`,
+    state: { body: SERPENT }, log: ['Body: Serpent'],
+  },
+  {
+    name: 'an item that sets a Body, with a When Used Script that sets another', code: takeAll('Molt'), setup: { instances: [instance('c-molt', 'molt')], serpent: true },
+    state: { body: HUMANOID }, log: ['Body: Humanoid'],
+  },
 ];
 
 describe.each(ROWS)('writes of $name', ({ code, setup = {}, state, log, quiet }) => {
@@ -583,6 +639,18 @@ describe('Item Instances that move while a run waits', () => {
     await run(mode, built);
     expect(landedState(built.fake).effects).toBe(left);
     expect(landedState(built.fake).items).toContain('c-found');
+  });
+});
+
+describe('a Body write when Item Instances moved while the run waited', () => {
+  const found = instance('c-found', 'gem');
+  it.each(MODES.flatMap((mode) => [
+    { mode, name: 'after an item', code: useShape, next: toHumanoid, body: HUMANOID },
+    { mode, name: 'before an item', code: toHumanoid, next: useShape, body: SERPENT },
+  ]))('keeps its place $name in $mode', async ({ mode, code, next, body }) => {
+    const built = setUp(code, { ...SHAPED, next, moved: [...SHAPED.instances!, found] });
+    await run(mode, built);
+    expect(landedState(built.fake)).toMatchObject({ body, items: ['c-found', 'c-shape'] });
   });
 });
 

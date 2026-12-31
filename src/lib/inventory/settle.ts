@@ -28,7 +28,7 @@ import type {
   StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
 import type { StoredSighting } from '@/lib/items';
-import { callGroups, type CallGroup, type ScriptCall } from './scriptCalls';
+import { overwrittenBodies, callGroups, type CallGroup, type ScriptCall } from './scriptCalls';
 import { heldWants, rowsByHolder, statOwnerOf, statRowOwnerOf, type ItemUse } from './effects';
 import type { ItemScriptEvent } from './index';
 import { grantKey, wantedGrants } from './grants';
@@ -136,6 +136,8 @@ export interface GrantLine {
 
 /** One item's rows of one When acting once on a holder. */
 interface Act {
+  /** The use or gain that started it; absent for a first gain no call brought. */
+  call?: object;
   holderId: string;
   /** The owner key whose base Body an Instant Body row writes. Null = an owner with no Body. */
   bodyOwner: string | null;
@@ -210,7 +212,7 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     ...itemUses.flatMap((use) => {
       const holderId = ownerOf(use.where, entityStats);
       const item = items.get(use.itemId);
-      return holderId === null || !item ? [] : [{ holderId, bodyOwner: bodyOwnerOf(use.where), item, when: 'used' as const, sighting: storedSighting(use), statHolder: statHolderOf(use.where, holderId, entityStats) }];
+      return holderId === null || !item ? [] : [{ holderId, bodyOwner: bodyOwnerOf(use.where), item, when: 'used' as const, sighting: storedSighting(use), statHolder: statHolderOf(use.where, holderId, entityStats), call: use }];
     }),
     ...firsts,
   ];
@@ -230,17 +232,23 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     const byHolder = rowsByHolder(rows, (row) => (row.kind === 'stat' ? statHolder(row.statId) : holderId));
     return [...byHolder].map(([owner, own]) => ({ holderId: owner, itemId: item.id, rows: own, sighting }));
   });
-  /** The base Bodies written for good, in order: `acts`' Instant Body rows, then Instant Effects' Body rows. */
-  const bodyWritesOf = (acts: readonly Act[], applied: readonly EffectApplication[]): Record<string, BodyPick> => {
+  /** The base Bodies written for good, in order: `acts`' Instant Body rows, then Instant Effects' Body rows. None for an
+   *  owner whose Body a later Script overwrote (`overwritten`, by the call that made the act or application). */
+  const bodyWritesOf = (
+    acts: readonly Act[], applied: readonly (EffectApplication & { call?: object })[], overwritten: ReadonlyMap<object, ReadonlySet<string>>,
+  ): Record<string, BodyPick> => {
     const out: Record<string, BodyPick> = {};
-    for (const { bodyOwner, item, when } of acts) {
+    const write = (owner: string, pick: BodyPick, call: object | undefined) => {
+      if (!(call && overwritten.get(call)?.has(owner))) out[owner] = pick;
+    };
+    for (const { bodyOwner, item, when, call } of acts) {
       if (bodyOwner === null) continue;
-      for (const row of item.modifiers) if (row.when === when && row.kind === 'body' && row.pick && plainHours(row) === null) out[bodyOwner] = row.pick;
+      for (const row of item.modifiers) if (row.when === when && row.kind === 'body' && row.pick && plainHours(row) === null) write(bodyOwner, row.pick, call);
     }
     for (const application of applied) {
       const effect = world.effects?.find((one) => one.id === application.effectId);
       const pick = effectBodyPick(effect);
-      if (effect && pick && (application.duration ?? effect.duration).kind === 'instant') out[holderBodyKey(application.holderId, played)] = pick;
+      if (effect && pick && (application.duration ?? effect.duration).kind === 'instant') write(holderBodyKey(application.holderId, played), pick, application.call);
     }
     return out;
   };
@@ -288,7 +296,7 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
    *  the pass brings in line lands with the first group. */
   const pass = (
     state: Omit<InventorySettleState, 'instances'>, effectInstances: readonly ItemInstance[], instances: readonly ItemInstance[],
-    groups: readonly CallGroup[] = callGroups([]),
+    groups: readonly CallGroup[] = callGroups([]), overwritten: ReadonlyMap<object, ReadonlySet<string>> = new Map(),
   ): Pass => {
     const tw = traitWorld(instances);
     const now = state.now ?? 0;
@@ -298,14 +306,14 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     const gainKey = (holderId: string | null, itemId: string) => `${holderId}:${itemId}`;
     const heldBefore = new Set((state.previous ?? []).flatMap((instance) => (instance.item.kind === 'item' && instance.quantity > 0
       ? [gainKey(ownerOf(instance.where, startStats), instance.item.itemId)] : [])));
-    const gainGroups = new Map<string, number>();
+    const broughtBy = new Map<string, { group: number; call: object }>();
     groups.forEach((group, i) => {
-      for (const { itemId, where } of group.gains) {
-        const key = gainKey(ownerOf(where, startStats), itemId);
-        if (!heldBefore.has(key) && !gainGroups.has(key)) gainGroups.set(key, i);
+      for (const gain of group.gains) {
+        const key = gainKey(ownerOf(gain.where, startStats), gain.itemId);
+        if (!heldBefore.has(key) && !broughtBy.has(key)) broughtBy.set(key, { group: i, call: gain });
       }
     });
-    const groupOfGain = (holderId: string | null, itemId: string) => gainGroups.get(gainKey(holderId, itemId)) ?? 0;
+    const groupOfGain = (holderId: string | null, itemId: string) => broughtBy.get(gainKey(holderId, itemId))?.group ?? 0;
     /** Whether `instance`'s first gain lands after group `i`. */
     const waitsAt = (i: number) => (instance: ItemInstance) =>
       instance.item.kind === 'item' && groupOfGain(ownerOf(instance.where, startStats), instance.item.itemId) > i;
@@ -329,7 +337,9 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     groups.forEach((group, i) => {
       const first = i === 0;
       const statsBefore = traits.entityStats ?? {};
-      const acts = actsOf(group.itemUses, firsts.filter((act) => groupOfGain(act.holderId, act.item.id) === i), statsBefore);
+      const gained = firsts.filter((act) => groupOfGain(act.holderId, act.item.id) === i)
+        .map((act) => ({ ...act, call: broughtBy.get(gainKey(act.holderId, act.item.id))?.call }));
+      const acts = actsOf(group.itemUses, gained, statsBefore);
       const applications = [...(first && state.applications) || [], ...applicationsOf(acts)];
       const writes = writesOf(group.writes, statsBefore);
       // The Effects and timed rows start first, so the grants and the bounds read the copies they start.
@@ -377,7 +387,11 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
         ...unreported([...grants.diagnostics, ...grants.hiddenDiagnostics, ...chain.diagnostics]),
       );
       for (const line of [...grantLinesSeen, ...grants.hiddenDiagnostics]) reported.add(line);
-      Object.assign(bodyWrites, bodyWritesOf(acts, [...applications, ...writes.flatMap((write) => (write.kind === 'apply' ? [write] : []))]));
+      Object.assign(bodyWrites, bodyWritesOf(acts, [
+        ...(first && state.applications) || [],
+        ...acts.flatMap((act) => applicationsOf([act]).map((application) => ({ ...application, call: act.call }))),
+        ...group.writes.flatMap((call) => writesOf([call], statsBefore).flatMap((made) => (made.kind === 'apply' ? [{ ...made, call }] : []))),
+      ], overwritten));
       changes.push(...applied.events, ...held.events);
       unmoved.push(...applied.unmoved.filter((one) => state.applications?.includes(one)));
       traits = held.entityStats === grantedStats ? granted.state : { ...granted.state, entityStats: held.entityStats };
@@ -487,6 +501,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   if (state.previous) read.remember(state.previous, state.ledger);
   const [firstGroup, ...laterGroups] = callGroups(state.calls ?? []);
   const groups = [{ ...firstGroup, itemUses: [...state.itemUses ?? [], ...firstGroup.itemUses] }, ...laterGroups];
+  const overwritten = overwrittenBodies(state.calls ?? []);
   const persona = world.persona ?? world.traits.persona;
   const globalOrder = traitOrderIndex(world.traits.traits, world.traits.groups);
   const before = state.bodies?.sourcesOn ?? [];
@@ -511,7 +526,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     events.push({ timing: 'unequipped', itemId: instance.item.itemId, instanceId: instance.id, where: instance.where, quantity: instance.quantity, by: 'rule' });
   };
   for (let n = 1; ; n += 1) {
-    const done = read.pass(current, instances, instances, n === 1 ? groups : undefined);
+    const done = read.pass(current, instances, instances, n === 1 ? groups : undefined, overwritten);
     const { bodyWrites, chained: _chained, changes: passChanges, unmoved: passUnmoved, ...passed } = done;
     changes.push(...passChanges);
     unmoved.push(...passUnmoved);
@@ -564,7 +579,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     world: world.bodies,
     before: { picks: picksOf(before, world.traits, state.traits.traits, was, world), base: baseBefore, persona: was },
     after: { picks, base: baseAfter, persona },
-    offByBody: named, instanceName: read.instanceName, resolve: world.resolve ?? same,
+    offByBody: named, stillOff, instanceName: read.instanceName, resolve: world.resolve ?? same,
   }) : [];
   const { sourcesOn: _was, base: _base, ...rest } = state.bodies ?? {};
   const bodies: BodyRuntime = {
@@ -583,12 +598,15 @@ interface BodyChange {
   before: { picks: BodyPicks; base: BodyPicks; persona: PersonaRef | undefined };
   after: { picks: BodyPicks; base: BodyPicks; persona: PersonaRef | undefined };
   offByBody: readonly ItemInstance[];
+  /** The `offByBody` instances a script chain took off between its Scripts. */
+  stillOff: readonly ItemInstance[];
   instanceName: (instance: ItemInstance, fixed?: boolean) => string;
   resolve: (text: string) => string;
 }
 
 /** "Body: Wolf" for the played Persona, "Rex's Body: Wolf" for an entity, with ". Unequipped A, B" when the
- *  change took items off (Q41). One line per owner whose Body in force changed. */
+ *  change took items off (Q41). One line per owner whose Body in force changed, or ends unchanged over an item a
+ *  script chain took off. */
 function bodyChangeLog(change: BodyChange): string[] {
   const { world, before, after } = change;
   const entityIds = new Set([
@@ -599,10 +617,11 @@ function bodyChangeLog(change: BodyChange): string[] {
   return owners.flatMap((owner) => {
     const was = bodyInForce({ ...world, modifierPicks: before.picks, basePicks: before.base }, owner, before.persona);
     const is = bodyInForce({ ...world, modifierPicks: after.picks, basePicks: after.base }, owner, after.persona);
-    if (was?.id === is?.id) return [];
     const key = slotOwnerKey(owner);
-    const off = change.offByBody.filter((instance) => instance.where.kind !== 'location' && slotOwnerKey(instance.where) === key)
+    const same = was?.id === is?.id;
+    const off = (same ? change.stillOff : change.offByBody).filter((instance) => instance.where.kind !== 'location' && slotOwnerKey(instance.where) === key)
       .map((instance) => change.instanceName(instance));
+    if (same && !off.length) return [];
     const entity = owner.kind === 'entity' ? world.entities?.find((e) => e.id === owner.id) : undefined;
     const body = is ? change.resolve(is.name) : null;
     const items = formatList(off, 'unit');

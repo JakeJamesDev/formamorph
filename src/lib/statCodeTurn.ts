@@ -395,6 +395,8 @@ export interface StatCodeTurnResult {
   mediaWrites?: MediaWrite[];
   /** What the run's inventory writes left. Absent when no script wrote one. */
   items?: ChainedItems;
+  /** A chain's calls in call order, when `items` doesn't hold them. */
+  calls?: readonly ScriptCall[];
   /** Present on a run with triggers. */
   reply?: TriggerReply;
   /** The stat changes the run's scripts made, in run order, each from its script. Absent when none moved a stat. */
@@ -998,13 +1000,15 @@ function settledInstances(turn: StatCodeTurn, action: ActionRuns): { at: StatCod
  */
 function landedInventory(
   next: StatCodeTurn, step: StatCodeTurnResult, action: ActionRuns,
-  { ops, effects, from, holdsEvents }: { ops: readonly InventoryOp[]; effects: readonly EffectCodeWrite[] | undefined; from: readonly ItemInstance[]; holdsEvents: boolean },
+  { ops, effects, bodies, from, holdsEvents }: {
+    ops: readonly InventoryOp[]; effects: readonly EffectCodeWrite[] | undefined; bodies: WorldWrites['bodies']; from: readonly ItemInstance[]; holdsEvents: boolean;
+  },
 ): { step: StatCodeTurnResult; next: StatCodeTurn; events: readonly ItemScriptEvent[] } {
   const landed = next.inventory.apply(
     next.state.itemInstances ?? [], ops, chainedResult(action.root, action.runsSoFar, next), next.state.ownerTraits.world,
   );
   action.log.push(...landed.diagnostics);
-  action.calls.push(...scriptCalls(ops, effects, landed));
+  action.calls.push(...scriptCalls(ops, effects, landed, bodies));
   const applied = withInstances(next, landed.instances);
   const settled = holdsEvents ? { at: applied, events: [], ops: [] } : settledInstances(applied, action);
   const items: ChainedItems = { from, instances: settled.at.state.itemInstances ?? [], log: [], calls: [], heldEvents: holdsEvents ? landed.events : [], offByBody: [] };
@@ -1165,8 +1169,9 @@ function changedStats(start: readonly PlayerStat[], now: readonly PlayerStat[]):
   return { moved, boundsChanged, hiddenChanged };
 }
 
-/** The item and Effect calls of one whole run, in call order. */
-export const callsOf = ({ items, worldWrites }: StatCodeTurnResult): readonly ScriptCall[] => items?.calls ?? scriptCalls([], worldWrites?.effects);
+/** The item, Effect and Body calls of one whole run, in call order. */
+export const callsOf = ({ items, calls, worldWrites }: StatCodeTurnResult): readonly ScriptCall[] =>
+  items?.calls ?? calls ?? scriptCalls([], worldWrites?.effects, undefined, worldWrites?.bodies);
 
 /** Runs chained from `start` to `now`, one after the other, as one run's result over `start`. The later step
  *  wins a pin. */
@@ -1204,7 +1209,8 @@ export function chainedResult(start: StatCodeTurn, steps: readonly StatCodeTurnR
     stats: now.state.stats, ...changedStats(start.state.stats, now.state.stats), pinWrites, gateStats: finalStep.gateStats,
     ...(traits ? { traits } : {}), ...(traitWrites.length ? { traitWrites } : {}), ...(owners ? { owners } : {}), ...(worldWrites ? { worldWrites } : {}),
     ...(loreWrites.length ? { loreWrites } : {}), ...(optionWrites.length ? { optionWrites } : {}), ...(mediaWrites.length ? { mediaWrites } : {}),
-    ...(items ? { items } : {}), ...(statEvents.length ? { statEvents } : {}), ...(outputWrites.length ? { outputWrites } : {}),
+    // The merged world writes lose which Script wrote each, so the calls keep the order.
+    ...(items ? { items } : { calls: steps.flatMap(callsOf) }), ...(statEvents.length ? { statEvents } : {}), ...(outputWrites.length ? { outputWrites } : {}),
   };
 }
 
@@ -1463,7 +1469,7 @@ export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result:
   const writes = scriptWritesFrom(unit.stat, result, run.owner.id);
   const { step, next } = afterWrites(turn, beganOf(turn), unit, writes, snapshotOf(turn.state), { root, steps: walk.steps });
   const steps = [...walk.steps, step];
-  const { inventory: ops, effects } = writes.world ?? {};
+  const { inventory: ops, effects, bodies } = writes.world ?? {};
   const taken = (from: StatCodeTurn, ran: readonly StatCodeTurnResult[], calls: readonly ScriptCall[]) => {
     // A During AI Output run unequips with the After batch, as in play (Q42).
     if (from.timing === 'output' || !(step.gatesMoved || ops?.length)) return { turn: from, steps: ran };
@@ -1472,11 +1478,11 @@ export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result:
   };
   if (!ops?.length) {
     const settledNext = traitSettled(next, beganOf(turn));
-    const calls = [...walk.calls, ...scriptCalls([], effects)];
+    const calls = [...walk.calls, ...scriptCalls([], effects, undefined, bodies)];
     return { root, calls, ...taken(settledNext.next, [...steps, ...settledNext.steps], calls) };
   }
   const applied = next.inventory.apply(next.state.itemInstances ?? [], ops, chainedResult(root, steps, next), next.state.ownerTraits.world);
-  const calls = [...walk.calls, ...scriptCalls(ops, effects, applied)];
+  const calls = [...walk.calls, ...scriptCalls(ops, effects, applied, bodies)];
   const at = withInstances(next, applied.instances);
   // A During AI Output write settles with the After batch, as in play (Q36).
   const settled = next.timing === 'output' ? undefined
@@ -1573,10 +1579,10 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     const from = now;
     const { step, next } = afterWrites(now, began, unit, writes, snapshot, { root: action.root, steps: action.runsSoFar });
     action.runsSoFar.push(step);
-    const { inventory: ops, effects } = writes.world ?? {};
-    if (!ops?.length) action.calls.push(...scriptCalls([], effects));
+    const { inventory: ops, effects, bodies } = writes.world ?? {};
+    if (!ops?.length) action.calls.push(...scriptCalls([], effects, undefined, bodies));
     const landed = ops?.length
-      ? landedInventory(next, step, action, { ops, effects, from: from.state.itemInstances ?? [], holdsEvents: timing === 'output' }) : { step, next, events: [] };
+      ? landedInventory(next, step, action, { ops, effects, bodies, from: from.state.itemInstances ?? [], holdsEvents: timing === 'output' }) : { step, next, events: [] };
     keep(landed.step, landed.next);
     // A moved trait can move a stat, and the items move after the first settle: either can make or break a requirement.
     const settledAgain = (!!step.traits || !!ops?.length) && settleNowTraits();

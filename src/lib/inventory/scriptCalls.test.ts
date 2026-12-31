@@ -11,7 +11,8 @@ const end = (effectId: string, itemCallsBefore?: number): EffectCodeWrite =>
   ({ kind: 'remove', effectId, holder: { kind: 'you' }, ...(itemCallsBefore !== undefined && { itemCallsBefore }) });
 const used = (itemId: string): ItemUse => ({ itemId, where: { kind: 'you' }, hidden: false });
 /** The list as short text: an item call by its instance and the item it used, an Effect call by its Effect. */
-const told = (calls: ReturnType<typeof scriptCalls>) => calls.map((call) => (call.kind === 'effect' ? (call.write as { effectId: string }).effectId
+const told = (calls: ReturnType<typeof scriptCalls>) => calls.map((call) => (call.kind === 'body' ? call.owner : call.kind === 'effect'
+  ? (call.write as { effectId: string }).effectId
   : `${(call.op as { instanceId: string }).instanceId}${call.use ? `=${call.use.itemId}` : ''}`));
 
 describe('scriptCalls', () => {

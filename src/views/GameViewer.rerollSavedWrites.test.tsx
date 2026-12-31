@@ -431,6 +431,36 @@ describe('a script’s base Body write in a turn’s re-rolls', () => {
     expect(body()).toEqual(LEFT);
   });
 
+  it('keeps a During AI Output script’s Body over an On Call Tool’s item, in a loaded save’s re-roll', async () => {
+    const pelt: Item = { id: 'pelt', name: 'Pelt', equipRequires: [], modifiers: [{ id: 'f', kind: 'body', when: 'used', pick: { kind: 'body', id: 'wolf' } }] };
+    const base = bodyWorld('for (const held of persona.items) if (held.item === "Pelt") held.use();', [
+      script('o', 'output', 'if (narration.index === 0) persona.body = "Humanoid";'),
+    ]);
+    const world: World = {
+      ...base, items: [ring, collar, pelt],
+      placements: [...base.placements ?? [], { id: 'p-pelt', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'pelt' } }],
+    };
+    // The Tool's Wolf takes the ring off as it lands, and it stays off.
+    const HUMAN = { base: { '': { kind: 'body', id: 'human' } }, worn: [] };
+    await playTurn(world);
+    await rest();
+    // A loaded save re-rolls a turn whose page before it was saved.
+    await sendTurn();
+    await rest();
+    const saves = async () => (await getAllSaveRecords()).map((record) => record.messageHistory?.filter(({ content }) => String(content).includes('"bodies"')).length);
+    await waitFor(async () => expect(await saves()).toEqual([2]));
+    const [record] = await getAllSaveRecords();
+    cleanup();
+    live = null;
+    renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: record.id });
+    const calls = stubEndpoint();
+    await waitFor(() => expect(statsButton()).toBeEnabled());
+    expect(body()).toEqual(HUMAN);
+    await rerollStats(calls);
+    await rest();
+    expect(body()).toEqual(HUMAN);
+  });
+
   it('replays a call saved without it with no Body change', async () => {
     const { calls } = await playTurn(bodyWorld('persona.body = "Wolf"; stats.Vigor.value += 1;'));
     await rest();
