@@ -6,6 +6,7 @@ import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState
 import type { PlayWorld } from '@/lib/playReads';
 import { startRunningTurn, turnLandTarget } from '@/lib/turnPipeline/runningTurn';
 import { landingCommit, landingInput, STORED_TURN } from '@/test/turnLandingFakePort';
+import { phValues } from '@/test/placeholderValues';
 import { stat, strength } from '@/test/scriptLandingFixture';
 import type { ChatMessage, GameLocation, PlayerStat, Script } from '@/types';
 import { createPlayContext, type PlayInputs } from './playContext';
@@ -71,7 +72,7 @@ const setup = (options: { history?: ChatMessage[]; scripts?: Script[]; sceneImag
     sceneImage: { run: async ({ signal: _signal, ...job }) => { drawn.push(job); } },
     port,
   });
-  return { playStore, viewStore, run, set, family, settings, calls, drawn, reveal };
+  return { playStore, viewStore, run, play, set, family, settings, calls, drawn, reveal };
 };
 
 // The sandbox reports a failing script on the console; a test asserts the result instead.
@@ -93,6 +94,29 @@ describe('the stat-code run', () => {
     ctx.set(inputsOf([before('stats.Strength.value = 2;')]));
     await ctx.family.runBeforeAI(ctx.playStore.get('globalStats'), clock, undefined, false);
     expect(ctx.playStore.get('globalStats').find((s) => s.id === 'strength')?.value).toBe(2);
+  });
+});
+
+describe('a script at a location with a Placeholder Chip in its name', () => {
+  const clock = { deltaHours: 0, elapsedHours: 10 };
+  const gate: GameLocation = { id: 'gate', name: '{{ph:ph-town:world:p1}} Gate' };
+  const town = { id: 'ph-town', name: 'Town', values: phValues(['Oakham', 'Millford']) };
+
+  it('moves and reads back by the fixed name, past a pin, while the player reads the rolled one', async () => {
+    const ctx = setup();
+    ctx.set({
+      ...inputsOf([
+        before('placeholders.Town.pin("Millford"); location.move("Town Gate");'),
+        { id: 'before1', timing: 'before', code: 'if (location.name === "Town Gate" && locations["Town Gate"].id === "gate") stats.Strength.value = 9;' },
+      ]),
+      playWorld: { ...world, locations: [harbor, gate], placeholders: [town] },
+      playSession: { placeholders: [town], rolls: {} },
+    } as PlayInputs);
+    const ran = await ctx.family.runBeforeAI(ctx.playStore.get('globalStats'), clock, undefined, false);
+    expect(ran.world?.location).toBe('gate');
+    expect(ctx.playStore.get('globalStats').find((s) => s.id === 'strength')?.value).toBe(9);
+    const moved = { ...ctx.playStore.snapshot(), currentLocation: gate, codePins: ran.written?.codePins ?? {} };
+    expect(playReadsFrom(moved, ctx.play, ctx.run).location()?.name).toBe('Millford Gate');
   });
 });
 

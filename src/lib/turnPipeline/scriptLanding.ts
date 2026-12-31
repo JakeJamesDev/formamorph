@@ -306,7 +306,10 @@ export interface AuthoredData {
   scripts: StatCodeTurn['worldScripts'];
   scriptTab: Parameters<typeof runRowKeys>[0];
   placeholders: NonNullable<SandboxState['placeholders']>;
+  /** The locations in play under the names the player reads. */
   locations: GameLocation[];
+  /** Every authored location, those gated off too, which a script's names come from (Q13). */
+  authoredLocations: GameLocation[];
   connections: Connection[];
   mediaList: Parameters<typeof sandboxMediaOf>[0]['list'];
   music: unknown;
@@ -467,6 +470,9 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     : null;
   const here = read.location;
   const { owners, ownerTurns } = splitOwnerTurns(ownerRows);
+  // The player's place takes its authored name even when a gate has turned it off.
+  const inPlayIds = new Set(world.locations.map((place) => place.id));
+  const authoredHere = here && world.authoredLocations.find((place) => place.id === here.id);
   const pendingLoss = starving ? pendingLossOf(
     starving.owner === null ? { [starving.statId]: starving.loss } : undefined,
     starving.owner === null ? undefined : { [starving.owner]: { [starving.statId]: starving.loss } },
@@ -511,7 +517,11 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
       }).world,
     },
     owners,
-    places: { locations: world.locations, location: here && { id: here.id, name: here.name }, connections: world.connections },
+    places: {
+      locations: world.authoredLocations.filter((place) => inPlayIds.has(place.id)),
+      location: here && { id: here.id, name: (authoredHere ?? here).name },
+      connections: world.connections,
+    },
     ...read.places,
     resolveText: textPins
       ? (text, owner) => (owner ? read.resolveEntityFor(textPins, owner, text) : read.resolveFor(textPins.world, text))

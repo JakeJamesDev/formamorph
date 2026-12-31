@@ -1512,6 +1512,8 @@ if (opening?.name === "ambush") stats.Health.value -= 20;
 | `ambience` | The name of the Media List sound the location plays, or `null`. Assign a sound's name to play it. See [Media](#media) |
 | `layers` | The Layers of the Layered Image the location shows, by name. See [Layers](#layers) |
 
+> ℹ️ **In code, a placeholder chip in a location name reads as the placeholder's own name.** A location named `{{Town}} Gate` is `locations["Town Gate"]` in every playthrough, whatever the chip rolled. The player still sees the rolled name. For the rolled value, read `placeholders.Town.text`.
+
 In a world with no location, `location.id` and `location.name` are empty, and `location.present` is an empty list. An unknown location name reads as a blank entry.
 
 ```js

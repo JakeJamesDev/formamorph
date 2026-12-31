@@ -186,7 +186,8 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 **Find All Uses**
 
 - It keeps its current kinds. For them it lists every form in the table above.
-- With a shared name, a map key counts only for the entry that the script reads. Compared text counts for every entry it fits. This is Q16 of `script-name-cards`. A rename lists the line for both (Q8).
+- With a shared name, a map key counts only for the entry that the script reads. Compared text counts for every entry it fits. This is Q16 of `script-name-cards`. When only play can decide which entry a map key reads, the line counts for each entry (Q19 there). A rename lists the line for both (Q8).
+- One lookup gives the entries that a name in text fits, for every kind in this spec. Items, Currencies, Bodies and Slots are in it before their renames come. The cards use it too.
 
 **World Doctor**
 
@@ -215,12 +216,12 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 | Ticket | Work | Needs |
 |---|---|---|
 | 01 | Every rename reads the full script list (Q1) | — |
-| 02 | The module names every map key, for one position and for the whole code. Suggestions for map keys move to it (Q6) | — |
-| 03 | The module names every text form. Suggestions in quotes move to it. The cards for the seven new kinds in `script-name-cards` wait for this ticket | 02 |
+| 02 | The module names every map key, for one position and for the whole code. Suggestions for map keys move to it (Q6). In `script-name-cards`, the cards on map keys and their Find All Uses wait for this ticket | — |
+| 03 | The module names every text form. Suggestions in quotes move to it. | 02 |
 | 04 | Play gives scripts the fixed location names (Q13) | — |
 | 05 | Warnings move to the module (Q5, Q10, Q14) | 03, 04 |
 | 06 | Renames read map keys from the module: `owner.` routes, shared names and chips. The check list gets its text for every kind (Q2, Q8, Q15) | 01, 02, 04 |
-| 07 | Renames and Find All Uses follow names in text, together, so that both agree (Q4). The cards on text and Find All Uses for the new kinds in `script-name-cards` wait for this ticket | 03, 06 |
+| 07 | Renames and Find All Uses follow names in text, together, so that both agree (Q4). In `script-name-cards`, the cards on text, the Body and Slot cards, and Find All Uses for text wait for this ticket | 03, 06 |
 | 08 | The dialog for items, Currencies, Bodies and Slots, and for Find and Replace (Q3) | 07 |
 | 09 | World Doctor (Q9, Q12) | 05 |
 

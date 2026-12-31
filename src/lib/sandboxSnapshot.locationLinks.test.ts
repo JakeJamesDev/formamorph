@@ -7,7 +7,13 @@ import { snapshotOf, type ScriptRunUnit } from './sandboxSnapshot';
 import { openingStateOf } from './openingState';
 import { executeStatCode, type SandboxLocationLinks } from './statCodeExecutor';
 import type { SandboxState } from './statCodeTurn';
-import type { Connection, Entity, GameLocation } from '@/types';
+import { phValues } from '@/test/placeholderValues';
+import { authoredData, livePlaythrough } from '@/test/scriptLandingFixture';
+import { fakeScriptLanding } from '@/test/scriptLandingFake';
+import { assembleScriptRun, replayQuietly, type PlaythroughRead } from './turnPipeline/scriptLanding';
+import type { Connection, Entity, GameLocation, GameState } from '@/types';
+import { buildPlayerView } from './formaquestion/playerView';
+import { playerViewState } from './formaquestion/playerViewWorld';
 
 // A town holding a mill and a square; the square holds a stall. The road is apart, and the inn is reached one way.
 const town: GameLocation = { id: 'town', name: 'Town' };
@@ -146,5 +152,65 @@ describe('location links ship only with the locations a run reaches (Q8)', () =>
   it('reads empty links for a name the world has no location for', async () => {
     const res = await executeStatCode('return [locations.Nowhere.parent, locations.Nowhere.children, locations.Nowhere.exits];', [], null, { args: {} });
     expect(JSON.parse(res.reply ?? 'null')).toEqual(['', [], []]);
+  });
+});
+
+// A script's names come from the authored places (Q13).
+describe('a location with a Placeholder Chip in its name', () => {
+  const gate: GameLocation = { id: 'gate', name: '{{ph:ph-town:world:p1}} Gate', parentId: 'ward' };
+  const ward: GameLocation = { id: 'ward', name: '{{ph:ph-town:world:p1}} Ward', isStarting: true };
+  const keeper: Entity = { id: 'keeper', name: 'Keeper', locations: ['gate'], knownIn: ['gate', 'ward'] };
+  const chipped = () => playState({
+    places: { locations: [ward, gate], location: gate, connections: [{ id: 'c-gate', a: 'gate', b: 'ward', aToB: {}, bToA: {} }] },
+    placeholders: { placeholders: [{ id: 'ph-town', name: 'Town', values: phValues(['Oakham']) }], rolls: {} },
+    ownerTraits: {
+      acquired: [], disabledTraitIds: [], appliedValues: {}, entities: [hero, keeper], library: [],
+      world: { traits: [], groups: [], entities: [hero, keeper], persona: { source: 'world', entityId: 'hero' } },
+    },
+    items: [{ id: 'coin', name: 'Coin', stackable: false, modifiers: [], equipRequires: [] }],
+    itemInstances: [{ id: 'i1', item: { kind: 'item', itemId: 'coin' }, where: { kind: 'location', id: 'gate' }, quantity: 1, visibility: 'visible' }],
+  });
+
+  it('reads the fixed name everywhere a script reads a location’s name', async () => {
+    const code = 'return [location.name, persona.location, Object.keys(locations), location.parent, locations["Town Ward"].children, '
+      + 'items.Coin.instances[0].location, entities.Keeper.knownInPlaces, location.exits.map((exit) => exit.name)];';
+    expect(await read(chipped(), code)).toEqual([
+      'Town Gate', 'Town Gate', ['Town Ward', 'Town Gate'], 'Town Ward', ['Town Gate'], 'Town Gate', ['Town Gate', 'Town Ward'], ['Town Ward'],
+    ]);
+  });
+
+  it('reads the fixed name of the player’s place after a gate turns it off', async () => {
+    const world = authoredData([{ id: 'after0', timing: 'after', code: 'turn.choices = [location.name];' }], {
+      authoredLocations: [gate], locations: [],
+      placeholders: { placeholders: [{ id: 'ph-town', name: 'Town', values: phValues(['Oakham']) }], rolls: {} },
+    });
+    const live = livePlaythrough([], []);
+    const here = { id: 'gate', name: 'Oakham Gate' } as PlaythroughRead['location'];
+    const run = assembleScriptRun(world, { ...live, location: here }, {
+      before: [], afterAsks: [], asks: [], clock: { deltaHours: 0, elapsedHours: 0 }, timing: 'after',
+    });
+    const ran = await replayQuietly(fakeScriptLanding().landing, run, {
+      over: {
+        globalStats: [], codePins: {}, loreToggles: {}, mediaOverrides: {}, globalTraits: [], disabledTraitIds: [],
+        appliedTraitValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {},
+      },
+      choicesOnly: true,
+    });
+    expect(ran?.result.choices).toEqual(['Town Gate']);
+  });
+
+  // A Formaquestion Tool reads player text only (ADR-0014).
+  it('reads the name the player sees in a Formaquestion Tool', async () => {
+    const current = {
+      globalStats: [], globalTraits: [], disabledTraitIds: [], visibleEntities: [], logEntries: [], gameplayText: '', gameTime: 0,
+      characterData: null, choices: [], isGameStarted: true, timestamp: '', worldName: null, playerNotes: '', previousStateIndex: null,
+      stateVersion: 1, locationId: 'gate',
+    } as GameState;
+    const view = buildPlayerView({
+      world: { entities: [hero, keeper], locations: [ward, gate], traits: [] }, chain: [current], history: [], persona: null,
+      resolve: (text) => text.replace('{{ph:ph-town:world:p1}}', 'Oakham'),
+    });
+    const state = playerViewState(chipped(), { view, current });
+    expect(await read(state, 'return [location.name, Object.keys(locations)];')).toEqual(['Oakham Gate', ['Oakham Gate']]);
   });
 });

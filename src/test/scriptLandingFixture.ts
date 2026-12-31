@@ -55,7 +55,7 @@ export const traitWorld = (
 export const authoredData = (worldScripts: Script[] = [], over: Partial<AuthoredData> = {}): AuthoredData => ({
   traits: [bold], stats: [strength(0)], statEntities: [], entities: { world: [rook, mira], library: [] },
   scripts: worldScripts, scriptTab: { scripts: worldScripts, stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [] },
-  placeholders: { placeholders: [], rolls: {} }, locations: [], connections: [], mediaList: undefined, music: undefined, weather: undefined,
+  placeholders: { placeholders: [], rolls: {} }, locations: [], authoredLocations: over.locations ?? [], connections: [], mediaList: undefined, music: undefined, weather: undefined,
   items, slots: [hand], effects: undefined, skills: undefined, currencies: [], placements: [],
   inventoryWorld: { items, slots: [hand], bodies: [humanoid, serpent], entities: [] },
   ...over,
