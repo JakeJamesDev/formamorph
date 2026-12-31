@@ -40,6 +40,12 @@ describe('code hover card reference', () => {
     }
   });
 
+  it('labels the Body and Slot cards with their own kinds', () => {
+    render(<CodeCardReference />);
+    expect(sample('Light', 'Body')).toHaveTextContent('(Body) Wolf: Body');
+    expect(sample('Light', 'Slot')).toHaveTextContent('(Slot) Left Hand: Slot');
+  });
+
   it('fades the weight-0 value and keeps the rest at full strength', () => {
     render(<CodeCardReference />);
 

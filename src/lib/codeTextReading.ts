@@ -13,10 +13,10 @@ import { codeDictionaries } from './statCodePlaceholders';
 import { i18n } from '@/i18n/instance';
 
 /** The kinds whose text gets a card. */
-export type TextCardKind = Exclude<ScriptNameKind, 'body' | 'equipSlot' | 'opening' | 'mediaEntry' | 'layer'>;
+export type TextCardKind = Exclude<ScriptNameKind, 'opening' | 'mediaEntry' | 'layer'>;
 
 const cardKinds: ReadonlySet<ScriptNameKind> = new Set<TextCardKind>([
-  'stat', 'trait', 'placeholder', 'entity', 'dictionary', 'dictionaryEntry', 'location', 'worldOption', 'item', 'currency', 'effect', 'skill',
+  'stat', 'trait', 'placeholder', 'entity', 'dictionary', 'dictionaryEntry', 'location', 'worldOption', 'item', 'currency', 'effect', 'skill', 'body', 'equipSlot',
 ]);
 const isCardKind = (kind: ScriptNameKind): kind is TextCardKind => cardKinds.has(kind);
 
@@ -137,7 +137,13 @@ export function textReading({ owners, world, entries, globalTraitOwners }: TextR
   const counts = kinds.flatMap((kind): KindCount[] => (countOf(kind) ? [[kind, countOf(kind)]] : []));
   const clashes = (list: readonly KindCount[]) => list.length > 1 || list.some(([, count]) => count > 1);
 
-  if (form === 'call') {
+  // A Body that code assigns reads the first one with the name. `equip` fits every Slot with it.
+  if (form === 'assign' && kinds[0] === 'body') return counts.length ? { name: keyName('body') } : null;
+  // `equip` takes a Slot id that no Slot is named. An id is no entry's name, so it finds none.
+  if (form === 'call' && kinds[0] === 'equipSlot' && !counts.length) {
+    return world.slots?.some((slot) => slot.id === key) ? { name: keyName('equipSlot') } : null;
+  }
+  if (form === 'call' && kinds[0] !== 'equipSlot') {
     // `move` reads an id first, then the first of two places. An id is no entry's name, so it finds none.
     if (name.kinds.length === 1 && name.kinds[0] === 'location') return { name: { ...at, kind: 'location' } };
     if (!counts.length) return null;

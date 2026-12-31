@@ -12,8 +12,8 @@ import type { CodeMapOwner, ScriptName } from './statCodeResolver';
 import { isHeldScriptBox, type CodeOwner, type CodeOwners } from './statCodeTargets';
 import { entityTraitNames } from './statCodeTraits';
 
-/** The offsets in one box that name the searched item. */
-export type NameUseOffsets = (box: RenameScriptBox) => number[];
+/** The offsets in one box that name the searched item. `decided` says a card reads one entry at an offset. */
+export type NameUseOffsets = (box: RenameScriptBox, decided?: (at: number) => boolean) => number[];
 
 export function nameUseOffsets(owners: CodeOwners, world: CodeCardWorld, item: CodeCardItem): NameUseOffsets {
   const { placeholders } = world;
@@ -42,6 +42,8 @@ export function nameUseOffsets(owners: CodeOwners, world: CodeCardWorld, item: C
       case 'effect': return entry.kind === 'effect' && entry.id === item.effectId;
       case 'item': return entry.kind === 'item' && entry.id === item.itemId;
       case 'skill': return entry.kind === 'skill' && entry.id === item.skillId;
+      case 'body': return entry.kind === 'body' && entry.id === item.bodyId;
+      case 'equipSlot': return entry.kind === 'equipSlot' && entry.id === item.slotId;
     }
   };
 
@@ -77,9 +79,10 @@ export function nameUseOffsets(owners: CodeOwners, world: CodeCardWorld, item: C
       .some((node) => node.placeholder && family(node.placeholder.id) === family(item.placeholderId));
   };
 
-  const matches = (name: ScriptName, box: RenameScriptBox): boolean => {
+  const matches = (name: ScriptName, box: RenameScriptBox, decided?: (at: number) => boolean): boolean => {
     switch (name.kind) {
-      case 'text': return entries(name.kinds, name.key).some(isSearched);
+      // A call and an assignment pick one entry, which the card knows.
+      case 'text': return !(name.form !== 'compare' && decided?.(name.from)) && entries(name.kinds, name.key).some(isSearched);
       case 'stat': return reachesStat(name, box);
       case 'placeholder': return reachesPlaceholder(name, box);
       // Any entity counts for each trait of that name on an entity.
@@ -89,5 +92,5 @@ export function nameUseOffsets(owners: CodeOwners, world: CodeCardWorld, item: C
     }
   };
 
-  return (box) => boxNames(box).names.filter((name) => matches(name, box)).map((name) => name.from);
+  return (box, decided) => boxNames(box).names.filter((name) => matches(name, box, decided)).map((name) => name.from);
 }

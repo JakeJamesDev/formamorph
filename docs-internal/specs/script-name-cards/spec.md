@@ -163,6 +163,7 @@ A row at its default or without content is left out, except where the table says
 - An item with one Slot shows its name alone. An item without a Currency has no price, so it shows no Value.
 - An item's source row reads "You", "Entity Mara", "Location Cellar" or "Entity Mara (World Option Kit: Full)". An on/off Option reads `true` or `false`, as on its own card.
 - A capacity of 1 shows no number.
+- A Body without Slots, a Slot that no Body has and a Slot that no item fits read "None" in that row. An item fits a Slot when its slot rule names the Slot, under Either of or All of.
 - The source row works as follows. An Effect lists the items, Skills and traits that give it. A Skill lists the entities that have it, and the items, Effects and traits that give it. An item lists the player, the entities and the locations that have it in a new game. Where a World Option places the item, the row names the Option and its value. Each name carries its kind, such as "Item Venom Vial". A trait that a character owns names the character too. So does a trait whose Link on a character replaces the rows that give the entry. A Link without that change adds no name, because the trait itself is the source. A source with two such rows shows once.
 - The source row's label is **Comes From**, for all three kinds.
 - The in-app help already works out who gives an Effect, who has a Skill and who starts with an item. The cards use the same facts, so the two agree. The help text is fixed English, and the card text is translated, so they share the facts and not the sentences.

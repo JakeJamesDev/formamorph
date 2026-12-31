@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
-import { screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent, renderHook, within } from '@testing-library/react';
+import { requestEquipmentReveal, useEquipmentReveal } from '@/lib/equipmentReveal';
 import { panelWorld, renderPanelBench } from '@/test/panelBench';
 import SlotsSection from './SlotsSection';
 import type { EditorMode } from '@/lib/editorMode';
@@ -64,6 +65,12 @@ describe('the Slots section', () => {
     expect(ctx().slots.map((s) => s.id)).toEqual(['ring', 'tail']);
     expect(ctx().items.find((i) => i.id === 'sword')).not.toHaveProperty('slotId');
     expect(ctx().bodies.map((b) => b.entries.map((e) => e.slotId))).toEqual([['ring'], []]);
+  });
+
+  it('takes a waiting reveal once, so the next mount lands nothing', () => {
+    requestEquipmentReveal({ kind: 'equipSlot', id: 'ring' });
+    renderSlotsSection(WORLD, 'advanced');
+    expect(renderHook(() => useEquipmentReveal()).result.current).toBeNull();
   });
 
   it('asks for a slot only a Body holds', () => {

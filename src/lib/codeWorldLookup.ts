@@ -17,6 +17,7 @@ import { positionedCast } from './entityPresence';
 import { sampleStart } from './startingLocation';
 import { effectiveCopy } from './blueprints';
 import { effectGivers, itemHoldings, skillGivers, type EffectGiver, type ItemHolding, type SkillGiver } from './recordSources';
+import { entryCapacity } from './bodies';
 import { worthText } from './currency';
 import { stateWord, whenEmptyOf } from './items';
 import { canBePlayer, editorGateInput, resolveOwners, type OwnerWorld } from './owners';
@@ -157,6 +158,27 @@ export interface CodeCurrencyRecord extends Named {
   items: readonly { name: string; worth: number }[];
 }
 
+export interface CodeBodyRecord extends Named {
+  body: Body;
+  /** The world's first Body, which an unpicked one reads. */
+  isDefault: boolean;
+  /** Each Slot the Body has that still exists. */
+  slots: readonly SlotCapacity[];
+}
+
+export interface CodeSlotRecord extends Named {
+  slot: Slot;
+  /** Each Body that has the Slot, under the Body's name. */
+  bodies: readonly SlotCapacity[];
+  /** The items whose slot rule names the Slot. */
+  items: readonly string[];
+}
+
+export interface SlotCapacity {
+  name: string;
+  capacity: number;
+}
+
 /** Who gives or holds a record, by code name. `owner` is the entity of an own trait or an overriding link. */
 export interface CodeSource {
   /** `you` is the player, who has no name. */
@@ -253,6 +275,10 @@ export interface CodeWorldLookup {
   option(key: string): CodeOptionRecord | null;
   /** The Currency `currencies` keys as `key`. */
   currency(key: string): CodeCurrencyRecord | null;
+  /** The first Body named `key`, which is the one play assigns. */
+  body(key: string): CodeBodyRecord | null;
+  /** The first Slot named `key`. */
+  equipSlot(key: string): CodeSlotRecord | null;
   /** The Effect `effects` keys as `key`. */
   effect(key: string): CodeEffectRecord | null;
   /** The item `items` keys as `key`. */
@@ -349,6 +375,8 @@ export function lazyLookup(make: () => CodeWorldLookup): CodeWorldLookup {
     location: (key, mapKey) => at().location(key, mapKey),
     option: (key) => at().option(key),
     currency: (key) => at().currency(key),
+    body: (key) => at().body(key),
+    equipSlot: (key) => at().equipSlot(key),
     effect: (key) => at().effect(key),
     item: (key) => at().item(key),
     skill: (key) => at().skill(key),
@@ -660,6 +688,27 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       const above = path.length > 1 ? walkPlaceholderPath(map, path.slice(0, -1), start).node : start;
       return { placeholder: node.placeholder, count: above?.children.filter((child) => child.name === name).length ?? 1 };
     },
+    body(key: string): CodeBodyRecord | null {
+      const list = world.bodies ?? [];
+      const same = list.filter((body) => owners.codeName(body.name) === key);
+      const body = same[0];
+      if (!body) return null;
+      const slots = body.entries.flatMap((entry) => {
+        const slot = world.slots?.find((each) => each.id === entry.slotId);
+        return slot ? [{ name: owners.codeName(slot.name), capacity: entryCapacity(entry) }] : [];
+      });
+      return { body, isDefault: list[0].id === body.id, slots, ...sharedName(same) };
+    },
+    equipSlot(key: string): CodeSlotRecord | null {
+      const same = (world.slots ?? []).filter((slot) => owners.codeName(slot.name) === key);
+      // Only `equip` gets this far with an id, and it reads a name first.
+      const slot = same[0] ?? world.slots?.find((candidate) => candidate.id === key);
+      if (!slot) return null;
+      const bodies = (world.bodies ?? []).flatMap((body) => body.entries.filter((entry) => entry.slotId === slot.id)
+        .map((entry) => ({ name: owners.codeName(body.name), capacity: entryCapacity(entry) })));
+      const items = (world.items ?? []).filter((item) => item.slotRule?.slotIds.includes(slot.id)).map((item) => owners.codeName(item.name));
+      return { slot, bodies, items, ...sharedName(same) };
+    },
     currency(key: string): CodeCurrencyRecord | null {
       const list = world.currencies ?? [];
       const same = list.filter((currency) => owners.codeName(currency.name) === key);
@@ -868,6 +917,8 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
     location: (key, mapKey) => cards()?.location(key, mapKey) ?? null,
     option: (key) => cards()?.option(key) ?? null,
     currency: (key) => cards()?.currency(key) ?? null,
+    body: (key) => cards()?.body(key) ?? null,
+    equipSlot: (key) => cards()?.equipSlot(key) ?? null,
     effect: (key) => cards()?.effect(key) ?? null,
     item: (key) => cards()?.item(key) ?? null,
     skill: (key) => cards()?.skill(key) ?? null,

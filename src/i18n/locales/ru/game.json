@@ -3902,7 +3902,9 @@
       "currency": "валюта",
       "effect": "эффект",
       "item": "предмет",
-      "skill": "навык"
+      "skill": "навык",
+      "body": "тело",
+      "equipSlot": "слот"
     },
     "scoped": {
       "global": {
@@ -3980,7 +3982,15 @@
       "skill_one": "{{count, number}} навык",
       "skill_few": "{{count, number}} навыка",
       "skill_many": "{{count, number}} навыков",
-      "skill_other": "{{count, number}} навыка"
+      "skill_other": "{{count, number}} навыка",
+      "body_one": "{{count, number}} тело",
+      "body_few": "{{count, number}} тела",
+      "body_many": "{{count, number}} тел",
+      "body_other": "{{count, number}} тела",
+      "equipSlot_one": "{{count, number}} слот",
+      "equipSlot_few": "{{count, number}} слота",
+      "equipSlot_many": "{{count, number}} слотов",
+      "equipSlot_other": "{{count, number}} слота"
     },
     "rows": {
       "type": "Тип",
@@ -4019,6 +4029,8 @@
       "comesFrom": "Откуда берётся",
       "value": "Стоимость",
       "slots": "Слоты",
+      "bodies": "Тела",
+      "itemsThatFit": "Подходящие предметы",
       "uses": "Заряды",
       "whenEmpty": "Когда пуст",
       "state": "Состояние",
@@ -4112,7 +4124,8 @@
     "skillWheres": {
       "combat": "Бой",
       "outOfCombat": "Вне боя"
-    }
+    },
+    "slotCapacity": "{{name}} ×{{capacity, number}}"
   },
   "importReport": {
     "outletEntries": "записи-аутлеты",

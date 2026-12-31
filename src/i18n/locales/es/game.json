@@ -3840,7 +3840,9 @@
       "currency": "moneda",
       "effect": "efecto",
       "item": "objeto",
-      "skill": "habilidad"
+      "skill": "habilidad",
+      "body": "cuerpo",
+      "equipSlot": "ranura"
     },
     "scoped": {
       "global": {
@@ -3897,7 +3899,13 @@
       "item_other": "{{count, number}} objetos",
       "skill_one": "{{count, number}} habilidad",
       "skill_many": "{{count, number}} habilidades",
-      "skill_other": "{{count, number}} habilidades"
+      "skill_other": "{{count, number}} habilidades",
+      "body_one": "{{count, number}} cuerpo",
+      "body_many": "{{count, number}} cuerpos",
+      "body_other": "{{count, number}} cuerpos",
+      "equipSlot_one": "{{count, number}} ranura",
+      "equipSlot_many": "{{count, number}} ranuras",
+      "equipSlot_other": "{{count, number}} ranuras"
     },
     "rows": {
       "type": "Tipo",
@@ -3936,6 +3944,8 @@
       "comesFrom": "Proviene de",
       "value": "Valor",
       "slots": "Ranuras",
+      "bodies": "Cuerpos",
+      "itemsThatFit": "Objetos que caben",
       "uses": "Usos",
       "whenEmpty": "Al agotarse",
       "state": "Estado",
@@ -4027,7 +4037,8 @@
     "skillWheres": {
       "combat": "Combate",
       "outOfCombat": "Fuera de combate"
-    }
+    },
+    "slotCapacity": "{{name}} ×{{capacity, number}}"
   },
   "importReport": {
     "outletEntries": "entradas outlet",

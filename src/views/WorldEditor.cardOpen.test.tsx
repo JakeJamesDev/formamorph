@@ -53,6 +53,9 @@ const WORLD: World = benchEditorWorld({
   options: [{ id: 'o1', name: 'Gore', type: 'boolean', default: false, shownToPlayer: true, midGame: true }],
   // Three rows, so the list opens with every row collapsed.
   currencies: ['Copper', 'Silver', 'Gold'].map((name) => ({ id: name.toLowerCase(), name, backing: { kind: 'name' } })),
+  slots: ['Head', 'Neck', 'Tail'].map((name) => ({ id: name.toLowerCase(), name })),
+  // Three rows, so the list opens with every row collapsed.
+  bodies: ['Human', 'Wolf', 'Bird'].map((name) => ({ id: name.toLowerCase(), name, backdrop: { kind: 'plain' }, aspect: 1, entries: [] })),
 } as Partial<World>);
 
 let scrolled: Element[];
@@ -108,6 +111,32 @@ describe('Open from a code card', () => {
     expect(within(row).getByRole('textbox', { name: 'Currency Name' })).toBeTruthy();
     // The other rows stay collapsed.
     expect(screen.getAllByRole('textbox', { name: 'Currency Name' })).toHaveLength(1);
+    await waitFor(() => expect(row.contains(document.activeElement)).toBe(true));
+    expect(scrolled).toContain(row);
+  });
+
+  it('expands a Body in a collapsed list and focuses its row, again on a second Open', async () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openFromWarmth({ kind: 'body', bodyId: 'wolf' });
+
+    expect(sectionTab(/Items/)).toHaveAttribute('aria-selected', 'true');
+    const row = await waitFor(() => document.querySelector<HTMLElement>('[data-body-id="wolf"]')!);
+    expect(within(row).getByRole('button', { name: 'Collapse Wolf' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Expand (Human|Bird)$/ })).toHaveLength(2);
+    await waitFor(() => expect(row.contains(document.activeElement)).toBe(true));
+    expect(scrolled).toContain(row);
+
+    scrolled = [];
+    act(() => navigations.get('Code Warmth · After the AI')!.open!({ kind: 'body', bodyId: 'wolf' }));
+    await waitFor(() => expect(scrolled).toContain(document.querySelector('[data-body-id="wolf"]')));
+  });
+
+  it('focuses a Slot’s row in Equipment Settings', async () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openFromWarmth({ kind: 'equipSlot', slotId: 'neck' });
+
+    expect(sectionTab(/Items/)).toHaveAttribute('aria-selected', 'true');
+    const row = await waitFor(() => document.querySelector<HTMLElement>('[data-slot-id="neck"]')!);
     await waitFor(() => expect(row.contains(document.activeElement)).toBe(true));
     expect(scrolled).toContain(row);
   });

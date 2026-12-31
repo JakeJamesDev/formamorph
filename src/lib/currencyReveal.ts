@@ -1,23 +1,9 @@
-/** A code card's Open on its way to the Currencies list, which may mount after the request. */
+/** A code card's Open on its way to the Currencies list. */
 
-import { useSyncExternalStore } from 'react';
+import { revealStore } from './revealStore';
 
-let pending: { currencyId: string } | null = null;
-const listeners = new Set<() => void>();
+const store = revealStore<{ currencyId: string }>();
 
-const set = (next: { currencyId: string } | null) => {
-  pending = next;
-  listeners.forEach((listener) => listener());
-};
-
-/** Each call is a new object, so a repeat request for the same Currency applies again. */
-export const requestCurrencyReveal = (currencyId: string): void => set({ currencyId });
-
-export const clearCurrencyReveal = (): void => set(null);
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-};
-
-export const useCurrencyReveal = (): { currencyId: string } | null => useSyncExternalStore(subscribe, () => pending, () => pending);
+export const requestCurrencyReveal = (currencyId: string): void => store.request({ currencyId });
+export const clearCurrencyReveal = store.clear;
+export const useCurrencyReveal = store.useReveal;

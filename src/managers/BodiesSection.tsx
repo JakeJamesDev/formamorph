@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
@@ -18,6 +18,8 @@ import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
 import { WorldInput } from '@/components/editor/WorldField';
 import { useCardCollapse } from '@/lib/cardCollapse';
+import { clearEquipmentReveal, useEquipmentReveal } from '@/lib/equipmentReveal';
+import { useLanding } from '@/lib/surface/useLanding';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
 import { fieldFrame } from '@/lib/historyField';
 import { bodyBoxLabel, bodyLabel, bodyUsedBy, entryCapacity } from '@/lib/bodies';
@@ -40,6 +42,9 @@ const sameName = (a: string, b: string) => a.trim() !== '' && a.trim().toLowerCa
 // An entry list is its own drag boundary, so an entry never leaves its Body.
 const ENTRY_LIST_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
 
+const bodyRow = (id: string): HTMLElement | null =>
+  [...document.querySelectorAll<HTMLElement>('[data-body-id]')].find((row) => row.dataset.bodyId === id) ?? null;
+
 /** The world's Bodies in order, as expandable rows: a name, a layout and slot entries with a capacity. The first is the Default. */
 const BodiesSection = () => {
   const { t } = useTranslation(['editor', 'shared']);
@@ -53,6 +58,15 @@ const BodiesSection = () => {
   const [pending, setPending] = useState<{ body: Body; text: string } | null>(null);
   const collapse = useCardCollapse(bodies.map((b) => b.id));
   const [snap, setSnap] = useBodyLayoutSnap();
+  const reveal = useEquipmentReveal();
+  const land = useLanding(bodyRow);
+  const { open } = collapse;
+  useEffect(() => {
+    if (reveal?.kind !== 'body') return;
+    open(reveal.id);
+    land(reveal.id);
+    clearEquipmentReveal();
+  }, [reveal, open, land]);
 
   const write = (next: Body) => setBodies(bodies.map((b) => (b.id === next.id ? next : b)));
   const add = () => setBodies([...bodies, newBody(randomUUID(), i18n.t(($) => $.editor.bodiesSection.newBody))]);
@@ -149,7 +163,7 @@ function SortableBody({ body, isDefault, slots, expanded, onToggle, onDuplicate,
     : summary || t(($) => $.editor.bodiesSection.noSlots);
   return (
     // The node wraps the row and its fields, so an expanded Body moves as one piece.
-    <div ref={setNodeRef} style={dragStyle(drag)}>
+    <div ref={setNodeRef} style={dragStyle(drag)} data-body-id={body.id}>
       <EditorRow
         gripProps={{ ...attributes, ...listeners }}
         selected={false}

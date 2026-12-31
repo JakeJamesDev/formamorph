@@ -3778,7 +3778,9 @@
       "currency": "Währung",
       "effect": "Effekt",
       "item": "Gegenstand",
-      "skill": "Fähigkeit"
+      "skill": "Fähigkeit",
+      "body": "Körper",
+      "equipSlot": "Slot"
     },
     "scoped": {
       "global": {
@@ -3832,7 +3834,11 @@
       "item_one": "{{count, number}} Gegenstand",
       "item_other": "{{count, number}} Gegenstände",
       "skill_one": "{{count, number}} Fähigkeit",
-      "skill_other": "{{count, number}} Fähigkeiten"
+      "skill_other": "{{count, number}} Fähigkeiten",
+      "body_one": "{{count, number}} Körper",
+      "body_other": "{{count, number}} Körper",
+      "equipSlot_one": "{{count, number}} Slot",
+      "equipSlot_other": "{{count, number}} Slots"
     },
     "rows": {
       "type": "Typ",
@@ -3871,6 +3877,8 @@
       "comesFrom": "Stammt von",
       "value": "Wert",
       "slots": "Slots",
+      "bodies": "Körper",
+      "itemsThatFit": "Passende Gegenstände",
       "uses": "Nutzungen",
       "whenEmpty": "Wenn leer",
       "state": "Zustand",
@@ -3960,7 +3968,8 @@
     "skillWheres": {
       "combat": "Kampf",
       "outOfCombat": "Außerhalb des Kampfes"
-    }
+    },
+    "slotCapacity": "{{name}} ×{{capacity, number}}"
   },
   "importReport": {
     "outletEntries": "Outlet-Einträge",

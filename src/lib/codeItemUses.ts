@@ -33,6 +33,8 @@ function matcherOf(item: OtherUseItem, world: CodeCardWorld): (found: CodeCardIt
     case 'effect': return (found) => found.kind === 'effect' && found.effectId === item.effectId;
     case 'item': return (found) => found.kind === 'item' && found.itemId === item.itemId;
     case 'skill': return (found) => found.kind === 'skill' && found.skillId === item.skillId;
+    case 'body': return (found) => found.kind === 'body' && found.bodyId === item.bodyId;
+    case 'equipSlot': return (found) => found.kind === 'equipSlot' && found.slotId === item.slotId;
     case 'placeholder': {
       const copies = new Set(world.placeholders.filter((p) => p.blueprintId === item.placeholderId).map((p) => p.id));
       return (found) => found.kind === 'placeholder' && (found.placeholderId === item.placeholderId || copies.has(found.placeholderId));
@@ -76,8 +78,13 @@ export function itemUses(
 ): CodeUse[] {
   const optionsOf = scriptBoxOptions(owners, world, lookupOf);
   const matches = matcherOf(item, world);
-  const usesIn = <Box extends UseBox & { code: string }>(boxes: Box[], options: (box: Box) => SurfaceAnalysisOptions) =>
-    boxes.flatMap((box) => boxUses(owners, box, [...matchingOffsets(box.code, options(box), matches), ...named(box)]));
+  const usesIn = <Box extends UseBox & { code: string }>(boxes: Box[], optionsFor: (box: Box) => SurfaceAnalysisOptions) =>
+    boxes.flatMap((box) => {
+      const options = optionsFor(box);
+      // Where a card reads one entry, the line is its use alone. `matchingOffsets` finds it.
+      const decided = (at: number) => itemsAt(box.code, at, options).length > 0;
+      return boxUses(owners, box, [...matchingOffsets(box.code, options, matches), ...named(box, decided)]);
+    });
   return [
     ...usesIn(worldScriptBoxes(world), optionsOf.world), ...usesIn(statCodeBoxes(owners), optionsOf.stat),
     ...usesIn(traitCodeBoxes(owners, world), optionsOf.trait), ...usesIn(worldToolBoxes(world), optionsOf.tool),

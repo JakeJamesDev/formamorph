@@ -85,6 +85,10 @@ const world: CodeCardWorld = {
   traits: [brave], traitGroups: [], entities: [{ ...tom, skills: ['bite'] }], locations: places, stats, statGroups: [], placeholders, placeholderOwners, dictionaries: [fauna],
   options: [length, kit], items: [...coins, vial, torch, stick, fang], currencies: [coin], effects: [poisoned], skills: [bite], placements,
   slots: [{ id: 'left', name: 'Left Hand' }, { id: 'right', name: 'Right Hand' }],
+  bodies: [
+    { id: 'human', name: 'Human', backdrop: { kind: 'plain' }, aspect: 1, entries: [{ slotId: 'left', boxes: [] }, { slotId: 'right', boxes: [] }] },
+    { id: 'wolf', name: 'Wolf', backdrop: { kind: 'plain' }, aspect: 1, entries: [{ slotId: 'left', capacity: 2, boxes: [] }] },
+  ],
 };
 
 /** The options a stat code box passes, bound to the sample world and to Courage's own box. */
@@ -108,6 +112,8 @@ const SAMPLES = [
   { title: 'Effect', code: 'return effects.Pois|oned;' },
   { title: 'Item', code: 'return items.Tor|ch;' },
   { title: 'Skill', code: 'return skills.Bi|te;' },
+  { title: 'Body', code: 'persona.body = "Wo|lf";' },
+  { title: 'Slot', code: 'return persona.items[0].slot === "Left Ha|nd";' },
   { title: 'Name in Text', code: 'return items.Torch.give("Cell|ar");' },
   { title: 'Compared Text', code: 'return traits.Brave.name === "Bra|ve";' },
 ] as const;
@@ -221,7 +227,7 @@ export function CodeCardReference() {
         <CardTitle id="code-card-reference-title" className="text-heading">Code Hover Card Reference</CardTitle>
         <CardDescription>Shows the production card for each kind of name, and the <strong>Find All Uses</strong> list. Where two entries share
           a name, the <strong>Same Name</strong> row counts them. If only play can decide which one the script reads, the card shows that row alone. A name
-          written as text gets the same card.</CardDescription>
+          written as text gets the same card. A <strong>Body</strong> and a <strong>Slot</strong> are written only as text.</CardDescription>
       </CardHeader>
       <CardContent className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ThemePanel mode="light" />

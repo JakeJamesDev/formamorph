@@ -206,6 +206,16 @@ describe('lazyLookup', () => {
     expect(lookup.self().stat.id).toBe('health');
     expect(make).toHaveBeenCalledTimes(1);
   });
+
+  it('asks the built lookup for a Body and a Slot', () => {
+    const worn = {
+      ...world, traits: [], traitGroups: [], slots: [{ id: 'h', name: 'Head' }],
+      bodies: [{ id: 'human', name: 'Human', backdrop: { kind: 'plain' as const }, aspect: 1, entries: [] }],
+    };
+    const lookup = lazyLookup(() => statBoxLookup(statCodeOwners(worn), { owner: null, timing: 'after', self: health }, worn as unknown as Parameters<typeof statBoxLookup>[2]));
+    expect(lookup.body('Human')?.body.id).toBe('human');
+    expect(lookup.equipSlot('Head')?.slot.id).toBe('h');
+  });
 });
 
 describe('`self` and `owner` cards', () => {

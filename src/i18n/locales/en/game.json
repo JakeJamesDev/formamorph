@@ -3823,7 +3823,9 @@
       "currency": "Currency",
       "effect": "Effect",
       "item": "item",
-      "skill": "Skill"
+      "skill": "Skill",
+      "body": "Body",
+      "equipSlot": "Slot"
     },
     "scoped": {
       "global": {
@@ -3877,7 +3879,11 @@
       "item_one": "{{count, number}} item",
       "item_other": "{{count, number}} items",
       "skill_one": "{{count, number}} Skill",
-      "skill_other": "{{count, number}} Skills"
+      "skill_other": "{{count, number}} Skills",
+      "body_one": "{{count, number}} Body",
+      "body_other": "{{count, number}} Bodies",
+      "equipSlot_one": "{{count, number}} Slot",
+      "equipSlot_other": "{{count, number}} Slots"
     },
     "rows": {
       "type": "Type",
@@ -3916,6 +3922,8 @@
       "comesFrom": "Comes From",
       "value": "Value",
       "slots": "Slots",
+      "bodies": "Bodies",
+      "itemsThatFit": "Items That Fit",
       "uses": "Uses",
       "whenEmpty": "When Empty",
       "state": "State",
@@ -4005,7 +4013,8 @@
     "skillWheres": {
       "combat": "Combat",
       "outOfCombat": "Out of Combat"
-    }
+    },
+    "slotCapacity": "{{name}} ×{{capacity, number}}"
   },
   "importReport": {
     "outletEntries": "outlet entries",

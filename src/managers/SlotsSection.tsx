@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Plus, X } from 'lucide-react';
@@ -13,11 +13,16 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
 import { slotUsedBy } from '@/lib/bodies';
+import { clearEquipmentReveal, useEquipmentReveal } from '@/lib/equipmentReveal';
+import { useLanding } from '@/lib/surface/useLanding';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
 import { randomUUID } from '@/lib/uuid';
 import type { Slot } from '@/types';
 import { useRenameField } from '@/lib/useCodeRename';
 import { statCodeName } from '@/lib/statCodeNames';
+
+const slotRow = (id: string): HTMLElement | null =>
+  [...document.querySelectorAll<HTMLElement>('[data-slot-id]')].find((row) => row.dataset.slotId === id) ?? null;
 
 /** The world's equipment slots, by name and in order. Each Body gives a slot its capacity. */
 const SlotsSection = () => {
@@ -27,6 +32,13 @@ const SlotsSection = () => {
   const bodies = useAuthoredWorld('bodies');
   const { setSlots, updateSlot, removeSlot } = useWorldActions();
   const [pending, setPending] = useState<{ slot: Slot; text: string } | null>(null);
+  const reveal = useEquipmentReveal();
+  const land = useLanding(slotRow);
+  useEffect(() => {
+    if (reveal?.kind !== 'equipSlot') return;
+    land(reveal.id);
+    clearEquipmentReveal();
+  }, [reveal, land]);
 
   const add = () => setSlots([...slots, { id: randomUUID(), name: i18n.t(($) => $.editor.slotsSection.newSlotName) }]);
   // A slot nothing uses goes at once; one in use asks first (Q25).
@@ -50,29 +62,29 @@ const SlotsSection = () => {
       {slots.length > 0 && (
         <EditorDndContext onDragEnd={onDragEnd}>
           <StableSortableContext items={slots} strategy={verticalListSortingStrategy}>
-            <EditorRowList aria-labelledby="world-slots-label">
-              {slots.map((slot) => (
-                <SortableSlot key={slot.id} slot={slot} slots={slots} onRename={(name) => updateSlot({ ...slot, name })} onRemove={() => askRemove(slot)} />
-              ))}
-            </EditorRowList>
-          </StableSortableContext>
-        </EditorDndContext>
-      )}
-      <Button variant="outline" size="sm" onClick={add}>
-        <Plus className="mr-1 h-4 w-4" aria-hidden />{t(($) => $.editor.slotsSection.addSlot)}
-      </Button>
-      <ConfirmDialog
-        open={!!pending}
-        onOpenChange={(open) => { if (!open) setPending(null); }}
-        title={pending?.slot.name ? t(($) => $.editor.slotsSection.deleteTitle, { name: pending.slot.name }) : t(($) => $.editor.slotsSection.deleteTitleUnnamed)}
-        description={pending?.text ?? ''}
-        confirmLabel={t(($) => $.shared.buttons.delete)}
-        destructive
-        onConfirm={() => {
-          if (pending) removeSlot(pending.slot.id);
-          setPending(null);
-        }}
-      />
+              <EditorRowList aria-labelledby="world-slots-label">
+                {slots.map((slot) => (
+                  <SortableSlot key={slot.id} slot={slot} slots={slots} onRename={(name) => updateSlot({ ...slot, name })} onRemove={() => askRemove(slot)} />
+                ))}
+              </EditorRowList>
+            </StableSortableContext>
+          </EditorDndContext>
+        )}
+        <Button variant="outline" size="sm" onClick={add}>
+          <Plus className="mr-1 h-4 w-4" aria-hidden />{t(($) => $.editor.slotsSection.addSlot)}
+        </Button>
+        <ConfirmDialog
+          open={!!pending}
+          onOpenChange={(open) => { if (!open) setPending(null); }}
+          title={pending?.slot.name ? t(($) => $.editor.slotsSection.deleteTitle, { name: pending.slot.name }) : t(($) => $.editor.slotsSection.deleteTitleUnnamed)}
+          description={pending?.text ?? ''}
+          confirmLabel={t(($) => $.shared.buttons.delete)}
+          destructive
+          onConfirm={() => {
+            if (pending) removeSlot(pending.slot.id);
+            setPending(null);
+          }}
+        />
     </div>
   );
 };
@@ -86,9 +98,9 @@ function SortableSlot({ slot, slots, onRename, onRemove }: { slot: Slot; slots: 
     root: 'slots', value: slot.name, siblings: slots, ownId: slot.id, codeNameOf: (name) => statCodeName(name, placeholders),
   });
   return (
+    // The node holds the id a code card's Open lands on.
+    <div ref={setNodeRef} style={dragStyle(drag)} data-slot-id={slot.id}>
     <EditorRow
-      setNodeRef={setNodeRef}
-      style={dragStyle(drag)}
       gripProps={{ ...attributes, ...listeners }}
       selected={false}
       onSelect={() => undefined}
@@ -101,6 +113,7 @@ function SortableSlot({ slot, slots, onRename, onRemove }: { slot: Slot; slots: 
         onClick: onRemove,
       }]}
     />
+    </div>
   );
 }
 

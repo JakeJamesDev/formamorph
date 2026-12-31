@@ -216,21 +216,21 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
     key: [],
     call: [],
     assign: [
-      { id: 'assign a body', code: 'persona.body = "«Wolf form»";', name: 'Wolf form', noUses: true },
+      { id: 'assign a body', code: 'persona.body = "«Wolf form»";', name: 'Wolf form' },
     ],
     compare: [
-      { id: 'compare a body name', code: 'return persona.body?.name === "«Wolf form»";', name: 'Wolf form', noUses: true },
+      { id: 'compare a body name', code: 'return persona.body?.name === "«Wolf form»";', name: 'Wolf form' },
     ],
   },
   equipSlot: {
     key: [],
     call: [
-      { id: 'equip in a slot', code: 'instance.equip("«Left Hand»");', name: 'Left Hand', home: 'item', noUses: true },
+      { id: 'equip in a slot', code: 'instance.equip("«Left Hand»");', name: 'Left Hand', home: 'item' },
     ],
     assign: [],
     compare: [
-      { id: 'compare an instance slot', code: 'return persona.items[0].slot === "«Left Hand»";', name: 'Left Hand', noUses: true },
-      { id: 'compare a body slot name', code: 'return persona.body.slots.some((slot) => slot.name === "«Left Hand»");', name: 'Left Hand', noUses: true },
+      { id: 'compare an instance slot', code: 'return persona.items[0].slot === "«Left Hand»";', name: 'Left Hand' },
+      { id: 'compare a body slot name', code: 'return persona.body.slots.some((slot) => slot.name === "«Left Hand»");', name: 'Left Hand' },
     ],
   },
   opening: {
@@ -295,7 +295,7 @@ const record = <T>(value: { id: string; name: string } & Partial<T>): T => value
 export const ROW_IDS: Record<string, string> = {
   Trust: 'trust', Vigor: 'vigor', Brave: 'brave', "Devil's Mark": 'mark', Scarred: 'scarred', Calm: 'calm',
   Mood: 'mood', Hair: 'hair', Edge: 'edge', Beast: 'beast', Mara: 'mara', Fauna: 'fauna', Cellar: 'cellar', Gore: 'gore', Gold: 'gold', Poisoned: 'poisoned',
-  Torch: 'torch', 'Iron Sword': 'sword', Tracking: 'tracking',
+  Torch: 'torch', 'Iron Sword': 'sword', Tracking: 'tracking', 'Wolf form': 'wolf-form', 'Left Hand': 'left',
 };
 
 /** Every name a row may suggest, by kind. */
@@ -331,7 +331,7 @@ const WORLD_CURRENCIES = [record<Currency>({ id: 'gold', name: 'Gold', backing: 
 const WORLD_EFFECTS = [record<Effect>({ id: 'poisoned', name: 'Poisoned', description: '', duration: { kind: 'permanent' }, modifiers: [] })];
 const WORLD_SKILLS = [record<Skill>({ id: 'tracking', name: 'Tracking' })];
 const WORLD_OPTIONS = [record<WorldOption>({ id: 'gore', name: 'Gore', type: 'boolean' })];
-const WORLD_BODIES = [record<Body>({ id: 'wolf-form', name: 'Wolf form' })];
+const WORLD_BODIES = [record<Body>({ id: 'wolf-form', name: 'Wolf form', entries: [] })];
 const WORLD_SLOTS = [record<Slot>({ id: 'left', name: 'Left Hand' })];
 const PLACEHOLDER_OWNERS: PlaceholderOwners = new Map([
   ['hair', { kind: 'entity', id: 'mara', name: 'Mara' }],

@@ -67,6 +67,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A name that a script writes in quotes, such as "Brave", now opens a card on hover.** This covers comparisons and calls such as `give`. **Find All Uses** lists these lines.
   - **World Doctor:**
     - **World Doctor now checks every name in every script of your world.** A world that looked clean can show new findings. A compared stat name is now a warning, so a finding you dismissed can return once.
+  - **Code Hover Cards:**
+    - **Body and slot names that a script writes in quotes now open a card on hover.** A Body's card lists its slots. A slot's card lists its Bodies and the items that fit. **Find All Uses** lists a shared name under the one the script reads.
   - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch is random, then each replay shows the next. The book needs a graphics card.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.

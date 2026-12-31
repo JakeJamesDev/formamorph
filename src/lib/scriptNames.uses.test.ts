@@ -20,8 +20,9 @@ const ITEMS: Record<ScriptNameKind, ((id: string) => CodeCardItem) | null> = {
   effect: (effectId) => ({ kind: 'effect', effectId }),
   item: (itemId) => ({ kind: 'item', itemId }),
   skill: (skillId) => ({ kind: 'skill', skillId }),
-  dictionaryEntry: null,
-  body: null, equipSlot: null, opening: null, mediaEntry: null, layer: null,
+  body: (bodyId) => ({ kind: 'body', bodyId }),
+  equipSlot: (slotId) => ({ kind: 'equipSlot', slotId }),
+  dictionaryEntry: null, opening: null, mediaEntry: null, layer: null,
 };
 
 describe('Find All Uses', () => {

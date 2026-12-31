@@ -5,6 +5,7 @@ import type { CodeUse } from '@/lib/codeUses';
 import type { CodeCardItem } from '@/lib/codeCards';
 import { clearCodeUseReveal, requestCodeUseReveal } from '@/lib/codeUseReveal';
 import { clearCurrencyReveal, requestCurrencyReveal } from '@/lib/currencyReveal';
+import { clearEquipmentReveal, requestEquipmentReveal } from '@/lib/equipmentReveal';
 import { scriptEntryKey } from '@/lib/worldScripts';
 import { newEntity, entityRootCount } from '@/lib/blankWorld';
 import { randomUUID } from '@/lib/uuid';
@@ -28,7 +29,7 @@ import type { RevealTab } from '@/lib/historyReveal';
 import type { EditorMode } from '@/lib/editorMode';
 import { EQUIPMENT_SOURCE_ID } from '@/lib/formaquestion/sharedPages';
 import { overviewPlaceFor, overviewPlaceForField } from '@/views/overviewPanelTabs';
-import { CURRENCIES_ID } from '@/views/worldEditor/tabs/items/rules';
+import { CURRENCIES_ID, EQUIPMENT_ID } from '@/views/worldEditor/tabs/items/rules';
 import type { PlaceholderPanelTab, placeholderPanelTabsFor } from '@/views/placeholderPanelTabs';
 import { ENTITY_PANEL_TABS, type EntityPanelTab, type entityPanelTabsFor } from '@/views/entityPanelTabs';
 import type { itemPanelTabsFor } from '@/views/itemPanelTabs';
@@ -226,6 +227,13 @@ export function createEditorActions(store: EditorViewStore) {
       case 'currency':
         requestCurrencyReveal(item.currencyId);
         return navigateToItem('items', CURRENCIES_ID);
+      // Bodies and Slots are rows of the Items tab's Equipment Settings entry.
+      case 'body':
+        requestEquipmentReveal({ kind: 'body', id: item.bodyId });
+        return navigateToItem('items', EQUIPMENT_ID);
+      case 'equipSlot':
+        requestEquipmentReveal({ kind: 'equipSlot', id: item.slotId });
+        return navigateToItem('items', EQUIPMENT_ID);
     }
   };
 
@@ -393,6 +401,7 @@ export function createEditorActions(store: EditorViewStore) {
       cancelEditorReveals();
       clearCodeUseReveal();
       clearCurrencyReveal();
+      clearEquipmentReveal();
       clearEditorMatch();
     },
   };

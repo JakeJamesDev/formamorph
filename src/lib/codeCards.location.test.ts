@@ -81,16 +81,15 @@ describe('Find All Uses for a location', () => {
     expect(uses.find((use) => use.world)).toMatchObject({ rowId: 'weather', scriptId: 'weather', world: true });
   });
 
-  // The sandbox takes the first location with the name, and a rename of either lists the call for the author.
-  it('shows the first of two locations on the card, and lists the call for both', () => {
+  // The sandbox takes the first location with the name, so the call is a use of that one only.
+  it('shows the first of two locations on the card, and lists the call for that one', () => {
     const twin: GameLocation = { id: 'inn-two', name: 'Inn' };
     const shared: CodeCardWorld = { ...world, locations: [inn, twin, gate] };
     const sharedLookup = statBoxLookup(statCodeOwners(shared), { owner: null, timing: 'after', self: traitBoxSelf('', '') }, shared);
     const card = codeCard('location.move("Inn");', 17, { surface: options.surface, lookup: sharedLookup });
     expect(card?.item).toEqual({ kind: 'location', locationId: 'inn' });
-    for (const locationId of ['inn', 'inn-two']) {
-      expect(rows(sharedLookup.uses({ kind: 'location', locationId }))).toEqual(['World after 2', 'Calm after 1', 'go after 2']);
-    }
+    expect(rows(sharedLookup.uses({ kind: 'location', locationId: 'inn' }))).toEqual(['World after 2', 'Calm after 1', 'go after 2']);
+    expect(rows(sharedLookup.uses({ kind: 'location', locationId: 'inn-two' }))).toEqual([]);
   });
 
   it('keeps a location apart from another that a call also names', () => {

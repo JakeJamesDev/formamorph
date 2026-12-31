@@ -10,11 +10,11 @@ import { statCodeOwners } from './statCodeTargets';
 import { testCodeSnapshotOf, type StatCodeWorld } from './statCodeTestRun';
 import { worldToolSurface } from './tools/worldToolSurface';
 import { allRows, homeOptions, readRow, ROW_IDS } from '@/test/scriptNameTable';
-import type { Currency, Dictionary, DictionaryEntry, Effect, Entity, GameLocation, Item, Placeholder, Placement, Requirement, Script, Stat, StatGroup, StatLink, Trait } from '@/types';
+import type { Body, Slot, Currency, Dictionary, DictionaryEntry, Effect, Entity, GameLocation, Item, Placeholder, Placement, Requirement, Script, Stat, StatGroup, StatLink, Trait } from '@/types';
 
 /** The card of a name written as text: every form, the rulings for each case, and the entry play reads. */
 
-const CARDLESS = new Set(['body', 'equipSlot', 'opening', 'mediaEntry', 'layer']);
+const CARDLESS = new Set(['opening', 'mediaEntry', 'layer']);
 const gated: Requirement[] = [{ all: [{ kind: 'opening', openings: [] }] }];
 const stat = (id: string, name: string): Stat => ({ id, name, type: 'number', description: id, min: 0, max: 100, value: 1, regen: 0, descriptors: [] });
 const trait = (id: string, name: string): Trait => ({ id, name, playerDescription: id, aiDescription: '', modifiers: [] });
@@ -39,6 +39,8 @@ interface Given {
   effects?: Effect[];
   currencies?: Currency[];
   placements?: Placement[];
+  bodies?: Body[];
+  slots?: Slot[];
 }
 
 function setup(given: Given) {
@@ -47,6 +49,7 @@ function setup(given: Given) {
     entities: given.entities ?? [], entityGroups: [], placeholders: given.placeholders ?? [], placeholderGroups: [],
     dictionaries: given.dictionaries ?? [], locations: given.locations ?? [], items: given.items ?? [],
     placements: given.placements ?? [], effects: given.effects ?? [], currencies: given.currencies ?? [],
+    bodies: given.bodies ?? [], slots: given.slots ?? [],
   } as unknown as StatCodeWorld;
   const cardWorld = {
     ...world, placeholders: allPlaceholders(world), placeholderOwners: placeholderOwners(world), worldScripts: given.worldScripts,
@@ -391,5 +394,128 @@ describe('Find All Uses with two items named Torch', () => {
     const lines = (id: string) => world().lookup.uses({ kind: 'item', itemId: id }).map((use) => use.line);
     expect(lines('a')).toEqual([1]);
     expect(lines('b')).toEqual([1, 2]);
+  });
+});
+
+describe('a Body and a Slot', () => {
+  const slot = (id: string, name: string): Slot => ({ id, name });
+  const body = (id: string, name: string, slotIds: string[], capacity?: number): Body =>
+    ({ id, name, backdrop: { kind: 'plain' }, aspect: 1, entries: slotIds.map((slotId) => ({ slotId, boxes: [], ...(capacity && { capacity }) })) });
+  const worn = (id: string, name: string, slotIds: string[]): Item =>
+    ({ id, name, modifiers: [], slotRule: { mode: 'either', slotIds } }) as unknown as Item;
+  const slots = [slot('l', 'Left Hand'), slot('h', 'Head'), slot('t', 'Tail')];
+  const bodies = [body('human', 'Human', ['l', 'h']), body('wolf', 'Wolf', ['h'], 2)];
+
+  it('shows a Body’s Slots with their capacity, and Default on the first Body', () => {
+    const world = setup({ slots, bodies });
+    const first = world.card('persona.body = "Hu|man";');
+    expect(first?.signature).toEqual({ kind: 'body', path: 'Human', type: 'Body' });
+    expect(rows(first)).toEqual(['Slots: Left Hand, Head', 'Default: Yes']);
+    expect(first?.item).toEqual({ kind: 'body', bodyId: 'human' });
+    expect(rows(world.card('persona.body = "Wo|lf";'))).toEqual(['Slots: Head ×2']);
+    expect(rows(setup({ bodies: [body('bare', 'Bare', [])] }).card('persona.body = "Ba|re";'))?.[0]).toBe('Slots: None');
+  });
+
+  it('shows a Slot’s Bodies and the items that fit it, and None for a Slot nothing uses', () => {
+    const world = setup({ slots, bodies, items: [worn('c', 'Cap', ['h']), worn('r', 'Ring', ['l', 'h'])] });
+    const head = world.card('persona.items[0].slot === "He|ad";');
+    expect(head?.signature).toEqual({ kind: 'equipSlot', path: 'Head', type: 'Slot' });
+    expect(rows(head)).toEqual(['Bodies: Human, Wolf ×2', 'Items That Fit: Cap, Ring']);
+    expect(head?.item).toEqual({ kind: 'equipSlot', slotId: 'h' });
+    expect(rows(world.card('persona.items[0].slot === "Ta|il";'))).toEqual(['Bodies: None', 'Items That Fit: None']);
+  });
+
+  it('ends a list of more than 12 items with "and N more"', () => {
+    const items = Array.from({ length: 14 }, (_, index) => worn(`i${index}`, `Item ${index}`, ['h']));
+    expect(rows(setup({ slots, items }).card('persona.items[0].slot === "He|ad";'))?.[1]).toMatch(/Item 11 and 2 more$/);
+  });
+
+  // `equip` passes a string no Slot is named through as a Slot id, so a name wins over an id.
+  it('reads a Slot id in equip, and lists that line', () => {
+    const item = worn('c', 'Cap', ['h']);
+    const equip = 'items.Cap.give(1);\nentities.Ann.items[0].equip("h");';
+    const world = setup({ slots, items: [item], worldScripts: [{ id: 'w', name: 'Weather', code: equip }] as never });
+    const card = world.card('persona.items[0].equip("|h");');
+    expect(card?.signature).toEqual({ kind: 'equipSlot', path: 'h', type: 'Slot' });
+    expect(card?.item).toEqual({ kind: 'equipSlot', slotId: 'h' });
+    expect(world.lookup.uses({ kind: 'equipSlot', slotId: 'h' }).map((use) => use.line)).toEqual([2]);
+    expect(world.card('persona.items[0].slot === "|h";')).toBeNull();
+    const shadowed = setup({ slots: [slot('l', 'h'), slot('h', 'Head')] });
+    expect(shadowed.card('persona.items[0].equip("|h");')?.item).toEqual({ kind: 'equipSlot', slotId: 'l' });
+  });
+
+  it('lists each compared line under the Body or Slot it names, and no other', () => {
+    const code = 'return persona.body.name === "Human";\nreturn persona.body.name === "Wolf";\n'
+      + 'return persona.items[0].slot === "Head";\nreturn persona.items[0].slot === "Tail";';
+    const world = setup({ slots, bodies, worldScripts: [{ id: 'w', name: 'Weather', code }] as never });
+    const lines = (item: CodeCardItem) => world.lookup.uses(item).map((use) => use.line);
+    expect(lines({ kind: 'body', bodyId: 'human' })).toEqual([1]);
+    expect(lines({ kind: 'equipSlot', slotId: 'h' })).toEqual([3]);
+  });
+
+  // A shared name gives no card item, so these lines are matched by name.
+  it('lists a shared name’s line under each Body or Slot that has it, and no other', () => {
+    const code = 'return persona.body.name === "Wolf";\nreturn persona.items[0].slot === "Left Hand";';
+    const world = setup({
+      slots: [slot('a', 'Left Hand'), slot('b', 'Left Hand'), slot('h', 'Head')],
+      bodies: [body('w1', 'Wolf', ['h']), body('w2', 'Wolf', ['h']), body('human', 'Human', ['h'])],
+      worldScripts: [{ id: 'w', name: 'Weather', code }] as never,
+    });
+    const lines = (item: CodeCardItem) => world.lookup.uses(item).map((use) => use.line);
+    for (const bodyId of ['w1', 'w2']) expect(lines({ kind: 'body', bodyId })).toEqual([1]);
+    for (const slotId of ['a', 'b']) expect(lines({ kind: 'equipSlot', slotId })).toEqual([2]);
+    expect(lines({ kind: 'body', bodyId: 'human' })).toEqual([]);
+    expect(lines({ kind: 'equipSlot', slotId: 'h' })).toEqual([]);
+  });
+
+  const wolves = [body('a', 'Wolf', ['h']), body('b', 'Wolf', ['l'])];
+
+  it('shows the first of two Bodies for an assignment, which is the one the sandbox picks', async () => {
+    const world = setup({ slots, bodies: wolves, entities: [person('ann', 'Ann', { persona: true })] });
+    const card = world.card('persona.body = "Wo|lf";');
+    expect(rows(card)).toEqual(['Slots: Head', 'Default: Yes', 'Same Name: 2 Bodies']);
+    const { worldWrites } = await world.run('entities.Ann.body = "Wolf";');
+    expect(worldWrites?.bodies?.[0].pick).toEqual({ kind: 'body', id: 'a' });
+    expect(card?.item).toEqual({ kind: 'body', bodyId: 'a' });
+  });
+
+  it.each([
+    ['two Bodies compared', { bodies: wolves }, 'persona.body.name === "Wo|lf";', 'Same Name: 2 Bodies'],
+    ['two Slots in equip', { slots: [slot('a', 'Left Hand'), slot('b', 'Left Hand')] }, 'persona.items[0].equip("Left Ha|nd");', 'Same Name: 2 Slots'],
+  ])('shows only the clash for %s', (_name, given, doc, row) => {
+    const card = setup(given).card(doc);
+    expect(rows(card)).toEqual([row]);
+    expect(card?.item).toBeUndefined();
+  });
+});
+
+describe('Find All Uses follows the pick of a call and of an assignment', () => {
+  const cellars = [place('a', 'Cellar'), place('b', 'Cellar')];
+  const code = [
+    'location.move("Cellar");',
+    'items.Torch.give("Cellar");',
+    'return location.name === "Cellar";',
+  ].join('\n');
+  const linesOf = (given: Given, item: CodeCardItem, source: string) =>
+    setup({ ...given, worldScripts: [{ id: 's', name: 'S', timing: 'after', code: source }] as Script[] }).lookup.uses(item).map((use) => use.line);
+
+  it('lists a call for the location it reads, and compared text for both', () => {
+    const given = { locations: cellars, items: [torch('t')] };
+    expect(linesOf(given, { kind: 'location', locationId: 'a' }, code)).toEqual([1, 3]);
+    expect(linesOf(given, { kind: 'location', locationId: 'b' }, code)).toEqual([2, 3]);
+  });
+
+  it('lists a call for both where only play can decide', () => {
+    const gatedCellars = [place('a', 'Cellar', { enabledWhen: gated }), place('b', 'Cellar')];
+    expect(linesOf({ locations: gatedCellars }, { kind: 'location', locationId: 'b' }, 'location.move("Cellar");')).toEqual([1]);
+    expect(linesOf({ locations: gatedCellars }, { kind: 'location', locationId: 'a' }, 'location.move("Cellar");')).toEqual([1]);
+  });
+
+  it('lists an assignment for the first Body, and equip for each Slot', () => {
+    const bodies = [{ id: 'a', name: 'Wolf', entries: [] }, { id: 'b', name: 'Wolf', entries: [] }] as unknown as Body[];
+    expect(linesOf({ bodies }, { kind: 'body', bodyId: 'a' }, 'persona.body = "Wolf";')).toEqual([1]);
+    expect(linesOf({ bodies }, { kind: 'body', bodyId: 'b' }, 'persona.body = "Wolf";')).toEqual([]);
+    const slots = [{ id: 'a', name: 'Hand' }, { id: 'b', name: 'Hand' }];
+    expect(linesOf({ slots }, { kind: 'equipSlot', slotId: 'b' }, 'persona.items[0].equip("Hand");')).toEqual([1]);
   });
 });

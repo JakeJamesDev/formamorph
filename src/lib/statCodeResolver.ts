@@ -111,6 +111,8 @@ export type ResolvedCodeName = { key: string; from: number; to: number; form?: S
   | { kind: 'dictionaryEntry'; dictionary: string }
   | { kind: 'location' }
   | { kind: RecordKind | 'worldOption' }
+  /** Only a card reads these: scripts write a Body or Slot as text. */
+  | { kind: 'body' | 'equipSlot' }
   /** `unproven`: a key under some `.layers` whose owner the code does not show. Only `names()` reports it, and it
    *  gets no mark. */
   | { kind: 'layer'; unproven?: true }

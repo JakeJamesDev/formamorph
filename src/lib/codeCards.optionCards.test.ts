@@ -206,6 +206,7 @@ describe('a Currency card', () => {
 const CARD_PATHS: Record<CodeCardItem['kind'], string> = {
   stat: 'stats.Vigor', trait: 'traits.Brave', placeholder: 'placeholders.Mood', entity: 'entities.Mara',
   dictionary: 'dictionaries.Fauna', location: 'locations.Cellar', worldOption: 'options.Gore', currency: 'currencies.Gold', effect: 'effects.Poisoned', item: 'items.Torch', skill: 'skills.Tracking',
+  body: 'persona.body.name === "Wolf form"', equipSlot: 'persona.items[0].slot === "Left Hand"',
 };
 
 describe('Find All Uses', () => {
