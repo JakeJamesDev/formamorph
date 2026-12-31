@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { blankItem } from '@/lib/items';
 import { blankSkill } from '@/lib/skills';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { codeCard, type CodeCard } from './codeCards';
 import { buildWorldIndex } from './formaquestion/worldIndex';
 import type { WorldIndexInput } from './formaquestion/worldKinds/worldLists';
@@ -167,6 +169,21 @@ describe('an item card', () => {
     const found = card({ items: [blankItem('a', 'Torch'), blankItem('b', 'Torch')] }, 'return items.Torch|;');
     expect(found?.item).toEqual({ kind: 'item', itemId: 'b' });
     expect(rows(found)).toEqual(['Same Name: 2 items']);
+  });
+
+  it('names an unnamed Option value in the UI Language', async () => {
+    const placing = kit.type === 'choice' ? kit.values[0].placements : [];
+    const unnamed = { ...kit, values: [{ id: 'full', name: '', placements: placing }] } as WorldOption;
+    const before = i18n.language;
+    await i18n.changeLanguage(TEST_LANGUAGE);
+    try {
+      const comesFrom = row(card({ items: [torch], entities: [mara()], options: [unnamed] }, 'return items.Torch|;'), i18n.t(($) => $.game.codeCards.rows.comesFrom));
+      const words = i18n.t(($) => $.game.codeCards.sources.unnamedValue, { number: 1 });
+      expect(words).not.toBe('Value 1');
+      expect(comesFrom).toContain(words);
+    } finally {
+      await i18n.changeLanguage(before);
+    }
   });
 
   it('names an unnamed Option value by its place, as the help does, and leaves out an unnamed slot', () => {

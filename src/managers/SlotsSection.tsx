@@ -62,29 +62,29 @@ const SlotsSection = () => {
       {slots.length > 0 && (
         <EditorDndContext onDragEnd={onDragEnd}>
           <StableSortableContext items={slots} strategy={verticalListSortingStrategy}>
-              <EditorRowList aria-labelledby="world-slots-label">
-                {slots.map((slot) => (
-                  <SortableSlot key={slot.id} slot={slot} slots={slots} onRename={(name) => updateSlot({ ...slot, name })} onRemove={() => askRemove(slot)} />
-                ))}
-              </EditorRowList>
-            </StableSortableContext>
-          </EditorDndContext>
-        )}
-        <Button variant="outline" size="sm" onClick={add}>
-          <Plus className="mr-1 h-4 w-4" aria-hidden />{t(($) => $.editor.slotsSection.addSlot)}
-        </Button>
-        <ConfirmDialog
-          open={!!pending}
-          onOpenChange={(open) => { if (!open) setPending(null); }}
-          title={pending?.slot.name ? t(($) => $.editor.slotsSection.deleteTitle, { name: pending.slot.name }) : t(($) => $.editor.slotsSection.deleteTitleUnnamed)}
-          description={pending?.text ?? ''}
-          confirmLabel={t(($) => $.shared.buttons.delete)}
-          destructive
-          onConfirm={() => {
-            if (pending) removeSlot(pending.slot.id);
-            setPending(null);
-          }}
-        />
+            <EditorRowList aria-labelledby="world-slots-label">
+              {slots.map((slot) => (
+                <SortableSlot key={slot.id} slot={slot} slots={slots} onRename={(name) => updateSlot({ ...slot, name })} onRemove={() => askRemove(slot)} />
+              ))}
+            </EditorRowList>
+          </StableSortableContext>
+        </EditorDndContext>
+      )}
+      <Button variant="outline" size="sm" onClick={add}>
+        <Plus className="mr-1 h-4 w-4" aria-hidden />{t(($) => $.editor.slotsSection.addSlot)}
+      </Button>
+      <ConfirmDialog
+        open={!!pending}
+        onOpenChange={(open) => { if (!open) setPending(null); }}
+        title={pending?.slot.name ? t(($) => $.editor.slotsSection.deleteTitle, { name: pending.slot.name }) : t(($) => $.editor.slotsSection.deleteTitleUnnamed)}
+        description={pending?.text ?? ''}
+        confirmLabel={t(($) => $.shared.buttons.delete)}
+        destructive
+        onConfirm={() => {
+          if (pending) removeSlot(pending.slot.id);
+          setPending(null);
+        }}
+      />
     </div>
   );
 };
@@ -100,19 +100,19 @@ function SortableSlot({ slot, slots, onRename, onRemove }: { slot: Slot; slots: 
   return (
     // The node holds the id a code card's Open lands on.
     <div ref={setNodeRef} style={dragStyle(drag)} data-slot-id={slot.id}>
-    <EditorRow
-      gripProps={{ ...attributes, ...listeners }}
-      selected={false}
-      onSelect={() => undefined}
-      label={<WorldInput aria-label={t(($) => $.editor.slotsSection.slotName)} className="h-8" value={slot.name} onChange={(e) => onRename(e.target.value)}
-        onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }} />}
-      actions={[{
-        icon: <X className="h-4 w-4" />,
-        destructive: true,
-        title: slot.name ? t(($) => $.editor.slotsSection.deleteSlot, { name: slot.name }) : t(($) => $.editor.slotsSection.deleteSlotUnnamed),
-        onClick: onRemove,
-      }]}
-    />
+      <EditorRow
+        gripProps={{ ...attributes, ...listeners }}
+        selected={false}
+        onSelect={() => undefined}
+        label={<WorldInput aria-label={t(($) => $.editor.slotsSection.slotName)} className="h-8" value={slot.name} onChange={(e) => onRename(e.target.value)}
+          onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }} />}
+        actions={[{
+          icon: <X className="h-4 w-4" />,
+          destructive: true,
+          title: slot.name ? t(($) => $.editor.slotsSection.deleteSlot, { name: slot.name }) : t(($) => $.editor.slotsSection.deleteSlotUnnamed),
+          onClick: onRemove,
+        }]}
+      />
     </div>
   );
 }

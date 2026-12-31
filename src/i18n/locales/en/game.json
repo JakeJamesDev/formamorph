@@ -3984,6 +3984,7 @@
       "location": "Location {{name}}",
       "you": "You",
       "world": "World",
+      "unnamedValue": "Value {{number}}",
       "withOption": "{{holder}} (World Option {{name}}: {{value}})"
     },
     "bodyChange": "Body {{name}}",

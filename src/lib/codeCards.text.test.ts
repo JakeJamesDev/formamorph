@@ -10,7 +10,7 @@ import { statCodeOwners } from './statCodeTargets';
 import { testCodeSnapshotOf, type StatCodeWorld } from './statCodeTestRun';
 import { worldToolSurface } from './tools/worldToolSurface';
 import { allRows, homeOptions, readRow, ROW_IDS } from '@/test/scriptNameTable';
-import type { Body, Slot, Currency, Dictionary, DictionaryEntry, Effect, Entity, GameLocation, Item, Placeholder, Placement, Requirement, Script, Stat, StatGroup, StatLink, Trait } from '@/types';
+import type { Body, Slot, Currency, Dictionary, DictionaryEntry, Effect, Entity, GameLocation, Item, Placeholder, Placement, Requirement, Script, Stat, StatGroup, StatLink, Trait, TraitLink } from '@/types';
 
 /** The card of a name written as text: every form, the rulings for each case, and the entry play reads. */
 
@@ -229,6 +229,42 @@ describe('compared text over several owners', () => {
     expect(rows(card)).toEqual(['Same Name: 2 entries']);
   });
 
+  const blueprints = { id: 'bp', name: 'Blueprints', system: 'blueprints' } as StatGroup;
+  const linksGrit = (id: string, name: string, own: Partial<Entity> = {}) => person(id, name, {
+    ...own, statLinks: [{ id: `l-${id}`, originalId: 'shared', kind: 'stat', originalName: 'Grit', groupId: null } as StatLink],
+  });
+  const sharedGrit = { ...stat('shared', 'Grit'), groupId: 'bp' };
+  const gritText = 'Object.values(stats)[0].name === "Gr|it";';
+
+  it('lists You, then the entity that links a Blueprint stat, beside a global stat of that name', () => {
+    const card = setup({ statGroups: [blueprints], stats: [stat('g', 'Grit'), sharedGrit], entities: [linksGrit('m', 'Mara')] }).card(gritText);
+    expect(rows(card)).toEqual(['Owners: You, Mara']);
+  });
+
+  it('lists each entity that links one Blueprint stat', () => {
+    const card = setup({ statGroups: [blueprints], stats: [sharedGrit], entities: [linksGrit('m', 'Mara'), linksGrit('t', 'Tom')] }).card(gritText);
+    expect(rows(card)).toEqual(['Owners: Mara, Tom']);
+  });
+
+  it('shows the clash where one entity links a stat and has its own of that name', () => {
+    const mara = linksGrit('m', 'Mara', { stats: [stat('o', 'Grit')] });
+    expect(rows(setup({ statGroups: [blueprints], stats: [sharedGrit], entities: [mara] }).card(gritText))).toEqual(['Same Name: 2 stats']);
+  });
+
+  it('shows the clash where one entity links a world trait and has its own of that name', () => {
+    const mara = person('m', 'Mara', {
+      traits: [trait('o', 'Brave')], traitLinks: [{ id: 'l', originalId: 'g', kind: 'trait', originalName: 'Brave', groupId: null } as TraitLink],
+    });
+    const card = setup({ traits: [trait('g', 'Brave')], entities: [mara] }).card('Object.values(traits)[0].name === "Bra|ve";');
+    expect(rows(card)).toEqual(['Same Name: 2 traits']);
+  });
+
+  it('shows the clash where one entity has a Copy and its own placeholder of that name', () => {
+    const mara = person('m', 'Mara', { placeholders: [{ ...hair('copy'), blueprintId: 'w' }, hair('o')] });
+    const card = setup({ placeholders: [hair('w')], entities: [mara] }).card('Object.values(placeholders)[0].name === "Ha|ir";');
+    expect(rows(card)).toEqual(['Same Name: 2 placeholders']);
+  });
+
   it('reads one owner’s entry under its owner', () => {
     const card = setup({ entities: [stats('m')] }).card('Object.values(stats)[0].name === "Gr|it";');
     expect(card?.signature.path).toBe('entities.Mara.stats.Grit');
@@ -423,6 +459,18 @@ describe('a Body and a Slot', () => {
     expect(rows(head)).toEqual(['Bodies: Human, Wolf ×2', 'Items That Fit: Cap, Ring']);
     expect(head?.item).toEqual({ kind: 'equipSlot', slotId: 'h' });
     expect(rows(world.card('persona.items[0].slot === "Ta|il";'))).toEqual(['Bodies: None', 'Items That Fit: None']);
+  });
+
+  it('leaves an unnamed Slot, Body and item out of the lists', () => {
+    const body = (id: string, name: string, slotIds: string[]): Body =>
+      ({ id, name, backdrop: { kind: 'plain' }, aspect: 1, entries: slotIds.map((slotId) => ({ slotId, boxes: [] })) });
+    const fits = (id: string, name: string): Item => ({ ...torch(id), name, slotRule: { mode: 'either', slotIds: ['head'] } });
+    const given = setup({
+      slots: [{ id: 'head', name: 'Head' }, { id: 'bare', name: '' }],
+      bodies: [body('w', 'Wolf', ['bare', 'head']), body('n', '', ['head'])], items: [fits('a', 'Hat'), fits('b', '')],
+    });
+    expect(rows(given.card('persona.body = "Wo|lf";'))).toContain('Slots: Head');
+    expect(rows(given.card('persona.items[0].equip("He|ad");'))).toEqual(['Bodies: Wolf', 'Items That Fit: Hat']);
   });
 
   it('ends a list of more than 12 items with "and N more"', () => {

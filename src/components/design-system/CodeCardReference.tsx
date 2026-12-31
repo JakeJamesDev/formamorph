@@ -6,6 +6,7 @@ import { CARD_BOX } from '@/components/prompt/codeSession';
 import { codeCard, type CodeCard } from '@/lib/codeCards';
 import { statBoxLookups, type CodeCardWorld } from '@/lib/codeWorldLookup';
 import type { CodeUse } from '@/lib/codeUses';
+import { blankItem } from '@/lib/items';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import type { SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { cardWorldNames, statBoxAnalysisOptions } from '@/lib/statCodeBoxOptions';
@@ -66,7 +67,7 @@ const torch: Item = {
     { id: 't1', kind: 'stat', statId: 'stamina', facet: 'max', amount: 5, when: 'equipped' },
   ],
 };
-const stick = { id: 'stick', name: 'Charred Stick', modifiers: [] } as unknown as Item;
+const stick = blankItem('stick', 'Charred Stick');
 const bite: Skill = {
   id: 'bite', name: 'Bite', description: 'A quick bite that leaves venom behind.', cost: { statId: 'stamina', amount: 10 }, cooldown: 2,
   where: 'combat', successChance: 75, target: 'one', requires: [{ all: [{ kind: 'trait', id: 'brave' }] }],
@@ -77,7 +78,7 @@ const bite: Skill = {
     { id: 'b3', kind: 'removeEffects', pick: { kind: 'tag', tag: 'ward' } },
   ],
 };
-const fang = { id: 'fang', name: 'Fang Charm', modifiers: [{ id: 'f0', kind: 'skill', skillId: 'bite', when: 'owned' }] } as unknown as Item;
+const fang: Item = { ...blankItem('fang', 'Fang Charm'), modifiers: [{ id: 'f0', kind: 'skill', skillId: 'bite', when: 'owned' }] };
 
 const placeholders = [mood];
 const placeholderOwners: PlaceholderOwners = new Map();

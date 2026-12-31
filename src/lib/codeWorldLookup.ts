@@ -16,12 +16,11 @@ import { rowAmountShown, rowPerLabel } from './regenUnits';
 import { positionedCast } from './entityPresence';
 import { sampleStart } from './startingLocation';
 import { effectiveCopy } from './blueprints';
-import { effectGivers, itemHoldings, skillGivers, type EffectGiver, type ItemHolding, type SkillGiver } from './recordSources';
+import { effectGivers, itemHoldings, skillGivers, type EffectGiver, type ItemHolding, type PlacingValue, type SkillGiver } from './recordSources';
 import { entryCapacity } from './bodies';
 import { worthText } from './currency';
 import { stateWord, whenEmptyOf } from './items';
 import { canBePlayer, editorGateInput, resolveOwners, type OwnerWorld } from './owners';
-import { ancestors, parentLookup } from './ancestors';
 import { playsOnlyWhenPicked } from './entityRelationships';
 import { startingGateStats } from './gateStats';
 import { pinsTargeting, type PinEditorWorld } from './placeholderPins';
@@ -31,7 +30,7 @@ import { itemUses } from './codeItemUses';
 import { statUses } from './codeStatUses';
 import { nameUseOffsets } from './codeNameUses';
 import { nameEntries } from './scriptNameEntries';
-import { textReading, type TextReading } from './codeTextReading';
+import { locationGated, textReading, type TextReading } from './codeTextReading';
 import type { CodeUse } from './codeUses';
 import { blueprintGroupStats, statBlueprintIds } from './statLinks';
 import { valuedOptions } from './worldOptions';
@@ -502,6 +501,8 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
   });
   const requirementClauses = (requirements: readonly Requirement[] | undefined, host: ClauseHost): string[][] =>
     (requirements ?? []).map((requirement) => requirement.all.map((condition) => clauseText(clausesOf(condition, { host }))));
+  const placingText = (value: PlacingValue): string =>
+    (typeof value === 'object' ? i18n.t(($) => $.game.codeCards.sources.unnamedValue, { number: value.place }) : String(value));
   /** Each holder that still exists, once per World Option value. */
   const holdersOf = (holdings: readonly ItemHolding[]): CodeSource[] => [...new Map(holdings.flatMap(({ placement: { where }, option }) => {
     const host = where.kind === 'you' ? undefined
@@ -509,9 +510,9 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
     if (where.kind !== 'you' && !host) return [];
     const source: CodeSource = {
       kind: where.kind, name: host ? owners.codeName(host.name) : '',
-      ...(option && { option: { name: option.option.name, value: String(option.value) } }),
+      ...(option && { option: { name: option.option.name, value: placingText(option.value) } }),
     };
-    return [[`${where.kind}:${host?.id ?? ''}:${option?.option.id ?? ''}:${option?.value ?? ''}`, source] as const];
+    return [[`${where.kind}:${host?.id ?? ''}:${option?.option.id ?? ''}:${option ? placingText(option.value) : ''}`, source] as const];
   })).values()];
   const itemRecord = (item: Item): CodeItemRecord => {
     const currencies = (world.currencies ?? []).map((currency) => ({ ...currency, name: owners.codeName(currency.name) }));
@@ -601,6 +602,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
   return {
     entityName: nameOf,
     entries: nameEntries(world, owners),
+    traitHolders: (traitId: string) => [...named].flatMap(([id, entity]) => (entity.traits.some((trait) => trait.id === traitId) ? [id] : [])),
     /** The one placeholder `held` reads: the same one, or the Blueprint every Copy in it shares. */
     sharedPlaceholder(held: readonly Placeholder[]): Placeholder | null {
       const [first] = held;
@@ -695,7 +697,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       if (!body) return null;
       const slots = body.entries.flatMap((entry) => {
         const slot = world.slots?.find((each) => each.id === entry.slotId);
-        return slot ? [{ name: owners.codeName(slot.name), capacity: entryCapacity(entry) }] : [];
+        return slot?.name ? [{ name: owners.codeName(slot.name), capacity: entryCapacity(entry) }] : [];
       });
       return { body, isDefault: list[0].id === body.id, slots, ...sharedName(same) };
     },
@@ -704,9 +706,9 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       // Only `equip` gets this far with an id, and it reads a name first.
       const slot = same[0] ?? world.slots?.find((candidate) => candidate.id === key);
       if (!slot) return null;
-      const bodies = (world.bodies ?? []).flatMap((body) => body.entries.filter((entry) => entry.slotId === slot.id)
+      const bodies = (world.bodies ?? []).filter((body) => body.name).flatMap((body) => body.entries.filter((entry) => entry.slotId === slot.id)
         .map((entry) => ({ name: owners.codeName(body.name), capacity: entryCapacity(entry) })));
-      const items = (world.items ?? []).filter((item) => item.slotRule?.slotIds.includes(slot.id)).map((item) => owners.codeName(item.name));
+      const items = (world.items ?? []).filter((item) => item.name && item.slotRule?.slotIds.includes(slot.id)).map((item) => owners.codeName(item.name));
       return { slot, bodies, items, ...sharedName(same) };
     },
     currency(key: string): CodeCurrencyRecord | null {
@@ -729,10 +731,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       const idMatch = mapKey ? undefined : places.find((place) => place.id === key);
       const location = idMatch ?? (mapKey ? same.at(-1) : same[0]);
       if (!location) return null;
-      // A gate on the location or above it takes the whole subtree out of play.
-      const parentOf = parentLookup(places, (place) => place.parentId);
-      const gated = [location.id, ...ancestors(location.id, parentOf)].some((id) => places.find((place) => place.id === id)?.enabledWhen?.length);
-      const shared = idMatch ? {} : sharedName(same, gated ? (place) => ({ kind: 'location', locationId: place.id }) : undefined);
+      const shared = idMatch ? {} : sharedName(same, locationGated(places, location.id) ? (place) => ({ kind: 'location', locationId: place.id }) : undefined);
       const { cast, placesOf } = samplePresent();
       const byId = new Map(cast.map((entity) => [entity.id, entity]));
       const present = idsAt(location.id, cast, placesOf).map((id) => owners.codeName(byId.get(id)!.name));
@@ -837,6 +836,7 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
       return world && index ? textReading({
         owners, world, entries: index.entries,
         globalTraitOwners: (key) => [i18n.t(($) => $.game.codeCards.sources.you), ...index.worldTrait(key)?.owners ?? []],
+        traitHolders: index.traitHolders,
       }, name) : undefined;
     },
     self() {

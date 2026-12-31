@@ -3939,6 +3939,7 @@
       "location": "Ort {{name}}",
       "you": "Du",
       "world": "Welt",
+      "unnamedValue": "Wert {{number}}",
       "withOption": "{{holder}} (Weltoption {{name}}: {{value}})"
     },
     "bodyChange": "Körper {{name}}",

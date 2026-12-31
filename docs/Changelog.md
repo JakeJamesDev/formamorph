@@ -60,24 +60,19 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Scripts:**
     - **World Editor code boxes now suggest item, currency, Effect, Skill and World Option names.** They also follow a variable set to a list, such as `owner.traits`.
     - **A script name's hover card now says when two entries share that name.** **Same Name** counts them. The card shows the one the script reads. If only play can decide that, it shows the count alone.
-    - **Hovering over a World Option or currency name in a script now opens a card about it.** An Option shows its type and default. A currency shows what backs it. Both have **Open** and **Find All Uses**.
+    - **Hovering over an item, Effect, Skill, currency, World Option, Body or slot name in a script now opens a card.** The card shows the settings a script needs. For an item, Effect or Skill, it also says where it comes from. **Open** and **Find All Uses** work as they do for stats.
     - **Quoted text in a script now suggests the right names.** Calls, assignments and comparisons suggest only the matching kind, such as locations for `location.move("")`.
     - **The script editor underlines misspelled world names, including names written as text, and offers a fix.** This covers locations, items, Effects, Skills, Currencies, Bodies, Equipment Slots and more, with one click to correct.
     - **Renaming an item, Currency, Body or slot now offers to update the scripts that name it.** **Find and Replace** offers it too when **Replace** changes an item, Effect or Skill name. A placeholder rename also covers Body and slot names that hold it.
-    - **A name that a script writes in quotes, such as "Brave", now opens a card on hover.** This covers comparisons and calls such as `give`. **Find All Uses** lists these lines.
+    - **A name that a script writes in quotes, such as "Brave", now opens a card on hover.** This covers comparisons and calls such as `give`. **Find All Uses** lists these lines too. A call counts only for the entry the script reads.
   - **World Doctor:**
     - **World Doctor now checks every name in every script of your world.** A world that looked clean can show new findings. A compared stat name is now a warning, so a finding you dismissed can return once.
-  - **Code Hover Cards:**
-    - **Body and slot names that a script writes in quotes now open a card on hover.** A Body's card lists its slots. A slot's card lists its Bodies and the items that fit. **Find All Uses** lists a shared name under the one the script reads.
   - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch is random, then each replay shows the next. The book needs a graphics card.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.
   - **The World Editor now refuses a trait or stat drag that would break any requirement on it.** This covers moves into Blueprints and between owners, and requirements on traits, stats, entities, locations, items, Skills and images.
   - **Rewind to Here now puts your next action back in the action box, with its images.** Change it and send it again. It replaces the text and images already there.
 - **🛠️ Developer tooling**
-  - **Scripts:**
-    - **Hovering over an Effect name in a script now opens a card about it.** The card lists its duration, changes and sources. An Effect's `self` shows the same details, with **Find All Uses**.
-    - **Item and Skill names in a script now open a card on hover.** The card lists their changes and where they come from. `self` in its own script shows the same details, with **Find All Uses**.
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
   - **The test suite now names each test file that got slower than its first five suite runs.** It is a file to time alone. More than 10 at once print one line. The recorded times moved to the git folder, so a dependency install keeps them.

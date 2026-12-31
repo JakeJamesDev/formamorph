@@ -11,6 +11,7 @@ import type { ResolvedCodeName, ScriptNameKind, TextForm } from './statCodeResol
 import type { CodeOwners } from './statCodeTargets';
 import { codeDictionaries } from './statCodePlaceholders';
 import { i18n } from '@/i18n/instance';
+import type { GameLocation } from '@/types';
 
 /** The kinds whose text gets a card. */
 export type TextCardKind = Exclude<ScriptNameKind, 'opening' | 'mediaEntry' | 'layer'>;
@@ -49,6 +50,14 @@ export interface TextReadingDeps {
   entries: (kinds: readonly ScriptNameKind[], key: string) => NameEntry[];
   /** You, then each entity whose tree has the global trait. */
   globalTraitOwners: (key: string) => readonly string[];
+  /** The entities whose set holds the trait, owned or linked. */
+  traitHolders: (traitId: string) => readonly string[];
+}
+
+/** Whether a gate on the location or above it can take it out of play. */
+export function locationGated(places: readonly GameLocation[], id: string): boolean {
+  const parentOf = parentLookup(places, (place) => place.parentId);
+  return [id, ...ancestors(id, parentOf)].some((each) => places.find((place) => place.id === each)?.enabledWhen?.length);
 }
 
 /**
@@ -64,7 +73,7 @@ export function bareTextName({ kinds, key, from, to }: TextName): KeyName | null
   return { ...at, kind };
 }
 
-export function textReading({ owners, world, entries, globalTraitOwners }: TextReadingDeps, name: TextName): TextReading {
+export function textReading({ owners, world, entries, globalTraitOwners, traitHolders }: TextReadingDeps, name: TextName): TextReading {
   const { key, from, to, form } = name;
   const kinds = name.kinds.filter(isCardKind);
   const found = entries(kinds, key);
@@ -79,8 +88,20 @@ export function textReading({ owners, world, entries, globalTraitOwners }: TextR
     ? owners.all.flatMap(({ entity, linkOf }) => (entity && linkOf.has(entry.id) ? [entity.id] : [])) : []);
   const entityOf = (entry: NameEntry) => entry.entityId ?? linkers(entry)[0];
 
-  /** The list an entry sits in. Dictionary entries count as one list. */
-  const listOf = (entry: NameEntry) => (entry.kind === 'placeholder' ? placeholderOwner(entry)?.id : entry.entityId) ?? '';
+  /** The lists an entry sits in, by owner id: the world's is ''. Links and Copies put one entry in several.
+   *  Dictionary entries count as one list. */
+  const listsOf = (entry: NameEntry): readonly string[] => {
+    switch (entry.kind) {
+      case 'stat': return entry.entityId ? [entry.entityId] : linkers(entry).length ? linkers(entry) : [''];
+      case 'trait': return entry.entityId ? [entry.entityId] : ['', ...traitHolders(entry.id)];
+      case 'placeholder': {
+        const copies = world.placeholders.filter((each) => each.blueprintId === entry.id);
+        return [...new Set([entry.id, ...copies.map((copy) => copy.id)].map((id) => world.placeholderOwners?.get(id)?.id ?? ''))];
+      }
+      default: return [''];
+    }
+  };
+  const inWorld = (entry: NameEntry) => listsOf(entry).includes('');
   /** Two nested placeholders share a path only under one parent. */
   const parentOfEntry = (entry: NameEntry) => (entry.kind === 'placeholder'
     ? world.placeholders.find((each) => each.id === entry.id)?.ownerId : undefined) ?? '';
@@ -131,7 +152,7 @@ export function textReading({ owners, world, entries, globalTraitOwners }: TextR
     const own = found.filter((entry) => entry.kind === kind);
     if (kind === 'dictionaryEntry') return own.length;
     const lists = new Map<string, number>();
-    for (const entry of own) lists.set(listOf(entry), (lists.get(listOf(entry)) ?? 0) + 1);
+    for (const list of own.flatMap(listsOf)) lists.set(list, (lists.get(list) ?? 0) + 1);
     return Math.max(0, ...lists.values());
   };
   const counts = kinds.flatMap((kind): KindCount[] => (countOf(kind) ? [[kind, countOf(kind)]] : []));
@@ -151,10 +172,8 @@ export function textReading({ owners, world, entries, globalTraitOwners }: TextR
     const target = places.findLast((place) => owners.codeName(place.name) === key);
     if (!kinds.includes('location') || !target) return { name: keyName('entity') };
     // A location beats an entity of its name, unless a gate takes it out of play.
-    const parentOf = parentLookup(places, (place) => place.parentId);
-    const gated = [target.id, ...ancestors(target.id, parentOf)].some((id) => places.find((place) => place.id === id)?.enabledWhen?.length);
     if (counts.length < 2) return { name: keyName('location') };
-    return gated ? { kinds: counts.map(([kind]) => kind), counts } : { name: keyName('location'), counts };
+    return locationGated(places, target.id) ? { kinds: counts.map(([kind]) => kind), counts } : { name: keyName('location'), counts };
   }
 
   if (!counts.length) return null;
@@ -163,14 +182,15 @@ export function textReading({ owners, world, entries, globalTraitOwners }: TextR
   const [first] = found;
   if (clashes(counts)) {
     // The path keeps its owner only where every entry shares it.
-    if (found.every((entry) => listOf(entry) === listOf(first) && parentOfEntry(entry) === parentOfEntry(first))) return { name: keyName(kind, first), clash: counts };
+    const place = (entry: NameEntry) => JSON.stringify([listsOf(entry), parentOfEntry(entry)]);
+    if (found.every((entry) => place(entry) === place(first))) return { name: keyName(kind, first), clash: counts };
     return { kinds: [kind], counts };
   }
-  if (found.length === 1 || (kind !== 'stat' && kind !== 'trait' && kind !== 'placeholder')) return { name: keyName(kind, first) };
+  if ((found.length === 1 && linkers(first).length < 2) || (kind !== 'stat' && kind !== 'trait' && kind !== 'placeholder')) return { name: keyName(kind, first) };
   // A world placeholder is not the player's.
   const shared = kind === 'placeholder' ? i18n.t(($) => $.game.codeCards.sources.world) : i18n.t(($) => $.game.codeCards.sources.you);
   // The global one reads first.
-  const ordered = [...found].sort((a, b) => Number(!!listOf(a)) - Number(!!listOf(b)));
+  const ordered = [...found].sort((a, b) => Number(inWorld(b)) - Number(inWorld(a)));
   const names = ordered.flatMap((entry): readonly string[] => {
     if (kind === 'placeholder') {
       const owner = placeholderOwner(entry);

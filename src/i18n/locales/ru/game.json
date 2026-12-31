@@ -4095,6 +4095,7 @@
       "location": "Локация {{name}}",
       "you": "Вы",
       "world": "Мир",
+      "unnamedValue": "Значение {{number}}",
       "withOption": "{{holder}} (Опция мира {{name}}: {{value}})"
     },
     "bodyChange": "Тело {{name}}",

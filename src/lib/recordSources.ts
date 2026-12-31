@@ -26,11 +26,13 @@ export type SkillGiver =
   | { kind: 'effect'; effect: Effect }
   | TraitGiver<ModifierRow>;
 
+/** A choice value by its name, or an unnamed one by its place from 1; an on/off Option by its state. */
+export type PlacingValue = string | boolean | { place: number };
+
 /** One starting row for an item, on the player, an entity or a location, with the World Option value that places it. */
 export interface ItemHolding {
   placement: Placement;
-  /** A choice value by name, an unnamed one by its place; an on/off Option by its state. */
-  option?: { option: WorldOption; value: string | boolean };
+  option?: { option: WorldOption; value: PlacingValue };
 }
 
 export interface GiverWorld {
@@ -89,9 +91,9 @@ export function skillGivers(skillId: string, world: GiverWorld): SkillGiver[] {
 }
 
 /** Each value or state of an Option that places items. */
-function placingValues(option: WorldOption): { value: string | boolean; placements: readonly Placement[] }[] {
+function placingValues(option: WorldOption): { value: PlacingValue; placements: readonly Placement[] }[] {
   if (option.type === 'choice') {
-    return option.values.map((value, at) => ({ value: value.name || `Value ${at + 1}`, placements: value.placements ?? [] }));
+    return option.values.map((value, at) => ({ value: value.name || { place: at + 1 }, placements: value.placements ?? [] }));
   }
   if (option.type !== 'boolean') return [];
   return [{ value: true, placements: option.onPlacements ?? [] }, { value: false, placements: option.offPlacements ?? [] }];

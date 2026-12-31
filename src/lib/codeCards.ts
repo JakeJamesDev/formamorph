@@ -478,14 +478,12 @@ function optionTypeLabel(type: ValuedWorldOption['type']): string {
 }
 
 /** The type a script reads an Option as. */
-function optionValueType(type: ValuedWorldOption['type']): string {
-  /* eslint-disable i18next/no-literal-string -- script type names */
+function optionValueType(type: ValuedWorldOption['type']): 'string' | 'boolean' | 'number' {
   switch (type) {
     case 'choice': return 'string';
     case 'boolean': return 'boolean';
     case 'number': return 'number';
   }
-  /* eslint-enable i18next/no-literal-string */
 }
 
 /** What a script reads in a new game, as the card writes it. Absent for a choice with no values. */
@@ -860,10 +858,9 @@ const countsRow = (counts: readonly KindCount[]): CodeCardRow => ({
 function splitSignature(kind: CountedKind, key: string): CodeCardSignature {
   // No map holds a Body or a Slot.
   if (kind === 'body' || kind === 'equipSlot') return { kind, path: key, type: equipmentRoot[kind].type };
-  /* eslint-disable i18next/no-literal-string -- script map and type names */
-  const [map, type] = kind === 'stat' ? ['stats', 'Stat'] : kind === 'trait' ? ['traits', 'Trait'] : ['placeholders', 'Placeholder'];
-  /* eslint-enable i18next/no-literal-string */
-  return { kind, path: keyPath(map, key), type };
+  if (kind === 'stat') return { kind, path: keyPath('stats', key), type: 'Stat' };
+  if (kind === 'trait') return { kind, path: keyPath('traits', key), type: 'Trait' };
+  return { kind, path: keyPath('placeholders', key), type: 'Placeholder' };
 }
 
 function textCard(
@@ -994,29 +991,25 @@ function nameCard(code: string, name: ResolvedCodeName | null, options: SurfaceA
       return keyCard(card, 'worldOption', record.sameName, () => optionDetails(record));
     }
     case 'currency': {
-      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
-      const card = world('currency', keyPath('currencies', name.key), 'Currency');
+      const card: CodeCard = { ...span, signature: { kind: 'currency', path: keyPath('currencies', name.key), type: 'Currency' } };
       const record = options.lookup?.currency(name.key);
       if (!record) return options.currencies && !options.currencies.some((each) => each.name === name.key) ? null : card;
       return keyCard(card, 'currency', record.sameName, () => currencyDetails(record));
     }
     case 'effect': {
-      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
-      const card = world('effect', keyPath('effects', name.key), 'Effect');
+      const card: CodeCard = { ...span, signature: { kind: 'effect', path: keyPath('effects', name.key), type: 'Effect' } };
       const record = options.lookup?.effect(name.key);
       if (!record) return options.effects && !options.effects.some((each) => each.name === name.key) ? null : card;
       return keyCard(card, 'effect', record.sameName, () => effectDetails(record));
     }
     case 'item': {
-      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
-      const card = world('item', keyPath('items', name.key), 'Item');
+      const card: CodeCard = { ...span, signature: { kind: 'item', path: keyPath('items', name.key), type: 'Item' } };
       const record = options.lookup?.item(name.key);
       if (!record) return options.items && !options.items.some((each) => each.name === name.key) ? null : card;
       return keyCard(card, 'item', record.sameName, () => itemDetails(record));
     }
     case 'skill': {
-      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
-      const card = world('skill', keyPath('skills', name.key), 'Skill');
+      const card: CodeCard = { ...span, signature: { kind: 'skill', path: keyPath('skills', name.key), type: 'Skill' } };
       const record = options.lookup?.skill(name.key);
       if (!record) return options.skills && !options.skills.some((each) => each.name === name.key) ? null : card;
       return keyCard(card, 'skill', record.sameName, () => skillDetails(record));

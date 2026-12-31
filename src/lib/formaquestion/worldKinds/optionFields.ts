@@ -17,9 +17,12 @@ import { holderName, placementLine } from './startingItems';
 const ID = skip('An id');
 export const onOffWord = (on: boolean): string => (on ? 'On' : 'Off');
 
-/** The editor's name for a value: its own, else "Value N" by its place. */
+/** The editor's name for an unnamed value, by its place from 1. */
+export const numberedValue = (place: number): string => `Value ${place}`;
+
+/** The editor's name for a value: its own, else its numbered one. */
 export const valueName = (value: { name: string }, values: readonly { name: string }[]): string =>
-  value.name || `Value ${values.indexOf(value) + 1}`;
+  value.name || numberedValue(values.indexOf(value) + 1);
 
 const ownerOf = (row: OptionModifierRow, page: PageContext) =>
   (row.ownerId ? page.world.entities.find((entity) => entity.id === row.ownerId) : undefined);

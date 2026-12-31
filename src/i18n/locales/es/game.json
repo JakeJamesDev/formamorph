@@ -4008,6 +4008,7 @@
       "location": "Lugar {{name}}",
       "you": "Tú",
       "world": "Mundo",
+      "unnamedValue": "Valor {{number}}",
       "withOption": "{{holder}} (Opción del mundo {{name}}: {{value}})"
     },
     "bodyChange": "Cuerpo {{name}}",
