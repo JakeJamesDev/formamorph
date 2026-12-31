@@ -21,6 +21,15 @@ const isLogCall = (node) => {
   return (callee.type === 'MemberExpression' || callee.type === 'OptionalMemberExpression') && ['console', 'logger', 'log'].includes(callee.object.name);
 };
 
+const isLogStatement = (node) => node.type === 'ExpressionStatement' && isLogCall(unwrap(node.expression));
+
+/** Whether the node does nothing but log: the call, its statement, or a block or arrow around it. */
+const onlyLogs = (node) =>
+  isLogCall(node) ||
+  isLogStatement(node) ||
+  (node.type === 'BlockStatement' && node.body.length > 0 && node.body.every(isLogStatement)) ||
+  (node.type === 'ArrowFunctionExpression' && isLogCall(unwrap(node.body)));
+
 /** Whether an attribute's value holds more than text or style: elements or functions, whose logic is checked. */
 const holdsCode = (node) => !!node && typeof node === 'object' && (/^(?:JSXElement|JSXFragment|ArrowFunctionExpression|FunctionExpression)$/.test(node.type) || Object.values(node).some(holdsCode));
 
@@ -34,20 +43,22 @@ export const ignorer = {
       if (MARKUP_ATTRIBUTES.has(name) && !holdsCode(node.value)) return 'markup';
     }
     if (isCall(node) && CLASS_CALLS.has(node.callee.name)) return 'class name';
-    if (isLogCall(node) || (node.type === 'ExpressionStatement' && isLogCall(unwrap(node.expression)))) return 'log call';
+    if (onlyLogs(node)) return 'log call';
     if (node.type === 'BooleanLiteral' && key === 'right' && (parent.type === 'AssignmentPattern' || (parent.type === 'LogicalExpression' && parent.operator === '??'))) return 'default value';
     return undefined;
   },
 };
 
-/** The calls Stryker's own `CallExpression` fault does not remove: awaited, voided and optional ones. */
+/**
+ * Removes every call that is a statement. Stryker's own `CallExpression` fault skips awaited, voided and optional calls,
+ * and gives way to any other fault in the statement, this one included.
+ */
 const removedCall = {
   name: 'RemovedCall',
   *mutate(nodePath) {
     if (nodePath.node.type !== 'ExpressionStatement') return;
-    const { expression } = nodePath.node;
-    const inner = unwrap(expression);
-    if (!isCall(inner) || (inner === expression && inner.type === 'CallExpression')) return;
+    const call = unwrap(nodePath.node.expression);
+    if (!isCall(call) || call.callee.type === 'Super') return;
     yield { type: 'EmptyStatement' };
   },
 };

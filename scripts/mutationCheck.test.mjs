@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { MARK, chooseFault, failedTests, fileKind, highRisk, mutateRanges, testsFor } from './mutationCheckRules.mjs';
+import { MARK, chooseFault, failedTests, faultText, fileKind, highRisk, mutateRanges, testsFor } from './mutationCheckRules.mjs';
 
 const command = fileURLToPath(new URL('./mutationCheck.mjs', import.meta.url));
 const modules = fileURLToPath(new URL('../node_modules', import.meta.url));
@@ -282,6 +282,20 @@ describe('markup attributes', () => {
   });
 });
 
+describe('log calls', () => {
+  it.each([
+    ['try { go(); } catch (e) {\n  console.warn(e);\n}', []],
+    ['try { go(); } catch (e) {\n  console.warn(e);\n  stop();\n}', ['BlockStatement']],
+    ['run(\n(e) => console.error(e));', []],
+    ['run(\n(e) => report(e));', ['ArrowFunction']],
+  ])('leaves out what only logs: %j', async (content, kept) => {
+    const { listFaults } = await import('./mutationCheckFaults.mjs');
+    const faults = await listFaults([{ name: path.resolve('probe.ts'), mutate: true, content }]);
+    const wrapper = content.startsWith('try') ? (fault) => fault.location.start.line === 0 && fault.location.end.line > 0 : (fault) => fault.location.start.line === 1;
+    expect(faults.filter((fault) => !fault.status && fault.mutatorName !== 'RemovedCall' && wrapper(fault)).map((fault) => fault.mutatorName)).toEqual(kept);
+  });
+});
+
 describe('removed calls', () => {
   // Loaded here: it brings in Stryker's instrumenter, which no other test in this process needs.
   const faultList = () => import('./mutationCheckFaults.mjs');
@@ -291,6 +305,13 @@ describe('removed calls', () => {
     const content = `async function probe(store, box) {\n  ${statement}\n}\n`;
     const faults = await listFaults([{ name: path.resolve('probe.ts'), mutate: true, content }]);
     expect(faults.filter((fault) => ['EmptyStatement', ';', ''].includes(fault.replacement)).map((fault) => fault.location.start.line)).toEqual([1]);
+  });
+
+  it('breaks a plain call that holds other faults, once, and leaves `super` alone', async () => {
+    const { listFaults } = await faultList();
+    const content = 'class A extends B {\n  constructor(a, b) {\n    super(a > b);\n    dispatch({\n      v: a > b,\n    });\n  }\n}\n';
+    const faults = await listFaults([{ name: path.resolve('probe.ts'), mutate: true, content }]);
+    expect(faults.filter((fault) => [';', ''].includes(fault.replacement)).map((fault) => fault.location.start.line)).toEqual([3]);
   });
 
   it('stops when Stryker’s fault list moved', async () => {
@@ -304,6 +325,20 @@ describe('the rules', () => {
   it('picks the same fault for an unchanged line, whatever its indent or the faults’ order', () => {
     const picked = chooseFault(['a', 'b', 'c'], 'src/a.ts', '  x > 1');
     expect(chooseFault(['c', 'a', 'b'], 'src/a.ts', 'x > 1')).toBe(picked);
+  });
+
+  it('keeps a block’s fault name when only the lines inside it change', async () => {
+    const { listFaults } = await import('./mutationCheckFaults.mjs');
+    const nameOf = async (body) => {
+      const faults = await listFaults([{ name: path.resolve('probe.ts'), mutate: true, content: `if (a) {\n${body}}\n` }]);
+      return faultText(faults.find((fault) => fault.mutatorName === 'BlockStatement'), 'if (a) {');
+    };
+    expect(await nameOf('  one();\n    two();\n')).toBe(await nameOf('  one();\n'));
+  });
+
+  it('counts two faults with one name as one choice', () => {
+    expect(chooseFault(['a', 'b', 'b', 'b', 'b'], 'src/a.ts', 'x > 1')).toBe(chooseFault(['a', 'b'], 'src/a.ts', 'x > 1'));
+    expect(chooseFault(['a', 'a', 'a', 'a', 'b'], 'src/a.ts', 'x > 1')).toBe(chooseFault(['a', 'b'], 'src/a.ts', 'x > 1'));
   });
 
   it('keeps test files, helpers and type files silent', () => {

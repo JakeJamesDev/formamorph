@@ -58,17 +58,18 @@ export function mutateRanges(file, lines) {
 
 /**
  * A fault's name: the same text on every run while its line is unchanged.
+ * A fault over several lines has no end in its name, so an edit further down keeps it.
  * `location` is zero-based, `text` is the fault's first line.
  */
 export function faultText({ mutatorName, replacement, location }, text) {
   const indent = text.length - text.trimStart().length;
   const { start, end } = location;
-  return `${mutatorName}@${start.column - indent}+${end.line - start.line}:${end.line === start.line ? end.column - indent : end.column} ${replacement.replace(/\s+/g, ' ')}`;
+  return `${mutatorName}@${start.column - indent}+${end.line === start.line ? `0:${end.column - indent}` : 'more'} ${replacement.replace(/\s+/g, ' ')}`;
 }
 
 /** One of a line's faults, picked by the file's path and the line's text. */
 export function chooseFault(faults, file, text) {
-  const sorted = [...faults].sort();
+  const sorted = [...new Set(faults)].sort();
   const hash = createHash('sha1').update(`${file}\0${text.trim()}`).digest();
   return sorted[hash.readUInt32BE(0) % sorted.length];
 }
