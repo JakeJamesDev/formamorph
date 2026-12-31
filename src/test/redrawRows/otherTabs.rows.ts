@@ -73,7 +73,11 @@ const TABS: Tab[] = [
   },
   { label: 'Scripts', tab: /Scripts/, name: 'First Script', typing: { field: value('First Script'), redraws: (layout) => ['bench run', 'history pill', 'script footer', ...panel('script', layout)] } },
   // A Tool's fields open with its footer's Edit.
-  { label: 'Tools', tab: /Tools/, name: 'first_tool', edit: true, typing: { field: value('first_tool'), redraws: () => ['tool list', 'tool detail'] } },
+  // A Tool's script box suggests Bodies, so its write goes to item folders.
+  {
+    label: 'Tools', tab: /Tools/, name: 'first_tool', edit: true, typing: { field: value('first_tool'), redraws: () => ['tool list', 'tool detail'] },
+    write: (game) => game.addItemGroup({ id: 'ig', name: 'Item Folder', parentId: null, order: 0 }),
+  },
   // `entity pick` belongs to the Locations tab's files and reads the locations that hold the Opening.
   { label: 'Openings', tab: /Openings/, name: 'First Place', typing: { field: value('First Opening'), redraws: (layout) => [...SHOWN, 'entity pick', ...panel('opening', layout)] } },
   { label: 'Options', tab: /Options/, name: 'First Option', typing: { field: value('First Option'), redraws: (layout) => [...SHOWN, ...panel('option', layout)] } },

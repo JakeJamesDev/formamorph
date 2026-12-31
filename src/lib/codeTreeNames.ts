@@ -3,6 +3,33 @@
 import { javascriptLanguage } from '@codemirror/lang-javascript';
 import type { SyntaxNode, Tree } from '@lezer/common';
 
+/* eslint-disable no-restricted-syntax, i18next/no-literal-string -- method and syntax node names, code */
+/** The methods that hand back one element of an array. `filter` hands back another array. */
+export const PICK_ONE: ReadonlySet<string> = new Set(['find', 'findLast', 'at', 'pop', 'shift']);
+
+/** The methods that hand back an array of the same elements. */
+export const SAME_ARRAY: ReadonlySet<string> = new Set(['filter', 'slice', 'reverse', 'sort', 'splice', 'toReversed', 'toSorted', 'toSpliced']);
+
+export const textOf = (node: SyntaxNode, code: string): string => code.slice(node.from, node.to);
+
+/** The method a call calls on an object, with that object, or null for any other call. */
+export function methodCall(call: SyntaxNode, code: string): { object: SyntaxNode; method: string } | null {
+  const callee = call.firstChild;
+  const property = callee?.name === 'MemberExpression' ? callee.getChild('PropertyName') : null;
+  const object = callee?.firstChild;
+  return property && object ? { object, method: textOf(property, code) } : null;
+}
+
+/** The arguments of a call's list, parse errors included, so a half-typed list never reads as one argument. */
+export function collectArgs(args: SyntaxNode): SyntaxNode[] {
+  const out: SyntaxNode[] = [];
+  for (let child = args.firstChild; child; child = child.nextSibling) {
+    if (!['(', ')', ','].includes(child.name) && !child.type.isSkipped) out.push(child);
+  }
+  return out;
+}
+/* eslint-enable no-restricted-syntax, i18next/no-literal-string */
+
 export const parseCode = (code: string): Tree => javascriptLanguage.parser.parse(code);
 
 /** Every name the code declares, at its first declaration. Whole-document rather than block-scoped. */
@@ -34,7 +61,7 @@ export interface EntryRef {
 }
 
 /** The name a quoted or backtick literal holds, or null where only a run could know it. */
-function literalText(node: SyntaxNode, code: string): string | null {
+export function literalText(node: SyntaxNode, code: string): string | null {
   const quote = code[node.from];
   // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name
   if (node.to - node.from < 2 || code[node.to - 1] !== quote || node.getChild('Interpolation')) return null;

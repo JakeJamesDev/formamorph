@@ -289,7 +289,7 @@ export interface CodeSession {
 }
 
 /** The record maps' names, as the analysis reads them. */
-type CodeRecords = Pick<SurfaceAnalysisOptions, 'items' | 'currencies' | 'effects' | 'skills'>;
+type CodeRecords = Pick<SurfaceAnalysisOptions, 'items' | 'currencies' | 'effects' | 'skills' | 'bodies' | 'equipSlots'>;
 
 export interface CodeSessionOptions extends CodeRecords {
   doc: string;
@@ -367,7 +367,7 @@ export function createCodeSession(options: CodeSessionOptions): CodeSession {
   let traits: readonly string[] | undefined = options.traits;
   let entities: readonly CodeEntityNames[] | undefined = options.entities;
   let locations: readonly string[] | undefined = options.locations;
-  let records: CodeRecords = { items: options.items, currencies: options.currencies, effects: options.effects, skills: options.skills };
+  let records: CodeRecords = { items: options.items, currencies: options.currencies, effects: options.effects, skills: options.skills, bodies: options.bodies, equipSlots: options.equipSlots };
   let optionNames: readonly string[] | undefined = options.optionNames;
   let openingNames: readonly string[] | undefined = options.openingNames;
 

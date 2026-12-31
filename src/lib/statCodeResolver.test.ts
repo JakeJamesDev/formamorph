@@ -117,7 +117,7 @@ describe('resolveCodeName: members, globals and the code’s own names', () => {
 describe('resolveCodeName: what names nothing', () => {
   it.each([
     'return x === "Hea|lth" ? 1 : 0;',
-    'return stats.Health.name === "Hea|lth";',
+    'return stats.Health.type === "Hea|lth";',
     'console.log("Hea|lth");',
     'return ["Hea|lth"][0];',
   ])('reads a string that is no map key as nothing: %s', (doc) => {

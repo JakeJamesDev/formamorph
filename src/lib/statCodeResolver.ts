@@ -5,11 +5,13 @@
 
 import type { SyntaxNode, Tree } from '@lezer/common';
 import { surfaceHasGlobal, type CodeSurface } from '@/lib/codeSurface';
-import { locationMoveKey } from '@/lib/codeRenameChains';
+import { nameShapes, type VariableSource } from '@/lib/codeNameShapes';
 import { isPlaceholderEntryMember } from '@/lib/statCodePaths';
 import { DELTA_MEMBERS } from '@/lib/statCodeSurface';
 import { findSlotRanges } from '@/lib/statCodeTemplates';
-import { declarations, declaredNames, memberKey, nameKey, parseCode, type EntryRef } from '@/lib/codeTreeNames';
+import {
+  collectArgs, declarations, declaredNames, literalText, memberKey, methodCall, nameKey, parseCode, PICK_ONE, SAME_ARRAY, textOf, type EntryRef,
+} from '@/lib/codeTreeNames';
 
 export { declarations, declaredNames, memberKey, parseCode, type EntryRef };
 
@@ -37,7 +39,7 @@ export type PlaceholderOwner = CodeMapOwner;
 export type CodeValue =
   | { is: 'statMap'; owner: StatOwner }
   /** A stat entry. `owner` and `key` are null where only a run could name them. */
-  | { is: 'stat'; owner: StatOwner | null; key: string | null }
+  | { is: 'stat'; owner: StatOwner | null; key: string | null; guess?: true }
   | { is: 'statPrevious'; stat: CodeStatValue }
   | { is: 'statDelta'; stat: CodeStatValue }
   | { is: 'deltaSource'; stat: CodeStatValue; source: string }
@@ -82,16 +84,22 @@ export type CodeStatValue = Extract<CodeValue, { is: 'stat' }>;
 type ArrayValue = Extract<CodeValue, { is: 'array' }>;
 
 /** The kinds of name a script reads from the world. */
-export type ScriptNameKind = 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'dictionaryEntry' | 'location' | 'worldOption' | RecordKind;
+export type ScriptNameKind =
+  | 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'dictionaryEntry' | 'location' | 'worldOption'
+  | 'body' | 'equipSlot' | 'opening' | 'mediaEntry' | 'layer' | RecordKind;
+
+/** How the code writes a name as text. */
+export type TextForm = 'call' | 'assign' | 'compare';
 
 /** How the code writes a name. */
-export type ScriptNameForm = 'key';
+export type ScriptNameForm = 'key' | TextForm;
 
 /** One Script Name: its kind, key, span, form and route. */
-export type ScriptName = Extract<ResolvedCodeName, { kind: ScriptNameKind }> & { form: ScriptNameForm };
+export type ScriptName = Extract<ResolvedCodeName, { kind: ScriptNameKind | 'text' }> & { form: ScriptNameForm };
 
-/** The name at a position, by kind, with its key and span. A bracket key's span holds its quotes. */
-export type ResolvedCodeName = { key: string; from: number; to: number; form?: ScriptNameForm } & (
+/** The name at a position, by kind, with its key and span. A quoted name's span holds its quotes. `id` says
+ *  the place reads an id as well as a name. */
+export type ResolvedCodeName = { key: string; from: number; to: number; form?: ScriptNameForm; id?: true } & (
   | { kind: 'global' }
   | { kind: 'member'; of: CodeValue }
   | { kind: 'stat'; owner: StatOwner }
@@ -100,9 +108,10 @@ export type ResolvedCodeName = { key: string; from: number; to: number; form?: S
   | { kind: 'entity' }
   | { kind: 'dictionary' }
   | { kind: 'dictionaryEntry'; dictionary: string }
-  /** A `locations` key, or the place a `location.move("<name>")` call names. */
   | { kind: 'location' }
-  | { kind: RecordKind | 'worldOption' }
+  | { kind: RecordKind | 'worldOption' | 'layer' }
+  /** A name written as text. Two kinds where the place takes either. */
+  | { kind: 'text'; kinds: readonly ScriptNameKind[]; form: TextForm; card?: true }
   | { kind: 'declared'; at: number }
   | { kind: 'slot' }
 );
@@ -137,12 +146,6 @@ export function statLikeNames(code: string, tree: Tree): Map<string, string> {
 }
 
 /* eslint-disable no-restricted-syntax, i18next/no-literal-string -- method and syntax node names, code */
-/** The methods that hand back one element of an array. `filter` hands back another array. */
-const PICK_ONE = new Set(['find', 'findLast', 'at', 'pop', 'shift']);
-
-/** The methods that hand back an array of the same elements. */
-const SAME_ARRAY = new Set(['filter', 'slice', 'reverse', 'sort', 'splice', 'toReversed', 'toSorted', 'toSpliced']);
-
 /** A location's `present`, the entity entries standing there. */
 const present = (path: string | null): CodeValue => ({ is: 'array', of: 'entity', path });
 
@@ -154,14 +157,6 @@ const locationList = (key: string, path: string | null): CodeValue | null =>
 const ELEMENT_CALLBACK = new Set([
   'every', 'filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flatMap', 'forEach', 'map', 'some', 'sort', 'toSorted',
 ]);
-
-/** The method a call calls on an object, with that object, or null for any other call. */
-function methodCall(call: SyntaxNode, code: string): { object: SyntaxNode; method: string } | null {
-  const callee = call.firstChild;
-  const property = callee?.name === 'MemberExpression' ? callee.getChild('PropertyName') : null;
-  const object = callee?.firstChild;
-  return property && object ? { object, method: code.slice(property.from, property.to) } : null;
-}
 
 /** The name a callback binds as its first parameter, or null for a pattern or no parameter. */
 function firstParam(callback: SyntaxNode | undefined): SyntaxNode | null {
@@ -180,7 +175,7 @@ function dottedPath(node: SyntaxNode, code: string): string | null {
   const object = node.firstChild;
   const property = node.getChild('PropertyName');
   const head = object && property ? dottedPath(object, code) : null;
-  return head === null || !property ? null : `${head}.${code.slice(property.from, property.to)}`;
+  return head === null || !property ? null : `${head}.${textOf(property, code)}`;
 }
 
 /** The nodes that can name something. */
@@ -342,30 +337,38 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
   }
 
   /** What a variable holds, where the tree proves it: its one value, or one element of a known array. */
-  function readVariable({ def }: Binding): CodeValue | null {
-    const parent = def?.parent;
-    if (!def || !parent || reading.has(def.from)) return null;
-    reading.add(def.from);
+  function readVariable(binding: Binding): CodeValue | null {
+    const source = sourceOf(binding);
+    if (!source || reading.has(binding.at)) return null;
+    reading.add(binding.at);
     try {
-      /* eslint-disable i18next/no-literal-string -- syntax node names, code */
-      if (parent.name === 'VariableDeclaration') {
-        const equals = def.nextSibling;
-        return equals?.name === 'Equals' && equals.nextSibling ? valueOf(equals.nextSibling) : null;
-      }
-      let iterated: SyntaxNode | null | undefined;
-      if (parent.name === 'ForOfSpec') {
-        iterated = parent.getChild('of')?.nextSibling;
-      } else if (parent.name === 'ParamList') {
-        const args = parent.parent?.parent;
-        const call = args?.name === 'ArgList' && args.parent ? methodCall(args.parent, code) : null;
-        if (args && call && ELEMENT_CALLBACK.has(call.method) && firstParam(collectArgs(args)[0])?.from === def.from) iterated = call.object;
-      }
-      /* eslint-enable i18next/no-literal-string */
-      const array = iterated && iterated.name !== ')' ? arrayOf(iterated) : null;
+      if (!source.element) return valueOf(source.node);
+      const array = arrayOf(source.node);
       return array && { is: 'element', of: array.of };
     } finally {
-      reading.delete(def.from);
+      reading.delete(binding.at);
     }
+  }
+
+  /** The expression a variable takes its value from. */
+  function sourceOf({ def }: Binding): VariableSource | null {
+    const parent = def?.parent;
+    if (!def || !parent) return null;
+    /* eslint-disable i18next/no-literal-string -- syntax node names, code */
+    if (parent.name === 'VariableDeclaration') {
+      const equals = def.nextSibling;
+      return equals?.name === 'Equals' && equals.nextSibling ? { node: equals.nextSibling, element: false } : null;
+    }
+    let iterated: SyntaxNode | null | undefined;
+    if (parent.name === 'ForOfSpec') {
+      iterated = parent.getChild('of')?.nextSibling;
+    } else if (parent.name === 'ParamList') {
+      const args = parent.parent?.parent;
+      const call = args?.name === 'ArgList' && args.parent ? methodCall(args.parent, code) : null;
+      if (args && call && ELEMENT_CALLBACK.has(call.method) && firstParam(collectArgs(args)[0])?.from === def.from) iterated = call.object;
+    }
+    /* eslint-enable i18next/no-literal-string */
+    return iterated && iterated.name !== ')' ? { node: iterated, element: true } : null;
   }
 
   /** What a bare name is at `pos`. A variable hides a global of its name. Proof wins over the stat guess. */
@@ -375,7 +378,7 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     if (known) return known;
     // A global the code declares again is the author's own. So is a world script's `self`, which names no field.
     if (has(name)) return null;
-    return (has('stats') || has('self')) && isStatLike(name) ? { is: 'stat', owner: null, key: null } : null;
+    return (has('stats') || has('self')) && isStatLike(name) ? { is: 'stat', owner: null, key: null, guess: true } : null;
   }
 
   /** What `base` holds under `key`. A null key is one only a run could name; only a stat map resolves it. */
@@ -496,6 +499,28 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     return object && object.from < token.from ? valueOf(object) : null;
   }
 
+  const { shapeOf, slotOf } = nameShapes({
+    code, surface, valueOf,
+    variableSource: (name, pos) => {
+      const binding = bindingAt(name, pos);
+      return binding && sourceOf(binding);
+    },
+  });
+
+  /** The `layers` of an owner: its keys are Layer names. */
+  function isLayers(node: SyntaxNode): boolean {
+    const shape = shapeOf(node);
+    return !!shape && 'entry' in shape && shape.entry.includes('layers');
+  }
+
+  /** Whether `member` is the entity a `.diary(…)` call writes to, which takes an id too. */
+  function beforeDiary(member: SyntaxNode): boolean {
+    const call = member.parent;
+    // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
+    const property = call?.name === 'MemberExpression' && call.firstChild?.from === member.from ? call.getChild('PropertyName') : null;
+    return !!property && textOf(property, code) === 'diary';
+  }
+
   /** What one member step names, from what its object is. */
   function stepName(member: SyntaxNode, ref: EntryRef): ResolvedCodeName | null {
     const object = member.firstChild;
@@ -503,6 +528,7 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     const span = { key: ref.name, from: ref.from, to: ref.to };
     // eslint-disable-next-line i18next/no-literal-string -- a name form id
     const written = { ...span, form: 'key' as const };
+    if (object && isLayers(object)) return { ...written, kind: 'layer' };
     if (!base) {
       const path = object ? dottedPath(object, code) : null;
       return path !== null && surface.members.has(path) ? { ...span, kind: 'member', of: { is: 'listed', path } } : null;
@@ -510,7 +536,7 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     switch (base.is) {
       case 'statMap': return { ...written, kind: 'stat', owner: base.owner };
       case 'traitMap': return { ...written, kind: 'trait', owner: base.owner };
-      case 'entityMap': return { ...written, kind: 'entity' };
+      case 'entityMap': return { ...written, kind: 'entity', ...(beforeDiary(member) && { id: true as const }) };
       case 'dictionaryMap': return { ...written, kind: 'dictionary' };
       case 'dictionaryEntryMap': return { ...written, kind: 'dictionaryEntry', dictionary: base.dictionary };
       case 'locationMap': return { ...written, kind: 'location' };
@@ -556,15 +582,19 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
         return member && ref ? stepName(member, ref) : null;
       }
       default: {
-        // The one string that names something outside a bracket key is the place `location.move` takes.
-        const move = declaredAt().has('location') ? null : locationMoveKey(node, code);
-        if (move) return { kind: 'location', key: move.name, from: node.from, to: node.to };
-        // A string names something otherwise only as a bracket key; `x === "Health"` names nothing.
+        // A string names something as a bracket key, or where its place takes a name.
         const member = keyOwner(node);
         const ref = member ? nameKey(member, code) : null;
-        return member && ref ? stepName(member, ref) : null;
+        return member && ref ? stepName(member, ref) : textName(node);
       }
     }
+  }
+
+  /** The name a literal outside a bracket key holds, or null where only a run could know it. */
+  function textName(node: SyntaxNode): Extract<ResolvedCodeName, { kind: 'text' }> | null {
+    const slot = slotOf(node);
+    const key = slot && literalText(node, code);
+    return slot && key !== null ? { kind: 'text', ...slot, key, from: node.from, to: node.to } : null;
   }
 
   /** Every Script Name in the code, in code order. */
@@ -573,27 +603,22 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
     const cursor = tree.cursor();
     do {
       const { node } = cursor;
+      if (node.name === 'String' || node.name === 'TemplateString') {
+        const written = textName(node);
+        if (written) found.push(written);
+      }
       if (node.name !== 'MemberExpression') continue;
       const ref = nameKey(node, code);
       // The object of a member is no key of it.
       const name = ref && node.firstChild && ref.from > node.firstChild.from ? stepName(node, ref) : null;
-      if (name?.form && name.kind !== 'global' && name.kind !== 'member' && name.kind !== 'declared' && name.kind !== 'slot') {
+      if (name?.form === 'key' && name.kind !== 'global' && name.kind !== 'member' && name.kind !== 'declared' && name.kind !== 'slot') {
         found.push({ ...name, form: name.form });
       }
     } while (cursor.next());
     return found.sort((a, b) => a.from - b.from);
   }
 
-  return { tree, valueOf, valueBefore, nameAt, names };
-}
-
-/** The arguments of a call's list, parse errors included, so a half-typed list never reads as one argument. */
-function collectArgs(args: SyntaxNode): SyntaxNode[] {
-  const out: SyntaxNode[] = [];
-  for (let child = args.firstChild; child; child = child.nextSibling) {
-    if (!['(', ')', ','].includes(child.name) && !child.type.isSkipped) out.push(child);
-  }
-  return out;
+  return { tree, valueOf, valueBefore, nameAt, names, slotAt: slotOf, isLayers };
 }
 
 /** The name at `pos` in `code`, or null where nothing the code reaches is named there. */

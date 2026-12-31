@@ -12,10 +12,12 @@ const MARKS: Record<string, 'error' | 'warning'> = {
   'placeholder dot': 'error', 'placeholder on an entity': 'warning', 'placeholder on a book': 'warning',
   'entity dot': 'warning', 'entity in brackets': 'warning', 'dictionary dot': 'warning',
   'option dot': 'error', 'option in brackets': 'error',
+  'compare the opening name': 'warning', 'case on the opening name': 'warning',
 };
 
 /** Rows that get no mark yet. Ticket 05 fills these. */
 const NOT_YET = new Set([
+  ...allRows().filter(({ kind, form }) => (form !== 'key' && kind !== 'opening') || kind === 'layer').map(({ row }) => row.id),
   'stat through a variable', 'trait on owner', 'trait through a variable', 'trait through a variable named as the global',
   'trait on owner in an own trait', 'trait on owner in a link override',
   'trait in backticks', 'trait with an escaped quote', 'placeholder on owner', 'placeholder on an item', 'entry dot',

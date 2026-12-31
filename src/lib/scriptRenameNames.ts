@@ -202,6 +202,8 @@ export function renameVerdicts(box: RenameScriptBox, names: RenameNames): NameVe
     if (decided) found.push({ key, ...decided });
   };
   for (const name of scriptNames) {
+    // Text in a call, an assignment or a comparison is not renamed here.
+    if (name.kind === 'text') continue;
     const member = memberAt(at, name.from);
     const object = member?.firstChild;
     if (!member || !object) continue;

@@ -101,6 +101,7 @@ src/lib/codeBoxOwner.ts
 src/lib/codeCards.ts
 src/lib/codeGuideLinks.ts
 src/lib/codeItemUses.ts
+src/lib/codeNameShapes.ts
 src/lib/codeOnly.ts
 src/lib/codeRenameChains.ts
 src/lib/codeStatUses.ts

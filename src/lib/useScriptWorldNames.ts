@@ -16,7 +16,7 @@ export interface ScriptWorldNames {
 }
 
 const reads = slicesToRead(
-  'worldOverview', 'stats', 'statGroups', 'locations', 'connections', 'entities', 'placeholders', 'items', 'slots', 'placements', 'currencies',
+  'worldOverview', 'stats', 'statGroups', 'locations', 'connections', 'entities', 'placeholders', 'items', 'slots', 'bodies', 'placements', 'currencies',
   'effects', 'effectGroups', 'skills', 'skillGroups', 'options',
 );
 
@@ -26,7 +26,7 @@ export function useScriptWorldNames(): ScriptWorldNames {
   const authored = useAuthoredWorldPick(reads);
   const playStats = useDerivedWorldOptional('playStats');
   const {
-    worldOverview, stats, statGroups, locations, connections, entities, placeholders: worldPlaceholders, items, slots, placements, currencies,
+    worldOverview, stats, statGroups, locations, connections, entities, placeholders: worldPlaceholders, items, slots, bodies, placements, currencies,
     effects, effectGroups, skills, skillGroups, options,
   } = authored ?? {};
   const onWorld = !!authored;
@@ -38,8 +38,8 @@ export function useScriptWorldNames(): ScriptWorldNames {
   );
   // `stats` is the world's play stats in every box.
   const names = useMemo(() => statCodeWorldNames({
-    playStats: playStats ?? [], playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, skills, skillGroups, options, openingNames,
-  }), [playStats, playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, skills, skillGroups, options, openingNames]);
+    playStats: playStats ?? [], playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, skills, skillGroups, bodies, slots, options, openingNames,
+  }), [playStats, playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, skills, skillGroups, bodies, slots, options, openingNames]);
   const placeholderPlaces = useMemo(
     () => worldPlaceholderPlaces({ list: placeholders, owners: placeholderOwners, groups: placeholderGroups }),
     [placeholders, placeholderOwners, placeholderGroups],

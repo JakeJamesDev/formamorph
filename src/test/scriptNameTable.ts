@@ -16,7 +16,7 @@ import {
 import { statCodeOwners } from '@/lib/statCodeTargets';
 import { worldToolSurface } from '@/lib/tools/worldToolSurface';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
-import type { Currency, Dictionary, Effect, Entity, GameLocation, Item, Placeholder, Skill, Stat, Trait, TraitLink, WorldOption } from '@/types';
+import type { Body, Currency, Dictionary, Effect, Entity, GameLocation, Item, Placeholder, Skill, Slot, Stat, Trait, TraitLink, WorldOption } from '@/types';
 
 /** Where a row's code sits. `entity` is Mara's own stat box, whose `owner` is Mara. `ownTrait` is Mara's own
  *  trait, and `linkTrait` is Mara's link that overrides Brave's scripts. */
@@ -29,6 +29,10 @@ export interface ScriptNameRow {
   name: string;
   /** Absent = a world script. */
   home?: ScriptHomeKind;
+  /** A second kind the same place takes. */
+  also?: ScriptNameKind;
+  /** The editor has no list for this kind, so the place suggests nothing. */
+  noList?: true;
   /** Find All Uses has no search for this kind of name. */
   noUses?: true;
   /** The route facts both module answers give. */
@@ -50,6 +54,13 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
       { id: 'stat on an entity', code: 'return entities.Mara.stats["«Trust»"].value;', name: 'Trust', route: { owner: mara } },
       { id: 'stat through a variable', code: 'const all = stats;\nreturn all.«Vigor».value;', name: 'Vigor', route: { owner: world } },
     ],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare a stat from stats', code: 'return Object.values(stats)[0].name === "«Vigor»";', name: 'Vigor', noUses: true },
+      { id: 'case on a stat name', code: 'switch (Object.values(stats)[0].name) { case "«Vigor»": return 1; }\nreturn 0;', name: 'Vigor', noUses: true },
+      { id: 'compare a stat from a list of stats', code: 'return Object.values(stats).some((each) => each.name === "«Vigor»");', name: 'Vigor', noUses: true },
+    ],
   },
   trait: {
     key: [
@@ -66,6 +77,12 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
       { id: 'trait in backticks', code: 'return traits[`«Brave»`].enabled;', name: 'Brave', route: { owner: world } },
       { id: 'trait with an escaped quote', code: "return traits['«Devil\\'s Mark»'].enabled;", name: "Devil's Mark", route: { owner: world } },
     ],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare a trait name', code: 'return Object.values(traits)[0].name === "«Brave»";', name: 'Brave', noUses: true },
+      { id: 'compare the own trait name', code: 'return self.name === "«Brave»";', name: 'Brave', home: 'trait', noUses: true },
+    ],
   },
   placeholder: {
     key: [
@@ -75,29 +92,80 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
       { id: 'placeholder on an item', code: 'return items.Torch.placeholders.«Edge».value;', name: 'Edge', route: { owner: torch, path: ['Edge'] } },
       { id: 'placeholder on a book', code: 'return dictionaries.Fauna.placeholders["«Beast»"].value;', name: 'Beast', route: { owner: { route: 'dictionary', dictionary: 'Fauna' }, path: ['Beast'] } },
     ],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare a placeholder name', code: 'return Object.values(placeholders)[0].name === "«Mood»";', name: 'Mood', noUses: true },
+    ],
   },
   entity: {
     key: [
       { id: 'entity dot', code: 'return entities.«Mara».name;', name: 'Mara' },
       { id: 'entity in brackets', code: 'return entities["«Mara»"].name;', name: 'Mara' },
     ],
+    call: [
+      { id: 'give to an entity', code: 'items.Torch.give("«Mara»");', name: 'Mara', also: 'location', noUses: true },
+      { id: 'move an instance to an entity', code: 'instance.moveTo("«Mara»");', name: 'Mara', home: 'item', also: 'location', noUses: true },
+      { id: 'apply an effect', code: 'effects.Poisoned.apply("«Mara»");', name: 'Mara', noUses: true },
+      { id: 'source of an effect', code: 'effects.Poisoned.apply("Ann", { from: "«Mara»" });', name: 'Mara', noUses: true },
+      { id: 'remove an effect', code: 'effects.Poisoned.remove("«Mara»");', name: 'Mara', noUses: true },
+      { id: 'balance of a holder', code: 'return currencies.Gold.balance("«Mara»");', name: 'Mara', noUses: true },
+      { id: 'payer', code: 'currencies.Gold.pay("«Mara»", persona, 5);', name: 'Mara', noUses: true },
+      { id: 'payee', code: 'currencies.Gold.pay(persona, "«Mara»", 5);', name: 'Mara', noUses: true },
+    ],
+    assign: [],
+    compare: [
+      { id: 'compare an instance owner', code: 'return persona.items[0].owner === "«Mara»";', name: 'Mara', noUses: true },
+      { id: 'compare an entity name from either side', code: 'return "«Mara»" !== owner.name;', name: 'Mara', home: 'entity', noUses: true },
+      { id: 'compare where an item came from', code: 'return args.from.name === "«Mara»";', name: 'Mara', home: 'item', also: 'location', noUses: true },
+      { id: 'name in the entities map', code: 'return "«Mara»" in entities;', name: 'Mara', noUses: true },
+    ],
   },
   dictionary: {
     key: [{ id: 'dictionary dot', code: 'return dictionaries.«Fauna».name;', name: 'Fauna' }],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare a book name', code: 'return Object.values(dictionaries)[0].name === "«Fauna»";', name: 'Fauna', noUses: true },
+    ],
   },
   dictionaryEntry: {
     key: [{ id: 'entry dot', noUses: true, code: 'return dictionaries.Fauna.entries.«Wolf».enabled;', name: 'Wolf', route: { dictionary: 'Fauna' } }],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare an entry name', code: 'return dictionaries.Fauna.entries.Wolf.name === "«Wolf»";', name: 'Wolf', noUses: true },
+    ],
   },
   location: {
     key: [
       { id: 'location dot', code: 'return locations.«Cellar».name;', name: 'Cellar' },
       { id: 'location in brackets', code: 'return locations["«Cellar»"].name;', name: 'Cellar' },
     ],
+    call: [
+      { id: 'move the player', code: 'location.move("«Cellar»");', name: 'Cellar' },
+      { id: 'move an entity', code: 'entities.Mara.move("«Cellar»");', name: 'Cellar', noUses: true },
+      { id: 'give to a place', code: 'items.Torch.give("«Cellar»");', name: 'Cellar', also: 'entity', noUses: true },
+      { id: 'move in backticks', code: 'location.move(`«Cellar»`);', name: 'Cellar', noUses: true },
+    ],
+    assign: [],
+    compare: [
+      { id: 'compare the location name', code: 'return location.name === "«Cellar»";', name: 'Cellar', noUses: true },
+      { id: 'compare an entity location', code: 'return entities.Mara.location == "«Cellar»";', name: 'Cellar', noUses: true },
+      { id: 'compare a location through a variable', code: 'const place = entities.Mara.location;\nreturn place === "«Cellar»";', name: 'Cellar', noUses: true },
+      { id: 'case on a location', code: 'switch (location.name) { case "«Cellar»": return 1; }\nreturn 0;', name: 'Cellar', noUses: true },
+      { id: 'compare a parent location', code: 'return location.parent != "«Cellar»";', name: 'Cellar', noUses: true },
+    ],
   },
   worldOption: {
     key: [
       { id: 'option dot', code: 'return options.«Gore»;', name: 'Gore' },
       { id: 'option in brackets', code: 'return options["«Gore»"];', name: 'Gore' },
+    ],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'name in the options map', code: 'return "«Gore»" in options;', name: 'Gore' },
     ],
   },
   item: {
@@ -106,14 +174,31 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
       { id: 'item in brackets', noUses: true, code: 'return items["«Iron Sword»"].name;', name: 'Iron Sword' },
       { id: 'item in an item script', noUses: true, code: 'return items.«Torch».name;', name: 'Torch', home: 'item' },
     ],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare an instance item', code: 'return persona.items.some((entry) => entry.item === "«Torch»");', name: 'Torch', noUses: true },
+      { id: 'name in the items map', code: 'return "«Torch»" in items;', name: 'Torch', noUses: true },
+      { id: 'compare the own item name', code: 'return self.name === "«Torch»";', name: 'Torch', home: 'item', noUses: true },
+    ],
   },
   currency: {
     key: [{ id: 'currency in brackets', code: 'return currencies["«Gold»"].name;', name: 'Gold' }],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare the purchase currency', code: 'return args.purchase.currency === "«Gold»";', name: 'Gold', home: 'item' },
+    ],
   },
   effect: {
     key: [
       { id: 'effect in brackets', noUses: true, code: 'return effects["«Poisoned»"].name;', name: 'Poisoned' },
       { id: 'effect in an Effect script', noUses: true, code: 'return effects.«Poisoned».name;', name: 'Poisoned', home: 'effect' },
+    ],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare an active effect', code: 'return persona.effects.some((each) => each.name === "«Poisoned»");', name: 'Poisoned', noUses: true },
     ],
   },
   skill: {
@@ -121,6 +206,63 @@ const SCRIPT_NAME_ROWS: { [K in ScriptNameKind]: { [F in ScriptNameForm]: Script
       { id: 'skill in brackets', noUses: true, code: 'return skills["«Tracking»"].name;', name: 'Tracking' },
       { id: 'skill in a Skill script', noUses: true, code: 'return skills.«Tracking».name;', name: 'Tracking', home: 'skill' },
     ],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare a held skill', code: 'return persona.skills.some((skill) => skill.name === "«Tracking»");', name: 'Tracking', noUses: true },
+    ],
+  },
+  body: {
+    key: [],
+    call: [],
+    assign: [
+      { id: 'assign a body', code: 'persona.body = "«Wolf form»";', name: 'Wolf form', noUses: true },
+    ],
+    compare: [
+      { id: 'compare a body name', code: 'return persona.body?.name === "«Wolf form»";', name: 'Wolf form', noUses: true },
+    ],
+  },
+  equipSlot: {
+    key: [],
+    call: [
+      { id: 'equip in a slot', code: 'instance.equip("«Left Hand»");', name: 'Left Hand', home: 'item', noUses: true },
+    ],
+    assign: [],
+    compare: [
+      { id: 'compare an instance slot', code: 'return persona.items[0].slot === "«Left Hand»";', name: 'Left Hand', noUses: true },
+      { id: 'compare a body slot name', code: 'return persona.body.slots.some((slot) => slot.name === "«Left Hand»");', name: 'Left Hand', noUses: true },
+    ],
+  },
+  opening: {
+    key: [],
+    call: [],
+    assign: [],
+    compare: [
+      { id: 'compare the opening name', code: 'return opening.name === "«Arrival»";', name: 'Arrival', noUses: true },
+      { id: 'case on the opening name', code: 'switch (opening.name) { case "«Arrival»": return 1; }\nreturn 0;', name: 'Arrival', noUses: true },
+    ],
+  },
+  mediaEntry: {
+    key: [],
+    call: [
+      { id: 'show a picture', code: 'player.show("«Harbor»");', name: 'Harbor', noList: true, noUses: true },
+    ],
+    assign: [
+      { id: 'assign an image', code: 'entities.Mara.image = "«Harbor»";', name: 'Harbor', noList: true, noUses: true },
+      { id: 'assign a layer variant', code: 'entities.Mara.layers.Hat.variant = "«Cap»";', name: 'Cap', noList: true, noUses: true },
+    ],
+    compare: [
+      { id: 'compare a sound', code: 'return entities.Mara.sound === "«Harbor»";', name: 'Harbor', noList: true, noUses: true },
+    ],
+  },
+  layer: {
+    key: [
+      { id: 'layer dot', code: 'return entities.Mara.layers.«Hat».variant;', name: 'Hat', noList: true, noUses: true },
+      { id: 'layer in brackets', code: 'return persona.layers["«Hat»"].opacity;', name: 'Hat', noList: true, noUses: true },
+    ],
+    call: [],
+    assign: [],
+    compare: [],
   },
 };
 
@@ -169,6 +311,11 @@ export const WORLD_NAMES: Record<ScriptNameKind, readonly string[]> = {
   currency: ['Gold'],
   effect: ['Poisoned'],
   skill: ['Tracking'],
+  body: ['Wolf form'],
+  equipSlot: ['Left Hand'],
+  opening: ['Arrival'],
+  mediaEntry: [],
+  layer: [],
 };
 
 export const WORLD_STATS = [stat('vigor', 'Vigor')];
@@ -183,6 +330,8 @@ const WORLD_CURRENCIES = [record<Currency>({ id: 'gold', name: 'Gold', backing: 
 const WORLD_EFFECTS = [record<Effect>({ id: 'poisoned', name: 'Poisoned' })];
 const WORLD_SKILLS = [record<Skill>({ id: 'tracking', name: 'Tracking' })];
 const WORLD_OPTIONS = [record<WorldOption>({ id: 'gore', name: 'Gore', type: 'boolean' })];
+const WORLD_BODIES = [record<Body>({ id: 'wolf-form', name: 'Wolf form' })];
+const WORLD_SLOTS = [record<Slot>({ id: 'left', name: 'Left Hand' })];
 const PLACEHOLDER_OWNERS: PlaceholderOwners = new Map([
   ['hair', { kind: 'entity', id: 'mara', name: 'Mara' }],
   ['edge', { kind: 'item', id: 'torch', name: 'Torch' }],
@@ -193,6 +342,7 @@ export const TABLE_WORLD: CodeCardWorld & { currencies: Currency[] } = {
   stats: WORLD_STATS, statGroups: [], traits: WORLD_TRAITS, traitGroups: [], entities: [MARA, ANN],
   placeholders: WORLD_PLACEHOLDERS, placeholderOwners: PLACEHOLDER_OWNERS, dictionaries: [FAUNA], locations: [CELLAR],
   items: WORLD_ITEMS, currencies: WORLD_CURRENCIES, effects: WORLD_EFFECTS, skills: WORLD_SKILLS, options: WORLD_OPTIONS,
+  bodies: WORLD_BODIES, slots: WORLD_SLOTS,
 };
 
 /** The world with `code` in the script home `home`, and no other script. */
@@ -233,9 +383,10 @@ export function homeOptions(home: ScriptHomeKind = 'world'): SurfaceAnalysisOpti
     ownTrait: TRAIT_SCRIPT_SURFACE, linkTrait: TRAIT_SCRIPT_SURFACE,
     item: ITEM_SCRIPT_SURFACE, effect: EFFECT_SCRIPT_SURFACE, skill: SKILL_SCRIPT_SURFACE, tool: null,
   }[home];
-  return statBoxAnalysisOptions(names, {
+  // The editor reads Opening names apart from the card world.
+  return statBoxAnalysisOptions({ ...names, openingNames: ['Arrival'] }, {
     selfName: home === 'stat' ? 'Vigor' : home === 'entity' ? 'Trust' : '',
-    surface: surface ? scriptSurface(surface, 'after') : worldToolSurface([], 'after'),
+    surface: surface ? scriptSurface(surface, home === 'item' ? 'gained' : 'after') : worldToolSurface([], 'after'),
     ...(onMara && { owner: { kind: 'entity', statNames: ['Trust'] } }),
     lookup,
   });

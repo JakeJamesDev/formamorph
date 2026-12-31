@@ -33,7 +33,7 @@ import {
 } from '@/lib/statCodePaths';
 import {
   codeResolver, declaredNames, keyOwner, memberKey, parseCode, statLikeNames,
-  type ArrayElement, type CodeOwnerKind, type CodeValue, type EntryRef, type PlaceholderOwner, type RecordKind, type ResolvedCodeName,
+  type ArrayElement, type CodeOwnerKind, type CodeValue, type EntryRef, type PlaceholderOwner, type RecordKind, type ResolvedCodeName, type ScriptNameKind,
   type StatOwner, type TraitOwner,
 } from '@/lib/statCodeResolver';
 
@@ -172,6 +172,9 @@ export interface AnalysisOptions {
   currencies?: readonly CodeRecordName[];
   effects?: readonly CodeRecordName[];
   skills?: readonly CodeRecordName[];
+  /** The world's Bodies and Equipment Slots under the names the author typed. Absent, they are not offered. */
+  bodies?: readonly CodeRecordName[];
+  equipSlots?: readonly CodeRecordName[];
   /** The global stat names, in authored order: what `stats` keys in every box. Absent, stat names are neither
    *  offered nor checked. */
   statNames?: readonly string[];
@@ -565,6 +568,54 @@ function mapKeyEntries(map: CodeValue, options: AnalysisOptions, dotted: boolean
       ? keyedEntries(options.optionNames, 'option', (name) => i18n.t(($) => $.game.statCodeAnalysis.optionInWorld, { name }), dotted) : null;
     /* eslint-enable i18next/no-literal-string */
     default: return undefined;
+  }
+}
+
+/** One entry per distinct placeholder name, the ones only an owner holds included. */
+function placeholderNameEntries(top: readonly PlaceholderPathNode[]): SurfaceEntry[] {
+  const found = new Map<string, SurfaceEntry>();
+  const seen = new Set<PlaceholderPathNode>();
+  const walk = (node: PlaceholderPathNode) => {
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (node.placeholder && !found.has(node.name)) found.set(node.name, nodeEntry(node));
+    node.children.forEach(walk);
+  };
+  top.forEach(walk);
+  return [...found.values()];
+}
+
+/** The names of one kind a literal can hold. A kind the editor has no list for gives none. */
+function textNameEntries(kind: ScriptNameKind, options: AnalysisOptions): SurfaceEntry[] {
+  const books = options.placeholders?.dictionaries ?? [];
+  switch (kind) {
+    // Compared text can mean any owner's stat.
+    case 'stat': return mapNameEntries(
+      [...(options.statNames ?? []), ...(options.ownerStatNames ?? []), ...(options.entities ?? []).flatMap((entity) => entity.stats ?? [])], 'stat', false);
+    case 'trait': return mapNameEntries(
+      [...(options.traits ?? []), ...(options.entities ?? []).flatMap((entity) => entity.traits.map((trait) => trait.name))], 'trait', false);
+    case 'entity': return options.entities ? entityNameEntries(options.entities, false) : [];
+    case 'dictionary': return mapNameEntries(books.map((book) => book.name), 'dictionary', false);
+    case 'placeholder': return options.placeholders ? placeholderNameEntries(pathMapOf(options.placeholders).top) : [];
+    /* eslint-disable i18next/no-literal-string -- completion detail kinds, code */
+    case 'dictionaryEntry': return books.flatMap((book) => keyedEntries((book.entries ?? []).map((entry) => entry.name), 'entry',
+      (name) => i18n.t(($) => $.game.statCodeAnalysis.dictionaryEntry, { name, dictionary: book.name }), false));
+    case 'location': return keyedEntries(options.locations ?? [], 'location',
+      (name) => i18n.t(($) => $.game.statCodeAnalysis.locationInWorld, { name }), false);
+    case 'body': return keyedEntries((options.bodies ?? []).map((body) => body.name), 'body',
+      (name) => i18n.t(($) => $.game.statCodeAnalysis.bodyInWorld, { name }), false);
+    case 'equipSlot': return keyedEntries((options.equipSlots ?? []).map((slot) => slot.name), 'slot',
+      (name) => i18n.t(($) => $.game.statCodeAnalysis.slotInWorld, { name }), false);
+    case 'opening': return keyedEntries(options.openingNames ?? [], 'opening',
+      (name) => i18n.t(($) => $.game.statCodeAnalysis.openingInWorld, { name }), false);
+    case 'worldOption': return keyedEntries(options.optionNames ?? [], 'option',
+      (name) => i18n.t(($) => $.game.statCodeAnalysis.optionInWorld, { name }), false);
+    /* eslint-enable i18next/no-literal-string */
+    case 'item': case 'currency': case 'effect': case 'skill': {
+      const { list, info } = RECORD_NAMES[kind];
+      return keyedEntries((list(options) ?? []).map((record) => record.name), kind, info, false);
+    }
+    case 'mediaEntry': case 'layer': return [];
   }
 }
 
@@ -1385,6 +1436,13 @@ export function codeCompletions(
     const map = object ? resolver.valueOf(object) : null;
     const keys = map && bracketKeys(map, options, rules);
     if (keys) return { from: innerFrom, to: innerTo, options: keys.map((entry) => asCompletion(entry, 'text')) };
+    if (object && resolver.isLayers(object)) return null;
+    // Text whose place names a kind: that kind's names and no other.
+    const slot = resolver.slotAt(node);
+    if (slot) {
+      const found = slot.kinds.flatMap((kind) => textNameEntries(kind, options));
+      return found.length ? { from: innerFrom, to: innerTo, options: found.map((entry) => asCompletion(entry, 'text')) } : null;
+    }
     if (backtick) return null;
     // Any other string. The whole literal is replaced, not the part before the caret — a name half-typed in
     // the middle of an old one would otherwise leave its tail behind.

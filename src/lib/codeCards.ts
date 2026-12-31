@@ -624,7 +624,9 @@ const withScope = (card: CodeCard, scope: CodeItemScope | undefined): CodeCard =
 
 /** The card for the name at `pos`, or null where the code names nothing a card can describe. */
 export function codeCard(code: string, pos: number, options: SurfaceAnalysisOptions): CodeCard | null {
-  const name = resolveCodeName(code, pos, options);
+  const found = resolveCodeName(code, pos, options);
+  // The place a `move` call names reads as the location itself, and as a move rather than a key.
+  const name = found?.kind === 'text' && found.card ? { ...found, kind: 'location' as const, form: undefined } : found;
   // A misspelled name is the diagnostic's to explain, not a card's.
   if (!name || isUnknownEntry(name, options)) return null;
   const span = { from: name.from, to: name.to };

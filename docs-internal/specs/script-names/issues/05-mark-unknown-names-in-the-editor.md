@@ -14,6 +14,7 @@ The editor marks a name that the world does not have, in every form. `effects.Po
 - Warnings read the module. The severities are those of the spec's table.
 - The editor gets lists of all Bodies and Slots of the world, under their code names.
 - `owner.traits` is checked as `owner.stats` is, and gives a warning at most.
+- In an item, Effect or Skill script, `self.placeholders` is checked and suggests names, from the placeholders of the entry that has the script. The module names it since 06, but these two readers have no answer for it. An entity that the code does not name, as in `e.traits.Brave`, gets no mark.
 - A caller without a list for a kind gives no mark for it: a user Tool, and the editor of a library entity for the new kinds and locations.
 - The old marks keep their severity and their text, except where the spec changes them.
 - This reader fills its "not yet" rows for all forms.
@@ -23,6 +24,7 @@ Compared text of an Opening keeps its current rule for empty text.
 ## Acceptance criteria
 
 - [ ] For each kind, a typo as a map key, in a call, in an assignment and in a comparison gets the severity from the spec's table, with the closest name.
+- [ ] In an item's script, `self.placeholders.` suggests that item's placeholders, and a typo there gets the severity that a placeholder typo has today. `e.traits.Brvae` with an unnamed entity gets no mark.
 - [ ] The quick fix replaces only the name and keeps the quote style.
 - [ ] A correct name in each form gets no mark. So does an id in the four places that accept one, empty compared text, and `discover("Someone New")`.
 - [ ] A name that is only a location or only an entity is correct in a call that accepts both.

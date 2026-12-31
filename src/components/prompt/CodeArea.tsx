@@ -100,6 +100,9 @@ interface CodeAreaProps {
   effects?: readonly { id: string; name: string }[];
   /** The world's Skills by code name, suggested and listed by the Variable menu. */
   skills?: readonly { id: string; name: string }[];
+  /** The world's Bodies and Equipment Slots. */
+  bodies?: readonly { id: string; name: string }[];
+  equipSlots?: readonly { id: string; name: string }[];
   /** The Variable menu's tree where the surface has no stat maps, built on each open. Absent there, no menu. With stat
    *  maps, these groups come before the stat tree's. */
   variables?: () => readonly VariableNode[];
@@ -361,6 +364,8 @@ export function CodeArea(props: CodeAreaProps) {
         currencies: latest.current.currencies,
         effects: latest.current.effects,
         skills: latest.current.skills,
+        bodies: latest.current.bodies,
+        equipSlots: latest.current.equipSlots,
         optionNames: latest.current.optionNames,
         openingNames: latest.current.openingNames,
         lookup: () => latest.current.lookup,
@@ -413,8 +418,10 @@ export function CodeArea(props: CodeAreaProps) {
   useEffect(() => { session?.setTraits(traitNames); }, [session, traitNames]);
   useEffect(() => { session?.setEntities(props.entities); }, [session, props.entities]);
   useEffect(() => { session?.setLocations(props.locations); }, [session, props.locations]);
-  const { items, currencies, effects, skills } = props;
-  useEffect(() => { session?.setRecords({ items, currencies, effects, skills }); }, [session, items, currencies, effects, skills]);
+  const { items, currencies, effects, skills, bodies, equipSlots } = props;
+  useEffect(() => {
+    session?.setRecords({ items, currencies, effects, skills, bodies, equipSlots });
+  }, [session, items, currencies, effects, skills, bodies, equipSlots]);
   useEffect(() => { session?.setOptionNames(props.optionNames); }, [session, props.optionNames]);
   useEffect(() => { session?.setOpeningNames(props.openingNames); }, [session, props.openingNames]);
   const { revealLine, autoFocus } = props;

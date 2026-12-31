@@ -18,10 +18,11 @@ const ITEMS: Record<ScriptNameKind, ((id: string) => CodeCardItem) | null> = {
   worldOption: (optionId) => ({ kind: 'worldOption', optionId }),
   currency: (currencyId) => ({ kind: 'currency', currencyId }),
   dictionaryEntry: null, item: null, effect: null, skill: null,
+  body: null, equipSlot: null, opening: null, mediaEntry: null, layer: null,
 };
 
 /** Rows that Find All Uses does not list yet (ticket 07). */
-const NOT_YET = new Set(['stat through a variable', 'trait in backticks', 'trait with an escaped quote']);
+const NOT_YET = new Set(['stat through a variable', 'trait in backticks', 'trait with an escaped quote', 'name in the options map', 'compare the purchase currency']);
 
 describe('Find All Uses', () => {
   it.each(allRows().filter(({ row }) => !row.noUses))('$row.id', ({ kind, row }) => {
