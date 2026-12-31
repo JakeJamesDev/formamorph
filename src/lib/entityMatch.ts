@@ -3,6 +3,7 @@ import commonWordsCore from 'wordlist-english/english-words-10.json';
 import commonWordsExtra from 'wordlist-english/english-words-20.json';
 import type { Entity } from '@/types';
 import { editDistance } from './editDistance';
+import { nameKey } from './nameKey';
 import { escapeRegExp } from './utils';
 
 /**
@@ -264,10 +265,8 @@ export const isEverydayName = (name: string): boolean =>
 
 /** Whether `name` is one of `names`, ignoring case, or a looser match of one. A name of everyday words matches as a
  *  whole only. */
-export const isNameAmong = (name: string, names: readonly string[]): boolean => {
-  const whole = name.trim().toLowerCase();
-  return names.some((other) => other.trim().toLowerCase() === whole || (!isEverydayName(other) && sameCharacterName(other, name)));
-};
+export const isNameAmong = (name: string, names: readonly string[]): boolean =>
+  names.some((other) => nameKey(other) === nameKey(name) || (!isEverydayName(other) && sameCharacterName(other, name)));
 
 const LEADING_ARTICLE_RE = /^(?:a|an|the)(?:\s+|$)/i;
 

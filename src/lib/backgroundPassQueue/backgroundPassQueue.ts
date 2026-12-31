@@ -1,4 +1,4 @@
-import { refOn, sameCharacter, type CharacterRef, type NameSource, type TurnParticipants } from '@/lib/turnParticipants';
+import { refOn, sameCharacter, sameOrLooserCharacter, type CharacterRef, type NameSource, type TurnParticipants } from '@/lib/turnParticipants';
 import type { ChatMessage, RuntimeItem } from '@/types';
 import type { Named } from '@/lib/characterIds';
 import type { TransportRequest } from '@/lib/aiRequest/requestTransport';
@@ -253,8 +253,7 @@ function participantTurns(history: ChatMessage[], participants: TurnParticipants
     const entities = turn.entities ?? [];
     const stored = [...new Set(entities.map(pooledAs))]
       .flatMap((name) => participant(name, undefined, entities.filter((form) => form !== name && pooledAs(form) === name)));
-    const isStored = ({ character }: Participant) => (
-      stored.some((held) => sameCharacter(held.character, character) || sameCharacterName(held.character.name, character.name)));
+    const isStored = ({ character }: Participant) => stored.some((held) => sameOrLooserCharacter(held.character, character));
     const added = (readingNames?.(turn.turnId, narration, prior, turn.hiddenEntityIds) ?? [])
       .flatMap((name) => participant(name, 'mentions')).filter((one) => !isStored(one));
     prior.push({ turnId: turn.turnId, narration });

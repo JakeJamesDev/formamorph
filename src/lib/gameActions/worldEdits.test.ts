@@ -48,6 +48,8 @@ function open(world: World, over: PlayedGameOptions = {}, picks: NewGamePicks = 
   game = playedGame(world, { ...options, ...over });
   game.start(picks);
 }
+/** A reply that names `name` as someone who acts, so that the reader takes it for a character. */
+const acts = (name: string) => `The wind drops. ${name} nods and says, "I am ${name}." The wind thanks ${name}, then ${name} smiles at the wind.`;
 async function turn(narration: string) {
   narrate = narration;
   await game.send('I wait.');
@@ -150,8 +152,6 @@ describe('a character renamed in the World Editor', () => {
 });
 
 describe('an old name in a new reply', () => {
-  /** A reply that names `name` as someone who acts, so that the reader takes it for a character. */
-  const acts = (name: string) => `The wind drops. ${name} nods and says, "I am ${name}." The wind thanks ${name}, then ${name} smiles at the wind.`;
   const renamed = async (over: PlayedGameOptions = {}, scripts: Script[] = []) => {
     open(worldOf([character('guard', 'Grumald')], { scripts }), over);
     await turn('Grumald lifts the lantern.');
@@ -297,7 +297,6 @@ describe('a character deleted in the World Editor', () => {
 });
 
 describe('a deleted character in a new reply', () => {
-  const acts = (name: string) => `The wind drops. ${name} nods and says, "I am ${name}." The wind thanks ${name}, then ${name} smiles at the wind.`;
   const last = () => stored().at(-1)!;
   const due = () => dueDiscoveries(game.state().fullMessageHistory, [], reads().participants()).map((found) => found.name);
   const shown = () => game.state().visibleEntities.map(({ name }) => name);

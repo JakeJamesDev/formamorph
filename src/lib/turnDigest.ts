@@ -1,9 +1,8 @@
-import { characterOn, refOf, refOn, sameCharacter, type CharacterRef, type TurnParticipants } from '@/lib/turnParticipants';
+import { characterOn, refOf, refOn, sameCharacter, sameOrLooserCharacter, type CharacterRef, type TurnParticipants } from '@/lib/turnParticipants';
 import json5 from 'json5';
 import type { AITurnResult, ChatMessage } from '@/types';
 import type { SceneTurn } from './presence';
 import type { ReadingNames } from './coref/mentionMemory';
-import { sameCharacterName } from './entityMatch';
 import { withNameOf } from './characterIds';
 import type { TurnTextEdits } from './turnTextEdits';
 
@@ -168,7 +167,7 @@ export function recentSceneTurns(history: ChatMessage[], turns: number, particip
     const added = readingNames && parsed.turnId
       ? readingNames(parsed.turnId, parsed.narration ?? '', undefined, parsed.hiddenEntityIds)
         .flatMap((name) => characterOn(participants, name, parsed.turnId, 'mentions') ?? [])
-        .filter((ref) => !stored.some((s) => sameCharacter(s, ref) || sameCharacterName(s.name, ref.name)))
+        .filter((ref) => !stored.some((s) => sameOrLooserCharacter(s, ref)))
       : [];
     const present = [...stored, ...added];
     out.push({

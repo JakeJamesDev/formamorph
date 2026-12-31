@@ -1,3 +1,4 @@
+import { sameCharacterName } from './entityMatch';
 import { nameKey } from './nameKey';
 
 /** Where a name comes from when the turn did not store it as a participant: `mentions` for one Character Mentions adds,
@@ -32,6 +33,9 @@ export const refOf = (who: string | CharacterRef): CharacterRef => (typeof who =
 /** Whether two refs are one character: by id when both have one, else by name, ignoring case. */
 export const sameCharacter = (a: CharacterRef, b: CharacterRef): boolean =>
   (a.id !== undefined && b.id !== undefined ? a.id === b.id : nameKey(a.name) === nameKey(b.name));
+
+/** `sameCharacter`, or a looser match of the names. */
+export const sameOrLooserCharacter = (a: CharacterRef, b: CharacterRef): boolean => sameCharacter(a, b) || sameCharacterName(a.name, b.name);
 
 /** The character `name` means on `turnId`, as a ref. */
 export const refOn = (participants: TurnParticipants, name: string, turnId: string | undefined, from?: NameSource): CharacterRef => {
