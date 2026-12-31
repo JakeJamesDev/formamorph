@@ -4,6 +4,7 @@ import { meetNamedOver } from './narrationToolActions';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
 import { adoptingCastFrom, heldCastFrom } from './heldCastFrom';
+import { onceIdsFilled } from './loadIds';
 import { turnParticipantsFrom } from './turnParticipantsFrom';
 import { playSignalOf, type RunControl } from './runControl';
 import { type LandedQueue, type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
@@ -1372,8 +1373,17 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
   };
 
 
-  /** Runs one turn, after the panel actions a Script Landing holds (Q6); a loaded save drops it with them. */
+  /** Runs one turn, after a load gave its turns their ids and after the panel actions a Script Landing holds (Q6). A
+   *  loaded save drops it with them. */
   const send = (action: string, options: SendOptions = {}): Promise<void> => {
+    if (viewStore.get('idsPending')) {
+      return new Promise<void>((resolve, reject) => {
+        onceIdsFilled(viewStore, () => {
+          if (!port.mounted() || playStore.get('isWaitingForAI') || viewStore.get('sceneImageJob')) return resolve();
+          send(action, options).then(resolve, reject);
+        }, resolve);
+      });
+    }
     const outside = run.outsideActions;
     if (!outside.waiting()) return sendNow(action, options);
     return new Promise<void>((resolve, reject) => {

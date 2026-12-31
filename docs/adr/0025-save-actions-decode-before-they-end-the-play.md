@@ -5,6 +5,8 @@
 
 **Amended 2026-12-27:** The end of the old play starts with the panel actions that wait, before any abort: an aborted Script Landing lets its hold go, which would run them. A save that waits at a load writes the state of its press. The port also holds the stops of the command preview, the narration reveal and read-aloud.
 
+**Amended 2026-12-31:** The last step after a load, behind the rebase of the change dots, gives the turns of an older save their character ids. It needs the settled cast. From the replace until that step ends, the view value `idsPending` holds back the background passes, a new turn, a re-roll and a story edit, because each would read a turn without its ids.
+
 ## Context
 
 ADR-0023 left the save and load calls in GameplayContext. The game view called the load from four places: the dev fixture, the cold load, the menu load and the cross-world load. Each built ten positional arguments and ran its own subset of the resets. Four effects keyed on the save-load counter ran the steps after a load, in render order.

@@ -1306,7 +1306,7 @@ export const GameViewerView = ({
     const state = playStore.getSnapshot();
     if (!state.isWaitingForAI) settledHistoryRef.current = state.fullMessageHistory;
     return [
-      settledHistoryRef.current, state.isWaitingForAI, viewStore.get('sceneImageJob'), state.runtimeItems, ...slicesExcept(state, RUN_SLICES),
+      settledHistoryRef.current, state.isWaitingForAI, viewStore.get('sceneImageJob'), viewStore.get('idsPending'), state.runtimeItems, ...slicesExcept(state, RUN_SLICES),
       play.read(),
     ];
   }, () => {
@@ -1315,7 +1315,7 @@ export const GameViewerView = ({
     const { allEntities, readingNames, memoryNarration } = mentionNamesNow();
     passQueue?.update({
       history: settledHistory,
-      busy: state.isWaitingForAI || viewStore.get('sceneImageJob') !== null,
+      busy: state.isWaitingForAI || viewStore.get('sceneImageJob') !== null || viewStore.get('idsPending'),
       concurrent: concurrentTurnRequests,
       latestTurnFirst: awaitsModel,
       memoryDigests,

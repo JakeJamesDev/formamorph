@@ -12,7 +12,6 @@ export function useTurnParticipants(cast: readonly Entity[]): TurnParticipants {
   const host = useContext(GameActionsContext);
   const store = usePlaythroughStore();
   const history = usePlaythroughSlice('fullMessageHistory');
-  const gameStates = usePlaythroughSlice('gameStates');
   // The world and the persona reach the play inputs after the render that changed them.
   const play = host?.play;
   const subscribe = useCallback((listener: () => void) => play?.subscribe?.(listener) ?? (() => {}), [play]);
@@ -25,7 +24,7 @@ export function useTurnParticipants(cast: readonly Entity[]): TurnParticipants {
   return useMemo((): TurnParticipants => {
     if (!host || !held) return namesAsStored;
     return turnParticipantsFrom(
-      { ...store.getSnapshot(), fullMessageHistory: history, gameStates, discoveredEntities: discovered }, host.play, host.runControl, cast,
+      { ...store.getSnapshot(), fullMessageHistory: history, discoveredEntities: discovered }, host.play, host.runControl, cast,
     );
-  }, [host, store, history, gameStates, discovered, cast, held]);
+  }, [host, store, history, discovered, cast, held]);
 }

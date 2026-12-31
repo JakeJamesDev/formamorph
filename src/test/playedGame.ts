@@ -27,6 +27,8 @@ export interface PlayedGameOptions extends Pick<TurnOptions, 'offersTools' | 'pl
   replies?: Partial<Record<string, Reply>>;
   settings?: Partial<Settings>;
   thinkingMode?: AiSettingsSnapshot['thinkingMode'];
+  /** What the render of a loaded save waits for. */
+  beforeLoadRender?: () => Promise<unknown>;
 }
 
 /** Sets up a suite of played games: no chrome delay, no saves left over, and no endpoint stub or spy after each test. */
@@ -57,7 +59,7 @@ export const drained = async () => {
  * families. What only the game view holds is absent: its panels, its page reads, the Background Pass Queue, the stat
  * bar timers and the landing of writes held while a turn ran. A test of those mounts the view.
  */
-export const playedGame = (world: World, { host: hostOptions, replies = {}, settings, thinkingMode, ...turnOptions }: PlayedGameOptions = {}) => {
+export const playedGame = (world: World, { host: hostOptions, replies = {}, settings, thinkingMode, beforeLoadRender, ...turnOptions }: PlayedGameOptions = {}) => {
   const host = newGameHost(world, hostOptions);
   const { playStore, viewStore, play, run } = host;
   const bodies = (kind: string) => t.sent.filter((request) => request.kind === kind).map(({ body }) => body);
@@ -97,7 +99,7 @@ export const playedGame = (world: World, { host: hostOptions, replies = {}, sett
       toasts: { processing: () => () => {}, converted: () => {}, error: (error) => { throw error; }, contentUpdate: () => {} },
       worldReadFailed: () => {}, mounted: () => gate.mounted, swapWorld: () => {}, clearWeatherChange: () => {}, cancelSceneImage: () => {},
       abortPasses: () => {}, stopCommandPreview: () => {}, resetReveal: () => {}, stopReadAloud: () => {}, clearStatDeltas: () => {}, rebaseDots: () => {}, placeCast: () => {},
-      loadRendered: async () => { await render(); return true; },
+      loadRendered: async () => { await beforeLoadRender?.(); await render(); return gate.mounted; },
     } satisfies SaveActionsPort,
     flatten: () => Promise.reject(new Error('No save here is a legacy one')),
     endTurn: t.landing.endTurn,
@@ -157,7 +159,14 @@ export const playedGame = (world: World, { host: hostOptions, replies = {}, sett
       await saves.save(name);
       return (await getAllSaveRecords()).find((record) => record.name === name)!;
     },
-    load: async (id: string) => { expect(await saves.load(id)).toBe(true); await render(); },
+    /** Loads a save, and leaves the steps that follow it to run. */
+    startLoad: async (id: string) => { expect(await saves.load(id)).toBe(true); },
+    /** Loads a save, up to the end of the steps that follow it. */
+    load: async (id: string) => {
+      expect(await saves.load(id)).toBe(true);
+      await waitSoon(() => expect(viewStore.get('idsPending')).toBe(false));
+      await render();
+    },
     unmount: () => { gate.mounted = false; stopCleanup(); runner.dispose(); t.unmount(); },
   };
 };

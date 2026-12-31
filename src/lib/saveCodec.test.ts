@@ -8,7 +8,7 @@ import { autosaveName } from '@/lib/autosave';
 import { READABLE_FORMATS, withStoredFormat } from '@/lib/contentFormat';
 import { entityStatDeltas } from '@/lib/entityStats';
 import {
-  buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, KEPT_ON_LOAD, liveValuesOf, loadedStoreState, SNAPSHOT_SLICES, stateSlicesOf,
+  buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, KEPT_ON_LOAD, liveValuesOf, loadedStoreState, SNAPSHOT_SLICES, stateAtSend, stateSlicesOf,
   type DecodedSave, type FlattenSave, type LiveStateValues, type PerSaveValues, type SaveWorld, type SaveWrite,
 } from '@/lib/saveCodec';
 import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
@@ -506,6 +506,23 @@ describe('a load sets the store whole', () => {
     const nested: GameState = { ...snapshotOf(FULL_PLAYTHROUGH), gameStates: [snapshotOf({})] };
     const locations = FULL_PLAYTHROUGH.currentLocation ? [FULL_PLAYTHROUGH.currentLocation] : [];
     expect(Object.keys(stateSlicesOf(nested, locations)).sort()).toEqual([...SNAPSHOT_SLICES].sort());
+  });
+});
+
+describe('the state a turn was sent from', () => {
+  const at = (gameTime: number) => ({ gameTime }) as GameState;
+  const turns = ['t1', 't2'].flatMap((turnId) => [
+    { role: 'user' as const, content: 'I wait.' }, { role: 'assistant' as const, content: serializeTurnContent({ narration: 'Text.', turnId } as AITurnResult) },
+  ]);
+  const state = { ...emptyPlaythrough(), fullMessageHistory: turns, gameStates: [at(1), at(2)] };
+
+  it('is the end of the turn before it', () => {
+    expect(stateAtSend(state, 2)).toEqual(at(1));
+  });
+
+  it('holds the listed actions the player sent with it', () => {
+    const sentActions = { t2: { list: [], told: true, after: { state: at(5), persona: null } } } as unknown as PlaythroughState['sentActions'];
+    expect(stateAtSend({ ...state, sentActions }, 2)).toEqual(at(5));
   });
 });
 

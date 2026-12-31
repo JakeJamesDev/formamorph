@@ -10,7 +10,7 @@ import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { strength } from '@/test/scriptLandingFixture';
 import { committedTurn, hanging, setupTurnActions as setup } from '@/test/turnActionsFixture';
-import { expectEnded, fillGame } from '@/test/viewLifetimeMap';
+import { expectEnded, fillRunningGame } from '@/test/viewLifetimeMap';
 import { waitSoon } from '@/test/waitSoon';
 import type { ChatMessage, Entity, GameState, PersonaRef } from '@/types';
 
@@ -272,7 +272,7 @@ describe('view lifetimes', () => {
   const filledGame = () => {
     const t = setup({ history: pagesOf('t0', 't1', 't2') });
     t.playStore.set('gameStates', [snapshotNow(t), snapshotNow(t), snapshotNow(t)]);
-    return { t, filled: fillGame(t.viewStore, t.run) };
+    return { t, filled: fillRunningGame(t.viewStore, t.run) };
   };
 
   it('ends the turn and keeps the session and the play on a roll back', () => {
@@ -320,7 +320,7 @@ describe('view lifetimes', () => {
   it('ends the turn when a regenerate of page one fills the box with an Opening Action', () => {
     const t = setup({ history: pagesOf('t0') });
     t.live.redraw = { narration: false, text: 'Knock.', start: () => 'Knock.' };
-    const filled = fillGame(t.viewStore, t.run);
+    const filled = fillRunningGame(t.viewStore, t.run);
 
     t.actions.handleRegenerate(1);
 
@@ -331,7 +331,7 @@ describe('view lifetimes', () => {
   it('ends nothing when a regenerate of page one draws the same opening', () => {
     const t = setup({ history: pagesOf('t0') });
     t.live.redraw = { narration: true, text: 'Page t0.', start: () => '' };
-    const filled = fillGame(t.viewStore, t.run);
+    const filled = fillRunningGame(t.viewStore, t.run);
 
     t.actions.handleRegenerate(1);
 

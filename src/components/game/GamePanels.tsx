@@ -5,6 +5,8 @@ import { changeModelUse, embeddingModelControls } from '@/lib/embeddingModelUse'
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
 import { useGameView, useGameViewSetter } from '@/contexts/useGameViewSlice';
+import { useGameViewStore } from '@/contexts/GameViewStoreContext';
+import { onceIdsFilled } from '@/lib/gameActions/loadIds';
 import { useGameActions } from '@/contexts/GameActionsContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { ClockWait } from './ClockWait';
@@ -51,7 +53,7 @@ import { SentActions } from './ActionListTray';
 import { StatsActions } from './StatsActions';
 import { bubbleActions, choicesActions, playerBubbleActions, withEndpoints } from '@/lib/bubbleActions';
 import { useEndpointTip, withEndpointLine } from '@/lib/useEndpointTip';
-import { MESSAGES_PER_PAGE, pageAssistantIndex, pageMessages, rewriteTurnAction } from '@/lib/turnHistory';
+import { pageCount, MESSAGES_PER_PAGE, pageAssistantIndex, pageMessages, rewriteTurnAction } from '@/lib/turnHistory';
 import { copyWithToast } from '@/lib/clipboard';
 import { useLiveReasoning } from '@/lib/reasoningStreamStore';
 import { useAutoGrowTextarea } from '@/lib/useAutoGrowTextarea';
@@ -713,11 +715,13 @@ export const MiddlePanelBody = ({
   const actionAttachments = usePlaythroughSlice('actionAttachments');
   const sentActions = usePlaythroughSlice('sentActions');
   const scriptTells = usePlaythroughSlice('scriptTells');
+  const playStore = usePlaythroughStore();
+  const viewStore = useGameViewStore();
   const {
     fullMessageHistory: setFullMessageHistory,
     turnTextEdits: setTurnTextEdits,
     actionAttachments: setActionAttachments,
-  } = usePlaythroughStore().setters;
+  } = playStore.setters;
   const gameplayText = useGameplayText();
   const settings = useSettings();
   const { ttsHighlight, choicesEnabled, setChoicesEnabled, continueChoiceMode, statUpdatesEnabled, revealSpec, revealEasing, showReasoning, memoryDigests, setMemoryDigests, characterMentions } = settings;
@@ -832,6 +836,57 @@ export const MiddlePanelBody = ({
   // Each request-sending action names where it goes.
   const endpointTip = useEndpointTip();
   const [editTarget, setEditTarget] = useState<{ kind: 'narration' | 'action'; page: number; text: string; turnId?: string } | null>(null);
+  /** Writes the player's edit of the story on `page`. */
+  const saveStoryEdit = (page: number, text: string) => {
+    // Only the most recent page drives the live gameplay text (used by TTS, etc.).
+    const stored = playStore.get('fullMessageHistory');
+    if (page === pageCount(stored.length)) setGameplayText(text);
+    // Update the message in history for the edited page
+    const messageIndex = (page - 1) * 2 + 1; // +1 for assistant message
+    // Only a stored narration turn is rescanned, so its participants and scene list stay in step.
+    const participants = stored[messageIndex]?.role === 'assistant' ? onRescanNarration(page, text) : [];
+    setFullMessageHistory(prev => {
+      const updatedHistory = [...prev];
+      let editedTurnId: string | undefined;
+      if (messageIndex < updatedHistory.length) {
+        const message = updatedHistory[messageIndex];
+        if (message.role === 'assistant') {
+          const content = parseTurnContent(message.content);
+          if (content) {
+            editedTurnId = content.turnId;
+            updatedHistory[messageIndex] = {
+              role: 'assistant',
+              content: JSON.stringify({
+                ...content,
+                narration: text,
+                entities: participants
+              })
+            };
+          } else {
+            // If parsing fails, create new content object
+            updatedHistory[messageIndex] = {
+              role: 'assistant',
+              content: JSON.stringify({
+                narration: text,
+                choices: choices,
+                stat_changes: [],
+                entities: participants
+              })
+            };
+          }
+        }
+      }
+      // Editing the narration invalidates this turn's memory digest + character diaries (both
+      // derive from the old text); drop them so the drainers rebuild from the edit. The player's
+      // rewrites of that turn go too, since they describe prose that no longer exists; deletes stay.
+      if (editedTurnId) {
+        const cleared = editedTurnId;
+        setTurnTextEdits((edits) => withoutTurnText(edits, cleared));
+        return clearTurnDerived(updatedHistory, cleared, { diaries: true }) ?? updatedHistory;
+      }
+      return updatedHistory;
+    });
+  };
   const [rewindPage, setRewindPage] = useState<number | null>(null);
   const actionsFor = (turn: ChatBubbleTurn) => {
     const page = turn.index + 1;
@@ -1220,53 +1275,9 @@ export const MiddlePanelBody = ({
                 if (turnId) setActionAttachments((prev) => setTurnAttachments(prev, turnId, images));
                 return;
               }
-              // Only the most recent page drives the live gameplay text (used by TTS, etc.).
-              if (page === totalPages) setGameplayText(text);
-              // Update the message in history for the edited page
-              const messageIndex = (page - 1) * 2 + 1; // +1 for assistant message
-              // Only a stored narration turn is rescanned, so its participants and scene list stay in step.
-              const participants = fullMessageHistory[messageIndex]?.role === 'assistant' ? onRescanNarration(page, text) : [];
-              setFullMessageHistory(prev => {
-                const updatedHistory = [...prev];
-                let editedTurnId: string | undefined;
-                if (messageIndex < updatedHistory.length) {
-                  const message = updatedHistory[messageIndex];
-                  if (message.role === 'assistant') {
-                    const content = parseTurnContent(message.content);
-                    if (content) {
-                      editedTurnId = content.turnId;
-                      updatedHistory[messageIndex] = {
-                        role: 'assistant',
-                        content: JSON.stringify({
-                          ...content,
-                          narration: text,
-                          entities: participants
-                        })
-                      };
-                    } else {
-                      // If parsing fails, create new content object
-                      updatedHistory[messageIndex] = {
-                        role: 'assistant',
-                        content: JSON.stringify({
-                          narration: text,
-                          choices: choices,
-                          stat_changes: [],
-                          entities: participants
-                        })
-                      };
-                    }
-                  }
-                }
-                // Editing the narration invalidates this turn's memory digest + character diaries (both
-                // derive from the old text); drop them so the drainers rebuild from the edit. The player's
-                // rewrites of that turn go too, since they describe prose that no longer exists; deletes stay.
-                if (editedTurnId) {
-                  const cleared = editedTurnId;
-                  setTurnTextEdits((edits) => withoutTurnText(edits, cleared));
-                  return clearTurnDerived(updatedHistory, cleared, { diaries: true }) ?? updatedHistory;
-                }
-                return updatedHistory;
-              });
+              // A story edit names characters, so it waits for the ids of a loading save's turns. It writes the game's
+              // stores alone, so it outlives this panel, and the store drops it when the game unmounts.
+              onceIdsFilled(viewStore, () => saveStoryEdit(page, text));
             }}
           />
           {/* The footer. The status strip floats above it, so a request starting or ending moves nothing. */}

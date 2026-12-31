@@ -1,5 +1,5 @@
 import { heldPersonaPick, readPersonaPick } from './libraryPersona';
-import { stateAtSend } from './pastNames';
+import { onceIdsFilled } from './loadIds';
 import { playReadsFrom } from './playReadsFrom';
 import { turnParticipantsFrom } from './turnParticipantsFrom';
 import { presentEntitiesOf, turnReadsOver } from './turnReads';
@@ -24,7 +24,7 @@ import type { TokenValues } from '@/lib/promptValues';
 import { setLiveReasoning } from '@/lib/reasoningStreamStore';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { pruneDiscoveredToHistory } from '@/lib/runtimeCharacters';
-import { stateBeforePageOne } from '@/lib/saveCodec';
+import { stateAtSend, stateBeforePageOne } from '@/lib/saveCodec';
 import { pruneSceneImages } from '@/lib/sceneImages';
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
@@ -610,5 +610,14 @@ export const turnRerollsOver = (
     });
   };
 
-  return { handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, turnReplayPort };
+  /** `action`, waiting until the loaded turns have their ids. A turn that starts first takes its place. */
+  const afterIds = (action: (page?: number) => void) => (page?: number) => {
+    if (!viewStore.get('idsPending')) action(page);
+    else onceIdsFilled(viewStore, () => { if (port.mounted() && !playStore.get('isWaitingForAI')) action(page); });
+  };
+
+  return {
+    handleRollback: afterIds(handleRollback), handleRegenerate: afterIds(handleRegenerate),
+    handleRegenerateChoices: afterIds(handleRegenerateChoices), handleRegenerateStats: afterIds(handleRegenerateStats), turnReplayPort,
+  };
 };

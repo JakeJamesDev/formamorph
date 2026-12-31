@@ -7,7 +7,7 @@ import { parseTurnContent } from '@/lib/turnDigest';
 import { sseTokens, sseResponse } from '@/test/aiTextFixtures';
 import { committedTurn, hanging, laterEndpoint, setupTurnActions as setup, startEndpoint } from '@/test/turnActionsFixture';
 import { yieldAfterRun } from '@/test/chainPace';
-import { fillGame, runKeys, viewKeys } from '@/test/viewLifetimeMap';
+import { fillRunningGame, runKeys, viewKeys } from '@/test/viewLifetimeMap';
 import { waitSoon } from '@/test/waitSoon';
 import type { ChatMessage, PlayerStat, Script } from '@/types';
 
@@ -32,7 +32,7 @@ describe('view lifetimes at a send', () => {
     ['a regenerate that sends at once', (actions) => actions.handleRegenerate(2), ['stopPreview', 'restoreState']],
   ])('carries no value of the last turn into %s, and keeps the new turn\'s own', async (_name, start, first) => {
     const t = setup({ history: [...committedTurn('t0'), ...committedTurn('t1')], narration: (signal) => hanging([], signal) });
-    const filled = fillGame(t.viewStore, t.run);
+    const filled = fillRunningGame(t.viewStore, t.run);
     // What a new turn sets to the same value the last one left.
     const own = ['choicesHeld', 'narrationSettled', 'userTurnAdded'];
     const carried: string[] = [];

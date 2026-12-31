@@ -263,7 +263,7 @@ function participantTurns(history: ChatMessage[], participants: TurnParticipants
 }
 
 /** Every (turn, name) pair a name no entity backs makes due for a description, oldest turn first. A pooled name
- *  is backed when any spelling pooled under it is (Q73). `participants.namesAt` backs a name for its own turn only. */
+ *  is backed when any spelling pooled under it is (Q73). */
 export function dueDiscoveries(
   history: ChatMessage[], knownNames: readonly string[], participants: TurnParticipants, readingNames?: ReadingNames,
 ): DiscoverTarget[] {
@@ -273,7 +273,7 @@ export function dueDiscoveries(
       .flatMap(([spelling, pooled]) => (pooled === name && sameNameSpelling(spelling, pooled) ? [spelling] : []));
     const isBacked = (name: string, names: readonly string[]) => [name, ...spellingsOf(name)].some((form) => isKnown(form, names));
     for (const { name, isNew } of turn.names) {
-      if (isNew && name.trim() && !isBacked(name, knownNames) && !isBacked(name, participants.namesAt(turn.turnId))) {
+      if (isNew && name.trim() && !isBacked(name, knownNames)) {
         due.push({ turnId: turn.turnId, name, narration: turn.narration, locationId: turn.locationId });
       }
     }

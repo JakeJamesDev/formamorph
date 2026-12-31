@@ -14,13 +14,11 @@ export interface TurnParticipants {
   isNew: (name: string, turnId: string | undefined, from?: NameSource) => boolean;
   /** Whether the name was a character's who is deleted now. */
   isDeleted: (name: string, turnId: string | undefined, from?: NameSource) => boolean;
-  /** Every name the cast had at the send and at the end of a turn that saved no ids. */
-  namesAt: (turnId: string) => readonly string[];
 }
 
 /** For a reader with no play inputs to resolve a past name from. */
 export const namesAsStored: TurnParticipants = {
-  nameNow: (name) => name, idOf: () => undefined, isNew: () => true, isDeleted: () => false, namesAt: () => [],
+  nameNow: (name) => name, idOf: () => undefined, isNew: () => true, isDeleted: () => false,
 };
 
 /** A character as a reader asks for it. Without an id, its current name finds it. */

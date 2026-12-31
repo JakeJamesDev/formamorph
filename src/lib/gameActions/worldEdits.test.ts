@@ -398,28 +398,3 @@ describe('a persona the player switched away from', () => {
     expect(inScene()).toEqual(['Vexora']);
   });
 });
-
-describe('a turn that an older version saved, with no ids', () => {
-  it('finds the character that a script renames later', async () => {
-    const name = encodePlaceholderToken({ id: 'who', mode: 'world', placementId: 'p-who' });
-    open(worldOf([character('guard', name)], {
-      placeholders: [{ id: 'who', name: 'Who', values: phValues(['Grumald', 'Vexora']) }],
-      scripts: [{ id: 'first', timing: 'before', code: 'if (turn.number === 1) { placeholders.Who.pin("Grumald"); }' }, { id: 'later', timing: 'before', code: 'if (turn.number === 2) { placeholders.Who.pin("Vexora"); }' }],
-    }));
-    await turn('Grumald lifts the lantern.');
-    game.playStore.set('fullMessageHistory', (history) => history.map((message) => {
-      if (message.role !== 'assistant') return message;
-      const { characterIds: _ids, ...older } = parseTurnContent(message.content)!;
-      return { ...message, content: JSON.stringify(older) };
-    }));
-    const older = stored()[0];
-    expect([older.entities, older.characterIds]).toEqual([['Grumald'], undefined]);
-    await turn('The wind drops.');
-    expect(asked()).toContain('**Vexora**');
-    expect(inScene()).toEqual(['Vexora']);
-    const due = dueDiscoveries(
-      game.state().fullMessageHistory, ['Vexora'], reads().participants(), (turnId) => (turnId === older.turnId ? ['Captain Grumald', 'Doctor Vance'] : []),
-    );
-    expect(due.map(({ turnId, name: met }) => [turnId, met])).toEqual([[older.turnId, 'Doctor Vance']]);
-  });
-});

@@ -164,6 +164,7 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   earlyGo: { leftOut: RUNTIME },
   userPage: { leftOut: RUNTIME },
   saveLoads: 'provider',
+  idsPending: { leftOut: RUNTIME },
   lastSaveName: 'provider',
 };
 

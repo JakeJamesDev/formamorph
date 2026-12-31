@@ -39,9 +39,10 @@ export function savedIdsOf(history: readonly ChatMessage[]): SavedIds {
   for (let i = history.length - 1; i >= 0; i--) {
     if (history[i].role !== 'assistant') continue;
     const turn = parseTurnContent(history[i].content);
-    if (!turn?.turnId || !turn.characterIds) continue;
+    if (!turn?.characterIds) continue;
     const ids = turn.characterIds;
-    turns.set(turn.turnId, ids);
+    // A turn from before turn ids gives its names all the same.
+    if (turn.turnId) turns.set(turn.turnId, ids);
     for (const [name, id] of Object.entries(ids)) {
       if (id === null || isNumberedName(ids, name)) continue;
       const key = `${id}|${nameKey(name)}`;
@@ -82,3 +83,42 @@ export const storedMeaning = (name: string, ids: CharacterIds, cast: LookupCast,
 /** The meaning of a name that Character Mentions adds to a turn with `ids`: a current name, or a spelling from the prose. */
 export const mentionMeaning = (name: string, ids: CharacterIds, cast: LookupCast, given: readonly Named[]): NameMeaning =>
   exactIn(cast.named, name) ?? storedMeaning(name, ids, cast, given);
+
+/** What the load fill looks a name up in. */
+export interface FillLookup extends LookupCast {
+  given: readonly Named[];
+  /** The names the cast had at the turn's end, then at its send. */
+  castThen: readonly (readonly Named[])[];
+  /** Whether a later turn introduced the character. */
+  isLater: (id: string) => boolean;
+}
+
+/** The rows of the first list that has `name`, else those of the first list with a looser match. In lists of names of
+ *  `before`, a name of everyday words matches as a whole only. */
+function matchesIn(lists: readonly (readonly Named[])[], name: string, before: boolean): { rows: readonly Named[]; exact: boolean } {
+  const first = (matches: (row: Named) => boolean) => lists.map((rows) => rows.filter(matches)).find((rows) => rows.length);
+  const exact = first((row) => nameKey(row.name) === nameKey(name));
+  const loose = () => first((row) => !(before && isEverydayName(row.name)) && sameCharacterName(row.name, name));
+  return { rows: exact ?? loose() ?? [], exact: !!exact };
+}
+
+/** What the load fill saves for a name: an id, or null for a match that is not certain. `later` matches only characters
+ *  that a later turn introduced, and `nobody` matches no character. */
+export type FillAnswer = { id: string | null } | 'later' | 'nobody';
+
+/** Finds `name` for the load fill: among the names of the turn's own time, then in the lookup's order. */
+export function idToFill(name: string, { named, isHeld, given, castThen, isLater }: FillLookup): FillAnswer {
+  const steps = [castThen, [named], [given.filter((row) => isHeld(row.id))], [given.filter((row) => !isHeld(row.id))]];
+  for (const [step, lists] of steps.entries()) {
+    const { rows, exact } = matchesIn(lists, name, step > 1);
+    if (!rows.length) continue;
+    const ids = [...new Set(rows.map((row) => row.id))];
+    const here = ids.filter((id) => !isLater(id));
+    if (!here.length) return 'later';
+    // Of several characters that had the name before, the latest turn's one gets it.
+    if (exact) return { id: ids.length === 1 || step > 1 ? here[0] : null };
+    // The shorter name's words are all in the longer one, so either name tells whether they are everyday.
+    return { id: ids.length === 1 && ![name, ...rows.map((row) => row.name)].some(isEverydayName) ? here[0] : null };
+  }
+  return 'nobody';
+}

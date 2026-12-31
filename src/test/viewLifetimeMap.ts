@@ -37,6 +37,7 @@ export const viewRows = (): ViewRows => ({
   userPage: ['turn', 2],
   lastSaveName: ['play', 'Filled Slot'],
   saveLoads: ['session', 7],
+  idsPending: ['session', true],
   committedTurns: ['session', 8],
   landedTurns: ['session', 9],
   ttsPosition: ['session', 1],
@@ -130,6 +131,13 @@ export const fillGame = (viewStore: GameViewStore, run: RunControl) => {
   const release = run.outsideActions.hold();
   run.outsideActions.run(() => {});
   return { view, handles, outsideActions: run.outsideActions, release };
+};
+
+/** `fillGame` for a send or a re-roll, which waits while a loaded save gets its ids. */
+export const fillRunningGame = (viewStore: GameViewStore, run: RunControl) => {
+  const filled = fillGame(viewStore, run);
+  viewStore.set('idsPending', false);
+  return { ...filled, view: { ...filled.view, idsPending: ['session', false] as ViewRows['idsPending'] } };
 };
 
 /**

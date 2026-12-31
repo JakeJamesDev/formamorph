@@ -34,6 +34,7 @@ import { backfillGameStateStats, refreshGameStateBindings } from './statBackfill
 import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from './traitCopies';
 import { activeTraits, recoverStatBases, type AppliedTraitValues } from './traitRuntime';
 import { pageOneLocationId } from './turnDigest';
+import { regenerateState } from './turnHistory';
 import { OPENING_STAND_IN } from './turnPipeline/turnPasses';
 import {
   APP_VERSION, isSaveEnvelope, migrateLegacySaveState, migrateSave, migrateSnapshotAiMax, migrateSnapshotTraitRows, stripSnapshotHistory,
@@ -295,6 +296,12 @@ export function stateBeforePageOne(state: Readonly<PlaythroughState>): GameState
   const discoveredEntities = state.discoveredEntities.filter((d) => !turnId || d.sourceTurnId !== turnId);
   return stateBeforeOpening(before, { ...state, discoveredEntities, fullMessageHistory: [] });
 }
+
+/** The state the turn on `page` was sent from, its listed actions applied; null when the save holds none. */
+export const stateAtSend = (state: Readonly<PlaythroughState>, page: number): GameState | null => {
+  const turnId = pageTurnId(state.fullMessageHistory, page);
+  return (turnId && state.sentActions[turnId]?.after?.state) || regenerateState(state.gameStates, stateBeforePageOne(state), page);
+};
 
 /** Writes each of `slices` into `at`, except the `kept` ones. */
 export function writeSlices(

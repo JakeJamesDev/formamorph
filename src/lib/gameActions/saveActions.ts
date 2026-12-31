@@ -24,6 +24,7 @@ import type { World } from '@/types';
 import { crossWorldSaveWorld, libraryPersonaIn, playWorldOfStored, savedLibraryPersonaId } from './crossWorldLoad';
 import type { FamilyShape } from './familyShape';
 import { storedLibraryEntity } from './libraryPersona';
+import { loadedIds } from './loadIds';
 import { loadSettleOver } from './loadSettle';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
@@ -153,6 +154,7 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     // The load's log lines carry the clock the game had when the load started.
     const clock = playStore.get('gameTime');
     const show = (notice: LoadNotice) => showLoadNotice(notice, clock, playStore, port.toasts);
+    let holdsWork = false;
     const otherWorld = targetWorldId !== undefined && targetWorldId !== worldNow().id ? targetWorldId : undefined;
     try {
       const read = await readSave(saveId);
@@ -200,6 +202,9 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
         loadFailed(error, i18n.t(($) => $.game.gameLog.loadStateFailed), clock);
         return null;
       }
+      // Set before the loaded turns are in, so the passes and a new turn never read one without its ids.
+      viewStore.set('idsPending', true);
+      holdsWork = true;
       // Replaced before the old play ends, so a re-roll's draft and queue drop with the old state (Q4).
       playStore.replace(next);
       endOldPlay();
@@ -223,6 +228,8 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     } catch (error) {
       if (!port.mounted()) return null;
       console.error('Error loading game:', error);
+      // A load that failed before it changed anything leaves the wait of an earlier load.
+      if (holdsWork) viewStore.set('idsPending', false);
       loadFailed(error, i18n.t(($) => $.game.gameLog.loadFailed), clock);
       return null;
     }
@@ -256,7 +263,7 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     port.placeCast(at.positionWorld(storyMinute(state.gameTime, at.calendar()), at.location()?.id));
   };
 
-  /** The steps after the load, once its render is in (Q5), then the dots rebase (Q13). */
+  /** The steps after the load, once its render is in (Q5), then the dots rebase (Q13) and the character ids of its turns. */
   const afterLoad = async (loads: number) => {
     // An unmount or a later load ends these steps.
     const current = () => port.mounted() && viewStore.get('saveLoads') === loads;
@@ -269,13 +276,21 @@ export const saveActionsOver = ({ playStore, viewStore, play, run, port, flatten
     placeCastAgain();
     // A loaded game starts with no dots, from its own settled state.
     port.rebaseDots();
+    try {
+      playStore.set('fullMessageHistory', loadedIds(playStore.snapshot(), play, run));
+    } catch (error) {
+      console.error('The loaded turns got no character ids:', error);
+    }
   };
 
   const load = async (saveId: string, targetWorldId?: string): Promise<boolean> => {
     const loads = await apply(saveId, targetWorldId);
     if (loads === null) return false;
     // The steps wait for a render the caller may hold, so the load resolves at the apply and they follow it.
-    void afterLoad(loads).catch((error: unknown) => console.error('The steps after a load failed:', error));
+    void afterLoad(loads).catch((error: unknown) => console.error('The steps after a load failed:', error)).finally(() => {
+      // A later load has its own wait.
+      if (viewStore.get('saveLoads') === loads) viewStore.set('idsPending', false);
+    });
     return true;
   };
 

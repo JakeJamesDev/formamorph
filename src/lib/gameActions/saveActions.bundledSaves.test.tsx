@@ -47,6 +47,8 @@ const TURNS: ChatMessage[] = [
   { role: 'assistant', content: reply },
 ];
 
+const LOADED_TURNS = TURNS.map((message) => (message.role === 'user' ? message : { ...message, content: JSON.stringify({ ...JSON.parse(reply), characterIds: {} }) }));
+
 const playWorldOf = (world: World) => playStatWorld({ stats: world.stats ?? [], statGroups: world.statGroups ?? [], entities: world.entities ?? [] });
 
 type Gameplay = TestGameplay;
@@ -193,8 +195,8 @@ async function expectLoadedAndSettled(saveId: string, world: World) {
   const { live, stats, entities } = await loadAndSettle(saveId, world);
   const { gameplay, gates, settle, state } = live();
 
-  // The turn came through whole.
-  expect(gameplay.fullMessageHistory).toEqual(TURNS);
+  // The turn came through whole, with a map of the characters it names: none.
+  await waitFor(() => expect(live().gameplay.fullMessageHistory).toEqual(LOADED_TURNS));
   expect(gameplay.gameStates).toHaveLength(2);
   expect(gameplay.isGameStarted).toBe(true);
   expect(gameplay.saveLoads).toBe(1);

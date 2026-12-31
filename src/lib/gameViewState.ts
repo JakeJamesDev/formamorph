@@ -70,6 +70,8 @@ export interface GameViewState {
   lastSaveName: string;
   /** Successful save loads, so the view settles once per load. */
   saveLoads: number;
+  /** True from a load until its turns have their character ids; new turns, re-rolls and the background passes wait. */
+  idsPending: boolean;
   /** Turns whose snapshot has committed this session; a save load does not count. */
   committedTurns: number;
   /** Sent turns that landed this session; a re-roll, a stopped turn and a save load do not count. */
@@ -193,6 +195,7 @@ export const emptyGameView = (): GameViewState => ({
   userPage: null,
   lastSaveName: '',
   saveLoads: 0,
+  idsPending: false,
   committedTurns: 0,
   landedTurns: 0,
   ttsPosition: 0,

@@ -12,6 +12,8 @@ const viewLifetimes: ViewValueLifetimes = {
   // Counters: late work compares against them.
   saveLoads: 'session', committedTurns: 'session', landedTurns: 'session', commandRunId: 'session',
   activeTab: 'session',
+  // The load sets it before it ends the old play.
+  idsPending: 'session',
   playerLookStats: 'session', viewEntityStatEnabled: 'session', viewEntityLookTraits: 'session', ambientSound: 'session',
   ttsPosition: 'session', ttsDuration: 'session', ttsPaused: 'session', ttsEnded: 'session', ttsActiveSentenceIndex: 'session',
   ttsSentenceTexts: 'session', voiceLoaded: 'session', voiceGenerating: 'session', voiceProgress: 'session',

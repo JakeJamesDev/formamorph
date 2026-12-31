@@ -9,6 +9,7 @@ import { encodePlaceholderToken } from '@/lib/placeholders';
 import { buildStateSnapshot } from '@/lib/saveCodec';
 import { phValues } from '@/test/placeholderValues';
 import { waitSoon } from '@/test/waitSoon';
+import { loadedIds } from './loadIds';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
 import { endViewPlay } from './viewLifetimes';
@@ -86,7 +87,7 @@ const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; w
     contextValues: () => ({}),
   };
   const family = sceneImageOver({ playStore, viewStore, play, run, reads, port: port as never });
-  return { playStore, viewStore, run, port, family, actions: family.actions, notices, tagRequests, jobsSeen, drawn, derived };
+  return { playStore, viewStore, play, run, port, family, actions: family.actions, notices, tagRequests, jobsSeen, drawn, derived };
 };
 
 const settled = (ctx: ReturnType<typeof setup>) => waitSoon(() => expect(ctx.viewStore.get('sceneImageJob')).toBeNull());
@@ -128,6 +129,8 @@ describe('draw', () => {
     const then = { ...ctx.playStore.snapshot(), worldOptionValues: { renamed: false } };
     ctx.playStore.set('gameStates', [buildStateSnapshot(then, { timestamp: 'then', gameplayText: '', currentPage: 1 })]);
     ctx.playStore.set('worldOptionValues', { renamed: true });
+    // The last step of a load, which finds the old name in the page snapshot.
+    ctx.playStore.set('fullMessageHistory', loadedIds(ctx.playStore.snapshot(), ctx.play, ctx.run));
     ctx.actions.onSceneImage();
     await settled(ctx);
     expect(tagsOf(ctx)).toContain('red hair');
