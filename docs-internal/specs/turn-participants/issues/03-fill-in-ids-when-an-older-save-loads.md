@@ -1,6 +1,6 @@
 # 03: Fill In Ids When an Older Save Loads
 
-Status: ready-for-human
+Status: done
 Blocked by: 02 — Record Character Ids on Each Turn
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high

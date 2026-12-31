@@ -1,6 +1,6 @@
 # 02: Record Character Ids on Each Turn
 
-Status: ready-for-human
+Status: done
 Blocked by: 01 — Give Every Reader of Past Names One Module
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high

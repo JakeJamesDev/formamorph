@@ -1,6 +1,7 @@
 # Spec: Turn Participants
 
-Status: ready-for-agent
+Status: done
+Status note: Closed on 2026-12-31. Tickets 01–05 landed; the last landing is c1eddc9f3. Review: spec text corrected, one fault fixed in eebcb6a6a. 2 gaps deferred to the backlog. Closed red: src/lib/canvasDragSession.test.ts, a speed test outside this effort that passes alone.
 Spec session: turn-participants — spec
 
 Each stored turn records the id of every **Turn Participant**. A renamed character keeps its past turns, its diary and its place In Scene. A deleted character stays deleted.
@@ -113,7 +114,8 @@ Q3 replaces a choice in a323943fd, which left an old name free for a new charact
 
 **The module that reads it**
 
-- One module answers which character a turn's name means and what that character's name is now. No reader takes the lookup as an optional argument. A reader of past names cannot be called without it.
+- One module answers which character a turn's name means and what that character's name is now. No reader of past turns takes the lookup as an optional argument, so none can be called without it. The reading of a reply takes the old names as an optional input (`OldNames`): a caller with no history has none.
+- The lookup order is in three functions. `meaningOf` reads a stored name, `idToFill` fills an older save on load, and `oldNamesOf` gives a new reply its old names. The fill and the read treat an uncertain match differently on purpose.
 - A name whose id is in the cast means that character, under its current name.
 - Every other name goes through one lookup, in this order:
   1. A character that has the name now.
@@ -123,7 +125,7 @@ Q3 replaces a choice in a323943fd, which left an old name free for a new charact
 - A name whose id is gone skips step 2. A deleted character's turns never go to a character that only had the name before.
 - At each step, the same name ignoring case comes before a looser match.
 - A name whose id is gone matches a current character only by the same name, ignoring case. So "Guard" does not become "Guard Captain Ilsa".
-- An old or deleted name made only of everyday words matches only as the whole name (Q13).
+- An old or deleted name made only of everyday words matches only as the whole name (Q13). The same holds for a name that a script replaces in the same turn.
 - The same lookup serves past turns, new replies, the names that Character Mentions adds, a script's `discover` and the load.
 - A name that means nobody keeps its stored text.
 - "The cast" here is every authored entity, every runtime character and every held persona. A character that a gate turns off, or a persona the player switched away from, is not deleted.
@@ -137,7 +139,7 @@ Q3 replaces a choice in a323943fd, which left an old name free for a new charact
 - The reading of a live reply already takes the names from earlier in the same turn. It now takes the old names too. An edited story takes no earlier names today, so it gains them.
 - This covers the live turn, the planner's cast, an edited story and the re-rolls.
 - A longer spelling, such as "Grumald Stone", follows the rule for current names, except for everyday words (Q13).
-- The turn stores the current name.
+- The turn stores the current name. For a character that a gate turns off, it stores the name as written, and each read finds the character.
 - When the planner casts an old name, the staged passes get the character that has it, as they do for a rename inside the turn. Q4 covers the wording of prompts and the story text, not which character a pass is about.
 - A re-roll of the narration keeps the names that the replaced turn held. Ticket 05 builds this for old and deleted names together.
 

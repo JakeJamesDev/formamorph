@@ -1,6 +1,6 @@
 # 05: Keep Deleted Characters Out of New Replies
 
-Status: ready-for-human
+Status: done
 Blocked by: 04 — Count an Old Name in a New Reply
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

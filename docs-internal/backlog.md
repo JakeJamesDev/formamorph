@@ -99,6 +99,8 @@ One line per gap:
 
 ### Not sorted yet
 
+- 2026-12-31 · turn-participants · Out of Scope, Q4 · After an earlier rename, Memory Digests compares stored names when it picks the old turns to send in full, so it can miss a turn (`src/lib/turnBanding.ts`). Read from the source, not run.
+- 2026-12-31 · turn-participants · ids on an edited turn · An edit of a turn with no turn id, from a save made before v2.0, can save the id of a character that a later turn introduced (`isIntroducedAfter` in `src/lib/adoptedIds.ts`). Read from the source, not run.
 - 2026-12-31 · script-name-cards · Q2 · Compared text gets no card when its owner has no name, or when a later owner has the same name and lacks the entry. It hits a stat, trait or placeholder of an entity, a placeholder of an item or dictionary, and a dictionary entry, because `keyName` in `src/lib/codeTextReading.ts` finds the owner again by name. Read from the source, not run.
 - 2026-12-31 · script-name-cards · Which card a name gets, ids · An entity id before `.diary` works in play but has no card and no Find All Uses line (`isUnknownEntry` in `nameCard`, `src/lib/codeCards.ts`). Read from the source, not run.
 - 2026-12-31 · script-name-cards · Which card a name gets, Same Name · Compared text that fits two nested placeholders under two parents shows a clash, and the spec has no rule for that case (`listsOf` in `src/lib/codeTextReading.ts`).
