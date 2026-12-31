@@ -176,7 +176,7 @@ describe("Haldren's Crown scripts", () => {
   const instanceOf = (item: Item, where: ItemInstanceWhere): ItemInstance =>
     ({ id: `instance-${item.id}`, item: { kind: 'item', itemId: item.id }, where, quantity: 1, visibility: 'visible' });
   // The crown scripts write no inventory, so no operation ever reaches this.
-  const applyNothing: ApplyInventory = (instances) => ({ instances: [...instances], diagnostics: [], events: [], itemUses: [], useOps: [] });
+  const applyNothing: ApplyInventory = (instances) => ({ instances: [...instances], diagnostics: [], events: [], itemUses: [], useOps: [], gains: [] });
 
   /** The lore writes after `arrived` lands at `where`, with the other half at `otherAt`. */
   const crownWrites = async (arrived: Item, where: ItemInstanceWhere, otherAt: ItemInstanceWhere) => {
@@ -270,7 +270,7 @@ describe('the Grave Chill Salve script', () => {
     const out = await runItemScripts(
       { ...base, onRun: (_run, outcome) => { failures.push(outcome.error); }, state: { ...base.state, items, itemInstances: [], effects: { authored: world.effects!, ledger } } },
       [{ timing: 'used', itemId: salve.id, instanceId: 'pot', where: usedAt, quantity: 1, by: 'story', was }],
-      { items, apply: (instances) => ({ instances: [...instances], diagnostics: [], events: [], itemUses: [], useOps: [] }), itemNameOf: (item) => item.name },
+      { items, apply: (instances) => ({ instances: [...instances], diagnostics: [], events: [], itemUses: [], useOps: [], gains: [] }), itemNameOf: (item) => item.name },
     );
     expect(failures).toEqual([null]);
     return out.result?.worldWrites?.effects ?? [];

@@ -76,6 +76,8 @@ const whereText = (where: ItemInstanceWhere, { names, persona, entities }: Grant
 export function wantedGrants(
   instances: readonly ItemInstance[], world: GrantWorld, firstObtained: Readonly<Record<string, readonly string[]>> = {}, itemUses: readonly ItemUse[] = [],
   effectHolds: readonly EffectTraitHold[] = [], instantHolds: readonly EffectTraitHold[] = [],
+  /** Whether an Item Instance's first gain has yet to land, so its First Obtain rows grant nothing here. */
+  firstObtainWaits: (instance: ItemInstance) => boolean = () => false,
 ): WantedGrants {
   const held: Record<string, string[]> = {};
   const sources = new Map<string, SourceSighting & { item: Item }>();
@@ -145,7 +147,7 @@ export function wantedGrants(
     if (instance.item.kind !== 'item' || !(instance.quantity > 0) || instance.where.kind === 'location') continue;
     const item = world.items.get(instance.item.itemId);
     if (!item) continue;
-    const rows = [...rowsOf(item, 'owned'), ...(instance.equipped ? rowsOf(item, 'equipped') : []), ...rowsOf(item, 'firstObtain')];
+    const rows = [...rowsOf(item, 'owned'), ...(instance.equipped ? rowsOf(item, 'equipped') : []), ...(firstObtainWaits(instance) ? [] : rowsOf(item, 'firstObtain'))];
     for (const row of rows) {
       const ownerId = treeOwnerOf(instance.where, row.traitId, world);
       const trait = ownerId === null ? undefined : world.owners.find((o) => o.id === ownerId)?.traits.find((t) => t.id === row.traitId);

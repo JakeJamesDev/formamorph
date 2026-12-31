@@ -24,27 +24,27 @@ describe('scriptCalls', () => {
   });
 
   it('gives each use to the item call that made it, past a skipped call', () => {
-    const calls = scriptCalls([use('gone'), use('b')], [end('x', 1)], { itemUses: [used('tonic')], useOps: [1] });
+    const calls = scriptCalls([use('gone'), use('b')], [end('x', 1)], { itemUses: [used('tonic')], useOps: [1], gains: [] });
     expect(told(calls)).toEqual(['gone', 'x', 'b=tonic']);
   });
 });
 
 describe('callsAppliedAgain', () => {
   it('moves the uses to the calls that made them this time, and keeps the order', () => {
-    const calls = scriptCalls([use('a'), use('b')], [end('x', 1)], { itemUses: [used('tonic'), used('tonic')], useOps: [0, 1] });
-    expect(told(callsAppliedAgain(calls, { itemUses: [used('tonic')], useOps: [1] }))).toEqual(['a', 'x', 'b=tonic']);
+    const calls = scriptCalls([use('a'), use('b')], [end('x', 1)], { itemUses: [used('tonic'), used('tonic')], useOps: [0, 1], gains: [] });
+    expect(told(callsAppliedAgain(calls, { itemUses: [used('tonic')], useOps: [1], gains: [] }))).toEqual(['a', 'x', 'b=tonic']);
   });
 });
 
 describe('callGroups', () => {
   it('joins neighbors of one kind, over an item call that used nothing', () => {
-    const calls = scriptCalls([use('a'), use('gone'), use('b')], [end('x', 0), end('y', 0), end('z', 3)], { itemUses: [used('tonic'), used('dram')], useOps: [0, 2] });
+    const calls = scriptCalls([use('a'), use('gone'), use('b')], [end('x', 0), end('y', 0), end('z', 3)], { itemUses: [used('tonic'), used('dram')], useOps: [0, 2], gains: [] });
     expect(callGroups(calls)).toEqual([
-      { itemUses: [], writes: [end('x', 0), end('y', 0)] }, { itemUses: [used('tonic'), used('dram')], writes: [] }, { itemUses: [], writes: [end('z', 3)] },
+      { itemUses: [], gains: [], writes: [end('x', 0), end('y', 0)] }, { itemUses: [used('tonic'), used('dram')], gains: [], writes: [] }, { itemUses: [], gains: [], writes: [end('z', 3)] },
     ]);
   });
 
   it('is one empty group for no calls', () => {
-    expect(callGroups([])).toEqual([{ itemUses: [], writes: [] }]);
+    expect(callGroups([])).toEqual([{ itemUses: [], gains: [], writes: [] }]);
   });
 });

@@ -178,15 +178,17 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
   const chainWorld = (tw: TraitWorld) => ({ traits: tw, effects: world.effects, entities: world.entities, names: world.names });
   const grantsOf = (
     effectInstances: readonly ItemInstance[], tw: TraitWorld, ledger?: ItemEffectLedger, itemUses?: readonly ItemUse[], modifiers?: ModifierLedger,
-    instantTraits?: readonly EffectTraitHold[],
+    instantTraits?: readonly EffectTraitHold[], firstObtainWaits?: (instance: ItemInstance) => boolean,
   ) =>
     wantedGrants(
       effectInstances, { items, owners: tw.owners ?? [], persona, entities: world.entities, names: world.names }, ledger?.firstObtainTraits,
-      itemUses, effectTraitHolds(withoutTraitHeld(modifiers), { effects: world.effects, items: world.items }), instantTraits,
+      itemUses, effectTraitHolds(withoutTraitHeld(modifiers), { effects: world.effects, items: world.items }), instantTraits, firstObtainWaits,
     );
   /** What the traits in force hold through their rows, grants from `effectInstances` and `modifiers` as the roots. */
-  const chainOf = (traits: TraitRuntimeState, effectInstances: readonly ItemInstance[], tw: TraitWorld, ledger?: ItemEffectLedger, modifiers?: ModifierLedger) =>
-    traitChain(traits, grantsOf(effectInstances, tw, ledger, undefined, modifiers).held, chainWorld(tw));
+  const chainOf = (
+    traits: TraitRuntimeState, effectInstances: readonly ItemInstance[], tw: TraitWorld, ledger?: ItemEffectLedger, modifiers?: ModifierLedger,
+    firstObtainWaits?: (instance: ItemInstance) => boolean,
+  ) => traitChain(traits, grantsOf(effectInstances, tw, ledger, undefined, modifiers, undefined, firstObtainWaits).held, chainWorld(tw));
   /** The chain's holds as one comparable text. */
   const chainText = (chain: ReturnType<typeof traitChain>) =>
     JSON.stringify([[...chain.sources.keys()], chain.effects.map((want) => [want.holderId, want.source, want.rowId])]);
@@ -292,9 +294,24 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     const now = state.now ?? 0;
     const startStats = state.traits.entityStats ?? {};
     const { firstObtained, firsts } = firstObtainsOf(effectInstances, state.ledger?.firstObtained ?? {}, startStats);
+    // A first gain lands with the group of the call that first brought the item to its owner, else with the first.
+    const gainKey = (holderId: string | null, itemId: string) => `${holderId}:${itemId}`;
+    const heldBefore = new Set((state.previous ?? []).flatMap((instance) => (instance.item.kind === 'item' && instance.quantity > 0
+      ? [gainKey(ownerOf(instance.where, startStats), instance.item.itemId)] : [])));
+    const gainGroups = new Map<string, number>();
+    groups.forEach((group, i) => {
+      for (const { itemId, where } of group.gains) {
+        const key = gainKey(ownerOf(where, startStats), itemId);
+        if (!heldBefore.has(key) && !gainGroups.has(key)) gainGroups.set(key, i);
+      }
+    });
+    const groupOfGain = (holderId: string | null, itemId: string) => gainGroups.get(gainKey(holderId, itemId)) ?? 0;
+    /** Whether `instance`'s first gain lands after group `i`. */
+    const waitsAt = (i: number) => (instance: ItemInstance) =>
+      instance.item.kind === 'item' && groupOfGain(ownerOf(instance.where, startStats), instance.item.itemId) > i;
     const wants = heldWants(effectInstances, { items: world.items, entities: world.entities, ...(persona && { persona }) }, startStats);
     const modifierWorld = { effects: world.effects, items: world.items, names: world.names };
-    const before = chainOf(state.traits, effectInstances, tw, state.ledger, state.modifiers);
+    const before = chainOf(state.traits, effectInstances, tw, state.ledger, state.modifiers, waitsAt(0));
     let traits = state.traits;
     let modifiers = state.modifiers ?? {};
     let firstObtainTraits = state.ledger?.firstObtainTraits ?? {};
@@ -312,7 +329,7 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     groups.forEach((group, i) => {
       const first = i === 0;
       const statsBefore = traits.entityStats ?? {};
-      const acts = actsOf(group.itemUses, first ? firsts : [], statsBefore);
+      const acts = actsOf(group.itemUses, firsts.filter((act) => groupOfGain(act.holderId, act.item.id) === i), statsBefore);
       const applications = [...(first && state.applications) || [], ...applicationsOf(acts)];
       const writes = writesOf(group.writes, statsBefore);
       // The Effects and timed rows start first, so the grants and the bounds read the copies they start.
@@ -324,7 +341,7 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
         modifierWorld, (id) => entityStatTraitsInForce(traits.ownedTraits, tw, id),
       );
       const traitsIn = applied.entityStats === statsBefore ? traits : { ...traits, entityStats: applied.entityStats };
-      const grants = grantsOf(effectInstances, tw, { firstObtainTraits }, group.itemUses, applied.ledger, applied.instantTraits);
+      const grants = grantsOf(effectInstances, tw, { firstObtainTraits }, group.itemUses, applied.ledger, applied.instantTraits, waitsAt(i));
       const chain = traitChain(traitsIn, grants.held, chainWorld(tw), heldGates);
       const granted = setGrantedTraits(traitsIn, chain.held, tw, heldGates);
       const appliedLines = effectLog(applied, resolve);

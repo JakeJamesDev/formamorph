@@ -326,7 +326,7 @@ describe('During AI Output', () => {
       items: [gem], itemInstances: [worn], worldScripts: scripts('output', 'persona.items[0].setUses(0);'),
       inventory: {
         ...stateInventory({ items: [gem] }),
-        apply: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [{ instanceId: 'c-gem' } as never], useOps: [0] }),
+        apply: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [{ instanceId: 'c-gem' } as never], useOps: [0], gains: [] }),
         settle: (instances, uses) => {
           settled.push(uses.length);
           const held = instances.find((c) => c.equipped);

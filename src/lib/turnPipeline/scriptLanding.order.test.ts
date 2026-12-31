@@ -71,7 +71,23 @@ const belt: Item = {
 const bell: Item = { ...usable('bell', 'Bell', []), scripts: [{ id: 'sw-bell', timing: 'used', code: 'effects.Poisoned.remove(persona);' }] };
 const penny: Item = { ...usable('penny', 'Penny', []), stackable: true };
 const coin: Currency = { id: 'cur-coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'penny', worth: 1 }] } };
-const items: Item[] = [...baseItems, tonic, shape, ring, tome, chain, charm, sash, vial, dram, ...vials, relic, belt, bell, penny];
+/** Its first gain poisons. */
+const idol = usable('idol', 'Idol', [gives('fx-poison', undefined, 'firstObtain')]);
+/** One use turns it into the Idol. */
+const husk: Item = { ...usable('husk', 'Husk', []), uses: 1, whenEmpty: { kind: 'becomes', itemId: 'idol' } };
+/** Its first gain adds Health and grants Mira's Brave. */
+const totem = usable('totem', 'Totem', [
+  { id: 'heal', kind: 'stat', when: 'firstObtain', statId: 'health', facet: 'value', amount: 20 },
+  { id: 'grant', kind: 'trait', when: 'firstObtain', traitId: 'brave' },
+]);
+/** Holds Fortified while in force. */
+const vigil: Trait = { id: 'vigil', name: 'Vigil', modifiers: [{ id: 'guard', kind: 'effect', effectId: 'fx-fortified' }] };
+/** Its first gain grants Mira's Vigil. */
+const shrine = usable('shrine', 'Shrine', [{ id: 'grant', kind: 'trait', when: 'firstObtain', traitId: 'vigil' }]);
+const watch: Trait = { id: 'watch', name: 'Watch', modifiers: [] };
+/** Its first gain grants Rook's Watch. */
+const token = usable('token', 'Token', [{ id: 'grant', kind: 'trait', when: 'firstObtain', traitId: 'watch' }]);
+const items: Item[] = [token, shrine, ...baseItems, tonic, shape, ring, tome, chain, charm, sash, vial, dram, ...vials, relic, belt, bell, penny, idol, husk, totem];
 
 /** Each switch Script adds its own amount to Strength, so Strength counts the runs: Brave 1, Bold 10, Sage 100. */
 const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'sw-brave', timing: 'switch', code: 'stats.Strength.value += 1;' }] };
@@ -90,9 +106,9 @@ const cured: Trait = { id: 'cured', name: 'Cured', modifiers: [], scripts: [{ id
 /** Mira's own trait with the same Script. */
 const cleansed: Trait = { ...cured, id: 'cleansed', name: 'Cleansed' };
 const worldTraits = [hexed, bold, sage, snake, unringed, meek, cured];
-const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traits: [brave, hale, stout, cleansed], stats: [] };
-const rook: Entity = { id: 'rook', name: 'Rook', traits: [] };
+const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traits: [brave, hale, stout, cleansed, vigil], stats: [] };
 const health = (value: number, max = 1000) => stat({ id: 'health', name: 'Health', value, max, baseMax: max });
+const rook: Entity = { id: 'rook', name: 'Rook', traits: [watch] };
 const START = [strength(6)];
 /** Health is the persona's own stat, which an item's stat row moves. */
 const OWN = () => ({ mira: [health(10)] });
@@ -262,6 +278,14 @@ const boldOn = 'traits.Bold.enabled = true;';
 const takeAll = (name: string) => `for (const copy of persona.items) if (copy.item === "${name}") copy.use();`;
 const endPoison = 'effects.Poisoned.remove(persona);';
 const endToxins = 'persona.removeEffects("toxin");';
+const giveIdol = 'items.Idol.give(persona);';
+const takeIdol = 'for (const copy of entities.Rook.items) copy.moveTo(persona);';
+/** Each call that brings the Idol, with the Item Instances it starts from and leaves. */
+const BRINGS = [
+  { verb: 'give', code: giveIdol, instances: [] as ItemInstance[] },
+  { verb: 'moveTo', code: takeIdol, instances: [instance('c-idol', 'idol', { where: { kind: 'entity', id: 'rook' } })] },
+  { verb: 'a use that turns into it', code: takeAll('Husk'), instances: [instance('c-husk', 'husk')] },
+];
 const VIAL: Setup = { instances: [instance('c-vial', 'vial')] };
 const HELD: Setup = { ...VIAL, copies: [poison] };
 /** The Chain worn, its weight already on Mira's 10 Health. */
@@ -416,6 +440,49 @@ const ROWS: Row[] = [
     name: 'the switch Script of a trait that an Effect grants', setup: VIAL, code: `effects.Blessed.apply(persona); ${takeAll('Vial')}`,
     state: { effects: 1 }, quiet: { effects: 2 }, log: ['Blessed started', 'Trait switched on: Cleansed', 'Poisoned started', 'Poisoned ended'],
   },
+  ...BRINGS.flatMap(({ verb, code, instances }): Row[] => [
+    { name: `${verb}, then remove`, code: `${code} ${endPoison}`, setup: { instances }, state: { effects: 0 }, log: ['Poisoned started', 'Poisoned ended'] },
+    { name: `${verb}, then remove, with the Effect held`, code: `${code} ${endPoison}`, setup: { instances, copies: [poison] }, state: { effects: 0 }, log: ['Poisoned ended'] },
+    { name: `remove, then ${verb}`, code: `${endPoison} ${code}`, setup: { instances }, state: { effects: 1 }, log: ['Poisoned started'] },
+    { name: `remove, then ${verb}, with the Effect held`, code: `${endPoison} ${code}`, setup: { instances, copies: [poison] }, state: { effects: 1 }, log: ['Poisoned ended', 'Poisoned started'] },
+  ]),
+  {
+    name: 'two gives of one item around remove', code: `${giveIdol} ${endPoison} ${giveIdol}`, setup: { instances: [] },
+    state: { effects: 0 }, log: ['Poisoned started', 'Poisoned ended'],
+  },
+  {
+    name: 'an item that one call brings and a later call takes away', code: takeAll('Husk'),
+    setup: { instances: [instance('c-husk', 'husk')], next: 'for (const copy of persona.items) if (copy.item === "Idol") copy.lose();' }, state: { effects: 0, items: [] }, log: [],
+  },
+  {
+    name: 'remove, then a second copy of an item held with no first gain yet', code: `${endPoison} ${giveIdol}`, setup: { instances: [instance('c-idol', 'idol')] },
+    state: { effects: 0 }, log: ['Poisoned started', 'Poisoned ended'],
+  },
+  {
+    name: 'a trait from a first gain of an owner with no stats, after an Effect call', code: `${apply} items.Token.give(entities.Rook);`, setup: { instances: [] },
+    state: { effects: 1 }, log: ['Poisoned started', 'Trait switched on: Rook\'s Watch (by Token)'],
+  },
+  {
+    name: 'a first gain that no call brought, before remove', code: endPoison, setup: { instances: [instance('c-idol', 'idol')] },
+    state: { effects: 0 }, log: ['Poisoned started', 'Poisoned ended'],
+  },
+  {
+    name: 'a first gain whose trait holds an Effect, after an Effect call', code: 'items.Gem.give(persona); effects.Sapped.apply(persona); items.Shrine.give(persona);',
+    setup: { instances: [] }, state: { health: 5, effects: 1 },
+    log: ['Sapped: Health -10', 'Trait switched on: Vigil (by Shrine)', 'Fortified started', 'Fortified: Health +5'],
+  },
+  {
+    name: 'a first gain with stat and trait rows after an Effect call', code: 'items.Gem.give(persona); effects.Sapped.apply(persona); items.Totem.give(persona);', setup: { instances: [] },
+    state: { health: 20, brave: true, strength: 7 },
+    quiet: { strength: 6 },
+    log: ['Sapped: Health -10', 'Trait switched on: Brave (by Totem)', 'Totem: Health +20', 'Brave: Strength +1'],
+  },
+  {
+    name: 'a first gain with stat and trait rows before an Effect call', code: 'items.Totem.give(persona); effects.Sapped.apply(persona);', setup: { instances: [] },
+    state: { health: 15, brave: true, strength: 7 },
+    quiet: { strength: 6 },
+    log: ['Trait switched on: Brave (by Totem)', 'Totem: Health +20', 'Sapped: Health -15', 'Brave: Strength +1'],
+  },
 ];
 
 describe.each(ROWS)('writes of $name', ({ code, setup = {}, state, log, quiet }) => {
@@ -483,6 +550,16 @@ describe('Item Instances that move while a run waits', () => {
     const built = setUp(code, { ...HELD, moved: [...HELD.instances!, found] });
     await run(mode, built);
     expect(landedState(built.fake)).toMatchObject({ effects: left, items: ['c-found'] });
+  });
+
+  it.each(MODES.flatMap((mode) => [
+    { mode, name: 'remove, then give', code: `${endPoison} ${giveIdol}`, effects: 1 },
+    { mode, name: 'give, then remove', code: `${giveIdol} ${endPoison}`, effects: 0 },
+  ]))('keep a first gain at its call for $name in $mode', async ({ mode, code, effects: left }) => {
+    const built = setUp(code, { instances: [], copies: [poison], moved: [found] });
+    await run(mode, built);
+    expect(landedState(built.fake).effects).toBe(left);
+    expect(landedState(built.fake).items).toContain('c-found');
   });
 });
 

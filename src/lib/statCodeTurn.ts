@@ -815,7 +815,7 @@ export const ITEM_EVENT_DEPTH = 3;
 /** Lays inventory writes onto Item Instances through the Inventory module, with the events they fire. */
 export type ApplyInventory = (
   instances: readonly ItemInstance[], ops: readonly InventoryOp[], so: StatCodeTurnResult | undefined, gate: TraitWorld,
-) => Pick<InventoryResult, 'instances' | 'events' | 'diagnostics' | 'itemUses' | 'useOps'>;
+) => Pick<InventoryResult, 'instances' | 'events' | 'diagnostics' | 'itemUses' | 'useOps' | 'gains'>;
 
 /**
  * The inventory settle over `instances`, as if the runs had stopped there: `calls` are every item and Effect call so far,
