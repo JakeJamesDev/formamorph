@@ -201,6 +201,10 @@ export interface TurnSkillUse {
   hit: boolean;
 }
 
+/** A name on a stored turn → the id of its character, or null where a load found nobody for it. A name that is not here is
+ *  a new one. */
+export type CharacterIds = Readonly<Record<string, string | null>>;
+
 /**
  * Structured payload the game stores per turn (mirrors the JSON the app round-trips).
  * `turnId`/`summary` are additive memory-digest fields — absent on pre-digest saves.
@@ -223,6 +227,9 @@ export interface AITurnResult {
   /** Names of the entities that took part in this turn (from the narration parse, plus staged ad-hoc
    *  characters confirmed by the narration). Drives the choices filter and participation rehydration. */
   entities?: string[];
+  /** The character each name on this turn means, which a rename or a delete leaves as it is. Absent on saves written
+   *  before the field. */
+  characterIds?: CharacterIds;
   /** The ids of the entities the player hid when this turn's narration was requested, which the narration naming
    *  does not make participants. Absent when none were, and on saves written before the field. */
   hiddenEntityIds?: string[];

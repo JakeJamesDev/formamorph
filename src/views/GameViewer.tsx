@@ -31,7 +31,11 @@ import { saveEffectsOver } from "@/lib/saveWriter";
 import { watchBetweenTurnsCleanup } from "@/lib/gameActions/betweenTurnsCleanup";
 import type { GameActions } from "@/lib/gameActions/gameActions";
 import { playReadsFrom } from "@/lib/gameActions/playReadsFrom";
+import { isIntroducedAfter, withAdoptedIds } from '@/lib/adoptedIds';
+import { spokenName } from '@/lib/characterIds';
+import { adoptingCastFrom } from '@/lib/gameActions/heldCastFrom';
 import { turnParticipantsFrom } from '@/lib/gameActions/turnParticipantsFrom';
+import { refOn, type CharacterRef } from '@/lib/turnParticipants';
 import { gameSnapshotsOver } from "@/lib/gameActions/gameSnapshots";
 import { watchChangeDots, type ChangeDotsWatch } from "@/lib/gameActions/changeDotsWatch";
 import { RUN_SLICES, slicesExcept } from "@/lib/gameActions/storeWatch";
@@ -837,7 +841,7 @@ export const GameViewerView = ({
   const [memoriesRequest, setMemoriesRequest] = useState<MemoriesRequest | null>(null);
   const clearMemoriesRequest = useCallback(() => setMemoriesRequest(null), []);
   /** Opens Memories from anywhere in the game, on a character's diary when `diary` names one. */
-  const openMemories = useCallback((target: { diary?: string } = {}) => {
+  const openMemories = useCallback((target: { diary?: string | CharacterRef } = {}) => {
     setMemoriesRequest({ key: randomUUID(), ...target });
     if (isMobile) setMobilePanel('character');
     // eslint-disable-next-line i18next/no-literal-string -- a panel tab id, not text
@@ -1072,11 +1076,14 @@ export const GameViewerView = ({
     const at = readsNow();
     const allEntities = at.allEntities();
     const { resolveEntityText } = at.resolvers();
-    const found = findEntityByCharacterName(at.participants().nameNow(target.name, target.turnId), allEntities);
+    const participants = at.participants();
+    const character = target.character ?? refOn(participants, target.name, target.turnId);
+    const byName = () => (participants.isDeleted(target.name, target.turnId) ? undefined : findEntityByCharacterName(character.name, allEntities));
+    const found = character.id === undefined ? byName() : allEntities.find((entity) => entity.id === character.id);
     return diaryPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), {
       ...emptyTurnMaterial({ action: "", effectiveAction: "", turnId: target.turnId, baseCtx: turnReads.contextValues(), destinations: [] }),
       narration: target.narration,
-      subject: { name: target.name, entity: found && resolveEntityTexts([found], resolveEntityText)[0] },
+      subject: { name: character.id === undefined ? target.name : spokenName(target.name, character.name), entity: found && resolveEntityTexts([found], resolveEntityText)[0] },
     });
   };
   const buildDiaryRequestRef = useRef(buildDiaryRequest);
@@ -1268,11 +1275,15 @@ export const GameViewerView = ({
             : [...prev, { entity, locationId, sourceTurnId: target.turnId }],
         );
       },
+      isIntroducedAfter: (id, turnId) => isIntroducedAfter(
+        playStore.get('fullMessageHistory'), turnId, playStore.get('discoveredEntities').find(({ entity }) => entity.id === id)?.sourceTurnId,
+      ),
+      adoptIds: (history) => withAdoptedIds(history, adoptingCastFrom(playStore.getSnapshot(), play, runControl)),
       session: () => passSessionRef.current,
     });
     setPassQueue(queue);
     return () => queue.dispose();
-  }, [setFullMessageHistory, setDiscoveredEntities, setRuntimeItems, sendAiRequest]);
+  }, [setFullMessageHistory, setDiscoveredEntities, setRuntimeItems, sendAiRequest, playStore, play, runControl]);
   const setPassesRunning = useGameViewSetter('passesRunning');
   useLayoutEffect(() => {
     setPassesRunning(passQueue?.running() ?? NO_PASSES);
@@ -1381,7 +1392,7 @@ export const GameViewerView = ({
         if (m.role !== "assistant") continue;
         const parsed = parseTurnContent(m.content);
         if (!parsed) continue;
-        for (const text of Object.values(turnDiaries(parsed, turnTextEdits, participants))) {
+        for (const { text } of turnDiaries(parsed, turnTextEdits, participants)) {
           const t = text?.trim();
           if (t && t.toLowerCase() !== "nothing notable") wanted.set(vectorKey(t), t);
         }
@@ -1440,7 +1451,7 @@ export const GameViewerView = ({
     // Read at start: a pass that ran first may have written the digests and diaries this reads.
     const history = playStore.get('fullMessageHistory');
     const participants = readsNow().participants();
-    const appearances = collectAppearances(history, name, participants, record?.sourceTurnId, playStore.get('turnTextEdits'));
+    const appearances = collectAppearances(history, entity, participants, record?.sourceTurnId, playStore.get('turnTextEdits'));
 
     // The closest memories rank against who the character is now.
     const queryVec = await embedForRewrite({
@@ -1456,7 +1467,7 @@ export const GameViewerView = ({
       appearances,
       sourceTurnId: record?.sourceTurnId,
       fallback,
-      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, name, -1, playStore.get('turnTextEdits'), participants) : undefined,
+      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, entity, -1, playStore.get('turnTextEdits'), participants) : undefined,
       semantic: queryVec && { queryVec, vectorsByKey: embedVectorsRef.current },
     });
 
@@ -1542,7 +1553,7 @@ export const GameViewerView = ({
     setSelectedStranger({ entityId, label });
   }, []);
   const closeStranger = useCallback(() => setSelectedStranger(null), []);
-  const openDiary = useCallback((name: string) => openMemories({ diary: name }), [openMemories]);
+  const openDiary = useCallback((diary: CharacterRef) => openMemories({ diary }), [openMemories]);
   const fireWeather = useCallback((kind: WeatherKind) => fireWeatherRef.current(kind), []);
   const openLocation = useCallback(() => setIsLocationModalOpen(true), []);
   const openTTS = useCallback(() => setIsTTSModalOpen(true), []);

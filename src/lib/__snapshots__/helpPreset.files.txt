@@ -87,6 +87,7 @@ src/lib/catalogKinds.ts
 src/lib/chainFailure.ts
 src/lib/chainedWorld.ts
 src/lib/characterCandidates.ts
+src/lib/characterIds.ts
 src/lib/chipFields.ts
 src/lib/chipValues/chipScene.ts
 src/lib/chipValues/chipValues.ts
@@ -407,6 +408,7 @@ src/lib/modifierDelta.ts
 src/lib/modifierSettle.ts
 src/lib/morphArtCanvas.ts
 src/lib/movementTag.ts
+src/lib/nameKey.ts
 src/lib/namedMemories.ts
 src/lib/narrationRevealConfig.ts
 src/lib/oklab.ts

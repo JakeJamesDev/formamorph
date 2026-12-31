@@ -39,6 +39,7 @@ import type { ToldAction } from '@/lib/actionList';
 import type { TurnStory } from '@/lib/currency/storyPrice';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import { savedStatAsks, statResponseChanges, type StatResponse } from '@/lib/statRequest';
+import { parseTurnContent } from '@/lib/turnDigest';
 import type { LandStep, LandTarget } from './landTarget';
 import type { LandReads, PlayEffects } from './playEffects';
 import type { BetweenTurnsEffects } from './scriptLandingBetweenTurns';
@@ -278,7 +279,7 @@ export function statRerollInput<S>(
   const landedHours = turn.timeDelta ?? FLAT_HOURS_PER_TURN;
   const turnHours = codeHoursOf(turn);
   const context: TurnCommitContext = {
-    participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.sentAt, calendar: at.calendar,
+    participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.sentAt, calendar: at.calendar,
     ...(at.diaryNames ? { diaryNames: at.diaryNames } : {}),
   };
   // The turn's own script lines go, and the landing makes them again.
@@ -758,11 +759,16 @@ export async function landTurn<S>(
   const { pins, namedWrites } = remade ?? { pins: memory?.pins, namedWrites: memory?.namedWrites };
   const scriptMemory = remade ? remade.record : turnScriptMemory(memory, mergeWorldWrites(input.onCallWorld, outputWorld), newlyMet);
   if (remade) {
-    rerolled = { ...rerolled, codeMemory: final.turn.codeMemory, codeDiaries: final.turn.codeDiaries, scriptMemory };
+    rerolled = { ...rerolled, codeMemory: final.turn.codeMemory, codeDiaries: final.turn.codeDiaries, characterIds: final.turn.characterIds, scriptMemory };
   }
   target.land((step) => step.set('fullMessageHistory', (prev) => (steps.writeWholeTurn
     ? withLatestTurnStored(prev, { ...storedTurn, scriptMemory })
-    : withLatestTurnPatched(prev, { ...rerolled, scriptBook: saved?.bookDifference }))));
+    : withLatestTurnPatched(prev, {
+      ...rerolled,
+      // A diary pass can have landed with an id while the re-roll ran.
+      ...(rerolled.characterIds && { characterIds: { ...parseTurnContent(prev.at(-1)?.content ?? '')?.characterIds, ...rerolled.characterIds } }),
+      scriptBook: saved?.bookDifference,
+    }))));
   // Pins become notes anchored after this turn, so they leave with it.
   const committedTurnId = final.turn.turnId;
   const memoryWrites = (remade ?? memory)?.memoryWrites ?? [];

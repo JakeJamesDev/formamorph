@@ -19,9 +19,11 @@ import type { PlaythroughStore } from '@/lib/playthroughState';
 import { CHOICES_TEST_CHOICES, CHOICES_TEST_NARRATION, REVEAL_TEST_NARRATION, REVEAL_TEST_PROFILES, type RevealArrivalEvent } from '@/lib/revealTestScripts';
 import { parseSlashCommand } from '@/lib/slashCommands';
 import { narrationOf } from '@/lib/aiResponse';
-import { normalizeVisibleEntities } from '@/lib/sceneEntities';
+import { isIntroducedAfter } from '@/lib/adoptedIds';
+import { onlyHolderIn, storedUnder } from '@/lib/characterIds';
+import { normalizeVisibleEntities, sceneRowsUnder } from '@/lib/sceneEntities';
 import { pageAssistantIndex, pageCount, placeSnapshot } from '@/lib/turnHistory';
-import { parseTurnContent, parsedTurnById, turnMemory } from '@/lib/turnDigest';
+import { parseTurnContent, parsedTurnById, serializeTurnContent, turnMemory } from '@/lib/turnDigest';
 import { turnPage } from '@/lib/actionAttachments';
 import type { CandidateExclusions } from '@/lib/characterCandidates';
 import type { Entity } from '@/types';
@@ -124,19 +126,33 @@ export const meetNamedOver = (
 
 /**
  * Rebuilds the edited page's scene list in that page's snapshot, and in the live list when the page is the latest,
- * and returns the turn's participants. Discovered entities are left alone: a name the edit removed only leaves the list.
+ * and returns the turn's participants. A turn with saved ids gets an id for each name the edit adds, and both lists use
+ * its names. Discovered entities are left alone: a name the edit removed only leaves the list.
  */
 export const rescanSceneOver = (
   playStore: PlaythroughStore, names: { entities: Entity[]; exclusions: CandidateExclusions }, page: number, narration: string,
 ): string[] => {
   const history = playStore.get('fullMessageHistory');
   const assistant = pageAssistantIndex(page, 2);
-  const hiddenEntityIds = parseTurnContent(history[assistant]?.content ?? '')?.hiddenEntityIds;
+  const { turnId, hiddenEntityIds, characterIds: ids } = parseTurnContent(history[assistant]?.content ?? '') ?? {};
   const priorNarration = history.slice(0, assistant).filter((m) => m.role === 'assistant').map((m) => narrationOf(m.content) ?? '').join('\n');
   const latest = page === pageCount(history.length);
   const idx = page - 1;
   const previousScene = latest ? playStore.get('visibleEntities') : normalizeVisibleEntities(playStore.get('gameStates')[idx]?.visibleEntities);
   const reading = readEditedNarration({ narration, priorNarration, ...names, previousScene, hiddenEntityIds });
+  if (ids) {
+    const introduced = playStore.get('discoveredEntities').filter(({ sourceTurnId }) => isIntroducedAfter(history, turnId, sourceTurnId));
+    const holderOf = onlyHolderIn(names.entities.filter(({ id }) => !introduced.some(({ entity }) => entity.id === id)));
+    const took = storedUnder(ids, reading.participants, holderOf);
+    // A row that stayed has the turn's name already; the prose can add its character again under the name of now.
+    const scene = sceneRowsUnder(took.ids, reading.visibleEntities, (name) => (previousScene.some((row) => row.name === name) ? undefined : holderOf(name)));
+    reading.participants = took.names;
+    reading.visibleEntities = scene.rows;
+    playStore.set('fullMessageHistory', (prev) => prev.map((message, at) => {
+      const turn = at === assistant ? parseTurnContent(message.content) : null;
+      return turn ? { ...message, content: serializeTurnContent({ ...turn, characterIds: scene.ids }) } : message;
+    }));
+  }
   // A page with no captured snapshot is left without one.
   playStore.set('gameStates', (prev) => (idx < prev.length ? placeSnapshot(prev, idx, { ...prev[idx], visibleEntities: reading.visibleEntities }) : prev));
   if (latest) playStore.set('visibleEntities', reading.visibleEntities);

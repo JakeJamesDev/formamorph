@@ -87,6 +87,17 @@ describe('Diaries in the Memories window', () => {
     expect(within(scriptOnly).queryAllByRole('button')).toHaveLength(0);
   });
 
+  it('keeps a diary open while its character is renamed', () => {
+    state.history = DIARY_HISTORY;
+    const named = (bram: string) => ({
+      ...namesAsStored, idOf: (name: string) => name.toLowerCase(), nameNow: (name: string) => (name === 'Bram' ? bram : name),
+    });
+    const { rerender } = render(<MemoryManagerModal participants={named('Bram')} isOpen onOpenChange={() => {}} initialDiary={{ id: 'bram', name: 'Bram' }} />);
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent("Bram's Diary");
+    rerender(<MemoryManagerModal participants={named('Vexora')} isOpen onOpenChange={() => {}} initialDiary={{ id: 'bram', name: 'Bram' }} />);
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent("Vexora's Diary");
+  });
+
   it('hides quiet entries until Show Hidden Entries is on, in place of the filter row', async () => {
     state.history = DIARY_HISTORY;
     open({ initialDiary: 'Wick' });

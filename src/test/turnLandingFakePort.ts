@@ -9,6 +9,7 @@ import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES } from '@/lib/entityFollowing';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState, type PlaythroughStore } from '@/lib/playthroughState';
 import { parseTurnContent } from '@/lib/turnDigest';
+import { namesAsStored } from '@/lib/turnParticipants';
 import { asMira, fixtureLandReads } from '@/test/scriptLandingFixture';
 import { storeLandTarget, type LandTarget } from '@/lib/turnPipeline/landTarget';
 import type {
@@ -242,6 +243,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
           'positionWorld', [now, playerAt], options.positionWorld?.(now, playerAt) ?? positionWorld([], now, playerAt, [], [], () => 0),
         ),
         allEntities: () => [],
+        participants: () => namesAsStored,
       }),
       context,
       port,
@@ -292,7 +294,7 @@ export const landingInput = (commit: TurnCommit, over: Partial<LandingFacts> = {
   signal: new AbortController().signal,
   location: null,
   thresholdStats: { global: [], played: [] },
-  context: { participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 10, newEntityId: () => 'entity-1' },
+  context: { participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 10, newEntityId: () => 'entity-1' },
   entityMove: { start: EMPTY_BOOK, from: undefined, applied: EMPTY_BOOK },
   prose: '',
   told: [],

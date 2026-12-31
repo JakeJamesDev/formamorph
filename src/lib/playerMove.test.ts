@@ -4,6 +4,7 @@ import { currentBook } from './followerBook';
 import { castCourses, ungatedPick } from './entityKind';
 import { positionWorld } from './positionPlay';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from './playthroughState';
+import { namesAsStored } from './turnParticipants';
 import { oneRoutine } from '@/test/routines';
 import type { Connection, Entity, EntityStart, GameLocation, SceneEntity } from '@/types';
 
@@ -19,6 +20,7 @@ const courses = castCourses([bram], [], ungatedPick);
 const reads: MoveReads = {
   positionWorld: (now, at) => positionWorld(courses, now, at, [PIER, HALL], [ROAD], () => 0),
   allEntities: () => [bram, oriel],
+  participants: () => namesAsStored,
 };
 const row = (name: string): SceneEntity => ({ name, revealed: true });
 

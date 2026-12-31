@@ -18,7 +18,8 @@ import { usePresence } from '@/lib/usePresence';
 import { useTurnParticipants } from '@/lib/useTurnParticipants';
 import { usePersonaNotice } from '@/lib/usePersonaNotice';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
-import { buildDiaries, readEntryCount } from '@/lib/diaryView';
+import { buildDiaries, diaryOf, readEntryCount } from '@/lib/diaryView';
+import type { CharacterRef } from '@/lib/turnParticipants';
 import { weatherView } from '@/lib/weatherView';
 import { isDaylight, type WeatherChange } from '@/lib/weather';
 import { isLayeredPicture } from '@/lib/layeredImages';
@@ -182,7 +183,7 @@ export function GameEntityDialog({ name, isOpen, onOpenChange, passQueue, onSave
   passQueue: BackgroundPassQueue | null;
   onSaveDescription: (entityId: string, text: string) => void;
   onRegenerate: (entity: Entity, signal: AbortSignal) => Promise<string | null | undefined>;
-  onOpenDiary: (name: string) => void;
+  onOpenDiary: (who: CharacterRef) => void;
 }) {
   const allEntities = useAllEntities();
   const { persona } = useResolvedWorld();
@@ -214,7 +215,7 @@ export function GameEntityDialog({ name, isOpen, onOpenChange, passQueue, onSave
         onSave: (text) => onSaveDescription(found.id, text),
         onRegenerate: (signal) => onRegenerate(found, signal),
       } : undefined}
-      diary={found ? { count: readEntryCount(diaries, found.name), onOpen: () => onOpenDiary(found.name) } : undefined}
+      diary={found ? { count: readEntryCount(diaries, found), onOpen: () => onOpenDiary(diaryOf(diaries, found) ?? found) } : undefined}
     />
   );
 }

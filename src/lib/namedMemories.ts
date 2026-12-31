@@ -3,13 +3,11 @@
 
 import type { ChatMessage } from '@/types';
 import { isRemoved, type MemoryNote, type NamedRevision } from './memoryOverrides';
+import { nameKey } from './nameKey';
 import { survivingTurnIds } from './turnDigest';
 
 /** One script write to a named memory: `memories.pin(name, text)` or `edit(text)` on its entry, or `remove()` on it. */
 export type NamedWrite = { name: string; text: string } | { name: string; remove: true };
-
-/** The form two names match in: trimmed, case-insensitive. */
-export const nameKey = (name: string): string => name.trim().toLowerCase();
 
 /** The id a memory takes when `turnId`'s pin creates it under `name`. */
 // eslint-disable-next-line i18next/no-literal-string -- a memory id, not text

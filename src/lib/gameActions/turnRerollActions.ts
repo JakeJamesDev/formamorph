@@ -33,7 +33,7 @@ import { playedSideOf } from '@/lib/starvation';
 import { playGateInput, type GateMoment } from '@/lib/statGates';
 import { readStatResponse, type StatRequestSnapshot, type StatRequestTarget } from '@/lib/statRequest';
 import { activeStatEnabled, enabledStats } from '@/lib/traitEffects';
-import { pageOneNarration, parseTurnContent, recentParticipants } from '@/lib/turnDigest';
+import { pageOneNarration, parseTurnContent, participantsNow, recentParticipants } from '@/lib/turnDigest';
 import {
   MESSAGES_PER_PAGE, canRegenerate, lastTurnAction, markPrunedTurns, markRegeneratedTurn, pageAssistantIndex, pageCount, pageOn,
   regenerateState, rollbackState, sliceHistoryToPage,
@@ -466,7 +466,7 @@ export const turnRerollsOver = (
           const askedStats = resolveStatNames(asked.globalStats ?? [], resolve);
           const { entities } = liveReads.liveScene(null, codeView);
           const past = turnParticipantsFrom(target.state(), play, run, entities);
-          const tookPart = (prev.entities ?? []).map((name) => past.nameNow(name, prev.turnId));
+          const tookPart = participantsNow(prev, past);
           const snapshotOf = (picked?: readonly StatRequestTarget[]) => liveReads.statRequestFor(playStore.snapshot(),
             enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
             presentEntitiesOf(splitParticipants(tookPart, entities, []).diary),

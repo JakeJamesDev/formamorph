@@ -125,6 +125,7 @@ beforeEach(() => {
 });
 const context = (over: Partial<TurnCommitContext> = {}): TurnCommitContext => ({
   participants: ['Maela'],
+  cast: [],
   locationId: 'loc-pier',
   discoveryLocationId: 'loc-pier',
   knownDiscoveredNames: [],
@@ -154,10 +155,16 @@ describe('computeTurnCommit — the stored turn', () => {
     });
   });
 
+  it('saves the id of each participant and diary the cast has, and none for a stranger', () => {
+    const { plan, result } = runOf([{ id: 'narration', raw: NARRATION }]);
+    const cast = [{ id: 'e-maela', name: 'maela' }, { id: 'e-tor', name: 'Tor' }];
+    expect(computeTurnCommit({ result, plan, context: context({ cast }) })?.turn.characterIds).toEqual({ Maela: 'e-maela' });
+  });
+
   it('omits every optional field that this turn did not produce', () => {
     const { plan, result } = runOf([{ id: 'narration', raw: NARRATION }]);
     const turn = computeTurnCommit({ result, plan, context: context() })?.turn;
-    expect(turn && Object.keys(turn)).toEqual(['narration', 'choices', 'stat_changes', 'turnId', 'entities', 'locationId']);
+    expect(turn && Object.keys(turn)).toEqual(['narration', 'choices', 'stat_changes', 'turnId', 'entities', 'characterIds', 'locationId']);
   });
 
   it('stores no location for a world that has none', () => {

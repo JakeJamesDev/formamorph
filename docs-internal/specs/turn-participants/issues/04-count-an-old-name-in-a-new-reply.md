@@ -16,6 +16,7 @@ Grumald is now Vexora, and the AI still writes "Grumald" in a new reply. The tur
 - A longer spelling follows the rule for current names. An old name made only of everyday words counts only as the whole name.
 - A script's `discover` finds a character by its old name too.
 - The turn stores the current name and the character's id.
+- Ticket 02 leaves one marked place where a participant name outside its turn's map skips the old names. Turn the old names on there.
 
 Not here: a deleted character's name in a new reply (05). Do not change the load, which ticket 03 owns and can change at the same time. What the AI reads does not change (Q4).
 

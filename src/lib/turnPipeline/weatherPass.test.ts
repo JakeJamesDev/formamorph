@@ -51,7 +51,7 @@ const turn = async ({ weather, isGameStarted = true, gameTime = MORNING, answer 
     action: 'I walk the boards.', effectiveAction: 'I walk the boards.', turnId: 't1', baseCtx: {}, destinations: [],
   });
   const result = await runTurn({ plan, material, request: adapter, signal: new AbortController().signal });
-  const context: TurnCommitContext = { participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime };
+  const context: TurnCommitContext = { participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime };
   const commit = computeTurnCommit({ result, plan, context });
   if (!commit) throw new Error('the turn did not commit');
   return { plan, commit, context, weatherRequest: sent.find((r) => r.type === 'weather') };

@@ -401,7 +401,7 @@ describe('the stat pass over a turn', () => {
       },
     });
     const commit = computeTurnCommit({ result, plan, context: {
-      participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
+      participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
     } });
     return { stat: sent.find((r) => r.type === 'statUpdates'), commit };
   };

@@ -3,6 +3,7 @@ import type { FamilyShape } from './familyShape';
 import { meetNamedOver } from './narrationToolActions';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
+import { adoptingCastFrom } from './heldCastFrom';
 import { turnParticipantsFrom } from './turnParticipantsFrom';
 import { playSignalOf, type RunControl } from './runControl';
 import { type LandedQueue, type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
@@ -45,7 +46,9 @@ import { IN_SCENE_TURNS, strangerAliasesFromCast, strangersInPlay } from '@/lib/
 import { setLiveReasoning } from '@/lib/reasoningStreamStore';
 import { openingBeforeOf } from '@/lib/saveCodec';
 import { type ScriptPromptHost, cancelOpenPrompts, scriptPrompts } from '@/lib/scriptPrompts';
-import { NO_SHOWS } from '@/lib/scriptTells';
+import { sceneRowsNow } from '@/lib/sceneEntities';
+import { latestTurnId, NO_SHOWS } from '@/lib/scriptTells';
+import { namesAtEnd, withAdoptedIds } from '@/lib/adoptedIds';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
 import { selectDiary } from '@/lib/semanticDiary';
 import { rollSkillOutcomes, skillHolderName } from '@/lib/skillOutcomes';
@@ -539,23 +542,25 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       positionedCast(named.allEntities, personaRef), named.entities, moveStart, moveFrom, turnWorld(), named.locations, named.connections, { runtime: discoveredInPlay, inScene: runtimeInScene },
     );
 
+    // The list on screen is this turn's from here on, so it takes the names of now.
+    turn.carried.sceneBefore = playStore.get('visibleEntities');
+    playStore.set('visibleEntities', (rows) => sceneRowsNow(rows, latestTurnId(fullMessageHistory), startReads.participants()));
     let castNames = castNamesAtSend(turnId, { characters: named.allEntities, places: named.locations });
     /** The narration was requested, so its stream reads this turn's scene list context. */
     let narrationSent = false;
     // A rename since the material's destinations and start context were built, which later prompts must read.
     let namesStale = false;
-    /** Moves the landed turn's participants and diaries to the names its After the AI scripts left. */
+    /** Moves the landed turn's names to the ones its After the AI scripts left, and gives an id to each stored name that
+     *  a character of now has. */
     const storeNamesAtEnd = () => {
-      const now = castUnder(readsLive().names()).allEntities;
-      const atEnd = (name: string) => nameAcross(castNames.current.characters, now, name);
-      if (!turnParticipants.some((name) => atEnd(name) !== name)) return;
-      playStore.set('fullMessageHistory', (prev) => {
-        const stored = parseTurnContent(prev.at(-1)?.content ?? '');
-        return withLatestTurnPatched(prev, {
-          ...(stored?.entities && { entities: [...new Set(stored.entities.map(atEnd))] }),
-          ...(stored?.diaries && { diaries: Object.fromEntries(Object.entries(stored.diaries).map(([name, entry]) => [atEnd(name), entry])) }),
-        });
-      });
+      const state = playStore.snapshot();
+      const cast = adoptingCastFrom(state, start.play, run, castUnder(readsLive().names()).allEntities);
+      const names = namesAtEnd(
+        { history: state.fullMessageHistory, edits: state.turnTextEdits, rows: state.visibleEntities }, castNames.current.characters, cast.named,
+      );
+      playStore.set('fullMessageHistory', withAdoptedIds(names.history, { ...cast, edits: names.edits }));
+      playStore.set('turnTextEdits', names.edits);
+      playStore.set('visibleEntities', names.rows);
     };
     /** Follows the names the last run left. What the turn already read moves to the new names; later reads find both. */
     const followNames = () => {
@@ -798,7 +803,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         const { newest, relevant } = limitDiaryEntries
           ? splitLimit('diaryEntries', diaryEntryLimit, diaryPriority)
           : { newest: Infinity, relevant: 0 };
-        return selectDiary(collectCharacterDiary(fullMessageHistory, name, -1, target.state().turnTextEdits, participantsIn(castNames)), {
+        return selectDiary(collectCharacterDiary(fullMessageHistory, { id: named.allEntities.find((entity) => entity.name === name)?.id, name }, -1, target.state().turnTextEdits, participantsIn(castNames)), {
           newest,
           relevant: { queryVec: actionVec, vectorsByKey: book.embedVectors.current, count: relevant },
         });
@@ -1213,6 +1218,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         calendar,
         codeWrites: turnWorldWrites,
         heldNames: [...named.entities, ...castNames.former.characters].map((entity) => entity.name).concat(suppressedCharacterNames),
+        cast: named.allEntities,
         diaryNames: named.diaryNames,
         hiddenEntityIds: hiddenAtNarration,
         toolCalls: worldToolTurn.calls(),
@@ -1263,19 +1269,25 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     // Half a turn leaves no trace: the slices its runs wrote go back. The bar deltas clear outright, since the
     // turn drained the previous ones before it ran.
     const back = family.discardTurn(running);
+    const lastAssistant = [...history].reverse().find((m) => m.role === "assistant");
+    const lastTurn = lastAssistant ? parseTurnContent(lastAssistant.content) : null;
     const names = running?.reads.names;
-    if (names) {
-      playStore.set('visibleEntities', (rows) => rows.map((row) => ({ ...row, name: nameAcross(names.current.characters, names.sent.characters, row.name) })));
-    }
+    const sceneBefore = running?.carried.sceneBefore;
+    const tail = playStore.get('fullMessageHistory').at(-1);
+    // A failed turn that streamed some text keeps its page, and the list with it.
+    const keepsPage = tail?.role === 'assistant' && parseTurnContent(tail.content)?.turnId !== lastTurn?.turnId;
     if (back.wrote) {
       playStore.set('beforeBoxShare', NO_BOX_SHARE);
       port.dropStatDeltas();
     }
     // Restore the previous turn's choices from the caller's history: the send's start for a failed turn, the
     // press for a Stop. Reverse-find lands on the prior assistant whether or not this turn's user message is in it.
-    const lastAssistant = [...history].reverse().find((m) => m.role === "assistant");
-    const restored = lastAssistant ? parseTurnContent(lastAssistant.content)?.choices : undefined;
-    playStore.land((step) => landDiscard(step, back, Array.isArray(restored) ? [...restored] : []));
+    const restored = lastTurn?.choices;
+    playStore.land((step) => {
+      landDiscard(step, back, Array.isArray(restored) ? [...restored] : []);
+      if (sceneBefore && !keepsPage) step.set('visibleEntities', [...sceneBefore]);
+      else if (names) step.set('visibleEntities', (rows) => rows.map((row) => ({ ...row, name: nameAcross(names.current.characters, names.sent.characters, row.name) })));
+    });
     // This turn never made it into the context; flag it so the AI-context viewer can hide it.
     viewStore.set('debugTurns', (prev) => {
       if (!prev.length) return prev;

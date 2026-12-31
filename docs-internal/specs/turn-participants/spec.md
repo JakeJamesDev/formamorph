@@ -159,13 +159,13 @@ Q3 replaces a choice in a323943fd, which left an old name free for a new charact
 **Documents**
 
 - The glossary has **Turn Participant** already.
-- The changelog's two unreleased lines about renames grow to cover the World Editor, deletes and old names in a reply. They get no new sibling lines.
+- The changelog's two unreleased lines about renames grow to cover the World Editor, deletes and old names in a reply. They get no new sibling lines. A ticket branch cannot edit a line that is already in the changelog. So each ticket writes its wording under `## Landed`, and the close of this spec applies all of it in one edit.
 - The planner can put a character that the player deleted back in the scene today. That fix gets its own Fixed line if v3.12.0 has the fault.
 
 **Build order**
 
 1. Ticket 01: the module and the move of every reader, over today's snapshot lookup. The save does not change.
-2. Ticket 02: the field, its writers, the lookup and the rule for saving ids, with the names that Character Mentions adds. A turn without a map keeps the snapshot lookup. A deleted name is never due from this step on.
+2. Ticket 02: the field, its writers, the lookup and the rule for saving ids, with the names that Character Mentions adds. A turn without a map keeps the snapshot lookup. A deleted name is never due from this step on. A participant name that a turn's map does not hold skips step 2 of the lookup until ticket 04, so it stays a new name as today.
 3. Ticket 03: the load fill. The snapshot lookup on each read goes away here.
 4. Ticket 04: old names in a new reply (Q3, Q13). It needs 02 and can run beside 03.
 5. Ticket 05: deleted characters in a new reply (Q7). It waits for 04, because both change how a reply is read.

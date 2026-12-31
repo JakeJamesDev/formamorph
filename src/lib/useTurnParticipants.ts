@@ -1,4 +1,4 @@
-import { useContext, useMemo } from 'react';
+import { useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { GameActionsContext } from '@/contexts/GameActionsContext';
 import { usePlaythroughStore } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
@@ -13,13 +13,19 @@ export function useTurnParticipants(cast: readonly Entity[]): TurnParticipants {
   const store = usePlaythroughStore();
   const history = usePlaythroughSlice('fullMessageHistory');
   const gameStates = usePlaythroughSlice('gameStates');
+  // The world and the persona reach the play inputs after the render that changed them.
+  const play = host?.play;
+  const subscribe = useCallback((listener: () => void) => play?.subscribe?.(listener) ?? (() => {}), [play]);
+  const inputs = () => (play?.ready?.() ? play.read() : undefined);
+  const world = useSyncExternalStore(subscribe, () => inputs()?.playWorld);
+  const persona = useSyncExternalStore(subscribe, () => inputs()?.libraryPersona.libraryPersona);
+  const discovered = usePlaythroughSlice('discoveredEntities');
+  // A new object for each world and persona: the lookup reads both from the play inputs.
+  const held = useMemo(() => world && { world, persona }, [world, persona]);
   return useMemo((): TurnParticipants => {
-    if (!host) return namesAsStored;
-    const { play, runControl } = host;
-    const read = turnParticipantsFrom({ ...store.getSnapshot(), fullMessageHistory: history, gameStates }, play, runControl, cast);
-    return {
-      nameNow: (name, turnId) => (play.ready?.() ? read.nameNow(name, turnId) : name),
-      namesAt: (turnId) => (play.ready?.() ? read.namesAt(turnId) : []),
-    };
-  }, [host, store, history, gameStates, cast]);
+    if (!host || !held) return namesAsStored;
+    return turnParticipantsFrom(
+      { ...store.getSnapshot(), fullMessageHistory: history, gameStates, discoveredEntities: discovered }, host.play, host.runControl, cast,
+    );
+  }, [host, store, history, gameStates, discovered, cast, held]);
 }

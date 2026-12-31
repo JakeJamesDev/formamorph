@@ -33,15 +33,15 @@ describe('a turn’s memory', () => {
 describe('a turn’s diaries', () => {
   it('reads each entity’s diary entry, then its code lines', () => {
     expect(turnDiaries(turn({ diaries: { Mira: 'I saw it fall.' }, codeDiaries: { Mira: ['I ran.'], Tor: ['I lied.'] } }), undefined, namesAsStored))
-      .toEqual({ Mira: 'I saw it fall. I ran.', Tor: 'I lied.' });
+      .toEqual([{ name: 'Mira', text: 'I saw it fall. I ran.' }, { name: 'Tor', text: 'I lied.' }]);
   });
 
   it('joins code lines to the entry of the same name in another case, under the entry’s spelling', () => {
-    expect(turnDiaries(turn({ diaries: { Mira: 'I saw it fall.' }, codeDiaries: { mira: ['I ran.'] } }), undefined, namesAsStored)).toEqual({ Mira: 'I saw it fall. I ran.' });
+    expect(turnDiaries(turn({ diaries: { Mira: 'I saw it fall.' }, codeDiaries: { mira: ['I ran.'] } }), undefined, namesAsStored)).toEqual([{ name: 'Mira', text: 'I saw it fall. I ran.' }]);
   });
 
   it('drops a nothing notable entry in favor of the code lines', () => {
-    expect(turnDiaries(turn({ diaries: { Mira: 'Nothing notable' }, codeDiaries: { Mira: ['I ran.'] } }), undefined, namesAsStored)).toEqual({ Mira: 'I ran.' });
+    expect(turnDiaries(turn({ diaries: { Mira: 'Nothing notable' }, codeDiaries: { Mira: ['I ran.'] } }), undefined, namesAsStored)).toEqual([{ name: 'Mira', text: 'I ran.' }]);
   });
 
   it('builds a character’s diary from both, across turns', () => {
@@ -78,6 +78,6 @@ describe('a character’s diary through the player’s changes', () => {
 
   it('reads nothing of a deleted entry, the rewrite under it included', () => {
     const layer: TurnTextEdits = { t1: { diaries: { Mira: { text: 'Hidden.', source: 'player', deleted: true } } } };
-    expect(turnDiaries(turn({ turnId: 't1', diaries: { Mira: 'I trust Tor.' } }), layer, namesAsStored)).toEqual({});
+    expect(turnDiaries(turn({ turnId: 't1', diaries: { Mira: 'I trust Tor.' } }), layer, namesAsStored)).toEqual([]);
   });
 });

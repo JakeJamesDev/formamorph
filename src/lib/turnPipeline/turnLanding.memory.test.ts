@@ -188,6 +188,17 @@ describe('script memory in a stat re-roll', () => {
     for (const field of ['codeMemory', 'codeDiaries', 'scriptMemory']) expect(fake.storedTurn()).not.toHaveProperty(field);
   });
 
+  it('keeps the id that a diary pass saved while the re-roll ran', async () => {
+    const { live, reroll, game } = memoryGame();
+    await live({});
+    game.turn = { ...game.turn!, characterIds: { Wick: 'wick' } };
+    const passed = { ...game.turn, diaries: { Bram: 'I slept.' }, characterIds: { Wick: 'wick', Bram: 'bram' } };
+    const fake = await reroll({ after: { diary: [{ entity: 'Mara', line: 'I waved.' }] } }, {
+      whileStatCodeRuns: (store) => store.set('fullMessageHistory', [{ role: 'user', content: 'Wave.' }, { role: 'assistant', content: JSON.stringify(passed) }]),
+    });
+    expect(fake.storedTurn()).toMatchObject({ diaries: { Bram: 'I slept.' }, codeDiaries: { Mara: ['I waved.'] }, characterIds: { Wick: 'wick', Bram: 'bram', Mara: 'Mara' } });
+  });
+
   it('stores a record on every turn, with no row changes yet', async () => {
     for (const [after, record] of [
       [{ namedWrites: [{ name: 'Door', text: 'Ajar.' }] }, {}], [{ memory: ['Line.'] }, {}], [{ entities: [meet('bram')] }, { meets: ['bram'] }],

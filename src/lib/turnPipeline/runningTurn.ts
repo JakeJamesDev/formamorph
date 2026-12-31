@@ -10,7 +10,7 @@ import type { SandboxMemory, SandboxTurn, StatClock } from '@/lib/statCodeExecut
 import type { WorldToolTurn } from '@/lib/tools/worldToolTurn';
 import type { PlaythroughState } from '@/lib/playthroughState';
 import type { SliceAccess, WrittenSlices } from '@/lib/sliceStore';
-import type { Choice, GameLocation, ModifierLedger, WeatherKind, WorldOptionValues } from '@/types';
+import type { Choice, GameLocation, ModifierLedger, SceneEntity, WeatherKind, WorldOptionValues } from '@/types';
 import type { LandTarget } from './landTarget';
 import type { ScriptAssembly, TurnCodeState } from './scriptLanding';
 import type { ScriptBook } from './turnLanding';
@@ -66,6 +66,8 @@ export interface TurnRunState {
   output: HeldOutputRun | null;
   /** The World Tool calls, whose After triggers the commit fires. */
   worldTools: WorldToolTurn | null;
+  /** The on-screen list the send found, under the names the turn before stored. Null until the turn takes the list over. */
+  sceneBefore: readonly SceneEntity[] | null;
 }
 
 export interface RunningTurn {
@@ -104,7 +106,7 @@ export function startRunningTurn(kind: RunningTurnKind, reads: Partial<TurnScrip
   return {
     kind,
     reads: { location: null, book: null, scene: null, turn: null, memories: null, clock: null, copiesBefore: null, options: null, weather: null, weatherLanded: false, names: null, ...reads },
-    carried: { beforeBox: null, onCall: null, output: null, worldTools: null },
+    carried: { beforeBox: null, onCall: null, output: null, worldTools: null, sceneBefore: null },
   };
 }
 

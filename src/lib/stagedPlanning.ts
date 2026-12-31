@@ -518,7 +518,7 @@ export async function runStagedPlanning(ctx: {
   const runCharacter = (member: (typeof chosen)[number]) => {
     // Feed the character its own diary as private memory (Slice B) — only when enabled.
     const diary = characterDiaries
-      ? selectDiary(collectCharacterDiary(fullMessageHistory, member.name, -1, turnTextEdits, participants), diarySelection)
+      ? selectDiary(collectCharacterDiary(fullMessageHistory, { id: member.entity?.id, name: member.name }, -1, turnTextEdits, participants), diarySelection)
       : [];
     return request(
       renderPromptTemplate(characterPrompt, layerValues(stageValues, { "<CHARACTER NAME>": member.name })),

@@ -6,7 +6,7 @@ import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, type MemoryFilter } from '@/lib/memoryView';
 import { MemoryManagerModal } from '@/components/modals/MemoryManagerModal';
-import type { TurnParticipants } from '@/lib/turnParticipants';
+import type { CharacterRef, TurnParticipants } from '@/lib/turnParticipants';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SlidersHorizontal } from 'lucide-react';
@@ -46,7 +46,7 @@ function countLine(t: TFunction<'play'>, filter: MemoryFilter, shown: number, to
 /** A request to open Memories, on a diary when `diary` names one. A new `key` asks again. */
 export interface MemoriesRequest {
   key: string;
-  diary?: string;
+  diary?: string | CharacterRef;
 }
 
 export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesRequest, onMemoriesOpened, participants }: {
@@ -74,8 +74,8 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
   // Editing states (Let Go, Edited, Deleted) belong to the Manager, where you can act on them.
   const [filter, setFilter] = useState<MemoryFilter>('all');
 
-  const [managerDiary, setManagerDiary] = useState<string | undefined>(undefined);
-  const openManager = (diary?: string) => {
+  const [managerDiary, setManagerDiary] = useState<string | CharacterRef | undefined>(undefined);
+  const openManager = (diary?: string | CharacterRef) => {
     setManagerDiary(diary);
     setManagerOpen(true);
   };

@@ -1,7 +1,8 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import type { DiscoveredEntity, GenericStates } from '@/types';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
+import { useContentKeyed } from '@/lib/keepEqualMap';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { computePresence, type Presence } from '@/lib/presence';
 import type { StrangerLabels } from '@/lib/locationContext';
@@ -68,12 +69,4 @@ export function usePresence(viewedPage?: number): Presence {
     entities: cast, runtime, positions, generics, hides, followers, locationId, locations, connections,
     persona: personaEntity, met, strangerAliases: aliases, turns: sceneTurns,
   }), [cast, runtime, positions, generics, hides, followers, locationId, locations, connections, personaEntity, met, aliases, sceneTurns]);
-}
-
-/** The previous value while the new one serializes the same. */
-function useContentKeyed<T>(value: T): T {
-  const kept = useRef<{ key: string; value: T } | null>(null);
-  const key = JSON.stringify(value);
-  if (kept.current?.key !== key) kept.current = { key, value };
-  return kept.current.value;
 }

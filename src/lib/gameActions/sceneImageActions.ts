@@ -11,7 +11,7 @@ import { resolveEntityTexts } from '@/lib/resolveWorldNames';
 import { addSceneImage, removeSceneImage, sceneDrawTags, setSceneTags } from '@/lib/sceneImages';
 import { composeSceneTags, pickSceneCast, splitTags, stripPlaces, type SceneCharacter } from '@/lib/sceneTags';
 import { pageAssistantIndex, pageOn, MESSAGES_PER_PAGE } from '@/lib/turnHistory';
-import { parseTurnContent } from '@/lib/turnDigest';
+import { parseTurnContent, participantsNow } from '@/lib/turnDigest';
 import { sceneTagsPass } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial, type TurnPlanInput } from '@/lib/turnPipeline/turnPlan';
 import type { FamilyShape } from './familyShape';
@@ -253,7 +253,7 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
     if (!turn) return null;
     const past = reads().participants();
     return {
-      turnId, narration: turn.narration ?? '', participants: (turn.entities ?? []).map((name) => past.nameNow(name, turnId)), locationId: turn.locationId, playerInFrame: turn.playerInFrame,
+      turnId, narration: turn.narration ?? '', participants: participantsNow(turn, past), locationId: turn.locationId, playerInFrame: turn.playerInFrame,
       tagsOnly: opts.tagsOnly, tags: sceneDrawTags(opts, turn.sceneTags),
     };
   };

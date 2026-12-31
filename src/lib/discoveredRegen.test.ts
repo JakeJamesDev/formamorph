@@ -70,6 +70,18 @@ describe('collectAppearances', () => {
     expect(collectAppearances(history, 'Old Mouse', { ...namesAsStored, nameNow: nameNow }).map((a) => a.turnId)).toEqual(['t1']);
   });
 
+  it('goes by the id where both have one, and leaves out the turns of a deleted character', () => {
+    const named = { ...namesAsStored, idOf: (_name: string, turnId: string | undefined) => (turnId === 't1' ? 'mouse' : 'other') };
+    expect(collectAppearances(history, { id: 'mouse', name: 'Sarah' }, named).map((a) => a.turnId)).toEqual(['t1']);
+    const gone = { ...namesAsStored, isDeleted: (_name: string, turnId: string | undefined) => turnId === 't1' };
+    expect(collectAppearances(history, 'Grey Mouse', gone).map((a) => a.turnId)).toEqual(['t3']);
+  });
+
+  it('goes by the name on a turn that has no id for it', () => {
+    const named = { ...namesAsStored, idOf: (_name: string, turnId: string | undefined) => (turnId === 't1' ? 'mouse' : undefined) };
+    expect(collectAppearances(history, { id: 'mouse', name: 'Grey Mouse' }, named).map((a) => a.turnId)).toEqual(['t1', 't3']);
+  });
+
   it('carries the digest when the turn has one, and leaves it undefined otherwise', () => {
     const [first, third] = collectAppearances(history, 'Grey Mouse', namesAsStored);
     expect(first.summary).toBeUndefined();

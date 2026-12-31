@@ -1,7 +1,10 @@
 import { inPlayWorldData } from '@/lib/inPlayWorld';
 import { openingPersonaOf, standaloneStateOf } from '@/lib/openingState';
 import { playthroughBooks, withLoreToggles } from '@/lib/loreToggles';
+import { pageTurnId } from '@/lib/actionAttachments';
 import { closedTurns } from '@/lib/memoryView';
+import { sceneRowsNow } from '@/lib/sceneEntities';
+import { latestTurnId } from '@/lib/scriptTells';
 import { buildToolSnapshot, type ToolMemorySource, type ToolScriptSource } from '@/lib/tools/toolSnapshot';
 import { buildPlayerView } from '@/lib/formaquestion/playerView';
 import type { GameWorldInput } from '@/lib/formaquestion/gameWorld';
@@ -81,7 +84,13 @@ export const gameSnapshotsOver = (deps: GameSnapshotsDeps) => {
     const state = playStore.getSnapshot();
     const reads = readsNow();
     const inPlay = reads.inPlay();
-    const chain = [...state.gameStates.slice(0, closedTurns(state.fullMessageHistory)), current];
+    const participants = reads.participants();
+    const history = state.fullMessageHistory;
+    const chain = [
+      ...state.gameStates.slice(0, closedTurns(history)).map((page, at) => (
+        { ...page, visibleEntities: sceneRowsNow(page.visibleEntities, pageTurnId(history, at + 1), participants) })),
+      { ...current, visibleEntities: sceneRowsNow(current.visibleEntities, latestTurnId(history), participants) },
+    ];
     const view = buildPlayerView({
       world: inPlayWorldNow(), chain, history: state.fullMessageHistory, persona: reads.cast().persona?.entity ?? null,
       resolve: reads.names().text, isEntityOn: inPlay.isEntityOn,

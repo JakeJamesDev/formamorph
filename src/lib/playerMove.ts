@@ -6,6 +6,8 @@ import { storyMinute } from '@/lib/gameClock';
 import { calendarOf } from '@/lib/playReads';
 import { currentFollowers, placeCast } from '@/lib/followerBook';
 import { sceneAfterMove } from '@/lib/presence';
+import { latestTurnId } from '@/lib/scriptTells';
+import type { TurnParticipants } from '@/lib/turnParticipants';
 import type { PositionWorld } from '@/lib/positionPlay';
 import type { SliceAccess } from '@/lib/sliceStore';
 import type { PlaythroughState } from '@/lib/playthroughState';
@@ -15,6 +17,7 @@ import type { Entity, GameLocation } from '@/types';
 export interface MoveReads {
   positionWorld(now: number, playerAt: string | undefined): PositionWorld;
   allEntities(): Entity[];
+  participants(): TurnParticipants;
 }
 
 /**
@@ -32,6 +35,13 @@ export function movePlayer(
 /** The scene keeps only the followers' rows. */
 export function keepFollowerRows(at: SliceAccess<PlaythroughState>, readsOf: () => MoveReads): void {
   const followers = currentFollowers(at);
-  const cast = readsOf().allEntities();
-  at.set('visibleEntities', (rows) => sceneAfterMove(rows, followers, cast));
+  const reads = readsOf();
+  const cast = reads.allEntities();
+  const participants = reads.participants();
+  const turnId = latestTurnId(at.get('fullMessageHistory'));
+  at.set('visibleEntities', (rows) => {
+    const named = rows.map((row) => ({ row, name: participants.nameNow(row.name, turnId, 'scene') }));
+    const kept = sceneAfterMove(named, followers, cast);
+    return kept === named ? rows : kept.map(({ row }) => row);
+  });
 }

@@ -1,7 +1,7 @@
 import { pageTurnId } from '@/lib/actionAttachments';
 import { nameAcross } from '@/lib/castNames';
 import { sameCharacterName } from '@/lib/entityMatch';
-import { nameKey } from '@/lib/namedMemories';
+import { nameKey } from '@/lib/nameKey';
 import { hasPlaceholders } from '@/lib/placeholders';
 import type { PlayState } from '@/lib/playReads';
 import { stateBeforePageOne, stateSlicesOf } from '@/lib/saveCodec';

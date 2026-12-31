@@ -259,7 +259,7 @@ it.each([false, true])('carries stat identities through a full turn with concurr
       ? { narration: event.outcomes[0].raw } : undefined,
   });
   const commit = computeTurnCommit({ result, plan, context: {
-    participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
+    participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
   } });
   expect(commit?.statResponse).not.toBeNull();
   const applied = applyStatResponse(liveStats, commit!.statResponse!, new Set(liveStats.map((s) => s.id)));

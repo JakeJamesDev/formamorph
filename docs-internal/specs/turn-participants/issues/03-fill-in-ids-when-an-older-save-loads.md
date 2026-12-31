@@ -12,7 +12,7 @@ Spec: `docs-internal/specs/turn-participants/spec.md` (The load; Q5, Q6, Q9; Kno
 A player loads a save from an older version and gets the same protection. A later rename or delete in the World Editor does no harm to its old turns. The load itself adds no duplicates from old turns.
 
 - The fill is the last step of the load, on every load path and for legacy saves, in the order the spec gives.
-- It looks a name up in the turn's page snapshots, then through the module's lookup. A name that matches nobody gets null, except on the last turn of the loaded save.
+- It looks a name up in the turn's page snapshots, then through the module's full lookup, old names included. A name that matches nobody gets null, except on the last turn of the loaded save.
 - The rule that gives an id to a name with no id in the cast also runs here, on every load.
 - The **Background Pass Queue**, a new turn, a re-roll and an edit of a story wait for the fill. A later load cancels it. A failed fill logs and ends the wait.
 - The snapshot lookup on each read goes away with its cache and its unit tests. Each behavior those tests cover moves to one of the spec's seams, or the ticket names why it no longer exists.

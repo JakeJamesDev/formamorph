@@ -119,8 +119,8 @@ function toolMemories({ history, overrides, participants, verbatimFloor, diaries
   const turns = applyMemoryOverrides(parseTurns([...history]), overrides);
   return turns.slice(0, Math.max(0, turns.length - verbatimFloor)).flatMap((t, i) => {
     const parsed = readDiaries ? parseTurnContent(history[t.index].content) : null;
-    const diaries = Object.entries(parsed ? turnDiaries(parsed, overrides?.textEdits, participants) : {})
-      .flatMap(([character, text]) => (typeof text === 'string' ? [{ character: character.trim(), text: text.trim() }] : []))
+    const diaries = (parsed ? turnDiaries(parsed, overrides?.textEdits, participants) : [])
+      .flatMap(({ name, text }) => (typeof text === 'string' ? [{ character: name.trim(), text: text.trim() }] : []))
       .filter((d) => d.text && diaryHoldsMemory(d.text));
     const digest = t.summary?.trim() ?? '';
     return digest || diaries.length ? [{ turn: i + 1, digest, diaries }] : [];

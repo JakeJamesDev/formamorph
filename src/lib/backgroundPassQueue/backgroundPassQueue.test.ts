@@ -43,6 +43,9 @@ const turn = ({ id, narration = `Narration of ${id}.`, summary, entities, diarie
 ];
 const historyOf = (...turns: Turn[]) => turns.flatMap(turn);
 
+/** The id of a character that a later turn introduced. */
+const LATER = 'later';
+
 interface Sent {
   request: TransportRequest;
   signal: AbortSignal;
@@ -54,7 +57,7 @@ interface Sent {
   rateLimit: () => Promise<void>;
 }
 
-const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise<void>((resolve) => { setImmediate(resolve); });
 
 function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
   let history = initial;
@@ -93,6 +96,7 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
   };
 
   const env: QueueEnv = {
+    isIntroducedAfter: (id) => id === LATER,
     send: (request) => new Promise<string>((resolve, reject) => {
       sent.push({
         request,
@@ -125,6 +129,7 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
       uncommitted.push({ name: target.name, description });
       dirty = true;
     },
+    adoptIds: (prev) => prev,
     describeItemRequest: (target) => ({
       type: 'inventory', systemPrompt: 'ITEM', silent: true, attachTurnId: target.turnId,
       messages: [{ role: 'user', content: `${target.name} | ${target.narration}` }],
@@ -628,6 +633,22 @@ describe('the due selectors', () => {
     expect(dueDiscoveries(history, ['Zorvak'], namesAsStored, readingNamesFor(true, readings, [], {}))).toEqual([]);
   });
 
+  it('takes a pooled spelling for the character that a stored spelling under it is', () => {
+    const history = [rawTurn({ turnId: 't1', narration: 'The Zorvac nods.', entities: ['Zorvac'] })];
+    const pooled = Object.assign(() => [], { spellings: () => new Map([['Zorvac', 'Zorvak']]) });
+    expect(dueDiscoveries(history, [], namesAsStored, pooled).map((due) => due.name)).toEqual(['Zorvak']);
+    const known = { ...namesAsStored, idOf: (name: string) => (name === 'Zorvac' ? 'guard' : undefined), isNew: (name: string) => name !== 'Zorvac' };
+    expect(dueDiscoveries(history, [], known, pooled)).toEqual([]);
+    const gone = { ...namesAsStored, isDeleted: (name: string) => name === 'Zorvac' };
+    expect(dueDiscoveries(history, [], gone, pooled)).toEqual([]);
+  });
+
+  it('asks one diary for a character that a turn names twice', () => {
+    const history = [rawTurn({ turnId: 't1', narration: 'Grumald nods.', entities: ['Grumald', 'Vexora', 'Thessaly'] })];
+    const participants = { ...namesAsStored, idOf: (name: string) => (name === 'Thessaly' ? 'baker' : 'guard') };
+    expect(dueDiaries(history, participants).map((due) => due.name)).toEqual(['Grumald', 'Thessaly']);
+  });
+
   it('discovers both people of a cluster the model merged (Q76)', () => {
     const text = 'You saw the Zorvak at the gate, and later the Zorvak paused. '
       + 'You saw the Tessaly at the well, and the Tessaly nodded. "Rain soon," she says.';
@@ -725,6 +746,18 @@ describe('diary after discover', () => {
     expect(h.sent[1].request.messages[0].content).toBe(`Mira | ${FERRY_HAND}`);
     await h.sent[1].answer('I met the ferry hand.');
     expect(h.diaryOf('t1', 'Mira')).toBe('I met the ferry hand.');
+  });
+
+  it.each([
+    ['saves the character\'s id with the diary', 'mira', { Mira: 'mira' }],
+    ['saves no id for a character that a later turn introduced', LATER, {}],
+  ])('%s', async (_title, id, ids) => {
+    const history: ChatMessage[] = [{ role: 'user', content: 'wait' }, { role: 'assistant', content: JSON.stringify({ turnId: 't1', narration: 'Mira waves.', entities: ['Mira'], characterIds: {} }) }];
+    const h = host(history, { ...cast, describeCharacters: false, entityNames: ['Mira'], participants: { ...namesAsStored, idOf: () => id } });
+    h.render();
+    await h.sent[0].answer('I met the ferry hand.');
+    expect(h.diaryOf('t1', 'Mira')).toBe('I met the ferry hand.');
+    expect(parseTurnContent(h.history()[1].content)!.characterIds).toEqual(ids);
   });
 
   it('writes a known entity\'s diary at once', () => {

@@ -4,6 +4,7 @@ import { isHiddenAt, positionsIn } from './entityPlaces';
 import { findNameMatches } from './entityMatch';
 import type { StrangerLabels } from './locationContext';
 import { startPlacesOf } from './entityPlaces';
+import { nameKey } from './nameKey';
 
 /**
  * Scene Presence: for every entity, where it is, whether the player has met it, whether it is in scene, and
@@ -19,6 +20,8 @@ export type Where = 'here' | 'connected' | 'elsewhere';
 /** One assistant turn as presence reads it: who took part, and where it took place. */
 export interface SceneTurn {
   participants: readonly string[];
+  /** The character id of each participant, in the same order, where the turn's saved ids give one. */
+  ids?: readonly (string | undefined)[];
   /** Absent on turns saved before the field; such a turn never cuts the window. */
   locationId?: string;
 }
@@ -74,8 +77,6 @@ export interface Presence {
   /** Everyone whose name the player knows, wherever they are. */
   known: EntityPresence[];
 }
-
-const nameKey = (name: string) => name.trim().toLowerCase();
 
 /** Whether `entity` hides its true name while unmet: it has a Stranger Name. */
 const hidesName = (entity: Pick<Entity, 'strangerName'>): boolean => entity.strangerName !== undefined;
@@ -148,8 +149,8 @@ function participantIds(
   for (let i = turns.length - 1, seen = 0; i >= 0 && seen < IN_SCENE_TURNS; i--, seen++) {
     const turn = turns[i];
     if (turn.locationId !== undefined && turn.locationId !== locationId) cut = true;
-    for (const name of turn.participants) {
-      const id = idByName.get(nameKey(name));
+    for (const [at, name] of turn.participants.entries()) {
+      const id = turn.ids?.[at] ?? idByName.get(nameKey(name));
       if (id && (!cut || followers.has(id))) out.add(id);
     }
   }

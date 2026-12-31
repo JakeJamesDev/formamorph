@@ -3,7 +3,7 @@
  * name after the send, and the history, the player's action and the reply can still use the earlier one.
  */
 import { findEntityMatches, matchNamesLoose } from './entityMatch';
-import { nameKey } from './namedMemories';
+import { nameKey } from './nameKey';
 import type { CandidateExclusions } from './characterCandidates';
 import type { Entity, GameLocation } from '@/types';
 

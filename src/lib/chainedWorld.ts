@@ -9,7 +9,8 @@ import { startsMet } from './presence';
 import { materializeDiscoveredEntity } from './runtimeCharacters';
 import { baseWritesOf } from './worldWrites';
 import { isScriptPinOf, pinId } from './scriptPins';
-import { nameKey, namedId } from './namedMemories';
+import { nameKey } from './nameKey';
+import { namedId } from './namedMemories';
 
 /** The id a turn's own digest row carries when the state names no turn. */
 // eslint-disable-next-line no-restricted-syntax -- a row id

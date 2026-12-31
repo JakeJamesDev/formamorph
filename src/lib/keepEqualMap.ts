@@ -35,6 +35,14 @@ export function useKeepEqualList<L extends readonly unknown[]>(next: L): L {
   }, [next]);
 }
 
+/** The previous value while the new one serializes the same. */
+export function useContentKeyed<T>(value: T): T {
+  const kept = useRef<{ key: string; value: T } | null>(null);
+  const key = JSON.stringify(value);
+  if (kept.current?.key !== key) kept.current = { key, value };
+  return kept.current.value;
+}
+
 /** Equal when both objects hold the same fields, each the same value; an array field compares element by element. */
 export function shallowEqualRow<T extends object>(a: T, b: T): boolean {
   if (a === b) return true;

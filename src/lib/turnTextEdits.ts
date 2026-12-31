@@ -5,7 +5,7 @@
  * The AI's original stays on the turn; readers resolve this layer when they read, so clearing a change
  * restores the original. Every writer hands back the same object when it changes nothing.
  */
-import type { TurnParticipants } from '@/lib/turnParticipants';
+import { refOf, refOn, sameCharacter, type CharacterRef, type TurnParticipants } from '@/lib/turnParticipants';
 
 /** One change to one piece of AI text. `text` absent: the AI's text stands, as with a delete-only change.
  *  `source` separates a player rewrite (intent) from a kept regenerate (fresher AI text). */
@@ -105,12 +105,6 @@ export function withoutMemoryChanges(layer: TurnTextEdits): TurnTextEdits {
   return Object.keys(layer).reduce((at, id) => withMemory(at, id, undefined), layer);
 }
 
-/** The key two spellings of one diary name share: they match without case. */
-export const diaryKey = (name: string) => name.trim().toLowerCase();
-
-/** Whether two spellings name one diary. */
-export const sameDiary = (a: string, b: string) => diaryKey(a) === diaryKey(b);
-
 /** `layer` with `turnId`'s diary entry for `name` set to `edit`, pruning what is left empty. */
 function withDiary(layer: TurnTextEdits, turnId: string, name: string, edit: TextEdit | undefined): TurnTextEdits {
   const record = layer[turnId];
@@ -145,26 +139,26 @@ export function withDiaryDeleted(layer: TurnTextEdits, turnId: string, name: str
   return withDiary(layer, turnId, name, deletedAs(was, deleted));
 }
 
-/** Whether `turnId` keeps a diary under `key` for the character now named `name`. Names match without case. */
-const isDiaryOf = (key: string, turnId: string, name: string, participants: TurnParticipants): boolean =>
-  sameDiary(participants.nameNow(key, turnId), name);
+/** Whether `turnId` keeps a diary under `key` for `who`. */
+const isDiaryOf = (key: string, turnId: string, who: string | CharacterRef, participants: TurnParticipants): boolean =>
+  sameCharacter(refOn(participants, key, turnId), refOf(who));
 
-/** Whether `turnId`'s diary entry for the character now named `name` is deleted. */
-export function isDiaryDeleted(layer: TurnTextEdits | undefined, turnId: string, name: string, participants: TurnParticipants): boolean {
-  return Object.entries(layer?.[turnId]?.diaries ?? {}).some(([key, edit]) => edit.deleted && isDiaryOf(key, turnId, name, participants));
+/** Whether `turnId`'s diary entry for `who` is deleted. */
+export function isDiaryDeleted(layer: TurnTextEdits | undefined, turnId: string, who: string | CharacterRef, participants: TurnParticipants): boolean {
+  return Object.entries(layer?.[turnId]?.diaries ?? {}).some(([key, edit]) => edit.deleted && isDiaryOf(key, turnId, who, participants));
 }
 
-/** Whether the diary of the character now named `name` carries a change on any turn. */
-export const hasDiaryChanges = (layer: TurnTextEdits, name: string, participants: TurnParticipants): boolean =>
-  Object.entries(layer).some(([turnId, record]) => Object.keys(record.diaries ?? {}).some((key) => isDiaryOf(key, turnId, name, participants)));
+/** Whether the diary of `who` carries a change on any turn. */
+export const hasDiaryChanges = (layer: TurnTextEdits, who: string | CharacterRef, participants: TurnParticipants): boolean =>
+  Object.entries(layer).some(([turnId, record]) => Object.keys(record.diaries ?? {}).some((key) => isDiaryOf(key, turnId, who, participants)));
 
-/** Every change to the diary of the character now named `name` gone, on every turn and spelling. Memory and other
+/** Every change to the diary of `who` gone, on every turn and spelling. Memory and other
  *  diaries' changes stay. */
-export function withoutDiaryChanges(layer: TurnTextEdits, name: string, participants: TurnParticipants): TurnTextEdits {
+export function withoutDiaryChanges(layer: TurnTextEdits, who: string | CharacterRef, participants: TurnParticipants): TurnTextEdits {
   let out = layer;
   for (const [turnId, record] of Object.entries(layer)) {
     for (const key of Object.keys(record.diaries ?? {})) {
-      if (isDiaryOf(key, turnId, name, participants)) out = withDiary(out, turnId, key, undefined);
+      if (isDiaryOf(key, turnId, who, participants)) out = withDiary(out, turnId, key, undefined);
     }
   }
   return out;
