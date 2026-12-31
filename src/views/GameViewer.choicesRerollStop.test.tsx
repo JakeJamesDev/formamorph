@@ -1,16 +1,17 @@
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { parseTurnContent } from '@/lib/turnDigest';
-import { callingTool, offerToolsToNarration } from '@/test/moveTurns';
+import { offerToolsToNarration } from '@/test/moveTurns';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 import type { PlayerStat, Script, Trait, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
-/** A Stop during a choices re-roll puts the turn's own choices back, and the stopped re-roll writes nothing more. */
+/** What the game view shows and lands around a stopped choices re-roll. The Stop itself is in
+ *  `src/lib/gameActions/choicesRerollStop.test.ts`. */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 /** Holds the script runs of one kind open, as a slow script would, until the test lets them end. */
@@ -60,8 +61,6 @@ const brave: Trait = {
 const BOARD = script('board', 'after', 'turn.choices.push("Board " + turn.number);');
 /** An On Call run of a new turn switches Brave, whose script reads that turn's page: still empty, so any text is another turn's. */
 const PEEK = { ...scriptWorldTool('peek', 'peek', 'traits.Brave.enabled = true;', 'call'), offeredTo: ['narration'] };
-/** A before box gives the replay a run to be held in. */
-const BOX = script('box', 'before', 'stats.Vigor.value += 1;');
 
 // The world's older optional arrays have no place here, so the literal is cast.
 const worldOf = (scripts: readonly Script[]): World => ({
@@ -89,15 +88,6 @@ const stored = (turn: ReturnType<typeof turnState>) => parseTurnContent(turn.his
 let choiceCalls = 0;
 /** Whether the endpoint leaves each choices request open: 'bare' answers nothing, 'partial' streams one row first. */
 let holdChoices: '' | 'bare' | 'partial' = '';
-/** Holds every narration until `answer` is called. */
-let heldNarration: { wait: Promise<void>; answer: () => void } | null = null;
-const holdNarration = () => {
-  let answer = () => {};
-  heldNarration = { wait: new Promise<void>((resolve) => { answer = resolve; }), answer };
-  return () => { answer(); heldNarration = null; };
-};
-/** The new turn's scripts before the AI ran, and its narration request is out. */
-const narrating = () => waitFor(() => expect(gameplay().fullMessageHistory.at(-1)?.role).toBe('user'));
 
 function stubEndpoint() {
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
@@ -116,7 +106,6 @@ function stubEndpoint() {
       }), { headers: { 'Content-Type': 'text/event-stream' } });
     }
     if (system.includes('stat tracker')) return sseResponse(sseReply('No changes.'));
-    await heldNarration?.wait;
     return sseResponse(sseReply('The bell rings.'));
   }));
 }
@@ -169,11 +158,6 @@ async function rerollHeldAtRequest(how: 'bare' | 'partial' = 'bare') {
   await waitFor(() => expect(choiceCalls).toBe(asked + 1));
   await waitFor(() => expect(gameplay().isWaitingForAI).toBe(true));
 }
-async function rerollHeldAt(kind: string) {
-  gate.hold(kind);
-  fireEvent.click(rerollButton());
-  await waitFor(() => expect(gate.started).toBe(1));
-}
 /** The Traits tab's checkbox for Brave. */
 async function braveBox() {
   act(() => gameplay().setActiveTab('traits'));
@@ -192,30 +176,15 @@ beforeEach(async () => {
   live = null;
   choiceCalls = 0;
   holdChoices = '';
-  heldNarration = null;
   gate.on = '';
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
   localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
   offerToolsToNarration();
 });
-afterEach(() => { gate.open(); heldNarration?.answer(); vi.unstubAllGlobals(); });
+afterEach(() => { gate.open(); vi.unstubAllGlobals(); });
 
 describe('a Stop while the choices request runs', () => {
-  it.each<[string, Script[], 'bare' | 'partial']>([
-    ['partial reply, no choices script', [], 'partial'], ['bare reply, a choices script', [BOARD], 'bare'],
-  ])('puts the turn’s choices back at the press (%s)', async (_label, scripts, how) => {
-    const turn = await start(scripts);
-    await rerollHeldAtRequest(how);
-    await waitFor(() => expect(gameplay().choices).toEqual(how === 'partial' ? ['Wait 3', 'Go 3'] : []));
-    stop();
-    expect(gameplay().isWaitingForAI).toBe(false);
-    expect(turnState()).toEqual(turn);
-    await runOut();
-    await idle();
-    expect(turnState()).toEqual(turn);
-  });
-
   it('shows the turn’s choices when the player pages back and forward, and once a newer turn passes it', async () => {
     const turn = await start([BOARD]);
     await rerollHeldAtRequest();
@@ -238,74 +207,6 @@ describe('a Stop while the choices request runs', () => {
 });
 
 describe('a stopped choices re-roll', () => {
-  it.each([['before'], ['after']])('writes nothing when the %s run the Stop found open ends', async (kind) => {
-    const turn = await start([BOX, BOARD]);
-    await rerollHeldAt(kind);
-    stop();
-    expect(turnState()).toEqual(turn);
-    await letGo();
-    await idle();
-    expect(turnState()).toEqual(turn);
-  });
-
-  it.each([['before'], ['after']])('writes nothing into a turn sent after it, when its %s run ends under that turn', async (kind) => {
-    const turn = await start([BOX, BOARD]);
-    await rerollHeldAt(kind);
-    stop();
-    await idle();
-    callingTool('peek', () => heldNarration?.wait);
-    const release = holdNarration();
-    // The new turn's own runs pass; the old re-roll's run stays held.
-    gate.on = '';
-    send('I leave.');
-    await narrating();
-    expect(gameplay().choices).toEqual([]);
-    await letGo();
-    expect(gameplay().choices).toEqual([]);
-    expect(gameplay().isWaitingForAI).toBe(true);
-    release();
-    await landed(3);
-    const after = turnState();
-    expect(after.choices).toEqual(['Wait 4', 'Go 4', 'Board 3']);
-    expect(stored(after)).toEqual(after.choices);
-    expect(after.pages[2].choices).toEqual(after.choices);
-    expect(statValue('seen')).toBe(0);
-    // The stopped turn is in the past as it was.
-    expect(after.history.slice(0, 4)).toEqual(turn.history);
-  });
-
-  it('shows nothing of a new turn’s scripted choices before its scripts set them', async () => {
-    await start([BOX, BOARD]);
-    await rerollHeldAt('before');
-    stop();
-    await idle();
-    const release = holdNarration();
-    const open = gate.open;
-    gate.hold('after');
-    send('I leave.');
-    await narrating();
-    // The re-roll's run ends while the new turn holds its choices for its script batch.
-    open();
-    await runOut();
-    release();
-    await waitFor(() => expect(gate.started).toBe(1));
-    await runOut();
-    expect(gameplay().choices).toEqual([]);
-    await letGo();
-    await landed(3);
-    expect(gameplay().choices).toEqual(['Wait 4', 'Go 4', 'Board 3']);
-  });
-
-  it('leaves a script run between turns the finished turn to read, while the stopped replay is still open', async () => {
-    await start([BOX, BOARD]);
-    await rerollHeldAt('before');
-    stop();
-    await idle();
-    fireEvent.click(await braveBox());
-    await waitFor(() => expect(statValue('seen')).toBe('The bell rings.'.length));
-    await letGo();
-  });
-
   it.each([['was open at the Stop', false], ['ended while the re-roll ran', true]])('lands the switch run of a player’s trait toggle that %s', async (_label, early) => {
     const turn = await start([BOARD]);
     const box = await braveBox();
@@ -319,42 +220,6 @@ describe('a stopped choices re-roll', () => {
     if (!early) await letGo();
     await waitFor(() => expect(statValue('vigor')).toBe(80));
     await waitFor(() => expect(gameplay().fullMessageHistory.at(-1)!.content).toContain('Brave now.'));
-    expect(gameplay().choices).toEqual(turn.choices);
-  });
-
-  it('lands nothing and puts nothing back over a save loaded while the re-roll ran', async () => {
-    await start([BOX, BOARD]);
-    await act(async () => { await gameplay().saveGame('slot'); });
-    const id = (await getAllSaveRecords()).find((record) => record.name === 'slot')!.id;
-    send('I go on.');
-    await landed(3);
-    await rerollHeldAt('before');
-    await act(async () => { await gameplay().loadGame(id); });
-    await runOut();
-    const loaded = turnState();
-    expect(loaded.choices).toEqual(['Wait 2', 'Go 2', 'Board 2']);
-    await letGo();
-    expect(turnState()).toEqual(loaded);
-    expect(gameplay().isWaitingForAI).toBe(false);
-  });
-
-  it('leaves the AI context entries of a loaded save alone', async () => {
-    const turn = await start([]);
-    await act(async () => { await gameplay().saveGame('slot'); });
-    const id = (await getAllSaveRecords()).find((record) => record.name === 'slot')!.id;
-    cleanup();
-    live = null;
-    await mount([], { initialSaveId: id });
-    await waitFor(() => expect(gameplay().gameStates).toHaveLength(2));
-    await idle();
-    const { __baseline } = window as unknown as { __baseline: { getDebugTurns: () => unknown[] } };
-    const entries = __baseline.getDebugTurns();
-    await rerollHeldAtRequest();
-    stop();
-    expect(gameplay().choices).toEqual(turn.choices);
-    await idle();
-    await runOut();
-    expect(__baseline.getDebugTurns()).toEqual(entries);
     expect(gameplay().choices).toEqual(turn.choices);
   });
 });

@@ -84,15 +84,16 @@ export function stubMoveEndpoint(narration: string, replies: MoveReplies, narrat
   return { sent, after, entityBodies, entityRequests };
 }
 
-/** The narration request calls the Tool `name` once, after `wait`, then the endpoint stubbed before answers as usual. */
-export function callingTool(name: string, wait?: () => Promise<void> | undefined) {
+/** The narration request calls the Tool `name` `times` times in a row, after `wait`, then the endpoint stubbed before answers as usual. */
+export function callingTool(name: string, wait?: () => Promise<void> | undefined, times = 1) {
   const answer = vi.mocked(fetch);
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(init.body as string) as { messages: { role: string }[]; tools?: unknown[] } : null;
-    if (body?.tools?.length && !body.messages.some((m) => m.role === 'tool')) {
+    const done = body?.messages.filter((m) => m.role === 'tool').length ?? 0;
+    if (body?.tools?.length && done < times) {
       await wait?.();
       return sseResponse([
-        sseFrame({ tool_calls: [{ index: 0, id: 'call-0', type: 'function', function: { name, arguments: '{}' } }] }),
+        sseFrame({ tool_calls: [{ index: 0, id: `call-${done}`, type: 'function', function: { name, arguments: '{}' } }] }),
         sseFrame({}, 'tool_calls'),
         'data: [DONE]\n\n',
       ]);

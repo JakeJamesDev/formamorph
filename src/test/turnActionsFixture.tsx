@@ -70,11 +70,15 @@ const kindOf = (system: string) => {
   if (system.includes('stat tracker')) return 'stats';
   if (system.includes('recording what one turn of an interactive story changed')) return 'summary';
   if (system.includes('how much time passes in a story')) return 'clock';
+  if (system.includes('You track the weather')) return 'weather';
+  if (system.includes('You keep track of where the player character is')) return 'playerPlace';
+  if (system.includes('answer one question about the player character')) return 'moveCheck';
   return 'narration';
 };
 const REPLIES: Record<string, string> = {
   choices: '1. Walk on\n2. Wait', entityMoves: '{}', router: 'NONE', inventory: '{"operations": []}', stats: '{}', statPick: '', skillUses: '{"uses": []}',
   summary: 'The ferry bell rang.', clock: '1 hour', narration: 'The ferry bell rings twice.',
+  weather: 'NONE', playerPlace: 'NONE', moveCheck: 'Yes',
 };
 
 /** A reply that streams `frames`, then stays open until the request is stopped. */

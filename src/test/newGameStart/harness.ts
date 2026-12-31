@@ -1,6 +1,7 @@
 // The New Game Actions family over real stores and a recording port. Nothing here mounts anything.
 import { trackRuntimeIds } from '@/lib/followerBook';
 import { playWorldOfStored } from '@/lib/gameActions/crossWorldLoad';
+import { parseSkills } from '@/lib/skills';
 import { newGameActionsOver } from '@/lib/gameActions/newGameActions';
 import { createPlayContext, type PlayInputs } from '@/lib/gameActions/playContext';
 import { createRunControl } from '@/lib/gameActions/runControl';
@@ -61,7 +62,8 @@ function placeholderSessionOver(world: PlayInputs['playWorld'], before: Placehol
 /** One unmounted game on `raw`. `effects` lists every write outside the stores, in order. */
 export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlaythrough(), rolls = {}, followerBook = false, library = { persona: null, additions: [] } }: HostOptions = {}) {
   const world = migrateWorld(structuredClone(raw));
-  const playWorld = playWorldOfStored(world);
+  // The stored world's reader leaves the Skills out, as no load reads them; the turn does.
+  const playWorld: PlayInputs['playWorld'] = { ...playWorldOfStored(world), skills: parseSkills(world.skills) };
   const playStore = createPlaythroughStore(held);
   if (followerBook) trackRuntimeIds(playStore);
   const viewStore = createGameViewStore();

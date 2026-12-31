@@ -13,6 +13,7 @@ import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { newGameHost } from '@/test/newGameStart/harness';
 import { setupTurnActions } from '@/test/turnActionsFixture';
 import { waitSoon } from '@/test/waitSoon';
+import type { AiSettingsSnapshot } from '@/lib/aiRequest/aiRequestSpec';
 import type { AITurnResult, SaveRecord, World } from '@/types';
 
 type TurnOptions = NonNullable<Parameters<typeof setupTurnActions>[0]>;
@@ -25,6 +26,7 @@ export interface PlayedGameOptions extends Pick<TurnOptions, 'offersTools' | 'pl
   /** Each request kind's reply, in place of its canned one. */
   replies?: Partial<Record<string, Reply>>;
   settings?: Partial<Settings>;
+  thinkingMode?: AiSettingsSnapshot['thinkingMode'];
 }
 
 /** Sets up a suite of played games: no chrome delay, no saves left over, and the endpoint stub gone after each test. */
@@ -35,6 +37,21 @@ export const playedGameSuite = () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 };
 
+/** A reply that sends `text` once `ready` settles. */
+export const heldReply = (ready: Promise<unknown>, text: string) => new Response(new ReadableStream<Uint8Array>({
+  async start(controller) {
+    await ready;
+    for (const frame of sseReply(text)) controller.enqueue(new TextEncoder().encode(frame));
+    controller.close();
+  },
+}), { headers: { 'Content-Type': 'text/event-stream' } });
+
+/** Lets the runs that a landing or a Stop left open finish, so a test can show that nothing more lands. */
+export const drained = async () => {
+  for (let n = 0; n < 50; n += 1) await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+};
+
 /** Long enough for a loaded machine; every wait ends as soon as its check holds. */
 const LIMIT_MS = 5000;
 
@@ -43,7 +60,7 @@ const LIMIT_MS = 5000;
  * families. What only the game view holds is absent: its panels, its page reads, the Background Pass Queue, the stat
  * bar timers and the landing of writes held while a turn ran. A test of those mounts the view.
  */
-export const playedGame = (world: World, { host: hostOptions, replies = {}, settings, ...turnOptions }: PlayedGameOptions = {}) => {
+export const playedGame = (world: World, { host: hostOptions, replies = {}, settings, thinkingMode, ...turnOptions }: PlayedGameOptions = {}) => {
   const host = newGameHost(world, hostOptions);
   const { playStore, viewStore, play, run } = host;
   const bodies = (kind: string) => t.sent.filter((request) => request.kind === kind).map(({ body }) => body);
@@ -61,6 +78,12 @@ export const playedGame = (world: World, { host: hostOptions, replies = {}, sett
     t.live.values = { ...t.live.values, reads: { ...reads, settings: { ...reads.settings, ...over } } };
   };
   if (settings) setSettings(settings);
+  if (thinkingMode) {
+    const { reads, transport } = t.live.values;
+    t.live.values = {
+      ...t.live.values, reads: { ...reads, settings: { ...reads.settings, thinkingMode }, aiSnapshot: { ...reads.aiSnapshot, thinkingMode } }, transport: { ...transport, settings: { ...transport.settings, thinkingMode } },
+    };
+  }
   const gate = { mounted: true };
   const stopCleanup = watchBetweenTurnsCleanup({ playStore, run, cleanup: t.landing.cleanupBetweenTurns });
 

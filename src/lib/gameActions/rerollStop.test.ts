@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeManualEntityStat } from '@/lib/manualStatEdit';
 import { harborWorld } from '@/test/harborWorld';
-import { playedGame, playedGameSuite, type PlayedGame } from '@/test/playedGame';
+import { drained, playedGame, playedGameSuite, type PlayedGame } from '@/test/playedGame';
 import { hanging } from '@/test/turnActionsFixture';
 import { waitSoon } from '@/test/waitSoon';
 import type { Dictionary, Effect, Entity, PlayerStat, Script, Trait, World, WorldOption } from '@/types';
@@ -110,12 +110,6 @@ let holdStats = false;
 let failStats = false;
 let holdNarration = false;
 
-/** Lets every step a stopped re-roll still has queued run out. */
-const runOut = async () => {
-  for (let n = 0; n < 50; n += 1) await new Promise((resolve) => { setImmediate(resolve); });
-  await new Promise((resolve) => { setTimeout(resolve, 20); });
-};
-
 /** A game whose second turn just ended, with everything the After the AI script writes in place. */
 async function start(scripts: readonly Script[] = [], options: { ticks?: boolean } = {}) {
   game = playedGame(worldOf(scripts, options), {
@@ -147,7 +141,7 @@ async function rerollHeldAt(...kinds: string[]) {
 const letGo = async () => {
   gate.on = [];
   gate.open();
-  await runOut();
+  await drained();
 };
 
 beforeEach(() => {
@@ -173,7 +167,7 @@ describe('a stopped stat re-roll, with a before-box script that writes', () => {
     expect(turnState()).toEqual(turn);
     game.actions.abortGeneration();
     await game.settled();
-    await runOut();
+    await drained();
     expect(turnState()).toEqual(turn);
   });
 
@@ -209,7 +203,7 @@ describe('a stopped stat re-roll, with a before-box script that writes', () => {
     game.actions.handleRegenerateStats();
     await waitSoon(() => expect(game.calls('stats')).toBeGreaterThan(2));
     await game.settled();
-    await runOut();
+    await drained();
     expect(turnState()).toEqual(turn);
   });
 });
@@ -288,7 +282,7 @@ describe('a stopped stat re-roll', () => {
     const { id } = await game.save();
     await rerollHeldAt('after');
     await game.load(id);
-    await runOut();
+    await drained();
     const loaded = turnState();
     await letGo();
     expect(turnState()).toEqual(loaded);
@@ -301,7 +295,7 @@ describe('a stopped stat re-roll', () => {
     game.actions.handleRegenerateStats();
     await waitSoon(() => expect(game.calls('stats')).toBe(3));
     await game.settled();
-    await runOut();
+    await drained();
     const vigor = (state: ReturnType<typeof turnState>) => state.globalStats.find((s) => s.id === 'vigor')!.value;
     expect(vigor(turnState())).toBe(vigor(turn) - 11);
     expect(game.turn().stat_changes).toEqual([{ vigor: -20 }]);

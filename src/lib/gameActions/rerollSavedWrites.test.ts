@@ -1,27 +1,17 @@
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bodyFixture } from '@/test/bodyFixture';
-import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { scriptWorldTool } from '@/test/worldToolFixtures';
-
-import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
-import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseTurnContent } from '@/lib/turnDigest';
+import { bodyFixture } from '@/test/bodyFixture';
+import { harborWorld } from '@/test/harborWorld';
+import { callingTool } from '@/test/moveTurns';
+import { drained, playedGame, playedGameSuite, reopened, type PlayedGame, type PlayedGameOptions } from '@/test/playedGame';
+import { scriptWorldTool } from '@/test/worldToolFixtures';
 import type { Effect, Entity, Item, PlayerStat, Script, Tool, Trait, World } from '@/types';
-import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
 /** The Effect and Body writes a turn saves, in its re-rolls: they land again as saved, as the turn's did. */
 
-vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
-vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
-vi.mock('react-toastify', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
-  ToastContainer: () => null,
-}));
+playedGameSuite();
 
-const ENDPOINT = 'http://127.0.0.1:5190/v1/chat/completions';
-const MODEL = 'm';
 const stat = (id: string, name: string): PlayerStat => ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] });
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });
 const tool = (code: string): Tool => ({ ...scriptWorldTool('fetch', 'fetch', code, 'call'), offeredTo: ['narration'] });
@@ -39,12 +29,8 @@ const worldOf = (code: string, scripts: Script[] = []): World => ({
   effects: [steady], items: [GEM], tools: [tool(code)], scripts,
 });
 
-let live: TestGameplay | null = null;
-const Probe = () => { live = useTestGameplay(); return null; };
-const gameplay = () => {
-  if (!live) throw new Error('no gameplay yet');
-  return live;
-};
+let game: PlayedGame;
+const gameplay = () => game.state();
 const valueOf = (id: string) => gameplay().globalStats.find((s) => s.id === id)?.value;
 /** What the Tool's Effect moved, as the game holds it now. A re-roll gives a copy a new id, so ids are left out. */
 const landed = () => ({
@@ -59,92 +45,41 @@ const log = () => gameplay().logEntries.map(({ text }) => text);
 let toolCalls = 1;
 /** What each Inventory pass returns. */
 let pass: object[] = [];
-/** The lines of each stat request that name a stat. */
-let asked: string[][] = [];
-function stubEndpoint() {
-  const calls = { stats: 0, choices: 0 };
-  let called = 0;
-  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
-    if (!init?.body) return new Response(JSON.stringify({ data: [{ id: MODEL }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    const { messages, tools } = JSON.parse(init.body as string) as { messages: { role: string; content: string }[]; tools?: unknown[] };
-    const system = messages.find((m) => m.role === 'system')?.content ?? '';
-    if (tools?.length && messages.filter((m) => m.role === 'tool').length < toolCalls) {
-      called += 1;
-      return sseResponse([
-        sseFrame({ tool_calls: [{ index: 0, id: `call-${called}`, type: 'function', function: { name: 'fetch', arguments: '{}' } }] }),
-        sseFrame({}, 'tool_calls'),
-        'data: [DONE]\n\n',
-      ]);
-    }
-    if (system.includes('inventory keeper')) return sseResponse(sseReply(JSON.stringify({ operations: pass })));
-    if (system.includes('stat tracker')) {
-      calls.stats += 1;
-      asked.push(messages.flatMap((m) => m.content.split('\n')).filter((line) => /Nerve|Luck|Vigor/.test(line)));
-      return sseResponse(sseReply('{"Global Stats": {"Vigor": 0}}'));
-    }
-    if (system.includes('player choice writer')) {
-      calls.choices += 1;
-      return sseResponse(sseReply(`1. Walk ${calls.choices}\n2. Wait`));
-    }
-    return sseResponse(sseReply('The ferry bell rings twice.'));
-  }));
-  return calls;
-}
-
-beforeEach(async () => {
-  live = null;
-  pass = [];
-  asked = [];
+beforeEach(() => {
   toolCalls = 1;
-  for (const { id } of await getAllSaveRecords()) await deleteSaveRecord(id);
-  localStorage.clear();
-  localStorage.setItem('FORMAMORPH_endpointUrl', ENDPOINT);
-  localStorage.setItem('FORMAMORPH_modelName', MODEL);
-  localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
-  localStorage.setItem('FORMAMORPH_toolsEnabled', 'true');
-  localStorage.setItem('FORMAMORPH_reasoningSupport', JSON.stringify({
-    [`${ENDPOINT}|${MODEL}`]: { ...UNKNOWN_REASONING_CAPABILITY, reasons: false, levels: [], tools: true, sources: { reasons: 'native', levels: 'native', tools: 'native' } },
-  }));
+  pass = [];
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+/** The lines of each stat request that name a stat. */
+const asked = () => game.bodies('stats').map((body) => (JSON.parse(body) as { messages: { content: string }[] }).messages
+  .flatMap(({ content }) => content.split('\n')).filter((line) => /Nerve|Luck|Vigor/.test(line)));
 
-const statsButton = () => screen.getAllByRole('button', { name: 'Regenerate Stats' }).at(-1)!;
-async function sendTurn() {
-  fireEvent.change(await screen.findByPlaceholderText(/Type your action/), { target: { value: 'I wait.' } });
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled());
-  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-  await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
-  await waitFor(() => expect(statsButton()).toBeEnabled());
-}
+const options = (): PlayedGameOptions => ({
+  offersTools: true,
+  replies: {
+    inventory: () => JSON.stringify({ operations: pass }), stats: '{"Global Stats": {"Vigor": 0}}', choices: (nth) => `1. Walk ${nth}\n2. Wait`,
+    narration: 'The ferry bell rings twice.',
+  },
+});
 async function playTurn(world: World) {
-  renderGameViewer(world, { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
-  await screen.findByPlaceholderText(/Type your action/);
-  const calls = stubEndpoint();
+  game = playedGame(world, options());
+  game.start({ persona: { ref: { source: 'world', entityId: 'ash' } } });
+  callingTool('fetch', undefined, toolCalls);
   const from = log().length;
-  await sendTurn();
-  return { calls, lines: () => log().slice(from) };
+  await game.send('I wait.');
+  return { lines: () => log().slice(from) };
 }
-async function rerollStats(calls: { stats: number }) {
-  const before = calls.stats;
-  fireEvent.click(statsButton());
-  await waitFor(() => expect(calls.stats).toBe(before + 1));
-  await waitFor(() => expect(statsButton()).toBeEnabled());
-}
-/** Lets the runs that a landing starts and nobody awaits finish. */
-const rest = () => act(() => new Promise((resolve) => { setTimeout(resolve, 80); }));
 /** Plays the turn and re-rolls its stats: the state and log lines that each left. */
 async function playAndReroll(world: World) {
-  const { calls, lines } = await playTurn(world);
-  await rest();
+  const { lines } = await playTurn(world);
+  await drained();
   const turn = { state: landed(), lines: lines() };
   const from = log().length;
-  await rerollStats(calls);
-  await rest();
+  await game.rerollStats();
+  await drained();
   return { turn, again: { state: landed(), lines: log().slice(from) } };
 }
-const storedTurn = () => parseTurnContent(gameplay().fullMessageHistory.filter((m) => m.role === 'assistant').at(-1)!.content)!;
 /** Rewrites the stored turns as a save written before its On Call calls stored `field` holds them. */
-const dropSaved = (field: 'effects' | 'bodies') => act(() => gameplay().setFullMessageHistory((history) => history.map((message) => {
+const dropSaved = (field: 'effects' | 'bodies') => game.playStore.set('fullMessageHistory', (history) => history.map((message) => {
   const turn = message.role === 'assistant' ? parseTurnContent(message.content) : null;
   if (!turn?.toolCalls) return message;
   const calls = turn.toolCalls.map(({ writes, ...call }) => {
@@ -152,12 +87,11 @@ const dropSaved = (field: 'effects' | 'bodies') => act(() => gameplay().setFullM
     return { ...call, writes: old };
   });
   return { ...message, content: JSON.stringify({ ...turn, toolCalls: calls }) };
-})));
-
+}));
 /** Rewrites the stored turns as a save from before an Effect call kept its place among the item calls. */
-const dropPlaces = () => act(() => gameplay().setFullMessageHistory((history) => history.map((message) => (
+const dropPlaces = () => game.playStore.set('fullMessageHistory', (history) => history.map((message) => (
   { ...message, content: String(message.content).replace(/,"itemCallsBefore":\d+/g, '') }
-))));
+)));
 
 const APPLY = 'effects.Steady.apply(persona);';
 const hit = script('b', 'before', 'persona.stats.Nerve.value -= 10;');
@@ -184,13 +118,13 @@ describe('a stat re-roll of a turn whose On Call Tool wrote Effects', () => {
     expect(turn.state).toMatchObject({ nerve, gems: ops.length });
     expect(again).toEqual(turn);
     // The re-roll asks after the pass, where the turn asked before it (Q42).
-    if (!ops.length) expect(asked[1]).toEqual(asked[0]);
+    if (!ops.length) expect(asked()[1]).toEqual(asked()[0]);
   });
 
   it('lands a later call over an earlier call’s Effect', async () => {
     toolCalls = 2;
     const { turn, again } = await playAndReroll(worldOf(`if (persona.effects.length) persona.stats.Nerve.value = 20; else { ${APPLY} }`));
-    expect(storedTurn().toolCalls).toHaveLength(2);
+    expect(game.turn().toolCalls).toHaveLength(2);
     expect(turn.state).toMatchObject({ nerve: 20, copies: [HELD] });
     expect(again.state).toEqual(turn.state);
   });
@@ -213,27 +147,27 @@ describe('a stat re-roll of a turn whose On Call Tool wrote Effects', () => {
 
   it('shows its message and its image once', async () => {
     const world = worldOf(`player.show("Harbor"); player.tell("Steady now."); ${APPLY}`);
-    const { calls } = await playTurn({
+    await playTurn({
       ...world,
       worldOverview: { ...world.worldOverview, mediaList: { 'm-harbor': { id: 'm-harbor', name: 'Harbor', kind: 'image', data: 'data:image/png;base64,AAAA' } } },
     });
-    await rest();
+    await drained();
     const shown = Object.values(gameplay().scriptTells).flat();
     expect(shown).toHaveLength(2);
-    await rerollStats(calls);
-    await rest();
+    await game.rerollStats();
+    await drained();
     expect(Object.values(gameplay().scriptTells).flat()).toEqual(shown);
     expect(landed().copies).toEqual([HELD]);
   });
 
   it('changes no Effect for a call saved without Effect writes', async () => {
-    const { calls } = await playTurn(worldOf(`stats.Vigor.value += 1; ${APPLY}`));
-    await rest();
+    await playTurn(worldOf(`stats.Vigor.value += 1; ${APPLY}`));
+    await drained();
     expect(landed().copies).toEqual([HELD]);
     dropSaved('effects');
     const errors = vi.spyOn(console, 'error');
-    await rerollStats(calls);
-    await rest();
+    await game.rerollStats();
+    await drained();
     expect(landed()).toMatchObject({ nerve: 50, vigor: 51, luck: 50, brave: false, copies: [] });
     expect(errors.mock.calls.filter(([text]) => String(text).includes('stat code'))).toEqual([]);
   });
@@ -243,23 +177,19 @@ describe('a stat re-roll of a turn whose On Call Tool wrote Effects', () => {
       script('b', 'before', 'if (stats.Vigor.value > 50) effects.Steady.remove(persona);'),
     ]);
     await playTurn(world);
-    await rest();
+    await drained();
     // A loaded save re-rolls a turn whose page before it was saved.
-    await sendTurn();
-    await rest();
-    const saves = async () => (await getAllSaveRecords()).map((record) => record.messageHistory?.filter(({ content }) => String(content).includes('"effects"')).length);
-    await waitFor(async () => expect(await saves()).toEqual([2]));
-    const [record] = await getAllSaveRecords();
-    cleanup();
-    live = null;
-    renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: record.id });
-    const calls = stubEndpoint();
-    await waitFor(() => expect(statsButton()).toBeEnabled());
+    await game.send('I wait.');
+    await drained();
+    const record = await game.save();
+    expect(record.messageHistory?.filter(({ content }) => String(content).includes('"effects"'))).toHaveLength(2);
+    game.unmount();
+    game = await reopened(record, world, options());
     const then = landed();
     expect(then).toMatchObject({ nerve: 55, vigor: 52, copies: [{ startedAt: 1, endsAt: 3 }] });
     if (!kept) dropSaved('effects');
-    await rerollStats(calls);
-    await rest();
+    await game.rerollStats();
+    await drained();
     expect(landed()).toEqual(kept ? then : { ...then, nerve: 50, luck: 51, brave: false, copies: [] });
   });
 });
@@ -321,11 +251,11 @@ describe('item and Effect calls in one script', () => {
     ['an On Call Tool', orderWorld(END_THEN_DRINK)], ['a During AI Output script', orderWorld('1;', [output])],
     ['an After the AI script', orderWorld('1;', [script('a', 'after', END_THEN_DRINK)])],
   ])('land once and in order from %s, in the turn and in its re-roll', async (_name, world) => {
-    const { calls } = await playTurn(world);
-    await rest();
+    await playTurn(world);
+    await drained();
     expect(held()).toEqual({ venom: 1, heap: 1 });
-    await rerollStats(calls);
-    await rest();
+    await game.rerollStats();
+    await drained();
     expect(held()).toEqual({ venom: 1, heap: 1 });
   });
 
@@ -334,35 +264,30 @@ describe('item and Effect calls in one script', () => {
     ['a During AI Output script', true, orderWorld('1;', [output]), 1], ['a During AI Output script', false, orderWorld('1;', [output]), 0],
   ])('from %s re-roll in a loaded save, their places saved: %s', async (_name, placed, world, venoms) => {
     await playTurn(world);
-    await rest();
+    await drained();
     // A loaded save re-rolls a turn whose page before it was saved.
-    await sendTurn();
-    await rest();
-    const placedIn = async () => (await getAllSaveRecords()).map((record) => record.messageHistory?.filter(({ content }) => String(content).includes('"itemCallsBefore"')).length);
-    await waitFor(async () => expect(await placedIn()).toEqual([2]));
-    const [record] = await getAllSaveRecords();
-    cleanup();
-    live = null;
-    renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: record.id });
-    const calls = stubEndpoint();
-    await waitFor(() => expect(statsButton()).toBeEnabled());
+    await game.send('I wait.');
+    await drained();
+    const record = await game.save();
+    expect(record.messageHistory?.filter(({ content }) => String(content).includes('"itemCallsBefore"'))).toHaveLength(2);
+    game.unmount();
+    game = await reopened(record, world, options());
     expect(held()).toEqual({ venom: 1, heap: 2 });
     if (!placed) dropPlaces();
-    await rerollStats(calls);
-    await rest();
+    await game.rerollStats();
+    await drained();
     expect(held()).toEqual({ venom: venoms, heap: 2 });
   });
 
   it('leave the turn\u2019s state in a choices re-roll', async () => {
-    const { calls } = await playTurn(orderWorld('1;', [script('a', 'after', END_THEN_DRINK)]));
-    await rest();
+    await playTurn(orderWorld('1;', [script('a', 'after', END_THEN_DRINK)]));
+    await drained();
     const uses = () => gameplay().itemInstances.map((one) => one.state?.uses);
     const before = { held: held(), uses: uses() };
     expect(before.held).toEqual({ venom: 1, heap: 1 });
-    fireEvent.click(await screen.findByRole('button', { name: 'Regenerate Choices' }));
-    await waitFor(() => expect(calls.choices).toBe(2));
-    await waitFor(() => expect(gameplay().choices).toEqual(['Walk 2', 'Wait']));
-    await rest();
+    await game.rerollChoices();
+    expect(gameplay().choices).toEqual(['Walk 2', 'Wait']);
+    await drained();
     expect({ held: held(), uses: uses() }).toEqual(before);
   });
 });
@@ -370,15 +295,14 @@ describe('item and Effect calls in one script', () => {
 describe('a choices re-roll of a turn whose On Call Tool applied an Effect', () => {
   it('lets the After the AI scripts read it as the turn did, and applies none', async () => {
     const push = script('a', 'after', 'turn.choices.push(`Nerve ${persona.stats.Nerve.value}, left ${persona.effects.map((held) => held.hoursLeft)}`);');
-    const { calls } = await playTurn(worldOf(APPLY, [hit, push]));
-    await waitFor(() => expect(gameplay().choices).toHaveLength(3));
+    await playTurn(worldOf(APPLY, [hit, push]));
+    expect(gameplay().choices).toHaveLength(3);
     const line = gameplay().choices[2];
     expect(line).toBe('Nerve 45, left 1');
-    await rest();
+    await drained();
     const before = landed();
-    fireEvent.click(await screen.findByRole('button', { name: 'Regenerate Choices' }));
-    await waitFor(() => expect(calls.choices).toBe(2));
-    await waitFor(() => expect(gameplay().choices).toEqual(['Walk 2', 'Wait', line]));
+    await game.rerollChoices();
+    expect(gameplay().choices).toEqual(['Walk 2', 'Wait', line]);
     expect(landed()).toEqual(before);
   });
 });
@@ -399,7 +323,7 @@ describe('a script’s base Body write in a turn’s re-rolls', () => {
   const WOLF = 'persona.body = "Wolf"; items.Collar.instances[0].equip();';
   /** The base Bodies and what is worn. */
   const body = () => ({
-    base: gameplay().saveCurrentGameState().bodies?.base,
+    base: gameplay().bodies.base,
     worn: gameplay().itemInstances.flatMap(({ equipped, item }) => (equipped && item.kind === 'item' ? [item.itemId] : [])),
   });
   const LEFT = { base: { '': { kind: 'body', id: 'wolf' } }, worn: ['collar'] };
@@ -407,15 +331,15 @@ describe('a script’s base Body write in a turn’s re-rolls', () => {
   const output = bodyWorld('1;', [script('o', 'output', `if (narration.index === 0) { ${WOLF} }`)]);
 
   it.each([['an On Call Tool', onCall], ['a During AI Output script', output]])('keeps the Body and what is worn that %s set', async (_name, world) => {
-    const { calls } = await playTurn(world);
-    await rest();
+    await playTurn(world);
+    await drained();
     expect(body()).toEqual(LEFT);
     // The log joins equal lines in a row and counts them.
     const bodyLines = () => gameplay().logEntries.filter(({ text }) => text.startsWith('Body:')).map(({ text, repeat }) => [text, 1 + (repeat ?? 0)]);
     expect(bodyLines()).toEqual([['Body: Wolf. Unequipped Ring', 1]]);
     for (let again = 0; again < 2; again += 1) {
-      await rerollStats(calls);
-      await rest();
+      await game.rerollStats();
+      await drained();
       expect(body()).toEqual(LEFT);
     }
     expect(bodyLines()).toEqual([['Body: Wolf. Unequipped Ring', 3]]);
@@ -423,11 +347,10 @@ describe('a script’s base Body write in a turn’s re-rolls', () => {
 
   it.each([['an On Call Tool', onCall], ['a During AI Output script', output]])('is read by After the AI in a choices re-roll, from %s', async (_name, world) => {
     const push = script('a', 'after', 'turn.choices.push(`${persona.body.name}, ${persona.items.filter((held) => held.equipped).map((held) => held.item)}`);');
-    const { calls } = await playTurn({ ...world, scripts: [...world.scripts ?? [], push] });
-    await waitFor(() => expect(gameplay().choices).toEqual(['Walk 1', 'Wait', 'Wolf, Collar']));
-    fireEvent.click(await screen.findByRole('button', { name: 'Regenerate Choices' }));
-    await waitFor(() => expect(calls.choices).toBe(2));
-    await waitFor(() => expect(gameplay().choices).toEqual(['Walk 2', 'Wait', 'Wolf, Collar']));
+    await playTurn({ ...world, scripts: [...world.scripts ?? [], push] });
+    expect(gameplay().choices).toEqual(['Walk 1', 'Wait', 'Wolf, Collar']);
+    await game.rerollChoices();
+    expect(gameplay().choices).toEqual(['Walk 2', 'Wait', 'Wolf, Collar']);
     expect(body()).toEqual(LEFT);
   });
 
@@ -443,31 +366,27 @@ describe('a script’s base Body write in a turn’s re-rolls', () => {
     // The Tool's Wolf takes the ring off as it lands, and it stays off.
     const HUMAN = { base: { '': { kind: 'body', id: 'human' } }, worn: [] };
     await playTurn(world);
-    await rest();
+    await drained();
     // A loaded save re-rolls a turn whose page before it was saved.
-    await sendTurn();
-    await rest();
-    const saves = async () => (await getAllSaveRecords()).map((record) => record.messageHistory?.filter(({ content }) => String(content).includes('"bodies"')).length);
-    await waitFor(async () => expect(await saves()).toEqual([2]));
-    const [record] = await getAllSaveRecords();
-    cleanup();
-    live = null;
-    renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: record.id });
-    const calls = stubEndpoint();
-    await waitFor(() => expect(statsButton()).toBeEnabled());
+    await game.send('I wait.');
+    await drained();
+    const record = await game.save();
+    expect(record.messageHistory?.filter(({ content }) => String(content).includes('"bodies"'))).toHaveLength(2);
+    game.unmount();
+    game = await reopened(record, world, options());
     expect(body()).toEqual(HUMAN);
-    await rerollStats(calls);
-    await rest();
+    await game.rerollStats();
+    await drained();
     expect(body()).toEqual(HUMAN);
   });
 
   it('replays a call saved without it with no Body change', async () => {
-    const { calls } = await playTurn(bodyWorld('persona.body = "Wolf"; stats.Vigor.value += 1;'));
-    await rest();
+    await playTurn(bodyWorld('persona.body = "Wolf"; stats.Vigor.value += 1;'));
+    await drained();
     expect(body()).toEqual({ ...LEFT, worn: [] });
     dropSaved('bodies');
-    await rerollStats(calls);
-    await rest();
+    await game.rerollStats();
+    await drained();
     expect(body()).toMatchObject({ worn: ['ring'] });
     expect(body().base?.['']).not.toEqual(LEFT.base['']);
     expect(valueOf('vigor')).toBe(51);
