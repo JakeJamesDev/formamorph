@@ -133,6 +133,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - A member counts when the Scripts Reference says it holds a code name, an entry or a list of one kind. Examples are `instance.location`, `args.target`, `location.items` and `body.slots`.
 - A variable that the code sets once to such an expression is certain too. After `const traits = owner.traits`, `traits.Brave` is a trait of the owner. After `const place = instance.location`, `place === "Cellar"` names a location. The bundled worlds use both.
 - `args.from`, `args.to` and `opening.owner` can be an entity or a location, so the answer gives both kinds.
+- `args.targets` holds entities that the code does not name, as `location.present` does. So does `args.from`, `args.to` or `opening.owner` where the code reads a member that only an entity has, such as `stats`. This holds for map keys and for text (ticket 13).
 - The `args` of a World Tool are the author's own, so their kind is unknown.
 - A variable has its meaning only inside its own function. A variable that the code sets twice is unknown.
 - A variable that starts empty and gets one value later is set once: `let m; m = owner.traits;`. A start value of `null` or `undefined` counts as empty.
@@ -163,7 +164,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - A Copy is always named after its Blueprint. So a rename of a Blueprint placeholder renames its Copies too, and scripts that name a Copy follow. Today a Copy keeps its old name in play, and the rename changes compared text only, which breaks the script. A Copy whose name differs already changes with the next rename. No world changes when it loads.
 - In the dialog, each row names what the code names. After a rename of Metal, the row for `items["Metal Sword"]` says "Metal Sword" and its new name, never "Metal". The lead sentence names the shared name when all rows share one. Otherwise it says that other things share these names.
 - Items, Currencies, Bodies and Slots raise the dialog from their name fields, with the timing the other name fields have. A Slot is refused in play today when its name is unknown, so its old name breaks the script as well.
-- Find and Replace raises the same dialog for each kind whose name it can change. It gains items, Effects and Skills.
+- Find and Replace raises the same dialog for each kind whose name it can change. It gains items, Effects and Skills, and with ticket 12 also Currencies, Bodies, Slots and World Options.
 - The check list has text for stats only. Ticket 06 gives it text that fits every kind.
 
 **Warnings**
@@ -259,6 +260,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 | 10 | Names that the readers still miss, Copies included (Q16) | — |
 | 11 | Stat moves read every script through the module (Q16) | 10 |
 | 12 | Find and Replace: four more kinds, and no broken script (Q16) | — |
+| 13 | The gaps of the close review: entities in `args` and `opening.owner`, an unlinked Blueprint stat in compared text, and small fixes | — |
 
 ## Testing Decisions
 
@@ -293,6 +295,10 @@ The current files for suggestions, warnings, renames and Find All Uses are the p
 - Names in a list test or in a list of text, such as `location.children.includes("Cellar")` or `["Upper Half", "Lower Half"]`. Two Emberwatch items use the second form, so an item rename there needs a check by hand.
 - Names from destructuring, such as `const { name } = location`.
 - The false errors for stats and World Options that the editor of a library entity can give today.
+- A World Option name in `options.hasOwnProperty("Gore")`. A rename leaves it as written, and nothing marks it. The app check found this, and the user keeps it (2026-12-31).
+- The dialog's label for a world script, "World script 3", which leaves out the script's name. It is older than this effort, and the user keeps it (2026-12-31).
+- A Copy whose stored name differs, when the author types a new Blueprint name and then types the old one back. The Copy takes the Blueprint's name with no dialog. Undo restores it.
+- One shared list of item, Effect, Skill and World Tool script boxes. Five files keep their own.
 - Group names, such as `traits.Brave.group === "Oaths"`, and Effect tags.
 - Placeholder values, item States, weather and other fixed words.
 - The script preload, which misses Skill scripts and characters' own trait scripts. It is a separate fix from the same architecture review.
