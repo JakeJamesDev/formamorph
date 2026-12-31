@@ -60,6 +60,13 @@ describe('warnings', () => {
     expect(codeDiagnostics('return rig.layers.Hatzz.opacity;', homeOptions()).filter((mark) => mark.message.includes('Hatzz'))).toEqual([]);
   });
 
+  // An unnamed entry takes no key mark, and a compared name takes one.
+  it.each(['location.present[0]', 'args.from', 'args.to', 'opening.owner'])('marks a typo through %s like an unnamed entry', (place) => {
+    const marks = (read: string) => marksOf(`return ${place}.${read};`, homeOptions('item')).map((mark) => mark.severity);
+    expect(marks('stats.Vigr.value')).toEqual([]);
+    expect(marks('name === "Mrra"')).toEqual(['warning']);
+  });
+
   it.each(NO_NAME_ROWS)('$id is not marked', (row) => {
     expect(codeDiagnostics(readRow(row).code, homeOptions(row.home))).toEqual([]);
   });

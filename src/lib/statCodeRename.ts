@@ -8,14 +8,14 @@
  * that and rewrite it, pure over the code text, so the editor's offer, its tests, and anything later that
  * wants the same rewrite all read one implementation.
  *
- * Which names a box holds is the resolver's answer. A comparison against the name, a key an escape hides,
- * and a key only a run could compute are left alone.
+ * Which names a box holds is the resolver's answer: a map key, or text a comparison, call or assignment reads.
+ * A key only a run could compute is left alone.
  */
 
 import type { Entity, GalleryLink, MediaList, Placeholder, Script, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
 import { canBePlayer } from './owners';
 import {
-  codeRenameChains, layersOwner, namedImageWrites, rewrittenKey, spliced,
+  layersOwner, namedImageWrites, rewrittenKey, spliced,
   type CodeRenameKey, type CodeSplice, type MediaSubject,
 } from './codeRenameChains';
 import type { PlaceholderOwners } from './placeholderHomes';
@@ -36,18 +36,6 @@ import {
 
 /** The name-keyed maps a rename can reach. */
 export type RenameRoot = 'stats' | 'placeholders' | 'traits' | 'locations' | 'options' | 'effects' | 'skills' | 'items' | 'currencies' | 'bodies' | 'slots' | 'media' | 'layers' | 'openings';
-
-/** The roots a map lookup alone can rename. The others are also named in forms that only `planCodeRename` reads. */
-type MapRoot = Exclude<RenameRoot, 'locations' | 'items' | 'currencies' | 'bodies' | 'slots' | 'media' | 'layers' | 'openings'>;
-
-/** Every exact map-lookup of `name` under `root`: the first key of each chain that reads as it. */
-export const codeRenameReferences = (code: string, root: MapRoot, name: string): CodeRenameKey[] =>
-  codeRenameChains(code, root).map((chain) => chain[0]).filter((key) => key.name === name);
-
-/** `code` with every exact map-lookup of `oldName` under `root` renamed to `newName`. Everything else stays
- *  byte for byte, so a second run changes nothing. */
-export const renameCodeReferences = (code: string, root: MapRoot, oldName: string, newName: string): string =>
-  spliced(code, codeRenameReferences(code, root, oldName).map((key) => rewrittenKey(key, newName)));
 
 /** What identifies one node of the map across two readings of the tree. */
 // eslint-disable-next-line i18next/no-literal-string -- node keys, code
@@ -145,7 +133,7 @@ export interface CodeRenamePlan {
   edits: CodeRenameEdit[];
   /** How many keys the rewrite covers. */
   references: number;
-  /** A Layer or stat rename's scripts, where `edits` is only its sure keys and the author can pick more. */
+  /** The scripts of any rename but a Media Entry's, where `edits` is only the sure keys and the author can pick more. */
   pickBoxes?: PickBox[];
 }
 
@@ -628,7 +616,7 @@ export interface RenamePick {
   renamed?: { oldName: string; newName: string };
 }
 
-/** One script a Layer or stat rename reads: the keys it rewrites outright, and those the author picks. */
+/** One script a rename reads: the keys it rewrites outright, and those the author picks. */
 export interface PickBox {
   home: CodeRenameEdit['home'];
   /** Whose code it is, as the offer names it. */

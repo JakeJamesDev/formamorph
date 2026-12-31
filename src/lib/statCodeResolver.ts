@@ -4,7 +4,7 @@
  */
 
 import type { SyntaxNode, Tree } from '@lezer/common';
-import { surfaceHasGlobal, type CodeSurface } from '@/lib/codeSurface';
+import { isHeldSurface, surfaceHasGlobal, type CodeSurface } from '@/lib/codeSurface';
 import { layerStep } from '@/lib/codeRenameChains';
 import { nameShapes, type VariableSource } from '@/lib/codeNameShapes';
 import { isPlaceholderEntryMember } from '@/lib/statCodePaths';
@@ -68,6 +68,8 @@ export type CodeValue =
   | { is: 'array'; of: ArrayElement; path: string | null }
   /** One element of such an array. */
   | { is: 'element'; of: ArrayElement }
+  /** `args.from`, `args.to` or `opening.owner`: an entity or a location that only a run names. */
+  | { is: 'entityOrPlace' }
   /** An exact path the surface lists members for, like `Math` or `scene.location`. */
   | { is: 'listed'; path: string }
   | { is: 'recordMap'; of: RecordKind }
@@ -206,9 +208,6 @@ const BLOCK_SCOPES = new Set([...FUNCTION_SCOPES, 'Block', 'ForStatement', 'Catc
 /** An entity's maps of names. */
 const OWNER_MAP_KEYS: ReadonlySet<string> = new Set(['stats', 'traits', 'placeholders']);
 
-/** The surfaces whose `self` is a record that can hold placeholders of its own. */
-export const HELD_SURFACES: ReadonlySet<string | undefined> = new Set(['item', 'effect', 'skill']);
-
 /** The world's maps of one record per name. */
 const RECORD_MAPS: ReadonlyMap<string, RecordKind> = new Map([['items', 'item'], ['currencies', 'currency'], ['effects', 'effect'], ['skills', 'skill']]);
 /* eslint-enable no-restricted-syntax, i18next/no-literal-string */
@@ -279,7 +278,6 @@ function writtenValue(target: SyntaxNode): SyntaxNode | null {
 function variableBindings(code: string, tree: Tree): Map<string, Binding[]> {
   const bindings = new Map<string, Binding[]>();
   const writes: SyntaxNode[] = [];
-  const textOf = (node: SyntaxNode) => code.slice(node.from, node.to);
   const cursor = tree.cursor();
   do {
     if (!BINDING_NODES.has(cursor.type.name)) continue;
@@ -291,15 +289,15 @@ function variableBindings(code: string, tree: Tree): Map<string, Binding[]> {
         continue;
       }
       const scope = scopeOf(name);
-      const found = bindings.get(textOf(name)) ?? [];
+      const found = bindings.get(textOf(name, code)) ?? [];
       const again = found.find((each) => each.from === scope.from && each.to === scope.to);
       if (again) again.def = null;
-      else bindings.set(textOf(name), [...found, { at: name.from, def: name, from: scope.from, to: scope.to }]);
+      else bindings.set(textOf(name, code), [...found, { at: name.from, def: name, from: scope.from, to: scope.to }]);
     } else if (node.name !== 'PatternProperty') {
       /* eslint-disable i18next/no-literal-string -- syntax node names and operators, code */
       const operator = node.getChild('ArithOp');
       if (node.name.endsWith('aryExpression') || node.name === 'PostfixExpression') {
-        if (!operator || !['++', '--'].includes(textOf(operator))) continue;
+        if (!operator || !['++', '--'].includes(textOf(operator, code))) continue;
       }
       /* eslint-enable i18next/no-literal-string */
       const target = node.name.startsWith('For') ? node.firstChild?.nextSibling
@@ -309,7 +307,7 @@ function variableBindings(code: string, tree: Tree): Map<string, Binding[]> {
   } while (cursor.next());
   const sets = new Map<Binding, SyntaxNode[]>();
   for (const write of writes) {
-    const binding = innermost(bindings.get(textOf(write)), write.from);
+    const binding = innermost(bindings.get(textOf(write, code)), write.from);
     if (binding) sets.set(binding, [...(sets.get(binding) ?? []), write]);
   }
   for (const [binding, targets] of sets) {
@@ -447,8 +445,8 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
       case 'dictionaryMap': return { is: 'dictionary', key };
       case 'locationMap': return { is: 'locationEntry', key };
       case 'locationEntry': return locationList(key, null);
-      // eslint-disable-next-line i18next/no-literal-string -- a script path, code
-      case 'listed': return base.path === 'location' ? locationList(key, `location.${key}`) : null;
+      case 'listed': return listedStep(base.path, key);
+      case 'entityOrPlace': return OWNER_MAP_KEYS.has(key) ? ownerMap({ route: 'unnamed' }, key) : null;
       case 'entity': return ownerMap({ route: 'entity', entity: base.key }, key);
       case 'element': return base.of === 'entity' && OWNER_MAP_KEYS.has(key) ? ownerMap({ route: 'unnamed' }, key) : null;
       case 'persona': return ownerMap({ route: 'persona' }, key);
@@ -464,6 +462,17 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
       default: return null;
     }
   }
+
+  /* eslint-disable i18next/no-literal-string -- script paths and member names, code */
+  /** What a listed path holds under `key`. A World Tool's `args` are its own, so they hold nothing known. */
+  function listedStep(path: string, key: string): CodeValue | null {
+    if (path === 'location') return locationList(key, `location.${key}`);
+    if (path === 'opening') return key === 'owner' ? { is: 'entityOrPlace' } : null;
+    if (path !== 'args' || surface.kind === 'worldTool' || surface.kind === 'tool') return null;
+    if (key === 'targets') return { is: 'array', of: 'entity', path: 'args.targets' };
+    return key === 'from' || key === 'to' ? { is: 'entityOrPlace' } : null;
+  }
+  /* eslint-enable i18next/no-literal-string */
 
   /** An owner entry's own `stats`, `traits` or `placeholders`. */
   function ownerMap(owner: StatOwner, key: string): CodeValue | null {
@@ -546,7 +555,7 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
 
   /** Whether `node` reads a held script's `self`, directly or through a variable set once. */
   function isHeldSelf(node: SyntaxNode, seen = new Set<number>()): boolean {
-    if (!HELD_SURFACES.has(surface.kind) || node.name !== 'VariableName') return false;
+    if (!isHeldSurface(surface.kind) || node.name !== 'VariableName') return false;
     const text = code.slice(node.from, node.to);
     const binding = bindingAt(text, node.from);
     if (!binding?.def) return text === 'self' && !declaredAt().has('self');
@@ -616,6 +625,8 @@ export function codeResolver(code: string, options: ResolverOptions, { tree = pa
         if (base.path.slice(1).some(isPlaceholderEntryMember)) return null;
         if (base.path.length > 0 && isPlaceholderEntryMember(ref.name)) return { ...span, kind: 'member', of: base };
         return { ...written, kind: 'placeholder', owner: base.owner, path: [...base.path, ref.name] };
+      // Neither kind alone, so no card can say what the member is.
+      case 'entityOrPlace': return null;
       default: return { ...span, kind: 'member', of: base };
     }
   }

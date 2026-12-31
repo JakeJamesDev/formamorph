@@ -4,101 +4,48 @@ import { encodePlaceholderToken } from './placeholders';
 import { phValues } from '@/test/placeholderValues';
 import type { PlaceholderOwnerRef } from './placeholderHomes';
 import {
-  codeNameReader, codeRenameReferences, codeRenameTarget, planCodeRename, renameCodeReferences,
+  codeNameReader, codeRenameTarget, planCodeRename,
   type CodeRenameInput, type CodeRenameSubject, type RenameRoot,
 } from './statCodeRename';
 import { boxScripts } from '@/test/scriptFixtures';
+import droneRaw from '@/defaultworlds/drone.json?raw';
 
 const stat = (id: string, code: string): Stat => ({ id, name: id, type: 'number', value: 0, min: 0, max: 100, scripts: boxScripts({ after: code }) } as Stat);
 
-describe('renameCodeReferences', () => {
-  it('rewrites the dot form', () => {
-    expect(renameCodeReferences('return stats.Health.value;', 'stats', 'Health', 'Vigor'))
-      .toBe('return stats.Vigor.value;');
-  });
+/** `code` as a rename of `oldName` leaves it in a stat's box. */
+function renamed(code: string, root: RenameRoot, oldName: string, newName: string): string {
+  return planCodeRename({ root, oldName, newName, stats: [stat('a', code)], otherNames: [] })?.edits[0]?.scripts.after ?? code;
+}
 
-  it('rewrites both quote styles, keeping the quote the author used', () => {
-    expect(renameCodeReferences(`stats['Health'].value + stats["Health"].max`, 'stats', 'Health', 'Vigor'))
-      .toBe(`stats['Vigor'].value + stats["Vigor"].max`);
-  });
-
-  it('rewrites an optional-chained lookup', () => {
-    expect(renameCodeReferences('return stats?.Health?.value;', 'stats', 'Health', 'Vigor'))
-      .toBe('return stats?.Vigor?.value;');
-  });
-
-  it('leaves a comparison form alone', () => {
-    const code = `const s = Object.values(stats).find(x => x.name === 'Health');`;
-    expect(renameCodeReferences(code, 'stats', 'Health', 'Vigor')).toBe(code);
-  });
-
-  it('leaves another map and another name alone', () => {
-    const code = `stats.Health.value + placeholders.Health.value + stats.Stamina.value`;
-    expect(renameCodeReferences(code, 'stats', 'Health', 'Vigor'))
-      .toBe(`stats.Vigor.value + placeholders.Health.value + stats.Stamina.value`);
+describe('the keys a rename rewrites', () => {
+  it.each<[string, string, string, string, string]>([
+    ['the dot form', 'return stats.Health.value;', 'Health', 'Vigor', 'return stats.Vigor.value;'],
+    ['both quote styles, keeping the author’s', `stats['Health'].value + stats["Health"].max`, 'Health', 'Vigor', `stats['Vigor'].value + stats["Vigor"].max`],
+    ['an optional-chained lookup', 'return stats?.Health?.value;', 'Health', 'Vigor', 'return stats?.Vigor?.value;'],
+    ['the map alone', 'stats.Health.value + placeholders.Health.value + stats.Stamina.value', 'Health', 'Vigor', 'stats.Vigor.value + placeholders.Health.value + stats.Stamina.value'],
+    ['a dot form to a bracket form', 'return stats.Health.value;', 'Health', 'Max Health', `return stats['Max Health'].value;`],
+    ['an optional dot form to a bracket form', 'return stats?.Health;', 'Health', 'Max Health', `return stats?.['Max Health'];`],
+    ['a bracket form that stays one', `stats['Max Health'].value`, 'Max Health', 'Health', `stats['Health'].value`],
+    ['a quote the new name shares', `stats['Health'].value`, 'Health', "Ann's Health", `stats['Ann\\'s Health'].value`],
+    ['a shared quote from a dot form', 'stats.Health.value', 'Health', "Ann's Health", `stats['Ann\\'s Health'].value`],
+    ['every reference in one pass', `stats.Health.value + stats['Health'].max + stats.Health.min`, 'Health', 'Vigor', `stats.Vigor.value + stats['Vigor'].max + stats.Vigor.min`],
+    ['backtick text that would open an interpolation', 'return Object.values(stats).find((s) => s.name === `Health`);', 'Health', '${x}', 'return Object.values(stats).find((s) => s.name === `\\${x}`);'],
+  ])('rewrites %s', (_, code, oldName, newName, after) => {
+    expect(renamed(code, 'stats', oldName, newName)).toBe(after);
   });
 
   it('rewrites placeholders and traits under their own roots', () => {
-    expect(renameCodeReferences(`placeholders.Mood.pin('calm');`, 'placeholders', 'Mood', 'Temper'))
-      .toBe(`placeholders.Temper.pin('calm');`);
-    expect(renameCodeReferences('traits.Brave.enabled', 'traits', 'Brave', 'Bold'))
-      .toBe('traits.Bold.enabled');
+    expect(renamed(`placeholders.Mood.pin('calm');`, 'placeholders', 'Mood', 'Temper')).toBe(`placeholders.Temper.pin('calm');`);
+    expect(renamed('traits.Brave.enabled', 'traits', 'Brave', 'Bold')).toBe('traits.Bold.enabled');
   });
 
-  it('turns a dot form into a bracket form when the new name is not an identifier', () => {
-    expect(renameCodeReferences('return stats.Health.value;', 'stats', 'Health', 'Max Health'))
-      .toBe(`return stats['Max Health'].value;`);
-    expect(renameCodeReferences('return stats?.Health;', 'stats', 'Health', 'Max Health'))
-      .toBe(`return stats?.['Max Health'];`);
-  });
-
-  it('keeps the bracket form when the new name is an identifier', () => {
-    expect(renameCodeReferences(`stats['Max Health'].value`, 'stats', 'Max Health', 'Health'))
-      .toBe(`stats['Health'].value`);
-  });
-
-  it('escapes a quote the new name shares with the author’s', () => {
-    expect(renameCodeReferences(`stats['Health'].value`, 'stats', 'Health', "Ann's Health"))
-      .toBe(`stats['Ann\\'s Health'].value`);
-    expect(renameCodeReferences('stats.Health.value', 'stats', 'Health', "Ann's Health"))
-      .toBe(`stats['Ann\\'s Health'].value`);
-  });
-
-  it('leaves an escaped key alone, since only a run could name it', () => {
-    // Spelled `Hea\lth`, which reads as `Health` at run time and so names a different stat than the one
-    // whose authored name is that exact text.
-    const code = String.raw`stats['Hea\lth'].value`;
-    expect(renameCodeReferences(code, 'stats', String.raw`Hea\lth`, 'Vigor')).toBe(code);
-  });
-
-  it('leaves a computed key alone', () => {
-    const code = 'stats[pick].value';
-    expect(renameCodeReferences(code, 'stats', 'Health', 'Vigor')).toBe(code);
-  });
-
-  it('leaves a shadowed root alone', () => {
-    const code = `const stats = other; stats.Health.value`;
-    expect(renameCodeReferences(code, 'stats', 'Health', 'Vigor')).toBe(code);
-  });
-
-  it('rewrites every reference in one pass', () => {
-    expect(renameCodeReferences(`stats.Health.value + stats['Health'].max + stats.Health.min`, 'stats', 'Health', 'Vigor'))
-      .toBe(`stats.Vigor.value + stats['Vigor'].max + stats.Vigor.min`);
-  });
-
-  it('is a no-op for code with no reference', () => {
-    expect(renameCodeReferences('return self.value + 1;', 'stats', 'Health', 'Vigor')).toBe('return self.value + 1;');
-  });
-});
-
-describe('codeRenameReferences', () => {
-  it('counts every map-lookup form and no comparison form', () => {
-    const code = `stats.Health.value + stats['Health'].max + Object.values(stats).find(x => x.name === 'Health')`;
-    expect(codeRenameReferences(code, 'stats', 'Health')).toHaveLength(2);
-  });
-
-  it('finds nothing in empty code', () => {
-    expect(codeRenameReferences('', 'stats', 'Health')).toEqual([]);
+  it.each<[string, string, string]>([
+    ['an escaped key, which only a run could name', String.raw`stats['Hea\lth'].value`, String.raw`Hea\lth`],
+    ['a computed key', 'stats[pick].value', 'Health'],
+    ['a shadowed root', 'const stats = other; stats.Health.value', 'Health'],
+    ['code with no reference', 'return self.value + 1;', 'Health'],
+  ])('leaves %s alone', (_, code, oldName) => {
+    expect(renamed(code, 'stats', oldName, 'Vigor')).toBe(code);
   });
 });
 
@@ -438,5 +385,47 @@ describe('planCodeRename over the placeholder tree', () => {
       },
     );
     expect(plan).toBeNull();
+  });
+});
+
+describe('a stat rename in the drone world', () => {
+  it('rewrites both reads of a target’s Health in each Skill that hits', () => {
+    const world = JSON.parse(droneRaw);
+    const plan = planCodeRename({
+      root: 'stats', oldName: 'Health', newName: 'Vitality', otherNames: [], stat: { id: 'health' },
+      stats: world.stats, statGroups: world.statGroups, traits: world.traits, traitGroups: world.traitGroups,
+      entities: world.entities, skills: world.skills, effects: world.effects,
+    });
+    const after = plan!.edits.flatMap((edit) => Object.values(edit.scripts));
+    for (const name of ['Cannon Shot', 'Barrage', 'Siege Shell']) {
+      expect(plan!.edits.map((edit) => edit.name)).toContain(name);
+    }
+    expect(after.filter((code) => code.includes('if (target.stats.Vitality.enabled) target.stats.Vitality.value -= 10;'))).toHaveLength(3);
+  });
+});
+
+describe('a Blueprint that no entity links', () => {
+  const blueprints = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' as const };
+  const compare = (map: string, name: string) => `return Object.values(owner.${map}).some((s) => s.name === "${name}") ? 1 : 0;`;
+
+  it.each([
+    ['compares the name', compare('stats', 'Trust'), compare('stats', 'Faith')],
+    ['reads the key', 'return owner.stats.Trust.value;', 'return owner.stats.Faith.value;'],
+  ])('rewrites a stat script that %s', (_, code, after) => {
+    const trust = { ...stat('Trust', code), groupId: 'bp' };
+    const plan = planCodeRename({ root: 'stats', oldName: 'Trust', newName: 'Faith', stats: [trust], statGroups: [blueprints], stat: { id: 'Trust' }, otherNames: [] });
+    expect(plan?.edits.map((edit) => edit.scripts.after)).toEqual([after]);
+  });
+
+  it('leaves a named entity\'s read of the same stat name alone', () => {
+    const trust = { ...stat('Trust', 'return entities.Mara.stats.Trust.value;'), groupId: 'bp' };
+    const plan = planCodeRename({ root: 'stats', oldName: 'Trust', newName: 'Faith', stats: [trust], statGroups: [blueprints], stat: { id: 'Trust' }, otherNames: [] });
+    expect(plan?.edits ?? []).toEqual([]);
+  });
+
+  it('rewrites a trait script that compares the name', () => {
+    const brave = { id: 'brave', name: 'Brave', groupId: 'bp', scripts: boxScripts({ after: compare('traits', 'Brave') }) };
+    const plan = planCodeRename({ root: 'traits', oldName: 'Brave', newName: 'Bold', stats: [], traits: [brave], traitGroups: [blueprints], traitId: 'brave', otherNames: [] });
+    expect(plan?.edits.map((edit) => edit.scripts.after)).toEqual([compare('traits', 'Bold')]);
   });
 });

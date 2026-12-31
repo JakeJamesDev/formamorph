@@ -14,8 +14,7 @@ import type { CodeWorldLookup } from '@/lib/codeWorldLookup';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import { placeholderKindNoun } from '@/lib/placeholders';
 import { hasEntityKey } from '@/lib/statCodeNames';
-import { memberRenameKey } from '@/lib/codeRenameChains';
-import { rewrittenKey } from '@/lib/codeRenameChains';
+import { memberRenameKey, quotedText, rewrittenKey } from '@/lib/codeRenameChains';
 import { findSlotRanges, parseTemplateSlots } from '@/lib/statCodeTemplates';
 import type { Placeholder } from '@/types';
 import {
@@ -978,12 +977,6 @@ const suggested = (diagnostic: CodeDiagnostic, suggestion: string | null, missin
   return missing ? { ...diagnostic, missing } : diagnostic;
 };
 
-/** `text` as a literal in the quote style `quote`. */
-function quotedText(quote: string, text: string): string {
-  const escaped = text.replaceAll('\\', '\\\\').replaceAll(quote, `\\${quote}`);
-  return `${quote}${quote === '`' ? escaped.replaceAll('${', '\\${') : escaped}${quote}`;
-}
-
 /** A fix on a name, written as the code writes it: a map key by the rename offer's key splice, and other quoted text
  *  in its own quote style. Any other fix stays as it is. */
 function keyFix(fix: CodeFix, code: string, tree: Tree): CodeFix {
@@ -1180,7 +1173,6 @@ function checkReadOnlyPay(call: SyntaxNode, code: string, surface: CodeSurface):
   // eslint-disable-next-line i18next/no-literal-string -- a script method name
   return { from: method.from, to: method.to, severity: 'error', message: notAvailable(surface, 'pay') };
 }
-
 
 /** What is wrong with a write into `entities`: to the map, to an entry or one of its members, or into an
  *  entry's traits as `traits`. */

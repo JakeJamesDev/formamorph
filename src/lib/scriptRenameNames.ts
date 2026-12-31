@@ -5,9 +5,7 @@ import type { CodeRenameKey } from './codeRenameChains';
 import type { PlaceholderOwnerRef } from './placeholderHomes';
 import { isPlaceholderEntryMember, type PlaceholderPathMap, type PlaceholderPathNode } from './statCodePaths';
 import { codeResolver, type CodeMapOwner, type ScriptName, type ScriptNameKind } from './statCodeResolver';
-import {
-  EFFECT_SCRIPT_SURFACE, ITEM_SCRIPT_SURFACE, scriptSurface, SKILL_SCRIPT_SURFACE, STAT_CODE_SURFACE, TRAIT_SCRIPT_SURFACE, WORLD_SCRIPT_SURFACE,
-} from './statCodeSurface';
+import { SCRIPT_SURFACES, scriptSurface } from './statCodeSurface';
 import {
   isHeldScriptBox, isWorldToolBox,
   type CodeOwner, type EffectScriptBox, type ItemScriptBox, type SkillScriptBox, type StatCodeBox, type TraitCodeBox, type WorldScriptBox, type WorldToolBox,
@@ -64,13 +62,11 @@ interface Candidate {
 
 const surfaceOf = (box: RenameScriptBox): CodeSurface => {
   if (isWorldToolBox(box)) return worldToolSurface(box.tool.params, toolTimingOf(box.tool));
-  switch (box.home.kind) {
-    case 'world': return scriptSurface(WORLD_SCRIPT_SURFACE, box.timing);
-    case 'item': return scriptSurface(ITEM_SCRIPT_SURFACE, box.timing);
-    case 'effect': return scriptSurface(EFFECT_SCRIPT_SURFACE, box.timing);
-    case 'skill': return scriptSurface(SKILL_SCRIPT_SURFACE, box.timing);
-    case 'trait': case 'entityTrait': case 'traitLink': return scriptSurface(TRAIT_SCRIPT_SURFACE, box.timing);
-    default: return scriptSurface(STAT_CODE_SURFACE, box.timing);
+  const { kind } = box.home;
+  switch (kind) {
+    case 'world': case 'item': case 'effect': case 'skill': return scriptSurface(SCRIPT_SURFACES[kind], box.timing);
+    case 'trait': case 'entityTrait': case 'traitLink': return scriptSurface(SCRIPT_SURFACES.trait, box.timing);
+    default: return scriptSurface(SCRIPT_SURFACES.stat, box.timing);
   }
 };
 
@@ -92,18 +88,24 @@ function routeEntities(owner: CodeMapOwner, box: RenameScriptBox, names: RenameN
   }
 }
 
+/** The stats that `owner` reads in a Blueprint stat's own box. They are its group's, and no entity has to link them. */
+function blueprintStatCandidates(owner: CodeMapOwner | undefined, key: string, box: RenameScriptBox, stats: NonNullable<RenameNames['stats']>): Candidate[] {
+  return owner?.route === 'owner' && box.owner && !box.owner.entity ? statsOn(stats, box.owner, null, key) : [];
+}
+
+/** The stats of one owner that read as `key`. */
+const statsOn = (stats: NonNullable<RenameNames['stats']>, owner: CodeOwner | undefined, id: string | null, key: string): Candidate[] =>
+  (owner?.stats ?? []).flatMap((stat) => {
+    const change = stats.change(owner!, stat);
+    return change.before === key ? [{ owner: id, after: change.after }] : [];
+  });
+
 function statCandidates(name: Extract<ScriptName, { kind: 'stat' }>, box: RenameScriptBox, names: RenameNames): Candidate[] {
   const { stats } = names;
   if (!stats) return name.owner.route === 'world' ? mapCandidates(names, 'stat', name.key) : [];
-  const on = (owner: CodeOwner | undefined, id: string | null): Candidate[] => (owner?.stats ?? []).flatMap((stat) => {
-    const change = stats.change(owner!, stat);
-    return change.before === name.key ? [{ owner: id, after: change.after }] : [];
-  });
-  if (name.owner.route === 'world') return on(stats.world, null);
-  const found = routeEntities(name.owner, box, names).flatMap((id) => on(stats.entities.get(id), id));
-  // A Blueprint stat's own box reads `owner` as its group too.
-  if (name.owner.route === 'owner' && box.owner && !box.owner.entity) found.push(...on(box.owner, null));
-  return found;
+  if (name.owner.route === 'world') return statsOn(stats, stats.world, null, name.key);
+  const found = routeEntities(name.owner, box, names).flatMap((id) => statsOn(stats, stats.entities.get(id), id, name.key));
+  return [...found, ...blueprintStatCandidates(name.owner, name.key, box, stats)];
 }
 
 function traitCandidates(name: Extract<ScriptName, { kind: 'trait' }>, box: RenameScriptBox, names: RenameNames): Candidate[] {
@@ -222,13 +224,15 @@ function placeholderNodes({ claims, owners }: PlaceholderPathMap): PlaceholderPa
 }
 
 /** The entries of one kind that text can mean. Compared text means any owner's entry. */
-function textCandidates(kind: ScriptNameKind, key: string, names: RenameNames): Candidate[] {
+function textCandidates(name: Extract<ScriptName, { kind: 'text' }>, kind: ScriptNameKind, box: RenameScriptBox, names: RenameNames): Candidate[] {
+  const { key } = name;
   const { stats, traits, paths } = names;
   const named = (list: readonly NameChange[], owner: string | null) =>
     list.flatMap((change) => (change.before === key ? [{ owner, after: change.after }] : []));
   if (kind === 'stat' && stats) {
-    return [[stats.world, null] as const, ...[...stats.entities].map(([id, owner]) => [owner, id] as const)]
-      .flatMap(([owner, id]) => named(owner.stats.map((stat) => stats.change(owner, stat)), id));
+    const held = [[stats.world, null] as const, ...[...stats.entities].map(([id, owner]) => [owner, id] as const)]
+      .flatMap(([owner, id]) => statsOn(stats, owner, id, key));
+    return [...held, ...blueprintStatCandidates(name.of, key, box, stats)];
   }
   if (kind === 'trait' && traits) {
     return [...named(traits.world, null), ...[...traits.entities].flatMap(([id, list]) => named(list, id))];
@@ -261,7 +265,7 @@ export function renameVerdicts(box: RenameScriptBox, names: RenameNames): NameVe
     if (!key) continue;
     // Layers, Openings and Media Entries have their own renames.
     if (name.kind === 'text') {
-      add(key, name.kinds.flatMap((kind) => textCandidates(kind, name.key, names)));
+      add(key, name.kinds.flatMap((kind) => textCandidates(name, kind, box, names)));
       continue;
     }
     const persona = 'owner' in name && name.owner.route === 'persona';

@@ -8,16 +8,12 @@ import { heldRefOf, traitBoxSelf, type CodeBox, type CodeCardWorld, type CodeWor
 import { openingNamesOf } from './openingNameCode';
 import type { SurfaceAnalysisOptions } from './statCodeAnalysis';
 import { cardWorldNames, statBoxAnalysisOptions } from './statCodeBoxOptions';
-import {
-  EFFECT_SCRIPT_SURFACE, ITEM_SCRIPT_SURFACE, scriptSurface, SKILL_SCRIPT_SURFACE, STAT_CODE_SURFACE, TRAIT_SCRIPT_SURFACE, WORLD_SCRIPT_SURFACE,
-} from './statCodeSurface';
+import { SCRIPT_SURFACES, scriptSurface } from './statCodeSurface';
 import type {
   CodeOwners, HeldScriptBox, StatCodeBox, TraitCodeBox, WorldScriptBox, WorldToolBox,
 } from './statCodeTargets';
 import { worldToolSurface } from './tools/worldToolSurface';
 import { toolTimingOf } from './tools/worldTools';
-
-const SURFACE_BY_HOME = { item: ITEM_SCRIPT_SURFACE, effect: EFFECT_SCRIPT_SURFACE, skill: SKILL_SCRIPT_SURFACE };
 
 const heldEntry = (box: HeldScriptBox) => ('item' in box ? box.item : 'effect' in box ? box.effect : box.skill);
 
@@ -29,7 +25,7 @@ export function scriptBoxOptions(owners: CodeOwners, world: CodeCardWorld, looku
   return {
     // A world script's box reads with no `self` and no owner, as the Scripts tab reads it.
     world: (box: WorldScriptBox): SurfaceAnalysisOptions => statBoxAnalysisOptions(names, {
-      selfName: '', surface: scriptSurface(WORLD_SCRIPT_SURFACE, box.timing),
+      selfName: '', surface: scriptSurface(SCRIPT_SURFACES.world, box.timing),
       // A lookup takes a stat as `self`; a blank one stands in for the empty `self`.
       lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', '') }),
     }),
@@ -37,7 +33,7 @@ export function scriptBoxOptions(owners: CodeOwners, world: CodeCardWorld, looku
       const owner = codeBoxOwnerOf(boxOwnerOf(box, world.placeholders));
       const selfName = owners.codeName(box.stat.name);
       return statBoxAnalysisOptions(names, {
-        selfName, surface: scriptSurface(STAT_CODE_SURFACE, box.timing),
+        selfName, surface: scriptSurface(SCRIPT_SURFACES.stat, box.timing),
         ...(owner && { owner: { kind: owner.kind, statNames: box.owner?.stats.map((stat) => owners.codeName(stat.name)) ?? [] } }),
         lookup: lookupOf({ owner, timing: box.timing, self: { ...box.stat, name: selfName } }),
       });
@@ -48,7 +44,7 @@ export function scriptBoxOptions(owners: CodeOwners, world: CodeCardWorld, looku
       const owner = codeBoxOwnerOf(derived);
       const selfName = owners.codeName(box.trait.name);
       return statBoxAnalysisOptions(names, {
-        selfName, surface: scriptSurface(TRAIT_SCRIPT_SURFACE, box.timing),
+        selfName, surface: scriptSurface(SCRIPT_SURFACES.trait, box.timing),
         ...(owner && { owner: { kind: owner.kind, ...(derived.kind !== 'blueprintTrait' && { statNames: box.owner?.stats.map((stat) => owners.codeName(stat.name)) ?? [] }) } }),
         lookup: lookupOf({ owner, timing: box.timing, self: traitBoxSelf(box.trait.id, selfName), traitId: box.trait.id }),
       });
@@ -60,7 +56,7 @@ export function scriptBoxOptions(owners: CodeOwners, world: CodeCardWorld, looku
     }),
     // An item's, Effect's or Skill's box reads as its editor reads it: no owner, and `self` the record.
     held: (box: HeldScriptBox): SurfaceAnalysisOptions => statBoxAnalysisOptions(names, {
-      selfName: '', selfEntry: heldEntry(box), surface: scriptSurface(SURFACE_BY_HOME[box.home.kind], box.timing),
+      selfName: '', selfEntry: heldEntry(box), surface: scriptSurface(SCRIPT_SURFACES[box.home.kind], box.timing),
       lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', ''), held: heldRefOf(box.home) }),
     }),
   };

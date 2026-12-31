@@ -4,7 +4,7 @@
  */
 
 import type { SyntaxNode } from '@lezer/common';
-import { surfaceHasGlobal, type CodeSurface } from '@/lib/codeSurface';
+import { isHeldSurface, surfaceHasGlobal, type CodeSurface } from '@/lib/codeSurface';
 import { collectArgs, methodCall, nameKey, PICK_ONE, SAME_ARRAY, textOf } from '@/lib/codeTreeNames';
 import type { CodeValue, ScriptNameKind, StatOwner, TextForm } from '@/lib/statCodeResolver';
 
@@ -92,7 +92,7 @@ const ASSIGNS = new Set(['=', '??=', '||=']);
 export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps) {
   const reading = new Set<number>();
 
-  /** The shape `valueOf`'s answer stands for. A guessed stat proves nothing. */
+  /** The shape of what `valueOf` returns. A guessed stat proves nothing. */
   function fromValue(value: CodeValue | null): Shape | null {
     switch (value?.is) {
       case 'statMap': return { map: 'stat', of: value.owner };
@@ -104,6 +104,7 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
       case 'placeholders': return value.path.length > 0 ? one('placeholder') : { map: 'placeholder' };
       case 'entityMap': return { map: 'entity' };
       case 'entity': case 'persona': case 'owner': return one('entity');
+      case 'entityOrPlace': return EITHER;
       case 'dictionaryMap': return { map: 'dictionary' };
       case 'dictionary': return one('dictionary');
       case 'dictionaryEntryMap': return { map: 'dictionaryEntry' };
@@ -163,7 +164,7 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
           reading.delete(source.node.from);
         }
       }
-      if (name === 'self' && (surface.kind === 'item' || surface.kind === 'effect' || surface.kind === 'skill')) return one(surface.kind);
+      if (name === 'self' && isHeldSurface(surface.kind)) return one(surface.kind);
       // `self` is its own entry, read from no list.
       if (name === 'self') return one(...sortsOf(fromValue(valueOf(node))));
       return fromValue(valueOf(node));

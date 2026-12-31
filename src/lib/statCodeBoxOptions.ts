@@ -4,7 +4,7 @@
  * reads a box another way.
  */
 
-import type { CodeSurface } from './codeSurface';
+import { isHeldSurface, type CodeSurface } from './codeSurface';
 import { effectsInTabOrder } from './effectGroupTree';
 import { skillsInTabOrder } from './skillGroupTree';
 import type { CodeCardWorld, CodeWorldLookup } from './codeWorldLookup';
@@ -13,7 +13,6 @@ import type { CodeEntityNames, CodeOwnerKind, CodePlaceholders, CodeTraitPlace, 
 import { statCodeName, statCodeNamed } from './statCodeNames';
 import type { SandboxPlaces } from './statCodeExecutor';
 import { codeDictionaries } from './statCodePlaceholders';
-import { HELD_SURFACES } from './statCodeResolver';
 import { STAT_CODE_SURFACE } from './statCodeSurface';
 import { playStatWorld } from './statLinks';
 import { entityCodeStats, entityTraitNames, worldTraitPlaces } from './statCodeTraits';
@@ -158,6 +157,6 @@ export const statBoxAnalysisOptions = (
   ...(selfEntry && { selfEntry: { ...selfEntry, ...(offWorld && { ownsList: true as const }) } }),
   // A global box's `owner.stats` is empty; an owner given no names leaves them unchecked.
   ...(owner ? owner.statNames && { ownerStatNames: owner.statNames }
-    : HELD_SURFACES.has(surface.kind) ? anyOwnerOptions(entities, offWorld) : { ownerStatNames: [] }),
+    : isHeldSurface(surface.kind) ? anyOwnerOptions(entities, offWorld) : { ownerStatNames: [] }),
   ...(owner && { owner: owner.kind }), ...(selfName && { selfName }), ...(lookup && { lookup }),
 });

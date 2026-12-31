@@ -192,9 +192,12 @@ const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 export const statCodeChains = (stat: Stat, root: ChainRoot): string[][] =>
   filledScripts(stat).flatMap((script) => codeRenameChains(script.code, root)).map((chain) => chain.map((key) => key.name));
 
-/** `name` inside `quote`, with that quote and any backslash escaped. */
-const quoted = (name: string, quote: string) =>
-  `${quote}${name.replace(/\\/g, '\\\\').replace(new RegExp(quote, 'g'), `\\${quote}`)}${quote}`;
+/** `text` as a literal in `quote`, which reads back as `text`. */
+export function quotedText(quote: string, text: string): string {
+  const escaped = text.replaceAll('\\', '\\\\').replaceAll(quote, `\\${quote}`);
+  // A backtick literal also opens an interpolation at `${`.
+  return `${quote}${quote === '`' ? escaped.replaceAll('${', '\\${') : escaped}${quote}`;
+}
 
 /** One stretch of code and what replaces it. */
 export interface CodeSplice {
@@ -212,7 +215,7 @@ export const spliced = (code: string, edits: readonly CodeSplice[]): string =>
 /** What one key becomes: the key alone where the author's form survives, the whole member expression where
  *  a dot form has to become a bracket to hold a name no identifier can spell. */
 export function rewrittenKey(key: CodeRenameKey, newName: string): CodeSplice {
-  if (key.quote) return { from: key.keyFrom, to: key.keyTo, insert: quoted(newName, key.quote) };
+  if (key.quote) return { from: key.keyFrom, to: key.keyTo, insert: quotedText(key.quote, newName) };
   if (IDENTIFIER.test(newName)) return { from: key.keyFrom, to: key.keyTo, insert: newName };
-  return { from: key.objectTo, to: key.memberTo, insert: `${key.optional ? '?.' : ''}[${quoted(newName, "'")}]` };
+  return { from: key.objectTo, to: key.memberTo, insert: `${key.optional ? '?.' : ''}[${quotedText("'", newName)}]` };
 }

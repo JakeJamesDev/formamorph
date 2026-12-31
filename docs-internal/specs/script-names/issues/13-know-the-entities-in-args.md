@@ -1,6 +1,6 @@
 # 13: Know the Entities in `args` and `opening.owner`
 
-Status: ready-for-agent
+Status: ready-for-human
 Source: close review 2026-12-31: renames and stat moves miss stats and traits that a script reaches through `args` or `opening.owner`
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
@@ -32,14 +32,49 @@ The module knows that `args.targets` holds entities, but only for text such as `
 
 ## Acceptance criteria
 
-- [ ] In the drone world, a rename of the Blueprint stat Health lists Cannon Shot, Barrage and Siege Shell, and **Update Code** changes both names in each.
-- [ ] The shared table has a row for a stat and a trait through `args.targets`, `args.from`, `args.to` and `opening.owner`. Each row passes in suggestions, warnings, rename and Find All Uses, or says why the kind has none.
-- [ ] A loop, a callback, an index and a variable over `args.targets` all give the same answer.
-- [ ] A trait rename lists `t.traits.Brave` for a `t` from `args.targets`, for a world trait and for an entity's own trait, as it does for `location.present`.
-- [ ] A move of an entity's stat is refused when an item or Skill script reads it through `args.from` or `args.targets` and no entity has it afterwards. The note names the item or Skill.
-- [ ] The `args` of a World Tool give no name.
-- [ ] A typo such as `args.from.stats.Helth` gets the same result as `location.present[0].stats.Helth`.
-- [ ] No bundled world gets a new mark or a new World Doctor finding.
-- [ ] A rename of an unlinked Blueprint stat offers a script that compares its name in `owner.stats`.
-- [ ] A rename to a name with `${` in it writes backtick text that a run reads as that name.
-- [ ] Both documents name all seven kinds that **Find and Replace** asks for.
+- [x] In the drone world, a rename of the Blueprint stat Health lists Cannon Shot, Barrage and Siege Shell, and **Update Code** changes both names in each.
+- [x] The shared table has a row for a stat and a trait through `args.targets`, `args.from`, `args.to` and `opening.owner`. Each row passes in suggestions, warnings, rename and Find All Uses, or says why the kind has none.
+- [x] A loop, a callback, an index and a variable over `args.targets` all give the same answer.
+- [x] A trait rename lists `t.traits.Brave` for a `t` from `args.targets`, for a world trait and for an entity's own trait, as it does for `location.present`.
+- [x] A move of an entity's stat is refused when an item or Skill script reads it through `args.from` or `args.targets` and no entity has it afterwards. The note names the item or Skill.
+- [x] The `args` of a World Tool give no name.
+- [x] A typo such as `args.from.stats.Helth` gets the same result as `location.present[0].stats.Helth`.
+- [x] No bundled world gets a new mark or a new World Doctor finding.
+- [x] A rename of an unlinked Blueprint stat offers a script that compares its name in `owner.stats`.
+- [x] A rename to a name with `${` in it writes backtick text that a run reads as that name.
+- [x] Both documents name all seven kinds that **Find and Replace** asks for.
+
+## Landed
+
+**Evidence, by criterion**
+
+1. `statCodeRename.test.ts`: "rewrites both reads of a target’s Health in each Skill that hits", on the bundled drone world.
+2. `scriptNameTable.ts` has the stat and trait rows. The suggestions, warnings, rename and uses tests run each row. A key on these entries takes no warning, as on `location.present`. A compared name does.
+3. `scriptNameTable.ts`: rows for the index, callback, loop and variable forms.
+4. `scriptNames.rename.test.ts`: "rewrites %s on a target as on a present entity", for a world trait and an entity's own trait.
+5. `statMoveReaders.test.ts`: "lets %s follow the stat to another entity, but not off the last one", item and Skill homes.
+6. `scriptNameTable.ts`: the two `args` rows of a World Tool in the rows that name nothing.
+7. `scriptNames.warnings.test.ts`: "marks a typo through %s like an unnamed entry". `Helth` gets no mark in either form.
+8. A one-time run over each world in `src/defaultworlds/`: no editor mark and no `script-` finding.
+9. `statCodeRename.test.ts`: "a Blueprint that no entity links", stat and trait.
+10. `statCodeRename.test.ts`: the `${x}` backtick case in "the keys a rename rewrites".
+11. Changelog: commit `afb6ca7fe` on main. `docs/Scripts-Reference.md`: the **Replace** sentence.
+
+The open box did keep its old marks. `CodeArea.test.tsx` failed for all seven lists before the fix. v3.12.0 has none of the fixed faults, so there is no changelog fragment.
+
+**Not verified**
+
+- Nobody ran the rename dialog or the editor marks in the running app.
+
+**For you**
+
+- After `args.from.`, `args.to.` and `opening.owner.` the editor suggests no members, and `stats` there has no card. It gave nothing before this ticket too.
+- A key that only a location has gives no name there. `args.to.present[0].stats.Trust` is such a read, so a rename misses it.
+
+**Mutation check**
+
+- M1 test: leaves a named entity's read of the same stat name alone
+- M2 test: reads no placeholder map off self where self is a stat
+- M3 test: names no member of a value that is an entity or a location
+- M4 known-debt: the member table answers each written form first, so no code reaches the `entityOrPlace` case of `fromValue`
+- M5 tested-elsewhere: src/lib/statCodeRename.test.ts

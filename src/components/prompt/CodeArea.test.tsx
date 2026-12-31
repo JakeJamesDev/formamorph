@@ -655,6 +655,27 @@ describe('CodeArea', () => {
     await waitFor(() => expect(marks()).toEqual([]));
   });
 
+  const record = (name: string) => [{ id: name, name }];
+  it.each([
+    ['items', 'return items.Torchz;', 'Torchz'],
+    ['currencies', 'return currencies.Torchz;', 'Torchz'],
+    ['effects', 'return effects.Torchz;', 'Torchz'],
+    ['skills', 'return skills.Torchz;', 'Torchz'],
+    ['locations', 'return locations.Torchz;', 'Torchz'],
+    ['bodies', 'persona.body = "Torchz";', '"Torchz"'],
+    ['equipSlots', 'return persona.items[0].slot === "Torchz";', '"Torchz"'],
+  ] as const)('re-lints when the world’s %s change, with no edit to the code', async (key, code, marked) => {
+    const list = (name: string) => (key === 'locations' ? [name] : record(name));
+    const before = { [key]: list('Torch') };
+    const after = { [key]: list('Torchz') };
+    const { rerender } = render(<Harness initial={code} surface={WORLD_SCRIPT_SURFACE} extra={before} />);
+    const field = await editor();
+    const marks = () => [...field.querySelectorAll('[class*="cm-lintRange-"]')].map(mark => mark.textContent);
+    await waitFor(() => expect(marks()).toEqual([marked]));
+    rerender(<Harness initial={code} surface={WORLD_SCRIPT_SURFACE} extra={after} />);
+    await waitFor(() => expect(marks()).toEqual([]));
+  });
+
   describe('the stat code Variable menu', () => {
     it('drills Stats to a stat’s field and inserts its whole path, then closes', async () => {
       const user = setupClockUser();

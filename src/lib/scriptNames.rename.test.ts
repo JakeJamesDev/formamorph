@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { allRows, NO_NAME_ROWS, readRow, ROW_IDS, type ScriptHomeKind, type ScriptNameRow, worldWithCode } from '@/test/scriptNameTable';
 import type { ScriptNameKind } from './statCodeResolver';
+import type { TraitLink } from '@/types';
 import { pickedEdits, planCodeRename, type CodeRenameInput, type RenameRoot } from './statCodeRename';
 
 /** The shared table through rename. */
@@ -17,7 +18,7 @@ const ROOTS: Record<ScriptNameKind, RenameRoot | null> = {
 const AT_RISK: Record<string, [ScriptNameKind, string]> = {
   'the author’s own variable': ['trait', 'Brave'], 'plain text': ['trait', 'Brave'],
   'text in backticks with a value in it': ['trait', 'Brave'], 'a global the code declares again': ['trait', 'Brave'],
-  'args in a World Tool': ['trait', 'Brave'], 'a variable set twice': ['trait', 'Scarred'],
+  'args in a World Tool': ['trait', 'Brave'], 'an entity map on the args of a World Tool': ['trait', 'Brave'], 'a variable set twice': ['trait', 'Scarred'],
   'an empty variable given two values': ['trait', 'Scarred'],
   'an empty variable given a compound write': ['trait', 'Scarred'], 'the second name of a declared pattern': ['trait', 'Scarred'],
   'the second part of an entity': ['trait', 'Scarred'], 'the rest of a pair': ['trait', 'Scarred'],
@@ -27,10 +28,11 @@ const AT_RISK: Record<string, [ScriptNameKind, string]> = {
 const NEW_NAME = 'Renamed';
 
 /** The scripts after the rename, with every pick taken; null where the editor offers nothing. */
-function renamed(kind: ScriptNameKind, name: string, code: string, home: ScriptHomeKind | undefined) {
+function renamed(kind: ScriptNameKind, name: string, code: string, home: ScriptHomeKind | undefined, links?: TraitLink[]) {
   const root = ROOTS[kind];
   if (!root) return null;
-  const world = worldWithCode(code, home);
+  const table = worldWithCode(code, home);
+  const world = { ...table, entities: table.entities.map((entity) => (entity.id === 'mara' && links ? { ...entity, traitLinks: links } : entity)) };
   const id = ROW_IDS[name];
   const input: CodeRenameInput = {
     root, oldName: name, newName: NEW_NAME, otherNames: [],
@@ -71,6 +73,14 @@ describe('rename', () => {
       return;
     }
     expect(result).toEqual([{ home: EDIT_HOME[row.home ?? 'world'], code: expected(row) }]);
+  });
+
+  it.each(['Brave', 'Scarred'])('rewrites %s on a target as on a present entity', (name) => {
+    const link: TraitLink = { id: 'link', originalId: 'brave', kind: 'trait', originalName: 'Brave', groupId: null };
+    const scripts = (read: string) => renamed('trait', name, `const t = ${read};\nreturn t.traits.${name}.enabled;`, 'skill', [link])
+      ?.map((script) => script.code.split('\n')[1]);
+    expect(scripts('args.targets[0]')).toEqual(['return t.traits.Renamed.enabled;']);
+    expect(scripts('location.present[0]')).toEqual(['return t.traits.Renamed.enabled;']);
   });
 
   it.each(NO_NAME_ROWS)('$id stays as written', (row) => {

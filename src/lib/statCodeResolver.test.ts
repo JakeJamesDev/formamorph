@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { codeNames, resolveCodeName, type ResolvedCodeName, type ResolverOptions } from './statCodeResolver';
-import { STAT_CODE_SURFACE } from './statCodeSurface';
+import { SCRIPT_SURFACES, STAT_CODE_SURFACE } from './statCodeSurface';
 
 const world: ResolverOptions = { surface: STAT_CODE_SURFACE, selfName: 'Alert Level' };
 const owned: ResolverOptions = { surface: STAT_CODE_SURFACE, owner: 'entity', selfName: 'Rage' };
@@ -18,6 +18,18 @@ function spanOf(doc: string, written: string) {
   const from = doc.replace('|', '').lastIndexOf(written);
   return { from, to: from + written.length };
 }
+
+describe('resolveCodeName: held and unnamed entries', () => {
+  const skill: ResolverOptions = { surface: SCRIPT_SURFACES.skill };
+
+  it('names no member of a value that is an entity or a location', () => {
+    expect(nameAt('return opening.owner.na|me;', skill)).toBeNull();
+  });
+
+  it('reads no placeholder map off self where self is a stat', () => {
+    expect(nameAt('return self.placeholders.Ha|ir.value;')?.kind).not.toBe('placeholder');
+  });
+});
 
 describe('resolveCodeName: map entries on every route', () => {
   // The span is the key as written: a bracket key's holds its quotes.

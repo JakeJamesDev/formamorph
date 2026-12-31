@@ -72,6 +72,8 @@ describe.each([
   it.each([
     ...(home === 'tool' ? [] : ['return owner.stats.Trust.value;']),
     'return location.present.some((e) => e.stats.Trust) ? 1 : 0;',
+    ...(home === 'item' ? ['return args.from.stats.Trust.value;', 'return args.to.stats.Trust.value;'] : []),
+    ...(home === 'skill' ? ['return args.targets[0].stats.Trust.value;'] : []),
   ])('lets %s follow the stat to another entity, but not off the last one', (code) => {
     const w = world(code, home);
     expect(moveTrust(w)).toBeNull();

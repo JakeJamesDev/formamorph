@@ -21,7 +21,7 @@ export type OtherUseItem = Exclude<CodeCardItem, { kind: 'stat' }>;
 // eslint-disable-next-line no-restricted-syntax -- syntax tree node names
 const NAME_NODES = new Set(['VariableName', 'PropertyName', 'String', 'TemplateString']);
 
-/** Whether a card's item is the searched one. A Blueprint placeholder stands for every Copy of it too. */
+/** Whether a card's item is the searched one. A search for a Blueprint placeholder matches every Copy of it too. */
 function matcherOf(item: OtherUseItem, world: CodeCardWorld): (found: CodeCardItem) => boolean {
   switch (item.kind) {
     case 'trait': return (found) => found.kind === 'trait' && found.traitId === item.traitId;

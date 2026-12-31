@@ -4,10 +4,10 @@ import { javascriptLanguage } from '@codemirror/lang-javascript';
 import type { SyntaxNode, Tree } from '@lezer/common';
 
 /* eslint-disable no-restricted-syntax, i18next/no-literal-string -- method and syntax node names, code */
-/** The methods that hand back one element of an array. `filter` hands back another array. */
+/** The methods that return one element of an array. `filter` returns another array. */
 export const PICK_ONE: ReadonlySet<string> = new Set(['find', 'findLast', 'at', 'pop', 'shift']);
 
-/** The methods that hand back an array of the same elements. */
+/** The methods that return an array of the same elements. */
 export const SAME_ARRAY: ReadonlySet<string> = new Set(['filter', 'slice', 'reverse', 'sort', 'splice', 'toReversed', 'toSorted', 'toSpliced']);
 
 export const textOf = (node: SyntaxNode, code: string): string => code.slice(node.from, node.to);

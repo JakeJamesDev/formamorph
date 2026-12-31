@@ -279,7 +279,7 @@ export interface CodeSession {
   setLocations: (locations: readonly string[] | undefined) => void;
   /** What the checks read beside the lists. */
   setScope: (scope: CodeScope) => void;
-  /** The world's items, Currencies, Effects and Skills, for completions on their maps. */
+  /** The world's record lists, for completions on their maps and the name checks. */
   setRecords: (records: CodeRecords) => void;
   /** The World Option names, checked after `options`. */
   setOptionNames: (names: readonly string[] | undefined) => void;
@@ -290,7 +290,7 @@ export interface CodeSession {
   destroy: () => void;
 }
 
-/** The record maps' names, as the analysis reads them. */
+/** The record lists the analysis checks names against: items, Currencies, Effects, Skills, Bodies and Slots. */
 type CodeRecords = Pick<SurfaceAnalysisOptions, 'items' | 'currencies' | 'effects' | 'skills' | 'bodies' | 'equipSlots'>;
 
 type CodeScope = Pick<SurfaceAnalysisOptions, 'locationIds' | 'selfEntry' | 'offWorld'>;
@@ -596,7 +596,9 @@ export function createCodeSession(options: CodeSessionOptions): CodeSession {
       relint();
     },
     setLocations(next) {
+      if (sameNames(next, locations)) return;
       locations = next;
+      relint();
     },
     setScope(next) {
       scope = next;
@@ -604,6 +606,7 @@ export function createCodeSession(options: CodeSessionOptions): CodeSession {
     },
     setRecords(next) {
       records = next;
+      relint();
     },
     setOptionNames(next) {
       if (next === optionNames) return;
