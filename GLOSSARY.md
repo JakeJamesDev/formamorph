@@ -138,6 +138,10 @@ _Avoid_: map visibility, map presence, hidden on map
 The **entities** here that took part in the story in one of the last 3 turns. An entity takes part when the prose shows it or the planner casts it. A name inside dialogue does not count. When the player moves, only followers keep the turns from before the move. An entity that leaves the player's place is out of scene at once. The In Scene set feeds the stat picker, the Traits tab and Give.
 _Avoid_: present, visible, participants
 
+**Turn Participant**:
+A character that a stored turn records as having taken part, known by its id, with the name it had then. After a rename it is still the same character. **In Scene** reads the Turn Participants of the last 3 turns.
+_Avoid_: past cast, participant name
+
 **Generic (entity kind)**:
 An **entity** met in several places at once: a herd, a swarm, an enemy type, one Mimic in each dungeon. Every **Start** runs at the same time as its own **Generic Entity Instance**, each on its own **Schedule**, but it is one entity with one set of stats, inventory and memory. Two Generic Entity Instances in one place count once. It is never pulled and never follows.
 _Avoid_: Group (entity kind), Everywhere Listed
