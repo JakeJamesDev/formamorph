@@ -179,7 +179,7 @@ export function walkPlaceholderPath(
   let node: PlaceholderPathNode | null = from;
   for (let at = 0; at < segments.length; at += 1) {
     const next: PlaceholderPathNode | undefined = node
-      ? node.children.find((child) => child.name === segments[at])
+      ? node.children.findLast((child) => child.name === segments[at])
       : map.keys.get(segments[at]);
     if (node?.placeholder && isPlaceholderEntryMember(segments[at])) {
       return { node, rest: segments.slice(at), shadowed: !!next };

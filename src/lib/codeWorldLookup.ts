@@ -15,7 +15,9 @@ import { rowAmountShown, rowPerLabel } from './regenUnits';
 import { positionedCast } from './entityPresence';
 import { sampleStart } from './startingLocation';
 import { effectiveCopy } from './blueprints';
-import { editorGateInput, resolveOwners, type OwnerWorld } from './owners';
+import { canBePlayer, editorGateInput, resolveOwners, type OwnerWorld } from './owners';
+import { ancestors, parentLookup } from './ancestors';
+import { playsOnlyWhenPicked } from './entityRelationships';
 import { startingGateStats } from './gateStats';
 import { pinsTargeting, type PinEditorWorld } from './placeholderPins';
 import type { CodeCardItem } from './codeCards';
@@ -39,8 +41,26 @@ import { traitStatRows } from '@/lib/traitRows';
 /** Where an item no single entity owns lives: global scope, the world's placeholder tree, or under Blueprints. */
 export type CodeItemScope = 'global' | 'world' | 'blueprint';
 
+/** How many entries of one list share a record's name. */
+export interface SameName {
+  count: number;
+  /** Set where only play can decide which entry a map key reads: each entry's item. The card then shows no details. */
+  playDecides?: readonly CodeCardItem[];
+}
+
+/** Absent where no other entry has the name. */
+export interface Named {
+  sameName?: SameName;
+}
+
+/** The {@link Named} half of a record that stands for one of `entries`. Pass `clashItem` where play decides which one. */
+export function sharedName<T>(entries: readonly T[], clashItem?: (entry: T) => CodeCardItem): Named {
+  if (entries.length < 2) return {};
+  return { sameName: { count: entries.length, ...(clashItem ? { playDecides: entries.map(clashItem) } : {}) } };
+}
+
 /** A stat as a card shows it. */
-export interface CodeStatRecord {
+export interface CodeStatRecord extends Named {
   /** Null where the route reaches several unrelated stats, so only their owners show (Q34). */
   stat: Stat | null;
   /** Set for a global stat and a Blueprint box's own stats. */
@@ -52,7 +72,7 @@ export interface CodeStatRecord {
 }
 
 /** A trait as a card shows it: the owner's effective trait and its rows already worded. */
-export interface CodeTraitRecord {
+export interface CodeTraitRecord extends Named {
   trait: Trait;
   /** Set for a global trait, which no entity owns. */
   scope?: Extract<CodeItemScope, 'global'>;
@@ -93,19 +113,19 @@ export interface CodePlaceholderOwner {
   placeholder: Placeholder;
 }
 
-export interface CodeEntityRecord {
+export interface CodeEntityRecord extends Named {
   entity: Entity;
   stats: readonly string[];
   traits: readonly string[];
   placeholders: readonly string[];
 }
 
-export interface CodeDictionaryRecord {
+export interface CodeDictionaryRecord extends Named {
   dictionary: Dictionary;
   placeholders: readonly string[];
 }
 
-export interface CodeLocationRecord {
+export interface CodeLocationRecord extends Named {
   location: GameLocation;
   /** The entities placed at the location, by code name. */
   present: readonly string[];
@@ -135,8 +155,8 @@ export interface CodeWorldLookup {
   ownedPlaceholder(reached: readonly CodePlaceholderOwner[]): CodePlaceholderRecord | CodeOwnersRecord | null;
   entity(key: string): CodeEntityRecord | null;
   dictionary(key: string): CodeDictionaryRecord | null;
-  /** The location `location.move` reaches by `key`, its code name or id. */
-  location(key: string): CodeLocationRecord | null;
+  /** The location `location.move` resolves by id or code name, or with `mapKey`, the one a `locations` key reads. */
+  location(key: string, mapKey?: boolean): CodeLocationRecord | null;
   /** The entities the player can play. */
   persona(): readonly string[];
   /** Every box and line whose code reaches the item. */
@@ -215,7 +235,7 @@ export function lazyLookup(make: () => CodeWorldLookup): CodeWorldLookup {
     ownedPlaceholder: (reached) => at().ownedPlaceholder(reached),
     entity: (key) => at().entity(key),
     dictionary: (key) => at().dictionary(key),
-    location: (key) => at().location(key),
+    location: (key, mapKey) => at().location(key, mapKey),
     persona: () => at().persona(),
     uses: (item) => at().uses(item),
   };
@@ -257,8 +277,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
   });
   const gate = editorGateInput({ ...ownerWorld, openings }, startingGateStats({ stats: world.stats, statGroups: world.statGroups, entities: world.entities }));
   const clausesOf = conditionClauses(gate);
-  // Later names win, as the sandbox's map keys them.
-  const worldTraits = new Map(worldTraitPlaces(ownerWorld, placeholders).map((place) => [place.name, place.id]));
+  const worldPlaces = worldTraitPlaces(ownerWorld, placeholders);
   const map = placeholderPathMap({ list: placeholders, owners: world.placeholderOwners });
   const books = codeDictionaries(world.dictionaries, placeholders);
   const stats = new Map([...owners.statWorld.stats, ...world.entities.flatMap((entity) => entity.stats ?? [])].map((stat) => [stat.id, stat]));
@@ -300,17 +319,21 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       return placeholders.find((candidate) => candidate.id === family(first)) ?? null;
     },
     worldTrait(key: string): CodeTraitRecord | null {
-      const trait = world.traits.find((candidate) => candidate.id === worldTraits.get(key));
-      return trait ? { ...traitRecord(trait), scope: 'global' as const } : null;
+      // Play keys world traits in list order, which a drag in the tab doesn't change.
+      const ids = new Set(worldPlaces.filter((place) => place.name === key).map((place) => place.id));
+      const same = world.traits.filter((candidate) => ids.has(candidate.id));
+      const trait = same.at(-1);
+      return trait ? { ...traitRecord(trait), scope: 'global' as const, ...sharedName(same) } : null;
     },
     /** The trait `key` names in one entity's set, owned or linked. */
     entityTrait(entityId: string, key: string): CodeTraitRecord | null {
-      const place = named.get(entityId)?.traits.findLast((candidate) => candidate.name === key);
+      const same = named.get(entityId)?.traits.filter((candidate) => candidate.name === key) ?? [];
+      const place = same.at(-1);
       const owner = ownerById.get(entityId);
       const trait = place && owner?.traits.find((candidate) => candidate.id === place.id);
       if (!trait) return null;
       const owned = owner?.entity?.traits?.some((candidate) => candidate.id === trait.id);
-      return traitRecord(trait, owned ? entityId : undefined);
+      return { ...traitRecord(trait, owned ? entityId : undefined), ...sharedName(same) };
     },
     /** `reached` replaces the placeholder's own owner on a route over several entities. */
     placeholder(placeholder: Placeholder, reached?: readonly string[]): CodePlaceholderRecord {
@@ -333,19 +356,25 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       return { traits: named.get(entityId)?.traits.map((trait) => trait.name) ?? [], placeholders: placeholderNames(entityId) };
     },
     dictionary(key: string): CodeDictionaryRecord | null {
-      const id = books.findLast((book) => book.name === key)?.id;
+      const same = books.filter((book) => book.name === key);
+      const id = same.at(-1)?.id;
       const dictionary = world.dictionaries?.find((book) => book.id === id);
-      return dictionary ? { dictionary, placeholders: placeholderNames(dictionary.id) } : null;
+      return dictionary ? { dictionary, placeholders: placeholderNames(dictionary.id), ...sharedName(same) } : null;
     },
-    /** The id wins over a name, as `location.move` finds it; the first location wins a shared name. */
-    location(key: string): CodeLocationRecord | null {
+    /** A map key reads the later of two names. `location.move` takes the id first, then the first of two names. */
+    location(key: string, mapKey?: boolean): CodeLocationRecord | null {
       const places = world.locations ?? [];
-      const location = places.find((place) => place.id === key) ?? places.find((place) => owners.codeName(place.name) === key);
+      const same = places.filter((place) => owners.codeName(place.name) === key);
+      const location = mapKey ? same.at(-1) : places.find((place) => place.id === key) ?? same[0];
       if (!location) return null;
+      // A gate on the location or above it takes the whole subtree out of play.
+      const parentOf = parentLookup(places, (place) => place.parentId);
+      const gated = [location.id, ...ancestors(location.id, parentOf)].some((id) => places.find((place) => place.id === id)?.enabledWhen?.length);
+      const shared = mapKey ? sharedName(same, gated ? (place) => ({ kind: 'location', locationId: place.id }) : undefined) : {};
       const { cast, placesOf } = samplePresent();
       const byId = new Map(cast.map((entity) => [entity.id, entity]));
       const present = idsAt(location.id, cast, placesOf).map((id) => owners.codeName(byId.get(id)!.name));
-      return { location, present };
+      return { location, present, ...shared };
     },
   };
 }
@@ -388,9 +417,16 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
 
   const cards = () => (world ? sharedCardIndex(owners, world) : null);
 
+  /** A stat's {@link Named} half among the stats of one list. An Enabled Requirement on the later one lets play decide. */
+  const statName = (list: readonly Stat[], winner: Stat, key: string, entityId?: string): Named => sharedName(
+    list.filter((stat) => owners.codeName(stat.name) === key),
+    winner.enabledWhen?.length ? (stat) => ({ kind: 'stat', statId: stat.id, ...(entityId ? { entityId } : {}) }) : undefined,
+  );
   const onEntity = (owner: CodeOwner, key: string): CodeStatRecord | null => {
     const stat = owner.byCodeName.get(key);
-    return stat && owner.entity ? { stat, owners: [entityName(owner)], entityId: owner.entity.id } : null;
+    return stat && owner.entity
+      ? { stat, owners: [entityName(owner)], entityId: owner.entity.id, ...statName(owner.stats, stat, key, owner.entity.id) }
+      : null;
   };
   const entityRecord = (owner: CodeOwner & { entity: Entity }): CodeEntityRecord => ({
     entity: owner.entity,
@@ -449,13 +485,13 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
       switch (owner.route) {
         case 'world': {
           const stat = owners.world.byCodeName.get(key);
-          return stat ? { stat, scope: 'global', owners: [] } : null;
+          return stat ? { stat, scope: 'global', owners: [], ...statName(owners.world.stats, stat, key) } : null;
         }
         case 'owner': {
           if (!box.owner) return null;
           if (box.owner.kind === 'blueprint') {
             const stat = blueprintGroup().get(key);
-            return stat ? { stat, scope: 'blueprint', owners: runningOwnerNames() } : null;
+            return stat ? { stat, scope: 'blueprint', owners: runningOwnerNames(), ...statName(blueprintGroupStats(owners.statWorld, box.self), stat, key) } : null;
           }
           return entityOwner && onEntity(entityOwner, key);
         }
@@ -486,7 +522,8 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
       if (!found.length) return null;
       const names = found.map((each) => each.name);
       const [{ record }] = found;
-      return found.every((each) => each.record.trait.id === record.trait.id) ? { ...record, owners: names } : { trait: null, owners: names };
+      // A route over several owners counts no shared names.
+      return found.every((each) => each.record.trait.id === record.trait.id) ? { ...record, sameName: undefined, owners: names } : { trait: null, owners: names };
     },
     traits,
     placeholder: (placeholder) => cards()?.placeholder(placeholder) ?? null,
@@ -499,10 +536,14 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
     },
     entity(key) {
       const target = owners.byName.get(key);
-      return target ? entityRecord(target) : null;
+      if (!target) return null;
+      const same = owners.all.flatMap(({ entity }) => (entity && owners.codeName(entity.name) === key ? [entity] : []));
+      // Play can leave out the later one, or put an earlier persona first.
+      const decided = !!target.entity.enabledWhen?.length || playsOnlyWhenPicked(target.entity) || same.slice(0, -1).some(canBePlayer);
+      return { ...entityRecord(target), ...sharedName(same, decided ? (entity) => ({ kind: 'entity', entityId: entity.id }) : undefined) };
     },
     dictionary: (key) => cards()?.dictionary(key) ?? null,
-    location: (key) => cards()?.location(key) ?? null,
+    location: (key, mapKey) => cards()?.location(key, mapKey) ?? null,
     persona: () => owners.playable.map(entityName),
     uses: (item) => {
       if (item.kind === 'stat') return statUses(owners, item, world);

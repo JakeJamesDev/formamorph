@@ -25,6 +25,13 @@ describe('code hover card reference', () => {
       expect(within(trait).queryByText('Owners')).not.toBeInTheDocument();
       expect(sample(name, 'Read-Only')).toHaveTextContent('Read-Only');
       expect(sample(name, 'Declared Name')).toHaveTextContent('Declared on line 1');
+      const shared = sample(name, 'Same Name');
+      expect(shared).toHaveTextContent('2 stats');
+      expect(within(shared).getByText('Range')).toBeInTheDocument();
+      const clash = sample(name, 'Name Clash');
+      expect(clash).toHaveTextContent('(global stat) stats.Luck: Stat');
+      expect(clash).toHaveTextContent('2 stats');
+      expect(within(clash).queryByText('Range')).not.toBeInTheDocument();
     }
   });
 

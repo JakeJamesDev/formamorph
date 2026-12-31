@@ -38,8 +38,13 @@ export type StatUsesWorld = TraitCodeWorld & WorldScriptsSource & WorldToolsSour
 export function statUses(owners: CodeOwners, item: StatUseItem, world?: StatUsesWorld): CodeUse[] {
   const reaches = ({ owner, stat }: StatTarget) =>
     stat.id === item.statId && (item.entityId === undefined || owner.entity?.id === item.entityId);
-  const referencesIn = (box: ReferenceBox) =>
-    boxReferences(owners, box).filter((reference) => reference.targets.some(reaches)).map((reference) => reference.from);
+  // Where play decides which of two same-named stats a key reads, the line is a use of each (Q19).
+  const readable = ({ owner, stat }: StatTarget): StatTarget[] => (stat.enabledWhen?.length
+    ? owner.stats.filter((each) => owners.codeName(each.name) === owners.codeName(stat.name)).map((each) => ({ owner, stat: each }))
+    : [{ owner, stat }]);
+  const referencesIn = (box: ReferenceBox) => boxReferences(owners, box)
+    .filter(({ targets }) => targets.flatMap(readable).some(reaches))
+    .map((reference) => reference.from);
   // An item's or Effect's `owner` is whoever holds it and a Skill's is its user, so its routes reach every entity's stats.
   const holders = owners.all.filter((owner) => owner.entity !== null).map((owner) => ({ owner }));
   const heldUses = (box: HeldScriptBox) => boxUses(owners, box, referencesIn({ ...box, runs: holders }));

@@ -56,7 +56,7 @@ describe('the card of a place named in location.move', () => {
     expect(card?.rows).toEqual([{ label: 'Present', value: 'None' }]);
   });
 
-  it('gives a card to a name the world lacks, with no details, rather than none', () => {
+  it('gives a bare card to an unlisted name where the editor has no location list', () => {
     const card = cardAt('location.move("Mo|on");');
     expect(card?.signature).toEqual({ kind: 'location', path: 'Moon', type: 'Location' });
     expect(card?.item).toBeUndefined();

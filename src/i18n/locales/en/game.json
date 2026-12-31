@@ -3848,6 +3848,22 @@
       "weeks": "{{amount}} per story week"
     },
     "noOwners": "No Owners",
+    "sameName": {
+      "stat_one": "{{count, number}} stat",
+      "stat_other": "{{count, number}} stats",
+      "trait_one": "{{count, number}} trait",
+      "trait_other": "{{count, number}} traits",
+      "placeholder_one": "{{count, number}} placeholder",
+      "placeholder_other": "{{count, number}} placeholders",
+      "entity_one": "{{count, number}} entity",
+      "entity_other": "{{count, number}} entities",
+      "dictionary_one": "{{count, number}} dictionary",
+      "dictionary_other": "{{count, number}} dictionaries",
+      "entry_one": "{{count, number}} entry",
+      "entry_other": "{{count, number}} entries",
+      "location_one": "{{count, number}} location",
+      "location_other": "{{count, number}} locations"
+    },
     "rows": {
       "type": "Type",
       "range": "Range",
@@ -3870,7 +3886,8 @@
       "present": "Present",
       "stat": "Stat",
       "canPlay": "Can Play",
-      "triggerKeywords": "Trigger Keywords"
+      "triggerKeywords": "Trigger Keywords",
+      "sameName": "Same Name"
     },
     "aiOnly": "AI only",
     "aiAndPlayer": "AI and player",

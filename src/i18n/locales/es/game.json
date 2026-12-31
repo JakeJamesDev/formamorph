@@ -3865,6 +3865,22 @@
       "weeks": "{{amount}} por semana de la historia"
     },
     "noOwners": "Sin dueños",
+    "sameName": {
+      "stat_one": "{{count, number}} estadística",
+      "stat_other": "{{count, number}} estadísticas",
+      "trait_one": "{{count, number}} rasgo",
+      "trait_other": "{{count, number}} rasgos",
+      "placeholder_one": "{{count, number}} marcador",
+      "placeholder_other": "{{count, number}} marcadores",
+      "entity_one": "{{count, number}} entidad",
+      "entity_other": "{{count, number}} entidades",
+      "dictionary_one": "{{count, number}} diccionario",
+      "dictionary_other": "{{count, number}} diccionarios",
+      "entry_one": "{{count, number}} entrada",
+      "entry_other": "{{count, number}} entradas",
+      "location_one": "{{count, number}} lugar",
+      "location_other": "{{count, number}} lugares"
+    },
     "rows": {
       "type": "Tipo",
       "range": "Rango",
@@ -3887,7 +3903,8 @@
       "present": "Presentes",
       "stat": "Estadística",
       "canPlay": "Se puede jugar",
-      "triggerKeywords": "Palabras clave de activación"
+      "triggerKeywords": "Palabras clave de activación",
+      "sameName": "Mismo nombre"
     },
     "aiOnly": "Solo la IA",
     "aiAndPlayer": "La IA y el jugador",

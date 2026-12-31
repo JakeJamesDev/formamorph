@@ -14,7 +14,7 @@ Pointing at `effects.Poisoned` shows how long it lasts, what happens when it is 
 - The rows come from the spec's table. **Duration** always shows.
 - The last row is **Comes From**. It lists the items, Skills and traits that give the Effect, each with its kind, such as "Item Venom Vial". A trait that a character owns or links names the character too. Scripts are not in it.
 - The facts for that row come from the code that the in-app help uses, so the two agree. Share the facts and not the sentences, because the help text is fixed English and the card is translated. 04 needs the same facts for items and Skills, so put them where both can read them.
-- In an Effect's script, the `self` card keeps its general line. It gains the Effect's description, rows, Open and Find All Uses. The editor and Find All Uses must both know which record the script belongs to. Today they pass a blank one. Build this for a held script in general, because 04 uses it for items and Skills.
+- In an Effect's script, the `self` card keeps its general line. It gains the Effect's description, rows, Open and Find All Uses. The editor and Find All Uses must both know which record the script belongs to. Today they pass a blank one. Build this for a held script in general, because 04 uses it for items and Skills. `script-names` 06 gives these scripts the name of `self` for `self.placeholders`. Look on main first, and build on that when it is there.
 - Open, Find All Uses, the suggestion list and the **Same Name** row work as in 02.
 
 Effect tags, such as `removeEffects("poison")`, get no card. Text such as `effect.name === "Poisoned"` waits for 05.

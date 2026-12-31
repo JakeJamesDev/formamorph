@@ -43,8 +43,8 @@ function matcherOf(item: OtherUseItem, world: CodeCardWorld): (found: CodeCardIt
 
 /** What the name at `pos` reaches: its card's item, and each owner's where its route reaches several (T12-4). */
 function itemsAt(code: string, pos: number, options: SurfaceAnalysisOptions): CodeCardItem[] {
-  const item = codeCard(code, pos, options)?.item;
-  const items = item ? [item] : [];
+  const card = codeCard(code, pos, options);
+  const items = card?.item ? [card.item] : [...card?.playDecides ?? []];
   const name = resolveCodeName(code, pos, options);
   if (!name || !('owner' in name) || (name.owner.route !== 'owner' && name.owner.route !== 'persona')) return items;
   if (name.kind === 'trait') {

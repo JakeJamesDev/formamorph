@@ -12,12 +12,12 @@ import { canBePlayer } from '@/lib/owners';
 import type { DocTarget } from '@/lib/docs/docsLinks';
 import type {
   CodeDictionaryRecord, CodeEntityRecord, CodeItemScope, CodeLocationRecord, CodeOwnersRecord, CodeOwnerRecord, CodePlaceholderOwner,
-  CodePlaceholderRecord, CodeStatRecord, CodeTraitRecord, CodeWorldLookup,
+  CodePlaceholderRecord, CodeStatRecord, CodeTraitRecord, CodeWorldLookup, SameName,
 } from '@/lib/codeWorldLookup';
 import { placeholderKindLabel, placeholderKindNoun, placeholderWeight } from '@/lib/placeholders';
 import { regenPer, regenUnitOf } from '@/lib/regenUnits';
 import { statMin, statStartValue } from '@/lib/statDescriptorGeometry';
-import { isUnknownEntry, memberEntries, placeholderAt, type SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
+import { isUnknownEntry, memberEntries, placeholderAt, placeholderNameCount, type SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { isIdentifier } from '@/lib/statCodePaths';
 import { parseCode, resolveCodeName, type ArrayElement, type CodeMapOwner, type CodeValue, type PlaceholderOwner, type RecordKind } from '@/lib/statCodeResolver';
 import { DAYPART_OPTIONS, parseTemplateSlots } from '@/lib/statCodeTemplates';
@@ -127,6 +127,8 @@ export interface CodeCard {
   /** World Details, from the box's lookup. */
   rows?: CodeCardRow[];
   item?: CodeCardItem;
+  /** Set in place of `item` where only play can decide the entry: each entry the name can read. */
+  playDecides?: readonly CodeCardItem[];
   /** What a slot starts as. Absent where the template declares none. */
   defaultValue?: string;
   links?: CodeCardLink[];
@@ -260,6 +262,32 @@ export function statRows(record: CodeStatRecord): CodeCardRow[] {
   if (!stat) return [ownersRow(record.owners)];
   const full = { ...record, stat };
   return STAT_ROWS.filter((row) => !row.drops?.(full)).map((row) => ({ label: row.label, value: row.value(full) }));
+}
+
+type CountedKind = 'stat' | 'trait' | 'placeholder' | 'entity' | 'dictionary' | 'entry' | 'location';
+
+function sameNameValue(kind: CountedKind, count: number): string {
+  switch (kind) {
+    case 'stat': return i18n.t(($) => $.game.codeCards.sameName.stat, { count });
+    case 'trait': return i18n.t(($) => $.game.codeCards.sameName.trait, { count });
+    case 'placeholder': return i18n.t(($) => $.game.codeCards.sameName.placeholder, { count });
+    case 'entity': return i18n.t(($) => $.game.codeCards.sameName.entity, { count });
+    case 'dictionary': return i18n.t(($) => $.game.codeCards.sameName.dictionary, { count });
+    case 'entry': return i18n.t(($) => $.game.codeCards.sameName.entry, { count });
+    case 'location': return i18n.t(($) => $.game.codeCards.sameName.location, { count });
+  }
+}
+
+const sameNameRow = (kind: CountedKind, count: number): CodeCardRow =>
+  ({ label: i18n.t(($) => $.game.codeCards.rows.sameName), value: sameNameValue(kind, count) });
+
+/** `card` with its record's details, then the Same Name row. Where play decides the entry, the row only. */
+function keyCard(
+  card: CodeCard, kind: CountedKind, shared: SameName | undefined, details: () => Partial<CodeCard>, scope?: CodeItemScope,
+): CodeCard {
+  if (shared?.playDecides) return { ...withScope(card, scope), rows: [sameNameRow(kind, shared.count)], playDecides: shared.playDecides };
+  const full = { ...withScope(card, scope), ...details() };
+  return shared ? { ...full, rows: [...full.rows ?? [], sameNameRow(kind, shared.count)] } : full;
 }
 
 const statItem = ({ stat, entityId }: CodeStatRecord): CodeCardItem | undefined =>
@@ -517,13 +545,14 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
       // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('stat', keyPath(`${ownerPrefix(name.owner)}stats`, name.key), 'Stat');
       const record = options.lookup?.stat(name.owner, name.key);
-      return record ? { ...withScope(card, record.scope), ...statDetails(record) } : card;
+      return record ? keyCard(card, 'stat', record.sameName, () => statDetails(record), record.scope) : card;
     }
     case 'trait': {
       // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('trait', keyPath(`${ownerPrefix(name.owner)}traits`, name.key), 'Trait');
       const record = options.lookup?.trait(name.owner, name.key);
-      return record ? { ...withScope(card, record.trait ? record.scope : undefined), ...traitDetails(record) } : card;
+      if (!record) return card;
+      return keyCard(card, 'trait', record.trait ? record.sameName : undefined, () => traitDetails(record), record.trait ? record.scope : undefined);
     }
     case 'placeholder': {
       // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
@@ -536,36 +565,43 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
       const record = reached.length > 1
         ? lookup.ownedPlaceholder(reachedPlaceholderOwners(name.owner, name.path, options, reached))
         : placeholder && lookup.placeholder(placeholder);
-      return record ? { ...withScope(card, record.placeholder ? record.scope : undefined), ...placeholderDetails(record) } : card;
+      if (!record) return card;
+      const count = reached.length > 1 ? 1 : placeholderNameCount(name.owner, name.path, options);
+      return keyCard(card, 'placeholder', count > 1 ? { count } : undefined, () => placeholderDetails(record), record.placeholder ? record.scope : undefined);
     }
     case 'entity': {
       // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('entity', keyPath('entities', name.key), 'Entity');
       const record = options.lookup?.entity(name.key);
-      return record ? { ...card, ...entityDetails(record) } : card;
+      return record ? keyCard(card, 'entity', record.sameName, () => entityDetails(record)) : card;
     }
     case 'dictionary': {
       // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('dictionary', keyPath('dictionaries', name.key), 'Dictionary');
       const record = options.lookup?.dictionary(name.key);
-      return record ? { ...card, ...dictionaryDetails(record) } : card;
+      return record ? keyCard(card, 'dictionary', record.sameName, () => dictionaryDetails(record)) : card;
     }
     case 'dictionaryEntry': {
       // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('entry', keyPath(`${keyPath('dictionaries', name.dictionary)}.entries`, name.key), 'DictionaryEntry');
       const entries = options.placeholders?.dictionaries?.findLast((book) => book.name === name.dictionary)?.entries;
       const id = entries && namedEntries(entries).get(name.key)?.id;
+      const count = entries?.filter((each) => each.name === name.key).length ?? 0;
       const record = options.lookup?.dictionary(name.dictionary);
       const entry = id === undefined ? undefined : record?.dictionary.entries.find((each) => each.id === id);
-      return entry && record
-        ? { ...card, rows: [{ label: i18n.t(($) => $.game.codeCards.rows.triggerKeywords), value: listText(entry.key) }], item: { kind: 'dictionary', dictionaryId: record.dictionary.id } }
-        : card;
+      if (!entry || !record) return card;
+      return keyCard(card, 'entry', count > 1 ? { count } : undefined, () => ({
+        rows: [{ label: i18n.t(($) => $.game.codeCards.rows.triggerKeywords), value: listText(entry.key) }],
+        item: { kind: 'dictionary', dictionaryId: record.dictionary.id },
+      }));
     }
     case 'location': {
       // eslint-disable-next-line i18next/no-literal-string -- a script type name
       const card = world('location', name.key, 'Location');
-      const record = options.lookup?.location(name.key);
-      return record ? { ...card, ...locationDetails(record) } : card;
+      const record = options.lookup?.location(name.key, !!name.form);
+      // A location the world doesn't have gets no card.
+      if (!record) return options.locations && !options.locations.includes(name.key) ? null : card;
+      return keyCard(card, 'location', record.sameName, () => locationDetails(record));
     }
     case 'declared': {
       const line = code.slice(0, name.at).split('\n').length;

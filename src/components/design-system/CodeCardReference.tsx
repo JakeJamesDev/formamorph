@@ -16,7 +16,10 @@ const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
 
 const courage = stat('courage', 'Courage');
 const fatigue = stat('fatigue', 'Fatigue', { type: 'percentage', value: 20, regen: 2, hidden: true });
-const stats = [courage, stat('stamina', 'Stamina'), fatigue];
+// Two stats of one name: the later one wins. With an Enabled requirement on it, only play decides.
+const grit = [stat('grit', 'Grit'), stat('grit-later', 'Grit')];
+const luck = [stat('luck', 'Luck'), stat('luck-later', 'Luck', { enabledWhen: [{ all: [{ kind: 'playingAs', id: 'tom' }] }] })];
+const stats = [courage, stat('stamina', 'Stamina'), fatigue, ...grit, ...luck];
 
 const brave: Trait = {
   id: 'brave', name: 'Brave', playerDescription: 'Faces danger without flinching.',
@@ -51,6 +54,8 @@ const SAMPLES = [
   { title: 'Placeholder', code: 'return placeholders.Mo|od.roll();' },
   { title: 'Read-Only', code: 'return self.previous.va|lue;' },
   { title: 'Declared Name', code: 'const total = stats.Courage.value;\nreturn tot|al;' },
+  { title: 'Same Name', code: 'return stats.Gr|it.value;' },
+  { title: 'Name Clash', code: 'return stats.Lu|ck.value;' },
 ] as const;
 
 /** The uses a Fatigue search finds: a world stat's box, an entity's own box, and a Blueprint no one owns. */
@@ -160,7 +165,8 @@ export function CodeCardReference() {
     <Card role="region" aria-labelledby="code-card-reference-title" className="min-w-0">
       <CardHeader>
         <CardTitle id="code-card-reference-title" className="text-heading">Code Hover Card Reference</CardTitle>
-        <CardDescription>Shows the production card for each kind of name, and the <strong>Find All Uses</strong> list</CardDescription>
+        <CardDescription>Shows the production card for each kind of name, and the <strong>Find All Uses</strong> list. Where two entries share
+          a name, the <strong>Same Name</strong> row counts them. If only play can decide which one the script reads, the card shows that row alone.</CardDescription>
       </CardHeader>
       <CardContent className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ThemePanel mode="light" />

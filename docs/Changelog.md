@@ -59,6 +59,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Emberwatch's Firebolt, Smite, Lay on Hands and Mend Wounds now grow with Mana or Faith.** At 50 they hit and heal as before. A game you already started gets the change.
   - **Scripts:**
     - **World Editor code boxes now suggest item, currency, Effect, Skill and World Option names.** They also follow a variable set to a list, such as `owner.traits`.
+    - **A script name's hover card now says when two entries share that name.** **Same Name** counts them. The card shows the one the script reads. If only play can decide that, it shows the count alone.
   - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch is random, then each replay shows the next. The book needs a graphics card.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.

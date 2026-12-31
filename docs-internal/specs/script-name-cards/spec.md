@@ -123,7 +123,11 @@ Q2 replaces one decision of the `code-hover-cards` spec: a string that is not a 
 | Is not in the world | None | No |
 
 - A map key reads one entry. Compared text fits every entry with that name, and so does a name before `in`, as in `"Lantern" in items`. An assigned Body name reads the first Body with that name.
-- Play decides between two stats when the later one has an Enabled requirement. Play decides between two entities when an earlier one can be the persona. Find All Uses then lists the line for each entry.
+- Play decides when the world's own setup can leave out the later entry, or can put an earlier one first. Find All Uses then lists the line for each entry. These are the cases:
+  - The later stat, entity or location has an Enabled requirement. For a location, one on a location above it counts too.
+  - The later entity is in play only when the player picks it as the persona.
+  - An earlier entity can be the persona, because the played persona keeps its name.
+- A dictionary is no such case, although the player or a script can switch it on or off. The card reads its authored setting.
 - Text in a call reads one entry where play picks one. A Slot name in `equip` fits every Slot with that name, because the item decides which one counts.
 - Text that can name an entity or a location looks in both lists. Where play picks one, the card shows that one, and the shared-name row names both kinds. `entry.moveTo("Harbor")` picks the location. Compared text that matches both shows only the clash.
 - An id gets a card only where play accepts one. `script-names` lists those places. Everywhere else an id is an unknown name, so it has no card.
@@ -193,7 +197,7 @@ The tickets form one chain, because each one edits the same card code and the sa
 
 - Each card comes with Open and Find All Uses, and it shows a shared name from its first ticket.
 - script-names/07 owns the lookup from a name in text to the entries it fits. It also moves Find All Uses to the module.
-- Ticket 01 owns the lookup for map keys. If script-names/07 is ready before that lookup is on main, 07 builds it, and ticket 01 uses that one.
+- Ticket 01 owns the lookup for map keys. script-names/07 waits for ticket 01 and uses it.
 - Before ticket 05, Find All Uses of the new kinds can miss lines with text. A release waits for ticket 06 and for script-names/08. That ticket brings the renames that Q2 promises for items, Currencies, Bodies and Slots.
 
 **Files and documents**
@@ -222,6 +226,7 @@ The look of the new cards, in both themes and at mobile width, is checked in the
 ## Out of Scope
 
 - Effect tags, such as `removeEffects("poison")`.
+- A clash card for a name behind an entity that only play can decide, such as `entities.Mara.stats.Health` with two Maras. The card of `Mara` shows the clash. The card of `Health` reads the later Mara.
 - The text of a World Option's value, such as `options["Reply Length"] === "Long"`.
 - Item States, and money text such as `"1 Gold, 5 Copper"`.
 - Cards for Openings, media and Layers in text. The `script-names` module names them, but this effort adds no card.

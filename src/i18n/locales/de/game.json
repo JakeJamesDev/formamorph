@@ -3803,6 +3803,22 @@
       "weeks": "{{amount}} pro Erzählwoche"
     },
     "noOwners": "Keine Besitzer",
+    "sameName": {
+      "stat_one": "{{count, number}} Statuswert",
+      "stat_other": "{{count, number}} Statuswerte",
+      "trait_one": "{{count, number}} Eigenschaft",
+      "trait_other": "{{count, number}} Eigenschaften",
+      "placeholder_one": "{{count, number}} Platzhalter",
+      "placeholder_other": "{{count, number}} Platzhalter",
+      "entity_one": "{{count, number}} Entität",
+      "entity_other": "{{count, number}} Entitäten",
+      "dictionary_one": "{{count, number}} Wörterbuch",
+      "dictionary_other": "{{count, number}} Wörterbücher",
+      "entry_one": "{{count, number}} Eintrag",
+      "entry_other": "{{count, number}} Einträge",
+      "location_one": "{{count, number}} Ort",
+      "location_other": "{{count, number}} Orte"
+    },
     "rows": {
       "type": "Typ",
       "range": "Bereich",
@@ -3825,7 +3841,8 @@
       "present": "Anwesend",
       "stat": "Statuswert",
       "canPlay": "Spielbar",
-      "triggerKeywords": "Auslöse-Schlüsselwörter"
+      "triggerKeywords": "Auslöse-Schlüsselwörter",
+      "sameName": "Gleicher Name"
     },
     "aiOnly": "Nur KI",
     "aiAndPlayer": "KI und Spieler",

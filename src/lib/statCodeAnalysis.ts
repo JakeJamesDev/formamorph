@@ -496,6 +496,18 @@ export function placeholderAt(
   return rest.length === 0 ? node?.placeholder ?? null : null;
 }
 
+/** How many placeholders beside the one a resolved name reads share its name, itself included. */
+export function placeholderNameCount(owner: PlaceholderOwner, path: readonly string[], options: SurfaceAnalysisOptions): number {
+  const walk = placeholderWalk(owner, path, options, statRulesOf(options.surface));
+  const name = walk?.segments.at(-1);
+  if (!walk || name === undefined || !options.placeholders) return 0;
+  const map = pathMapOf(options.placeholders);
+  const above = walk.segments.slice(0, -1);
+  if (!walk.start && !above.length) return placeholderKeyWinner(map, name).count;
+  const { node, rest } = walkPlaceholderPath(map, above, walk.start);
+  return rest.length ? 0 : node?.children.filter((child) => child.name === name).length ?? 0;
+}
+
 /** One entry per distinct name a map keys. `dotted` keeps only the names a `.` can reach. */
 const keyedEntries = (names: readonly string[], detail: string, info: (name: string) => string, dotted: boolean): SurfaceEntry[] =>
   [...new Set(names)]
