@@ -35,11 +35,10 @@ import {
 } from './statCodeTargets';
 
 /** The name-keyed maps a rename can reach. */
-export type RenameRoot = 'stats' | 'placeholders' | 'traits' | 'locations' | 'options' | 'effects' | 'skills' | 'media' | 'layers' | 'openings';
+export type RenameRoot = 'stats' | 'placeholders' | 'traits' | 'locations' | 'options' | 'effects' | 'skills' | 'items' | 'currencies' | 'bodies' | 'slots' | 'media' | 'layers' | 'openings';
 
-/** The roots that are maps code looks a name up in; a location, a Media Entry and an Opening are named by a literal
- *  instead, and a Layer by a key under any media owner's `layers`. */
-type MapRoot = Exclude<RenameRoot, 'locations' | 'media' | 'layers' | 'openings'>;
+/** The roots a map lookup alone can rename. The others are also named in forms that only `planCodeRename` reads. */
+type MapRoot = Exclude<RenameRoot, 'locations' | 'items' | 'currencies' | 'bodies' | 'slots' | 'media' | 'layers' | 'openings'>;
 
 /** Every exact map-lookup of `name` under `root`: the first key of each chain that reads as it. */
 export const codeRenameReferences = (code: string, root: MapRoot, name: string): CodeRenameKey[] =>
@@ -69,6 +68,9 @@ const TARGET_ROOTS: Record<string, { root: RenameRoot; kind?: CodeRenameSubject[
   trait: { root: 'traits' },
   placeholder: { root: 'placeholders', kind: 'placeholder' },
   location: { root: 'locations' },
+  item: { root: 'items' },
+  effect: { root: 'effects' },
+  skill: { root: 'skills' },
   entity: { root: 'placeholders', kind: 'entity' },
   // `book` is what a search target calls a dictionary; `dictionary` is what the editor's tab calls it, and
   // so what the offer says. The two spellings meet here.
@@ -189,8 +191,10 @@ export interface CodeRenameInput {
   dictionaries?: readonly { name: string }[];
   /** The renamed trait. With it, a trait rename follows every route to that trait. */
   traitId?: string;
-  /** Every Currency and World Option, for the code names a placeholder rename moves. */
+  /** Every Currency, World Option, Body and Slot, for the code names a placeholder rename moves. */
   currencies?: readonly { name: string }[];
+  bodies?: readonly { name: string }[];
+  slots?: readonly { name: string }[];
   worldOptions?: readonly { name: string }[];
   /** The names the other entries of this kind carry. A rename onto one of them is a duplicate, which the
    *  duplicate-name warning already covers, so it gets no offer. */
@@ -279,6 +283,7 @@ const directChanges = (from: string, to: string, otherNames: readonly string[]):
 /* eslint-disable no-restricted-syntax -- script name kinds, code */
 const ROOT_KINDS: Partial<Record<RenameRoot, ScriptNameKind>> = {
   stats: 'stat', traits: 'trait', placeholders: 'placeholder', locations: 'location', options: 'worldOption', effects: 'effect', skills: 'skill',
+  items: 'item', currencies: 'currency', bodies: 'body', slots: 'equipSlot',
 };
 /* eslint-enable no-restricted-syntax */
 
@@ -309,6 +314,7 @@ function renameNames(input: CodeRenameInput, from: string, to: string): { names:
     const lists: [ScriptNameKind, readonly { name: string }[]][] = [
       ['entity', entities], ['dictionary', dictionaries], ['location', input.locations ?? []], ['worldOption', input.worldOptions ?? []],
       ['item', input.items ?? []], ['currency', input.currencies ?? []], ['effect', input.effects ?? []], ['skill', input.skills ?? []],
+      ['body', input.bodies ?? []], ['equipSlot', input.slots ?? []],
     ];
     for (const [kind, list] of lists) maps.set(kind, list.map((entry) => changed(entry.name, before, after)).filter((change) => change.before));
   } else if (direct) {

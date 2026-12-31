@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity, GameLocation, Script, Skill, Trait, TraitLink } from '@/types';
 import { planCodeRename, type CodeRenameInput } from './statCodeRename';
+import { encodePlaceholderToken } from './placeholders';
 
 /** Renames of names a script writes as text. */
 
@@ -114,5 +115,34 @@ describe('compared text and the entries it does not name', () => {
     const code = 'persona.layers.Hat = true;\nreturn "Hat" in persona.layers && persona.layers.Hat;';
     const plan = planCodeRename({ root: 'layers', oldName: 'Hat', newName: 'Cap', stats: [], otherNames: [], worldScripts: world(code) });
     expect(plan?.edits[0]?.scripts.w).toBe(code.replaceAll('Hat', 'Cap'));
+  });
+});
+
+describe('an item rename', () => {
+  it('lists every reference and changes none where another item has the name', () => {
+    const code = 'items.Torch.give(persona);\nreturn persona.items[0].item === "Torch";';
+    const plan = planCodeRename({
+      root: 'items', oldName: 'Torch', newName: 'Lantern', stats: [], otherNames: ['Torch'], worldScripts: world(code),
+      items: [{ name: 'Lantern' }, { name: 'Torch' }],
+    })!;
+    expect(plan.edits).toEqual([]);
+    expect(plan.pickBoxes?.flatMap((box) => box.unsure.map(({ line }) => line))).toEqual([1, 2]);
+  });
+});
+
+describe('a placeholder rename', () => {
+  const chip = encodePlaceholderToken({ id: 'metal', mode: 'world', placementId: 'p' });
+
+  it.each([
+    ['slots', 'persona.items[0].equip("Iron Hook");'],
+    ['bodies', 'persona.body = "Iron Hook";'],
+  ] as const)('updates a name of one of the %s that holds its chip', (list, code) => {
+    const plan = planCodeRename({
+      root: 'placeholders', oldName: 'Iron', newName: 'Alloy', stats: [], otherNames: [], worldScripts: world(code),
+      subject: { kind: 'placeholder', id: 'metal' },
+      placeholders: { list: [{ id: 'metal', name: 'Alloy', values: [] }] },
+      [list]: [{ name: `${chip} Hook` }],
+    });
+    expect(plan?.edits[0]?.scripts.w).toBe(code.replace('Iron', 'Alloy'));
   });
 });

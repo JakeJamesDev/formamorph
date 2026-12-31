@@ -191,6 +191,12 @@ describe('codeRenameTarget', () => {
       .toEqual({ root: 'placeholders', subject: { kind: 'placeholder', id: 'p1' } });
   });
 
+  it('maps a replace on an item, Effect or Skill name to its map', () => {
+    expect(codeRenameTarget('item:i1', 'name')).toEqual({ root: 'items' });
+    expect(codeRenameTarget('effect:e1', 'name')).toEqual({ root: 'effects' });
+    expect(codeRenameTarget('skill:s1', 'name')).toEqual({ root: 'skills' });
+  });
+
   it('reads an entity and a book as the owners of a path', () => {
     expect(codeRenameTarget('entity:e1', 'name'))
       .toEqual({ root: 'placeholders', subject: { kind: 'entity', id: 'e1' } });

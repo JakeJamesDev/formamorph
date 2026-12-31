@@ -26,6 +26,8 @@ import { randomUUID } from '@/lib/uuid';
 import { i18n } from '@/i18n/instance';
 import type { Currency, CurrencyBacking, Item } from '@/types';
 import ItemRows from './ItemRows';
+import { useRenameField } from '@/lib/useCodeRename';
+import { statCodeName } from '@/lib/statCodeNames';
 
 /** The ⓘ body beside Currencies. */
 // eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
@@ -162,6 +164,10 @@ function SortableCurrency({ currency, currencies, items, groups, isDefault, expa
   const { attributes, listeners, setNodeRef, ...drag } = useSortable({ id: currency.id });
   const { backing } = currency;
   const firstStat = groups[0]?.stats[0];
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const rename = useRenameField({
+    root: 'currencies', value: currency.name, siblings: currencies, ownId: currency.id, codeNameOf: (name) => statCodeName(name, placeholders),
+  });
   const name = label(currency.name);
   const title = name || t(($) => $.editor.currenciesEditor.unnamed);
   const selectionLabel = expanded
@@ -199,6 +205,7 @@ function SortableCurrency({ currency, currencies, items, groups, isDefault, expa
               className="h-8 w-40"
               value={currency.name}
               onChange={(e) => onChange({ ...currency, name: e.target.value })}
+              onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
             />
             <Select value={backing.kind} onValueChange={pickKind}>
               <SelectTrigger className="h-8 w-32" aria-label={t(($) => $.editor.currenciesEditor.currencyType)}>

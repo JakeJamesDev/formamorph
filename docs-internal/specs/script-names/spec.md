@@ -173,6 +173,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - An item's, Effect's or Skill's own placeholder is a warning, as an entity's is. So is a dictionary entry.
 - Items are an error because scripts can name only authored items. The `items` map leaves out items made in play.
 - A key on `owner.traits` is checked against the traits of the same owners that `owner.stats` uses today. It is always a warning. Where those owners are unknown, it gets no mark.
+- An item, Effect or Skill script does not know its holder. There, `owner.stats` and `owner.traits` are checked against every stat and trait that an entity of the world can hold, and a typo is a warning, as in a Blueprint script. Today the editor marks every such stat name as an error, also a correct one.
 - A known Slot is any Slot of the world, not only one on the holder's Body.
 - A message offers the closest name, as the current messages do.
 - A caller that has no list for a kind gives no warning for it. A user Tool has no open world, so its script stays clean.

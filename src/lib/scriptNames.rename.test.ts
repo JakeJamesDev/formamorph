@@ -10,7 +10,7 @@ const ROOTS: Record<ScriptNameKind, RenameRoot | null> = {
   stat: 'stats', trait: 'traits', placeholder: 'placeholders', entity: 'placeholders', dictionary: 'placeholders',
   location: 'locations', worldOption: 'options', effect: 'effects', skill: 'skills',
   mediaEntry: 'media', layer: 'layers', opening: 'openings',
-  dictionaryEntry: null, item: null, currency: null, body: null, equipSlot: null,
+  dictionaryEntry: null, item: 'items', currency: 'currencies', body: 'bodies', equipSlot: 'slots',
 };
 
 /** The name each no-name row would lose to a wrong rename. */
@@ -34,6 +34,7 @@ function renamed(kind: ScriptNameKind, name: string, code: string, home: ScriptH
     stats: world.stats!, traits: world.traits, entities: world.entities, dictionaries: world.dictionaries,
     placeholders: { list: world.placeholders, owners: world.placeholderOwners },
     worldScripts: world.worldScripts, worldTools: world.worldTools, items: world.items, effects: world.effects, skills: world.skills,
+    currencies: world.currencies, bodies: world.bodies, slots: world.slots,
     ...(kind === 'stat' && { stat: { id, ...(id === 'trust' && { entityId: 'mara' }) } }),
     ...(kind === 'trait' && { traitId: id }), locations: world.locations,
     ...(kind === 'opening' && { opening: { ownerNames: null, shared: false } }),

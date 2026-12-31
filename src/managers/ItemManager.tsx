@@ -35,6 +35,8 @@ import { itemsInTabOrder } from '@/lib/itemGroupTree';
 import ItemValueFields from './ItemValueFields';
 import { itemPanelTabsFor, itemTabForField, type ItemPanelTab } from '@/views/itemPanelTabs';
 import type { FocusFieldHint, Item, ItemWhenEmpty } from '@/types';
+import { useRenameField } from '@/lib/useCodeRename';
+import { statCodeName } from '@/lib/statCodeNames';
 
 const whenEmptyKinds: readonly ItemWhenEmpty['kind'][] = ['stays', 'gone', 'becomes', 'changesState'];
 const isWhenEmptyKind = (value: string): value is ItemWhenEmpty['kind'] => (whenEmptyKinds as readonly string[]).includes(value);
@@ -247,6 +249,10 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
   const { draft, apply, setField } = useEditingDraft<Item>(item, updateItem);
   const ruleHost = useItemRuleHost(item.id);
   const groupProps = { value: draft, onChange: setField, placeholders, ownerId: item.id };
+  const items = useAuthoredWorld('items');
+  const rename = useRenameField({
+    root: 'items', value: draft.name, siblings: items, ownId: item.id, codeNameOf: (name) => statCodeName(name, placeholders),
+  });
 
   // Before the reveal, which is a timer behind this render: the field it looks for has to be mounting by then.
   // A key no tab claims leaves the panel where the author put it.
@@ -284,6 +290,7 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
                       placeholders={placeholders}
                       ownerId={item.id}
                       ariaLabel={t(($) => $.editor.itemManager.name)}
+                      {...rename}
                     />
                   </SplitNameField>
                 )}

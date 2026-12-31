@@ -4,7 +4,7 @@ import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/so
 import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { Button } from '@/components/ui/button';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
@@ -16,6 +16,8 @@ import { slotUsedBy } from '@/lib/bodies';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
 import { randomUUID } from '@/lib/uuid';
 import type { Slot } from '@/types';
+import { useRenameField } from '@/lib/useCodeRename';
+import { statCodeName } from '@/lib/statCodeNames';
 
 /** The world's equipment slots, by name and in order. Each Body gives a slot its capacity. */
 const SlotsSection = () => {
@@ -50,7 +52,7 @@ const SlotsSection = () => {
           <StableSortableContext items={slots} strategy={verticalListSortingStrategy}>
             <EditorRowList aria-labelledby="world-slots-label">
               {slots.map((slot) => (
-                <SortableSlot key={slot.id} slot={slot} onRename={(name) => updateSlot({ ...slot, name })} onRemove={() => askRemove(slot)} />
+                <SortableSlot key={slot.id} slot={slot} slots={slots} onRename={(name) => updateSlot({ ...slot, name })} onRemove={() => askRemove(slot)} />
               ))}
             </EditorRowList>
           </StableSortableContext>
@@ -76,9 +78,13 @@ const SlotsSection = () => {
 };
 
 /** One slot: a grip, its name field and Delete. */
-function SortableSlot({ slot, onRename, onRemove }: { slot: Slot; onRename: (name: string) => void; onRemove: () => void }) {
+function SortableSlot({ slot, slots, onRename, onRemove }: { slot: Slot; slots: readonly Slot[]; onRename: (name: string) => void; onRemove: () => void }) {
   const { t } = useTranslation('editor');
   const { attributes, listeners, setNodeRef, ...drag } = useSortable({ id: slot.id });
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const rename = useRenameField({
+    root: 'slots', value: slot.name, siblings: slots, ownId: slot.id, codeNameOf: (name) => statCodeName(name, placeholders),
+  });
   return (
     <EditorRow
       setNodeRef={setNodeRef}
@@ -86,7 +92,8 @@ function SortableSlot({ slot, onRename, onRemove }: { slot: Slot; onRename: (nam
       gripProps={{ ...attributes, ...listeners }}
       selected={false}
       onSelect={() => undefined}
-      label={<WorldInput aria-label={t(($) => $.editor.slotsSection.slotName)} className="h-8" value={slot.name} onChange={(e) => onRename(e.target.value)} />}
+      label={<WorldInput aria-label={t(($) => $.editor.slotsSection.slotName)} className="h-8" value={slot.name} onChange={(e) => onRename(e.target.value)}
+        onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }} />}
       actions={[{
         icon: <X className="h-4 w-4" />,
         destructive: true,

@@ -148,7 +148,7 @@ const alert = stats["Alert Level"].value;
 return owner.stats.Rage.value + alert / 2;
 ```
 
-You can rename a stat, a trait, a placeholder, an entity, a dictionary, a location, an Effect, a Skill, a World Option or an Opening that code names. The **Update Code References** dialog then asks whether to change the name in that code too. This covers a name written as text, such as `location.move("Cellar")`, `items.Torch.give("Cellar")`, `location.name === "Cellar"` or a `switch` case:
+You can rename a stat, a trait, a placeholder, an entity, a dictionary, a location, an item, a Currency, a Body, a slot, an Effect, a Skill, a World Option or an Opening that code names. The **Update Code References** dialog then asks whether to change the name in that code too. This covers a name written as text, such as `location.move("Cellar")`, `items.Torch.give("Cellar")`, `location.name === "Cellar"` or a `switch` case. **Replace** in **Find and Replace** asks too when it changes the name of an item, an Effect or a Skill.
 
 - **Update Code** changes the name in that code.
 - **Leave Code** keeps the code as it is.

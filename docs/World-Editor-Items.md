@@ -212,6 +212,7 @@ The **Scripts** tab runs code on the item's events. It shows in Advanced mode.
 | **When Used** | An Item Instance is used |
 
 - 🧑 `owner` is the Item Instance's owner, and empty while it lies at a location. `self` is the item.
+- ✏️ When you rename an item, a Body or a slot that a script names, the editor offers to update the script. See the [Scripts Guide](Scripts-Reference#accessing-other-stats).
 - 🔗 A script that gives or takes items runs those items' scripts too, 3 levels deep at most.
 - 🌱 Starting items run no script.
 - 📜 The World Editor's **Scripts** tab lists every item's scripts in its **Items** view, and edits them there too. See [How to Review Every Script in One Place](ScriptsGuide#how-to-review-every-script-in-one-place).
@@ -222,7 +223,7 @@ The [Scripts Guide](Scripts-Reference#items) lists what an item script can read 
 <!-- keywords: money, currency, currencies, credits, gold, price, worth, wallet, default currency, stat money, no currency -->
 <!-- route: worldEditor.items -->
 
-**Currencies** sits at the top of the **Items** list, below **Equipment Settings**. It lists the money your world uses. Each Currency is a row. Open it to set its name, its type and, for **Items**, its item rows.
+**Currencies** sits at the top of the **Items** list, below **Equipment Settings**. It lists the money your world uses. Each Currency is a row. Open it to set its name, its type and, for **Items**, its item rows. When you rename a Currency that a script names, the editor offers to update the script.
 
 | Type | What it does |
 |---|---|

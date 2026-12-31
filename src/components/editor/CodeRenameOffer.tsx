@@ -30,11 +30,11 @@ import { CodeRenameContext, type CodeRenameRequest, type OfferCodeRename } from 
  */
 
 /** The noun a renamed thing goes by, for the question the dialog asks. */
-type RenameNoun = 'stat' | 'placeholder' | 'trait' | 'location' | 'worldOption' | 'effect' | 'skill' | 'mediaEntry' | 'layer' | 'opening'
+type RenameNoun = 'stat' | 'placeholder' | 'trait' | 'location' | 'worldOption' | 'effect' | 'skill' | 'item' | 'currency' | 'body' | 'slot' | 'mediaEntry' | 'layer' | 'opening'
   | 'entity' | 'dictionary' | 'image' | 'sound' | 'layeredImage';
 
 /** The noun each map's entries go by. */
-const rootNouns: Record<RenameRoot, RenameNoun> = { stats: 'stat', placeholders: 'placeholder', traits: 'trait', locations: 'location', options: 'worldOption', effects: 'effect', skills: 'skill', media: 'mediaEntry', layers: 'layer', openings: 'opening' };
+const rootNouns: Record<RenameRoot, RenameNoun> = { stats: 'stat', placeholders: 'placeholder', traits: 'trait', locations: 'location', options: 'worldOption', effects: 'effect', skills: 'skill', items: 'item', currencies: 'currency', bodies: 'body', slots: 'slot', media: 'mediaEntry', layers: 'layer', openings: 'opening' };
 
 /** The media noun a caller names, as one of the dialog's nouns. */
 function mediaNoun(noun: MediaRenameNoun): RenameNoun {
@@ -89,6 +89,10 @@ function renameQuestion(t: TFunction<'editor'>, plan: CodeRenamePlan): string {
     case 'worldOption': return t(($) => $.editor.codeRenameOffer.question.worldOption, values);
     case 'effect': return t(($) => $.editor.codeRenameOffer.question.effect, values);
     case 'skill': return t(($) => $.editor.codeRenameOffer.question.skill, values);
+    case 'item': return t(($) => $.editor.codeRenameOffer.question.item, values);
+    case 'currency': return t(($) => $.editor.codeRenameOffer.question.currency, values);
+    case 'body': return t(($) => $.editor.codeRenameOffer.question.body, values);
+    case 'slot': return t(($) => $.editor.codeRenameOffer.question.slot, values);
     case 'mediaEntry': return t(($) => $.editor.codeRenameOffer.question.mediaEntry, values);
     case 'layer': return t(($) => $.editor.codeRenameOffer.question.layer, values);
     case 'opening': return t(($) => $.editor.codeRenameOffer.question.opening, values);
@@ -172,6 +176,7 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
         items: world?.items ?? [], effects: world?.effects ?? [], effectGroups: world?.effectGroups,
         skills: world?.skills ?? [], skillGroups: world?.skillGroups,
         locations, currencies: world?.currencies ?? [], worldOptions: world?.options ?? [],
+        bodies: world?.bodies ?? [], slots: world?.slots ?? [],
         ...(request.root === 'layers' ? layered : {}),
         ...(opening && { opening }),
       });
