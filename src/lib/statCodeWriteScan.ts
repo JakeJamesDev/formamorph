@@ -1,5 +1,5 @@
 /**
- * Which stats a box of stat code looks up, and which fields it writes, read from its text. Static: no sandbox, so the Test Bench's
+ * Which stat fields a box of stat code writes, read from its text. Static: no sandbox, so the Test Bench's
  * live pass can use it. Only literal names count; a computed key (`stats[name].value = 1`) is out of reach.
  * Its own module because the executor behind the real list pulls the QuickJS engine in.
  */
@@ -8,7 +8,7 @@
 // eslint-disable-next-line no-restricted-syntax -- stat field names, code
 export const SCANNED_STAT_FIELDS: readonly string[] = ['value', 'min', 'max', 'regen', 'hidden'];
 
-/** The sandbox global a write or lookup starts at. Every root but `self` and `stats` reaches its stats through `.stats`. */
+/** The sandbox global a write starts at. Every root but `self` and `stats` reaches its stats through `.stats`. */
 export type ScannedRoot = 'self' | 'stats' | 'owner' | 'persona' | 'entities';
 
 /** One write: its route, the stat it lands on by code name, and the field. A write through `self` has no
@@ -110,38 +110,3 @@ const NAMES_TURN = /(?<![\w$.'"\x60])turn(?![\w$'"\x60])/;
 
 /** Whether `code` names `turn` outside comments and strings, by any path: a read, an alias or a destructure (Q12). */
 export const namesTurn = (code: string): boolean => NAMES_TURN.test(blankCommentsAndStrings(code));
-
-/** One literal stat lookup: its route and the stat's code name. One through `entities` names the entity. */
-export interface ScannedLookup {
-  root: Exclude<ScannedRoot, 'self'>;
-  entity?: string;
-  stat: string;
-}
-
-/* eslint-disable no-restricted-syntax -- script syntax patterns */
-const LOOKUP_MEMBER = String.raw`(?:\s*\??\.\s*[A-Za-z_$][\w$]*|\s*(?:\?\.\s*)?\[\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`
-  + String.raw`\x60(?:\\.|[^\x60\\])*\x60)\s*\])`;
-/* eslint-enable no-restricted-syntax */
-// A chain rooted at a global that holds stats, read or written, optional steps included. A trailing `(` marks a call.
-const LOOKUP = new RegExp(String.raw`(?<![\w$.])(stats|owner|persona|entities)((?:${LOOKUP_MEMBER})+)(\s*\()?`, 'g');
-
-/** The stat a chain's keys name from `root`, or null when they name none. A call on the map itself, such as
- *  `stats.find(`, names no stat. */
-function lookupOf(root: ScannedLookup['root'], segments: readonly string[], call: boolean): ScannedLookup | null {
-  const at = root === 'stats' ? 0 : root === 'entities' ? 2 : 1;
-  if (segments.length <= at || (call && segments.length === at + 1)) return null;
-  if (root === 'stats') return { root, stat: segments[0] };
-  if (segments[at - 1] !== 'stats') return null;
-  return root === 'entities' ? { root, entity: segments[0], stat: segments[2] } : { root, stat: segments[1] };
-}
-
-/** Every literal stat lookup in `code`, in text order, repeats included. */
-export function scanStatLookups(code: string): ScannedLookup[] {
-  const lookups: ScannedLookup[] = [];
-  for (const [, root, chain, call] of blankCommentsAndStrings(code).matchAll(LOOKUP)) {
-    const segments = segmentsOf(chain);
-    const lookup = segments && lookupOf(root as ScannedLookup['root'], segments, call !== undefined);
-    if (lookup) lookups.push(lookup);
-  }
-  return lookups;
-}

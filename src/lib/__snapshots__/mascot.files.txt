@@ -322,6 +322,7 @@ src/lib/oklab.ts
 src/lib/oldNames.ts
 src/lib/onMap.ts
 src/lib/openingCondition.ts
+src/lib/openingNameCode.ts
 src/lib/openingRecord.ts
 src/lib/openingState.ts
 src/lib/openingSwitches.ts
@@ -414,6 +415,7 @@ src/lib/sandboxSnapshot.ts
 src/lib/saveFormat.ts
 src/lib/sceneImages.ts
 src/lib/scope.ts
+src/lib/scriptBoxOptions.ts
 src/lib/scriptChainPace.ts
 src/lib/scriptMemory.ts
 src/lib/scriptMoney.ts

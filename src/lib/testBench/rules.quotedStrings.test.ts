@@ -1,61 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import type { Stat, WorldOverview } from '@/types';
 import { boxScripts } from '@/test/scriptFixtures';
-import { assignedBodyNames, comparedStatNames, runRules, type RuleWorld } from './rules';
-
-describe('the quoted-string scans keep their matches', () => {
-  it.each([
-    ['name first', 's.name === "Mana"', ['Mana']],
-    ['literal first', 'if ("Mana" == s.name) return 1;', ['Mana']],
-    ['a negated comparison', "s.name !== 'Mana'", ['Mana']],
-    ['escaped quotes', 's.name === "Say \\"hi\\""', ['Say "hi"']],
-    ['an escaped backslash before the close', 's.name === "C:\\\\"', ['C:\\']],
-    ['a template literal', 's.name === `Mana`', ['Mana']],
-    ['a template literal with a placeholder', 's.name === `${n}na`; s.name === `Vigor`', ['Vigor']],
-    ['optional chaining', '"Mana" === me?.stat?.name', ['Mana']],
-    ['an unrelated string first', 'log("hi", "Mana" === s.name); const t = "x"; s.name === "Vigor";', ['Vigor', 'Mana']],
-    ['a multi-line template literal', 's.name === `Ma\nna`; `Ma\nna` === s.name; s.name === `Vigor`', ['Vigor']],
-    ['an apostrophe in a comment', "// don't rename it\nif (s.name === \"Mana\") return 1;", ['Mana']],
-    ['a regex literal with an apostrophe', 'const re = /it\'s/; "Mana" === s.name', ['Mana']],
-  ])('%s', (_, code, names) => {
-    expect(comparedStatNames(code)).toEqual(names);
-  });
-
-  it.each([
-    ['the persona', 'persona.body = "Wolf";', ['Wolf']],
-    ['an entity by key, escaped quotes', "entities[\"Rex\"].body = 'Two \\'Words\\'';", ["Two 'Words'"]],
-    ['the owner, optional, a template literal', 'owner?.body = `Wolf`;', ['Wolf']],
-    ['a multi-line template literal', 'persona.body = `Wo\nlf`; owner.body = `Wolf`;', ['Wolf']],
-    ['an apostrophe in a comment', "// owner's form\nentities.Rex.body = \"Wolf\";", ['Wolf']],
-  ])('a body write on %s', (_, code, names) => {
-    expect(assignedBodyNames(code)).toEqual(names);
-  });
-
-  // The one recorded difference: a backslash right before the last quote of a line no longer closes the string.
-  it('reads a backslash before the closing quote as an escape', () => {
-    expect(comparedStatNames('s.name === "Ma\\"')).toEqual([]);
-    expect(assignedBodyNames('persona.body = "Wolf\\"')).toEqual([]);
-  });
-});
+import { runRules, type RuleWorld } from './rules';
 
 const backslashRun = (pairs: number) => '\\\\'.repeat(pairs);
-
-// One worst case per regex, so a revert of any one of them fails on its own.
-describe('each quoted-string scan on its worst case', () => {
-  const within = (scan: () => unknown) => {
-    const started = performance.now();
-    scan();
-    return performance.now() - started;
-  };
-
-  it.each([
-    ['a comparison with an unclosed backslash run', () => comparedStatNames(`if (s.name === "${backslashRun(18)}`)],
-    ['a regex literal with an apostrophe', () => comparedStatNames(`const re = /it's/; const p = "${'\\\\w+'.repeat(17)}";`)],
-    ['a body write with an unclosed backslash run', () => assignedBodyNames(`persona.body = "${backslashRun(18)}`)],
-  ])('%s', (_, scan) => {
-    expect(within(scan)).toBeLessThan(50);
-  });
-});
 
 describe('the rule pass on adversarial scripts', () => {
   const stat = (id: string, after: string): Stat => ({

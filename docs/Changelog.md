@@ -64,6 +64,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Quoted text in a script now suggests the right names.** Calls, assignments and comparisons suggest only the matching kind, such as locations for `location.move("")`.
     - **The script editor underlines misspelled world names, including names written as text, and offers a fix.** This covers locations, items, Effects, Skills, Currencies, Bodies, Equipment Slots and more, with one click to correct.
     - **Renaming an item, Currency, Body or slot now offers to update the scripts that name it.** **Find and Replace** offers it too when **Replace** changes an item, Effect or Skill name. A placeholder rename also covers Body and slot names that hold it.
+  - **World Doctor:**
+    - **World Doctor now checks every name in every script of your world.** A world that looked clean can show new findings. A compared stat name is now a warning, so a finding you dismissed can return once.
   - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch is random, then each replay shows the next. The book needs a graphics card.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
   - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.
@@ -165,6 +167,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Updating code references after a rename now saves every World Tool it changes.** Before, only the last Tool kept the new name.
     - **Renaming a trait or placeholder now updates scripts on an entity's own stats and traits.** Stat and trait link scripts change with them. Entity, dictionary, World Option, and Effect renames do the same.
     - **Renaming in the World Editor lists unclear code references for you to check.** This covers shared names and `owner` code. A placeholder rename also updates code that names anything holding its chip.
+    - **World Doctor no longer reports a location name that a script compares as an unknown stat.** It now knows which kind of name the script compares.
+    - **The World Editor no longer marks your entities’ stats and traits as unknown in item, Effect and Skill scripts.** `owner` and each entry of `args.targets` can use stats that your entities hold. An `owner` name that no entity has shows a warning.
   - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.

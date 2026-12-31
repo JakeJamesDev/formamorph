@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Opening, Script } from '@/types';
-import { openingNameReferences, openingNamesOf, openingRenameScope } from './openingNameCode';
+import { openingGuard, openingNamesOf, openingRenameScope } from './openingNameCode';
+import { parseCode } from './statCodeResolver';
 import { pickedEdits, planCodeRename, type OpeningRenameScope } from './statCodeRename';
 
 const WORLD: OpeningRenameScope = { ownerNames: null, shared: false };
@@ -143,10 +144,19 @@ describe('the scope an Opening rename reads from the world', () => {
   });
 });
 
-describe('reading Opening names from code', () => {
-  it('reports each literal with the owner the code ties it to', () => {
+describe('the owner the code ties an Opening name to', () => {
+  const guards = (code: string) => {
+    const found: [string, string][] = [];
+    const cursor = parseCode(code).cursor();
+    do {
+      if (cursor.type.name === 'String') found.push([code.slice(cursor.from + 1, cursor.to - 1), openingGuard(cursor.node, code).kind]);
+    } while (cursor.next());
+    return found.filter(([name]) => name.length === 1);
+  };
+
+  it('is read for each literal', () => {
     const code = 'opening.name === "a";\nopening.owner.name === "Aki" && opening.name === "b";\n!opening.owner && opening.name === "c";\nopening.owner && opening.name === "d";';
-    expect(openingNameReferences(code).map(({ key, guard }) => [key.name, guard.kind])).toEqual([
+    expect(guards(code)).toEqual([
       ['a', 'none'], ['b', 'owner'], ['c', 'world'], ['d', 'unknown'],
     ]);
   });

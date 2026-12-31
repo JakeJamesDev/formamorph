@@ -3,23 +3,16 @@
  * item. Each name is read through its card, and a route over several owners through each owner too.
  */
 
-import { boxOwnerOf, codeBoxOwnerOf } from './codeBoxOwner';
 import { codeCard, reachedPlaceholderOwners, type CodeCardItem } from './codeCards';
 import type { NameUseOffsets } from './codeNameUses';
 import { boxUses, type CodeUse, type UseBox } from './codeUses';
-import { heldRefOf, traitBoxSelf, type CodeBox, type CodeCardWorld, type CodeWorldLookup } from './codeWorldLookup';
-import type { CodeSurface } from './codeSurface';
+import { type CodeBox, type CodeCardWorld, type CodeWorldLookup } from './codeWorldLookup';
 import type { SurfaceAnalysisOptions } from './statCodeAnalysis';
-import { cardWorldNames, statBoxAnalysisOptions } from './statCodeBoxOptions';
+import { scriptBoxOptions } from './scriptBoxOptions';
 import { parseCode, resolveCodeName } from './statCodeResolver';
 import {
-  EFFECT_SCRIPT_SURFACE, ITEM_SCRIPT_SURFACE, scriptSurface, SKILL_SCRIPT_SURFACE, STAT_CODE_SURFACE, TRAIT_SCRIPT_SURFACE, WORLD_SCRIPT_SURFACE,
-} from './statCodeSurface';
-import {
-  effectScriptBoxes, itemScriptBoxes, skillScriptBoxes, statCodeBoxes, traitCodeBoxes, worldScriptBoxes, worldToolBoxes, type CodeOwners, type HeldScriptBox,
+  effectScriptBoxes, itemScriptBoxes, skillScriptBoxes, statCodeBoxes, traitCodeBoxes, worldScriptBoxes, worldToolBoxes, type CodeOwners,
 } from './statCodeTargets';
-import { worldToolSurface } from './tools/worldToolSurface';
-import { toolTimingOf } from './tools/worldTools';
 
 /** An item other than a stat. */
 export type OtherUseItem = Exclude<CodeCardItem, { kind: 'stat' }>;
@@ -81,60 +74,14 @@ export function itemUses(
   owners: CodeOwners, world: CodeCardWorld, item: OtherUseItem, lookupOf: (box: CodeBox) => CodeWorldLookup,
   named: NameUseOffsets,
 ): CodeUse[] {
-  const names = cardWorldNames(world);
+  const optionsOf = scriptBoxOptions(owners, world, lookupOf);
   const matches = matcherOf(item, world);
-  const usesIn = (box: UseBox & { code: string }, options: SurfaceAnalysisOptions) =>
-    boxUses(owners, box, [...matchingOffsets(box.code, options, matches), ...named(box)]);
-  // A world script's box reads with no `self` and no owner, as the Scripts tab reads it.
-  const worldBoxUses = worldScriptBoxes(world).flatMap((box) => {
-    const options = statBoxAnalysisOptions(names, {
-      selfName: '', surface: scriptSurface(WORLD_SCRIPT_SURFACE, box.timing),
-      // A lookup takes a stat as `self`; a blank one stands in for the empty `self`.
-      lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', '') }),
-    });
-    return usesIn(box, options);
-  });
-  const statBoxUses = statCodeBoxes(owners).flatMap((box) => {
-    const owner = codeBoxOwnerOf(boxOwnerOf(box, world.placeholders));
-    const selfName = owners.codeName(box.stat.name);
-    const options = statBoxAnalysisOptions(names, {
-      selfName, surface: scriptSurface(STAT_CODE_SURFACE, box.timing),
-      ...(owner && { owner: { kind: owner.kind, statNames: box.owner?.stats.map((stat) => owners.codeName(stat.name)) ?? [] } }),
-      lookup: lookupOf({ owner, timing: box.timing, self: { ...box.stat, name: selfName } }),
-    });
-    return usesIn(box, options);
-  });
-  // A trait's box reads as its editor reads it: `self` is the trait, and a Blueprint trait's owner names go unchecked.
-  const traitBoxUses = traitCodeBoxes(owners, world).flatMap((box) => {
-    const derived = boxOwnerOf(box, world.placeholders);
-    const owner = codeBoxOwnerOf(derived);
-    const selfName = owners.codeName(box.trait.name);
-    const self = traitBoxSelf(box.trait.id, selfName);
-    const options = statBoxAnalysisOptions(names, {
-      selfName, surface: scriptSurface(TRAIT_SCRIPT_SURFACE, box.timing),
-      ...(owner && { owner: { kind: owner.kind, ...(derived.kind !== 'blueprintTrait' && { statNames: box.owner?.stats.map((stat) => owners.codeName(stat.name)) ?? [] }) } }),
-      lookup: lookupOf({ owner, timing: box.timing, self, traitId: box.trait.id }),
-    });
-    return usesIn(box, options);
-  });
-  // A World Tool's box reads as its editor reads it: no `self` or owner, and `args` from its parameters.
-  const toolBoxUses = worldToolBoxes(world).flatMap((box) => {
-    const options = statBoxAnalysisOptions(names, {
-      selfName: '', surface: worldToolSurface(box.tool.params, toolTimingOf(box.tool)),
-      lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', '') }),
-    });
-    return usesIn(box, options);
-  });
-  // An item's, Effect's or Skill's box reads as its editor reads it: no owner, and `self` the record.
-  const heldUses = (surface: CodeSurface) => (box: HeldScriptBox) => {
-    const options = statBoxAnalysisOptions(names, {
-      selfName: '', surface: scriptSurface(surface, box.timing),
-      lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', ''), held: heldRefOf(box.home) }),
-    });
-    return usesIn(box, options);
-  };
-  const itemBoxUses = itemScriptBoxes(world).flatMap(heldUses(ITEM_SCRIPT_SURFACE));
-  const effectBoxUses = effectScriptBoxes(world).flatMap(heldUses(EFFECT_SCRIPT_SURFACE));
-  const skillBoxUses = skillScriptBoxes(world).flatMap(heldUses(SKILL_SCRIPT_SURFACE));
-  return [...worldBoxUses, ...statBoxUses, ...traitBoxUses, ...toolBoxUses, ...itemBoxUses, ...effectBoxUses, ...skillBoxUses];
+  const usesIn = <Box extends UseBox & { code: string }>(boxes: Box[], options: (box: Box) => SurfaceAnalysisOptions) =>
+    boxes.flatMap((box) => boxUses(owners, box, [...matchingOffsets(box.code, options(box), matches), ...named(box)]));
+  return [
+    ...usesIn(worldScriptBoxes(world), optionsOf.world), ...usesIn(statCodeBoxes(owners), optionsOf.stat),
+    ...usesIn(traitCodeBoxes(owners, world), optionsOf.trait), ...usesIn(worldToolBoxes(world), optionsOf.tool),
+    ...usesIn(itemScriptBoxes(world), optionsOf.held), ...usesIn(effectScriptBoxes(world), optionsOf.held),
+    ...usesIn(skillScriptBoxes(world), optionsOf.held),
+  ];
 }

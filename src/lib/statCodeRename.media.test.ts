@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity, Script, Stat, Trait } from '@/types';
 import { planCodeRename } from './statCodeRename';
-import { mediaNameKeys } from './codeRenameChains';
 import { boxScripts } from '@/test/scriptFixtures';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 
@@ -99,11 +98,11 @@ describe('a Media Entry rename in scripts', () => {
     expect(rename({ worldScripts: world('persona.image = "Wounded";'), newName: ' ' })).toBeNull();
   });
 
-  it('moves every literal the drift check reads, so no name is left behind', () => {
+  it('moves every literal in one script, so no name is left behind', () => {
     const code = 'persona.image = "Wounded"; if ("Wounded" === location.image) {} entities.X.sound ??= "Wounded";';
     const plan = rename({ worldScripts: world(code) });
     const after = plan!.edits[0].scripts.w;
-    expect(mediaNameKeys(after).map((key) => key.name)).toEqual(['Bleeding', 'Bleeding', 'Bleeding']);
+    expect(after).toBe('persona.image = "Bleeding"; if ("Bleeding" === location.image) {} entities.X.sound ??= "Bleeding";');
   });
 });
 

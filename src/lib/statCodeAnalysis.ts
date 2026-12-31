@@ -32,7 +32,7 @@ import {
 } from '@/lib/statCodePaths';
 import {
   codeResolver, declaredNames, keyOwner, memberKey, statLikeNames,
-  type ArrayElement, type CodeOwnerKind, type CodeValue, type EntryRef, type PlaceholderOwner, type RecordKind, type ResolvedCodeName, type ScriptNameKind,
+  type ArrayElement, type CodeOwnerKind, type CodeValue, type EntryRef, type PlaceholderOwner, type RecordKind, type ResolvedCodeName, type ScriptNameForm, type ScriptNameKind,
   type StatOwner, type TraitOwner,
 } from '@/lib/statCodeResolver';
 
@@ -49,6 +49,18 @@ export interface CodeDiagnostic {
   missing?: MissingName;
   /** What can fix it, the near name first. */
   fixes?: CodeFix[];
+  /** Set on a name the box's lists don't have. */
+  unknown?: UnknownName;
+  /** Set on a name the lists do have, so the complaint is about something else. */
+  nameExists?: true;
+  /** Set on an `owner` stat name no entity has, in a box whose holder is unknown. */
+  anyOwner?: true;
+}
+
+export interface UnknownName {
+  kind: ScriptNameKind;
+  name: string;
+  form: ScriptNameForm;
 }
 
 /** One fix for a diagnostic: the text that replaces a stretch of the code. */
@@ -190,6 +202,8 @@ export interface AnalysisOptions {
   /** The stat names `owner.stats` keys: the entity's own, or a Blueprint group's. None in a global stat's box,
    *  where `owner` is empty. Absent, `owner.stats` names are neither offered nor checked. */
   ownerStatNames?: readonly string[];
+  /** An item's, Effect's or Skill's box: its holder is unknown, so `owner` names are checked against every entity's. */
+  anyOwner?: true;
   /** The name of the stat the code belongs to, so a write to that name counts as its own: through
    *  `owner.stats` in an owned box, through `stats` in a global stat's. */
   selfName?: string;
@@ -935,7 +949,7 @@ function checkEntryName(
     const display = winner(names.lastIndexOf(name));
     const rule = sharedNameRule(noun === 'stat', display === name ? null : display);
     const message = tx(($) => $.game.codeReport.analysis.twoSentences, { first: sharedNameSentence(noun, count, name), second: rule });
-    return { from, to, severity: 'warning', message };
+    return { from, to, severity: 'warning', message, nameExists: true };
   }
   const suggestion = nearestName(name, [...new Set(names)]);
   const message = withSuggestion(noneNamedSentence(noun, name), suggestion);
@@ -992,12 +1006,12 @@ function checkSharedKey(map: PlaceholderPathMap, { name, from, to }: EntryRef): 
   const message = tx(($) => $.game.codeReport.analysis.twoSentences, {
     first: sharedNameSentence('placeholder', count, name), second: sharedNameRule(false, null),
   });
-  return { from, to, severity: 'warning', message };
+  return { from, to, severity: 'warning', message, nameExists: true };
 }
 
 /** The warning for a child that a member of every placeholder entry shadows. */
 const shadowedChild = (ref: EntryRef, parent: PlaceholderPathNode): CodeDiagnostic => ({
-  from: ref.from, to: ref.to, severity: 'warning',
+  from: ref.from, to: ref.to, severity: 'warning', nameExists: true,
   message: tx(($) => $.game.codeReport.analysis.shadowedChild, { name: ref.name, parent: placeholderPathLabel(parent.path) }),
 });
 
@@ -1300,6 +1314,7 @@ function checkStatKey(owner: StatOwner, ref: EntryRef, options: AnalysisOptions)
   }
   if (owner.route === 'owner') {
     const problem = options.ownerStatNames ? checkEntryName(ref, options.ownerStatNames, 'stat') : null;
+    if (problem && options.anyOwner) return { ...problem, severity: 'warning', anyOwner: true };
     return problem && options.owner === 'blueprint' ? { ...problem, severity: 'warning' } : problem;
   }
   if (owner.route === 'unnamed') return null;
@@ -1348,10 +1363,11 @@ function knownOwners(options: AnalysisOptions): readonly CodeEntityNames[] | nul
 
 /** What is wrong with a trait name on `owner`. Only a warning: an owner can gain a trait in play. */
 function checkOwnerTraitName(ref: EntryRef, options: AnalysisOptions): CodeDiagnostic | null {
-  const owners = knownOwners(options);
-  const names = owners && traitNamesOf(options, { route: 'owner' });
+  const owners = options.anyOwner ? options.entities ?? [] : knownOwners(options);
+  const names = options.anyOwner ? [...new Set(owners?.flatMap((entity) => entity.traits.map((trait) => trait.name)))]
+    : owners && traitNamesOf(options, { route: 'owner' });
   if (!owners || !names || names.includes(ref.name)) return null;
-  const lead = owners.length === 1 ? tx(($) => $.game.codeReport.analysis.ownerNoTrait, { owner: owners[0].name, name: ref.name })
+  const lead = owners.length === 1 && !options.anyOwner ? tx(($) => $.game.codeReport.analysis.ownerNoTrait, { owner: owners[0].name, name: ref.name })
     : tx(($) => $.game.codeReport.analysis.noOwnerTrait, { name: ref.name });
   return nearWarning(ref, lead, names);
 }
@@ -1555,6 +1571,13 @@ function checkScriptName(name: ResolvedCodeName, check: NameCheck): (CodeDiagnos
     }
     default: return [];
   }
+}
+
+/** `problem` with the name it could not find, where that is what it says. */
+function markUnknown(problem: CodeDiagnostic, name: ResolvedCodeName): CodeDiagnostic {
+  if (problem.nameExists || name.kind === 'member' || name.kind === 'global' || name.kind === 'declared' || name.kind === 'slot') return problem;
+  const kind = name.kind === 'text' ? (name.kinds.find((each) => each === 'entity') ?? name.kinds[0]) : name.kind;
+  return { ...problem, unknown: { kind, name: name.key, form: name.form ?? 'key' } };
 }
 
 const asCompletion = (entry: SurfaceEntry, type: CompletionKind, boost?: number): CodeCompletion => ({
@@ -1837,7 +1860,7 @@ function diagnosticsOf(code: string, options: SurfaceAnalysisOptions): CodeDiagn
     const named = cursor.type.name === 'MemberExpression' ? resolver.memberName(cursor.node)
       : cursor.type.name === 'String' || cursor.type.name === 'TemplateString' ? resolver.textName(cursor.node) : null;
     if (named && !inSlot(named.from, named.to)) {
-      diagnostics.push(...checkScriptName(named, nameCheck).filter((problem) => problem !== null));
+      diagnostics.push(...checkScriptName(named, nameCheck).filter((problem) => problem !== null).map((problem) => markUnknown(problem, named)));
     }
     if (cursor.type.name === 'MemberExpression' && clockInScope) {
       const problem = checkClockField(cursor.node, code);

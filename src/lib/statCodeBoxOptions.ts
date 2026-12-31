@@ -13,6 +13,7 @@ import type { CodeEntityNames, CodeOwnerKind, CodePlaceholders, CodeTraitPlace, 
 import { statCodeName, statCodeNamed } from './statCodeNames';
 import type { SandboxPlaces } from './statCodeExecutor';
 import { codeDictionaries } from './statCodePlaceholders';
+import { HELD_SURFACES } from './statCodeResolver';
 import { STAT_CODE_SURFACE } from './statCodeSurface';
 import { playStatWorld } from './statLinks';
 import { entityCodeStats, entityTraitNames, worldTraitPlaces } from './statCodeTraits';
@@ -135,6 +136,10 @@ export interface StatBoxSpec {
   selfEntry?: { id: string; name: string };
 }
 
+/** What `owner`'s names are checked against in such a box: every entity's, or nothing off world. */
+const anyOwnerOptions = (entities: StatCodeNames['entities'], offWorld: true | undefined) =>
+  (offWorld ? {} : { anyOwner: true as const, ownerStatNames: [...new Set(entities.flatMap((entity) => entity.stats ?? []))] });
+
 /** The reader's options for one stat code box under the world's `names`. */
 export const statBoxAnalysisOptions = (
   { placeholders, traitNames, entities, statNames, places, optionNames, openingNames, items, currencies, effects, skills, bodies, equipSlots, offWorld }: Pick<StatCodeNames, 'placeholders' | 'traitNames' | 'entities' | 'statNames' | 'places'>
@@ -152,6 +157,7 @@ export const statBoxAnalysisOptions = (
   ...(offWorld && { offWorld }),
   ...(selfEntry && { selfEntry: { ...selfEntry, ...(offWorld && { ownsList: true as const }) } }),
   // A global box's `owner.stats` is empty; an owner given no names leaves them unchecked.
-  ...(!owner ? { ownerStatNames: [] } : owner.statNames ? { ownerStatNames: owner.statNames } : {}),
+  ...(owner ? owner.statNames && { ownerStatNames: owner.statNames }
+    : HELD_SURFACES.has(surface.kind) ? anyOwnerOptions(entities, offWorld) : { ownerStatNames: [] }),
   ...(owner && { owner: owner.kind }), ...(selfName && { selfName }), ...(lookup && { lookup }),
 });

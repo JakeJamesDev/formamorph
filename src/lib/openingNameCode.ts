@@ -6,10 +6,9 @@
  * `switch (opening.name)`. A name held in a variable, or one an escape hides, is no key.
  */
 
-import { javascriptLanguage } from '@codemirror/lang-javascript';
 import type { SyntaxNode } from '@lezer/common';
 import type { Opening, Placeholder } from '@/types';
-import { memberRenameKey, stringText, type CodeRenameKey } from './codeRenameChains';
+import { memberRenameKey, stringText } from './codeRenameChains';
 import { statCodeName } from './statCodeNames';
 
 /** What the code says about whose Opening a comparison means. */
@@ -22,14 +21,6 @@ export type OwnerGuard =
   /** The code tests `opening.owner` in a way the editor cannot read to an owner. */
   | { kind: 'unknown' };
 
-/** One name literal compared with `opening.name`. */
-export interface OpeningNameReference {
-  /** The literal, as a key a rename rewrites. */
-  key: CodeRenameKey;
-  guard: OwnerGuard;
-}
-
-const EQUALITY = ['==', '===', '!=', '!=='];
 const OWNER_EQUALITY = ['==', '==='];
 
 const textOf = (node: SyntaxNode, code: string) => code.slice(node.from, node.to);
@@ -102,47 +93,11 @@ function guardOf(at: SyntaxNode, code: string): OwnerGuard {
     ?? claims.find((claim) => claim.kind === 'unknown') ?? { kind: 'none' };
 }
 
-/** The comparison a literal is one side of, when the other side is `opening.name`. */
-function comparisonOf(literal: SyntaxNode, code: string): SyntaxNode | null {
-  const parent = literal.parent;
-  if (parent?.name === 'CaseLabel') {
-    const statement = parent.parent?.parent;
-    // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, not text
-    const subject = statement?.name === 'SwitchStatement' ? statement.getChild('ParenthesizedExpression')?.firstChild?.nextSibling : null;
-    return statement && isOpeningMember(subject ?? null, code, 'name') ? statement : null;
-  }
-  if (parent?.name !== 'BinaryExpression') return null;
-  const op = parent.firstChild?.nextSibling;
-  if (!op || op.name !== 'CompareOp' || !EQUALITY.includes(textOf(op, code))) return null;
-  const other = parent.firstChild?.from === literal.from ? parent.lastChild : parent.firstChild;
-  return isOpeningMember(other, code, 'name') ? parent : null;
-}
-
 /** The owner the code ties the Opening name `literal` to. */
 export function openingGuard(literal: SyntaxNode, code: string): OwnerGuard {
   const parent = literal.parent;
   const comparison = parent?.name === 'CaseLabel' ? parent.parent?.parent : parent;
   return comparison ? guardOf(comparison, code) : { kind: 'unknown' };
-}
-
-/** Every literal `code` compares with `opening.name`, in source order, each with the owner the code ties it to.
- *  Where the author declares an `opening` of their own none of its members is the sandbox's. */
-export function openingNameReferences(code: string): OpeningNameReference[] {
-  if (!code || !code.includes('opening')) return [];
-  const found: OpeningNameReference[] = [];
-  const cursor = javascriptLanguage.parser.parse(code).cursor();
-  do {
-    if (cursor.type.name === 'VariableDefinition' && textOf(cursor.node, code) === 'opening') return [];
-    if (cursor.type.name !== 'String') continue;
-    const comparison = comparisonOf(cursor.node, code);
-    const text = comparison && stringText(cursor.node, code);
-    if (!comparison || !text) continue;
-    found.push({
-      key: { name: text.name, keyFrom: cursor.from, keyTo: cursor.to, quote: text.quote, optional: false, objectTo: cursor.from, memberTo: cursor.to },
-      guard: guardOf(comparison, code),
-    });
-  } while (cursor.next());
-  return found;
 }
 
 /** Who owns the Opening a name field edits. */

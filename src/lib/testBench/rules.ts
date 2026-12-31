@@ -31,7 +31,11 @@ import {
   allPlaceholders, mapAllPlaceholders, placeholderOwners, withoutPlaceholders, type PlaceholderSlices,
 } from '@/lib/placeholderHomes';
 import { matchKey } from '@/lib/entityMatch';
-import { mediaNameKeys } from '@/lib/codeRenameChains';
+import { statBoxLookups, type CodeCardWorld } from '@/lib/codeWorldLookup';
+import { scriptBoxOptions } from '@/lib/scriptBoxOptions';
+import { codeDiagnostics, type CodeDiagnostic, type SurfaceAnalysisOptions, type UnknownName } from '@/lib/statCodeAnalysis';
+import { codeNames, type ScriptName, type ScriptNameKind } from '@/lib/statCodeResolver';
+import { STAT_CODE_SURFACE } from '@/lib/statCodeSurface';
 import { activeDescriptor } from '@/lib/statContext';
 import {
   describeInThresholdUnits, describeThreshold, descriptorSpans, isThresholdOutOfRange, sortedDescriptors,
@@ -41,9 +45,9 @@ import { statCodeName } from '@/lib/statCodeNames';
 import { filledCodeBoxes, noBoxes, TIMING_LABEL } from '@/lib/statCodeTiming';
 import { filledScripts, hasCode, scriptLabel } from '@/lib/scripts';
 import { scriptPlaceholderUses } from '@/lib/placeholderScriptUses';
-import { scanStatLookups, scanStatWrites } from '@/lib/statCodeWriteScan';
+import { scanStatWrites } from '@/lib/statCodeWriteScan';
 import {
-  routeTargets, statCodeOwners, traitCodeBoxes, type CodeOwner, type CodeOwners, type TraitRun,
+  effectScriptBoxes, itemScriptBoxes, routeTargets, skillScriptBoxes, statCodeOwners, traitCodeBoxes, worldToolBoxes, type CodeOwner, type CodeOwners, type TraitRun,
 } from '@/lib/statCodeTargets';
 import {
   allScriptEntries, rowKeyOf, runRowPlace, scriptEntryKey, worldScriptList, type ListedScript, type ScriptEntry, type ScriptTreeWorld,
@@ -130,6 +134,8 @@ export interface Finding {
   /** The problem in one line, naming this instance's items. */
   message: string;
   items: FindingItem[];
+  /** What tells apart two findings of one rule about the same items. */
+  key?: string;
   /** Why this world's findings carry no Fix, where their rule has one. */
   fixOff?: string;
   /** On a {@link BENCH_CHECK_FAILED} finding: the rule that gave no findings. */
@@ -1197,24 +1203,6 @@ const placeholderPinnedUnused: Rule = {
   },
 };
 
-// A stat-name lookup in a script, in either direction: `s.name === "X"` or `"X" === s.name`. Also matches
-// `==`/`!=` forms — any comparison against `.name` names a stat. A string body matches each character one way
-// only (an escape pair, or a plain character that is no quote, backslash or line end), so the scan stays linear.
-const NAME_THEN_LITERAL = /\.name\s*[!=]==?\s*(["'`])((?:\\.|(?!\1)[^\\\n\r\u2028\u2029])*)\1/g;
-const LITERAL_THEN_NAME = /(["'`])((?:\\.|(?!\1)[^\\\n\r\u2028\u2029])*)\1\s*[!=]==?\s*[\w$]+(?:\??\.[\w$]+)*\??\.name\b/g;
-/** Every stat name a `.name` comparison in code names, unescaped. Template literals with `${}` are dynamic and
- *  skipped — there is no literal name to check. */
-export const comparedStatNames = (code: string): string[] => [NAME_THEN_LITERAL, LITERAL_THEN_NAME]
-  .flatMap((re) => [...code.matchAll(re)].map((m) => m[2]))
-  .filter((literal) => literal && !literal.includes('${'))
-  .map((literal) => literal.replace(/\\(.)/g, '$1'));
-
-/** Every world stat name a piece of code names, by `.name` comparison or by a lookup in `stats`. */
-const statNamesInCode = (code: string): string[] => [
-  ...comparedStatNames(code),
-  ...scanStatLookups(code).flatMap((lookup) => (lookup.root === 'stats' ? [lookup.stat] : [])),
-];
-
 /** The owners a script reaches in this world. */
 const codeOwnersOf = (world: RuleWorld): CodeOwners => statCodeOwners({
   stats: world.stats, statGroups: world.statGroups, entities: world.entities, placeholders: allPlaceholders(world),
@@ -1261,6 +1249,8 @@ export const ruleScripts = (world: RuleWorld, owners: CodeOwners = codeOwnersOf(
 type OwnerReach =
   /** No owner: the sentence says which kind of script has none. */
   | { none: 'world' | 'stat' | 'trait' }
+  /** An item's, Effect's or Skill's holder, which only play knows. The warning rule checks its names. */
+  | { anyOwner: true }
   /** One owner's stats; `blueprint` marks a Blueprint stat's group, which an owner can outgrow. */
   | { stats: ReadonlyMap<string, Stat>; blueprint: boolean }
   /** A Blueprint trait's owners: each entity whose link runs its scripts (Q12). */
@@ -1274,8 +1264,6 @@ const ownerReachOf = ({ kind, box }: ListedScript): OwnerReach => {
   return { stats: box.owner.byCodeName, blueprint };
 };
 
-/** Every unknown stat name in a script, each once per box. `blueprintOwner` marks an `owner.stats` miss in a
- *  Blueprint stat's box, where an owner can hold more than the group. */
 /** A lookup of `stat` on the owner of a script that has none, said for the kind of script it is. */
 const ownerlessLookup = (ref: string, stat: string, kind: 'world' | 'stat' | 'trait'): string => {
   switch (kind) {
@@ -1285,36 +1273,95 @@ const ownerlessLookup = (ref: string, stat: string, kind: 'world' | 'stat' | 'tr
   }
 };
 
+/** One script of any home, with the reader options its editor gives its box. */
+interface ReadScript {
+  ref: string;
+  item: FindingItem;
+  label: string;
+  code: string;
+  /** What the box's `owner` holds. */
+  reach: OwnerReach;
+  options: SurfaceAnalysisOptions;
+  /** Every Script Name in the code. */
+  names: readonly ScriptName[];
+}
+
+/** `compute` run once for each world object. */
+const oncePerWorld = <T>(compute: (world: RuleWorld) => T) => {
+  const cache = new WeakMap<RuleWorld, T>();
+  return (world: RuleWorld): T => {
+    if (!cache.has(world)) cache.set(world, compute(world));
+    return cache.get(world) as T;
+  };
+};
+
+/** Every filled script a name rule reads: the world's, stats' and traits', then those of World Tools, items,
+ *  Effects and Skills. */
+const readScriptsOf = oncePerWorld((world): ReadScript[] => {
+  const owners = codeOwnersOf(world);
+  const cardWorld: CodeCardWorld = {
+    ...world, stats: world.stats ?? [], traits: world.traits ?? [], traitGroups: world.traitGroups ?? [],
+    entities: world.entities ?? [], worldScripts: world.scripts, worldTools: world.tools,
+    placeholders: allPlaceholders(world), placeholderOwners: placeholderOwners(world),
+  };
+  const optionsOf = scriptBoxOptions(owners, cardWorld, statBoxLookups(cardWorld));
+  const read = (code: string, options: SurfaceAnalysisOptions, rest: Pick<ReadScript, 'ref' | 'label' | 'item' | 'reach'>): ReadScript => ({
+    ...rest, code, options, names: codeNames(code, options),
+  });
+  const listed = ruleScripts(world, owners).map(({ listed, ref, label, item }) => read(
+    listed.box.code,
+    listed.kind === 'world' ? optionsOf.world(listed.box) : listed.kind === 'stat' ? optionsOf.stat(listed.box) : optionsOf.trait(listed.box),
+    { ref, label, item, reach: ownerReachOf(listed) },
+  ));
+  const recordScript = (box: Script, options: SurfaceAnalysisOptions, record: { id: string; name: string }, section: FindingSection) => {
+    const home = labelOf(record.name, world);
+    return read(box.code, options, {
+      ref: scriptRef(box, home), label: scriptLabel(box, home), item: namedItem(record.id, record.name, world, section),
+      reach: options.anyOwner ? { anyOwner: true } : { none: 'world' },
+    });
+  };
+  const scripts = [
+    ...listed,
+    ...worldToolBoxes(cardWorld).map((box) => recordScript(box, optionsOf.tool(box), box.tool, 'tools')),
+    ...itemScriptBoxes(cardWorld).map((box) => recordScript(box, optionsOf.held(box), box.item, 'items')),
+    ...effectScriptBoxes(cardWorld).map((box) => recordScript(box, optionsOf.held(box), box.effect, 'effects')),
+    ...skillScriptBoxes(cardWorld).map((box) => recordScript(box, optionsOf.held(box), box.skill, 'skills')),
+  ];
+  return scripts;
+});
+
+/** A name the code writes as a key of a stat map. */
+const isStatKey = (name: ScriptName): name is Extract<ScriptName, { kind: 'stat' }> => name.kind === 'stat' && !!name.key;
+
+/** Whether a name is text of this kind. */
+const isTextOf = (name: ScriptName, kind: ScriptNameKind): name is Extract<ScriptName, { kind: 'text' }> =>
+  name.kind === 'text' && name.kinds.includes(kind);
+
 const unknownStatMisses = (world: RuleWorld): { item: FindingItem; miss: string; blueprintOwner: boolean }[] => {
   const owners = codeOwnersOf(world);
   const inWorld = owners.world.byCodeName;
-  return ruleScripts(world, owners).flatMap(({ listed, ref, item }) => {
-    const { code } = listed.box;
-    const reach = ownerReachOf(listed);
-    const ownerKnows = (name: string) => ('stats' in reach ? reach.stats.has(name)
-      : 'linkers' in reach && reach.linkers.some((owner) => owner.byCodeName.has(name)));
+  return readScriptsOf(world).flatMap(({ names, reach, ref, item }) => {
     const misses = new Map<string, boolean>();
     const miss = (text: string, blueprintOwner = false) => misses.set(text, blueprintOwner);
-    for (const name of comparedStatNames(code)) {
-      if (!inWorld.has(name) && !ownerKnows(name)) miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownName, { ref, stat: name }));
-    }
-    for (const { root, entity = '', stat } of scanStatLookups(code)) {
-      if (root === 'stats') {
+    for (const { key: stat, owner } of names.filter(isStatKey)) {
+      if (owner.route === 'world') {
         if (!inWorld.has(stat)) miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownName, { ref, stat }));
-      } else if (root === 'owner') {
-        if ('none' in reach) miss(ownerlessLookup(ref, stat, reach.none));
+      } else if (owner.route === 'owner') {
+        if ('anyOwner' in reach) continue;
+        else if ('none' in reach) miss(ownerlessLookup(ref, stat, reach.none));
         else if ('linkers' in reach) {
-          for (const { entity: linker } of reach.linkers.filter((owner) => !owner.byCodeName.has(stat))) {
+          for (const { entity: linker } of reach.linkers.filter((candidate) => !candidate.byCodeName.has(stat))) {
             miss(i18n.t(($) => $.editor.bench.rules.statLookup.linkerLacks, { ref, stat, linker: labelOf(linker?.name, world) }));
           }
         } else if (reach.stats.has(stat)) continue;
         else if (reach.blueprint) miss(i18n.t(($) => $.editor.bench.rules.statLookup.blueprintGroupLacks, { ref, stat }), true);
         else miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownOnOwner, { ref, stat }));
-      } else if (root === 'persona') {
+      } else if (owner.route === 'persona') {
         if (!owners.playable.some((o) => o.byCodeName.has(stat))) {
           miss(i18n.t(($) => $.editor.bench.rules.statLookup.noPlayableHas, { ref, stat }));
         }
-      } else {
+      } else if (owner.route === 'entity') {
+        const { entity } = owner;
         const target = owners.byName.get(entity);
         if (!target) miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownEntity, { ref, entity }));
         else if (!target.byCodeName.has(stat)) miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownOnEntity, { ref, stat, entity }));
@@ -1347,14 +1394,13 @@ const scriptUnknownBlueprintOwnerStat: Rule = {
     .map(({ item, miss }) => finding(scriptUnknownBlueprintOwnerStat, miss, [item])),
 };
 
-// A literal Body name assigned to the `body` of the persona, the owner or an entity. A computed name is skipped.
-const BODY_WRITE = /(?:\b(?:persona|owner)|\bentities(?:\.[\w$]+|\[\s*(?:"[^"]*"|'[^']*')\s*\]))\??\.body\s*=(?!=)\s*(["'`])((?:\\.|(?!\1)[^\\\n\r\u2028\u2029])*)\1/g;
-
-/** Every Body name a script assigns to a `body`, unescaped. */
-export const assignedBodyNames = (code: string): string[] => [...code.matchAll(BODY_WRITE)]
-  .map((m) => m[2])
-  .filter((literal) => !literal.includes('${'))
-  .map((literal) => literal.replace(/\\(.)/g, '$1'));
+/** One finding for each name that `pick` takes from a script and `known` lacks, each name once per script. */
+const unknownTextFindings = (
+  rule: RuleHead, world: RuleWorld, pick: (name: ScriptName) => boolean, known: ReadonlySet<string>,
+  message: (values: { label: string; name: string }) => string,
+): Finding[] => readScriptsOf(world).flatMap(({ names, label, item }) => [...new Set(names.filter(pick).map((name) => name.key))]
+  .filter((name) => !!name && !known.has(name))
+  .map((name) => scriptFinding(rule, message({ label, name }), item)));
 
 const scriptUnknownBody: Rule = {
   id: 'script-unknown-body',
@@ -1362,12 +1408,12 @@ const scriptUnknownBody: Rule = {
   section: 'stats',
   advanced: true,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptUnknownBody.summary, { count }),
-  check: (world) => {
-    const known = new Set((world.bodies ?? []).map((body) => body.name));
-    return ruleScripts(world).flatMap(({ listed, label, item }) => [...new Set(assignedBodyNames(listed.box.code))]
-      .filter((name) => !known.has(name))
-      .map((name) => scriptFinding(scriptUnknownBody, i18n.t(($) => $.editor.bench.rules.scriptUnknownBody.message, { label, name }), item)));
-  },
+  // A compared Body name is the warning rule's (Q10).
+  check: (world) => unknownTextFindings(
+    scriptUnknownBody, world, (name) => isTextOf(name, 'body') && name.form === 'assign',
+    new Set((world.bodies ?? []).map((body) => body.name)),
+    (values) => i18n.t(($) => $.editor.bench.rules.scriptUnknownBody.message, values),
+  ),
 };
 
 const scriptUnknownMedia: Rule = {
@@ -1377,12 +1423,61 @@ const scriptUnknownMedia: Rule = {
   advanced: true,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptUnknownMedia.summary, { count }),
   // Judged on the literals, so a branch no run reaches is read too.
-  check: (world) => {
-    const known = new Set(Object.values(world.worldOverview?.mediaList ?? {}).map((entry) => entry.name));
-    return ruleScripts(world).flatMap(({ listed, label, item }) => [...new Set(mediaNameKeys(listed.box.code).map((key) => key.name))]
-      .filter((name) => !known.has(name))
-      .map((name) => scriptFinding(scriptUnknownMedia, i18n.t(($) => $.editor.bench.rules.scriptUnknownMedia.message, { label, name }), item)));
-  },
+  check: (world) => unknownTextFindings(
+    scriptUnknownMedia, world, (name) => isTextOf(name, 'mediaEntry'),
+    new Set(Object.values(world.worldOverview?.mediaList ?? {}).map((entry) => entry.name)),
+    (values) => i18n.t(($) => $.editor.bench.rules.scriptUnknownMedia.message, values),
+  ),
+};
+
+type NameProblem = CodeDiagnostic & { unknown: UnknownName };
+
+/** Whether the unknown-stat rule names this entity itself, from a stat lookup under it. */
+const statRuleNamesEntity = ({ names }: ReadScript, { kind, name }: UnknownName, owners: CodeOwners) =>
+  kind === 'entity' && !owners.byName.has(name)
+  && names.some((each) => isStatKey(each) && each.owner.route === 'entity' && each.owner.entity === name);
+
+/** Every name the editor's reader marks as unknown that the stat and Body rules don't report under their own ids. */
+const nameProblemsOf = oncePerWorld((world) => {
+  const owners = codeOwnersOf(world);
+  const problems = readScriptsOf(world).flatMap((script) => codeDiagnostics(script.code, script.options)
+    .filter((found): found is NameProblem => {
+      const { unknown } = found;
+      return !!unknown && (unknown.form === 'compare' || !!found.anyOwner || (unknown.kind !== 'stat' && unknown.kind !== 'body'));
+    })
+    .filter(({ unknown }) => !statRuleNamesEntity(script, unknown, owners))
+    .map((problem) => ({ script, problem })));
+  return problems;
+});
+
+/** The findings of `rule`'s severity, each kind and name once per script. */
+const wrongNameFindings = (rule: RuleHead, world: RuleWorld): Finding[] => {
+  const found = new Map<string, Finding>();
+  for (const { script: { ref, item }, problem } of nameProblemsOf(world)) {
+    if (problem.severity !== rule.severity) continue;
+    const key = `${problem.unknown.kind}:${problem.unknown.name}`;
+    const message = i18n.t(($) => $.editor.bench.rules.scriptWrongName.message, { ref, problem: problem.message });
+    found.set(`${item.id}|${ref}|${key}`, { ...scriptFinding(rule, message, item), key });
+  }
+  return [...found.values()];
+};
+
+const scriptWrongName: Rule = {
+  id: 'script-wrong-name',
+  severity: 'error',
+  section: 'scripts',
+  advanced: true,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptWrongName.summary, { count }),
+  check: (world) => wrongNameFindings(scriptWrongName, world),
+};
+
+const scriptDoubtfulName: Rule = {
+  id: 'script-doubtful-name',
+  severity: 'warning',
+  section: 'scripts',
+  advanced: true,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptDoubtfulName.summary, { count }),
+  check: (world) => wrongNameFindings(scriptDoubtfulName, world),
 };
 
 // A read of a stat's `delta`, in either lookup form. A bare `delta` is nothing the sandbox injects, so only
@@ -1889,7 +1984,8 @@ const codeReadsSelf = (code: string, stat: Stat, world: RuleWorld): boolean => {
     : undefined;
   if (/\bself\b/.test(code) || quotedId?.test(code)) return true;
   const own = statCodeName(stat.name, allPlaceholders(world));
-  return statNamesInCode(code).some((name) => name === own);
+  return codeNames(code, { surface: STAT_CODE_SURFACE })
+    .some((name) => name.key === own && ((name.kind === 'stat' && name.owner.route === 'world') || isTextOf(name, 'stat')));
 };
 
 const scriptOverridesTrait: Rule = {
@@ -4775,7 +4871,7 @@ const imageMislabeled: Rule = {
 export const RULES: readonly Rule[] = [
   aliasLeadingArticle, entityMatchCollision, aliasSelfDuplicate,
   entityLocationOrphan, linkConnectionBroken, itemBecomesMissingItem, placeholderPinBroken,
-  chipUnknownPlaceholder, placeholderUnused, placeholderPinnedUnused, scriptUnknownStat, scriptUnknownBlueprintOwnerStat, scriptUnknownBody, scriptUnknownMedia,
+  chipUnknownPlaceholder, placeholderUnused, placeholderPinnedUnused, scriptUnknownStat, scriptUnknownBlueprintOwnerStat, scriptUnknownBody, scriptUnknownMedia, scriptWrongName, scriptDoubtfulName,
   scriptBeforeReadsDelta, scriptTwoWriters,
   entrySecondaryWithoutPrimary, entryInert, entryRegexInvalid,
   noStartingLocation, legacyStartLocation, entityNowhere, entityRowUnreachable, entityNoCodeName,

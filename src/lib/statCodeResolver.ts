@@ -139,7 +139,9 @@ export function statLikeNames(code: string, tree: Tree): Map<string, string> {
   do {
     if (cursor.type.name === 'VariableDeclaration' || cursor.type.name === 'ArrowFunction') {
       const text = code.slice(cursor.from, cursor.to);
-      if (!/\b(stats|self)\b/.test(text)) continue;
+      // An arrow's `entity.stats` says nothing about its parameters: the entry it takes holds that map.
+      const mentions = cursor.type.name === 'ArrowFunction' ? /(?<![.\w$])(stats|self)\b/ : /\b(stats|self)\b/;
+      if (!mentions.test(text)) continue;
       const inner = cursor.node.cursor();
       do {
         if (inner.type.name === 'VariableDefinition') names.set(code.slice(inner.from, inner.to), text);
@@ -193,7 +195,7 @@ const BLOCK_SCOPES = new Set([...FUNCTION_SCOPES, 'Block', 'ForStatement', 'Catc
 const OWNER_MAP_KEYS: ReadonlySet<string> = new Set(['stats', 'traits', 'placeholders']);
 
 /** The surfaces whose `self` is a record that can hold placeholders of its own. */
-const HELD_SURFACES: ReadonlySet<string | undefined> = new Set(['item', 'effect', 'skill']);
+export const HELD_SURFACES: ReadonlySet<string | undefined> = new Set(['item', 'effect', 'skill']);
 
 /** The world's maps of one record per name. */
 const RECORD_MAPS: ReadonlyMap<string, RecordKind> = new Map([['items', 'item'], ['currencies', 'currency'], ['effects', 'effect'], ['skills', 'skill']]);

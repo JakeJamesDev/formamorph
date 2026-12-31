@@ -565,36 +565,40 @@ describe('reference-integrity rules', () => {
     });
   });
 
-  it('flags a script looking up a stat name that doesn’t exist, in either comparison direction', () => {
+  it('warns about a compared stat name that doesn’t exist, in either comparison direction', () => {
     const coded = (code: string) => base({
       stats: [
         stat({ id: 's1', name: 'Mana', scripts: boxScripts({ after: code }) }),
         stat({ id: 's2', name: 'Vigor' }),
       ],
     });
-    const typo = coded('const a = stats.find(s => s.name === "Manna")?.value ?? 0;\nreturn a;');
-    const found = only(typo, 'script-unknown-stat');
+    const typo = coded('const a = Object.values(stats).find(s => s.name === "Manna")?.value ?? 0;\nreturn a;');
+    const found = only(typo, 'script-doubtful-name');
     expect(found).toHaveLength(1);
-    expect(found[0].severity).toBe('error');
+    expect(found[0].severity).toBe('warning');
     expect(found[0].message).toContain('Manna');
     expect(found[0].items.map((i) => i.id)).toEqual(['s1']);
+    expect(only(typo, 'script-unknown-stat')).toEqual([]);
 
-    const reversed = only(coded('const v = stats.filter(s => "Vigour" == s.name);\nreturn v.length;'), 'script-unknown-stat');
+    const reversed = only(coded('const v = Object.values(stats).filter(s => "Vigour" == s.name);\nreturn v.length;'), 'script-doubtful-name');
     expect(reversed).toHaveLength(1);
     expect(reversed[0].message).toContain('Vigour');
 
-    const chained = only(coded('const v = stats.filter(s => "Vigour" === s?.name);\nreturn v.length;'), 'script-unknown-stat');
+    const chained = only(coded('const v = Object.values(stats).filter(s => "Vigour" === s?.name);\nreturn v.length;'), 'script-doubtful-name');
     expect(chained).toHaveLength(1);
 
-    // Scoped to this rule: the fixture's code reads no clock variable, which is the stat-sanity pack's business.
-    expect(only(coded('const a = stats.find(s => s.name === "Vigor")?.value ?? 0;\nreturn a;'), 'script-unknown-stat')).toEqual([]);
+    // Scoped to the name rules: the fixture's code reads no clock variable, which is the stat-sanity pack's business.
+    const real = coded('const a = Object.values(stats).find(s => s.name === "Vigor")?.value ?? 0;\nreturn a;');
+    expect(only(real, 'script-doubtful-name')).toEqual([]);
+    expect(only(real, 'script-unknown-stat')).toEqual([]);
   });
 
   it('leaves dynamic name lookups alone — there is no literal to check', () => {
     const w = base({
-      stats: [stat({ id: 's1', name: 'Mana', scripts: boxScripts({ after: 'const n = "Ma";\nconst a = stats.find(s => s.name === `${n}na`);\nreturn a?.value ?? 0;' }) })],
+      stats: [stat({ id: 's1', name: 'Mana', scripts: boxScripts({ after: 'const n = "Ma";\nconst a = Object.values(stats).find(s => s.name === `${n}na`);\nreturn a?.value ?? 0;' }) })],
     });
     expect(only(w, 'script-unknown-stat')).toEqual([]);
+    expect(only(w, 'script-doubtful-name')).toEqual([]);
   });
 
   it('flags a stat name that doesn’t exist in the map form too, dot and bracket alike', () => {
@@ -852,7 +856,7 @@ describe('script rules read trait and world scripts', () => {
   });
 
   it('flags an unknown stat in a world script, filed under Scripts', () => {
-    const found = only(withWorldScript(after('const v = stats.find(s => s.name === "Vigour"); return 0;')), UNKNOWN);
+    const found = only(withWorldScript(after('const v = stats.Vigour; return 0;')), UNKNOWN);
     expect(found.map(({ message, items }) => ({ message, items }))).toEqual([{
       message: '“World · After the AI” looks up the unknown stat name “Vigour”',
       items: [worldItem],
@@ -1643,7 +1647,7 @@ describe('stat sanity rules', () => {
     const ashen = trait({ id: 't1', name: 'Ashen', modifiers: [{ id: 'r0', kind: 'stat', statId: 's1', facet: 'value', amount: -10 }] });
     // Both ways code can find itself by a literal: its own id, and its own name.
     const byId = 'const me = Object.values(stats).find(s => s.id === "s1"); return Math.min(me.value + 1, me.max);';
-    const byName = 'const me = stats.find(s => s.name === "Fertility"); return me.value + 1;';
+    const byName = 'const me = Object.values(stats).find(s => s.name === "Fertility"); return me.value + 1;';
     expect(only(oneStat({ value: 40, scripts: boxScripts({ after: byId }) }, [ashen]), 'script-overrides-trait')).toEqual([]);
     expect(only(oneStat({ value: 40, scripts: boxScripts({ after: byName }) }, [ashen]), 'script-overrides-trait')).toEqual([]);
   });
@@ -5818,6 +5822,8 @@ const RULE_SCOPE: Record<string, 'simple' | 'advanced'> = {
   'script-unknown-name': 'advanced',
   'script-overrides-trait': 'advanced',
   'script-unknown-stat': 'advanced',
+  'script-wrong-name': 'advanced',
+  'script-doubtful-name': 'advanced',
   'script-unknown-body': 'advanced',
   'script-unknown-media': 'advanced',
   'script-unknown-blueprint-owner-stat': 'advanced',

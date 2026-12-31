@@ -3410,6 +3410,15 @@
         "summary_other": "{{count, number}} scripts name media the world doesn’t have",
         "message": "{{label}} names the unknown media entry “{{name}}”"
       },
+      "scriptWrongName": {
+        "summary_one": "{{count, number}} unknown names in scripts",
+        "summary_other": "{{count, number}} unknown names in scripts",
+        "message": "{{ref}}: {{problem}}"
+      },
+      "scriptDoubtfulName": {
+        "summary_one": "{{count, number}} names in scripts may be unknown",
+        "summary_other": "{{count, number}} names in scripts may be unknown"
+      },
       "scriptBeforeReadsDelta": {
         "summary_one": "{{count, number}} scripts read delta in their {{timing}} timing, where every delta is zero",
         "summary_other": "{{count, number}} scripts read delta in their {{timing}} timing, where every delta is zero",
