@@ -1362,10 +1362,26 @@ const scriptWritesFrom = (stat: PlayerStat | null, result: StatCodeResult, owner
 /** The name a trait switch's log line gives a script: its stat's or trait's as the player reads it, else its own. */
 const switcherName = (turn: StatCodeTurn, unit: ScriptUnit) => ownerNameOf(turn, unit) ?? scriptLabel(unit.script, WORLD_OWNER);
 
-/** `turn` with `unit`'s writes applied, as the next script finds it. */
-function afterWrites(turn: StatCodeTurn, began: TimingStart, unit: ScriptUnit, writes: ScriptWrites, snapshot: SandboxSnapshot): { step: StatCodeTurnResult; next: StatCodeTurn } {
+/** `turn` with `unit`'s writes applied, as the next script finds it. Its inventory writes land after; `soFar` is the
+ *  action they land in. */
+function afterWrites(
+  turn: StatCodeTurn, began: TimingStart, unit: ScriptUnit, writes: ScriptWrites, snapshot: SandboxSnapshot,
+  soFar: { root: StatCodeTurn; steps: readonly StatCodeTurnResult[] },
+): { step: StatCodeTurnResult; next: StatCodeTurn } {
   const written = writes.traits ? snapshot.switchesOf(unit, { traits: writes.traits.world, entities: writes.traits.entities }) : [];
-  const settled = settledStep(turn, began, writes, traitSwitchesOf(switcherName(turn, unit), written), { kind: 'script', name: ownerNameOf(turn, unit) });
+  const settle = (over: StatCodeTurn) =>
+    settledStep(over, began, writes, traitSwitchesOf(switcherName(turn, unit), written), { kind: 'script', name: ownerNameOf(turn, unit) });
+  let settled = settle(turn);
+  const ops = writes.world?.inventory;
+  if (settled.traits && ops?.length) {
+    // The traits settle over the items the same script leaves. An equip can require a trait it switches, so the items
+    // are applied over the first settle.
+    const next = afterRun(turn, settled);
+    const { instances } = next.inventory.apply(
+      next.state.itemInstances ?? [], ops, chainedResult(soFar.root, [...soFar.steps, settled], next), next.state.ownerTraits.world,
+    );
+    settled = settle({ ...turn, state: withGateItems(turn.state, instances) });
+  }
   const step = written.length ? { ...settled, traitWrites: written } : settled;
   return { step, next: afterRun(turn, step) };
 }
@@ -1445,7 +1461,7 @@ export const checkWalkOf = (turn: StatCodeTurn): CheckWalk => ({ root: turn, tur
 export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result: StatCodeResult): CheckWalk {
   const { root, turn } = walk;
   const writes = scriptWritesFrom(unit.stat, result, run.owner.id);
-  const { step, next } = afterWrites(turn, beganOf(turn), unit, writes, snapshotOf(turn.state));
+  const { step, next } = afterWrites(turn, beganOf(turn), unit, writes, snapshotOf(turn.state), { root, steps: walk.steps });
   const steps = [...walk.steps, step];
   const { inventory: ops, effects } = writes.world ?? {};
   const taken = (from: StatCodeTurn, ran: readonly StatCodeTurnResult[], calls: readonly ScriptCall[]) => {
@@ -1555,7 +1571,7 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
   };
   const land = async (unit: ScriptUnit, writes: ScriptWrites, snapshot: SandboxSnapshot) => {
     const from = now;
-    const { step, next } = afterWrites(now, began, unit, writes, snapshot);
+    const { step, next } = afterWrites(now, began, unit, writes, snapshot, { root: action.root, steps: action.runsSoFar });
     action.runsSoFar.push(step);
     const { inventory: ops, effects } = writes.world ?? {};
     if (!ops?.length) action.calls.push(...scriptCalls([], effects));

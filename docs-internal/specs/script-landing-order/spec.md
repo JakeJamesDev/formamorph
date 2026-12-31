@@ -54,6 +54,7 @@ The author gets one rule: item and Effect calls take effect in the order the Scr
 - **Q7.** (2026-12-30, after the review) The settle's log follows call order. Stats and switched traits still come first, and the Body line last. This replaces "Effects, items" in Q2.
 - **Q8.** Q6 also covers `moveTo` and a use whose item becomes another.
 - **Q9.** An item whose use sets a Body wins over the Script's own Body write.
+- **Q10.** A trait that a Script turns on counts the items that the same Script gives or takes, so the log shows its switch once. (The user, 2026-12-30: fix gap 1 before the close.)
 
 ## User Stories
 
@@ -113,6 +114,7 @@ The author gets one rule: item and Effect calls take effect in the order the Scr
 - A Script that an item, an Effect or a switch fires is a Script of its own. Its calls land after all the calls of the Script that fired it, and before the next Script's.
 - Q4 orders item and Effect calls only. A Script's own stat, trait and Body writes land before all of them, whatever line they are on. So an item whose use sets a Body wins over the Script's own Body write (Q9). In a turn, the Script's write wins today. Between turns, the item wins today.
 - An Effect that an equipped item holds is outside this rule. `remove` does not end it, as today.
+- When a Script moves a trait and makes item calls, the chain settles its traits over the items that those calls leave (Q10). The item calls still land after the traits, so an equip can require a trait that the same Script turned on.
 
 **Saved turns**
 
@@ -167,12 +169,10 @@ Each step is the ticket with the same number. All steps ship in the same release
 - The turn commit's own settle, and the order inside a Skill Use.
 - The **Test Bench**'s script check, which lands nothing. Its Skills instrument lands runs on a store of its own through the same step, so it follows this spec.
 - A trait change from an item or Skill Script that runs in a turn after the turn's own settle. If the run writes no item, Effect or Body, a misfit item stays on until the next settle, as today.
-- The lines the chain logs when it settles traits before it applies the same Script's item calls (gap 1 below).
 - An Effect settle that reports what each call did, and the other cards of the 2026-12-30 architecture review.
 
 ## Further Notes
 
 - A smaller patch also cured the four states: write the run's stats and traits once, and keep the separate settles. It was rejected. It leaves items and Effects in a different order in each mode, and it cannot follow a Script's call order.
 - The test that compared the modes is a throwaway in `.scratch/landorder/`. Its Scripts are the start of the Seam 1 table.
-- **Gaps for the triage at the end of this spec.**
-  - **Gap 1.** (Ticket 01.) A Script gives the Tome and turns on Sage, which requires the Tome. The log says that Sage was acquired, switched off and switched on. The chain settles traits before it applies the Script's item calls, although Script Chain Gates puts all of a Script's writes first. Sage ends on, and its switch Script runs once. v3.12.0 was not checked. The landing does not cause it.
+- **Gap 1 is fixed (Q10).** (Ticket 01 found it.) A Script gives the Tome and turns on Sage, which requires the Tome. The log said that Sage was acquired, switched off and switched on. The chain settled traits before it applied the Script's item calls. v3.12.0 has the same order in its code.

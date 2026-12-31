@@ -87,7 +87,11 @@ const shrine = usable('shrine', 'Shrine', [{ id: 'grant', kind: 'trait', when: '
 const watch: Trait = { id: 'watch', name: 'Watch', modifiers: [] };
 /** Its first gain grants Rook's Watch. */
 const token = usable('token', 'Token', [{ id: 'grant', kind: 'trait', when: 'firstObtain', traitId: 'watch' }]);
-const items: Item[] = [token, shrine, ...baseItems, tonic, shape, ring, tome, chain, charm, sash, vial, dram, ...vials, relic, belt, bell, penny, idol, husk, totem];
+/** Only a Sage can wear it. */
+const robe: Item = { ...usable('robe', 'Robe', []), slotRule: { mode: 'either', slotIds: ['hand'] }, equipRequires: [{ all: [{ kind: 'trait', id: 'sage' }] }] };
+/** Only the Bold can wear it. */
+const vest: Item = { ...robe, id: 'vest', name: 'Vest', equipRequires: [{ all: [{ kind: 'trait', id: 'bold' }] }] };
+const items: Item[] = [vest, robe, token, shrine, ...baseItems, tonic, shape, ring, tome, chain, charm, sash, vial, dram, ...vials, relic, belt, bell, penny, idol, husk, totem];
 
 /** Each switch Script adds its own amount to Strength, so Strength counts the runs: Brave 1, Bold 10, Sage 100. */
 const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'sw-brave', timing: 'switch', code: 'stats.Strength.value += 1;' }] };
@@ -105,7 +109,8 @@ const hexed: Trait = { id: 'hexed', name: 'Hexed', modifiers: [], scripts: [{ id
 const cured: Trait = { id: 'cured', name: 'Cured', modifiers: [], scripts: [{ id: 'sw-cured', timing: 'switch', code: 'effects.Poisoned.remove(persona);' }] };
 /** Mira's own trait with the same Script. */
 const cleansed: Trait = { ...cured, id: 'cleansed', name: 'Cleansed' };
-const worldTraits = [hexed, bold, sage, snake, unringed, meek, cured];
+const vested: Trait = { id: 'vested', name: 'Vested', modifiers: [], requires: [{ all: [{ kind: 'item', id: 'vest', status: 'equipped' }] }] };
+const worldTraits = [hexed, bold, sage, snake, unringed, meek, cured, vested];
 const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traits: [brave, hale, stout, cleansed, vigil], stats: [] };
 const health = (value: number, max = 1000) => stat({ id: 'health', name: 'Health', value, max, baseMax: max });
 const rook: Entity = { id: 'rook', name: 'Rook', traits: [watch] };
@@ -337,9 +342,27 @@ const ROWS: Row[] = [
   },
   {
     name: 'an item that brings the trait\'s requirement', code: `items.Tome.give(persona); traits.Sage.enabled = true; ${apply}`,
-    // The chain settles traits before it applies the Script's item calls, so it logs Sage off and the settle logs it on.
     state: { strength: 106, traits: ['sage'], effects: 1 },
-    log: ['Sage: Strength +100', 'Acquired trait: Sage (by the script)', 'Trait switched off: Sage (by the script)', 'Trait switched on: Sage', 'Poisoned started'],
+    log: ['Sage: Strength +100', 'Acquired trait: Sage (by the script)', 'Poisoned started'],
+  },
+  {
+    name: 'a trait and an unequip of the item it forbids', code: 'traits.Unringed.enabled = true; for (const copy of persona.items) if (copy.item === "Ring") copy.unequip();',
+    setup: { instances: [ringOn], braveOn: true },
+    state: { strength: 7, traits: ['unringed'], brave: false, items: ['c-ring'] },
+    quiet: { strength: 6 },
+    log: ['Acquired trait: Unringed (by the script)', 'Trait switched off: Brave (by Ring)', 'Brave: Strength +1'],
+  },
+  {
+    name: 'a trait that requires an equip which another trait allows',
+    code: `traits.Bold.enabled = true; ${equipAll('Vest')} traits.Vested.enabled = true;`, setup: { instances: [instance('c-vest', 'vest')] },
+    state: { strength: 16, traits: ['bold', 'vested'], items: ['c-vest*'] },
+    log: ['Bold: Strength +10', 'Acquired trait: Bold (by the script)', 'Acquired trait: Vested (by the script)'],
+  },
+  {
+    name: 'a trait, the item it requires and an item that requires the trait',
+    code: `items.Tome.give(persona); traits.Sage.enabled = true; ${equipAll('Robe')}`, setup: { instances: [instance('c-robe', 'robe')] },
+    state: { strength: 106, traits: ['sage'], items: expect.arrayContaining(['c-robe*']) },
+    log: ['Sage: Strength +100', 'Acquired trait: Sage (by the script)'],
   },
   {
     name: 'an item whose use sets a Body, under the Script\'s own Body write', code: `${useShape} persona.body = "Humanoid";`,
@@ -570,6 +593,18 @@ describe('an automatic unequip before the Item Instances move', () => {
     });
     await run(mode, built);
     expect(landedState(built.fake).items).toContain('c-chain');
+  });
+});
+
+describe('a trait whose requirement the same Script brings', () => {
+  const lose = 'for (const copy of persona.items) if (copy.item === "Tome") copy.lose();';
+
+  it.each(MODES)('turns off once when the Script takes the item away in %s', async (mode) => {
+    const ran = await land(mode, `traits.Sage.enabled = true; ${lose}`, { instances: [instance('c-tome', 'tome')] });
+    expect(ran.fake.state().disabledTraitIds).toContain('sage');
+    expect(ran.log.filter((line) => line.includes('trait'))).toHaveLength(1);
+    expect(ran.log.filter((line) => line.includes('switched off: Sage'))).toHaveLength(1);
+    expect(ran.fake.state().traitCascade).toEqual({ off: ['Sage'], because: { kind: 'script' } });
   });
 });
 
