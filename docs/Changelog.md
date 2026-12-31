@@ -214,6 +214,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **A tooltip now stays open while you point at its button, even when another button turns off.** Before, it could close in Formaquestion as an answer finished.
   - **A rename updates scripts that write the old name as text.** Find All Uses lists those lines too, such as a location check or a give call. Backtick text updates as well.
   - **Renaming in the World Editor now updates more of your scripts.** A renamed blueprint renames its copies. Rename offers also follow names a script reads through lists or sets later. `options.hasOwnProperty` is no longer an error.
+  - **The World Editor now checks every script before a stat drag, and refuses one that would break it.** Item, Effect, Skill and World Tool scripts count now. So do names read through a variable, such as `const o = owner`.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.

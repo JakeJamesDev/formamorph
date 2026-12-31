@@ -11288,6 +11288,22 @@
       "state": "draft",
       "hash": "070556502cc2c502"
     },
+    "worldStatTree.outOfBlueprints.readByEffect": {
+      "state": "draft",
+      "hash": "ac45d3181aa865e1"
+    },
+    "worldStatTree.outOfBlueprints.readByItem": {
+      "state": "draft",
+      "hash": "0f6a8eff24372a9b"
+    },
+    "worldStatTree.outOfBlueprints.readBySkill": {
+      "state": "draft",
+      "hash": "0dc455af06a3a33c"
+    },
+    "worldStatTree.outOfBlueprints.readByTool": {
+      "state": "draft",
+      "hash": "10d29a61049e88f0"
+    },
     "worldStatTree.outOfBlueprints.readByTrait": {
       "state": "draft",
       "hash": "b21bdf8bb7ea7d00"
@@ -11311,6 +11327,22 @@
     "worldStatTree.ownerStat.readBy": {
       "state": "draft",
       "hash": "92474ed95741062a"
+    },
+    "worldStatTree.ownerStat.readByEffect": {
+      "state": "draft",
+      "hash": "e5b75a206b82ff46"
+    },
+    "worldStatTree.ownerStat.readByItem": {
+      "state": "draft",
+      "hash": "d06fd9d8d2046342"
+    },
+    "worldStatTree.ownerStat.readBySkill": {
+      "state": "draft",
+      "hash": "25dfd0f1756f78c7"
+    },
+    "worldStatTree.ownerStat.readByTool": {
+      "state": "draft",
+      "hash": "babdacadf02ed116"
     },
     "worldStatTree.ownerStat.readByTrait": {
       "state": "draft",
@@ -11339,6 +11371,22 @@
     "worldStatTree.worldStat.readBy": {
       "state": "draft",
       "hash": "c3861b7040ed4eb7"
+    },
+    "worldStatTree.worldStat.readByEffect": {
+      "state": "draft",
+      "hash": "b25df0047abd6ac0"
+    },
+    "worldStatTree.worldStat.readByItem": {
+      "state": "draft",
+      "hash": "21d3620b0200f40e"
+    },
+    "worldStatTree.worldStat.readBySkill": {
+      "state": "draft",
+      "hash": "b7aabf783da3afe0"
+    },
+    "worldStatTree.worldStat.readByTool": {
+      "state": "draft",
+      "hash": "ebaca8dd5ef116b2"
     },
     "worldStatTree.worldStat.readByTrait": {
       "state": "draft",

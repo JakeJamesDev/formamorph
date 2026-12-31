@@ -118,7 +118,7 @@ export type ResolvedCodeName = { key: string; from: number; to: number; form?: S
    *  gets no mark. */
   | { kind: 'layer'; unproven?: true }
   /** A name written as text. Two kinds where the place takes either. */
-  | { kind: 'text'; kinds: readonly ScriptNameKind[]; form: TextForm }
+  | { kind: 'text'; kinds: readonly ScriptNameKind[]; form: TextForm; of?: StatOwner }
   | { kind: 'declared'; at: number }
   | { kind: 'slot' }
 );

@@ -1,21 +1,29 @@
-// What reads a stat on its owner: the trait rows that reach it, as play routes them, every script that names it
-// (stat, trait and world), and the Conditions of every Gate. A move that would leave one of them pointing at nothing
+// What reads a stat on its owner: the trait rows that reach it, as play routes them, every script that names it,
+// and the Conditions of every Gate. A move that would leave one of them pointing at nothing
 // is refused.
 
 import { lostCondition, type LossWorld } from '@/lib/gateLoss';
 import { gateReaderName } from '@/lib/gateReaderName';
 import type { GateAt } from '@/lib/gates';
-import type { Entity, Placeholder, Script, Stat, Trait, TraitGroup, TraitStatRow } from '@/types';
+import type { Entity, Item, Placeholder, Script, Stat, Tool, Trait, TraitGroup, TraitStatRow } from '@/types';
 import { resolveOwners } from './owners';
+import { boxNames, type RenameScriptBox } from './scriptRenameNames';
 import { filledScripts } from './scripts';
-import { routeTargets, routesIn, statCodeOwners, type StatTarget, type TraitRun } from './statCodeTargets';
+import type { ScriptName, StatOwner } from './statCodeResolver';
+import {
+  effectScriptBoxes, isHeldScriptBox, itemScriptBoxes, routeTargets, skillScriptBoxes, statCodeOwners, worldToolBoxes,
+  type EffectScriptsSource, type ItemScriptsSource, type SkillScriptsSource, type StatRoute, type StatTarget, type TraitRun,
+} from './statCodeTargets';
 import { worldScriptList } from './worldScripts';
 import { globalStatsOf, resolvedEntityStats, resolvedEntityStatTree, statBlueprintIds, type StatLinkWorld } from './statLinks';
 import { statRowSide } from './traitTree';
 import { traitStatRows } from '@/lib/traitRows';
 
 /** What a stat reader reads from a world. */
-export interface StatReaderWorld extends StatLinkWorld {
+export interface StatReaderWorld extends StatLinkWorld, ItemScriptsSource, EffectScriptsSource, SkillScriptsSource {
+  /** The World Tools. */
+  tools?: readonly Tool[];
+  items?: readonly Item[];
   traits: readonly Trait[];
   traitGroups: readonly TraitGroup[];
   entities: readonly Entity[];
@@ -36,6 +44,11 @@ export type StatReader =
   | { kind: 'readByTrait'; trait: string }
   /** A world script reads the stat. */
   | { kind: 'readByWorld' }
+  /** A script of the item, Effect, Skill or World Tool reads the stat. */
+  | { kind: 'readByItem'; item: string }
+  | { kind: 'readByEffect'; effect: string }
+  | { kind: 'readBySkill'; skill: string }
+  | { kind: 'readByTool'; tool: string }
   /** The moved stat's own code reads `stat` through `owner`, which stays, or which the world's empty owner lacks. */
   | { kind: 'reads'; stat: string };
 
@@ -64,44 +77,89 @@ function traitReader(world: StatReaderWorld, from: string | null, moved: Readonl
   return null;
 }
 
-/**
- * The first stat code that reads one of `moved` on owner `from` and would read nothing once it leaves, or a
- * moved stat's own code whose `owner.stats` reads a stat left behind on `from`, or reads any stat when `toWorld`
- * leaves it no owner. Only exact map lookups count. A Blueprint box counts once per owner.
- */
-function codeReader(
-  world: StatReaderWorld, from: string | null, moved: ReadonlyMap<string, Stat>, toWorld = false,
-): { stat: Stat; reader: StatReader } | null {
+/** One stat name a script reads, and whose list it reads it from. */
+interface StatRead {
+  owner: StatOwner;
+  key: string;
+}
+
+/** The stat names in a box: each map key, and compared text whose list the code shows. */
+const statReads = (box: RenameScriptBox): StatRead[] => boxNames(box).names.flatMap((name: ScriptName) => {
+  if (name.kind === 'stat') return [{ owner: name.owner, key: name.key }];
+  return name.kind === 'text' && name.of && name.kinds.includes('stat') ? [{ owner: name.of, key: name.key }] : [];
+});
+
+/** The route a read takes from a run; null for an entity the code doesn't name. */
+function routeOf({ owner, key: stat }: StatRead): StatRoute | null {
+  switch (owner.route) {
+    case 'world': return { root: 'stats', stat };
+    case 'entity': return { root: 'entities', entity: owner.entity, stat };
+    case 'owner': case 'persona': return { root: owner.route, stat };
+    case 'unnamed': return null;
+  }
+}
+
+/** Every script of the world, in the order a refusal names the first one. */
+function scriptsReading(world: StatReaderWorld, owners: ReturnType<typeof statCodeOwners>): { box: RenameScriptBox; readBy: StatReader }[] {
   const listWorld = {
     scripts: world.scripts, stats: world.stats, statGroups: world.statGroups, traits: world.traits,
     traitGroups: world.traitGroups, entities: world.entities, placeholders: world.placeholders ?? [],
   };
-  const owners = statCodeOwners(listWorld);
+  return [
+    ...worldScriptList(listWorld, filledScripts, owners).map((listed): { box: RenameScriptBox; readBy: StatReader } => ({
+      box: listed.box,
+      readBy: listed.kind === 'stat' ? { kind: 'readBy', stat: listed.box.stat.name }
+        : listed.kind === 'trait' ? { kind: 'readByTrait', trait: listed.box.trait.name } : { kind: 'readByWorld' },
+    })),
+    ...worldToolBoxes({ worldTools: world.tools }).map((box) => ({ box, readBy: { kind: 'readByTool' as const, tool: box.tool.name } })),
+    ...itemScriptBoxes(world).map((box) => ({ box, readBy: { kind: 'readByItem' as const, item: box.item.name } })),
+    ...effectScriptBoxes(world).map((box) => ({ box, readBy: { kind: 'readByEffect' as const, effect: box.effect.name } })),
+    ...skillScriptBoxes(world).map((box) => ({ box, readBy: { kind: 'readBySkill' as const, skill: box.skill.name } })),
+  ];
+}
+
+/**
+ * The first script that reads one of `moved` on owner `from` and would read nothing once it moves to `to`, or a
+ * moved stat's own code whose `owner` reads a stat left behind on `from`, or reads any stat when the world leaves
+ * it no owner. A name only play can place, on an entity the code doesn't name or on a held script's `owner`,
+ * still resolves while any entity has a stat of that name.
+ */
+function codeReader(
+  world: StatReaderWorld, from: string | null, to: string | null, moved: ReadonlyMap<string, Stat>,
+): { stat: Stat; reader: StatReader } | null {
+  const owners = statCodeOwners({ ...world, placeholders: world.placeholders ?? [] });
   const fromOwner = from === null ? owners.world : owners.all.find((owner) => owner.entity?.id === from);
   if (!fromOwner) return null;
   const isMoved = (target: StatTarget) => target.owner === fromOwner && moved.has(target.stat.id);
   // A name one of the moved stats hid answers with the stat that stays.
   const staying = owners.byCodeName(fromOwner.stats.filter((stat) => !moved.has(stat.id)));
-  for (const listed of worldScriptList(listWorld, filledScripts, owners)) {
-    const { box } = listed;
-    const routes = routesIn(box.code);
-    // A world script runs once with no owner; its box lists no run.
-    const runs: readonly (TraitRun & { self?: Stat })[] = listed.kind === 'world' ? [{ owner: null }] : box.runs;
-    const readBy: StatReader = listed.kind === 'stat' ? { kind: 'readBy', stat: listed.box.stat.name }
-      : listed.kind === 'trait' ? { kind: 'readByTrait', trait: listed.box.trait.name } : { kind: 'readByWorld' };
-    for (const run of routes.length ? runs : []) {
+  const entityKeeps = (key: string) => to !== null || owners.all.some((owner) => owner.entity && owner.stats.some(
+    (stat) => !(owner === fromOwner && moved.has(stat.id)) && owners.codeName(stat.name) === key,
+  ));
+  for (const { box, readBy } of scriptsReading(world, owners)) {
+    const reads = statReads(box);
+    if (!reads.length) continue;
+    // A script nothing runs, such as a world script or an unlinked Blueprint's, still reads with no owner.
+    const runs: readonly (TraitRun & { self?: Stat })[] = box.runs.length ? box.runs : [{ owner: null }];
+    for (const run of runs) {
       // A moved stat's own run goes with it, so its `owner` is someone else's afterwards.
       const self = run.self;
       const leaves = !!self && moved.has(self.id) && (run.owner ?? owners.world) === fromOwner;
-      for (const { route } of routes) {
+      for (const read of reads) {
+        const route = routeOf(read);
+        if (!route || (read.owner.route === 'owner' && isHeldScriptBox(box))) {
+          const hit = from === null ? undefined : fromOwner.byCodeName.get(read.key);
+          if (hit && moved.has(hit.id) && !entityKeeps(read.key)) return { stat: moved.get(hit.id)!, reader: readBy };
+          continue;
+        }
         const targets = routeTargets(owners, run, route);
         if (self && leaves && route.root === 'owner') {
-          const left = toWorld ? targets[0] : targets.find((target) => !isMoved(target));
+          const left = to === null ? targets[0] : targets.find((target) => !isMoved(target));
           if (left) return { stat: moved.get(self.id) ?? self, reader: { kind: 'reads', stat: left.stat.name } };
           continue;
         }
         const hit = targets.find(isMoved);
-        if (!hit || targets.some((target) => !isMoved(target)) || staying.has(route.stat)) continue;
+        if (!hit || targets.some((target) => !isMoved(target)) || staying.has(read.key)) continue;
         return { stat: moved.get(hit.stat.id) ?? hit.stat, reader: readBy };
       }
     }
@@ -110,21 +168,21 @@ function codeReader(
 }
 
 /** What the move of `moved`, stats of owner `from`, to owner `to` (null = the world) would break: the first
- *  trait row or stat code that reads one of them there. Null when nothing does. */
+ *  trait row or script that reads one of them there. Null when nothing does. */
 export function brokenStatReader(
   world: StatReaderWorld, from: string | null, to: string | null, moved: readonly Stat[],
 ): { stat: Stat; reader: StatReader } | null {
   if (!moved.length) return null;
   const byId = new Map(moved.map((s) => [s.id, s]));
-  return traitReader(world, from, byId) ?? codeReader(world, from, byId, to === null);
+  return traitReader(world, from, byId) ?? codeReader(world, from, to, byId);
 }
 
-/** What reads one of `moved`, global stats outside Blueprints, as a global stat: the first trait row or stat code
+/** What reads one of `moved`, global stats outside Blueprints, as a global stat: the first trait row or script
  *  that would stop reading it in Blueprints, where `stats` no longer reaches it. Null when nothing does. */
 export function statReaderOutsideBlueprints(world: StatReaderWorld, moved: readonly Stat[]): { stat: Stat; reader: StatReader } | null {
   if (!moved.length) return null;
   const byId = new Map(moved.map((s) => [s.id, s]));
-  return traitReader(world, null, byId) ?? codeReader(world, null, byId);
+  return traitReader(world, null, byId) ?? codeReader(world, null, null, byId);
 }
 
 /** What a stat Condition reads from a world. */

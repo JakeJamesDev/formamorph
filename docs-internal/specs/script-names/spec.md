@@ -220,6 +220,8 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - It reads every script in the world. Item, Effect, Skill and World Tool scripts are new there.
 - The move goes through when another entry still answers the reference. For an entity that the code does not name, and for `owner` in an item, Effect or Skill script, any entity that has a stat of that name afterwards is enough.
 - Compared text stops a move only when the code shows which owner's list it reads, and that list loses the name. In `Object.values(entities.Mara.stats).some((s) => s.name === "Trust")` the list is Mara's. Where the code does not show it, the move goes through.
+- The same holds for the moved stat's own script. Text that it compares in its owner's list stops the move when that stat stays behind, as `owner.stats.Nerve` does today.
+- A script of a Blueprint stat or trait that no entity links counts for `stats.` and `entities.<name>.`. Its `owner.` names do not stop a move, because it has no owner yet.
 - The module gives the owner of the list that compared text reads, where the code shows it. Only the move check uses it. Suggestions, warnings and renames keep their rules.
 - The note names the item, Effect, Skill or World Tool whose script reads the stat.
 

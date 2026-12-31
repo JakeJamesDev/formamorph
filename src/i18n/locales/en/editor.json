@@ -3073,6 +3073,10 @@
       "change": "<name/> stays out of Blueprints, because <other/> changes it. Remove that stat change first.",
       "readBy": "<name/> stays out of Blueprints, because the code of <other/> reads it.",
       "readByTrait": "<name/> stays out of Blueprints, because a script of <other/> reads it.",
+      "readByItem": "<name/> stays out of Blueprints, because a script of the item <other/> reads it.",
+      "readByEffect": "<name/> stays out of Blueprints, because a script of the Effect <other/> reads it.",
+      "readBySkill": "<name/> stays out of Blueprints, because a script of the Skill <other/> reads it.",
+      "readByTool": "<name/> stays out of Blueprints, because a script of the World Tool <other/> reads it.",
       "reads": "<name/> stays out of Blueprints, because its code reads <other/>."
     },
     "worldStat": {
@@ -3081,6 +3085,10 @@
       "change": "<name/> stays a world stat, because <other/> changes it. Remove that stat change first.",
       "readBy": "<name/> stays a world stat, because the code of <other/> reads it.",
       "readByTrait": "<name/> stays a world stat, because a script of <other/> reads it.",
+      "readByItem": "<name/> stays a world stat, because a script of the item <other/> reads it.",
+      "readByEffect": "<name/> stays a world stat, because a script of the Effect <other/> reads it.",
+      "readBySkill": "<name/> stays a world stat, because a script of the Skill <other/> reads it.",
+      "readByTool": "<name/> stays a world stat, because a script of the World Tool <other/> reads it.",
       "reads": "<name/> stays a world stat, because its code reads <other/>."
     },
     "ownerStat": {
@@ -3089,6 +3097,10 @@
       "change": "<name/> stays <owner/>'s stat, because <other/> changes it. Remove that stat change first.",
       "readBy": "<name/> stays <owner/>'s stat, because the code of <other/> reads it.",
       "readByTrait": "<name/> stays <owner/>'s stat, because a script of <other/> reads it.",
+      "readByItem": "<name/> stays <owner/>'s stat, because a script of the item <other/> reads it.",
+      "readByEffect": "<name/> stays <owner/>'s stat, because a script of the Effect <other/> reads it.",
+      "readBySkill": "<name/> stays <owner/>'s stat, because a script of the Skill <other/> reads it.",
+      "readByTool": "<name/> stays <owner/>'s stat, because a script of the World Tool <other/> reads it.",
       "reads": "<name/> stays <owner/>'s stat, because its code reads <other/>."
     }
   },

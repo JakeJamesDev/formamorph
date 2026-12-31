@@ -286,7 +286,7 @@ The code runs in an isolated sandbox with no page and no network. The editor sug
 
 The **Stats** tab shows a node for each entity that owns stats. Select a stat under a node to edit it there. Drag stats and groups between owners.
 
-> ⚠️ **A drag is refused when a requirement would stop working.** This covers a move between owners and a move into Blueprints. The drag is also refused when a trait changes the stat or a script reads it. A note names the first one. Remove it, then drag again.
+> ⚠️ **A drag is refused when a requirement would stop working.** This covers a move between owners and a move into Blueprints. The drag is also refused when a trait changes the stat, or when a script reads it. This covers scripts of the world, stats, traits, items, Effects, Skills and World Tools. A note names the first one. Remove it, then drag again.
 
 **Advanced mode only.** A link gives a blueprint stat to an entity without a copy. Stat links follow the same model as [trait links](World-Editor-Blueprints#links).
 

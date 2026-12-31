@@ -2841,6 +2841,10 @@
       "change": "<name/> bleibt außerhalb der Vorlagen, weil <other/> den Wert ändert. Entferne zuerst diese Statuswertänderung.",
       "readBy": "<name/> bleibt außerhalb der Vorlagen, weil der Code von <other/> darauf zugreift.",
       "readByTrait": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript von <other/> darauf zugreift.",
+      "readByItem": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript des Gegenstands <other/> darauf zugreift.",
+      "readByEffect": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript des Effekts <other/> darauf zugreift.",
+      "readBySkill": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript des Skills <other/> darauf zugreift.",
+      "readByTool": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript des Welt-Tools <other/> darauf zugreift.",
       "reads": "<name/> bleibt außerhalb der Vorlagen, weil sein Code auf <other/> zugreift."
     },
     "worldStat": {
@@ -2849,6 +2853,10 @@
       "change": "<name/> bleibt ein Weltstatuswert, weil <other/> den Wert ändert. Entferne zuerst diese Statuswertänderung.",
       "readBy": "<name/> bleibt ein Weltstatuswert, weil der Code von <other/> darauf zugreift.",
       "readByTrait": "<name/> bleibt ein Weltstatuswert, weil ein Skript von <other/> darauf zugreift.",
+      "readByItem": "<name/> bleibt ein Weltstatuswert, weil ein Skript des Gegenstands <other/> darauf zugreift.",
+      "readByEffect": "<name/> bleibt ein Weltstatuswert, weil ein Skript des Effekts <other/> darauf zugreift.",
+      "readBySkill": "<name/> bleibt ein Weltstatuswert, weil ein Skript des Skills <other/> darauf zugreift.",
+      "readByTool": "<name/> bleibt ein Weltstatuswert, weil ein Skript des Welt-Tools <other/> darauf zugreift.",
       "reads": "<name/> bleibt ein Weltstatuswert, weil sein Code auf <other/> zugreift."
     },
     "ownerStat": {
@@ -2857,6 +2865,10 @@
       "change": "<name/> bleibt ein Statuswert von <owner/>, weil <other/> den Wert ändert. Entferne zuerst diese Statuswertänderung.",
       "readBy": "<name/> bleibt ein Statuswert von <owner/>, weil der Code von <other/> darauf zugreift.",
       "readByTrait": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript von <other/> darauf zugreift.",
+      "readByItem": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript des Gegenstands <other/> darauf zugreift.",
+      "readByEffect": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript des Effekts <other/> darauf zugreift.",
+      "readBySkill": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript des Skills <other/> darauf zugreift.",
+      "readByTool": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript des Welt-Tools <other/> darauf zugreift.",
       "reads": "<name/> bleibt ein Statuswert von <owner/>, weil sein Code auf <other/> zugreift."
     }
   },

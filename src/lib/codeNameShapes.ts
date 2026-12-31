@@ -6,7 +6,7 @@
 import type { SyntaxNode } from '@lezer/common';
 import { surfaceHasGlobal, type CodeSurface } from '@/lib/codeSurface';
 import { collectArgs, methodCall, nameKey, PICK_ONE, SAME_ARRAY, textOf } from '@/lib/codeTreeNames';
-import type { CodeValue, ScriptNameKind, TextForm } from '@/lib/statCodeResolver';
+import type { CodeValue, ScriptNameKind, StatOwner, TextForm } from '@/lib/statCodeResolver';
 
 /** What the module says about a literal: the form and the kinds it can name. */
 export interface TextSlot {
@@ -14,6 +14,8 @@ export interface TextSlot {
   kinds: readonly ScriptNameKind[];
   /** The place reads an id as well as a name. */
   id?: true;
+  /** Whose list compared text reads, for a stat's name and only where the code shows it. */
+  of?: StatOwner;
 }
 
 /** Where a variable's value comes from: its one value, or one element of an iterated list. `second` takes the
@@ -35,10 +37,10 @@ type Sort =
   | 'skill' | 'body' | 'equipSlot' | 'opening' | 'instance' | 'genericInstance' | 'args' | 'purchase' | 'layers' | 'layer' | 'world';
 
 export type Shape =
-  | { entry: readonly Sort[] }
+  | { entry: readonly Sort[]; of?: StatOwner }
   | { list: Shape }
-  | { map: ScriptNameKind }
-  | { text: readonly ScriptNameKind[] };
+  | { map: ScriptNameKind; of?: StatOwner }
+  | { text: readonly ScriptNameKind[]; of?: StatOwner };
 
 const NAMED: ReadonlySet<Sort> = new Set<Sort>([
   'stat', 'trait', 'placeholder', 'entity', 'dictionary', 'dictionaryEntry', 'location', 'item', 'currency', 'effect', 'skill', 'body', 'equipSlot', 'opening',
@@ -93,9 +95,10 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
   /** The shape `valueOf`'s answer stands for. A guessed stat proves nothing. */
   function fromValue(value: CodeValue | null): Shape | null {
     switch (value?.is) {
-      case 'statMap': return { map: 'stat' };
-      case 'stat': return value.guess ? null : one('stat');
-      case 'statPrevious': return fromValue(value.stat);
+      case 'statMap': return { map: 'stat', of: value.owner };
+      case 'stat': return value.guess ? null : { entry: ['stat'], ...(value.owner && { of: value.owner }) };
+      // A turn-start copy is in no list.
+      case 'statPrevious': return value.stat.guess ? null : one('stat');
       case 'traitMap': return { map: 'trait' };
       case 'trait': case 'selfTrait': case 'switchedTrait': return one('trait');
       case 'placeholders': return value.path.length > 0 ? one('placeholder') : { map: 'placeholder' };
@@ -140,6 +143,8 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
     return null;
   }
 
+  const sortsOf = (shape: Shape | null): readonly Sort[] => (shape && 'entry' in shape ? shape.entry : []);
+
   /** The shape of an expression, or null where the tree doesn't prove one. */
   function shapeOf(node: SyntaxNode): Shape | null {
     if (node.name === 'VariableName') {
@@ -159,6 +164,8 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
         }
       }
       if (name === 'self' && (surface.kind === 'item' || surface.kind === 'effect' || surface.kind === 'skill')) return one(surface.kind);
+      // `self` is its own entry, read from no list.
+      if (name === 'self') return one(...sortsOf(fromValue(valueOf(node))));
       return fromValue(valueOf(node));
     }
     if (node.name === 'ParenthesizedExpression') return node.firstChild?.nextSibling ? shapeOf(node.firstChild.nextSibling) : null;
@@ -170,7 +177,8 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
           const args = node.getChild('ArgList');
           const map = args ? collectArgs(args)[0] : undefined;
           const shape = map ? shapeOf(map) : null;
-          return shape && 'map' in shape && shape.map !== 'worldOption' ? list(shape.map as Sort) : null;
+          if (!shape || !('map' in shape) || shape.map === 'worldOption') return null;
+          return { list: { entry: [shape.map as Sort], of: shape.of } };
         }
         const base = shapeOf(call.object);
         if (base && 'list' in base) {
@@ -186,12 +194,13 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
     const ref = nameKey(node, code);
     if (base && 'list' in base && node.getChild('[') && (!ref || /^\d+$/.test(ref.name))) return base.list;
     const member = base && 'entry' in base && ref ? memberShape(base.entry, ref.name) : null;
+    if (member && 'text' in member && base && 'entry' in base && base.of) return { ...member, of: base.of };
     return member ?? fromValue(valueOf(node));
   }
 
-  const textKinds = (node: SyntaxNode | null | undefined): readonly ScriptNameKind[] | null => {
+  const comparedText = (node: SyntaxNode | null | undefined): TextSlot | null => {
     const shape = node ? shapeOf(node) : null;
-    return shape && 'text' in shape ? shape.text : null;
+    return shape && 'text' in shape ? { form: 'compare', kinds: shape.text, ...(shape.of && { of: shape.of }) } : null;
   };
 
   const holds = (node: SyntaxNode, sort: Sort): boolean => {
@@ -253,18 +262,16 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
     if (operator.name === 'in') {
       const map = onLeft ? shapeOf(right) : null;
       if (map && 'entry' in map && map.entry.includes('layers')) return { form: 'compare', kinds: ['layer'] };
-      return map && 'map' in map ? { form: 'compare', kinds: [map.map] } : null;
+      return map && 'map' in map ? { form: 'compare', kinds: [map.map], ...(map.of && { of: map.of }) } : null;
     }
     if (operator.name !== 'CompareOp' || !EQUALITY.has(textOf(operator, code))) return null;
-    const kinds = textKinds(onLeft ? right : left);
-    return kinds && { form: 'compare', kinds };
+    return comparedText(onLeft ? right : left);
   }
 
   function caseSlot(label: SyntaxNode): TextSlot | null {
     const statement = label.parent?.parent;
     const subject = statement?.name === 'SwitchStatement' ? statement.getChild('ParenthesizedExpression')?.firstChild?.nextSibling : null;
-    const kinds = textKinds(subject);
-    return kinds && { form: 'compare', kinds };
+    return comparedText(subject);
   }
 
   /** What a string or plain template literal names, or null where its place names nothing certain. */

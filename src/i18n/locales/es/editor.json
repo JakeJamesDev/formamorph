@@ -2924,6 +2924,10 @@
       "change": "<name/> se queda fuera de Plantillas, porque <other/> la cambia. Quita ese cambio de estadística primero.",
       "readBy": "<name/> se queda fuera de Plantillas, porque el código de <other/> la lee.",
       "readByTrait": "<name/> se queda fuera de Plantillas, porque un script de <other/> la lee.",
+      "readByItem": "<name/> se queda fuera de Plantillas, porque un script del objeto <other/> la lee.",
+      "readByEffect": "<name/> se queda fuera de Plantillas, porque un script del efecto <other/> la lee.",
+      "readBySkill": "<name/> se queda fuera de Plantillas, porque un script de la Skill <other/> la lee.",
+      "readByTool": "<name/> se queda fuera de Plantillas, porque un script de la herramienta del mundo <other/> la lee.",
       "reads": "<name/> se queda fuera de Plantillas, porque su código lee <other/>."
     },
     "worldStat": {
@@ -2932,6 +2936,10 @@
       "change": "<name/> sigue siendo una estadística del mundo, porque <other/> la cambia. Quita ese cambio de estadística primero.",
       "readBy": "<name/> sigue siendo una estadística del mundo, porque el código de <other/> la lee.",
       "readByTrait": "<name/> sigue siendo una estadística del mundo, porque un script de <other/> la lee.",
+      "readByItem": "<name/> sigue siendo una estadística del mundo, porque un script del objeto <other/> la lee.",
+      "readByEffect": "<name/> sigue siendo una estadística del mundo, porque un script del efecto <other/> la lee.",
+      "readBySkill": "<name/> sigue siendo una estadística del mundo, porque un script de la Skill <other/> la lee.",
+      "readByTool": "<name/> sigue siendo una estadística del mundo, porque un script de la herramienta del mundo <other/> la lee.",
       "reads": "<name/> sigue siendo una estadística del mundo, porque su código lee <other/>."
     },
     "ownerStat": {
@@ -2940,6 +2948,10 @@
       "change": "<name/> sigue siendo una estadística de <owner/>, porque <other/> la cambia. Quita ese cambio de estadística primero.",
       "readBy": "<name/> sigue siendo una estadística de <owner/>, porque el código de <other/> la lee.",
       "readByTrait": "<name/> sigue siendo una estadística de <owner/>, porque un script de <other/> la lee.",
+      "readByItem": "<name/> sigue siendo una estadística de <owner/>, porque un script del objeto <other/> la lee.",
+      "readByEffect": "<name/> sigue siendo una estadística de <owner/>, porque un script del efecto <other/> la lee.",
+      "readBySkill": "<name/> sigue siendo una estadística de <owner/>, porque un script de la Skill <other/> la lee.",
+      "readByTool": "<name/> sigue siendo una estadística de <owner/>, porque un script de la herramienta del mundo <other/> la lee.",
       "reads": "<name/> sigue siendo una estadística de <owner/>, porque su código lee <other/>."
     }
   },
