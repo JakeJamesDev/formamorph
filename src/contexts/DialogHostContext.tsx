@@ -178,6 +178,9 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
 
   // --- Settings ------------------------------------------------------------------------------------
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Settings mounts on its first open, since its body is costly to run while closed. It then stays, so it keeps its place.
+  const [settingsMounted, setSettingsMounted] = useState(false);
+  if (settingsOpen && !settingsMounted) setSettingsMounted(true);
   const [settingsTab, setSettingsTab] = useState<SettingsTabId | undefined>(undefined);
   const [endpointTab, setEndpointTab] = useState<string | undefined>(undefined);
   const [extras, setSettingsExtras] = useState<SettingsExtras | null>(null);
@@ -544,7 +547,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
         />
         <ProfileMergeHost onMerged={onMerged} onPendingChange={setMergePending} held={startup.mergeHeld} autosaveEnabled={settings.autosaveEnabled} autosavesKept={settings.autosaveSlots} />
         <LazyNamespaceGate namespaces={['settings']}>
-          <SettingsModal
+          {settingsMounted && <SettingsModal
             isOpen={settingsOpen}
             onOpenChange={(open) => {
               setSettingsOpen(open);
@@ -562,7 +565,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
             onWorldsRestored={onWorldsRestored}
             onStartAuthoringTour={startTour}
             onOpenBackup={openBackup}
-          />
+          />}
         </LazyNamespaceGate>
         <AiSetupGate
           open={gateOpen}

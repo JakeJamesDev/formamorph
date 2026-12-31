@@ -1,5 +1,5 @@
-/** Loads a world into the data providers and reports their live handles. Both benches mount their tree inside it. */
-import { useEffect, type ReactNode } from 'react';
+/** Loads a world into the data providers, then mounts the children over it, and reports the live handles. Both benches mount their tree inside it. */
+import { useEffect, useState, type ReactNode } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useWorldHistory, useWorldHistoryMoves } from '@/contexts/worldRecorder';
 import type { World } from '@/types';
@@ -16,7 +16,8 @@ export const Harness = ({ world, children, onReady }: {
   const ctx = useGameData();
   const moves = useWorldHistoryMoves();
   const state = useWorldHistory();
-  useEffect(() => { ctx.loadWorldData(world); /* once */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { ctx.loadWorldData(world); setLoaded(true); /* once */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
   onReady(ctx, moves, state);
-  return <>{children}</>;
+  return loaded ? children : null;
 };
