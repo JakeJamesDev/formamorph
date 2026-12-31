@@ -319,6 +319,8 @@ describe('a deleted character in a new reply', () => {
     game.playStore.set('discoveredEntities', (found) => found.filter(({ entity }) => entity.name !== name));
     game.playStore.set('suppressedCharacterNames', [name]);
   };
+  /** Each character that a staged turn asked for a motivation. */
+  const motivated = () => game.bodies('narration').flatMap((body) => /You ARE (\w+), .*decide what I want/.exec(body)?.[1] ?? []);
   const leftOut = () => {
     expect(last().entities).toEqual(['Mira']);
     expect(Object.keys(last().characterIds ?? {})).not.toContain('Grumald');
@@ -336,6 +338,24 @@ describe('a deleted character in a new reply', () => {
     await deleted({ thinkingMode: 'staged' });
     await turn(`${acts('Mira')}\nCast:\n- Grumald - by the well\n- Mira - by the well`);
     leftOut();
+  });
+
+  it.each(['author', 'player'])('asks no motivation from a character the %s deleted, and still asks the others', async (who) => {
+    if (who === 'author') await deleted({ thinkingMode: 'staged' });
+    else {
+      open(worldOf([]), { thinkingMode: 'staged' });
+      playerDeletes('Grumald');
+    }
+    await turn('The wind drops.\nCast:\n- Grumald - by the well\n- Mira - by the well');
+    expect(motivated()).toEqual(['Mira']);
+  });
+
+  it('skips the motivations and the storyboard when the planner casts only a deleted character', async () => {
+    await deleted({ thinkingMode: 'staged' });
+    await turn('The wind drops.\nCast:\n- Grumald - by the well');
+    expect(motivated()).toEqual([]);
+    // The harness counts each planner request as a narration: the director and the story are the two.
+    expect(game.calls('narration')).toBe(2);
   });
 
   it('leaves them out of an edit of the story', async () => {

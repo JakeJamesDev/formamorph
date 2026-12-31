@@ -820,7 +820,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       /** Fold one planner answer's cast into the turn's candidate sets and live scene cast. */
       const classifyPlannerCast = (cast: DirectorCastMember[]) => {
         const castNow = cast.map((member) => ({ ...member, name: nameNow(castNames, member.name) }));
-        // The grounding block keeps the planner's own words; the cast on stage takes each old name's character.
+        // The grounding block keeps the planner's own words. The cast on stage takes each old name's character and no deleted one.
         const { flaggedCast: flagged } = classifyCast(castNow, named.allEntities, named.playerNames);
         const old = oldNames();
         const classified = classifyCast(castNow.map((member) => ({ ...member, name: old.nameNow(member.name) })), named.allEntities, named.playerNames);
@@ -828,8 +828,9 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         playerInFrame = classified.flaggedCast.some((c) => c.isPlayer);
         directorCandidates = classified.directorCandidates;
         adHocCandidates = classified.adHocCandidates;
-        sceneCast = classified.npcCast;
-        return classified;
+        const npcCast = classified.npcCast.filter(({ name }) => !old.isDeleted(name));
+        sceneCast = npcCast;
+        return { npcCast };
       };
 
       /** What the narration confirms: who took part and who is on screen. Where the player ends the turn

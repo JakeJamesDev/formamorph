@@ -130,7 +130,7 @@ describe('the diary of a renamed character', () => {
   const [GUARD, BAKER] = ['A quiet guard.', 'A loud baker.'];
   const [guard, baker] = [character('guard', 'Grumald', GUARD), character('baker', 'Thessaly', BAKER)];
   const DIARY = 'writing a private diary';
-  // Only Step by Step writes diaries.
+  // Only Staged writes diaries.
   beforeEach(() => { localStorage.setItem('FORMAMORPH_thinkingMode', 'staged'); });
 
   it('gets the entry that was missing, from its own character', async () => {

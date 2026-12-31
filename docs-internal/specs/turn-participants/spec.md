@@ -146,6 +146,7 @@ Q3 replaces a choice in a323943fd, which left an old name free for a new charact
 - A name is a deleted character's when its id is no longer in the cast and no current name matches.
 - Such a name is never due for a description.
 - The reading of a reply leaves a deleted character out of the participants and the on-screen list. This includes the planner's cast. The turn stores nothing for it.
+- The staged passes ask a deleted character for no motivation. With only deleted characters in the cast, the storyboard is skipped too. The planner's own words still go to the narration (Q4). The app check before the close found this.
 - A name that the player deleted gets the same treatment. Today a planner can still give it a scene row.
 - Characters that the player deletes keep their own list, as today.
 
