@@ -2,7 +2,6 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { EditorView } from '@codemirror/view';
 import { CodeArea } from './CodeArea';
 import type { CodeCardNavigation } from '@/lib/codeCardNavigation';
@@ -11,6 +10,7 @@ import { TOOLTIP_DELAY_MS } from '@/components/ui/tooltip';
 import { statBoxLookup } from '@/lib/codeWorldLookup';
 import { statCodeOwners } from '@/lib/statCodeTargets';
 import type { Entity, Stat } from '@/types';
+import { setupClockUser, skipUntil, startFakeClock } from '@/test/fakeClock';
 import { boxScripts } from '@/test/scriptFixtures';
 
 /** Find All Uses on a card: it pins the card, lists each box and line, and a row goes there. */
@@ -41,7 +41,7 @@ function Harness({ initial, navigation, revealLine, withWorld }: {
   );
 }
 
-const editorIn = (root: HTMLElement | Document = document) => waitFor(() => {
+const editorIn = (root: HTMLElement | Document = document) => skipUntil(() => {
   const field = within(root as HTMLElement).getAllByLabelText('Stat code').find((element) => element.closest('.cm-editor'));
   expect(field).toBeTruthy();
   return field!;
@@ -49,6 +49,7 @@ const editorIn = (root: HTMLElement | Document = document) => waitFor(() => {
 
 // jsdom lays nothing out. These stand in for layout only: a pointer's x reads as the document offset under it.
 beforeEach(() => {
+  startFakeClock();
   vi.spyOn(EditorView.prototype, 'posAtCoords').mockImplementation(
     ((coords: { x: number }) => Math.floor(coords.x)) as EditorView['posAtCoords'],
   );
@@ -56,6 +57,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -73,7 +75,7 @@ const navigation = (): CodeCardNavigation => ({ open: vi.fn(), goToUse: vi.fn() 
 
 /** Hovers the world's Fatigue and clicks Find All Uses. */
 async function findFatigueUses(nav: CodeCardNavigation) {
-  const user = userEvent.setup();
+  const user = setupClockUser();
   render(<Harness initial="return stats.Fatigue.value;" navigation={nav} />);
   hover(await editorIn(), 'Fatigue');
   await user.click(within(await openCard()).getByRole('button', { name: 'Find All Uses' }));
@@ -95,7 +97,6 @@ describe('Find All Uses on a code card', () => {
   it('keeps the pinned card open while the pointer crosses other names', async () => {
     await findFatigueUses(navigation());
     const field = await editorIn();
-    vi.useFakeTimers();
     hover(field, 'stats');
     // At the hover delay, when a card on `stats` would have replaced it.
     await act(() => vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS));
@@ -130,7 +131,7 @@ describe('Find All Uses on a code card', () => {
   });
 
   it('lists an entity’s uses, its owned boxes’ `owner` among them', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="return entities.Mara.stats.Fatigue.value;" navigation={navigation()} withWorld />);
     hover(await editorIn(), 'Mara');
     await user.click(within(await openCard()).getByRole('button', { name: 'Find All Uses' }));

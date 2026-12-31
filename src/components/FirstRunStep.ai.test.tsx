@@ -18,6 +18,7 @@ import { DOWNLOAD_PAUSED } from '@/lib/imageGen/desktop';
 import { groupModelsByFit, LOCAL_MODELS } from '@/lib/localModels';
 import { BUILTIN_ENGINE_PRESET_ID, DEFAULT_TEXT_PRESET_ID } from '@/lib/textEndpointPresets';
 import { pastClickGuard } from '@/test/clickGuard';
+import { useMovingClock } from '@/test/fakeClock';
 import { resetEmbeddingModel, stubEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { funnelPosts, stubFunnel } from '@/test/funnelPosts';
 import { toastTexts } from '@/test/toastText';
@@ -42,11 +43,6 @@ vi.mock('@/lib/vramClass', async (orig) => {
   };
   return { ...actual, useVramClass };
 });
-// A short click guard: these tests cross many steps. SetupWindow.test.tsx holds the real length.
-vi.mock('@/lib/useLingering', async (orig) => ({
-  ...(await orig<typeof import('@/lib/useLingering')>()),
-  DOUBLE_CLICK_GUARD_MS: 60,
-}));
 vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(() => 'toast-id'), { update: vi.fn(), dismiss: vi.fn(), error: vi.fn() }),
 }));
@@ -168,6 +164,9 @@ const footer = () => within(screen.getByRole('dialog')).getAllByRole('button').m
 const active = () => settings.activeTextEndpointPresetId;
 const DEMO = 'Play Now on the Demo AI';
 const WAIT = 'Wait for My Model';
+
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => {
   vi.clearAllMocks();

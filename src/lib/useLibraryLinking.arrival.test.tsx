@@ -2,7 +2,7 @@
 // Must load before the storage singletons, whose first use opens IndexedDB.
 import 'fake-indexeddb/auto';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useLibraryLinking } from './useLibraryLinking';
 import { NEXT_ASK_MS } from './useLibraryDownload';
@@ -10,6 +10,7 @@ import { exportEntityCard } from './entityFile';
 import { buildDictionaryFile } from './dictionaryFile';
 import { LIBRARIES, libraryItemData, libraryItems, type LibraryKind } from './librarySources';
 import { linkToSource } from './linkedContent';
+import { passTime, skipUntil, useMovingClock } from '@/test/fakeClock';
 import { makeVrm1 } from '@/test/glbFixture';
 import { blobToDataUrl } from './imageSource';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
@@ -111,11 +112,14 @@ async function importFile(file: File, { kind = 'entity' as LibraryKind, link = t
 
 const items = () => libraryItems('entity');
 const textOf = async (id: string) => ((await libraryItemData('entity', id)) as Entity).aiDescription;
-const question = () => screen.findByRole('alertdialog');
+const question = () => skipUntil(() => screen.getByRole('alertdialog'));
 const answer = async (name: 'Replace' | 'Cancel') => fireEvent.click(within(await question()).getByRole('button', { name }));
 const EXTRA = 'The linked copy in this world changes too, and its unsaved edits are lost.';
 const LINK_OTHER = 'Source updates apply to this copy. Edits here stay in this world.';
 const UNCHANGED = '“Wren” is already in your library with different content. This file replaces it there.';
+
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
 
 afterEach(async () => {
   cleanup();
@@ -220,7 +224,7 @@ describe('A World Editor import with the link on', () => {
     start();
 
     await importFile(await card('Keeps the gate.', { libraryId: 'held' }));
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await passTime(200);
 
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(await question()).toBeTruthy();

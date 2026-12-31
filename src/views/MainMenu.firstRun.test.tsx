@@ -1,4 +1,4 @@
-import { act, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { renderMainMenu } from '@/test/mainMenu';
 import { serverEvent } from '@/test/serverEvents';
@@ -9,6 +9,7 @@ import { isFirstRunStepSeen, markFirstRunStepSeen } from '@/lib/firstTimeFlowSto
 import { resetTutorials, TUTORIAL_APPEAR_DELAY_MS } from '@/lib/tutorials';
 import { useGameData } from '@/contexts/GameDataContext';
 import { pastClickGuard } from '@/test/clickGuard';
+import { passTime, skipUntil, useMovingClock } from '@/test/fakeClock';
 import { toast } from 'react-toastify';
 
 vi.mock('react-toastify', () => ({
@@ -24,6 +25,9 @@ vi.mock('./VRMViewer', async () => {
 let running: unknown[] = [];
 
 const answer = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => {
   localStorage.clear();
@@ -63,14 +67,14 @@ describe('the first-run step', () => {
 
   it('never opens for a device that had the intro-seen record at launch', async () => {
     renderMainMenu({ introSeenAtLaunch: true });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await passTime(100);
 
     expect(step()).not.toBeInTheDocument();
   });
 
   it('stays closed while the intro plays', async () => {
     renderMainMenu({ introSeenAtLaunch: false, introActive: true });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await passTime(100);
 
     expect(step()).not.toBeInTheDocument();
   });
@@ -78,7 +82,7 @@ describe('the first-run step', () => {
   it('does not open again once it has been seen', async () => {
     markFirstRunStepSeen();
     renderMainMenu({ introSeenAtLaunch: false });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await passTime(100);
 
     expect(step()).not.toBeInTheDocument();
   });
@@ -167,15 +171,15 @@ describe('the first-run step', () => {
     renderMainMenu({ introSeenAtLaunch: false });
     await screen.findByRole('dialog', { name: 'Emberwatch' });
     // Longer than the appear delay: a tutorial that kept running behind the step would be ready by now.
-    await act(() => new Promise((resolve) => setTimeout(resolve, TUTORIAL_APPEAR_DELAY_MS + 400)));
+    await passTime(TUTORIAL_APPEAR_DELAY_MS + 400);
     const tutorialShown = () => /Create a free account to like and comment/.test(document.body.textContent ?? '');
     expect(tutorialShown()).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'Browse Worlds' }));
     await waitFor(() => expect(step()).not.toBeInTheDocument());
-    await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+    await passTime(150);
 
     expect(tutorialShown()).toBe(false);
-    await waitFor(() => expect(tutorialShown()).toBe(true), { timeout: 3000 });
+    await skipUntil(() => expect(tutorialShown()).toBe(true));
   });
 });

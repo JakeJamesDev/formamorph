@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { $createParagraphNode, $createTextNode, $getRoot, type LexicalEditor } from 'lexical';
 import { toast } from 'react-toastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,6 +17,7 @@ import type { FeedbackLinkPlace } from '@/lib/feedbackLinks';
 import { APP_FEEDBACK_LINK_PLACE, FeedbackLinkContext } from './FeedbackMarkdown';
 import { FeedbackPreview, PREVIEW_LOOKUP_PAUSE_MS } from './FeedbackPreview';
 import { FeedbackThreadView } from './FeedbackThreadView';
+import { passTime, setupClockUser, startFakeClock } from '@/test/fakeClock';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
@@ -65,15 +65,21 @@ function fill(name: string | HTMLElement, text: string) {
   });
 }
 
-const pastThePause = () => act(() => new Promise<void>((done) => { setTimeout(done, PREVIEW_LOOKUP_PAUSE_MS + 100); }));
+const pastThePause = () => passTime(PREVIEW_LOOKUP_PAUSE_MS + 100);
 
-const tab = (name: 'Edit' | 'Preview') => userEvent.setup().click(screen.getByRole('tab', { name }));
+const tab = (name: 'Edit' | 'Preview') => setupClockUser().click(screen.getByRole('tab', { name }));
 const pane = () => screen.getByTestId('prompt-preview');
 
 function Box({ text }: { text: string }) {
   const [value, setValue] = useState(text);
   return <PromptField value={value} onChange={setValue} vocabulary={plainVocabulary()} markdown ariaLabel="Reply" markdownPreview={FeedbackPreview} />;
 }
+
+beforeEach(startFakeClock);
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 beforeEach(() => {
   // The new thread form stores its draft, and each test is a new player.
@@ -115,7 +121,7 @@ describe('Preview in the feedback boxes', () => {
     fireEvent.click(await screen.findByRole('button', { name: /edit comment/i }));
     await screen.findByLabelText('Comment text');
 
-    await userEvent.setup().click(screen.getAllByRole('tab', { name: 'Preview' })[0]);
+    await setupClockUser().click(screen.getAllByRole('tab', { name: 'Preview' })[0]);
 
     expect(await within(pane()).findByRole('link', { name: /wren/ })).toBeInTheDocument();
     expect(resolve).toHaveBeenCalledWith('Ask @wren.', expect.any(AbortSignal));
@@ -318,7 +324,7 @@ describe('text that changes under an open pane', () => {
 
     for (const name of ['@ro', '@row', '@rowa', '@rowan']) {
       rerender(field(`Ask ${name} @wren now`));
-      await act(() => new Promise<void>((done) => { setTimeout(done, PREVIEW_LOOKUP_PAUSE_MS / 10); }));
+      await passTime(PREVIEW_LOOKUP_PAUSE_MS / 10);
     }
     await within(pane()).findByRole('link', { name: /rowan/ });
 

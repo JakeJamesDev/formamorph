@@ -3,6 +3,7 @@ import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { renderMainMenu } from '@/test/mainMenu';
 import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
 import { pastClickGuard } from '@/test/clickGuard';
+import { passTime, useMovingClock } from '@/test/fakeClock';
 import { CUDA_PROMPT_SEEN_KEY, CudaNoticeHost } from '@/components/menu/CudaNotice';
 import type { CudaStatus, LocalLlmState } from '@/lib/imageGen/desktop';
 
@@ -61,6 +62,9 @@ function stubDesktop(cuda: CudaStatus | null) {
 
 const answer = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
@@ -79,7 +83,7 @@ afterEach(() => {
 
 const notice = () => screen.queryByRole('region', { name: 'CUDA Engine' });
 /** Lets the mount-time status reads settle. */
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+const settle = () => passTime(60);
 const startEngine = async () => {
   await settle();
   pushEngine(engine('loading'));

@@ -10,15 +10,11 @@ import { SEMANTIC_SAMPLES } from '@/lib/downloads/downloadSamples';
 import { downloads, useDownloadsSync, useSemanticModelRetry } from '@/lib/downloads/downloadsApp';
 import { isSemanticModelTold, markSemanticModelTold } from '@/lib/firstTimeFlowStore';
 import { pastClickGuard } from '@/test/clickGuard';
+import { passTime, useMovingClock } from '@/test/fakeClock';
 import { funnelPosts, stubFunnel } from '@/test/funnelPosts';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { FirstRunStep } from './FirstRunStep';
 
-// A short click guard: these tests cross many steps. SetupWindow.test.tsx holds the real length.
-vi.mock('@/lib/useLingering', async (orig) => ({
-  ...(await orig<typeof import('@/lib/useLingering')>()),
-  DOUBLE_CLICK_GUARD_MS: 60,
-}));
 vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
 }));
@@ -48,7 +44,7 @@ const box = () => screen.getByRole('checkbox', { name: 'Semantic Model' });
 const toggle = () => act(async () => { fireEvent.click(box()); });
 const loads = (count: number) => waitFor(() => expect(device.loads()).toBe(count));
 /** Gives a download that must not start the time to start. */
-const idle = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 30); }));
+const idle = () => passTime(30);
 const finish = () => act(async () => device.finish());
 const fail = () => act(async () => device.fail('network down'));
 const online = () => act(async () => { window.dispatchEvent(new Event('online')); });
@@ -58,6 +54,9 @@ const values = () => {
 };
 const listed = () => downloads().getItems()[0];
 const OFF = { memoryPriority: 0, sceneRecall: false, semanticLore: false, diaryPriority: 0 };
+
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => {
   localStorage.clear();
