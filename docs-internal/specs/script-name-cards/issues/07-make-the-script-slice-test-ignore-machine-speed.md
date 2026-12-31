@@ -1,6 +1,6 @@
 # 07: Make the Script Slice Test Ignore Machine Speed
 
-Status: needs-triage
+Status: ready-for-human
 Source: close review 2026-12-31: the full test run failed once in `src/lib/statCodeTurn.slices.test.ts`, a file that this effort did not change
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
@@ -24,8 +24,16 @@ Proved on 2026-12-31 with a throwaway test. A clock that jumps past the budget a
 
 ## Acceptance criteria
 
-- [ ] With a clock that stands still, the last slice holds 2 runs.
-- [ ] With a clock that passes the budget between the runs, the last slice holds 1 run and the chain still records 2 runs.
-- [ ] No check in that test case depends on the real clock.
-- [ ] Each case fails when the break between runs is broken: one that always yields fails the first, and one that never yields fails the second.
-- [ ] The other two cases of the file are read for the same fault. "keeps a prompting run's wait" expects an evaluation time under 300 ms on the real clock. Fix it, or note why it holds.
+- [x] With a clock that stands still, the last slice holds 2 runs. Verified: stands still (`() => 0`): "records two runs within the budget in one slice".
+- [x] With a clock that passes the budget between the runs, the last slice holds 1 run and the chain still records 2 runs. Verified: "gives each run its own slice once the budget has passed".
+- [x] No check in that test case depends on the real clock. Verified: both cases read the test's own clock through `browserPace(now)`.
+- [x] Each case fails when the break between runs is broken: one that always yields fails the first, and one that never yields fails the second. Verified: `due: () => true` failed the first only (1 vs 2). `due: () => false` failed the second only (2 vs 1).
+- [x] The other two cases of the file are read for the same fault. "keeps a prompting run's wait" expects an evaluation time under 300 ms on the real clock. Fix it, or note why it holds. Verified: the third case now controls `performance.now`, so it expects a wait of exactly 600 and an evaluation time of 0. It failed (600 vs 0) with the wait left in `evalMs`. The first case needs only `evalMs > 0`, which holds at any speed.
+
+## Landed
+
+The diff is under 100 lines and the effort is low, so an own read replaced the two review agents. The mutation check did not run: no source line changed.
+
+**Not verified**: none.
+
+**For you**: none.

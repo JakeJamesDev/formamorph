@@ -2,9 +2,10 @@
  * @vitest-environment node
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runStatCodeTurn, type StatCodeTurn } from './statCodeTurn';
 import { sliceRecorder } from './devScriptSlices';
+import { browserPace, CHAIN_BUDGET_MS } from './scriptChainPace';
 import type { ScriptPromptHost } from './scriptPrompts';
 import type { StatCodeOwners } from './statCodeTraits';
 import type { PlayerStat, Script } from '@/types';
@@ -22,6 +23,7 @@ const turnAt = (timing: 'output' | 'after', over: Partial<FlatStatCodeTurn> = {}
 
 describe('the Script Chain loop records its slices', () => {
   beforeEach(() => sliceRecorder.reset());
+  afterEach(() => vi.restoreAllMocks());
 
   it('records a During AI Output run, which never reaches a landing', async () => {
     await runStatCodeTurn(turnAt('output', { worldScripts: [script('a', 'output'), script('b', 'output'), script('c', 'output')] }));
@@ -31,23 +33,41 @@ describe('the Script Chain loop records its slices', () => {
     expect(chains[0].runs.every((run) => run.programBytes > 1000 && run.evalMs > 0)).toBe(true);
   });
 
-  it('records an After the AI chain on its own timing, a slice per uninterrupted stretch', async () => {
-    await runStatCodeTurn(turnAt('after', { worldScripts: [script('a', 'after'), script('b', 'after')] }));
-    const [chain] = sliceRecorder.chains();
+  const afterChain = async (now: () => number) => {
+    const worldScripts = [script('a', 'after'), script('b', 'after')];
+    await runStatCodeTurn({ ...turnAt('after', { worldScripts }), pace: browserPace(now) });
+    return sliceRecorder.chains()[0];
+  };
+
+  it('records two runs within the budget in one slice, on the After the AI timing', async () => {
+    const chain = await afterChain(() => 0);
     expect(chain.timing).toBe('after');
     expect(chain.runs).toHaveLength(2);
-    // Nothing leaves the task between two synchronous runs once QuickJS has loaded.
     expect(chain.slices.at(-1)?.runs).toBe(2);
   });
 
+  it('gives each run its own slice once the budget has passed', async () => {
+    let clock = 0;
+    // Each look at the clock is a whole budget later than the one before.
+    const chain = await afterChain(() => (clock += CHAIN_BUDGET_MS));
+    expect(chain.runs).toHaveLength(2);
+    expect(chain.slices.at(-1)?.runs).toBe(1);
+  });
+
   it('keeps a prompting run\'s wait on the player apart from its evaluation time', async () => {
+    let clock = 0;
+    // Only the answer moves the clock, so the machine's speed adds nothing to either time.
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
     const prompts: ScriptPromptHost = {
-      prompt: () => new Promise((resolve) => { setTimeout(() => resolve(true as never), 600); }),
+      prompt: () => {
+        clock += 600;
+        return Promise.resolve(true as never);
+      },
     };
     const asks = { id: 'ask', timing: 'after', code: 'player.confirm("Go on?");' } satisfies Script;
     await runStatCodeTurn(turnAt('after', { worldScripts: [asks], prompts }));
     const [run] = sliceRecorder.chains()[0].runs;
-    expect(run.waitMs).toBeGreaterThanOrEqual(550);
-    expect(run.evalMs).toBeLessThan(300);
+    expect(run.waitMs).toBe(600);
+    expect(run.evalMs).toBe(0);
   });
 });
