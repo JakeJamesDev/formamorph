@@ -2,7 +2,7 @@
 
 Status: done
 Spec session: script-name-cards — spec
-Status note: 2026-12-31. Tickets 01–06 done; last landing 9539800fc. Review: spec text corrected, findings fixed in 3076774f3, 3 gaps deferred to the backlog. Closed red: src/lib/statCodeTurn.slices.test.ts failed once in the full test run, then passed alone and in the later gate run. Lint green.
+Status note: 2026-12-31. Tickets 01–06 done; last landing 9539800fc. Review: spec text corrected, findings fixed in 3076774f3, 3 gaps deferred to the backlog. Closed red: src/lib/statCodeTurn.slices.test.ts failed once in the full test run, then passed alone and in the later gate run. Ticket 07 is open for it. Lint green.
 
 Every **Script Name** explains itself. Effects, items, Skills, Currencies, World Options, Bodies and Slots get the hover card and Find All Uses that stats and traits have.
 
