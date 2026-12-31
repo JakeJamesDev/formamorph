@@ -220,6 +220,8 @@ export interface PlaythroughRead extends RunReads {
   skillCooldowns: SkillCooldowns;
   /** The runtime characters in play; a replay's are those the turn started with (Q15). */
   discovered: Entity[];
+  /** Live-only: whether a `discover` of a name adds nobody. */
+  ignoresDiscover?: SandboxState['ignoresDiscover'];
   /** Live-only: the render's World Option values, which decide whether text reads the render's pins. */
   worldOptionValues: WorldOptionValues;
   /** Set by a replay (Q28): text resolves under the pins the run starts with, not the render's. A live run with a base does so unset (Q35). */
@@ -262,7 +264,7 @@ export interface AssemblyReads extends LandReads, Pick<PlaythroughRead, 'inForce
 /** What a run reads that is no pure read of the store yet: pins, presence, places, the turn and the prompt host. */
 export interface ViewReads extends Pick<
   PlaythroughRead,
-  'location' | 'inSceneIds' | 'memories' | 'notes' | 'turn' | 'opening' | 'places' | 'generics' | 'copiesBefore' | 'discovered'
+  'location' | 'inSceneIds' | 'memories' | 'notes' | 'turn' | 'opening' | 'places' | 'generics' | 'copiesBefore' | 'discovered' | 'ignoresDiscover'
   | 'pinsFor' | 'resolvePH' | 'resolveFor' | 'resolveEntityText' | 'resolveEntityFor' | 'resolveTraitText' | 'prompts'
 > {
   /** The world pins the state's Code Pins resolve to. */
@@ -530,6 +532,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     notes: read.notes,
     turn: read.turn,
     opening: read.opening,
+    ignoresDiscover: read.ignoresDiscover,
     loreToggles: baseLore,
     media: mediaOver(gateWorld, { acquired: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, stats }, baseMedia),
     mediaAfter: mediaOver,

@@ -1,3 +1,4 @@
+import type { Named } from '@/lib/characterIds';
 import type { ActionSnapshot, ListedAction, SentActionMap } from '@/lib/actionList';
 import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
 import type { CastNames } from '@/lib/castNames';
@@ -38,6 +39,15 @@ export interface OpeningSession {
 export const newOpeningSession = (): OpeningSession => ({
   drawn: null, shown: [], cue: null, startLocationId: null,
 });
+
+/** The names a dropped turn gave its characters, and the history that stands without it. */
+export interface ReplacedNames {
+  names: readonly Named[];
+  length: number;
+  lastTurnId?: string;
+  /** Aborted once another playthrough took this one's place. */
+  signal: AbortSignal;
+}
 
 /** A mutable handle that nothing renders. */
 export interface Handle<T> { current: T }
@@ -105,6 +115,10 @@ export interface RunControl {
   userTurnAdded: Handle<boolean>;
   /** The opening text the player last sent, which a regenerate of page one puts back in the box. */
   openingAction: Handle<string>;
+  /** The names a re-rolled turn gave, for the send that takes its place. */
+  replacedNames: Handle<ReplacedNames | null>;
+  /** By turn id, the replaced names that a re-rolled turn was read with. */
+  keptNames: Handle<Map<string, readonly Named[]>>;
   /** The playthrough's openings: a new game draws at seed, a loaded save on first need. */
   openingSession: Handle<OpeningSession>;
   /** The panel actions that wait while a Script Landing runs (Q6). */
@@ -145,6 +159,8 @@ export const createRunControl = (): RunControl => ({
   tellTurn: { current: null },
   userTurnAdded: { current: false },
   openingAction: { current: '' },
+  replacedNames: { current: null },
+  keptNames: { current: new Map() },
   openingSession: { current: newOpeningSession() },
   outsideActions: createOutsideActions(),
 });

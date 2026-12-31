@@ -69,9 +69,9 @@ export interface TurnCommitContext {
   /** What this turn's code wrote to the location, the clock and the cast before the commit. Each field beats
    *  the pass that answers it (Q13, Q15). */
   codeWrites?: WorldWrites;
-  /** Names a code discovery leaves alone: every entity's, and the ones the player deleted. Absent ⇒ none. */
+  /** Names a code discovery leaves alone: every entity's. Absent ⇒ none. */
   heldNames?: readonly string[];
-  /** The names the cast had on earlier turns. A `discover` of one adds nobody. */
+  /** The old and deleted names. A `discover` of one adds nobody. */
   oldNames?: OldNames;
   /** Who the turn's participants and diaries can name, for the ids it saves. */
   cast: readonly Pick<Entity, 'id' | 'name'>[];
@@ -346,7 +346,7 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
 
   const newEntityId = context.newEntityId ?? randomUUID;
   const held = (name: string) => [...context.heldNames ?? [], ...context.knownDiscoveredNames].some((known) => sameCharacterName(known, name))
-    || !!context.oldNames?.holds(name);
+    || !!context.oldNames?.isTaken(name);
   let entities = turn.entities ?? [];
   for (const { name, description } of writes.discover ?? []) {
     if (held(name)) continue;

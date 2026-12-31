@@ -1,6 +1,7 @@
 import { heldPersonaPick, readPersonaPick } from './libraryPersona';
 import { onceIdsFilled } from './loadIds';
 import { playReadsFrom } from './playReadsFrom';
+import { replacedNamesOf, replacedOver } from './oldNamesFrom';
 import { turnParticipantsFrom } from './turnParticipantsFrom';
 import { presentEntitiesOf, turnReadsOver } from './turnReads';
 import { playSignalOf } from './runControl';
@@ -110,15 +111,21 @@ export const turnRerollsOver = (
     playStore.set('discoveredEntities', (prev) => pruneDiscoveredToHistory(prev, rewound));
     playStore.set('sceneImages', (prev) => pruneSceneImages(prev, rewound));
     playStore.set('itemRedos', NO_ITEM_REDOS);
+    run.replacedNames.current = null;
     // The live thought belongs to a discarded turn; the now-latest turn shows its own saved one.
     setLiveReasoning({ text: '', ms: 0, active: false });
   };
 
   /** Drops the turn on `page` for a re-roll; the restored state is the caller's. */
-  const rewindForReroll = (page: number) => {
+  const rewindForReroll = (page: number, before: PlayState) => {
     // A render aimed at the dropped turn would finish into a dead turn id, and share the graphics card with the re-send.
     port.cancelSceneImage();
+    // Read from the state before the restore, which still knows whom the dropped turn introduced.
+    const turnId = pageTurnId(before.fullMessageHistory, page);
+    // A second re-roll keeps what the first one kept: its turn no longer holds those names.
+    const names = [...(turnId ? run.keptNames.current.get(turnId) ?? [] : []), ...replacedNamesOf(before, turnId)];
     rewindHistoryToPage(page - 1);
+    run.replacedNames.current = replacedOver(names, playStore.get('fullMessageHistory'), playSignal());
     viewStore.set('debugTurns', (prev) => markRegeneratedTurn(prev));
   };
 
@@ -199,7 +206,7 @@ export const turnRerollsOver = (
     playStore.set('actionList', reopened.list);
     playStore.set('sentActions', ({ [turnId]: _reopened, ...rest }) => rest);
     viewStore.set('pendingAttachments', latestTurnAttachments(state.actionAttachments, state.fullMessageHistory));
-    rewindForReroll(page);
+    rewindForReroll(page, state);
     viewStore.set('playerInput', action);
     family.cleanupBetweenTurns();
     // The turn before is the latest one now, so the panels follow it and their buttons work.
@@ -225,7 +232,7 @@ export const turnRerollsOver = (
     if (!(waitsForSend ? restoreOverReveal(restore) : restore())) return;
     const personaChanged = restorePersona(persona);
     playStore.set('actionList', []);
-    rewindForReroll(1);
+    rewindForReroll(1, state);
     if (!redraw) {
       resend(weatherBefore, action, { resentAttachments: latestTurnAttachments(state.actionAttachments, history), regenerate: true }, personaChanged);
       return;
@@ -282,7 +289,7 @@ export const turnRerollsOver = (
     port.stopCommandPreview();
     if (!port.restoreState(previousState)) return;
     playStore.set('actionList', []);
-    rewindForReroll(page);
+    rewindForReroll(page, state);
     // The notes scratchpad stays: on the latest page it is at least as fresh as the message's frozen notes.
     // The images are read before the rewind's cleanup drops them.
     resend(weatherBefore, action, {

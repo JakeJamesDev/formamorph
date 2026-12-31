@@ -97,7 +97,7 @@ export function withWorldWrites(state: SandboxState, writes: WorldWrites | undef
     const known = [...ownerTraits.entities ?? [], ...ownerTraits.library ?? []];
     let discovered = [...ownerTraits.discovered ?? []];
     for (const { name, description } of described) {
-      if (known.some((held) => sameCharacterName(held.name, name))) continue;
+      if (known.some((held) => sameCharacterName(held.name, name)) || state.ignoresDiscover?.(name)) continue;
       const entity = materializeDiscoveredEntity(name, description ?? '', name.trim());
       const at = discovered.findIndex((held) => sameCharacterName(held.name, name));
       // Only a character an earlier script of the chain made takes a new description.

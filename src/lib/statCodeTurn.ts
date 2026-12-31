@@ -74,6 +74,8 @@ export type ResolveText = (text: string, owner: Entity | null) => string;
 
 /** The world a script runs against, as the turn found it: everything but what this turn alone brings. */
 export interface SandboxState {
+  /** Whether a `discover` of `name` adds nobody at the landing: an old name, or a deleted one. */
+  ignoresDiscover?: (name: string) => boolean;
   /** Every global stat as the turn's pipeline left it: AI asks and regen applied, code not yet run. Names are
    *  the authored ones, chips and all — code reads each stat's code name, derived here. */
   stats: readonly PlayerStat[];

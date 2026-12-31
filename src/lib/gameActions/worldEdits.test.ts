@@ -296,6 +296,164 @@ describe('a character deleted in the World Editor', () => {
   });
 });
 
+describe('a deleted character in a new reply', () => {
+  const acts = (name: string) => `The wind drops. ${name} nods and says, "I am ${name}." The wind thanks ${name}, then ${name} smiles at the wind.`;
+  const last = () => stored().at(-1)!;
+  const due = () => dueDiscoveries(game.state().fullMessageHistory, [], reads().participants()).map((found) => found.name);
+  const shown = () => game.state().visibleEntities.map(({ name }) => name);
+  /** Turn 1 names Grumald, and then the author deletes them. */
+  const deleted = async (over: PlayedGameOptions = {}, scripts: Script[] = []) => {
+    open(worldOf([character('guard', 'Grumald'), character('baker', 'Thessaly')], { scripts }), over);
+    await turn('Grumald lifts the lantern.');
+    const world = worldOf([character('baker', 'Thessaly')], { scripts });
+    await edited(world);
+    // Saved games reopen with the default options.
+    if (over.thinkingMode) {
+      const record = await game.save('Staged');
+      game.unmount();
+      game = await reopened(record, world, { ...options, ...over });
+    }
+  };
+  /** The player deletes the character the story invented. */
+  const playerDeletes = (name: string) => {
+    game.playStore.set('discoveredEntities', (found) => found.filter(({ entity }) => entity.name !== name));
+    game.playStore.set('suppressedCharacterNames', [name]);
+  };
+  const leftOut = () => {
+    expect(last().entities).toEqual(['Mira']);
+    expect(Object.keys(last().characterIds ?? {})).not.toContain('Grumald');
+    expect(shown()).toEqual(['Mira']);
+  };
+
+  it('adds nobody, stores nothing and gives no scene row, beside a stranger who is described', async () => {
+    await deleted();
+    await turn(`${acts('Grumald')} ${acts('Mira')}`);
+    leftOut();
+    expect(due()).toEqual(['Mira']);
+  });
+
+  it('leaves them out of the planner’s cast', async () => {
+    await deleted({ thinkingMode: 'staged' });
+    await turn(`${acts('Mira')}\nCast:\n- Grumald - by the well\n- Mira - by the well`);
+    leftOut();
+  });
+
+  it('leaves them out of an edit of the story', async () => {
+    await deleted();
+    await turn('The wind drops.');
+    const took = rescanNarrationOver({ playStore: game.playStore, play: game.host.play, run: game.host.run }, 2, `${acts('Grumald')} ${acts('Mira')}`);
+    expect(took).toEqual(['Mira']);
+    expect(Object.keys(last().characterIds ?? {})).not.toContain('Grumald');
+    expect(shown()).toEqual(['Mira']);
+  });
+
+  it.each([['with', 'staged'], ['without', undefined]] as const)('treats a name the player deleted the same way, %s a planner', async (_, thinkingMode) => {
+    open(worldOf([]), thinkingMode ? { settings: { characterDiaries: true, thinkingMode } } : {});
+    playerDeletes('Grumald');
+    await turn(`${acts('Grumald')} ${acts('Mira')}\nCast:\n- Grumald - by the well\n- Mira - by the well`);
+    leftOut();
+  });
+
+  it.each(['author', 'player'])('leaves a longer name of everyday words to a new character, after the %s deletes one', async (who) => {
+    if (who === 'author') {
+      open(worldOf([character('guard', 'Guard')]));
+      await turn('The Guard lifts the lantern.');
+      await edited(worldOf([]));
+    } else {
+      open(worldOf([]));
+      playerDeletes('Guard');
+    }
+    await turn(acts('Guard Vorn'));
+    expect(last().entities).toEqual(['Guard Vorn']);
+    expect(shown()).toEqual(['Guard Vorn']);
+  });
+
+  it('counts them again when the author builds the character again', async () => {
+    await deleted();
+    await edited(worldOf([character('guard-2', 'Grumald')]));
+    await turn(acts('Grumald'));
+    expect(last().characterIds).toEqual({ Grumald: 'guard-2' });
+  });
+
+  it('counts the living character who had the name before', async () => {
+    open(worldOf([character('baker', 'Grumald')]));
+    await turn('Grumald kneads the dough.');
+    await edited(worldOf([character('baker', 'Thessaly'), character('guard', 'Grumald')]));
+    await turn('Grumald lifts the lantern.');
+    await edited(worldOf([character('baker', 'Thessaly')]));
+    await turn(acts('Grumald'));
+    expect(last().characterIds).toEqual({ Thessaly: 'baker' });
+  });
+
+  /** Regenerates page one. Its Opening Action waits in the box for Send. */
+  const regenerateFirst = async (reply: string) => {
+    narrate = reply;
+    game.actions.handleRegenerate();
+    await game.settled();
+    await game.send();
+  };
+
+  it('counts a renamed character in a re-roll of the only turn that named them', async () => {
+    open(worldOf([character('guard', 'Grumald')]));
+    await turn('Grumald lifts the lantern.');
+    await edited(worldOf([character('guard', 'Vexora')]));
+    await regenerateFirst(acts('Grumald'));
+    expect(last().characterIds).toEqual({ Vexora: 'guard' });
+    expect(due()).toEqual([]);
+  });
+
+  it('adds nobody for a deleted one in a re-roll of the only turn that named them', async () => {
+    await deleted();
+    await regenerateFirst(`${acts('Grumald')} ${acts('Mira')}`);
+    leftOut();
+  });
+
+  it('still knows both names after a second re-roll', async () => {
+    await deleted();
+    await regenerateFirst('The wind drops.');
+    await regenerateFirst(`${acts('Grumald')} ${acts('Mira')}`);
+    leftOut();
+  });
+
+  it('leaves them out of an edit of a re-rolled story', async () => {
+    await deleted();
+    await regenerateFirst('The wind drops.');
+    const took = rescanNarrationOver({ playStore: game.playStore, play: game.host.play, run: game.host.run }, 1, `${acts('Grumald')} ${acts('Mira')}`);
+    expect(took).toEqual(['Mira']);
+  });
+
+  it('keeps the next reply free to add a character that a re-roll dropped', async () => {
+    const scripts: Script[] = [{ id: 'met', timing: 'after', code: "if (turn.narration.includes('arrives')) { discover('Mira', 'A traveler.'); }" }];
+    open(worldOf([], { scripts }));
+    await turn('The wind drops.');
+    await turn('Mira arrives.');
+    expect(game.state().discoveredEntities.map(({ entity }) => entity.name)).toEqual(['Mira']);
+    narrate = acts('Mira');
+    await game.rerollNarration();
+    expect(last().entities).toEqual(['Mira']);
+  });
+
+  it.each([['author', '[Mira]'], ['player', '[Mira]'], ['renamed', '[Vexora,Mira]']])('lets no later script find a character that a discover may not add: %s', async (who, found) => {
+    const scripts: Script[] = [
+      // Mira is new, so the later script finds her: only the other name is held back.
+      { id: 'found', timing: 'after', code: "if (turn.number === 2) { discover('Grumald', 'A guard.'); discover('Mira', 'A traveler.'); }" },
+      { id: 'read', timing: 'after', code: "if (turn.number === 2) { memories.append('[' + Object.keys(entities).join(',') + ']'); }" },
+    ];
+    if (who === 'player') {
+      open(worldOf([], { scripts }));
+      playerDeletes('Grumald');
+      await turn('The wind drops.');
+    } else {
+      open(worldOf([character('guard', 'Grumald')], { scripts }));
+      await turn('Grumald lifts the lantern.');
+      await edited(worldOf(who === 'renamed' ? [character('guard', 'Vexora')] : [], { scripts }));
+    }
+    await turn('The wind drops.');
+    expect(last().codeMemory).toEqual([found]);
+    expect(game.state().discoveredEntities.map(({ entity }) => entity.name)).toEqual(['Mira']);
+  });
+});
+
 describe('two characters who swap names', () => {
   const [guard, baker] = [character('guard', 'Grumald'), character('baker', 'Thessaly')];
   const swapped = [character('guard', 'Thessaly'), character('baker', 'Grumald')];

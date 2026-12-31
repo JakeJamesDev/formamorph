@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { TTSModalHandle } from '@/components/game/TTSModal';
 import type { NarrationEvent } from '@/lib/aiRequest/narrationStream';
 import type { CastNames } from '@/lib/castNames';
+import type { DirectorCastMember } from '@/lib/stagedPlanning';
 import type { TransportFailure } from '@/lib/aiRequest/requestTransport';
 import { createGameViewStore } from '@/lib/gameViewState';
 import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
@@ -253,13 +254,27 @@ describe('turn transport', () => {
     const vexora = { id: 'guard', name: 'Vexora' } as Entity;
     t.run.sceneListContext.current = {
       cast: null, prior: '', names: { current: { characters: [vexora] }, former: { characters: [] } } as unknown as CastNames, // only the two character lists are read
-      old: oldNamesOf([{ id: 'guard', name: 'Grumald' }], [vexora], [vexora]),
+      old: oldNamesOf([{ id: 'guard', name: 'Grumald' }], { named: [vexora], isHeld: (id) => id === 'guard' }, [vexora]),
     };
     t.respond(() => Promise.resolve(sseResponse(sseTokens(['Grumald lifts the lantern. ']))));
 
     await t.send();
 
     expect(t.playStore.get('visibleEntities').map(({ name }) => name)).toEqual(['Vexora']);
+  });
+
+  it('lists no deleted character from the reply as it streams', async () => {
+    const t = setup();
+    startTurn(t);
+    const nobody = { current: { characters: [] }, former: { characters: [] } } as unknown as CastNames; // only the two character lists are read
+    t.run.sceneListContext.current = {
+      cast: [{ name: 'Grumald' }, { name: 'Mira' }] as DirectorCastMember[], prior: '', names: nobody, old: oldNamesOf([], { named: [], isHeld: () => false }, [], ['Grumald']),
+    };
+    t.respond(() => Promise.resolve(sseResponse(sseTokens(['Grumald and Mira lift the lantern. ']))));
+
+    await t.send();
+
+    expect(t.playStore.get('visibleEntities').map(({ name }) => name)).toEqual(['Mira']);
   });
 
   it('on a Stop mid-stream cancels read-aloud and the reveal, and neither settles the narration nor releases the choices', async () => {

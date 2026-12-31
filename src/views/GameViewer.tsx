@@ -1324,6 +1324,7 @@ export const GameViewerView = ({
       characterDiaries: characterDiaries && thinkingMode === "staged",
       entityNames: allEntities.map((e) => e.name),
       suppressedNames: state.suppressedCharacterNames,
+      keptNames: runControl.keptNames.current,
       participants: turnParticipantsFrom(state, play, runControl, allEntities),
       runtimeItems: state.runtimeItems,
       readingNames,

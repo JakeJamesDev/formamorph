@@ -1,8 +1,9 @@
 import { refOn, sameCharacter, type CharacterRef, type NameSource, type TurnParticipants } from '@/lib/turnParticipants';
 import type { ChatMessage, RuntimeItem } from '@/types';
+import type { Named } from '@/lib/characterIds';
 import type { TransportRequest } from '@/lib/aiRequest/requestTransport';
 import { applyDiary, applyDigest, parseTurnContent } from '@/lib/turnDigest';
-import { sameCharacterName, sameNameSpelling } from '@/lib/entityMatch';
+import { isNameAmong, sameCharacterName, sameNameSpelling } from '@/lib/entityMatch';
 import { isDiaryDeleted, type TurnTextEdits } from '@/lib/turnTextEdits';
 import { cleanDiscoveredDescription } from '@/lib/runtimeCharacters';
 import { cleanItemDescription, dueItemDescriptions, type DescribeItemTarget } from '@/lib/inventory/describe';
@@ -39,6 +40,8 @@ export interface QueueSnapshot {
   entityNames: readonly string[];
   /** Deleted characters, never described again. */
   suppressedNames: readonly string[];
+  /** By turn id, the names a re-rolled turn replaced. That turn gets no description of one. */
+  keptNames?: ReadonlyMap<string, readonly Named[]>;
   /** Names each stored turn's characters. A character renamed since is nobody new. */
   participants: TurnParticipants;
   /** The save's runtime items; one with no description is due for one. Absent ⇒ none. */
@@ -266,14 +269,17 @@ function participantTurns(history: ChatMessage[], participants: TurnParticipants
  *  is backed when any spelling pooled under it is (Q73). */
 export function dueDiscoveries(
   history: ChatMessage[], knownNames: readonly string[], participants: TurnParticipants, readingNames?: ReadingNames,
+  suppressedAt: (turnId: string) => readonly string[] = () => [],
 ): DiscoverTarget[] {
   const due: DiscoverTarget[] = [];
   for (const turn of participantTurns(history, participants, readingNames)) {
     const spellingsOf = (name: string) => [...(turn.spellings ?? [])]
       .flatMap(([spelling, pooled]) => (pooled === name && sameNameSpelling(spelling, pooled) ? [spelling] : []));
-    const isBacked = (name: string, names: readonly string[]) => [name, ...spellingsOf(name)].some((form) => isKnown(form, names));
+    const forms = (name: string) => [name, ...spellingsOf(name)];
+    const isBacked = (name: string, names: readonly string[]) => forms(name).some((form) => isKnown(form, names));
+    const isSuppressed = (name: string) => forms(name).some((form) => isNameAmong(form, suppressedAt(turn.turnId)));
     for (const { name, isNew } of turn.names) {
-      if (isNew && name.trim() && !isBacked(name, knownNames)) {
+      if (isNew && name.trim() && !isBacked(name, knownNames) && !isSuppressed(name)) {
         due.push({ turnId: turn.turnId, name, narration: turn.narration, locationId: turn.locationId });
       }
     }
@@ -301,8 +307,9 @@ export function dueDiaries(
 function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
   const items: DueItem[] = [];
   if (snapshot.describeCharacters) {
-    const known = [...snapshot.entityNames, ...snapshot.suppressedNames];
-    for (const target of dueDiscoveries(snapshot.history, known, snapshot.participants, snapshot.readingNames)) {
+    const { history, entityNames, participants, readingNames, suppressedNames, keptNames } = snapshot;
+    const suppressedAt = (turnId: string) => [...suppressedNames, ...(keptNames?.get(turnId) ?? []).map(({ name }) => name)];
+    for (const target of dueDiscoveries(history, entityNames, participants, readingNames, suppressedAt)) {
       items.push({
         kind: 'discover',
         key: `discover:${target.turnId}:${target.name}`,

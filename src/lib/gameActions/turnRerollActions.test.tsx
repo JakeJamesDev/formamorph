@@ -281,7 +281,8 @@ describe('view lifetimes', () => {
     t.actions.handleRollback(2);
 
     // The roll back marks the AI context turns it drops, and fills the box with the next turn's action.
-    expectEnded(t, filled, ['turn'], ['debugTurns', 'playerInput', 'pendingAttachments']);
+    expectEnded(t, filled, ['turn'], ['debugTurns', 'playerInput', 'pendingAttachments', 'replacedNames']);
+    expect(t.run.replacedNames.current).toBeNull();
     expect(t.viewStore.get('playerInput')).toBe('look');
     expect(t.viewStore.get('pendingAttachments')).toEqual([]);
     expect(t.viewStore.get('debugTurns').map((turn) => turn.turnId)).toEqual(['filled']);
@@ -312,7 +313,9 @@ describe('view lifetimes', () => {
 
     expect(t.sent).toEqual([]);
     expect(t.deferred).toEqual([]);
-    expectEnded(t, filled, ['turn'], ['debugTurns', 'playerInput', 'pendingAttachments']);
+    // The re-roll keeps the dropped turn's names for the send over the two turns that stand.
+    expectEnded(t, filled, ['turn'], ['debugTurns', 'playerInput', 'pendingAttachments', 'replacedNames']);
+    expect(t.run.replacedNames.current?.length).toBe(4);
     expect(t.viewStore.get('playerInput')).toBe('look');
     expect(t.effects.slice(0, 3)).toEqual(['stopPreview', 'resetReveal', 'restoreState']);
   });
@@ -324,7 +327,8 @@ describe('view lifetimes', () => {
 
     t.actions.handleRegenerate(1);
 
-    expectEnded(t, filled, ['turn'], ['debugTurns', 'playerInput']);
+    expectEnded(t, filled, ['turn'], ['debugTurns', 'playerInput', 'replacedNames']);
+    expect(t.run.replacedNames.current?.length).toBe(0);
     expect(t.effects.slice(0, 3)).toEqual(['stopPreview', 'resetReveal', 'restoreState']);
   });
 

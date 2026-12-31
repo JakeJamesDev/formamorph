@@ -97,6 +97,20 @@ describe('a character renamed in the turn', () => {
     expect(game.calls('discoverEntity')).toBe(0);
   });
 
+  it('lets no later script find them under the old name, when no stored turn names them', async () => {
+    open(worldOf({
+      ...onCall(OPTION),
+      scripts: [
+        script('found', 'after', "discover('Grumald', 'A guard.');"),
+        script('read', 'after', "memories.append(Object.keys(entities).join(','));"),
+      ],
+    }));
+    await turn('The wind drops.');
+    // Code reads an entity by its authored name; a discovered one would add a third.
+    expect(game.turn().codeMemory).toEqual(['Who,Second']);
+    expect(game.state().discoveredEntities).toEqual([]);
+  });
+
   it.each(WAYS)('takes part under the new name when the reply uses the old one, by %s', async (_way, over) => {
     const world = worldOf(over);
     open(world);

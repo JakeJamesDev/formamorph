@@ -34,6 +34,7 @@ const runLifetimes: RunHandleLifetimes = {
   // Loaded once from the shipped file, or counters that late work compares against.
   knownSceneTags: 'session', turnSeq: 'session', commandRun: 'session', itemRunGeneration: 'session',
   playController: 'play', sceneImageAbort: 'play', derivedSceneTags: 'play', openingAction: 'play', openingSession: 'play',
+  replacedNames: 'play', keptNames: 'play',
   // The load clears these itself, before any abort (ADR-0025).
   outsideActions: 'play',
   abortController: 'turn', landingController: 'turn', pendingSceneImage: 'turn', runningTurn: 'turn', reroll: 'turn',

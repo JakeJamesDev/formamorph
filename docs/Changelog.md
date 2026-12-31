@@ -145,6 +145,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A loaded save now opens clean, without leftovers from the game you had open.** The action box, your Traits search and the AI Context list start empty. An old offer to move is gone.
     - **After you load a save and rewind, AI Context no longer shows the removed turns as current.** They are hidden while **Current context only** is on.
     - **Scripts in play now reach a location with a placeholder in its name by one fixed name.** "{{Town}} Gate" is `"Town Gate"`. The rolled name no longer matches, and text a script builds from `location.name` shows the fixed one.
+    - **An entity you remove during the game now stays out of the scene when the AI plans a reply.** Before, with **Thinking** set to **Planning** or **Staged**, it could show under **In Scene** again.
   - **Prompts:**
     - **Duplicating a prompt preset now keeps all its settings, and updating or overwriting one keeps each prompt's endpoint.** An overwrite with the tuning checkbox cleared now keeps your tuning. **Add New Preset…** now starts from **Default**.
     - **The preset import dialog now shows the tuning checkbox on every overwrite.** It also shows the checkbox for files that hold only a reasoning budget.

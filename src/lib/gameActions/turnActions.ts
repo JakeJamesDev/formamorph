@@ -3,8 +3,9 @@ import type { FamilyShape } from './familyShape';
 import { meetNamedOver } from './narrationToolActions';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
-import { adoptingCastFrom, heldCastFrom } from './heldCastFrom';
+import { adoptingCastFrom } from './heldCastFrom';
 import { onceIdsFilled } from './loadIds';
+import { oldNamesFrom, replacedFor } from './oldNamesFrom';
 import { turnParticipantsFrom } from './turnParticipantsFrom';
 import { playSignalOf, type RunControl } from './runControl';
 import { type LandedQueue, type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
@@ -68,8 +69,6 @@ import { MESSAGES_PER_PAGE, placeSnapshot, snapshotPageIndex } from '@/lib/turnH
 import { type TurnCommitContext, computeTurnCommit, entityMovesOf } from '@/lib/turnPipeline/computeTurnCommit';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { presentSceneEntities, readNarration, splitParticipants } from '@/lib/turnPipeline/narrationReading';
-import { oldNamesOf } from '@/lib/oldNames';
-import { savedIdsOf } from '@/lib/turnNameLookup';
 import { recordParityTurn } from '@/lib/turnPipeline/parityRecorder';
 import { createPendingRequests } from '@/lib/turnPipeline/pendingRequests';
 import { planHasPass, planTurn } from '@/lib/turnPipeline/planTurn';
@@ -487,6 +486,8 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const { controller, turn, turnId } = opened ?? openTurn(sentStore, effectiveAction, box, !!resentAttachments, hidesBefore);
     const { signal } = controller;
     const playStop = playSignal();
+    turn.reads.replaced = replacedFor(run.replacedNames.current, fullMessageHistory);
+    if (turn.reads.replaced.length) run.keptNames.current.set(turnId, turn.reads.replaced);
     turn.reads.options = () => playStore.get('worldOptionValues');
     /** Drops the failed turn's unpaired user message, with the choices of the history it was sent from. */
     const discardSent = () => {
@@ -812,11 +813,9 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         });
       };
 
-      /** The names the cast had on earlier turns, for reading this turn's replies. */
-      const oldNames = () => {
-        const { characters } = castNames.current;
-        return oldNamesOf(savedIdsOf(fullMessageHistory).given, heldCastFrom(sentStore, start.play, run, characters).named, characters);
-      };
+      /** The old and deleted names, for reading this turn's replies. */
+      const oldNames = () =>
+        oldNamesFrom(sentStore, start.play, run, castNames.current.characters, fullMessageHistory, turn.reads.replaced);
 
       /** Fold one planner answer's cast into the turn's candidate sets and live scene cast. */
       const classifyPlannerCast = (cast: DirectorCastMember[]) => {
@@ -1231,7 +1230,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         fixedTurnHours,
         calendar,
         codeWrites: turnWorldWrites,
-        heldNames: [...named.entities, ...castNames.former.characters].map((entity) => entity.name).concat(suppressedCharacterNames),
+        heldNames: [...named.entities, ...castNames.former.characters].map((entity) => entity.name),
         cast: named.allEntities,
         oldNames: oldNames(),
         diaryNames: named.diaryNames,

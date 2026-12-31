@@ -23,6 +23,7 @@ import type { PlaythroughStore } from '@/lib/playthroughState';
 import { logTo } from '@/lib/playthroughWrites';
 import { scriptPlaces } from '@/lib/positionPlay';
 import { partOf, playedEntityIds } from '@/lib/scope';
+import { sameCharacterName } from '@/lib/entityMatch';
 import { pruneScriptPins } from '@/lib/scriptPins';
 import type { ScriptPromptHost } from '@/lib/scriptPrompts';
 import { addTell, NO_SHOWS, pruneTells } from '@/lib/scriptTells';
@@ -66,6 +67,7 @@ import { joinChanges, type SkillChanges } from '@/lib/skillRepeats';
 import type { EntityStatValues, GameLocation, PlayerStat } from '@/types';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
+import { oldNamesFrom } from './oldNamesFrom';
 import { playSignalOf, type RunControl } from './runControl';
 import type { SceneImageFamily } from './sceneImageActions';
 import type { TurnReads } from './turnReads';
@@ -275,6 +277,12 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
       opening: scriptOpening(), places: scriptPlacesNow(),
       generics: (turn?.book?.book ?? followerBook.currentBook(playStore)).generics, copiesBefore: turn?.copiesBefore ?? undefined,
       discovered: laterDiscovered(reads.discovered()),
+      ignoresDiscover: (name) => {
+        const { replaced, names } = run.runningTurn.current?.reads ?? {};
+        // A rename in this turn can reach no stored turn, so the followed cast answers for it.
+        return !!names?.former.characters.some((former) => sameCharacterName(former.name, name))
+          || oldNamesFrom(state, play, run, reads.allEntities(), state.fullMessageHistory, replaced).isTaken(name);
+      },
       pinsFor: reads.pinsFor, ...resolvers, prompts: port.prompts,
     }, {
       source, ...(preTurn && { base: preTurn }), ...(traitWorld && { worldOverride: traitWorld }), items, gates, optionValues, pinsAt,

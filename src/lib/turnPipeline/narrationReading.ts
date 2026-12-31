@@ -2,7 +2,7 @@ import type { Entity, GameLocation, SceneEntity } from "@/types";
 import { idsAt, positionsIn } from "../entityPlaces";
 import { castNamesIn, looseNamesIn } from "../castNames";
 import type { OldNames } from "../oldNames";
-import { matchNames, matchNamesLoose, sameCharacterName, stripQuotedSpeech } from "../entityMatch";
+import { isNameAmong, matchNames, matchNamesLoose, sameCharacterName, stripQuotedSpeech } from "../entityMatch";
 import { extractCharacterCandidates, collectCandidateEvidence, type CandidateExclusions } from "../characterCandidates";
 import { buildSceneList, type DirectorCastMember } from "../stagedPlanning";
 import { selectReachableVisitors } from "../runtimeCharacters";
@@ -62,7 +62,8 @@ export interface NarrationReading {
  */
 export function readNarration(input: NarrationReadingInput): NarrationReading {
   const { narration, priorNarration, entities, directorCandidates, adHocCandidates, exclusions, sceneCast, mentionReading, former = [], old } = input;
-  const isHidden = hiddenNameCheck(input.hiddenEntityIds, entities);
+  const hidden = hiddenNameCheck(input.hiddenEntityIds, entities);
+  const leftOut = (name: string) => hidden(name) || !!old?.isDeleted(name);
 
   const prose = stripQuotedSpeech(narration);
   const inProse = [...former, ...old?.rowsIn(prose) ?? []];
@@ -78,7 +79,7 @@ export function readNarration(input: NarrationReadingInput): NarrationReading {
       ...narratedNames,
       ...readingParticipants(narration, mentionReading, entities),
     ]),
-  ].filter((name) => !isHidden(name));
+  ].filter((name) => !leftOut(name));
 
   // Presence is the planner's cast (so a merely-mentioned character never shows); a name reveals once it has
   // appeared in the narration. With no planner it falls back to the narration parse. Narration-only names join
@@ -90,7 +91,7 @@ export function readNarration(input: NarrationReadingInput): NarrationReading {
   const visibleEntities = [
     ...sceneList,
     ...narratedNames.filter((name) => !sceneNames.has(name.toLowerCase())).map((name) => ({ name, revealed: true })),
-  ].filter((row) => !isHidden(row.name));
+  ].filter((row) => !leftOut(row.name));
 
   return { prose, narratedNames, participants, visibleEntities };
 }
@@ -125,7 +126,7 @@ export function readEditedNarration(input: EditedNarrationInput): { participants
   const revealedIn = `${input.priorNarration}\n${input.narration}`;
   const isHidden = hiddenNameCheck(input.hiddenEntityIds, input.entities);
   const kept = previousScene
-    .filter((se) => !isHidden(se.name))
+    .filter((se) => !isHidden(se.name) && !input.old?.isDeleted(se.name))
     .filter((se) => matchNamesLoose(prose, se.alias ? [se.name, se.alias] : [se.name]).length > 0)
     .map((se) => ({ ...se, revealed: se.revealed || matchNames(revealedIn, [se.name]).length > 0 }));
   const keptNames = new Set(kept.map((se) => se.name.toLowerCase()));
@@ -188,7 +189,7 @@ export function splitParticipants(
       .filter(known)
       .map((name) => ({ name, entity: entities.find((e) => sameCharacterName(e.name, name)) })),
     discoverEntity: participants
-      .filter((name) => !known(name) && !suppressed.some((blocked) => sameCharacterName(name, blocked)))
+      .filter((name) => !known(name) && !isNameAmong(name, suppressed))
       .map((name) => ({ name })),
   };
 }

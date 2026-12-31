@@ -262,6 +262,13 @@ export function stripQuotedSpeech(text: string): string {
 export const isEverydayName = (name: string): boolean =>
   name.trim().split(/\s+/).every((w) => COMMON_WORDS.has(w.toLowerCase()));
 
+/** Whether `name` is one of `names`, ignoring case, or a looser match of one. A name of everyday words matches as a
+ *  whole only. */
+export const isNameAmong = (name: string, names: readonly string[]): boolean => {
+  const whole = name.trim().toLowerCase();
+  return names.some((other) => other.trim().toLowerCase() === whole || (!isEverydayName(other) && sameCharacterName(other, name)));
+};
+
 const LEADING_ARTICLE_RE = /^(?:a|an|the)(?:\s+|$)/i;
 
 /** Where the whole Stranger Name occurs in `text`, never a word of it alone. The leading article is dropped

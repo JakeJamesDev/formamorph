@@ -763,6 +763,19 @@ describe('diary after discover', () => {
     expect(h.sent).toHaveLength(0);
   });
 
+  it('discovers a longer name than a suppressed everyday one', () => {
+    const h = host(historyOf({ id: 't1', entities: ['Guard', 'Guard Vorn'] }), { ...cast, suppressedNames: ['Guard'] });
+    h.render();
+    expect(h.names()).toEqual(['discoverEntity:t1:Guard Vorn']);
+  });
+
+  it('discovers a name a re-roll replaced in another turn only', () => {
+    const history = historyOf({ id: 't1', entities: ['Mira'] }, { id: 't2', entities: ['Mira'] });
+    const h = host(history, { ...cast, keptNames: new Map([['t1', [{ id: 'gone', name: 'Mira' }]]]) });
+    h.render();
+    expect(h.names()).toEqual(['discoverEntity:t2:Mira']);
+  });
+
   it('writes no diary for a name with Describe New Characters off', () => {
     const h = host(historyOf({ id: 't1', entities: ['Mira', 'Odette'] }), { ...cast, describeCharacters: false, entityNames: ['Odette'] });
     h.render();

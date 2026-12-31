@@ -17,7 +17,7 @@ export type FlatStatCodeTurn = Omit<StatCodeTurn, 'state' | 'ownerTurns' | 'swit
 
 /** `flat` as the turn module takes it. A field left out stays out. */
 export function statCodeTurnOf({
-  stats, enabled, owners, gateStats, ownerTraits, placeholders, places, positions, genericPositions, hides, followers, waiting, routineNow, resolveText, clock, memories, notes, turn, opening, loreToggles, media, mediaAfter, weather, itemInstances, items, runtimeItems, slots, money, bodies, effects, skills, switchRowOrder = [], inventory, penalties, ownerPenalties, ...rest
+  stats, enabled, owners, gateStats, ownerTraits, placeholders, places, positions, genericPositions, hides, followers, waiting, routineNow, resolveText, ignoresDiscover, clock, memories, notes, turn, opening, loreToggles, media, mediaAfter, weather, itemInstances, items, runtimeItems, slots, money, bodies, effects, skills, switchRowOrder = [], inventory, penalties, ownerPenalties, ...rest
 }: FlatStatCodeTurn): StatCodeTurn {
   // A state field missing from the list above would stay on the turn; this fails to compile then.
   const onlyTurnFields: [Exclude<keyof typeof rest, keyof StatCodeTurn>] extends [never] ? true : false = true;
@@ -30,6 +30,7 @@ export function statCodeTurnOf({
     inventory: inventory ?? stateInventory({ items, slots, bodies }),
     state: {
       stats, enabled, clock,
+      ...(ignoresDiscover ? { ignoresDiscover } : {}),
       ownerTraits: pendingLoss ? { ...ownerTraits, world: { ...ownerTraits.world, pendingLoss } } : ownerTraits,
       ...(split ? { owners: split.owners } : {}),
       ...(gateStats ? { gateStats } : {}),

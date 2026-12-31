@@ -109,6 +109,8 @@ export const runRows = (): RunRows => ({
   redoTurn: ['turn', 'filled'],
   itemRunGeneration: ['session', 14],
   tellTurn: ['turn', 'filled'],
+  replacedNames: ['play', { names: [], length: 2, signal: new AbortController().signal }],
+  keptNames: ['play', new Map([['t1', []]])],
   userTurnAdded: ['turn', true],
   openingAction: ['play', 'filled'],
   openingSession: ['play', { drawn: null, shown: ['filled'], cue: null, startLocationId: 'filled' }],

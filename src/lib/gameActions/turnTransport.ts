@@ -290,7 +290,7 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
     const entities = names ? [...names.current.characters] : sent;
     const isHidden = hiddenNameCheck(hidden, entities);
     playStore.set('visibleEntities', (previous) => buildSceneList({ cast, entities, former: [...names?.former.characters ?? [], ...old?.rowsIn(event.text) ?? []], narrationSoFar: event.text, priorNarration: prior, previous })
-      .filter((row) => !isHidden(row.name)));
+      .filter((row) => !isHidden(row.name) && !old?.isDeleted(row.name)));
   };
 
   /** The in-progress assistant message in history. The turn commits the final text when it finishes. */

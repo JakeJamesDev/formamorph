@@ -2,6 +2,7 @@
  * The Running Turn: what one turn in flight keeps for its runs, from send until its Turn Landing ends or it is
  * discarded. Between turns there is none, and runs read the live game. A stat re-roll runs as one of its own.
  */
+import type { Named } from '@/lib/characterIds';
 import { advancedStatClock, clockHours } from '@/lib/gameClock';
 import type { CastNames } from '@/lib/castNames';
 import type { LatestValues } from '@/lib/gateWorld';
@@ -42,6 +43,8 @@ export interface TurnScriptReads {
   options: (() => WorldOptionValues) | null;
   /** The turn's latest weather, read in place of the state's until the commit. Null when the state's holds. */
   weather: WeatherKind | null;
+  /** The names that the turn this one re-rolls gave its characters. */
+  replaced?: readonly Named[];
   /** The commit landed the turn's weather, so a later run's weather waits for the turn's end. */
   weatherLanded: boolean;
   /** The names of the cast and the places, which the turn's Scripts can change. Null when no turn follows them. */

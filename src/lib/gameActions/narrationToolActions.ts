@@ -24,14 +24,12 @@ import { onlyHolderIn, storedUnder } from '@/lib/characterIds';
 import { normalizeVisibleEntities, sceneRowsUnder } from '@/lib/sceneEntities';
 import { pageAssistantIndex, pageCount, placeSnapshot } from '@/lib/turnHistory';
 import { parseTurnContent, parsedTurnById, serializeTurnContent, turnMemory } from '@/lib/turnDigest';
-import { turnPage } from '@/lib/actionAttachments';
+import { pageTurnId, turnPage } from '@/lib/actionAttachments';
 import type { CandidateExclusions } from '@/lib/characterCandidates';
 import type { Entity } from '@/types';
 import { readEditedNarration } from '@/lib/turnPipeline/narrationReading';
 import type { OldNames } from '@/lib/oldNames';
-import { oldNamesOf } from '@/lib/oldNames';
-import { savedIdsOf } from '@/lib/turnNameLookup';
-import { heldCastFrom } from './heldCastFrom';
+import { oldNamesFrom } from './oldNamesFrom';
 import type { FamilyShape } from './familyShape';
 import type { TurnTransport } from './turnTransport';
 import type { PlayContext } from './playContext';
@@ -100,7 +98,7 @@ export interface NarrationToolDeps {
   /** The turn transport, which sends every AI request. */
   transport: Pick<TurnTransport, 'sendAiRequest'>;
   play: PlayContext;
-  run: Pick<RunControl, 'runningTurn' | 'commandTimer' | 'commandRun'>;
+  run: Pick<RunControl, 'runningTurn' | 'commandTimer' | 'commandRun' | 'keptNames'>;
 }
 
 /** Speaks `text` with the busy flag and chunk progress set; false when no voice model is loaded. */
@@ -167,7 +165,10 @@ export const rescanSceneOver = (
 export const rescanNarrationOver = (deps: Pick<NarrationToolDeps, 'playStore' | 'play' | 'run'>, page: number, narration: string): string[] => {
   const { playStore, play, run } = deps;
   const reads = playReadsFrom(playStore.snapshot(), play, run);
-  const old = oldNamesOf(savedIdsOf(playStore.get('fullMessageHistory')).given, heldCastFrom(playStore.snapshot(), play, run, reads.allEntities()).named, reads.allEntities());
+  const state = playStore.snapshot();
+  const turnId = pageTurnId(state.fullMessageHistory, page);
+  const kept = turnId ? run.keptNames.current.get(turnId) : undefined;
+  const old = oldNamesFrom(state, play, run, reads.allEntities(), state.fullMessageHistory, kept);
   const participants = rescanSceneOver(
     playStore,
     { entities: reads.allEntities(), exclusions: { ...reads.exclusions(), suppressed: playStore.get('suppressedCharacterNames') }, old },
