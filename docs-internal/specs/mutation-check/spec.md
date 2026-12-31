@@ -1,6 +1,7 @@
 # Spec: Mutation Check
 
-Status: ready-for-agent
+Status: done
+Status note: Closed on 2026-12-30. Tickets 01–04 landed; the last landing is 8f9105b in `~/.claude`. Review: four gaps fixed in b11e3edbd and in df00290 of `~/.claude`. Closed red: `scripts/shipBundledWorlds.test.ts` timed out in the full run and passes alone.
 Spec session: mutation-check — spec
 
 ## Problem Statement
@@ -34,6 +35,7 @@ The test bar does not change in this effort.
 | Q10 | A run works for 10 minutes at most, high-risk code first. It lists the lines it did not reach. |
 | Q11 | It runs on server-pc, in its own queue beside the gate lane. The first ticket measures this. |
 | Q12 | A ticket waits for its check before prepare. A check waits at most 5 minutes in its queue, then gives up. (Added 2026-12-29, after the review.) |
+| Q13 | The check runs on server-pc with 4 workers. A finding may differ between runs in rare cases, and the difference is written down. (Added 2026-12-29, after the stop gate.) |
 
 ## User Stories
 
@@ -63,18 +65,19 @@ The test bar does not change in this effort.
 
 - **The shared runner lives in `~/.claude/hooks`.** It finds the base and the changed lines, claims the server, sends the tree, starts the repo's command, prints the report and writes the log. It knows nothing about TypeScript or Stryker.
 - **The repo command lives in Formamorph's `scripts/`.** It picks faults and tests, runs Stryker and prints results. The ticket config names it in a new `mutationCheck` entry. A repo without that entry has no check.
-- **The contract between them is one input and a stream of lines.** The runner gives the command a JSON input: the base, the changed lines, the worker count and, for a retry, the findings with their test files. The command prints one JSON line per checked fault (file, line, fault, status, tests that ran) and one per skipped line (file, line, cause). Each line starts with a fixed marker, because Stryker logs to the same stream. The command prints each line at once, so a stopped run keeps what it has.
+- **The contract between them is one input and a stream of lines.** The runner gives the command a JSON input: the base (Formamorph's command does not use it), the changed lines, the worker count and, for a retry, the findings with their test files. The command prints one JSON line per checked fault (file, line, fault, status, tests that ran) and one per skipped line (file, line, cause). Each line starts with a fixed marker, because Stryker logs to the same stream. The command prints each line at once, so a stopped run keeps what it has.
 - **The input's shape** (ruled for ticket 01, 2026-12-29): `{ base, changed: { "<file>": [line numbers] }, workers, retry?: [{ file, text, occurrence, fault?, tests: [...] }] }`.
   - `changed` lists all changed files, test files included. The command takes "the test files the ticket changed" from it and never asks git, so a run on the main checkout does not pick up another session's tests.
   - `occurrence` counts equal lines in the whole file. `fault` is the same text that the result line printed, and it is specific enough to find one fault again. It is left out for a line that no test reached; the command then chooses as in a first run.
   - A retry still gets the full `changed` list, so it runs the same tests plus `tests`. The command prints "changed since" for a finding whose line is gone.
+- **The command also names the lines it will check** (ruled after ticket 02, 2026-12-29; ticket 03 builds it). Before Stryker starts, it prints one marked line per file with those line numbers. Without it, the runner cannot tell a test or doc line from a source line that ran out of time.
 
 **What gets broken**
 
 - **Changed lines** are the lines added or edited since the ticket's merge base. On the main checkout they are this session's uncommitted edits, plus `--files`, as in the gate runner.
-- **Kept fault types:** conditions, comparisons, logical operators, arithmetic and assignment operators, booleans, removed calls, removed or swapped built-in methods, removed blocks and emptied functions.
+- **Kept fault types:** conditions, comparisons, logical operators, arithmetic, assignment, sign and `++`/`--` operators, booleans, removed calls, removed or swapped built-in methods, removed blocks and emptied functions.
 - **Removed calls need one addition.** Stryker removes a plain call such as `save(x);`. It has no fault for `await save(x);`, `void save(x);` or `s?.save(x);`. Our plugin adds those to Stryker's fault list. The command stops with a clear error if a Stryker update moves that list.
-- **Left out:** arrays, strings, objects, optional chaining and regular expressions. In the trial, dropping them cut 264 weak lines to 149. Many were noise, such as a placeholder string in a default empty array. An ignore plugin also leaves out class names, markup attributes that hold only text or style, and log calls. It leaves out a boolean that is only a default value too: a destructuring or parameter default, or the right side of `??`. The test bar calls a test of a default a change detector. The `??` itself is still checked. (Ruled for ticket 01, 2026-12-29.)
+- **Left out:** arrays, strings, objects, optional chaining and regular expressions. In the trial, dropping them cut 264 weak lines to 149. Many were noise, such as a placeholder string in a default empty array. An ignore plugin also leaves out class names, markup attributes that hold only text or style, and log calls, with a block or an arrow function that does nothing else. It leaves out a boolean that is only a default value too: a destructuring or parameter default, or the right side of `??`. The test bar calls a test of a default a change detector. The `??` itself is still checked. (Ruled for ticket 01, 2026-12-29.)
 - **One fault per line,** chosen by a hash of the file path and the line's text. An unchanged line keeps its fault. A fault belongs to the line it starts on, and all of its code must be on changed lines.
 - **A Stryker checker plugin makes the choice.** It runs after Stryker has set aside the faults that run at load, so it picks only from faults that can be tested. The reporter leaves out the faults it rejects.
 - **Lines with nothing to test:** a line whose only faults run at load is listed as not checked, because Stryker cannot judge those faults reliably. Lines with no possible fault are printed as one count per file.
@@ -95,17 +98,18 @@ The test bar does not change in this effort.
 - A check waits at most 5 minutes in its queue. After that it prints "not run: queue" and logs it.
 - The ticket waits for its check before prepare.
 - High-risk modules go first, in a Stryker run of their own when there are any. "High risk" is the test ledger's existing deep-coverage area match, so there is one list.
-- At the limit the runner ends its session, and the server kills the command, as it does for a lost session. A changed line without a result is listed as "out of time".
+- At the limit the runner ends its session, and the server kills the command, as it does for a lost session. A line that the command named and gave no result for is listed as "out of time". If the command stops before it names its lines, the report says so and lists the changed files instead.
 - A fault gets 30 seconds more than its tests normally take, as in the kept-protection script. A timeout has its own count. It is neither caught nor a finding.
 - A fault that ends in a tool error is listed as not checked.
 
 **Server**
 
 - It uses the gate lane's script and transport under **its own root folder**, `/srv/mutation-lane`. So it has its own claim, uploads, git store, worktrees and `node_modules` installs, and neither lane can touch the other's files. The cost is one more install per lockfile. One check runs at a time across all repos.
-- It runs at low CPU priority with a fixed worker count. The first ticket sets that number by measuring.
+- It runs with 4 workers (Q13) and the lowest CPU weight on its own ssh session. `nice` has no effect between two ssh sessions there, so ticket 01's checks ran at normal priority.
 - The gate lane's Off switch also stops new checks. The script reads that one flag, whatever its root is.
 - Test timing pauses while a gate run holds the claim. It must read both claims, or its times would be wrong.
-- **"Not run" is a result.** The check prints it with the cause, logs it and exits 0. Causes: the server is off or unreachable, the queue took too long, a named test fails before any fault is tried, or no source line changed. It never moves to the main PC by itself. A `--local` flag runs it there with 4 workers.
+- **"Not run" is a result.** The check prints it with the cause, logs it and exits 0. Causes: the server is off or unreachable, its setup failed, the repo has no server lane, the queue took too long, a named test fails before any fault is tried, or no source line changed. It never moves to the main PC by itself. A `--local` flag runs it there with 4 workers.
+- **A lost connection during a run** stops the check early as "lost the server". It keeps the results it has.
 - **Sandboxes:** each run first clears what a killed run left. On the server they go in the check's worktree. On the PC they go in the main checkout, never in a ticket worktree, because removing the worktree could follow the link to `node_modules`.
 
 **Answers**
@@ -116,10 +120,14 @@ The test bar does not change in this effort.
   - `M3 tested-elsewhere: <test file>`: a named test outside the run catches it.
   - `M4 bar-forbids: <why>`: the test bar rules out that test.
   - `M5 known-debt: <why>`: a real gap, left open.
-- The runner stores each finding in the ticket's state folder: file, line text, which one of several equal lines, and fault. A finding keeps its number for the ticket's life. New findings get the next numbers.
-- `--again` retries only the stored findings. It also runs each file that a `tested-elsewhere` answer names. A `test` or `tested-elsewhere` answer counts as proven when its fault is caught. A finding whose line changed reads "changed since" and is not retried.
+- The runner stores each finding in the ticket's state folder: file, line text, which one of several equal lines, and fault. The text is the one from the start of the run, so an edit during the run cannot change it. A finding keeps its number for the ticket's life. New findings get the next numbers. The file is `<slug>.mutation`, and a landing deletes it. A run on the main checkout keeps its numbers per session.
+- `--again` retries only the stored findings. It also runs each file that a `tested-elsewhere` answer names. A `test` or `tested-elsewhere` answer counts as proven when its fault is caught. For `tested-elsewhere`, the named file must also be among the tests that ran for that fault. A finding whose line changed reads "changed since" and is not retried. A block's finding keeps its name when only lines inside the block change. A fault that rewrites an expression over several lines names that expression, so an edit inside it reads "changed since" too.
 - A finding for unreached lines is retried on all of its lines. It counts as proven when the tests reach all of them. A fault still missed there becomes a finding of its own.
 - Prepare reads the answers and adds the counts to the log once, after its gates pass, unanswered ones included. It prints unanswered findings and never refuses because of them.
+  - **A late answer counts** (ruled for ticket 04, 2026-12-29). Prepare's line holds the ticket's full counts, and the last such line of a repo and branch is the valid one. Prepare writes no new line when the counts did not change.
+  - A wrongly written answer has its own count, apart from unanswered ones.
+  - A finding whose line is gone counts under its answer, never as proven. Without an answer it counts as "changed since", and prepare does not print it. Prepare reads this from the file itself. A finding for unreached lines is "changed since" only when all of its lines are gone.
+  - A finding that the last retry caught, with no answer, counts as "caught", and prepare does not print it. (Added 2026-12-30, after the first use.)
 - A run on the main checkout has no ticket, so it takes no answers. A test that another session's edit breaks gives "not run".
 
 **Log**
@@ -189,6 +197,36 @@ The first ticket proves the server choice (Q11) before anything is built on it. 
 4. The worker count that passes all three.
 
 If no worker count passes, the user chooses again between the gate queue and the main PC.
+
+**Result, 2026-12-29: no worker count passed all three points.** Ticket 01's Landed section has every time.
+
+| Point | 4 workers | 8 workers |
+|---|---|---|
+| 1. Six commits within 10 minutes | pass, 228 s at most | pass, 210 s at most |
+| 2. Gate run under 10% slower | pass, +8.4% | fail, +13.1% |
+| 3. Same findings | fail, one finding differed in one of 8 runs | pass |
+
+- **The user chose server-pc with 4 workers and relaxed point 3 (Q13).** The check blocks nothing, and the difference hid one finding in one run.
+- **The cause is not proven.** A test that fails at random under load is probable. Such a failure counts as a caught fault, so it can hide a finding or make an answer look proven.
+- **A very large ticket can reach the 10-minute limit.** At 4 workers, e31f35b8a (509 lines) did.
+- **Ticket 03 measured the finished lane on e31f35b8a.** Gate runs were 8.3% slower by median, and one of four was 13% slower. The check judged 111 lines alone and 93 beside gate runs before the limit. No finding differed on a line that both judged.
+
+## First Use
+
+The first seven tickets ran the check on 2026-12-30: four of `world-editor-renders`, three of `script-landing-order`. All ran on server-pc, and no landing was blocked.
+
+| | |
+|---|---|
+| Lines checked in the first runs | 348 |
+| Caught in the first runs | 243 (70%) |
+| Answers | 42 test, 16 same-behavior, 12 known-debt, 9 tested-elsewhere |
+| Proven by a retry | 36 of 42 test, 6 of 9 tested-elsewhere |
+| Run time per ticket, retries included | 1 to 15 minutes, 8 on average |
+
+- **Retries corrected answers.** In `world-editor-renders` ticket 14, retries showed that several `tested-elsewhere` answers were wrong. The session then wrote tests or gave another reason.
+- **Both limits worked.** One check stopped at 10 minutes and still reported 88 lines. One retry gave up after 5 minutes in the queue.
+- **Fixed after this use:** three findings that a retry had caught counted as unanswered in the log. The log lines of these seven tickets keep the old count.
+- **Known limit: a line that fills a cache.** The check runs only the tests that reach the broken line. The first test that fills a cache reaches it, and later tests read the cached value. When only the later ones would fail, the check reports a missed fault. Seen once (`world-editor-renders` ticket 15, M9) and proven by hand: the reaching test passes alone, and four others in the file fail. The workflow doc tells the session to break such a line by hand.
 
 ## Out of Scope
 

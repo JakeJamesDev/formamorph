@@ -1,6 +1,6 @@
 # 01: Check a Change's Lines
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
@@ -45,7 +45,7 @@ For you: if no worker count passes, choose between the gate queue and the main P
 
 ### Stop gate (server-pc, 2026-12-29)
 
-**The stop gate did not pass. The user's choice of machine and pass rule is pending.**
+**The stop gate did not pass. The user then chose server-pc with 4 workers and relaxed point 3 (spec, Q13).**
 
 | Point | 4 workers | 8 workers |
 |---|---|---|
