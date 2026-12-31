@@ -8,7 +8,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { executeStatCode } from '@/lib/statCodeExecutor';
 import { assembleScriptRun, codeStateOf, replayQuietly, runScriptRun, worldHolding, type ScriptRunInput } from './scriptLanding';
-import { fireSwitchRuns, runPanelCommit, runSkillUseRuns } from './scriptLandingBetweenTurns';
+import { fireSwitchRuns, runItemEventRuns, runPanelCommit, runSkillUseRuns } from './scriptLandingBetweenTurns';
 import { fakeScriptLanding, type FakeLanding } from '@/test/scriptLandingFake';
 import { authoredData, instance, items as baseItems, livePlaythrough, stat, strength } from '@/test/scriptLandingFixture';
 import { latestAfter } from '@/lib/gateWorld';
@@ -16,6 +16,7 @@ import { preloadSandbox } from '@/lib/scriptSandbox';
 import { actionTotals } from '@/lib/statCodeTurn';
 import { heldCopyId } from '@/lib/modifierSettle';
 import { liveItemsOf } from '@/lib/playReads';
+import type { ItemScriptEvent } from '@/lib/inventory';
 import type { AuthoredData, PlaythroughRead, ScriptAssembly } from './scriptLanding';
 import type { BodyPick, Currency, Effect, Entity, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, Trait } from '@/types';
 
@@ -95,7 +96,9 @@ const token = usable('token', 'Token', [{ id: 'grant', kind: 'trait', when: 'fir
 const robe: Item = { ...usable('robe', 'Robe', []), slotRule: { mode: 'either', slotIds: ['hand'] }, equipRequires: [{ all: [{ kind: 'trait', id: 'sage' }] }] };
 /** Only the Bold can wear it. */
 const vest: Item = { ...robe, id: 'vest', name: 'Vest', equipRequires: [{ all: [{ kind: 'trait', id: 'bold' }] }] };
-const items: Item[] = [vest, robe, token, shrine, ...baseItems, tonic, shape, ring, tome, chain, charm, sash, vial, dram, ...vials, relic, belt, bell, penny, idol, husk, totem, molt];
+/** Its When Used Script turns Bold off. */
+const oath: Item = { ...usable('oath', 'Oath', []), scripts: [{ id: 'sw-oath', timing: 'used', code: 'traits.Bold.enabled = false;' }] };
+const items: Item[] = [oath, vest, robe, token, shrine, ...baseItems, tonic, shape, ring, tome, chain, charm, sash, vial, dram, ...vials, relic, belt, bell, penny, idol, husk, totem, molt];
 
 /** Each switch Script adds its own amount to Strength, so Strength counts the runs: Brave 1, Bold 10, Sage 100. */
 const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'sw-brave', timing: 'switch', code: 'stats.Strength.value += 1;' }] };
@@ -295,6 +298,9 @@ const endToxins = 'persona.removeEffects("toxin");';
 const giveIdol = 'items.Idol.give(persona);';
 const toHumanoid = 'persona.body = "Humanoid";';
 const toSerpent = 'persona.body = "Serpent";';
+const boldOff = 'traits.Bold.enabled = false;';
+/** Adds 1000 to Strength when the persona still wears something, or 1 when nothing is on. */
+const look = 'stats.Strength.value += persona.items.some((copy) => copy.equipped) ? 1000 : 1;';
 const HUMANOID: BodyPick = { kind: 'body', id: 'humanoid' };
 const SERPENT: BodyPick = { kind: 'body', id: 'serpent' };
 const SHAPED: Setup = { instances: [instance('c-shape', 'shape')] };
@@ -451,7 +457,7 @@ const ROWS: Row[] = [
     log: [...(next ? ['Strength +1'] : []), 'Drained started', 'Drained: Health -3', 'Drained ended', 'Drained: Health +3'],
   })),
   {
-    name: 'an Effect and an item that push the Chain off before the next Script', setup: { ...CHAINED, next: 'stats.Strength.value += persona.items.some((copy) => copy.equipped) ? 1000 : 1;' },
+    name: 'an Effect and an item that push the Chain off before the next Script', setup: { ...CHAINED, next: look },
     code: 'effects.Drained.apply(persona); items.Gem.give(persona);',
     state: { strength: 107, health: 7 },
     // The runs' own stats land first, then the chain's unequip line, then the settle's.
@@ -565,6 +571,24 @@ const ROWS: Row[] = [
     name: 'an item that sets a Body, with a When Used Script that sets another', code: takeAll('Molt'), setup: { instances: [instance('c-molt', 'molt')], serpent: true },
     state: { body: HUMANOID }, log: ['Body: Humanoid'],
   },
+  {
+    name: 'an Effect that pushes the Chain off before a trait and a last Script', code: 'effects.Drained.apply(persona);', setup: { ...CHAINED, next: [boldOn, look] },
+    state: { strength: 117, health: 7, items: ['c-chain'] },
+    log: [
+      'Bold: Strength +10', 'Chain: Strength +100', 'Strength +1', 'Acquired trait: Bold (by the script)', 'Unequipped Chain: requirement no longer holds',
+      'Drained started', 'Drained: Health -3', 'Chain: Health +3',
+    ],
+  },
+  ...([['a Body write', toSerpent], ['an Instant Effect that sets a Body', 'effects.Turned.apply(persona);']] as const).map(([name, body]): Row => ({
+    name: `a trait off that takes the Vest off, with ${name} that has no slot for the Ring`, code: `${boldOff} ${body}`,
+    setup: { instances: [ringOn, instance('c-vest', 'vest', { equipped: { slotId: 'hand', order: 2 } })], traitsOn: [bold], braveOn: true },
+    state: { strength: 17, brave: false, items: ['c-ring', 'c-vest'], body: SERPENT },
+    quiet: { strength: 16 },
+    log: [
+      'Bold: Strength +10', 'Trait switched off: Bold (by the script)', 'Unequipped Vest: requirement no longer holds',
+      'Trait switched off: Brave (by Ring)', 'Body: Serpent. Unequipped Ring', 'Brave: Strength +1',
+    ],
+  })),
 ];
 
 describe.each(ROWS)('writes of $name', ({ code, setup = {}, state, log, quiet }) => {
@@ -711,6 +735,18 @@ describe('an item a switch run pushes off', () => {
   });
 });
 
+describe('an item whose requirement an item Script breaks between turns', () => {
+  it('logs the unequip', async () => {
+    const worn = instance('c-vest', 'vest', { equipped: { slotId: 'hand', order: 1 } });
+    const { fake, landing, settled } = setUp('', { instances: [worn, instance('c-oath', 'oath')], traitsOn: [bold] });
+    const used: ItemScriptEvent = { timing: 'used', itemId: 'oath', instanceId: 'c-oath', where: { kind: 'you' }, quantity: 1, by: 'player' };
+    await runItemEventRuns(landing, [used], actionTotals(() => {}));
+    await settled();
+    expect(landedState(fake).items).toEqual(['c-oath', 'c-vest']);
+    expect(fake.log).toContain('Unequipped Vest: requirement no longer holds');
+  });
+});
+
 describe('the Traits banner', () => {
   const unringedOn: Setup = { traitsOn: [unringed] };
 
@@ -778,6 +814,16 @@ describe('the Traits banner', () => {
     const { fake, landing } = setUp('', unringedOn);
     const before = fake.state().itemInstances;
     await runPanelCommit(landing, actionTotals(() => {}), [], [ringOn], before, [], []);
+    expect(fake.state().traitCascade).toEqual({ off: ['Unringed'], because: { kind: 'itemChange' } });
+  });
+
+  it.each(MODES)('stays after the player\'s own equip when a Script changes only a stat in %s', async (mode) => {
+    const built = setUp('stats.Strength.value += 1;', unringedOn);
+    const { fake, landing, settled } = built;
+    await runPanelCommit(landing, actionTotals(() => {}), [], [ringOn], fake.state().itemInstances, [], []);
+    await settled();
+    await run(mode, built);
+    expect(unnamed(fake.log)).toContain('Strength +1');
     expect(fake.state().traitCascade).toEqual({ off: ['Unringed'], because: { kind: 'itemChange' } });
   });
 });

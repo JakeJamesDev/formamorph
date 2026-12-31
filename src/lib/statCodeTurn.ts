@@ -773,12 +773,16 @@ interface RunNesting {
   itemLevel: number;
 }
 
+/** The chain's own unequip lines in `items`, then what the whole action logged. */
+const linesOf = (items: ChainedItems | undefined, { log }: ActionRuns): string[] => [...(items?.log ?? []), ...log];
+
 /** `result` with what its whole action logged and called. */
-function withActionItems(result: StatCodeTurnResult, { log, calls, offByBody }: ActionRuns): StatCodeTurnResult {
+function withActionItems(result: StatCodeTurnResult, action: ActionRuns): StatCodeTurnResult {
+  const { calls, offByBody } = action;
   if (!result.items) return result;
   return {
     ...result,
-    items: { ...result.items, log: [...result.items.log, ...log], calls, offByBody: [...result.items.offByBody, ...offByBody] },
+    items: { ...result.items, log: linesOf(result.items, action), calls, offByBody: [...result.items.offByBody, ...offByBody] },
   };
 }
 
@@ -893,9 +897,9 @@ async function itemScriptsOf(
   const end = await itemRuns(start, events, { ...ACTION_TOP, itemLevel: depth }, steps, action);
   const base = { instances: end.state.itemInstances ?? [], diagnostics: action.log, calls: action.calls, offByBody: action.offByBody };
   if (!steps.length) return { ...base, result: null };
-  const { items: _landed, worldWrites, ...chained } = chainedResult(start, steps, end);
+  const { items, worldWrites, ...chained } = chainedResult(start, steps, end);
   const rest = withoutInventory(worldWrites);
-  return { ...base, result: { ...chained, ...(rest ? { worldWrites: rest } : {}) } };
+  return { ...base, diagnostics: linesOf(items, action), result: { ...chained, ...(rest ? { worldWrites: rest } : {}) } };
 }
 
 /**
@@ -923,9 +927,9 @@ async function ownScriptsOf(
   const step = await runScripts({ ...rest, ...run }, ACTION_TOP, action);
   steps.push(step);
   const end = afterRun(start, step);
-  const { items: _landed, worldWrites, ...chained } = chainedResult(start, steps, end);
+  const { items, worldWrites, ...chained } = chainedResult(start, steps, end);
   const left = withoutInventory(worldWrites);
-  return { ...base(), instances: end.state.itemInstances ?? [], result: { ...chained, ...(left ? { worldWrites: left } : {}) } };
+  return { ...base(), diagnostics: linesOf(items, action), instances: end.state.itemInstances ?? [], result: { ...chained, ...(left ? { worldWrites: left } : {}) } };
 }
 
 /** `events`' item scripts in order, at `itemLevel`, each over the state the run before left. Every run joins `steps`. */
