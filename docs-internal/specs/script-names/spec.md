@@ -142,6 +142,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - Play gives scripts the fixed name of every location: as a map key, in `location.name`, in the members that hold a location's name, and in the calls that take one.
 - What the player and the AI read does not change. A location's description keeps its rolled text.
 - A script that uses the rolled name stops matching. A script that shows `location.name` to the player shows the fixed name. The changelog says both. The placeholder's own `text` still gives the rolled value.
+- Formaquestion Tools and its code test keep the player's names in play. ADR-0014 gives them player text only, and the fixed name holds the placeholder's own name.
 - No bundled world has such a location.
 
 **Renames**
@@ -180,6 +181,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 
 - Inside quotes, the module says which kind fits the place, and the list holds that kind. A place that accepts an entity or a location suggests both.
 - After the dot of a map, the list holds the map's own names. A name that needs brackets keeps its current handling.
+- After the dot of an entry, such as `items.Torch.`, the list holds that entry's members, as it does for a stat or a location. Those members get their hover card too. The name itself gets its card from `script-name-cards`.
 
 **Find All Uses**
 
@@ -233,7 +235,7 @@ A good test gives code and a world, and asserts what the author gets: the sugges
 - A rename changes that name and nothing else. An `owner.` or shared-name row expects the check list.
 - Find All Uses lists the place, for the kinds that have it. A kind without it says so in the row.
 - A row for each script home proves that a rename reaches it.
-- The table is typed by kind and form, so a new kind or form without a row fails the typecheck.
+- The table is typed by kind and form, so a new kind or form without a row fails the typecheck. The types come from the module's own kinds and forms. Ticket 02 has the map keys, and ticket 03 adds the text forms with their kinds and rows.
 - Some rows expect no name: the author's own variable, plain text, a global that the code declares again, and `args` in a World Tool.
 - Some rows guard certainty: a callback that also reads `self`, a variable set once, and a variable set twice.
 - One row has backticks and one has an escaped quote.

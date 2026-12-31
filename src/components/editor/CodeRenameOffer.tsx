@@ -238,11 +238,13 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
     const traitAfter = new Map(edits.flatMap(({ home, scripts }) => (home.kind === 'trait' ? [[home.traitId, scripts]] : [])));
     // Only the scripts the plan rewrote, so a script the rename never read keeps whatever it holds.
     const rewritten = <T extends Stat | Trait>(item: T, scripts: Record<string, string>): T => ({ ...item, scripts: withScriptCode(scriptsOf(item), scripts) });
+    // Each Tool is its own edit of one list, so they are written together.
+    const toolCode = Object.assign({}, ...edits.filter(({ home }) => home.kind === 'tool').map(({ scripts }) => scripts));
+    if (Object.keys(toolCode).length) writeWorldTools?.(withToolCode(ownTools, toolCode));
     for (const { home, scripts } of edits) {
+      if (home.kind === 'tool') continue;
       if (home.kind === 'world') {
         writeWorldScripts?.(withScriptCode(ownScripts, scripts));
-      } else if (home.kind === 'tool') {
-        writeWorldTools?.(withToolCode(ownTools, scripts));
       } else if (home.kind === 'item') {
         const item = worldItems.find((entry) => entry.id === home.itemId);
         if (item && writeItem) writeItem({ ...item, scripts: withScriptCode(item.scripts ?? [], scripts) });

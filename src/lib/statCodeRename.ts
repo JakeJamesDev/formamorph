@@ -28,8 +28,6 @@ import { openingNameReferences, type OwnerGuard } from './openingNameCode';
 import { statCodeName } from './statCodeNames';
 import type { TraitOwnerMaps } from './statCodeTraits';
 import type { EffectScriptHome, SkillScriptHome } from './worldScripts';
-import { effectsInTabOrder } from './effectGroupTree';
-import { skillsInTabOrder } from './skillGroupTree';
 import { filledScripts } from './scripts';
 import { worldScriptOwner } from './codeUses';
 import {
@@ -143,13 +141,13 @@ function entityTraitSplice(chain: readonly CodeRenameKey[], at: number, moved: N
 }
 
 /**
- * `code` rewritten, and how many keys that took.
+ * The splices `rewrite` asks of `code`.
  *
- * Every splice is measured against `code` as it stands and applied in one pass, so a rename whose new name
+ * Every splice is measured against `code` as it stands, for the caller to apply in one pass, so a rename whose new name
  * is another's old name cannot rewrite its own output — `stats.Beast` becoming `stats.BeastLord` beside a
  * separate `BeastLord` that is itself moving.
  */
-function rewriteCode(code: string, rewrite: CodeRewrite): { code: string; references: number } {
+function rewriteSplices(code: string, rewrite: CodeRewrite): CodeSplice[] {
   const edits: CodeSplice[] = [];
   if (rewrite.paths) {
     const { map, renames, owned } = rewrite.paths;
@@ -191,7 +189,7 @@ function rewriteCode(code: string, rewrite: CodeRewrite): { code: string; refere
     ];
     edits.push(...splices.filter((splice): splice is CodeSplice => splice !== null));
   }
-  return { code: edits.length ? spliced(code, edits) : code, references: edits.length };
+  return edits;
 }
 
 /**
@@ -494,7 +492,9 @@ function statRenameBoxes(input: CodeRenameInput, renamed: RenamedStat, from: str
 }
 
 /** Every box of code in the world once, each with the owner name the offer calls it by. */
-function renameBoxes(input: CodeRenameInput, owners: CodeOwners) {
+function renameBoxes(input: CodeRenameInput, owners: CodeOwners = statCodeOwners({
+  stats: input.stats, statGroups: input.statGroups, entities: input.entities ?? [], placeholders: input.placeholders?.list ?? [],
+})) {
   // Only traits with ids hold scripts a home can name.
   const traits = (input.traits ?? []).flatMap((trait) => (trait.id === undefined ? [] : [{ modifiers: [], ...trait, id: trait.id }]));
   return [
@@ -572,20 +572,14 @@ function scriptEdits(
 
 /** Every `location.move("<from>")` in every box, rewritten to `to`. Only a literal can be proven to name the place. */
 function locationRenameEdits(input: CodeRenameInput, from: string, to: string): { edits: CodeRenameEdit[]; references: number } {
-  const owners = statCodeOwners({
-    stats: input.stats, statGroups: input.statGroups, entities: input.entities ?? [], placeholders: input.placeholders?.list ?? [],
-  });
-  return boxEdits(renameBoxes(input, owners), (box) => locationMoveKeys(box.code)
+  return boxEdits(renameBoxes(input), (box) => locationMoveKeys(box.code)
     .filter((key) => key.name === from)
     .map((key) => rewrittenKey(key, to)));
 }
 
 /** Every literal naming Media Entry `from` in a media assignment or comparison, in every box, rewritten to `to`. */
 function mediaRenameEdits(input: CodeRenameInput, from: string, to: string): { edits: CodeRenameEdit[]; references: number } {
-  const owners = statCodeOwners({
-    stats: input.stats, statGroups: input.statGroups, entities: input.entities ?? [], placeholders: input.placeholders?.list ?? [],
-  });
-  return boxEdits(renameBoxes(input, owners), (box) => mediaNameKeys(box.code)
+  return boxEdits(renameBoxes(input), (box) => mediaNameKeys(box.code)
     .filter((key) => key.name === from)
     .map((key) => rewrittenKey(key, to)));
 }
@@ -635,10 +629,7 @@ function layerVerdicts(input: CodeRenameInput, boxes: ReturnType<typeof renameBo
  * every key is sure. Otherwise each key goes by its owner (`layerVerdicts`).
  */
 function layerRenameBoxes(input: CodeRenameInput, from: string, to: string): PickBox[] {
-  const owners = statCodeOwners({
-    stats: input.stats, statGroups: input.statGroups, entities: input.entities ?? [], placeholders: input.placeholders?.list ?? [],
-  });
-  const boxes = renameBoxes(input, owners);
+  const boxes = renameBoxes(input);
   // The renamed one counts under its old name, which the Media List no longer holds.
   const holding = new Set(Object.values(input.mediaList ?? {}).flatMap((entry) =>
     (entry.kind === 'layered' && (entry.id === input.mediaId || entry.layers.some((layer) => layer.name === from)) ? [entry.id] : [])));
@@ -678,11 +669,8 @@ function openingVerdict(guard: OwnerGuard, scope: OpeningRenameScope): 'sure' | 
  * owner holds the old name. A guard the editor cannot read to an owner is the author's pick.
  */
 function openingRenameBoxes(input: CodeRenameInput, scope: OpeningRenameScope, from: string, to: string): PickBox[] {
-  const owners = statCodeOwners({
-    stats: input.stats, statGroups: input.statGroups, entities: input.entities ?? [], placeholders: input.placeholders?.list ?? [],
-  });
   const picks = pickBoxes(input);
-  return renameBoxes(input, owners).flatMap(({ box, name }) => {
+  return renameBoxes(input).flatMap(({ box, name }) => {
     const found = picks.start(box, name);
     for (const { key, guard } of openingNameReferences(box.code)) {
       if (key.name !== from) continue;
@@ -769,32 +757,6 @@ export function planCodeRename(input: CodeRenameInput): CodeRenamePlan | null {
       names: new Map(root === 'traits' && traitOwnerMaps?.world === false ? [] : [[root, moved]]),
       ...(root === 'traits' && traitOwnerMaps ? { entityTraits: { moved, owners: traitOwnerMaps } } : {}),
     };
-  const edits: CodeRenameEdit[] = [];
-  let references = 0;
-  const homes: { home: CodeRenameEdit['home']; name: string; scripts: readonly Script[] }[] = [
-    { home: { kind: 'world' }, name: worldScriptOwner(), scripts: filledScripts({ scripts: input.worldScripts }) },
-    ...worldToolBoxes(input).map(({ home, tool, id, timing, code }) => ({ home, name: tool.name, scripts: [{ id, timing, code }] })),
-    ...(input.items ?? []).flatMap(({ id, name, scripts }) => (id === undefined ? []
-      : [{ home: { kind: 'item' as const, itemId: id }, name, scripts: filledScripts({ scripts }) }])),
-    ...effectsInTabOrder(input.effectGroups, input.effects ?? []).map(({ id, name, scripts }) => ({ home: { kind: 'effect' as const, effectId: id }, name, scripts: filledScripts({ scripts }) })),
-    ...skillsInTabOrder(input.skillGroups, input.skills ?? []).map(({ id, name, scripts }) => ({ home: { kind: 'skill' as const, skillId: id }, name, scripts: filledScripts({ scripts }) })),
-    ...stats.map((stat) => ({ home: { kind: 'stat' as const, statId: stat.id }, name: stat.name, scripts: filledScripts(stat) })),
-    ...traits.flatMap((trait) => (trait.id === undefined ? []
-      : [{ home: { kind: 'trait' as const, traitId: trait.id }, name: trait.name, scripts: filledScripts(trait) }])),
-  ];
-  // Every script, because a rename that moved one and left another would strand the lookups it skipped.
-  for (const { home, name, scripts: held } of homes) {
-    const scripts: Record<string, string> = {};
-    let moved = 0;
-    for (const script of held) {
-      const rewritten = rewriteCode(script.code, rewrite);
-      if (!rewritten.references) continue;
-      moved += rewritten.references;
-      scripts[script.id] = rewritten.code;
-    }
-    if (!moved) continue;
-    references += moved;
-    edits.push({ home, name, scripts });
-  }
+  const { edits, references } = boxEdits(renameBoxes(input), (box) => rewriteSplices(box.code, rewrite));
   return references ? { root, subject, oldName: from, newName: to, edits, references } : null;
 }

@@ -230,6 +230,31 @@ describe('the rename offer', () => {
     expect(link?.blueprint).toEqual(after('stats.Vigor.value = 1;'));
   });
 
+  it('keeps the new name in every World Tool that reads it', async () => {
+    store.stats = [];
+    store.worldTools = ['one', 'two'].map((id) => scriptWorldTool(id, id, 'return traits.Brave;'));
+    render(<Harness root="traits" initial="Brave" otherNames={[]} />);
+    const user = await renameTo('Bold');
+
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.worldTools.map(({ handler }) => handler.kind === 'script' && handler.code)).toEqual(['return traits.Bold;', 'return traits.Bold;']);
+  });
+
+  it('counts and rewrites an entity’s own script in a trait rename, on that entity alone', async () => {
+    const own = (code: string) => ({ ...stat('rage', 'Rage', code) });
+    store.stats = [];
+    store.entities = [
+      { id: 'bram', name: 'Bram', stats: [own('return traits.Brave.enabled;')] },
+      { id: 'ash', name: 'Ash', stats: [own('return 0;')] },
+    ];
+    render(<Harness root="traits" initial="Brave" otherNames={[]} />);
+    const user = await renameTo('Bold');
+
+    expect(screen.getByText(/The code of 1 stat names the trait “Brave” 1 time\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.entities.map((entity) => codeAt(entity.stats?.[0]))).toEqual(['return traits.Bold.enabled;', 'return 0;']);
+  });
+
   it('rewrites a world script that alone names the renamed stat', async () => {
     store.stats = [stat('gale', 'Gale', '')];
     store.worldScripts = [{ id: 'weather', timing: 'after', code: 'stats.Gale.value = 3;' }, { id: 'calm', timing: 'before', code: 'return 0;' }];

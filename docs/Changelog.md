@@ -150,6 +150,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **On mobile, Remove Pin and Cancel New Pin no longer run off the screen in the World Editor.** Before, a long name beside them pushed them past the edge.
     - **A long Placeholder Pins list in the World Editor now scrolls in its pop-up.** Before, it ran off the screen.
     - **On mobile, the World Editor's Authoring Tour no longer loses its card after you add an item.** It goes back to the list, so you can select **Next**. **Back to Tour** does the same.
+    - **Updating code references after a rename now saves every World Tool it changes.** Before, only the last Tool kept the new name.
+    - **Renaming a trait or placeholder now updates scripts on an entity's own stats and traits.** Stat and trait link scripts change with them. Entity, dictionary, World Option, and Effect renames do the same.
   - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
