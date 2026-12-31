@@ -165,6 +165,10 @@ export function createEditorActions(store: EditorViewStore) {
     // was asked for; text alone can't reach a field that isn't rendered. A fresh object per navigation, so
     // two hits in one field re-open it.
     store.set('findField', { fieldKey: match.target.fieldKey, itemId: match.target.itemId });
+    // A pinned Items entry holds its fields in cards, so the hit's card opens. Focus stays in the find bar.
+    const row = match.target.row;
+    if (row?.kind === 'currency') requestCurrencyReveal(row.id, { keepFocus: true });
+    else if (row) requestEquipmentReveal({ kind: row.kind, id: row.id, keepFocus: true });
     // Here, not in the panel: a panel effect would replay the hit each time Overview remounts.
     if (tab === 'overview') {
       store.set('overviewPlace', (held) => overviewPlaceForField(match.target.fieldKey, held.kind) ?? held);

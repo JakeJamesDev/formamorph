@@ -15,7 +15,7 @@ import { bodyFixture } from '@/test/bodyFixture';
 import { panelWorld, renderPanelBench, withEditorProviders } from '@/test/panelBench';
 import type { World } from '@/types';
 
-/** The name fields and Find and Replace that raise the offer for items, Currencies, Bodies, Slots, Effects and Skills. */
+/** The name fields and Find and Replace that raise the offer for items, Currencies, Bodies, Slots, Effects, Skills and World Options. */
 
 vi.mock('@/services/WorldStorageService', () => ({
   default: {
@@ -116,28 +116,68 @@ describe('the rename offer from a name field', () => {
   });
 });
 
+const findBar = (
+  <EditorViewStoreContext.Provider value={createEditorViewStore()}>
+    <FindBarPart layout="floating" onNavigate={() => {}} onClose={() => {}} />
+  </EditorViewStoreContext.Provider>
+);
+
+/** Types both terms and presses `button` once the debounced search has armed it. */
+const findAndPress = async (query: string, replacement: string, button: 'Replace' | 'Replace all', skip = 0) => {
+  const user = userEvent.setup();
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Find' }), { target: { value: query } });
+  await user.click(screen.getByRole('button', { name: 'Show replace' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Replace with' }), { target: { value: replacement } });
+  const press = await screen.findByRole('button', { name: button });
+  await vi.waitFor(() => expect(press).toBeEnabled());
+  for (let i = 0; i < skip; i += 1) await user.click(screen.getByRole('button', { name: 'Next match' }));
+  await user.click(press);
+  if (button === 'Replace all') await user.click(screen.getByRole('button', { name: 'Replace All' }));
+  return user;
+};
+
 describe('the rename offer from Find and Replace', () => {
   it.each([
     { kind: 'item', over: { items: [blankItem('i', 'Old Lamp')] }, code: 'items["Old Lamp"].give(persona);' },
     { kind: 'Effect', over: { effects: [{ id: 'e', name: 'Old Lamp', description: '' }] }, code: 'effects["Old Lamp"].apply(persona);' },
     { kind: 'Skill', over: { skills: [{ id: 'k', name: 'Old Lamp', description: '' }] }, code: 'return skills["Old Lamp"].name;' },
-  ])('asks when Replace changes the name of the $kind', async ({ kind, over, code }) => {
-    const { ctx } = render({ ...over, scripts: script(code) } as Partial<World>, (
-      <EditorViewStoreContext.Provider value={createEditorViewStore()}>
-        <FindBarPart layout="floating" onNavigate={() => {}} onClose={() => {}} />
-      </EditorViewStoreContext.Provider>
-    ));
-    const user = userEvent.setup();
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Find' }), { target: { value: 'Old' } });
-    await user.click(screen.getByRole('button', { name: 'Show replace' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Replace with' }), { target: { value: 'New' } });
+    { kind: 'Currency', over: { currencies: [{ id: 'c', name: 'Old Lamp', backing: { kind: 'name' } }] }, code: 'return currencies["Old Lamp"].balance(persona);' },
+    { kind: 'Body', over: { bodies: [bodyFixture({ id: 'b', name: 'Old Lamp', entries: [] })] }, code: 'persona.body = "Old Lamp";' },
+    { kind: 'slot', over: { slots: [{ id: 'h', name: 'Old Lamp' }] }, code: 'persona.items[0].equip("Old Lamp");' },
+    {
+      kind: 'World Option', over: { options: [{ id: 'o', type: 'boolean', name: 'Old Lamp', default: false }] },
+      code: 'return options["Old Lamp"].value;', skip: 1,
+    },
+  ])('asks when Replace changes the name of the $kind', async ({ kind, over, code, skip }) => {
+    const { ctx } = render({ ...over, scripts: script(code) } as Partial<World>, findBar);
     // One match, the name: Replace All would also rewrite the script text, and leave the offer nothing.
-    const one = await screen.findByRole('button', { name: 'Replace' });
-    await vi.waitFor(() => expect(one).toBeEnabled());
-    await user.click(one);
+    // The Scripts tab comes before Options, so its match is first and `skip` steps past it.
+    const user = await findAndPress('Old', 'New', 'Replace', skip);
 
     expect(await screen.findByText(new RegExp(`names the ${kind} “Old Lamp”`))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Update Code' }));
     expect(ctx().worldScripts[0].code).toBe(code.replace('Old Lamp', 'New Lamp'));
+  });
+
+  it('leaves the script as it is on Replace, and says why', async () => {
+    const code = 'return stats.Health.value;';
+    const { ctx } = render({ scripts: script(code) } as Partial<World>, findBar);
+    await findAndPress('Health', 'Hit Points', 'Replace');
+
+    expect(screen.getByText(/would cause a syntax error/)).toBeInTheDocument();
+    expect(ctx().worldScripts[0].code).toBe(code);
+  });
+
+  it('keeps a script that Replace All would break, says so, and offers the bracket form', async () => {
+    const stats = [{ id: 'hp', name: 'Health', type: 'number', description: '', min: 0, max: 10, regen: 0, descriptors: [] }];
+    const code = 'return stats.Health.value;';
+    const { ctx } = render({ stats, scripts: script(code) } as Partial<World>, findBar);
+    const user = await findAndPress('Health', 'Hit Points', 'Replace all');
+
+    expect(ctx().stats[0].name).toBe('Hit Points');
+    expect(ctx().worldScripts[0].code).toBe(code);
+    expect(screen.getByText(/Skipped 1 match that would cause a syntax error/)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Update Code' }));
+    expect(ctx().worldScripts[0].code).toBe("return stats['Hit Points'].value;");
   });
 });

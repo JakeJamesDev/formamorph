@@ -249,7 +249,7 @@ export function useFindBarView({
   // The matched run is part of the identity, not just where it starts: extending a query leaves the start
   // where it was, so without it the marker would keep the previous word's length and never redraw.
   const revealKey = current
-    ? `${current.target.itemId}|${current.target.fieldKey}|${current.start}|${current.target.value.slice(current.start, current.end)}`
+    ? `${current.target.itemId}|${current.target.row?.id ?? ''}|${current.target.fieldKey}|${current.start}|${current.target.value.slice(current.start, current.end)}`
     : null;
   useEffect(() => {
     // `null` when nothing matches, so emptying the box takes the marker with it — deleting the last
@@ -364,11 +364,12 @@ export function useFindBarView({
         : t(($) => $.editor.editorFindBar.replacedSkippedChip, { count: summary.skipped, fields: skippedFields });
     const chips = summary.chips ? t(($) => $.editor.editorFindBar.replacedChips, { count: summary.chips }) : null;
     const refused = summary.refused ? t(($) => $.editor.editorFindBar.replacedRefused, { count: summary.refused }) : null;
+    const broke = summary.brokeScript ? t(($) => $.editor.editorFindBar.replacedBrokeScript, { count: summary.brokeScript }) : null;
     const replaced = t(($) => $.editor.editorFindBar.replaced, {
       matches: t(($) => $.editor.editorFindBar.matchCount, { count: summary.replaced }),
       fields: t(($) => $.editor.editorFindBar.fieldCount, { count: summary.fields }),
     });
-    setNotice([replaced, skipped, refused, chips].filter(Boolean).join(' '));
+    setNotice([replaced, skipped, refused, broke, chips].filter(Boolean).join(' '));
   };
   useEffect(() => { if (notice) { const timer = setTimeout(() => setNotice(null), 6000); return () => clearTimeout(timer); } }, [notice]);
 

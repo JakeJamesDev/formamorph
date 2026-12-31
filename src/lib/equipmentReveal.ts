@@ -1,8 +1,8 @@
-/** A code card's Open on its way to a Body or Slot row of Equipment Settings. */
+/** A code card's Open, or a find hit, on its way to a Body or Slot row of Equipment Settings. `keepFocus` opens the row only. */
 
 import { revealStore } from './revealStore';
 
-export type EquipmentReveal = { kind: 'body' | 'equipSlot'; id: string };
+export type EquipmentReveal = { kind: 'body' | 'equipSlot'; id: string; keepFocus?: boolean };
 
 const store = revealStore<EquipmentReveal>();
 

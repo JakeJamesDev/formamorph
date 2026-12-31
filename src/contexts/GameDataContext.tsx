@@ -258,6 +258,7 @@ function useProvideGameData() {
       updateWorldTool: keyedTo('tools', replaceIn(set.tools)),
       updateSlot: keyedTo('slots', replaceIn(set.slots)),
       updateCurrency: keyedTo('currencies', replaceIn(set.currencies)),
+      updateBody: keyedTo('bodies', replaceIn(set.bodies)),
       updateEffect: keyedTo('effects', replaceIn(set.effects)),
       updateEffectGroup: keyedTo('effectGroups', replaceIn(set.effectGroups)),
       updateSkill: keyedTo('skills', replaceIn(set.skills)),
@@ -276,7 +277,7 @@ function useProvideGameData() {
   }, [updateBookUnkeyed, updateEntryUnkeyed, set, keyNext, dropBackings]);
   const {
     keyedTo, updateDictionary, updateDictionaryEntry, updateStat, updateStatGroup, updateLocation, updateConnection, updateEntity, editEntity,
-    updateEntityGroup, updateTrait, updateTraitGroup, updatePlaceholderGroup, updateWorldOverview, updateWorldScript, updateItem, updateItemGroup, updateSlot, updateCurrency, updateEffect, updateEffectGroup, updateSkill, updateSkillGroup, updateWorldOption,
+    updateEntityGroup, updateTrait, updateTraitGroup, updatePlaceholderGroup, updateWorldOverview, updateWorldScript, updateItem, updateItemGroup, updateSlot, updateCurrency, updateBody, updateEffect, updateEffectGroup, updateSkill, updateSkillGroup, updateWorldOption,
     updateWorldTool, addMedia, renameMedia,
   } = keyed;
   const dictStore = useMemo(() => ({
@@ -954,7 +955,7 @@ function useProvideGameData() {
     setStatUpdates: set.statUpdates,
     setDictionaries, setWorldPlaceholders: set.placeholders, setWorldScripts: set.scripts, updateWorldScript, setWorldTools: set.tools, updateWorldTool,
     setItems: set.items, updateItem, removeItem, setItemGroups: set.itemGroups, addItemGroup, updateItemGroup, removeItemGroup,
-    setSlots: set.slots, updateSlot, removeSlot, setBodies: set.bodies, removeBody, setPlacements: set.placements,
+    setSlots: set.slots, updateSlot, removeSlot, setBodies: set.bodies, updateBody, removeBody, setPlacements: set.placements,
     setCurrencies: set.currencies, updateCurrency, removeCurrency,
     setEffects: set.effects, updateEffect, removeEffect, setEffectGroups: set.effectGroups, addEffectGroup, updateEffectGroup, removeEffectGroup,
     setSkills: set.skills, updateSkill, removeSkill, setSkillGroups: set.skillGroups, addSkillGroup, updateSkillGroup, removeSkillGroup,
@@ -973,7 +974,7 @@ function useProvideGameData() {
     addDictionary, updateDictionary, removeDictionary,
     addDictionaryEntry, updateDictionaryEntry, removeDictionaryEntry,
     addPlaceholder, updatePlaceholder, removePlaceholder,
-    addPlaceholderGroup, updatePlaceholderGroup, updateWorldScript, updateWorldTool, updateItem, removeItem, addItemGroup, updateItemGroup, removeItemGroup, updateSlot, removeSlot, removeBody, updateCurrency, removeCurrency, updateEffect, removeEffect, addEffectGroup, updateEffectGroup, removeEffectGroup,
+    addPlaceholderGroup, updatePlaceholderGroup, updateWorldScript, updateWorldTool, updateItem, removeItem, addItemGroup, updateItemGroup, removeItemGroup, updateSlot, removeSlot, updateBody, removeBody, updateCurrency, removeCurrency, updateEffect, removeEffect, addEffectGroup, updateEffectGroup, removeEffectGroup,
     updateSkill, removeSkill, addSkillGroup, updateSkillGroup, removeSkillGroup, updateWorldOption,
     set, setDictionaries, loadWorldData, saveWorld, discardChanges, setOwnedLibraryIds, reloadWorld, keepWorldCopy,
   ]);

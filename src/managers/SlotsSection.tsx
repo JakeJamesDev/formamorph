@@ -36,7 +36,7 @@ const SlotsSection = () => {
   const land = useLanding(slotRow);
   useEffect(() => {
     if (reveal?.kind !== 'equipSlot') return;
-    land(reveal.id);
+    if (!reveal.keepFocus) land(reveal.id);
     clearEquipmentReveal();
   }, [reveal, land]);
 

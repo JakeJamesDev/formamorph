@@ -75,7 +75,7 @@ const CurrenciesEditor = () => {
   useEffect(() => {
     if (!reveal) return;
     open(reveal.currencyId);
-    land(reveal.currencyId);
+    if (!reveal.keepFocus) land(reveal.currencyId);
     clearCurrencyReveal();
   }, [reveal, open, land]);
   // A Currency no item is priced in goes at once; one in use asks first.

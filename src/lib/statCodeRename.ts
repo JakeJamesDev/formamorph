@@ -71,6 +71,10 @@ const TARGET_ROOTS: Record<string, { root: RenameRoot; kind?: CodeRenameSubject[
   item: { root: 'items' },
   effect: { root: 'effects' },
   skill: { root: 'skills' },
+  currency: { root: 'currencies' },
+  body: { root: 'bodies' },
+  slot: { root: 'slots' },
+  option: { root: 'options' },
   entity: { root: 'placeholders', kind: 'entity' },
   // `book` is what a search target calls a dictionary; `dictionary` is what the editor's tab calls it, and
   // so what the offer says. The two spellings meet here.

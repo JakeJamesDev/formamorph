@@ -64,7 +64,7 @@ const BodiesSection = () => {
   useEffect(() => {
     if (reveal?.kind !== 'body') return;
     open(reveal.id);
-    land(reveal.id);
+    if (!reveal.keepFocus) land(reveal.id);
     clearEquipmentReveal();
   }, [reveal, open, land]);
 

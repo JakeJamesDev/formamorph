@@ -28,6 +28,7 @@ function useSearchCollector(searching: MutableRefObject<boolean>) {
     updateWorldOverview, updateStat, updateStatGroup, updateEntity, updateEntityGroup, updateLocation, updateConnection, updateTrait,
     updateTraitGroup, updateDictionary, updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup,
     updateEffect, updateEffectGroup, updateSkill, updateSkillGroup, updateWorldTool,
+    updateCurrency, updateBody, updateSlot, updateOption,
   } = useWorldActions();
   // Counts the edits made while a search runs; a new identity makes the bar collect again.
   const [edits, setEdits] = useState(0);
@@ -38,7 +39,7 @@ function useSearchCollector(searching: MutableRefObject<boolean>) {
     void edits;
     const {
       worldOverview, stats, statGroups, entities, entityGroups, locations, connections, traits, traitGroups, dictionaries,
-      placeholderGroups, items, itemGroups, scripts, tools, effects, effectGroups, skills, skillGroups,
+      placeholderGroups, items, itemGroups, scripts, tools, effects, effectGroups, skills, skillGroups, currencies, bodies, slots, options,
     } = world.getSnapshot();
     return collectSearchTargets({
       worldOverview, stats, statGroups, entities, entityGroups, locations, connections, traits, traitGroups, dictionaries, placeholders,
@@ -46,11 +47,12 @@ function useSearchCollector(searching: MutableRefObject<boolean>) {
       updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary, updateDictionaryEntry,
       updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup,
       skills, updateSkill, skillGroups, updateSkillGroup, advanced, writeScripts, updateTool: updateWorldTool,
+      currencies, updateCurrency, bodies, updateBody, slots, updateSlot, worldOptions: options, updateWorldOption: updateOption,
     }).filter((t) => reachable.has(t.tab));
   }, [edits, world, reachable, advanced, placeholders, writeScripts, updateWorldOverview, updateStat, updateStatGroup, updateEntity,
     updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary, updateDictionaryEntry,
     updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, updateEffect, updateEffectGroup, updateSkill,
-    updateSkillGroup, updateWorldTool]);
+    updateSkillGroup, updateWorldTool, updateCurrency, updateBody, updateSlot, updateOption]);
 }
 
 export function FindBarPartBody({ layout, onNavigate, onClose, onLeave }: FindBarPartProps) {

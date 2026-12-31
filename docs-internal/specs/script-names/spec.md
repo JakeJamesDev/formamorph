@@ -161,7 +161,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - A rename to a name that another entry has raises no dialog, as today. The old references then get the mark for an unknown name.
 - A placeholder rename also moves the code names that its Placeholder Chip is part of. Today it does this for stats, traits, entities and dictionaries. It gains items, Effects, Skills, Currencies, World Options, locations, Bodies and Slots, where the name can hold a chip.
 - A Copy is always named after its Blueprint. So a rename of a Blueprint placeholder renames its Copies too, and scripts that name a Copy follow. Today a Copy keeps its old name in play, and the rename changes compared text only, which breaks the script. A Copy whose name differs already changes with the next rename. No world changes when it loads.
-- In the dialog, each row names what the code names. After a rename of Metal, the row for `items["Metal Sword"]` says "Metal Sword" and its new name, never "Metal".
+- In the dialog, each row names what the code names. After a rename of Metal, the row for `items["Metal Sword"]` says "Metal Sword" and its new name, never "Metal". The lead sentence names the shared name when all rows share one. Otherwise it says that other things share these names.
 - Items, Currencies, Bodies and Slots raise the dialog from their name fields, with the timing the other name fields have. A Slot is refused in play today when its name is unknown, so its old name breaks the script as well.
 - Find and Replace raises the same dialog for each kind whose name it can change. It gains items, Effects and Skills.
 - The check list has text for stats only. Ticket 06 gives it text that fits every kind.
@@ -179,6 +179,7 @@ Q4 replaces the sentence in the Skills guide that says `skill.name === "Mend"` s
 - An item's, Effect's or Skill's own placeholder is a warning, as an entity's is. So is a dictionary entry.
 - Items are an error because scripts can name only authored items. The `items` map leaves out items made in play.
 - A key on `owner.traits` is checked against the traits of the same owners that `owner.stats` uses today. It is always a warning. Where those owners are unknown, it gets no mark.
+- A stat or trait of an entity that the code does not name, such as `e.traits.Brvae` in a loop over `location.present` or `Object.values(entities)`, gets no mark, as today.
 - An item, Effect or Skill script does not know its holder. There, `owner.stats` and `owner.traits` are checked against every stat and trait that an entity of the world can hold, and a typo is a warning, as in a Blueprint script. Today the editor marks every such stat name as an error, also a correct one.
 - A known Slot is any Slot of the world, not only one on the holder's Body.
 - A message offers the closest name, as the current messages do.

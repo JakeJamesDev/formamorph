@@ -32,6 +32,13 @@ export function collectArgs(args: SyntaxNode): SyntaxNode[] {
 
 export const parseCode = (code: string): Tree => javascriptLanguage.parser.parse(code);
 
+/** True when the grammar can't read some part of the code. */
+export function hasSyntaxError(code: string): boolean {
+  const cursor = parseCode(code).cursor();
+  do { if (cursor.type.isError) return true; } while (cursor.next());
+  return false;
+}
+
 /** Every name the code declares, at its first declaration. Whole-document rather than block-scoped. */
 export function declarations(code: string, tree: Tree = parseCode(code)): Map<string, number> {
   const names = new Map<string, number>();
