@@ -282,18 +282,18 @@ describe('a Skill’s Stat Terms', () => {
       const editor = popover(part);
       pickOption('Add a stat…', 'Vigor');
       fireEvent.change(editor.getByRole('spinbutton', { name: 'Multiplier' }), { target: { value: '0.5' } });
+      pickOption('Add a limit…', 'At Most');
       fireEvent.change(editor.getByRole('spinbutton', { name: 'At Most' }), { target: { value: '40' } });
       close();
     }
-    const round = popover('Amount').getByRole('checkbox', { name: 'Round to a Whole Number' });
-    fireEvent.click(round);
+    fireEvent.click(popover('Amount').getByRole('button', { name: 'Change to: not rounded' }));
     close();
     expect(rowsOf(bench)).toMatchObject([
       { amount: 8, scale: { direction: 'lower', round: false, atMost: 40, terms: [{ statId: 'vigor', multiplier: 0.5 }] } },
       { power: 1, scale: { atMost: 40, terms: [{ statId: 'vigor', multiplier: 0.5 }] } },
     ]);
     for (const part of ['Amount', 'Power'] as const) {
-      fireEvent.click(popover(part).getByRole('button', { name: 'Remove Stat' }));
+      fireEvent.click(popover(part).getByRole('button', { name: "Remove user's Vigor" }));
       close();
     }
     expect(rowsOf(bench)).toEqual([hit.rows[0], { ...hit.rows[1], power: 1 }]);

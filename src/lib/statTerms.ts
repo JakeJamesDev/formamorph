@@ -29,15 +29,26 @@ function partOf(part: StatTerm['part'], { value, min, max }: TermStat): number {
   }
 }
 
+/** What one term adds to the base. */
+export function termAdds(term: StatTerm, statOf: TermStatOf): number {
+  const stat = statOf(term);
+  return stat ? term.multiplier * partOf(term.part, stat) : 0;
+}
+
+/** A worked-out strength, and which rule set it in place of the sum. */
+export interface Strength {
+  strength: number;
+  held?: 'zero' | 'atLeast' | 'atMost';
+}
+
 /** The base plus every term, stopped at 0, then rounded, then held to the author's limits. */
-function strengthOf(base: number, { terms, atLeast = 0, atMost = Infinity }: PowerScale, rounds: boolean, statOf: TermStatOf): number {
-  const sum = terms.reduce((total, term) => {
-    const stat = statOf(term);
-    return stat ? total + term.multiplier * partOf(term.part, stat) : total;
-  }, base);
+export function strengthOf(base: number, { terms, atLeast = 0, atMost = Infinity }: PowerScale, rounds: boolean, statOf: TermStatOf): Strength {
+  const sum = terms.reduce((total, term) => total + termAdds(term, statOf), base);
   const stopped = sum > FLOAT_TOLERANCE ? sum : 0;
-  const strength = rounds ? Math.floor(stopped + 0.5 + FLOAT_TOLERANCE) : stopped;
-  return Math.min(Math.max(strength, atLeast), atMost);
+  const reached = rounds ? Math.floor(stopped + 0.5 + FLOAT_TOLERANCE) : stopped;
+  if (reached > atMost) return { strength: atMost, held: 'atMost' };
+  if (reached < atLeast) return { strength: atLeast, held: 'atLeast' };
+  return { strength: reached, ...(sum < -FLOAT_TOLERANCE && { held: 'zero' }) };
 }
 
 /** `strength` with the sign `direction` gives it. */
@@ -67,7 +78,7 @@ export function powerWithTerms({ power, scale }: Pick<SkillEffectRow, 'power' | 
 
 /** The signed amount `scale` gives from `base`. */
 export const scaledAmount = (base: number, scale: AmountScale, statOf: TermStatOf): number =>
-  signedAmount(scale.direction, strengthOf(base, scale, scale.round !== false, statOf));
+  signedAmount(scale.direction, strengthOf(base, scale, scale.round !== false, statOf).strength);
 
 /** The power `scale` gives from `base`. It never rounds. */
-export const scaledPower = (base: number, scale: PowerScale, statOf: TermStatOf): number => strengthOf(base, scale, false, statOf);
+export const scaledPower = (base: number, scale: PowerScale, statOf: TermStatOf): number => strengthOf(base, scale, false, statOf).strength;

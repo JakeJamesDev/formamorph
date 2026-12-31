@@ -2251,10 +2251,11 @@ A Skill result's amount or power is a plain number, or a base number plus stats.
 - ⚠️ **Deleted stat.** Its piece of the equation reads *unknown stat* in red with the warning icon. The tooltip says that it counts as 0.
 - 🎯 **Several targets.** When a result on the user reads the target's stat and the Skill can reach more than one target, the sentence says what lands. An amount ends with *for each target*. A power ends with *using the strongest result*.
 - 🔢 **No stats yet.** The popover holds the number box and a muted **Add a stat…**, which is the stat picker itself. The first pick turns -20 into **Lower** and 20.
-- 🧱 **With stats.** The popover shows, top to bottom: **Raise** / **Lower** and **Base**, one row per stat, **Add a stat…**, **At Least** and **At Most**, **Round to a Whole Number**, then **Preview**. A power has no direction and no rounding.
-- ➕ **Stat row.** Multiplier, whose stat, the stat, its part, then a Quiet Trash Button. On a mobile-size screen the four controls take two lines.
-- 🚧 **Limits.** A blank box means no limit. A limit that breaks the rules stays in its box with a red border and a line that says why. It saves once it fits.
-- 🔍 **Preview.** One number box per stat and side, filled with the stat's starting value. The numbers are for trying things out, so they never save. A deleted stat gets no box.
+- 🧾 **With stats.** The popover reads as a receipt, 28rem wide. A heading says what changes: *Lower Vigor by*, where **Lower** is a flip token, or *Poison's power*. Each line under it has a number box on the left and what it comes to on the right. A line across ends the sum, and the total follows.
+- ➕ **Stat line.** A **+** or **−** button, the multiplier without its sign, the stat as a token, what it adds now, then a Quiet Trash Button. The token's popover picks whose stat, the stat and its part. A new stat starts at 0.2 for an amount and 0.01 for a power, and its box takes the focus.
+- 🚧 **Limit line.** **Add a limit…** adds **At Least** or **At Most**, each where it holds nothing back. A limit that sets the total shows its number in the warning color. A limit that breaks the rules stays in its box with a red border and a line that says why. It saves once it fits.
+- 🔍 **Total.** *Lowers Vigor by 63*, large, then *at Focus 50, Guard 10 · rounded*. The stats are a token whose popover holds the test numbers, one box per stat and side, filled with the starting value. They never save, and a deleted stat gets no box. **rounded** is a flip token, and a power has none.
+- ↕️ **Range.** The last line gives the weakest and the strongest result with the stats that make them. It hides when every result is the same.
 
 | Need | Component |
 | --- | --- |

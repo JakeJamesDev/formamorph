@@ -148,7 +148,7 @@ describe('the field pulse after undo and redo', () => {
     const { ctx } = renderWorldEditorBench(WORLD, 'advanced');
     openHit();
     await editMultiplier();
-    await typeIn(within(screen.getByRole('dialog')).getByRole('spinbutton', { name: 'Base' }) as HTMLInputElement, '9');
+    await typeIn(within(screen.getByRole('dialog')).getByRole('spinbutton', { name: 'Starting Number' }) as HTMLInputElement, '9');
 
     await undo();
     expect(ctx().skills[0].rows[0]).toMatchObject({ amount: 2, scale: { terms: [{ multiplier: 3 }] } });
@@ -161,7 +161,7 @@ describe('the field pulse after undo and redo', () => {
     renderWorldEditorBench(WORLD, 'advanced');
     openHit();
     await step(() => { fireEvent.click(amountToken()); });
-    const remove = within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove Stat' });
+    const remove = within(screen.getByRole('dialog')).getByRole('button', { name: /^Remove user's / });
     // The release and the click are two events, so the field in use is set before the write.
     await step(() => { fireEvent.pointerUp(remove); });
     await step(() => { fireEvent.click(remove); });
@@ -173,6 +173,33 @@ describe('the field pulse after undo and redo', () => {
     await redo();
     expect(screen.getByRole('dialog')).toContainElement(ringed());
     expect(ringed()).toHaveAttribute('data-history-field', 'rows/hurt/scale/terms');
+  });
+
+  it('pulses the closed stat token for the part it holds, and the add control for a limit that is gone', async () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openHit();
+    await step(() => { fireEvent.click(amountToken()); });
+    const editor = within(screen.getByRole('dialog'));
+    const statToken = editor.getByRole('button', { name: /^Stat: / });
+    await step(() => { fireEvent.click(statToken); });
+    const max = screen.getByRole('radio', { name: 'Max' });
+    await step(() => { fireEvent.pointerUp(max); });
+    await step(() => { fireEvent.click(max); });
+    await step(() => { fireEvent.keyDown(max, { key: 'Escape' }); });
+    await undo();
+    expect(ringed()).toContainElement(statToken);
+
+    const addLimit = editor.getByRole('combobox', { name: 'Add a limit…' });
+    await step(() => { fireEvent.keyDown(addLimit, { key: 'Enter' }); });
+    // The arrow keys and the pointer focus an option before it is picked.
+    const atMost = screen.getByRole('option', { name: 'At Most' });
+    await step(() => { atMost.focus(); });
+    await step(() => { fireEvent.keyDown(atMost, { key: 'Enter' }); });
+    await undo();
+    expect(editor.queryByRole('spinbutton', { name: 'At Most' })).toBeNull();
+    expect(ringed()).toContainElement(addLimit);
+    await redo();
+    expect(ringed()).toContainElement(editor.getByRole('spinbutton', { name: 'At Most' }));
   });
 
   it('pulses the equation in the sentence when the popover is closed', async () => {

@@ -108,14 +108,15 @@ To add a row, select **Add a result…**, then pick **Add Stat**, **Add Effect**
 - 🗑️ Deleting an Effect also removes every row that applies or removes it. A row that removes a tag stays.
 
 ## Scale a Skill with Stats
-<!-- keywords: scaling, scale with stats, stronger with strength, damage formula, attack minus defense, armor, resist, heal percent, missing health, at least, at most, rounding, add a stat -->
+<!-- keywords: scaling, scale with stats, stronger with strength, damage formula, attack minus defense, armor, resist, heal percent, missing health, at least, at most, limit, rounding, test numbers, add a stat -->
 <!-- route: worldEditorSkill.results -->
 
 A stat change or an Effect's power can grow with stats. Firebolt can hit harder for a caster with more Mana, and less against high Armor.
 
 1. On the **Results** tab, select the amount or the power in the sentence.
 2. Pick a stat in **Add a stat…**.
-3. Set **Multiplier**, **Whose Stat**, and **Part**.
+3. Type how much of the stat counts, such as 0.5 for half of it.
+4. Select the stat's name to change whose stat it is or which part it reads.
 
 | Part | What it reads |
 |---|---|
@@ -124,12 +125,15 @@ A stat change or an Effect's power can grow with stats. Firebolt can hit harder 
 | **Missing** | The maximum minus the value |
 | **Percent Full** | How full the stat is, from 0 to 100 |
 
-- ⬇️ Pick **Raise** or **Lower** for a stat change. A plus number always makes the change stronger, and a minus number makes it weaker.
+- ⬇️ Select **Lower** at the top to switch a stat change to **Raise**.
+- ➕ Select **+** or **−** beside a stat to flip it. A plus always makes the result stronger, and a minus makes it weaker.
 - 🧱 A result never goes below 0, so high Armor can't make an attack heal.
-- 📏 **At Least** and **At Most** hold the result in a range. Stat changes round to a whole number unless you turn **Round to a Whole Number** off.
+- 📏 Pick **At Least** or **At Most** in **Add a limit…** to hold the result in a range.
+- 🔢 A stat change rounds to a whole number. Select **rounded** under the total to turn that off.
 - 🎯 If a result uses the target's stats, each target gets its own number. A stat change on the user then lands once per target. An Effect on the user applies once, at the strongest result.
 - ❓ A stat that the user or target doesn't have counts as 0.
-- 🧪 **Preview** shows the result for test numbers you type. They're never saved.
+- 🧪 The total shows the result at your stats' starting values. Select those numbers to try others. They're never saved.
+- ↕️ The last line shows the weakest and the strongest result, and the stats that give them.
 
 ### Example: Attack Against Armor
 
