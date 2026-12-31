@@ -1,6 +1,7 @@
 # Spec: Script Landing Order
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-30, tickets 01–04, last landing d1bcb41c3b. The full review found one blocking gap, and ticket 04 fixed it. 1 gap deferred to the backlog. Gates green on 2026-12-30.
 Spec session: script-landing-order — spec
 
 A **Script Landing** writes a run's items, Effects and Body in one settle, in every mode. Item uses, gives and Effect calls land in the order the **Script** made them.
@@ -180,6 +181,4 @@ Each step is the ticket with the same number. All steps ship in the same release
 - A smaller patch also cured the four states: write the run's stats and traits once, and keep the separate settles. It was rejected. It leaves items and Effects in a different order in each mode, and it cannot follow a Script's call order.
 - The throwaway test that compared the modes is gone. Its Scripts became the start of the Seam 1 table, `scriptLanding.order.test.ts`.
 - **Gap 1 is fixed (Q10).** (Ticket 01 found it.) A Script gives the Tome and turns on Sage, which requires the Tome. The log said that Sage was acquired, switched off and switched on. The chain settled traits before it applied the Script's item calls. v3.12.0 has the same order in its code.
-- **Left for the close** (review of 2026-12-30):
-  - A backlog line: an Effect call that raises a stat, then an equip that needs that stat. The equip is refused, also when a later Script makes it. The log names the reason. The code before this spec did the same.
-  - Fixes: the unused `live` default of `commitItemInstances`; the name `grantLinesSeen` in the settle; the test titles "a trait whose requirement the same Script brings" and "settles at the landing…"; the repeated item helpers in the table test; and the changelog's three call-order lines and the After the AI line that sits outside the Scripts group.
+- **Deferred to the backlog:** an equip that needs a stat that an earlier Effect call raises is refused, also in a later Script. The log names the reason. The code before this spec did the same.

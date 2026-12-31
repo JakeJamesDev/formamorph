@@ -99,6 +99,7 @@ One line per gap:
 
 ### Not sorted yet
 
+- 2026-12-30 · script-landing-order · the item and Effect call order (Q4) · An equip that needs a stat that an earlier Effect call raises is refused, also when a later Script makes the equip, because the Script's item check doesn't read that Effect; the log names the reason, and the code before the spec did the same.
 - 2026-12-30 · world-editor-renders · Redraw table, typing and Find rows · The redraw test has no row for a letter typed with the Test Bench open or a Find search running, and its row for a Find hit covers only the Scripts tab (`src/test/redrawRows/`).
 - 2026-12-30 · world-editor-renders · ticket 12, rename criterion · The rename test reads only the list and the detail, not the Test Bench, Find or a script box (`src/views/WorldEditor.renameParts.test.tsx`).
 - 2026-12-28 · script-chain-gates · Q16 · A kept Stop still lands weather that a switch Script set when Before the AI gave the item that grants its trait, because the held writes keep that weather (`landOnLatest` in `src/lib/turnPipeline/scriptLandingBetweenTurns.ts`). It is older than the spec. Read from the source, not run.

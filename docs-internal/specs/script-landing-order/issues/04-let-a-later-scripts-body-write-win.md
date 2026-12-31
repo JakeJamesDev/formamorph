@@ -1,6 +1,6 @@
 # 04: Let a Later Script's Body Write Win
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-30: a later Script's Body write loses to an item that an earlier Script used
 Blocked by: 03
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
