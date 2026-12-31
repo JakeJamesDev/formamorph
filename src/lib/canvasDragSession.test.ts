@@ -163,38 +163,38 @@ function groupedWorld(n: number): GameLocation[] {
   return world;
 }
 
-/** A drag over a map of `n` locations: each call times a drag's worth of pointer moves, each asking what a
- *  frame of the canvas asks. */
-function dragOver(n: number): () => number {
-  const session = beginCanvasDrag(groupedWorld(n));
-  const frame = (i: number) => {
-    const at = { x: 20 + i * 7, y: 40 + i * 5 };
-    leafTarget(session, "g0c0", at, ["g0c0"]);
-    multiDropIntents(session, [{ id: "g0c0", position: at }]);
+/** The reads of location fields that each call of one drag frame makes on a map of `n` locations. A count of
+ *  work, so machine load cannot change it. */
+function frameReads(n: number): { leaf: number; multi: number } {
+  let reads = 0;
+  const counted = groupedWorld(n).map((location) => new Proxy(location, {
+    get(target, key, receiver) {
+      reads++;
+      return Reflect.get(target, key, receiver) as unknown;
+    },
+  }));
+  const session = beginCanvasDrag(counted);
+  const spent = (call: () => void) => {
+    const before = reads;
+    call();
+    return reads - before;
   };
-  for (let i = 0; i < 3; i++) frame(i);
-  return () => {
-    const start = performance.now();
-    for (let i = 0; i < 20; i++) frame(i);
-    return performance.now() - start;
+  const at = { x: 20, y: 40 };
+  return {
+    leaf: spent(() => leafTarget(session, "g0c0", at, ["g0c0"])),
+    multi: spent(() => multiDropIntents(session, [{ id: "g0c0", position: at }])),
   };
-}
-
-const median = (times: number[]) => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)];
-
-/** The median of each drag's trials, the drags taking turns so a load spike hits both. */
-function medianPair(drags: readonly (() => number)[], runs = 7): number[] {
-  const times = drags.map((): number[] => []);
-  for (let run = 0; run < runs; run++) {
-    for (const [at, drag] of drags.entries()) times[at].push(drag());
-  }
-  return times.map(median);
 }
 
 describe("drag frame cost", () => {
   it("grows in step with the map, not with its square", () => {
-    const [small, large] = medianPair([dragOver(400), dragOver(1600)]);
-    // A map four times the size costs ~4x per frame; a per-location rebuild of the ancestry costs ~16x.
-    expect(large / small).toBeLessThan(9);
+    const small = frameReads(200);
+    const large = frameReads(800);
+    for (const call of ["leaf", "multi"] as const) {
+      // Every location is looked at, so a count below the map size means the counter is not seeing the work.
+      expect(small[call], call).toBeGreaterThanOrEqual(200);
+      // A map four times the size costs ~4x; a per-location rebuild of the ancestry costs ~16x.
+      expect(large[call] / small[call], call).toBeLessThan(5);
+    }
   });
 });
