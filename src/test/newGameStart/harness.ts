@@ -7,6 +7,7 @@ import { createRunControl } from '@/lib/gameActions/runControl';
 import { createGameViewStore } from '@/lib/gameViewState';
 import { libraryPlaceholderSet, primeLibraryRolls, type LibraryCarrier } from '@/lib/libraryPlaceholders';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
+import { parseWorldTools } from '@/lib/tools/worldTools';
 import { migrateWorld } from '@/lib/version';
 import type { Dictionary, Entity, PlaceholderRolls, World } from '@/types';
 import { viewValuesOf, type NewGameRecording } from './recording';
@@ -72,7 +73,7 @@ export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlayth
   // The start reads the authored lists, which the play world holds under the same names.
   const rendered = () => set({
     gameData: {
-      ...playWorld, worldOverview: world.worldOverview, worldScripts: world.scripts ?? [], worldTools: [], entities: playWorld.playEntities,
+      ...playWorld, worldOverview: world.worldOverview, worldScripts: world.scripts ?? [], worldTools: parseWorldTools(world.tools), entities: playWorld.playEntities,
       effects: world.effects ?? [], worldId: world.id, supporterCopy: null, getWorldData: () => reads.world(),
     },
     libraryPersona: { libraryPersona: placeholderSession.library().persona, personaPending: false },
