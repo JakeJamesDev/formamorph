@@ -28,10 +28,7 @@ export const turnParticipantsFrom = (
     const key = JSON.stringify([from, turnId, name]);
     let found = read.meanings.get(key);
     if (!found) {
-      found = from === 'mentions'
-        ? mentionMeaning(name, ids, read.held, saved.given)
-        // A stored name with no id is new, so the old names of the cast do not take it.
-        : storedMeaning(name, ids, read.held, saved.given, from === 'scene');
+      found = (from === 'mentions' ? mentionMeaning : storedMeaning)(name, ids, read.held, saved.given);
       read.meanings.set(key, found);
     }
     return found;

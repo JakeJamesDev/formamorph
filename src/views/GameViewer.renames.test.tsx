@@ -177,7 +177,7 @@ describe('a character renamed after a turn named them', () => {
     expect(described()).toEqual(['Doctor Vance']);
   });
 
-  it.each(['Grumald', 'Grumald Stone'])('leaves the old name to a new character of a later turn: %s', async (name) => {
+  it.each(['Grumald', 'Grumald Stone'])('counts the renamed character for the old name in a later turn: %s', async (name) => {
     // The queue decides who is new only for a turn that described nobody itself.
     localStorage.setItem('FORMAMORPH_describeCharacters', 'false');
     const world = worldOf();
@@ -185,11 +185,10 @@ describe('a character renamed after a turn named them', () => {
     await turn(world, 'Grumald lifts the lantern.');
     rename(true);
     await turn(world, 'The wind drops.');
-    await turn(world, `The baker waves. ${name} nods and says, "I am ${name}." The baker thanks ${name}, then ${name} smiles at the baker.`);
-    expect(met()).toEqual([]);
+    await turn(world, `The baker waves. ${name} nods and says, "I am ${name}." The baker thanks ${name}, then ${name} smiles at the baker. ${VANCE}`);
     act(() => { settings.setDescribeCharacters(true); });
-    await passesEnd(name);
-    expect(described()).toEqual([name]);
+    await passesEnd('Doctor Vance');
+    expect(described()).toEqual(['Doctor Vance']);
     expect(play.discoveredEntities[0].sourceTurnId).toBe(storedTurn().turnId);
   });
 
@@ -288,32 +287,48 @@ describe('a turn stored before a rename between turns', () => {
     expect(manager.queryByText('I kept my watch.')).toBeNull();
   });
 
-  it.each(['true', 'false'])('stays out of the story of a new character who took the name, with Character Diaries %s', async (diaries) => {
-    localStorage.setItem('FORMAMORPH_thinkingMode', 'staged');
-    localStorage.setItem('FORMAMORPH_characterDiaries', diaries);
+  it('gets no new character for its old name, and counts that turn', async () => {
     const world = worldOf({ entities: cast });
     await mount(world);
     await turn(world, 'Grumald lifts the lantern.');
     await idle();
     act(() => { play.setWorldOptionValues((values) => ({ ...values, renamed: true })); });
-    const introduced = 'The baker waves. Grumald nods and says, "I am Grumald." The baker thanks Grumald, then Grumald smiles at the baker.';
-    await turn(world, introduced);
-    await waitFor(() => expect(play.discoveredEntities.map((d) => d.entity.name)).toEqual(['Grumald']));
+    await turn(world, 'Grumald nods and says, "I am Grumald." Doctor Vance nods at Doctor Vance.');
+    await waitFor(() => expect(play.discoveredEntities.map((d) => d.entity.name)).toEqual(['Doctor Vance']));
+    await idle();
+    expect(bodiesWith(DESCRIBES)).toHaveLength(1);
+    expect(storedTurn().entities).toEqual(['Vexora', 'Doctor Vance']);
+  });
+
+  it.each(['true', 'false'])('stays out of the story of a new character with a longer name, with Character Diaries %s', async (diaries) => {
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'staged');
+    localStorage.setItem('FORMAMORPH_characterDiaries', diaries);
+    const world = worldOf({
+      entities: cast,
+      options: [{ ...renamed, onPins: [{ placeholderId: 'who', value: 'Ilsa' }], offPins: [{ placeholderId: 'who', value: 'Guard' }] }],
+      placeholders: worldOf().placeholders!.map((p) => (p.id === 'who' ? { ...p, values: phValues(['Guard', 'Ilsa']) } : p)),
+    });
+    await mount(world);
+    await turn(world, 'The Guard lifts the lantern.');
+    await idle();
+    act(() => { play.setWorldOptionValues((values) => ({ ...values, renamed: true })); });
+    await turn(world, 'The baker waves. Guard Vorn nods and says, "I am Guard Vorn." The baker thanks Guard Vorn, then Guard Vorn smiles at the baker.');
+    await waitFor(() => expect(play.discoveredEntities.map((d) => d.entity.name)).toEqual(['Guard Vorn']));
     await idle();
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Entities' }), { button: 0 });
     const panel = await screen.findByRole('tabpanel', { name: 'Entities' });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Vexora' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ilsa' }));
     await screen.findByRole('dialog');
-    expect(screen.queryAllByRole('button', { name: "Vexora's diary · 1 entry" })).toHaveLength(diaries === 'true' ? 1 : 0);
+    expect(screen.queryAllByRole('button', { name: "Ilsa's diary · 1 entry" })).toHaveLength(diaries === 'true' ? 1 : 0);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     // The first click selects the row, and the second opens it.
-    fireEvent.click(within(panel).getByRole('button', { name: 'Grumald' }));
-    fireEvent.click(within(panel).getByRole('button', { name: 'Grumald' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Guard Vorn' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Guard Vorn' }));
     stubMoveEndpoint('A tall stranger.', {}, 'Square');
     fireEvent.click(await screen.findByRole('button', { name: 'Regenerate' }));
     await waitFor(() => expect(bodiesWith(DESCRIBES)).toHaveLength(1));
-    expect(bodiesWith(DESCRIBES)[0]).toContain('The baker thanks Grumald');
+    expect(bodiesWith(DESCRIBES)[0]).toContain('The baker thanks Guard Vorn');
     expect(bodiesWith(DESCRIBES)[0]).not.toContain('lifts the lantern');
   });
 });

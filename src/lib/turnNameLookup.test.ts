@@ -34,10 +34,9 @@ describe('a name with no character by its id', () => {
     expect(meaningOf('Grumald', undefined, castOf([['guard', 'Vexora'], ['captain', 'Captain Grumald']]), given)).toMatchObject({ id: 'captain' });
   });
 
-  it('goes to who had it before, and not where the reader leaves the old names out', () => {
-    const cast = castOf([['guard', 'Vexora']]);
-    expect(meaningOf('Grumald', undefined, cast, given)).toEqual({ id: 'guard', name: 'Vexora' });
-    expect(meaningOf('Grumald', undefined, cast, given, false)).toBe('new');
+  it('goes to who had it before, also by a shorter spelling', () => {
+    expect(meaningOf('Grumald', undefined, castOf([['guard', 'Vexora']]), given)).toEqual({ id: 'guard', name: 'Vexora' });
+    expect(meaningOf('Vorn', undefined, castOf([['guard', 'Ilsa']]), rows([['guard', 'Captain Vorn']]))).toMatchObject({ id: 'guard' });
   });
 
   it('goes to the character the latest turn gave it to', () => {
@@ -51,8 +50,8 @@ describe('a name with no character by its id', () => {
     expect(meaningOf('Grumald', undefined, cast, rows([['captain', 'Captain Grumald'], ['guard', 'Grumald']]))).toMatchObject({ id: 'guard' });
   });
 
-  it('is a deleted character\'s, also with the old names left out', () => {
-    expect(meaningOf('thessaly', undefined, castOf([['guard', 'Vexora']]), given, false)).toBe('deleted');
+  it('is a deleted character\'s', () => {
+    expect(meaningOf('thessaly', undefined, castOf([['guard', 'Vexora']]), given)).toBe('deleted');
   });
 
   it('is new, or nobody where its turn says so', () => {
@@ -91,15 +90,14 @@ describe('where the name comes from', () => {
   const given = rows([['guard', 'Grumald']]);
 
   it('reads a stored name by its turn, and a mention of a current name as who has it now', () => {
-    expect(storedMeaning('Grumald', { Grumald: 'guard' }, cast, given, false)).toMatchObject({ id: 'guard' });
+    expect(storedMeaning('Grumald', { Grumald: 'guard' }, cast, given)).toMatchObject({ id: 'guard' });
     expect(mentionMeaning('Grumald', { Grumald: 'guard' }, cast, given)).toMatchObject({ id: 'baker' });
   });
 
-  it('leaves the old names out of a stored name that the turn has no id for, by the caller\'s choice only', () => {
+  it('takes the old names for a stored name that the turn has no id for', () => {
     const renamed = castOf([['guard', 'Vexora']]);
-    expect(storedMeaning('Grumald', {}, renamed, given, false)).toBe('new');
-    expect(storedMeaning('Grumald', {}, renamed, given, true)).toMatchObject({ id: 'guard' });
-    expect(storedMeaning('Grumald', { Grumald: null }, renamed, given, false)).toMatchObject({ id: 'guard' });
+    expect(storedMeaning('Grumald', {}, renamed, given)).toMatchObject({ id: 'guard' });
+    expect(storedMeaning('Grumald', { Grumald: null }, renamed, given)).toMatchObject({ id: 'guard' });
     expect(mentionMeaning('Grumald', {}, renamed, given)).toMatchObject({ id: 'guard' });
   });
 });

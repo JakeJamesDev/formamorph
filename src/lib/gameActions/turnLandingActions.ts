@@ -594,7 +594,7 @@ export const turnLandingOver = (deps: TurnLandingDeps) => {
       mode: 'live', commit: turnCommit, signal, location: turn.location, thresholdStats: playedSideAt(r, start), context: turn.context,
       entityMove: turn.entityMove, prose: turn.prose, told: turn.told, queuedChanges: turn.queuedChanges, action: turn.action, onCallWorld: turn.onCallWorld,
       entities: r.cast(undefined, names).entities, allEntities: r.allEntities(undefined, names), locations: r.places(undefined, names).locations,
-      former: running.reads.names?.former.characters,
+      former: [...running.reads.names?.former.characters ?? [], ...turn.context.oldNames?.rowsIn(turn.prose) ?? []],
     }, landingOf(running, () => toolCalls?.armed('after') ?? [], start.runtimeItems, undefined, start),
     turnScripts({}, { live: liveOutputSource(running) }));
     if (run.landingController.current?.signal === signal) run.landingController.current = null;

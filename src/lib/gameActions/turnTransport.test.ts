@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { TTSModalHandle } from '@/components/game/TTSModal';
 import type { NarrationEvent } from '@/lib/aiRequest/narrationStream';
+import type { CastNames } from '@/lib/castNames';
 import type { TransportFailure } from '@/lib/aiRequest/requestTransport';
 import { createGameViewStore } from '@/lib/gameViewState';
 import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import type { CantFitLanding } from '@/lib/hostedAi/cantFitTurn';
+import { oldNamesOf } from '@/lib/oldNames';
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
 import type { PlayWorld } from '@/lib/playReads';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
@@ -15,7 +17,7 @@ import { startRunningTurn } from '@/lib/turnPipeline/runningTurn';
 import { sseFrame, sseResponse, sseTokens, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import { statCodeTurnOf } from '@/test/statCodeTurnFixture';
 import { waitSoon } from '@/test/waitSoon';
-import type { ChatMessage, GameLocation, Script } from '@/types';
+import type { ChatMessage, Entity, GameLocation, Script } from '@/types';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
 import { turnTransportOver, type TransportSettings, type TurnFailureNotice, type TurnTransportDeps } from './turnTransport';
@@ -243,6 +245,21 @@ describe('turn transport', () => {
     await expect(t.send({ type: 'choices' })).rejects.toThrow();
     logged.mockRestore();
     expect(t.failures[0].landing).toEqual({ subject: { kind: 'location', name: 'Harbor' }, benchTab: 'aiContext', locationId: 'harbor' });
+  });
+
+  it('lists a renamed character while the reply still uses the old name', async () => {
+    const t = setup();
+    startTurn(t);
+    const vexora = { id: 'guard', name: 'Vexora' } as Entity;
+    t.run.sceneListContext.current = {
+      cast: null, prior: '', names: { current: { characters: [vexora] }, former: { characters: [] } } as unknown as CastNames, // only the two character lists are read
+      old: oldNamesOf([{ id: 'guard', name: 'Grumald' }], [vexora], [vexora]),
+    };
+    t.respond(() => Promise.resolve(sseResponse(sseTokens(['Grumald lifts the lantern. ']))));
+
+    await t.send();
+
+    expect(t.playStore.get('visibleEntities').map(({ name }) => name)).toEqual(['Vexora']);
   });
 
   it('on a Stop mid-stream cancels read-aloud and the reveal, and neither settles the narration nor releases the choices', async () => {

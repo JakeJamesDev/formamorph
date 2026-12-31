@@ -7,6 +7,7 @@ import { FLAT_HOURS_PER_TURN, readingHours } from '@/lib/gameClock';
 import { materializeDiscoveredEntity } from '@/lib/runtimeCharacters';
 import { withIdsFor, withNameOf } from '@/lib/characterIds';
 import { sameCharacterName } from '@/lib/entityMatch';
+import type { OldNames } from '@/lib/oldNames';
 import { randomUUID } from '@/lib/uuid';
 import type { FoundSkillUse, SkillScene } from '@/lib/skillPass';
 import type { parseStatUpdates } from '@/lib/statChanges';
@@ -70,6 +71,8 @@ export interface TurnCommitContext {
   codeWrites?: WorldWrites;
   /** Names a code discovery leaves alone: every entity's, and the ones the player deleted. Absent ⇒ none. */
   heldNames?: readonly string[];
+  /** The names the cast had on earlier turns. A `discover` of one adds nobody. */
+  oldNames?: OldNames;
   /** Who the turn's participants and diaries can name, for the ids it saves. */
   cast: readonly Pick<Entity, 'id' | 'name'>[];
   /** Entity id → the name its diary entries go under, for the code's `diary` lines. */
@@ -342,7 +345,8 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
   }
 
   const newEntityId = context.newEntityId ?? randomUUID;
-  const held = (name: string) => [...context.heldNames ?? [], ...context.knownDiscoveredNames].some((known) => sameCharacterName(known, name));
+  const held = (name: string) => [...context.heldNames ?? [], ...context.knownDiscoveredNames].some((known) => sameCharacterName(known, name))
+    || !!context.oldNames?.holds(name);
   let entities = turn.entities ?? [];
   for (const { name, description } of writes.discover ?? []) {
     if (held(name)) continue;

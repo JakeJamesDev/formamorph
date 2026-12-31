@@ -1,6 +1,7 @@
 import type { Entity, GameLocation, SceneEntity } from "@/types";
 import { idsAt, positionsIn } from "../entityPlaces";
 import { castNamesIn, looseNamesIn } from "../castNames";
+import type { OldNames } from "../oldNames";
 import { matchNames, matchNamesLoose, sameCharacterName, stripQuotedSpeech } from "../entityMatch";
 import { extractCharacterCandidates, collectCandidateEvidence, type CandidateExclusions } from "../characterCandidates";
 import { buildSceneList, type DirectorCastMember } from "../stagedPlanning";
@@ -31,6 +32,8 @@ export interface NarrationReadingInput {
   hiddenEntityIds?: readonly string[];
   /** Characters the turn renamed, as they read before. The narration can still use those names. */
   former?: readonly Entity[];
+  /** The names characters had on earlier turns, which the narration can still use. */
+  old?: OldNames;
 }
 
 export interface NarrationReading {
@@ -58,15 +61,19 @@ export interface NarrationReading {
  * governs.
  */
 export function readNarration(input: NarrationReadingInput): NarrationReading {
-  const { narration, priorNarration, entities, directorCandidates, adHocCandidates, exclusions, sceneCast, mentionReading, former } = input;
+  const { narration, priorNarration, entities, directorCandidates, adHocCandidates, exclusions, sceneCast, mentionReading, former = [], old } = input;
   const isHidden = hiddenNameCheck(input.hiddenEntityIds, entities);
 
   const prose = stripQuotedSpeech(narration);
-  const narratedNames = extractCharacterCandidates(prose, exclusions, collectCandidateEvidence(priorNarration));
+  const inProse = [...former, ...old?.rowsIn(prose) ?? []];
+  const inNarration = [...former, ...old?.rowsIn(narration) ?? []];
+  // An old name counts by the match below, and only where this reply has it: earlier turns keep its evidence.
+  const narratedNames = extractCharacterCandidates(prose, exclusions, collectCandidateEvidence(priorNarration))
+    .filter((name) => !old || old.nameNow(name) === name);
   const participants = [
     ...new Set([
-      ...castNamesIn(prose, entities, former),
-      ...looseNamesIn(narration, directorCandidates, entities, former),
+      ...castNamesIn(prose, entities, inProse),
+      ...looseNamesIn(narration, directorCandidates, entities, inNarration),
       ...matchNames(narration, adHocCandidates),
       ...narratedNames,
       ...readingParticipants(narration, mentionReading, entities),
@@ -78,7 +85,7 @@ export function readNarration(input: NarrationReadingInput): NarrationReading {
   // too: buildSceneList resolves against KNOWN entities, so a character being discovered this very turn would
   // otherwise be missing from the panel until the next turn — the describe request lands moments later and the
   // row goes live in place.
-  const sceneList = buildSceneList({ cast: sceneCast, entities, former, narrationSoFar: narration, priorNarration });
+  const sceneList = buildSceneList({ cast: sceneCast, entities, former: inNarration, narrationSoFar: narration, priorNarration });
   const sceneNames = new Set(sceneList.map((se) => se.name.toLowerCase()));
   const visibleEntities = [
     ...sceneList,
@@ -98,6 +105,8 @@ export interface EditedNarrationInput {
   previousScene: SceneEntity[];
   /** The edited turn's `hiddenEntityIds`. */
   hiddenEntityIds?: readonly string[];
+  /** The names characters had on earlier turns, which the narration can still use. */
+  old?: OldNames;
 }
 
 /**

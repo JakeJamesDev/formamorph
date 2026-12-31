@@ -19,6 +19,7 @@ import { harborWorld } from '@/test/harborWorld';
 import { playedGame, playedGameSuite, reopened, type PlayedGame, type PlayedGameOptions } from '@/test/playedGame';
 import type { AITurnResult, BooleanWorldOption, Entity, PersonaRef, SaveRecord, Script, World } from '@/types';
 import { playReadsFrom } from './playReadsFrom';
+import { rescanNarrationOver } from './narrationToolActions';
 
 /** A character's past after the author edits the world of a saved game: its turns, its diary and its place In Scene.
  *  Who gets a description, and the diaries a pass writes, are in `GameViewer.worldEdits.test.tsx`. */
@@ -145,6 +146,95 @@ describe('a character renamed in the World Editor', () => {
     await game.setOption('here', off, on);
     expect(inScene()).toEqual(['Vexora']);
     expect(diaries()).toEqual([['Vexora', 'guard', ['I kept my watch.']]]);
+  });
+});
+
+describe('an old name in a new reply', () => {
+  /** A reply that names `name` as someone who acts, so that the reader takes it for a character. */
+  const acts = (name: string) => `The wind drops. ${name} nods and says, "I am ${name}." The wind thanks ${name}, then ${name} smiles at the wind.`;
+  const renamed = async (over: PlayedGameOptions = {}, scripts: Script[] = []) => {
+    open(worldOf([character('guard', 'Grumald')], { scripts }), over);
+    await turn('Grumald lifts the lantern.');
+    await edited(worldOf([character('guard', 'Vexora')], { scripts }));
+    // Saved games reopen with the default options.
+    if (over.thinkingMode) {
+      const record = await game.save('Staged');
+      game.unmount();
+      game = await reopened(record, worldOf([character('guard', 'Vexora')], { scripts }), { ...options, ...over });
+    }
+  };
+  const last = () => stored().at(-1)!;
+
+  it.each(['Grumald', 'Grumald Stone'])('counts the renamed character: %s', async (name) => {
+    await renamed();
+    await turn(acts(name));
+    expect(last().entities).toEqual(['Vexora']);
+    expect(last().characterIds).toEqual({ Vexora: 'guard' });
+    expect(onScreen()).toEqual(['Vexora']);
+    expect(dueDiaries(game.state().fullMessageHistory, reads().participants()).map((due) => due.name)).toContain('Vexora');
+    expect(dueDiscoveries(game.state().fullMessageHistory, ['Vexora'], reads().participants())).toEqual([]);
+  });
+
+  it('counts whoever has the name now', async () => {
+    open(worldOf([character('guard', 'Grumald')]));
+    await turn('Grumald lifts the lantern.');
+    await edited(worldOf([character('guard', 'Vexora'), character('baker', 'Grumald')]));
+    await turn(acts('Grumald'));
+    expect(last().entities).toEqual(['Grumald']);
+    expect(last().characterIds).toEqual({ Grumald: 'baker' });
+  });
+
+  it('leaves a longer name of everyday words to a new character', async () => {
+    open(worldOf([character('guard', 'Guard')]));
+    await turn('The Guard lifts the lantern.');
+    await edited(worldOf([character('guard', 'Ilsa')]));
+    await turn(acts('Guard Vorn'));
+    expect(last().entities).toEqual(['Guard Vorn']);
+    expect(onScreen()).toEqual(['Guard Vorn']);
+    await turn('The Guard waves.');
+    expect(last().entities).toContain('Ilsa');
+  });
+
+  it('puts the renamed character on screen once when the planner casts the old name', async () => {
+    await renamed({ thinkingMode: 'staged' });
+    await turn('Grumald waits by the well.\nCast:\n- Grumald - by the well\n- Vexora - by the well');
+    expect(last().entities).toEqual(['Vexora']);
+    expect(game.state().visibleEntities.map(({ name }) => name)).toEqual(['Vexora']);
+  });
+
+  it('counts the renamed character after an edit of the story', async () => {
+    await renamed();
+    await turn('The wind drops.');
+    rescanNarrationOver({ playStore: game.playStore, play: game.host.play, run: game.host.run }, 2, acts('Grumald'));
+    expect(last().characterIds).toEqual({ Vexora: 'guard' });
+    expect(onScreen()).toEqual(['Vexora']);
+  });
+
+  it.each(['turn', 'edit'])('meets the renamed character by the old name, in a %s', async (way) => {
+    // Named while elsewhere, so not met until they come to the square.
+    open(worldOf([character('guard', 'Grumald', { locations: ['elsewhere'] })]));
+    await turn('Grumald lifts the lantern.');
+    await edited(worldOf([character('guard', 'Vexora')]));
+    await turn('The wind drops.');
+    expect(game.state().metEntities).not.toContain('guard');
+    if (way === 'turn') await turn(acts('Grumald'));
+    else rescanNarrationOver({ playStore: game.playStore, play: game.host.play, run: game.host.run }, 2, acts('Grumald'));
+    expect(game.state().metEntities).toContain('guard');
+  });
+
+  it('counts the renamed character after a re-roll of the narration', async () => {
+    await renamed();
+    await turn('The wind drops.');
+    narrate = acts('Grumald');
+    await game.rerollNarration();
+    expect(last().entities).toEqual(['Vexora']);
+  });
+
+  it('adds nobody when a script discovers it', async () => {
+    await renamed({}, [{ id: 'found', timing: 'after', code: "if (turn.number === 2) { discover('Grumald', 'A guard.'); }" }]);
+    await turn('The wind drops.');
+    expect(last().entities ?? []).toEqual([]);
+    expect(game.state().discoveredEntities).toEqual([]);
   });
 });
 

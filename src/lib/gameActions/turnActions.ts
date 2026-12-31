@@ -3,7 +3,7 @@ import type { FamilyShape } from './familyShape';
 import { meetNamedOver } from './narrationToolActions';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
-import { adoptingCastFrom } from './heldCastFrom';
+import { adoptingCastFrom, heldCastFrom } from './heldCastFrom';
 import { turnParticipantsFrom } from './turnParticipantsFrom';
 import { playSignalOf, type RunControl } from './runControl';
 import { type LandedQueue, type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
@@ -67,6 +67,8 @@ import { MESSAGES_PER_PAGE, placeSnapshot, snapshotPageIndex } from '@/lib/turnH
 import { type TurnCommitContext, computeTurnCommit, entityMovesOf } from '@/lib/turnPipeline/computeTurnCommit';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { presentSceneEntities, readNarration, splitParticipants } from '@/lib/turnPipeline/narrationReading';
+import { oldNamesOf } from '@/lib/oldNames';
+import { savedIdsOf } from '@/lib/turnNameLookup';
 import { recordParityTurn } from '@/lib/turnPipeline/parityRecorder';
 import { createPendingRequests } from '@/lib/turnPipeline/pendingRequests';
 import { planHasPass, planTurn } from '@/lib/turnPipeline/planTurn';
@@ -809,11 +811,20 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         });
       };
 
+      /** The names the cast had on earlier turns, for reading this turn's replies. */
+      const oldNames = () => {
+        const { characters } = castNames.current;
+        return oldNamesOf(savedIdsOf(fullMessageHistory).given, heldCastFrom(sentStore, start.play, run, characters).named, characters);
+      };
+
       /** Fold one planner answer's cast into the turn's candidate sets and live scene cast. */
       const classifyPlannerCast = (cast: DirectorCastMember[]) => {
         const castNow = cast.map((member) => ({ ...member, name: nameNow(castNames, member.name) }));
-        const classified = classifyCast(castNow, named.allEntities, named.playerNames);
-        flaggedCast = classified.flaggedCast;
+        // The grounding block keeps the planner's own words; the cast on stage takes each old name's character.
+        const { flaggedCast: flagged } = classifyCast(castNow, named.allEntities, named.playerNames);
+        const old = oldNames();
+        const classified = classifyCast(castNow.map((member) => ({ ...member, name: old.nameNow(member.name) })), named.allEntities, named.playerNames);
+        flaggedCast = flagged;
         playerInFrame = classified.flaggedCast.some((c) => c.isPlayer);
         directorCandidates = classified.directorCandidates;
         adHocCandidates = classified.adHocCandidates;
@@ -824,11 +835,13 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       /** What the narration confirms: who took part and who is on screen. Where the player ends the turn
        *  settles once any narrated move has answered. */
       const applyNarrationReading = (narration: string): Partial<TurnMaterial> => {
+        const old = oldNames();
         const reading = readNarration({
           narration,
           priorNarration,
           entities: named.allEntities,
           former: castNames.former.characters,
+          old,
           directorCandidates,
           adHocCandidates,
           exclusions: { ...named.exclusions, suppressed: suppressedCharacterNames },
@@ -861,7 +874,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           changeLocation(turnLocation);
           addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: turnLocation.name }));
         }
-        meetNamed(turnNarration, (turnLocation ?? currentLocation)?.id, startReads, [...named.allEntities, ...castNames.former.characters]);
+        meetNamed(turnNarration, (turnLocation ?? currentLocation)?.id, startReads, [...named.allEntities, ...castNames.former.characters, ...oldNames().rowsIn(turnNarration)]);
         const sceneEntities = presentSceneEntities(
           named.allEntities,
           turnParticipants,
@@ -993,7 +1006,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
             // Hand the streaming narration (inside sendAiRequest) this turn's scene-list inputs so it can
             // keep the Entities tab live per sentence.
             narrationSent = true;
-            run.sceneListContext.current = { cast: sceneCast, prior: priorNarration, hidden: hiddenAtNarration, names: castNames };
+            run.sceneListContext.current = { cast: sceneCast, prior: priorNarration, hidden: hiddenAtNarration, names: castNames, old: oldNames() };
             if (!ctxStale) return;
             ctxStale = false;
             // A Planning On Call write landed after the prompt was built, so the narration reads it (Q44, Q52).
@@ -1219,6 +1232,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         codeWrites: turnWorldWrites,
         heldNames: [...named.entities, ...castNames.former.characters].map((entity) => entity.name).concat(suppressedCharacterNames),
         cast: named.allEntities,
+        oldNames: oldNames(),
         diaryNames: named.diaryNames,
         hiddenEntityIds: hiddenAtNarration,
         toolCalls: worldToolTurn.calls(),

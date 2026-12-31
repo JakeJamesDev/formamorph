@@ -56,15 +56,12 @@ export function savedIdsOf(history: readonly ChatMessage[]): SavedIds {
 const exactIn = (rows: readonly Named[], name: string) => rows.find((row) => nameKey(row.name) === nameKey(name));
 
 /** Finds `name` among names of before: the same one, else a looser match. A name of everyday words matches as a whole only. */
-const formerIn = (rows: readonly Named[], name: string) =>
+export const formerIn = (rows: readonly Named[], name: string) =>
   exactIn(rows, name) ?? rows.find((row) => !isEverydayName(row.name) && sameCharacterName(row.name, name));
 
-/**
- * The character `name` means. `id` is the one its turn saved: null for nobody, undefined for none. `formerNames` false
- * leaves out the names that characters in the cast had before.
- */
+/** The character `name` means. `id` is the one its turn saved: null for nobody, undefined for none. */
 export function meaningOf(
-  name: string, id: string | null | undefined, { named, isHeld }: LookupCast, given: readonly Named[], formerNames = true,
+  name: string, id: string | null | undefined, { named, isHeld }: LookupCast, given: readonly Named[],
 ): NameMeaning {
   const character = (held: string): NameMeaning => ({ id: held, name: named.find((row) => row.id === held)?.name });
   if (typeof id === 'string' && isHeld(id)) return character(id);
@@ -72,20 +69,16 @@ export function meaningOf(
   const now = exactIn(named, name) ?? (deleted ? undefined : named.find((row) => sameCharacterName(row.name, name)));
   if (now) return now;
   if (deleted) return 'deleted';
-  const before = formerNames ? formerIn(given.filter((row) => isHeld(row.id)), name) : undefined;
+  const before = formerIn(given.filter((row) => isHeld(row.id)), name);
   if (before) return character(before.id);
   if (formerIn(given.filter((row) => !isHeld(row.id)), name)) return 'deleted';
   return id === null ? 'nobody' : 'new';
 }
 
 /** The meaning of a name that a turn with `ids` stored. */
-export const storedMeaning = (
-  name: string, ids: CharacterIds, cast: LookupCast, given: readonly Named[], formerNames: boolean,
-): NameMeaning => {
-  const id = idUnder(ids, name);
-  return meaningOf(name, id, cast, given, formerNames || id !== undefined);
-};
+export const storedMeaning = (name: string, ids: CharacterIds, cast: LookupCast, given: readonly Named[]): NameMeaning =>
+  meaningOf(name, idUnder(ids, name), cast, given);
 
 /** The meaning of a name that Character Mentions adds to a turn with `ids`: a current name, or a spelling from the prose. */
 export const mentionMeaning = (name: string, ids: CharacterIds, cast: LookupCast, given: readonly Named[]): NameMeaning =>
-  exactIn(cast.named, name) ?? storedMeaning(name, ids, cast, given, true);
+  exactIn(cast.named, name) ?? storedMeaning(name, ids, cast, given);

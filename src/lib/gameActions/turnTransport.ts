@@ -286,10 +286,10 @@ export const turnTransportOver = ({ playStore, viewStore, play, run, statCode, p
    */
   const sceneListListenerOver = (sent: ReturnType<ReturnType<typeof playReadsFrom>['allEntities']>): NarrationListener => (event) => {
     if (event.type !== 'display' || !event.boundary) return;
-    const { cast, prior, hidden, names } = run.sceneListContext.current;
+    const { cast, prior, hidden, names, old } = run.sceneListContext.current;
     const entities = names ? [...names.current.characters] : sent;
     const isHidden = hiddenNameCheck(hidden, entities);
-    playStore.set('visibleEntities', (previous) => buildSceneList({ cast, entities, former: names?.former.characters, narrationSoFar: event.text, priorNarration: prior, previous })
+    playStore.set('visibleEntities', (previous) => buildSceneList({ cast, entities, former: [...names?.former.characters ?? [], ...old?.rowsIn(event.text) ?? []], narrationSoFar: event.text, priorNarration: prior, previous })
       .filter((row) => !isHidden(row.name)));
   };
 

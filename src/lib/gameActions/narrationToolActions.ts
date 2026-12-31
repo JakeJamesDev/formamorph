@@ -28,6 +28,10 @@ import { turnPage } from '@/lib/actionAttachments';
 import type { CandidateExclusions } from '@/lib/characterCandidates';
 import type { Entity } from '@/types';
 import { readEditedNarration } from '@/lib/turnPipeline/narrationReading';
+import type { OldNames } from '@/lib/oldNames';
+import { oldNamesOf } from '@/lib/oldNames';
+import { savedIdsOf } from '@/lib/turnNameLookup';
+import { heldCastFrom } from './heldCastFrom';
 import type { FamilyShape } from './familyShape';
 import type { TurnTransport } from './turnTransport';
 import type { PlayContext } from './playContext';
@@ -130,7 +134,7 @@ export const meetNamedOver = (
  * its names. Discovered entities are left alone: a name the edit removed only leaves the list.
  */
 export const rescanSceneOver = (
-  playStore: PlaythroughStore, names: { entities: Entity[]; exclusions: CandidateExclusions }, page: number, narration: string,
+  playStore: PlaythroughStore, names: { entities: Entity[]; exclusions: CandidateExclusions; old?: OldNames }, page: number, narration: string,
 ): string[] => {
   const history = playStore.get('fullMessageHistory');
   const assistant = pageAssistantIndex(page, 2);
@@ -163,12 +167,15 @@ export const rescanSceneOver = (
 export const rescanNarrationOver = (deps: Pick<NarrationToolDeps, 'playStore' | 'play' | 'run'>, page: number, narration: string): string[] => {
   const { playStore, play, run } = deps;
   const reads = playReadsFrom(playStore.snapshot(), play, run);
+  const old = oldNamesOf(savedIdsOf(playStore.get('fullMessageHistory')).given, heldCastFrom(playStore.snapshot(), play, run, reads.allEntities()).named, reads.allEntities());
   const participants = rescanSceneOver(
     playStore,
-    { entities: reads.allEntities(), exclusions: { ...reads.exclusions(), suppressed: playStore.get('suppressedCharacterNames') } },
+    { entities: reads.allEntities(), exclusions: { ...reads.exclusions(), suppressed: playStore.get('suppressedCharacterNames') }, old },
     page, narration,
   );
-  if (page === pageCount(playStore.get('fullMessageHistory').length)) meetNamedOver(deps, narration, playStore.get('currentLocation')?.id);
+  if (page === pageCount(playStore.get('fullMessageHistory').length)) {
+    meetNamedOver(deps, narration, playStore.get('currentLocation')?.id, undefined, [...reads.allEntities(), ...old.rowsIn(narration)]);
+  }
   return participants;
 };
 

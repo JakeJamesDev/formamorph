@@ -104,7 +104,7 @@ Q3 replaces a choice in a323943fd, which left an old name free for a new charact
 - Each later write of a name to a turn updates the map in the same write: a script's rename at the end of the turn, a script's diary line, a diary pass, an edit of the story and a re-roll.
 - A name with no id in the cast takes the id of the one character that has the same name now, ignoring case. This covers null, a gone id and a name that is not in the map (Q6, Q12).
 - The game does this on every load, when a turn lands and when a new character gets its description.
-- If two characters have the name, it stays as it is. A looser match is made at each read and is never saved.
+- If two characters have the name, it stays as it is. A looser match is made at each read and is never saved, except by the load fill.
 - A character that a turn introduced gives its id only to that turn and later ones. A re-roll that drops the character then drops every turn with its id. Earlier turns find it by name.
 - The landing still stores the names from the end of the turn. It now renames script diary lines and the map as well.
 - A later write uses the name that the turn's map already gives the character. Otherwise it uses the current name.
@@ -138,6 +138,8 @@ Q3 replaces a choice in a323943fd, which left an old name free for a new charact
 - This covers the live turn, the planner's cast, an edited story and the re-rolls.
 - A longer spelling, such as "Grumald Stone", follows the rule for current names, except for everyday words (Q13).
 - The turn stores the current name.
+- When the planner casts an old name, the staged passes get the character that has it, as they do for a rename inside the turn. Q4 covers the wording of prompts and the story text, not which character a pass is about.
+- A re-roll of the narration keeps the names that the replaced turn held. Ticket 05 builds this for old and deleted names together.
 
 **Deleted characters (Q2, Q7)**
 
@@ -155,6 +157,10 @@ Q3 replaces a choice in a323943fd, which left an old name free for a new charact
 - For each turn without a map, the step looks a name up in that turn's page snapshots, then through the lookup above. A deleted character's name gets that character's id.
 - It reads the snapshots only when a character's name holds a placeholder.
 - A name that matches nobody gets null. On the last turn it stays out of the map, so it can still be described. The last turn is the last one in the loaded save.
+- The fill saves the id of a looser match when exactly one character matches and the shorter name is not made of everyday words. It is the one step that saves a looser match. Any other looser match gets null, and each read still finds it.
+- A name that two characters have now gets null, also on the last turn. Each read gives the first one, as today. Null keeps the name from a description after both are renamed.
+- A name that only a character from a later turn matches stays out of the map, so a regenerate of that later turn makes it due again.
+- A turn from before v2.0 has no turn id. It gets the map but no id, because an id would start a digest request for each such turn. Its names still count as old names of their characters. Its on-screen list goes by name until the next turn.
 
 **Documents**
 

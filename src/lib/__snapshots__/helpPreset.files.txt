@@ -412,6 +412,7 @@ src/lib/nameKey.ts
 src/lib/namedMemories.ts
 src/lib/narrationRevealConfig.ts
 src/lib/oklab.ts
+src/lib/oldNames.ts
 src/lib/onMap.ts
 src/lib/openingCondition.ts
 src/lib/openingNameCode.ts
@@ -641,6 +642,7 @@ src/lib/ttsChunks.ts
 src/lib/turnBanding.ts
 src/lib/turnDigest.ts
 src/lib/turnHistory.ts
+src/lib/turnNameLookup.ts
 src/lib/turnParticipants.ts
 src/lib/turnPipeline/computeTurnCommit.ts
 src/lib/turnPipeline/inventoryPassLanding.ts
