@@ -98,6 +98,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **After the AI scripts now wait for the trait scripts that the story's item changes and Skills start.** They read the Options, weather and stats those scripts set, in Regenerate Stats too. The next prompt also waits after a Before the AI script or an On Call Tool.
     - **When a script uses an item, the log now shows each Effect and stat change once.** Before, each line appeared twice. The stats themselves changed only once.
     - **An entity or location that a script renames before the reply now stays in the scene that same turn.** The game finds it by its new name and its old one. This covers Before the AI scripts, On Call Tools, and names that an Option or a placeholder pin sets.
+    - **A script's item and Effect calls now apply in the order you wrote them.** Remove Poisoned, then use a vial that applies it, and the persona is Poisoned. Before, the game applied them in an order of its own. Regenerate Stats follows the same order, except for calls saved in older saves.
   - **Openings:**
     - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
     - **Regenerating page one draws from the same openings as your start, and keeps traits you switched before your first action.** The draw follows those switches. Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.

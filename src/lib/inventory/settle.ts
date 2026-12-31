@@ -13,7 +13,7 @@ import { instanceSighting, sameWhere, seenItemName, storedSighting, type SourceS
 import { inAuthoredOrder, isHidden, traitOrderIndex } from '@/lib/traitEffects';
 import { playedEntityIds } from '@/lib/scope';
 import {
-  entityStatTraitsInForce, setGrantedTraits, settleTraits, traitForceScope, traitGateInput, traitNameIn, traitSwitchLog,
+  entityStatTraitsInForce, setGrantedTraits, settleTraits, traitForceScope, traitGateInput, traitGates, traitNameIn, traitSwitchLog,
   type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from '@/lib/traitRuntime';
 import type { RequirementState } from '@/lib/traitGates';
@@ -28,6 +28,7 @@ import type {
   StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
 import type { StoredSighting } from '@/lib/items';
+import { callGroups, type CallGroup, type ScriptCall } from './scriptCalls';
 import { heldWants, rowsByHolder, statOwnerOf, statRowOwnerOf, type ItemUse } from './effects';
 import type { ItemScriptEvent } from './index';
 import { grantKey, wantedGrants } from './grants';
@@ -47,10 +48,10 @@ export interface InventorySettleState {
   ledger: ItemEffectLedger | undefined;
   /** The Modifier copies held before the change. Absent ⇒ none. */
   modifiers?: ModifierLedger;
-  /** The uses this settle starts, from the validator's result. */
+  /** The uses this settle starts with its first group, from the validator's result. A Script's come in `calls`. */
   itemUses?: readonly ItemUse[];
-  /** The script Effect writes this settle lands, in call order, after the uses' Effects. */
-  effectWrites?: readonly EffectCodeWrite[];
+  /** The item and Effect calls of the Scripts this settle lands, in call order. */
+  calls?: readonly ScriptCall[];
   /** The Effects a Skill Use applies, before any item use's. */
   applications?: readonly EffectApplication[];
   /** A Skill Use's stat rows, which land once the grants hold. */
@@ -280,71 +281,106 @@ function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[
     }];
   });
 
-  /** One pass: grants and stat effects from `effectInstances`, then the trait gates, which read `instances`. `itemUses` start
-   *  their After Use rows and `codeWrites` land, so only one pass gets them. */
+  /** One pass: grants and stat effects from `effectInstances`, group by group, then the trait gates, which read `instances`.
+   *  `groups` start their uses' After Use rows and land their Effect calls, so only one pass gets them. The rest of what
+   *  the pass brings in line lands with the first group. */
   const pass = (
-    state: Omit<InventorySettleState, 'instances'>, effectInstances: readonly ItemInstance[], instances: readonly ItemInstance[], itemUses?: readonly ItemUse[],
-    codeWrites?: readonly EffectCodeWrite[],
+    state: Omit<InventorySettleState, 'instances'>, effectInstances: readonly ItemInstance[], instances: readonly ItemInstance[],
+    groups: readonly CallGroup[] = callGroups([]),
   ): Pass => {
     const tw = traitWorld(instances);
     const now = state.now ?? 0;
-    const statsBefore = state.traits.entityStats ?? {};
-    const { firstObtained, firsts } = firstObtainsOf(effectInstances, state.ledger?.firstObtained ?? {}, statsBefore);
-    const acts = actsOf(itemUses ?? [], firsts, statsBefore);
-    const applications = [...state.applications ?? [], ...applicationsOf(acts)];
-    const writes = codeWrites && writesOf(codeWrites, statsBefore);
-    const wants = heldWants(effectInstances, { items: world.items, entities: world.entities, ...(persona && { persona }) }, statsBefore);
+    const startStats = state.traits.entityStats ?? {};
+    const { firstObtained, firsts } = firstObtainsOf(effectInstances, state.ledger?.firstObtained ?? {}, startStats);
+    const wants = heldWants(effectInstances, { items: world.items, entities: world.entities, ...(persona && { persona }) }, startStats);
     const modifierWorld = { effects: world.effects, items: world.items, names: world.names };
     const before = chainOf(state.traits, effectInstances, tw, state.ledger, state.modifiers);
-    // The Effects and timed rows start first, so the grants and the bounds read the copies they start.
-    const applied = settleModifiers(
-      {
-        ledger: state.modifiers, entityStats: statsBefore, now, heldEffects: wants.heldEffects, traitEffects: before.effects, applications,
-        rowApplications: rowApplicationsOf(acts, true), ...(writes && { writes }),
-      },
-      modifierWorld, (id) => entityStatTraitsInForce(state.traits.ownedTraits, tw, id),
-    );
-    const traitsIn = applied.entityStats === statsBefore ? state.traits : { ...state.traits, entityStats: applied.entityStats };
-    const grants = grantsOf(effectInstances, tw, state.ledger, itemUses, applied.ledger, applied.instantTraits);
-    const chain = traitChain(traitsIn, grants.held, chainWorld(tw));
-    const granted = setGrantedTraits(traitsIn, chain.held, tw);
+    let traits = state.traits;
+    let modifiers = state.modifiers ?? {};
+    let firstObtainTraits = state.ledger?.firstObtainTraits ?? {};
+    const bodyWrites: Record<string, BodyPick> = {};
     const log: string[] = [];
-    const granting: GrantLine[] = [];
-    for (const { ownerId, trait, on } of granted.switched) {
-      if (isHidden(trait)) continue;
-      const key = grantKey(ownerId, trait.id);
-      const source = grants.sources.get(key) ?? (chain.sources.has(key) ? undefined : lastSources.get(key));
-      const name = source && seenItemName(source.item, source);
-      const byTrait = source ? undefined : chain.sources.get(key) ?? grantingTrait(ownerId, trait.id, chainWorld(tw));
-      const traitBy = byTrait && !isHidden(byTrait.trait) ? traitNameIn(tw, byTrait.trait.id, nameOf, byTrait.ownerId) ?? byTrait.trait.name : undefined;
-      const by = source ? (name ? resolve(name) : i18n.t(($) => $.game.inventoryLog.anItem)) : traitBy;
-      for (const line of traitSwitchLog(traitNameIn(tw, trait.id, nameOf, ownerId) ?? trait.name, on ? 'on' : 'off', [], by)) {
-        granting.push({ ownerId, traitId: trait.id, on, at: log.length });
-        log.push(line);
+    const grantLines: GrantLine[] = [];
+    const notes: string[] = [];
+    const changes: EffectEvent[] = [];
+    const unmoved: EffectApplication[] = [];
+    // Every group reads the held rows again, so a row's diagnostic shows once.
+    const reported = new Set<string>();
+    const unreported = (lines: readonly string[]) => lines.filter((line) => !reported.has(line));
+    // Between groups the gates hold still, so a brief dip switches nothing. The settle after the last group reads them live.
+    const heldGates = groups.length > 1 ? traitGates(state.traits, tw) : undefined;
+    groups.forEach((group, i) => {
+      const first = i === 0;
+      const statsBefore = traits.entityStats ?? {};
+      const acts = actsOf(group.itemUses, first ? firsts : [], statsBefore);
+      const applications = [...(first && state.applications) || [], ...applicationsOf(acts)];
+      const writes = writesOf(group.writes, statsBefore);
+      // The Effects and timed rows start first, so the grants and the bounds read the copies they start.
+      const applied = settleModifiers(
+        {
+          ledger: modifiers, entityStats: statsBefore, now, ...(first && { heldEffects: wants.heldEffects, traitEffects: before.effects }), applications,
+          rowApplications: rowApplicationsOf(acts, true), writes,
+        },
+        modifierWorld, (id) => entityStatTraitsInForce(traits.ownedTraits, tw, id),
+      );
+      const traitsIn = applied.entityStats === statsBefore ? traits : { ...traits, entityStats: applied.entityStats };
+      const grants = grantsOf(effectInstances, tw, { firstObtainTraits }, group.itemUses, applied.ledger, applied.instantTraits);
+      const chain = traitChain(traitsIn, grants.held, chainWorld(tw), heldGates);
+      const granted = setGrantedTraits(traitsIn, chain.held, tw, heldGates);
+      const appliedLines = effectLog(applied, resolve);
+      log.push(...appliedLines);
+      const switchLines: string[] = [];
+      for (const { ownerId, trait, on } of granted.switched) {
+        if (isHidden(trait)) continue;
+        const key = grantKey(ownerId, trait.id);
+        const source = grants.sources.get(key) ?? (chain.sources.has(key) ? undefined : lastSources.get(key));
+        const name = source && seenItemName(source.item, source);
+        const byTrait = source ? undefined : chain.sources.get(key) ?? grantingTrait(ownerId, trait.id, chainWorld(tw));
+        const traitBy = byTrait && !isHidden(byTrait.trait) ? traitNameIn(tw, byTrait.trait.id, nameOf, byTrait.ownerId) ?? byTrait.trait.name : undefined;
+        const by = source ? (name ? resolve(name) : i18n.t(($) => $.game.inventoryLog.anItem)) : traitBy;
+        for (const line of traitSwitchLog(traitNameIn(tw, trait.id, nameOf, ownerId) ?? trait.name, on ? 'on' : 'off', [], by)) {
+          grantLines.push({ ownerId, traitId: trait.id, on, at: log.length + switchLines.length });
+          switchLines.push(line);
+        }
       }
-    }
-    for (const [key, source] of grants.sources) lastSources.set(key, source);
-    // The held sources and Instant rows land once the grants hold, so a bound a granted trait moves is in force.
-    const held = settleModifiers(
-      { ledger: applied.ledger, entityStats: granted.state.entityStats ?? {}, now, held: wants.held, rowApplications: rowApplicationsOf(acts, false), instants: state.instants },
-      modifierWorld, (id) => entityStatTraitsInForce(granted.state.ownedTraits, tw, id),
-    );
-    const moved = held.entityStats === (granted.state.entityStats ?? {}) ? granted.state : { ...granted.state, entityStats: held.entityStats };
-    const settled = settleTraits(moved, tw, nameOf);
-    const appliedLines = effectLog(applied, resolve);
+      for (const [key, source] of grants.sources) lastSources.set(key, source);
+      // The held sources and Instant rows land once the grants hold, so a bound a granted trait moves is in force.
+      const grantedStats = granted.state.entityStats ?? {};
+      const held = settleModifiers(
+        {
+          ledger: applied.ledger, entityStats: grantedStats, now, rowApplications: rowApplicationsOf(acts, false),
+          ...(first && { held: wants.held, instants: state.instants }),
+        },
+        modifierWorld, (id) => entityStatTraitsInForce(granted.state.ownedTraits, tw, id),
+      );
+      const grantLinesSeen = [...grants.diagnostics, ...chain.diagnostics];
+      log.push(...switchLines, ...effectLog(held, resolve), ...unreported(grantLinesSeen));
+      notes.push(
+        ...applied.diagnostics, ...switchLines, ...held.diagnostics,
+        ...unreported([...grants.diagnostics, ...grants.hiddenDiagnostics, ...chain.diagnostics]),
+      );
+      for (const line of [...grantLinesSeen, ...grants.hiddenDiagnostics]) reported.add(line);
+      Object.assign(bodyWrites, bodyWritesOf(acts, [...applications, ...writes.flatMap((write) => (write.kind === 'apply' ? [write] : []))]));
+      changes.push(...applied.events, ...held.events);
+      unmoved.push(...applied.unmoved.filter((one) => state.applications?.includes(one)));
+      traits = held.entityStats === grantedStats ? granted.state : { ...granted.state, entityStats: held.entityStats };
+      modifiers = held.ledger;
+      firstObtainTraits = grants.firstObtainTraits;
+    });
+    const settled = settleTraits(traits, tw, nameOf);
     return {
-      bodyWrites: bodyWritesOf(acts, [...applications, ...(writes ?? []).flatMap((write) => (write.kind === 'apply' ? [write] : []))]),
+      bodyWrites,
       traits: settled.state,
       ledger: {
         ...(Object.keys(firstObtained).length && { firstObtained }),
-        ...(Object.keys(grants.firstObtainTraits).length && { firstObtainTraits: grants.firstObtainTraits }),
+        ...(Object.keys(firstObtainTraits).length && { firstObtainTraits }),
       },
-      modifiers: held.ledger,
-      grantLines: granting.map((line) => ({ ...line, at: line.at + appliedLines.length })),
-      log: [...appliedLines, ...log, ...effectLog(held, resolve), ...grants.diagnostics, ...chain.diagnostics, ...(world.quietGateSwitches ? [] : settled.log)],
-      notes: [...applied.diagnostics, ...log, ...held.diagnostics, ...grants.diagnostics, ...grants.hiddenDiagnostics, ...chain.diagnostics, ...settled.log],
-      changes: [...applied.events, ...held.events],
-      unmoved: applied.unmoved.filter((one) => state.applications?.includes(one)),
+      modifiers,
+      grantLines,
+      log: [...log, ...(world.quietGateSwitches ? [] : settled.log)],
+      notes: [...notes, ...settled.log],
+      changes,
+      unmoved,
       chained: chainText(before),
       cascade: settled.cascade,
       cascadeNames: settled.cascadeNames,
@@ -432,6 +468,8 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   const read = reader(world, state.runtimeItems);
   const cap = world.cap ?? SETTLE_CAP;
   if (state.previous) read.remember(state.previous, state.ledger);
+  const [firstGroup, ...laterGroups] = callGroups(state.calls ?? []);
+  const groups = [{ ...firstGroup, itemUses: [...state.itemUses ?? [], ...firstGroup.itemUses] }, ...laterGroups];
   const persona = world.persona ?? world.traits.persona;
   const globalOrder = traitOrderIndex(world.traits.traits, world.traits.groups);
   const before = state.bodies?.sourcesOn ?? [];
@@ -456,7 +494,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     events.push({ timing: 'unequipped', itemId: instance.item.itemId, instanceId: instance.id, where: instance.where, quantity: instance.quantity, by: 'rule' });
   };
   for (let n = 1; ; n += 1) {
-    const done = read.pass(current, instances, instances, n === 1 ? state.itemUses : undefined, n === 1 ? state.effectWrites : undefined);
+    const done = read.pass(current, instances, instances, n === 1 ? groups : undefined);
     const { bodyWrites, chained: _chained, changes: passChanges, unmoved: passUnmoved, ...passed } = done;
     changes.push(...passChanges);
     unmoved.push(...passUnmoved);

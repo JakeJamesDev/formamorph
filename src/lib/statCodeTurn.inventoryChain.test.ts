@@ -2,6 +2,7 @@
  * @vitest-environment node
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
+import { opsOf } from '@/lib/inventory/scriptCalls';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ItemScriptEvent } from './inventory';
 import { openOutputRun } from './outputRun';
@@ -293,7 +294,7 @@ describe('what the result holds', () => {
     );
     expect(apply).toHaveBeenCalledTimes(1);
     expect(out.instances.find((c) => c.id === 'c-gold')?.quantity).toBe(3);
-    expect(out.ops).toEqual([{ kind: 'gain', itemId: 'gold', to: { kind: 'you' }, quantity: 2 }]);
+    expect(opsOf(out.calls)).toEqual([{ kind: 'gain', itemId: 'gold', to: { kind: 'you' }, quantity: 2 }]);
     // The runner hands the writes back apart, so a landing of the result can't apply them again.
     expect(out.result?.worldWrites?.inventory).toBeUndefined();
     expect(out.result?.items).toBeUndefined();
@@ -325,7 +326,7 @@ describe('During AI Output', () => {
       items: [gem], itemInstances: [worn], worldScripts: scripts('output', 'persona.items[0].setUses(0);'),
       inventory: {
         ...stateInventory({ items: [gem] }),
-        apply: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [{ instanceId: 'c-gem' } as never] }),
+        apply: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [{ instanceId: 'c-gem' } as never], useOps: [0] }),
         settle: (instances, uses) => {
           settled.push(uses.length);
           const held = instances.find((c) => c.equipped);

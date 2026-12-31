@@ -154,6 +154,11 @@ const dropSaved = (field: 'effects' | 'bodies') => act(() => gameplay().setFullM
   return { ...message, content: JSON.stringify({ ...turn, toolCalls: calls }) };
 })));
 
+/** Rewrites the stored turns as a save from before an Effect call kept its place among the item calls. */
+const dropPlaces = () => act(() => gameplay().setFullMessageHistory((history) => history.map((message) => (
+  { ...message, content: String(message.content).replace(/,"itemCallsBefore":\d+/g, '') }
+))));
+
 const APPLY = 'effects.Steady.apply(persona);';
 const hit = script('b', 'before', 'persona.stats.Nerve.value -= 10;');
 const readNerve = script('a', 'after', 'stats.Vigor.value = persona.stats.Nerve.value;');
@@ -291,6 +296,74 @@ describe('the settles of a stat re-roll’s other runs', () => {
     ]));
     expect(turn.state).toMatchObject({ luck: 54, gems: 1 });
     expect(again.state).toEqual(turn.state);
+  });
+});
+
+describe('item and Effect calls in one script', () => {
+  const venom: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, modifiers: [] };
+  /** Each landing adds a copy, so a call that lands twice shows. */
+  const heap: Effect = { ...venom, id: 'heap', name: 'Heap', stackMode: 'stack' };
+  const vial: Item = { id: 'vial', name: 'Vial', uses: 5, equipRequires: [], modifiers: [{ id: 'v', kind: 'effect', when: 'used', effectId: 'venom' }] };
+  const END_THEN_DRINK = 'effects.Venom.remove(persona); for (const held of persona.items) held.use(); effects.Heap.apply(persona);';
+  const started = script('s', 'start', 'effects.Venom.apply(persona);');
+  const orderWorld = (code: string, scripts: Script[] = []): World => ({
+    ...worldOf(code, [started, ...scripts]), effects: [venom, heap], items: [vial],
+    placements: [{ id: 'p-vial', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'vial' } }],
+  });
+  const output = script('o', 'output', `if (narration.index === 0) { ${END_THEN_DRINK} }`);
+  /** How many copies of each Effect the persona has. */
+  const held = () => {
+    const ids = (gameplay().modifiers.ash ?? []).map(({ origin }) => (origin.kind === 'effect' ? origin.effectId : ''));
+    return { venom: ids.filter((id) => id === 'venom').length, heap: ids.filter((id) => id === 'heap').length };
+  };
+
+  it.each<[string, World]>([
+    ['an On Call Tool', orderWorld(END_THEN_DRINK)], ['a During AI Output script', orderWorld('1;', [output])],
+    ['an After the AI script', orderWorld('1;', [script('a', 'after', END_THEN_DRINK)])],
+  ])('land once and in order from %s, in the turn and in its re-roll', async (_name, world) => {
+    const { calls } = await playTurn(world);
+    await rest();
+    expect(held()).toEqual({ venom: 1, heap: 1 });
+    await rerollStats(calls);
+    await rest();
+    expect(held()).toEqual({ venom: 1, heap: 1 });
+  });
+
+  it.each<[string, boolean, World, number]>([
+    ['an On Call Tool', true, orderWorld(END_THEN_DRINK), 1], ['an On Call Tool', false, orderWorld(END_THEN_DRINK), 0],
+    ['a During AI Output script', true, orderWorld('1;', [output]), 1], ['a During AI Output script', false, orderWorld('1;', [output]), 0],
+  ])('from %s re-roll in a loaded save, their places saved: %s', async (_name, placed, world, venoms) => {
+    await playTurn(world);
+    await rest();
+    // A loaded save re-rolls a turn whose page before it was saved.
+    await sendTurn();
+    await rest();
+    const placedIn = async () => (await getAllSaveRecords()).map((record) => record.messageHistory?.filter(({ content }) => String(content).includes('"itemCallsBefore"')).length);
+    await waitFor(async () => expect(await placedIn()).toEqual([2]));
+    const [record] = await getAllSaveRecords();
+    cleanup();
+    live = null;
+    renderGameViewer(world, { inGameplay: <Probe />, initialSaveId: record.id });
+    const calls = stubEndpoint();
+    await waitFor(() => expect(statsButton()).toBeEnabled());
+    expect(held()).toEqual({ venom: 1, heap: 2 });
+    if (!placed) dropPlaces();
+    await rerollStats(calls);
+    await rest();
+    expect(held()).toEqual({ venom: venoms, heap: 2 });
+  });
+
+  it('leave the turn\u2019s state in a choices re-roll', async () => {
+    const { calls } = await playTurn(orderWorld('1;', [script('a', 'after', END_THEN_DRINK)]));
+    await rest();
+    const uses = () => gameplay().itemInstances.map((one) => one.state?.uses);
+    const before = { held: held(), uses: uses() };
+    expect(before.held).toEqual({ venom: 1, heap: 1 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Regenerate Choices' }));
+    await waitFor(() => expect(calls.choices).toBe(2));
+    await waitFor(() => expect(gameplay().choices).toEqual(['Walk 2', 'Wait']));
+    await rest();
+    expect({ held: held(), uses: uses() }).toEqual(before);
   });
 });
 

@@ -200,6 +200,26 @@ describe('the on-demand script check', () => {
       },
     );
 
+    it.each([
+      { ends: 'keeps the item on when a later call lifts the stat again', lift: 'effects.Frail.remove(entities.Tor);', stays: true },
+      { ends: 'takes the item off when no call lifts the stat', lift: '', stays: false },
+    ])('settles item and Effect calls in call order: $ends', async ({ lift, stays }) => {
+      const read = (on: boolean) => `if (${on ? '!' : ''}items.Sword.instances[0].equipped) throw new Error("sword");`;
+      const checked = async (second: string) => {
+        const made = gripped(second);
+        return checkScripts({
+          ...made, stats: [seen], entities: made.entities.map((tor) => ({ ...tor, stats: [stat({ id: 'grip', name: 'Grip', value: 5 })] })),
+          effects: [{ id: 'frail', name: 'Frail', description: '', duration: { kind: 'permanent' }, modifiers: [{ id: 'f', kind: 'stat', statId: 'grip', facet: 'value', amount: -3 }] }],
+          scripts: [
+            { id: 'w1', timing: 'after', code: `${read(true)} effects.Frail.apply(entities.Tor); items.Charm.give(entities.Tor); ${lift}` },
+            { id: 'w2', timing: 'after', code: second },
+          ],
+        });
+      };
+      expect(await checked(read(stays))).toEqual([]);
+      expect((await checked(read(!stays)))[0]?.ruleId).toBe(SCRIPT_EXECUTION.id);
+    });
+
     it('holds a During AI Output write’s unequips for the After batch, as play does (Q36)', async () => {
       expect(await checkScripts(world('if (!items.Sword.instances[0].equipped) throw new Error("off");', 'output'))).toEqual([]);
       // The control: the next output script did read the Charm's loss.

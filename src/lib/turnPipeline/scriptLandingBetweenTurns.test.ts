@@ -109,6 +109,12 @@ describe('item events between turns', () => {
     expect(strengthOf(fake)).toBe(6);
     expect(fake.log).toContain(`Item scripts nested past ${ITEM_EVENT_DEPTH} levels; When Unequipped of Strong Sword did not run`);
   });
+
+  it('logs the line of an event past the cap that writes nothing', async () => {
+    const fake = betweenTurns({ items: unequipChain() });
+    await runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}), ITEM_EVENT_DEPTH + 1);
+    expect(fake.log).toEqual([`Item scripts nested past ${ITEM_EVENT_DEPTH} levels; When Used of Gem did not run`]);
+  });
 });
 
 describe('switch runs between turns', () => {

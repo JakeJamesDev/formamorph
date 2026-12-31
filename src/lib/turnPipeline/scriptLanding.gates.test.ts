@@ -581,6 +581,14 @@ describe.each(['live', 'replay', 'quiet'] as const)('a write that breaks an equi
     expect(lines(run, /Unequipped .*Blade|Blade.* unequipped/i)).toHaveLength(2);
   });
 
+  it.runIf(mode !== 'quiet')('runs When Unequipped once for a reply whose Script also moves an item', async () => {
+    const run = await play(counting(worldOf(strong)), {
+      mode, start: { stats: [strength(9), OFF], instances: wearing() }, sentences: ['One.'], scripts: ['items.Gem.give(persona); stats.Strength.value = 1;'],
+    });
+    expect(run.equipped()).toEqual([]);
+    expect(valueOf(run, 'Off')).toBe(2);
+  });
+
   it('takes off the item a trait held up, turns off the trait it held up, then that trait’s item', async () => {
     const requires = (condition: Condition): Requirement[] => [{ all: [condition] }];
     const base = worldOf(strong);

@@ -52,11 +52,12 @@ export interface TraitChain {
 
 const UNSEEN_SIGHTING = { hidden: false, unidentified: false } as const;
 
-/** Follows the rows of every trait on for another reason (held global traits, picks, `rootGrants`), each trait once. */
+/** Follows the rows of every trait on for another reason (held global traits, picks, `rootGrants`), each trait once.
+ *  `gates` are the live ones unless the caller holds them still. */
 export function traitChain(
   state: TraitRuntimeState, rootGrants: Readonly<Record<string, readonly string[]>>, world: TraitChainWorld,
+  gates: GateStates = traitGates(state, world.traits),
 ): TraitChain {
-  const gates = traitGates(state, world.traits);
   const chain = follow(state, rootGrants, world, gates);
   // A pick the chain grants back counts as granted only if reached without it, so a ring never locks the pick on.
   for (const [ownerId, ids] of Object.entries(chain.held)) {

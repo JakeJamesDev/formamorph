@@ -87,10 +87,14 @@ export type EffectWrite =
   | { kind: 'removeTag'; holderId: string; tag: string };
 
 /** One script call that writes an Effect, by the holder it names; the inventory settle finds the holder's stat owner. */
-export type EffectCodeWrite =
+export type EffectCodeWrite = {
+  /** How many item calls its Script made before it, the skipped ones included. Absent ⇒ it lands after all of them, as an older save's does. */
+  itemCallsBefore?: number;
+} & (
   | { kind: 'apply'; effectId: string; holder: SlotOwner; duration?: ItemEffectDuration; power?: number; from?: SlotOwner }
   | { kind: 'remove'; effectId: string; holder: SlotOwner }
-  | { kind: 'removeTag'; tag: string; holder: SlotOwner };
+  | { kind: 'removeTag'; tag: string; holder: SlotOwner }
+);
 
 /** The item behind a copy and the face its Item Instance showed (R15). */
 export type CopySource = Pick<ModifierCopy, 'itemId' | 'hidden' | 'unidentified'>;

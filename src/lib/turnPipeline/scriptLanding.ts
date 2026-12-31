@@ -374,16 +374,16 @@ export function scriptInventoryStep(
     // Each write's automatic unequips fire one level below it, settled over what the runs so far left. The
     // chain's Body writes count, and the commit writes their log line.
     // The chain settles and logs the traits itself.
-    settle: (instances, itemUses, so, gate, requirementsOnly) => {
+    settle: (instances, calls, so, gate, requirementsOnly) => {
       const { bodies: heldBodies, effects, modifierCopies: copies } = held();
       const state = {
-        instances, runtimeItems: at.liveRuntimeItems(), previous: from, traits: chainTraits(so), ledger: effects, modifiers: copies, itemUses, now: at.effectTime() ?? at.gameTime,
+        instances, runtimeItems: at.liveRuntimeItems(), previous: from, traits: chainTraits(so), ledger: effects, modifiers: copies, calls, now: at.effectTime() ?? at.gameTime,
         bodies: { ...heldBodies, base: { ...heldBodies.base, ...baseWritesOf(so.worldWrites) } },
       };
       const world = { ...at.settleWorldOf(gate), quietGateSwitches: true, keepMisfits: requirementsOnly };
       // This settle follows every Script that moves a Gate's value, so it runs in full only with something to take off.
-      // After an item write or use, the stats still hold effects the settle would move, so the check can't read them.
-      const asHeld = instances === held().instances && !itemUses.length;
+      // After an item or Effect call, the stats still hold effects the settle would move, so the check can't read them.
+      const asHeld = instances === held().instances && !calls.length;
       if (requirementsOnly && asHeld && !hasBrokenEquip(state, world)) return { instances, events: [], log: [] };
       const settled = settleInventory(state, world);
       // The other lines are the grants' and effects', which the commit's own settle writes.
@@ -733,15 +733,15 @@ export async function replayQuietly(
   }
   try {
     const writes = runWritesOf(result);
-    const { items: wrote, effects: effectWrites, baseWrites } = writes;
-    if (!held || (!wrote && !baseWrites && !effectWrites)) return { result, left, ...(held && { items: held.items }) };
+    const { items: wrote, calls, baseWrites } = writes;
+    if (!held || (!wrote && !baseWrites && !calls)) return { result, left, ...(held && { items: held.items }) };
     const { items, runtimeItems, settleWorld, now } = held;
     const base = left ?? over;
     const instances = wrote?.instances ?? items.instances;
     const settled = settleInventory({
       instances, runtimeItems, previous: wrote?.from ?? items.instances, traits: codeStateOver(base, at.reads(at.target.state()).traitState(), run.traits),
-      ledger: items.effects, modifiers: items.modifierCopies, itemUses: wrote?.itemUses ?? [], now, bodies: items.bodies,
-      ...(baseWrites && { baseWrites }), ...(effectWrites && { effectWrites }),
+      ledger: items.effects, modifiers: items.modifierCopies, now, bodies: items.bodies,
+      ...(baseWrites && { baseWrites }), ...(calls && { calls }),
     }, { ...settleWorld({ ...items, instances }, result), keepMisfits: keepsMisfits(writes) });
     return { result, left: codeStateOf(settled.traits, base), items: heldItemsOf(settled) };
   } catch (error) {
@@ -844,7 +844,7 @@ export function landScriptRun(
     if (unequips.length) startOnceLanded(at, () => runItemEventRuns(at, unequips, totals));
     // The settle applied these, so the turn's world writes carry them no further.
     if (writes.items) result = { ...result, worldWrites: withoutInventory(result.worldWrites) };
-    if (writes.effects) result = { ...result, worldWrites: withoutEffects(result.worldWrites) };
+    if (writes.calls) result = { ...result, worldWrites: withoutEffects(result.worldWrites) };
     if (writes.baseWrites) result = { ...result, worldWrites: withoutBodies(result.worldWrites) };
     const settled = sameSlices(traitSlicesOf(step.state), traitsWritten) ? undefined : codeStateOf(reads().traitState(), {
       codePins: withPinWrites(basePins, pinWrites), loreToggles: withLoreWrites(baseLore, loreWrites), mediaOverrides: withMediaWrites(baseMedia, mediaWrites),

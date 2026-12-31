@@ -1119,10 +1119,11 @@ export interface GrantSwitch {
  * Sets the traits item grants hold for each owner (Q52): an extra source beside the picks. A newly held trait
  * that is not already on switches on when its gate holds, else waits for it (Q119). A trait no longer held
  * switches off only when the grant alone held it on. Owners absent from `held` hold none. Grants retire no
- * sibling and count toward no Pick Count. `switched` lists the traits whose in-force state moved.
+ * sibling and count toward no Pick Count. `switched` lists the traits whose in-force state moved. `gates` are the
+ * live ones unless the caller holds them still.
  */
 export function setGrantedTraits(
-  state: TraitRuntimeState, held: Readonly<Record<string, readonly string[]>>, world: TraitWorld,
+  state: TraitRuntimeState, held: Readonly<Record<string, readonly string[]>>, world: TraitWorld, gates?: GateStates,
 ): { state: TraitRuntimeState; switched: GrantSwitch[] } {
   let next = state;
   const switched: GrantSwitch[] = [];
@@ -1149,7 +1150,7 @@ export function setGrantedTraits(
       const granted = [...owned?.granted ?? [], traitId];
       if (ownedOn(next, ownerId, traitId)) {
         next = withGrantLists(next, ownerId, granted, owned?.grantedOff ?? []);
-      } else if (isLocked(next, world, ownerId, traitId)) {
+      } else if (gates ? !traitUnlocked(gates, ownerId, traitId) : isLocked(next, world, ownerId, traitId)) {
         next = withGrantLists(next, ownerId, granted, [...owned?.grantedOff ?? [], traitId]);
       } else {
         next = moveGrantStats(withGrantLists(next, ownerId, granted, owned?.grantedOff ?? []), ownerId, found.trait, true, world);

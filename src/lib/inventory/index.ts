@@ -207,6 +207,8 @@ export interface InventoryResult {
   instances: ItemInstance[];
   /** One per use of an authored item, in order: what starts its After Use effects. */
   itemUses: ItemUse[];
+  /** The place in the call's operations of the one that made each of `itemUses`. */
+  useOps: number[];
   /** One line per skipped operation (Q22). */
   diagnostics: string[];
   /** How many of the operations were skipped. */
@@ -347,6 +349,7 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
   let list: ItemInstance[] = [...instances];
   const diagnostics: string[] = [];
   const itemUses: ItemUse[] = [];
+  const useOps: number[] = [];
   const events: ItemScriptEvent[] = [];
   /** Records an event of `ref`'s item; none for a runtime item. */
   const fire = (
@@ -559,13 +562,14 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
   };
 
   let skipped = 0;
-  for (const op of ops) {
+  for (const [at, op] of ops.entries()) {
     const skip = one(op);
+    while (useOps.length < itemUses.length) useOps.push(at);
     if (!skip) continue;
     skipped += 1;
     diagnostics.push(opSkipLine(call.source, skip));
   }
-  return { instances: list, itemUses, diagnostics, events, skipped };
+  return { instances: list, itemUses, useOps, diagnostics, events, skipped };
 }
 
 /** What still exists for Item Instances to point at. */

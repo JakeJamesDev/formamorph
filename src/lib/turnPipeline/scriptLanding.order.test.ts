@@ -6,6 +6,7 @@
  * re-roll's replay, the runs between turns and the quiet replay, through the real sandbox and settle.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { executeStatCode } from '@/lib/statCodeExecutor';
 import { assembleScriptRun, codeStateOf, replayQuietly, runScriptRun, worldHolding, type ScriptRunInput } from './scriptLanding';
 import { fireSwitchRuns, runPanelCommit, runSkillUseRuns } from './scriptLandingBetweenTurns';
 import { fakeScriptLanding, type FakeLanding } from '@/test/scriptLandingFake';
@@ -13,11 +14,12 @@ import { authoredData, instance, items as baseItems, livePlaythrough, stat, stre
 import { latestAfter } from '@/lib/gateWorld';
 import { preloadSandbox } from '@/lib/scriptSandbox';
 import { actionTotals } from '@/lib/statCodeTurn';
+import { heldCopyId } from '@/lib/modifierSettle';
 import { liveItemsOf } from '@/lib/playReads';
-import type { AuthoredData, PlaythroughRead } from './scriptLanding';
-import type { Effect, Entity, Item, ItemInstance, PlayerStat, Skill, Trait } from '@/types';
+import type { AuthoredData, PlaythroughRead, ScriptAssembly } from './scriptLanding';
+import type { Currency, Effect, Entity, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, Trait } from '@/types';
 
-const fx: Effect = { id: 'fx-poison', name: 'Poisoned', description: '', duration: { kind: 'permanent' }, modifiers: [] };
+const fx: Effect = { id: 'fx-poison', name: 'Poisoned', description: '', duration: { kind: 'permanent' }, modifiers: [], tags: ['toxin'] };
 const usable = (id: string, name: string, modifiers: Item['modifiers']): Item => ({ id, name, stackable: false, equipRequires: [], modifiers });
 const tonic = usable('tonic', 'Tonic', [{ id: 'heal', kind: 'stat', when: 'used', statId: 'health', facet: 'value', amount: 20 }]);
 const shape = usable('shape', 'Shape', [{ id: 'form', kind: 'body', when: 'used', pick: { kind: 'body', id: 'serpent' } }]);
@@ -28,6 +30,8 @@ const tome = usable('tome', 'Tome', []);
 const drain: Effect = { ...fx, id: 'fx-drain', name: 'Drained', modifiers: [{ id: 'weak', kind: 'stat', statId: 'health', facet: 'value', amount: -3 }] };
 /** Mira's own trait, which her own Health holds. */
 const hale: Trait = { id: 'hale', name: 'Hale', modifiers: [], requires: [{ all: [{ kind: 'stat', id: 'health', operator: '>=', value: 5, unit: 'raw' }] }] };
+/** Grants Mira's Brave while her own Health holds it. */
+const stout: Trait = { ...hale, id: 'stout', name: 'Stout', modifiers: [{ id: 'nerve', kind: 'trait', traitId: 'brave' }] };
 /** Takes 3 Health while worn, and comes off once Mira's Health is under 8. */
 const chain: Item = {
   ...usable('chain', 'Chain', [{ id: 'weight', kind: 'stat', when: 'equipped', statId: 'health', facet: 'value', amount: -3 }]),
@@ -39,7 +43,35 @@ const chain: Item = {
 const charm: Item = {
   ...usable('charm', 'Charm', [{ id: 'bless', kind: 'trait', when: 'equipped', traitId: 'hale' }]), slotRule: { mode: 'either', slotIds: ['hand'] },
 };
-const items: Item[] = [...baseItems, tonic, shape, ring, tome, chain, charm];
+/** A worn Sash grants Mira's Stout, which grants her Brave. */
+const sash: Item = { ...charm, id: 'sash', name: 'Sash', modifiers: [{ id: 'gird', kind: 'trait', when: 'equipped', traitId: 'stout' }] };
+/** Lowers Health by 15 at once. */
+const sap: Effect = { ...fx, id: 'fx-sap', name: 'Sapped', tags: [], duration: { kind: 'instant' }, modifiers: [{ id: 'sap', kind: 'stat', statId: 'health', facet: 'value', amount: -15 }] };
+const fortified: Effect = { ...drain, id: 'fx-fortified', name: 'Fortified', tags: [], modifiers: [{ id: 'fort', kind: 'stat', statId: 'health', facet: 'value', amount: 5 }] };
+/** Grants Mira's Cleansed while it lasts. */
+const blessed: Effect = { ...fx, id: 'fx-blessed', name: 'Blessed', tags: [], modifiers: [{ id: 'cure', kind: 'trait', traitId: 'cleansed' }] };
+/** One Effect per When Applied Again setting. */
+const warm: Effect = { ...fx, id: 'fx-warm', name: 'Warm', tags: [], duration: { kind: 'time', hours: 3 } };
+const lasting: Effect = { ...warm, id: 'fx-lasting', name: 'Lasting', stackMode: 'extend' };
+const heaped: Effect = { ...warm, id: 'fx-heaped', name: 'Heaped', stackMode: 'stack', maxCopies: 1 };
+const effects = [fx, drain, fortified, blessed, sap, warm, lasting, heaped];
+const gives = (effectId: string, hours?: number, when: 'used' | 'firstObtain' = 'used'): Item['modifiers'][number] =>
+  ({ id: 'gives', kind: 'effect', when, effectId, ...(hours && { duration: { kind: 'time', hours } }) });
+/** One use each, so a second use of one is skipped. */
+const vial: Item = { ...usable('vial', 'Vial', [gives('fx-poison')]), uses: 1 };
+const dram: Item = { ...tonic, id: 'dram', name: 'Dram', uses: 1 };
+const vials = [usable('warmth', 'Warmth', [gives('fx-warm', 5)]), usable('lastingness', 'Lastingness', [gives('fx-lasting', 5)]), usable('heap', 'Heap', [gives('fx-heaped', 5)])];
+/** Its first gain gives Warm for one hour. */
+const relic = usable('relic', 'Relic', [gives('fx-warm', 1, 'firstObtain')]);
+/** Raises the most Health that Mira can have while worn. */
+const belt: Item = {
+  ...usable('belt', 'Belt', [{ id: 'room', kind: 'stat', when: 'equipped', statId: 'health', facet: 'max', amount: 50 }]), slotRule: { mode: 'either', slotIds: ['hand'] },
+};
+/** Its When Used Script ends Poisoned. */
+const bell: Item = { ...usable('bell', 'Bell', []), scripts: [{ id: 'sw-bell', timing: 'used', code: 'effects.Poisoned.remove(persona);' }] };
+const penny: Item = { ...usable('penny', 'Penny', []), stackable: true };
+const coin: Currency = { id: 'cur-coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'penny', worth: 1 }] } };
+const items: Item[] = [...baseItems, tonic, shape, ring, tome, chain, charm, sash, vial, dram, ...vials, relic, belt, bell, penny];
 
 /** Each switch Script adds its own amount to Strength, so Strength counts the runs: Brave 1, Bold 10, Sage 100. */
 const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'sw-brave', timing: 'switch', code: 'stats.Strength.value += 1;' }] };
@@ -53,10 +85,14 @@ const snake: Trait = { id: 'snake', name: 'Snake', modifiers: [{ id: 'scales', k
 const unringed: Trait = { id: 'unringed', name: 'Unringed', modifiers: [], requires: [{ all: [{ kind: 'item', id: 'ring', status: 'equipped', not: true }] }] };
 /** Its switch Script applies the Effect that pushes the Chain off. */
 const hexed: Trait = { id: 'hexed', name: 'Hexed', modifiers: [], scripts: [{ id: 'sw-hexed', timing: 'switch', code: 'effects.Drained.apply(persona);' }] };
-const worldTraits = [hexed, bold, sage, snake, unringed, meek];
-const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traits: [brave, hale], stats: [] };
+/** Its switch Script ends Poisoned. */
+const cured: Trait = { id: 'cured', name: 'Cured', modifiers: [], scripts: [{ id: 'sw-cured', timing: 'switch', code: 'effects.Poisoned.remove(persona);' }] };
+/** Mira's own trait with the same Script. */
+const cleansed: Trait = { ...cured, id: 'cleansed', name: 'Cleansed' };
+const worldTraits = [hexed, bold, sage, snake, unringed, meek, cured];
+const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traits: [brave, hale, stout, cleansed], stats: [] };
 const rook: Entity = { id: 'rook', name: 'Rook', traits: [] };
-const health = (value: number) => stat({ id: 'health', name: 'Health', value });
+const health = (value: number, max = 1000) => stat({ id: 'health', name: 'Health', value, max, baseMax: max });
 const START = [strength(6)];
 /** Health is the persona's own stat, which an item's stat row moves. */
 const OWN = () => ({ mira: [health(10)] });
@@ -72,20 +108,28 @@ interface Setup {
   owned?: { chosen: string[]; granted?: string[] };
   /** The traits a requirement holds off before the run. */
   cascadeOff?: { owners: Record<string, string[]> };
+  /** The copies Mira holds before the run. */
+  copies?: ModifierCopy[];
+  /** Mira's Health before the run, over 10 of 1000. */
+  health?: { value: number; max?: number };
   /** A turn is running while the Script lands. */
   running?: true;
+  /** The Item Instances that play moves to once the run has read its own. */
+  moved?: ItemInstance[];
   /** A second Script, after the row's own. */
   next?: string;
 }
 const ringOn = instance('c-ring', 'ring', { equipped: { slotId: 'hand', order: 1 } });
+const poison: ModifierCopy = { copyId: 'p0', origin: { kind: 'effect', effectId: 'fx-poison' }, startedAt: 0, values: {} };
 const CARRIED = [instance('c-tonic', 'tonic'), instance('c-ring', 'ring')];
 
 const authored = (code: string, next?: string): AuthoredData => {
   const codes = next ? [code, next] : [code];
   const base = authoredData([], {
-    stats: [strength(0)], effects: [fx, drain], items, traits: worldTraits, statEntities: [{ ...mira, stats: [health(0)] }] as AuthoredData['statEntities'],
+    stats: [strength(0)], effects, items, traits: worldTraits, statEntities: [{ ...mira, stats: [health(0)] }] as AuthoredData['statEntities'],
     entities: { world: [rook, mira], library: [] },
     scripts: codes.map((each, i) => ({ id: `a${i}`, timing: 'after' as const, code: each })),
+    currencies: [coin],
     // The fixture reads only these Skill fields.
     skills: [{ id: 'sk', name: 'Sk', description: '', target: 'self', rows: [], scripts: codes.map((each, i) => ({ id: `u${i}`, timing: 'used', code: each })) }] as unknown as Skill[],
   });
@@ -93,7 +137,7 @@ const authored = (code: string, next?: string): AuthoredData => {
 };
 
 /** A landing over its own store, its reads live from that store, and the runs its lands fire. */
-function setUp(code: string, { instances = CARRIED, braveOn, hale: haleOn, traitsOn = [], owned, cascadeOff, running, next }: Setup) {
+function setUp(code: string, { instances = CARRIED, braveOn, hale: haleOn, traitsOn = [], owned, cascadeOff, running, next, copies, moved, health: own }: Setup) {
   const world = authored(code, next);
   const ref: { fake?: FakeLanding } = {};
   const readOf = (stats: PlayerStat[]): PlaythroughRead => {
@@ -108,16 +152,21 @@ function setUp(code: string, { instances = CARRIED, braveOn, hale: haleOn, trait
       inventoryAt: () => reads().inventoryReads(() => null),
     };
   };
+  /** `run`, with `moved` in the store from here on. */
+  const thenMoved = (run: ScriptAssembly) => {
+    if (moved) ref.fake!.store.set('itemInstances', moved);
+    return run;
+  };
   const fake = fakeScriptLanding({
-    stats: START, instances, effects: [fx, drain], items, traits: worldTraits, entities: [rook, mira], skills: world.skills,
-    state: { entityStats: OWN(), globalTraits: traitsOn, ...(cascadeOff && { cascadeOffTraitIds: cascadeOff }), ...((braveOn || haleOn) && { ownedTraits: { mira: { chosen: haleOn ? ['hale'] : [], ...(braveOn && { granted: ['brave'] }) } } }),
+    stats: START, instances, effects, items, traits: worldTraits, entities: [rook, mira], skills: world.skills,
+    state: { entityStats: own ? { mira: [health(own.value, own.max)] } : OWN(), ...(copies && { modifiers: { mira: copies } }), globalTraits: traitsOn, ...(cascadeOff && { cascadeOffTraitIds: cascadeOff }), ...((braveOn || haleOn) && { ownedTraits: { mira: { chosen: haleOn ? ['hale'] : [], ...(braveOn && { granted: ['brave'] }) } } }),
       ...(owned && { ownedTraits: { mira: owned } }) },
     context: {
       ...(running && { turnRunning: () => true }),
-      assemble: (stats, base, timing, clock, traitWorld) => assembleScriptRun(
+      assemble: (stats, base, timing, clock, traitWorld) => thenMoved(assembleScriptRun(
         world, { ...readOf(stats), source: 'liveBase', base, ...(traitWorld && { worldOverride: traitWorld }) },
         { before: stats, afterAsks: stats, asks: [], clock, timing },
-      ),
+      )),
     },
   });
   ref.fake = fake;
@@ -125,21 +174,23 @@ function setUp(code: string, { instances = CARRIED, braveOn, hale: haleOn, trait
   const landing = { ...fake.landing, follow: (run: Promise<void>) => { runs.push(run); } };
   const settled = async () => { for (let i = 0; i < runs.length; i += 1) await runs[i]; };
   const input: ScriptRunInput = { before: START, afterAsks: START, asks: [], clock: { deltaHours: 0, elapsedHours: 0 }, timing: 'after' };
-  return { fake, landing, settled, assemble: () => assembleScriptRun(world, readOf(START), input) };
+  return { fake, landing, settled, assemble: () => thenMoved(assembleScriptRun(world, readOf(START), input)) };
 }
 
 /** The log without the name of the Script that made a change, which differs by mode. */
 const unnamed = (log: readonly string[]) => log.map((line) => line.replace(/^Sk: /, '').replace(/\(by (Sk|World · After the AI)\)/, '(by the script)'));
 
 const stateOf = (
-  stats: readonly PlayerStat[], own: readonly PlayerStat[] | undefined, globalTraits: readonly Trait[], braveHeld: boolean, instances: readonly ItemInstance[], copies: number, body?: unknown,
+  stats: readonly PlayerStat[], own: readonly PlayerStat[] | undefined, globalTraits: readonly Trait[], braveHeld: boolean, instances: readonly ItemInstance[], modifiers: ModifierLedger, body?: unknown,
 ) => ({
   strength: stats.find((s) => s.id === 'strength')?.value,
   health: own?.find((s) => s.id === 'health')?.value,
   traits: globalTraits.map((t) => t.id).sort(),
   brave: braveHeld,
   items: instances.map((i) => `${i.id}${i.equipped ? '*' : ''}`).sort(),
-  effects: copies,
+  effects: Object.values(modifiers).flat().length,
+  /** Each timed copy's end and power. */
+  ends: Object.values(modifiers).flat().flatMap(({ endsAt, power }) => (endsAt === undefined ? [] : [`${endsAt}h x${power ?? 1}`])),
   body: body ?? null,
 });
 
@@ -149,7 +200,7 @@ function landedState(fake: FakeLanding) {
   const state = fake.state();
   return stateOf(
     state.globalStats, state.entityStats.mira, state.globalTraits, holdsBrave(state.ownedTraits), state.itemInstances,
-    Object.values(state.modifiers).flat().length, state.bodies.base?.[''],
+    state.modifiers, state.bodies.base?.[''],
   );
 }
 
@@ -185,12 +236,13 @@ async function quietly(code: string, setup: Setup) {
   const left = ran!.left ?? over;
   return stateOf(
     left.globalStats!, left.entityStats?.mira, left.globalTraits!, holdsBrave(left.ownedTraits), ran!.items!.instances,
-    Object.values(ran!.items!.modifierCopies).flat().length, ran!.items!.bodies.base?.[''],
+    ran!.items!.modifierCopies, ran!.items!.bodies.base?.[''],
   );
 }
 
-// Loads the engine ahead of the first run, as play does ahead of the first turn.
-beforeAll(async () => { await preloadSandbox(false); });
+const probe = { id: 'warm', name: 'Warm', traits: [] };
+// Loads the engine and runs one script, so the first row's time is its own.
+beforeAll(async () => { await preloadSandbox(false); await executeStatCode(`${drink} ${apply}`, [stat({ id: 'health', name: 'Health' })], null, { entities: [probe], persona: probe, items: [], effects: [{ id: 'poisoned', name: 'Poisoned', description: '', tags: [] }] }); });
 
 // The sandbox reports a failing script on the console; a test asserts the result instead.
 beforeEach(() => {
@@ -201,9 +253,22 @@ afterEach(() => vi.restoreAllMocks());
 
 const drink = 'for (const copy of persona.items) if (copy.item === "Tonic") copy.use();';
 const useShape = 'for (const copy of persona.items) if (copy.item === "Shape") copy.use();';
+const equipAll = (item: string) => `for (const copy of persona.items) if (copy.item === "${item}") copy.equip();`;
+const equipCharm = equipAll('Charm');
+const equipSash = equipAll('Sash');
 const equipRing = 'for (const copy of persona.items) if (copy.item === "Ring") copy.equip();';
 const apply = 'effects.Poisoned.apply(persona);';
 const boldOn = 'traits.Bold.enabled = true;';
+const takeAll = (name: string) => `for (const copy of persona.items) if (copy.item === "${name}") copy.use();`;
+const endPoison = 'effects.Poisoned.remove(persona);';
+const endToxins = 'persona.removeEffects("toxin");';
+const VIAL: Setup = { instances: [instance('c-vial', 'vial')] };
+const HELD: Setup = { ...VIAL, copies: [poison] };
+/** The Chain worn, its weight already on Mira's 10 Health. */
+const CHAINED: Setup = {
+  instances: [instance('c-chain', 'chain', { equipped: { slotId: 'hand', order: 1 } })], health: { value: 7 },
+  copies: [{ copyId: heldCopyId({ itemId: 'chain', when: 'equipped', instanceId: 'c-chain' }), origin: { kind: 'held', itemId: 'chain', when: 'equipped', instanceId: 'c-chain' }, startedAt: 0, values: { health: -3 }, itemId: 'chain' }],
+};
 
 interface Row {
   name: string;
@@ -218,18 +283,18 @@ interface Row {
 const ROWS: Row[] = [
   {
     name: 'a stat, a potion and an Effect', code: `persona.stats.Health.value = 15; ${drink} ${apply}`,
-    state: { strength: 6, health: 35, effects: 1 }, log: ['Health +5', 'Poisoned started', 'Tonic: Health +20'],
+    state: { strength: 6, health: 35, effects: 1 }, log: ['Health +5', 'Tonic: Health +20', 'Poisoned started'],
   },
   {
     name: 'a stat, a potion, an Effect and a Body', code: `persona.stats.Health.value = 15; ${drink} ${apply} persona.body = "Serpent";`,
     state: { strength: 6, health: 35, effects: 1, body: { kind: 'body', id: 'serpent' } },
-    log: ['Health +5', 'Poisoned started', 'Tonic: Health +20', 'Body: Serpent'],
+    log: ['Health +5', 'Tonic: Health +20', 'Poisoned started', 'Body: Serpent'],
   },
   {
     name: 'a trait, the ring that grants Brave and an Effect', code: `${boldOn} ${equipRing} ${apply}`,
     state: { strength: 17, traits: ['bold'], brave: true, items: ['c-ring*', 'c-tonic'] },
     quiet: { strength: 16 },
-    log: ['Bold: Strength +10', 'Acquired trait: Bold (by the script)', 'Poisoned started', 'Trait switched on: Brave (by Ring)', 'Brave: Strength +1'],
+    log: ['Bold: Strength +10', 'Acquired trait: Bold (by the script)', 'Trait switched on: Brave (by Ring)', 'Poisoned started', 'Brave: Strength +1'],
   },
   {
     name: 'a trait and a Body with no slot for the ring', code: `${boldOn} persona.body = "Serpent";`,
@@ -240,7 +305,7 @@ const ROWS: Row[] = [
   },
   {
     name: 'a potion and an Effect', code: `${drink} ${apply}`,
-    state: { strength: 6, health: 30, effects: 1 }, log: ['Poisoned started', 'Tonic: Health +20'],
+    state: { strength: 6, health: 30, effects: 1 }, log: ['Tonic: Health +20', 'Poisoned started'],
   },
   {
     name: 'two potions and no Effect or Body', code: drink, setup: { instances: [instance('c-tonic', 'tonic'), instance('c-tonic2', 'tonic')] },
@@ -257,6 +322,100 @@ const ROWS: Row[] = [
     setup: { instances: [instance('c-shape', 'shape'), instance('c-ring', 'ring')] },
     state: { strength: 6, body: { kind: 'body', id: 'serpent' } }, log: ['Body: Serpent'],
   },
+  ...([['remove', endPoison], ['removeEffects', endToxins]] as const).flatMap(([verb, end]): Row[] => [
+    { name: `a vial, then ${verb}`, code: `${takeAll('Vial')} ${end}`, setup: VIAL, state: { effects: 0, items: [] }, log: ['Poisoned started', 'Poisoned ended'] },
+    { name: `a vial, then ${verb}, with the Effect held`, code: `${takeAll('Vial')} ${end}`, setup: HELD, state: { effects: 0, items: [] }, log: ['Poisoned ended'] },
+    { name: `${verb}, then a vial`, code: `${end} ${takeAll('Vial')}`, setup: VIAL, state: { effects: 1, items: [] }, log: ['Poisoned started'] },
+    { name: `${verb}, then a vial, with the Effect held`, code: `${end} ${takeAll('Vial')}`, setup: HELD, state: { effects: 1, items: [] }, log: ['Poisoned ended', 'Poisoned started'] },
+  ]),
+  // The use lasts 5 hours at power 1; the call lasts 1 hour at power 2.
+  ...([
+    ['Refresh', 'Warmth', 'Warm', ['1h x2'], ['1h x2']], ['Extend', 'Lastingness', 'Lasting', ['6h x2'], ['1h x2']], ['Stack', 'Heap', 'Heaped', ['1h x2'], ['5h x1']],
+  ] as const).flatMap(([mode, item, effect, useFirst, applyFirst]): Row[] => {
+    const setup: Setup = { instances: [instance('c-vial', item.toLowerCase())] };
+    const call = `effects.${effect}.apply(persona, { hours: 1, power: 2 });`;
+    const stacks = mode === 'Stack';
+    return [
+      { name: `a use, then apply, under ${mode}`, code: `${takeAll(item)} ${call}`, setup, state: { ends: [...useFirst] }, log: [`${effect} started`, ...(stacks ? [`${effect} ended`, `${effect} started`] : [])] },
+      {
+        name: `apply, then a use, under ${mode}`, code: `${call} ${takeAll(item)}`, setup, state: { ends: [...applyFirst] },
+        log: [`${effect} started`, ...(stacks ? [`${effect} ended`, `${effect} started`] : [`${effect} was too weak to apply`])],
+      },
+    ];
+  }),
+  {
+    name: 'an equal-power apply, then a longer use, under Refresh', code: `effects.Warm.apply(persona, 1); ${takeAll('Warmth')}`, setup: { instances: [instance('c-vial', 'warmth')] },
+    state: { ends: ['5h x1'] }, log: ['Warm started'],
+  },
+  {
+    name: 'a vial in one Script and remove in the next', code: takeAll('Vial'), setup: { ...VIAL, next: endPoison },
+    state: { effects: 0 }, log: ['Poisoned started', 'Poisoned ended'],
+  },
+  {
+    name: 'remove in one Script and a vial in the next', code: endPoison, setup: { ...HELD, next: takeAll('Vial') },
+    state: { effects: 1 }, log: ['Poisoned ended', 'Poisoned started'],
+  },
+  {
+    name: 'a skipped use before an Effect call and a vial', setup: { instances: [instance('c-dram', 'dram'), instance('c-vial', 'vial')], copies: [poison] },
+    code: `${takeAll('Dram')} ${takeAll('Dram')} ${endPoison} ${takeAll('Vial')}`,
+    state: { health: 30, effects: 1, items: [] }, log: ['Inventory (script) skipped use: no Item Instance c-dram', 'Dram: Health +20', 'Poisoned ended', 'Poisoned started'],
+  },
+  {
+    name: 'a payment in Pennies between a vial and Effect calls', setup: { instances: [instance('c-vial', 'vial'), instance('c-penny', 'penny', { quantity: 2 })], copies: [poison] },
+    code: `${endPoison} currencies.Coin.pay(persona, null, 2); ${takeAll('Vial')} ${apply}`,
+    state: { effects: 1, items: [] }, log: ['Poisoned ended', 'Poisoned started'],
+  },
+  {
+    name: 'a payment in Pennies before a vial and remove', setup: { instances: [instance('c-vial', 'vial'), instance('c-penny', 'penny', { quantity: 2 })] },
+    code: `currencies.Coin.pay(persona, null, 2); ${takeAll('Vial')} ${endPoison}`,
+    state: { effects: 0, items: [] }, log: ['Poisoned started', 'Poisoned ended'],
+  },
+  {
+    name: 'a potion, an Effect and then the belt that makes room for it', setup: { instances: [instance('c-tonic', 'tonic'), instance('c-belt', 'belt')], health: { value: 10, max: 20 } },
+    code: `${drink} ${apply} for (const copy of persona.items) if (copy.item === "Belt") copy.equip();`,
+    state: { health: 30, effects: 2, items: ['c-belt*', 'c-tonic'] }, log: ['Belt: Max Health +50', 'Tonic: Health +20', 'Poisoned started'],
+  },
+  {
+    name: 'a potion before an Instant Effect', code: `${drink} effects.Sapped.apply(persona);`,
+    state: { health: 15 }, log: ['Tonic: Health +20', 'Sapped: Health -15'],
+  },
+  {
+    name: 'a potion after an Instant Effect', code: `effects.Sapped.apply(persona); ${drink}`,
+    state: { health: 20 }, log: ['Sapped: Health -10', 'Tonic: Health +20'],
+  },
+  ...([undefined, 'stats.Strength.value += 1;']).map((next): Row => ({
+    name: `an Effect that starts and ends under the Chain${next ? ', with a next Script' : ''}`, setup: { ...CHAINED, ...(next && { next }) },
+    code: 'effects.Drained.apply(persona); items.Gem.give(persona); effects.Drained.remove(persona);',
+    state: { strength: next ? 7 : 6, health: 7, effects: 1 },
+    log: [...(next ? ['Strength +1'] : []), 'Drained started', 'Drained: Health -3', 'Drained ended', 'Drained: Health +3'],
+  })),
+  {
+    name: 'an Effect and an item that push the Chain off before the next Script', setup: { ...CHAINED, next: 'stats.Strength.value += persona.items.some((copy) => copy.equipped) ? 1000 : 1;' },
+    code: 'effects.Drained.apply(persona); items.Gem.give(persona);',
+    state: { strength: 107, health: 7 },
+    // The runs' own stats land first, then the chain's unequip line, then the settle's.
+    log: ['Chain: Strength +100', 'Strength +1', 'Unequipped Chain: requirement no longer holds', 'Drained started', 'Drained: Health -3', 'Chain: Health +3'],
+  },
+  {
+    name: 'a timed use and a first gain of one Effect', code: `items.Relic.give(persona); ${takeAll('Warmth')}`, setup: { instances: [instance('c-vial', 'warmth')] },
+    state: { ends: ['1h x1'] }, log: ['Warm started'],
+  },
+  {
+    name: 'an item\'s When Used Script that ends what its own Script starts later', setup: { instances: [instance('c-bell', 'bell'), instance('c-vial', 'vial')] },
+    code: `${takeAll('Bell')} ${takeAll('Vial')}`, state: { effects: 0 }, log: ['Poisoned started', 'Poisoned ended'],
+  },
+  {
+    name: 'an item\'s When Used Script and a next Script', setup: { instances: [instance('c-bell', 'bell'), instance('c-vial', 'vial')], next: takeAll('Vial') },
+    code: `${apply} ${takeAll('Bell')}`, state: { effects: 1 }, log: ['Poisoned started', 'Poisoned ended', 'Poisoned started'],
+  },
+  {
+    name: 'a switch Script and a next Script', setup: { ...VIAL, next: takeAll('Vial') }, code: `traits.Cured.enabled = true; ${apply}`,
+    state: { effects: 1 }, log: ['Acquired trait: Cured (by the script)', 'Poisoned started', 'Poisoned ended', 'Poisoned started'],
+  },
+  {
+    name: 'the switch Script of a trait that an Effect grants', setup: VIAL, code: `effects.Blessed.apply(persona); ${takeAll('Vial')}`,
+    state: { effects: 1 }, quiet: { effects: 2 }, log: ['Blessed started', 'Trait switched on: Cleansed', 'Poisoned started', 'Poisoned ended'],
+  },
 ];
 
 describe.each(ROWS)('writes of $name', ({ code, setup = {}, state, log, quiet }) => {
@@ -268,6 +427,72 @@ describe.each(ROWS)('writes of $name', ({ code, setup = {}, state, log, quiet })
 
   it('land in the quiet replay', async () => {
     expect(await quietly(code, setup)).toMatchObject({ ...state, ...quiet });
+  });
+});
+
+describe('a trait that an Effect call puts under its requirement and the next one brings back', () => {
+  it.each(MODES)('does not switch in %s', async (mode) => {
+    const code = 'effects.Drained.apply(persona); items.Gem.give(persona); effects.Drained.remove(persona);';
+    const ran = await land(mode, code, { hale: true, health: { value: 7 } });
+    expect(ran.state.health).toBe(7);
+    expect(ran.log).toEqual(['Drained started', 'Drained: Health -3', 'Drained ended', 'Drained: Health +3']);
+    expect(ran.fake.state().cascadeOffTraitIds.owners?.mira ?? []).toEqual([]);
+    expect(ran.fake.state().traitCascade).toBeNull();
+  });
+
+  const sashOn = instance('c-sash', 'sash', { equipped: { slotId: 'hand', order: 1 } });
+  const grantedBrave: Setup = { owned: { chosen: [], granted: ['stout', 'brave'] }, health: { value: 7 } };
+  it.each(MODES.flatMap((mode) => [
+    { mode, by: 'an Effect that ends', code: 'effects.Drained.apply(persona); items.Gem.give(persona); effects.Drained.remove(persona);', setup: { ...grantedBrave, instances: [sashOn] }, health: 7 },
+    { mode, by: 'a potion', code: `effects.Drained.apply(persona); ${takeAll('Dram')}`, setup: { ...grantedBrave, instances: [sashOn, instance('c-dram', 'dram')] }, health: 24 },
+  ]))('keeps what it grants through a dip closed by $by in $mode', async ({ mode, code, setup, health: left }) => {
+    const ran = await land(mode, code, setup);
+    expect(ran.state).toMatchObject({ health: left, brave: true, strength: 6 });
+    expect(ran.log.filter((line) => line.includes('Brave'))).toEqual([]);
+  });
+
+  it.each(MODES)('takes what it grants when the last call leaves it locked in %s', async (mode) => {
+    const ran = await land(mode, 'effects.Drained.apply(persona); items.Gem.give(persona); effects.Warm.apply(persona);', { ...grantedBrave, instances: [sashOn] });
+    expect(ran.state).toMatchObject({ health: 4, brave: false });
+    expect(ran.log.filter((line) => /Brave|Stout/.test(line))).toEqual(['Trait switched off: Stout', 'Trait switched off: Brave (by Stout)', 'Brave: Strength +1']);
+  });
+
+  it.each(MODES)('gives what it grants once when the last call opens it in %s', async (mode) => {
+    const ran = await land(mode, `${equipSash} effects.Fortified.apply(persona);`, { instances: [instance('c-sash', 'sash')], health: { value: 3 } });
+    expect(ran.state).toMatchObject({ health: 8, brave: true, strength: 7 });
+    expect(ran.log.filter((line) => /Brave|Stout/.test(line))).toEqual(['Trait switched on: Stout', 'Trait switched on: Brave (by Stout)', 'Brave: Strength +1']);
+  });
+
+  it.each(MODES.flatMap((mode) => [
+    { mode, name: 'waits when a peak between two calls opens it', code: `effects.Fortified.apply(persona); ${equipCharm} effects.Fortified.remove(persona);`, lines: [] },
+    { mode, name: 'switches on once when the last call opens it', code: `${equipCharm} effects.Fortified.apply(persona);`, lines: ['Hale'] },
+  ]))('$name, granted by a worn item, in $mode', async ({ mode, code, lines }) => {
+    const ran = await land(mode, code, { instances: [instance('c-charm', 'charm')], health: { value: 3 } });
+    expect(ran.log.filter((line) => line.includes('Hale'))).toHaveLength(lines.length);
+    const { granted, grantedOff = [] } = ran.fake.state().ownedTraits.mira;
+    expect({ granted, waits: grantedOff.length > 0 }).toEqual({ granted: ['hale'], waits: !lines.length });
+  });
+});
+
+describe('Item Instances that move while a run waits', () => {
+  const found = instance('c-found', 'gem');
+  it.each(MODES.flatMap((mode) => [
+    { mode, name: 'remove, then a vial', code: `${endPoison} ${takeAll('Vial')}`, effects: 1 },
+    { mode, name: 'a vial, then remove', code: `${takeAll('Vial')} ${endPoison}`, effects: 0 },
+  ]))('keep the order of $name in $mode', async ({ mode, code, effects: left }) => {
+    const built = setUp(code, { ...HELD, moved: [...HELD.instances!, found] });
+    await run(mode, built);
+    expect(landedState(built.fake)).toMatchObject({ effects: left, items: ['c-found'] });
+  });
+});
+
+describe('an automatic unequip before the Item Instances move', () => {
+  it.each(MODES)('stays off when a later Script lifts the stat again in %s', async (mode) => {
+    const built = setUp('persona.stats.Health.value = 3;', {
+      ...CHAINED, next: 'persona.stats.Health.value = 30; items.Gem.give(persona);', moved: [...CHAINED.instances!, instance('c-found', 'gem')],
+    });
+    await run(mode, built);
+    expect(landedState(built.fake).items).toContain('c-chain');
   });
 });
 

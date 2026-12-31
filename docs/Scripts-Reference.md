@@ -911,6 +911,8 @@ effects.Poisoned.apply(persona, { hours: 1, power: 2, from: entities.Viper });
 ```
 
 - **A call lands when the script ends.** The change goes through the same rules as an item's: a second **apply** follows the Effect's **When Applied Again** setting, and each change undoes itself when the Effect ends.
+- **Effect calls and item calls apply in the order you wrote them.** Remove Poisoned, then use a vial that applies it, and the persona ends up Poisoned. Use the vial first, and the **remove** ends its Effect too.
+- **Two things don't follow that order.** The script's own stat, trait and Body writes apply before its item and Effect calls. An item's own script runs after the whole script that used the item.
 - **`power` multiplies every stat row.** Trait rows ignore it. Under **Refresh** and **Extend**, a lower power than the held Effect's is refused; an equal or higher one takes over its power and time.
 - **`from` matters under Separate by Source.** Each source keeps its own copies. A call without `from` counts as the world.
 - **`"instant"` acts once and keeps no Effect.** Nothing gives it back.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { scriptCalls } from '@/lib/inventory/scriptCalls';
 import { settleInventory, type InventorySettleWorld } from '@/lib/inventory';
 import { grantKey } from '@/lib/inventory/grants';
 import { lookupOf } from '@/lib/modifierSettle';
@@ -48,7 +49,7 @@ function play(picks: string[], instances: ItemInstance[], applied: string[] = []
   for (const id of picks) traits = switchPlayerTrait(traits, id, true, traitWorld([]), (t) => t.name, 'wolf')!.state;
   const settled = settleInventory({
     instances, traits, ledger: undefined, modifiers: undefined, now: 0,
-    effectWrites: applied.map((effectId) => ({ kind: 'apply' as const, effectId, holder: { kind: 'you' as const } })),
+    calls: scriptCalls([], applied.map((effectId) => ({ kind: 'apply' as const, effectId, holder: { kind: 'you' as const } }))),
   }, settleWorld(instances));
   return { traits: settled.traits, instances: settled.instances, modifiers: settled.modifiers, firstObtainTraits: settled.ledger.firstObtainTraits };
 }

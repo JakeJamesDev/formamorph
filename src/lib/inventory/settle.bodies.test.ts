@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { scriptCalls } from '@/lib/inventory/scriptCalls';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { bodyPicksInPlay } from './settle';
@@ -402,7 +403,7 @@ describe('Body Modifiers from items and Effects', () => {
     return { ...settled, ledger: settled.ledger };
   };
   const rexTraitsOn = (play: Play, ids: string[]): Settled => settleAt({ ...play, traits: { ...play.traits, ownedTraits: { rex: { chosen: ids } } } }, 0);
-  const hexRex = (play: Play, now: number): Settled => settleAt(play, now, { effectWrites: [{ kind: 'apply', effectId: 'shrinkHex', holder: rex }] });
+  const hexRex = (play: Play, now: number): Settled => settleAt(play, now, { calls: scriptCalls([], [{ kind: 'apply', effectId: 'shrinkHex', holder: rex }]) });
   /** The turn's expiry at `now`, then the settle that follows it, as a commit runs them. */
   const expireAt = (play: Play, now: number): Settled => {
     const expiry = settleModifiers({ ledger: play.modifiers, entityStats: play.traits.entityStats ?? {}, now, expire: true }, { effects: [shrinkHex], items: moreItems }, () => []);
@@ -473,7 +474,7 @@ describe('Body Modifiers from items and Effects', () => {
   });
 
   it('writes the base Body for good from an Effect applied as Instant, keeping no copy', () => {
-    const cursed = settleAt(start(), 0, { effectWrites: [{ kind: 'apply', effectId: 'shrinkHex', holder: rex, duration: { kind: 'instant' } }] });
+    const cursed = settleAt(start(), 0, { calls: scriptCalls([], [{ kind: 'apply', effectId: 'shrinkHex', holder: rex, duration: { kind: 'instant' } }]) });
     expect(cursed.bodyLog).toEqual(["Rex's Body: Tiny"]);
     expect(cursed.bodies.base).toEqual({ rex: sets('tiny').pick });
     expect(cursed.modifiers).toEqual({});

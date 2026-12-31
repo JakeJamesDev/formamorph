@@ -6,7 +6,7 @@ import { settleInventory, type ItemScriptEvent, type ItemUse } from '@/lib/inven
 import type { InventorySettleResult } from '@/lib/inventory/settle';
 import { sumDeltas } from '@/lib/statChanges';
 import { deltasAdded } from '@/lib/statDeltaState';
-import type { EffectCodeWrite } from '@/lib/modifierSettle';
+import type { ScriptCall } from '@/lib/inventory/scriptCalls';
 import { withOwnedRecorded, type RecordOwned } from '@/lib/ownedTraitState';
 import type { PlaythroughState } from '@/lib/playthroughState';
 import type { PlayState } from '@/lib/playReads';
@@ -47,7 +47,7 @@ export function commitItemInstances(
   step: LandStep, reads: LandReads, effects: PlayEffects,
   instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[],
   live: TraitRuntimeState = reads.traitState(), baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[],
-  effectWrites?: readonly EffectCodeWrite[], keepMisfits?: boolean, because: CascadeReason = { kind: 'itemChange' },
+  calls?: readonly ScriptCall[], keepMisfits?: boolean, because: CascadeReason = { kind: 'itemChange' },
 ): ItemCommit {
   const world = reads.gatedWorld();
   const held = reads.liveItems();
@@ -55,7 +55,7 @@ export function commitItemInstances(
     {
       instances, runtimeItems: step.state.runtimeItems, previous, traits: live, ledger: held.effects, modifiers: held.modifierCopies, itemUses,
       now: settleNow(step.state), bodies: held.bodies,
-      ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }), ...(effectWrites && { effectWrites }),
+      ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }), ...(calls && { calls }),
     },
     { ...reads.settleWorldOf(world), keepMisfits },
   );

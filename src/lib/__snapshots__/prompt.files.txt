@@ -250,6 +250,7 @@ src/lib/inventory/pass.ts
 src/lib/inventory/passGuard.ts
 src/lib/inventory/passMoney.ts
 src/lib/inventory/passRun.ts
+src/lib/inventory/scriptCalls.ts
 src/lib/inventory/settle.ts
 src/lib/inventoryContext.ts
 src/lib/itemGroupTree.ts

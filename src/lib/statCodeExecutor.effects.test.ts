@@ -3,7 +3,7 @@
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { executeStatCode, type SandboxEffect, type SandboxEntity, type StatCodeRunOptions } from './statCodeExecutor';
+import { executeStatCode, type SandboxEffect, type SandboxEntity, type SandboxItem, type StatCodeRunOptions } from './statCodeExecutor';
 import type { Stat } from '@/types';
 
 const health: Stat = {
@@ -16,6 +16,12 @@ const hero: SandboxEntity = { id: 'e-hero', name: 'Hero', traits: [] };
 const poisoned: SandboxEffect = { id: 'fx-poison', name: 'Poisoned', description: 'Venom in the blood.', tags: ['poison'] };
 const venom: SandboxEffect = { id: 'fx-venom', name: 'Spider Venom', description: '', tags: ['Poison', 'spider'] };
 const blessed: SandboxEffect = { id: 'fx-bless', name: 'Blessed', description: '', tags: [] };
+
+const vial: SandboxItem = {
+  id: 'i-vial', name: 'Vial', instances: [
+    { id: 'c-vial', where: { kind: 'you' }, quantity: 1, equipped: false, slot: '', occupies: [], allowed: [], hidden: false, uses: 1 },
+  ],
+};
 
 const run = (code: string, over: Partial<StatCodeRunOptions> = {}) => executeStatCode(code, [health], null, {
   entities: [keeper, hero], persona: hero, effects: [poisoned, venom, blessed],
@@ -64,14 +70,30 @@ describe('executeStatCode effects', () => {
     `);
     expect(res.error).toBeNull();
     expect(res.worldWrites?.effects).toEqual([
-      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'entity', id: 'e-keeper' } },
-      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'you' }, duration: { kind: 'time', hours: 1.5 } },
-      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, duration: { kind: 'permanent' } },
-      { kind: 'remove', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' } },
-      { kind: 'remove', effectId: 'fx-venom', holder: { kind: 'you' } },
-      { kind: 'removeTag', tag: 'poison', holder: { kind: 'entity', id: 'e-keeper' } },
-      { kind: 'removeTag', tag: 'Spider', holder: { kind: 'you' } },
+      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'entity', id: 'e-keeper' }, itemCallsBefore: 0 },
+      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'you' }, duration: { kind: 'time', hours: 1.5 }, itemCallsBefore: 0 },
+      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, duration: { kind: 'permanent' }, itemCallsBefore: 0 },
+      { kind: 'remove', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, itemCallsBefore: 0 },
+      { kind: 'remove', effectId: 'fx-venom', holder: { kind: 'you' }, itemCallsBefore: 0 },
+      { kind: 'removeTag', tag: 'poison', holder: { kind: 'entity', id: 'e-keeper' }, itemCallsBefore: 0 },
+      { kind: 'removeTag', tag: 'Spider', holder: { kind: 'you' }, itemCallsBefore: 0 },
     ]);
+  });
+
+  it('counts the item calls made before each Effect call, with every verb and a call that will not land', async () => {
+    const res = await run(`
+      effects.Blessed.remove(persona);
+      const [one] = items.Vial.instances;
+      one.use();
+      effects.Poisoned.apply(persona);
+      one.lose(9);
+      items.Vial.give(persona);
+      persona.removeEffects('poison');
+      one.setUses(2);
+    `, { items: [vial] });
+    expect(res.error).toBeNull();
+    expect(res.worldWrites?.inventory).toHaveLength(4);
+    expect(res.worldWrites?.effects?.map((write) => [write.kind, write.itemCallsBefore])).toEqual([['remove', 0], ['apply', 1], ['removeTag', 3]]);
   });
 
   it('records apply with options: hours, power and a source, and Instant', async () => {
@@ -84,11 +106,11 @@ describe('executeStatCode effects', () => {
     `);
     expect(res.error).toBeNull();
     expect(res.worldWrites?.effects).toEqual([
-      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'you' }, duration: { kind: 'time', hours: 2 }, power: 1.5, from: { kind: 'entity', id: 'e-keeper' } },
-      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'you' }, power: 3, from: { kind: 'entity', id: 'e-keeper' } },
-      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, duration: { kind: 'instant' } },
-      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, duration: { kind: 'instant' } },
-      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' } },
+      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'you' }, duration: { kind: 'time', hours: 2 }, power: 1.5, from: { kind: 'entity', id: 'e-keeper' }, itemCallsBefore: 0 },
+      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'you' }, power: 3, from: { kind: 'entity', id: 'e-keeper' }, itemCallsBefore: 0 },
+      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, duration: { kind: 'instant' }, itemCallsBefore: 0 },
+      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, duration: { kind: 'instant' }, itemCallsBefore: 0 },
+      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, itemCallsBefore: 0 },
     ]);
   });
 
