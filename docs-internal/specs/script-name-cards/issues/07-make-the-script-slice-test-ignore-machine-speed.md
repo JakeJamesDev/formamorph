@@ -1,6 +1,6 @@
 # 07: Make the Script Slice Test Ignore Machine Speed
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-31: the full test run failed once in `src/lib/statCodeTurn.slices.test.ts`, a file that this effort did not change
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
