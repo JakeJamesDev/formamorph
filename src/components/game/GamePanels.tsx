@@ -24,7 +24,7 @@ import { clearTurnDerived, parseTurnContent } from '@/lib/turnDigest';
 import { mergingClockFrom, sendsEmptyBox } from '@/lib/actionList';
 import { useInventorySettle } from './useInventorySettle';
 import { useAllEntities } from '@/lib/useAllEntities';
-import { useStoredName } from '@/lib/useStoredName';
+import { useTurnParticipants } from '@/lib/useTurnParticipants';
 import { useNarrationPrompt } from '@/lib/useNarrationPrompt';
 import { narrationOf } from '@/lib/aiResponse';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
@@ -207,7 +207,7 @@ export const LeftPanelBody = ({ rowStart, rowEnd, onEntityClick, onStrangerClick
   const { t } = useTranslation('play');
   const { onRegenerateMemory, onRegenerateDiary } = useGameActions().narrationTools;
   const entities = useAllEntities();
-  const storedName = useStoredName(entities);
+  const participants = useTurnParticipants(entities);
   const placesNotes = templateChipKeys(useNarrationPrompt()).has('<NOTES>');
   // The authored cast, separate from the `entities` prop (authored + runtime-discovered).
   // Resolved, not the authored context: a chip-bearing name compared against a resolved scene name would
@@ -518,7 +518,7 @@ export const LeftPanelBody = ({ rowStart, rowEnd, onEntityClick, onStrangerClick
           </div>
         </TabsContent>
         <TabsContent value="memory" className="flex-grow overflow-hidden min-h-[100px]">
-          <MemoryPanel onRegenerateMemory={onRegenerateMemory} onRegenerateDiary={onRegenerateDiary} memoriesRequest={memoriesRequest} onMemoriesOpened={onMemoriesOpened} storedName={storedName} />
+          <MemoryPanel onRegenerateMemory={onRegenerateMemory} onRegenerateDiary={onRegenerateDiary} memoriesRequest={memoriesRequest} onMemoriesOpened={onMemoriesOpened} participants={participants} />
         </TabsContent>
         <TabsContent value="logs" className="flex-grow overflow-hidden min-h-[100px]">
           <ScrollArea className="h-[calc(100%-1rem)]">

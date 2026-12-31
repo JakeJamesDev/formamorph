@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import { createPlayReads, playStateOf, type PlayContext, type PlayWorld } from './playReads';
 import { createPlaythroughStore, emptyPlaythrough } from './playthroughState';
@@ -31,6 +32,7 @@ const world: PlayWorld = {
   stats: [], worldPlaceholders: [hero], placeholderGroups: [], placeholders: [hero], placeholderOwners: new Map(), dictionaries: [],
 };
 const context: PlayContext = {
+  participants: () => namesAsStored,
   libraryPersona: null, session: { placeholders: [hero], rolls: { world: { hero: 'Ada' } } }, verbatimTurns: 1, characterMentions: false,
   switches: { timeContext: false, aiClock: false, startWeatherSet: false },
 };

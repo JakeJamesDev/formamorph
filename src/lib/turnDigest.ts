@@ -1,3 +1,4 @@
+import type { TurnParticipants } from '@/lib/turnParticipants';
 import json5 from 'json5';
 import type { AITurnResult, ChatMessage } from '@/types';
 import type { SceneTurn } from './presence';
@@ -131,23 +132,20 @@ export function applyDigest(history: ChatMessage[], turnId: string, summary: str
   return found ? next : null;
 }
 
-/** The current name of the character the turn `turnId` stored as `name`. */
-export type StoredName = (name: string, turnId: string | undefined) => string;
-
 /**
  * Who took part across the last `turns` participation-carrying turns, deduped, most-recent turn first.
  * The dedup is load-bearing for the recap's now-line, which renders this list verbatim — a character
  * present for three turns running otherwise reads as "Sarah, Sarah, Sarah present". Turns with no
  * recorded participants are skipped without consuming the window.
  */
-export function recentParticipants(history: ChatMessage[], turns: number, storedName?: StoredName): string[] {
+export function recentParticipants(history: ChatMessage[], turns: number, participants: TurnParticipants): string[] {
   const names = new Set<string>();
   let seen = 0;
   for (let i = history.length - 1; i >= 0 && seen < turns; i--) {
     if (history[i].role !== 'assistant') continue;
     const parsed = parseTurnContent(history[i].content);
     if (!parsed || parsed.entities === undefined) continue;
-    for (const name of parsed.entities) names.add(storedName?.(name, parsed.turnId) ?? name);
+    for (const name of parsed.entities) names.add(participants.nameNow(name, parsed.turnId));
     seen += 1;
   }
   return [...names];
@@ -155,18 +153,18 @@ export function recentParticipants(history: ChatMessage[], turns: number, stored
 
 /** The last `turns` assistant turns, oldest first, as presence reads them. A turn that recorded no
  *  participants still counts toward the window, joined by those its Mention Reading adds. */
-export function recentSceneTurns(history: ChatMessage[], turns: number, readingNames?: ReadingNames, storedName?: StoredName): SceneTurn[] {
+export function recentSceneTurns(history: ChatMessage[], turns: number, participants: TurnParticipants, readingNames?: ReadingNames): SceneTurn[] {
   const out: SceneTurn[] = [];
   for (let i = history.length - 1; i >= 0 && out.length < turns; i--) {
     if (history[i].role !== 'assistant') continue;
     const parsed = parseTurnContent(history[i].content);
     if (!parsed) continue;
-    const stored = (parsed.entities ?? []).map((name) => storedName?.(name, parsed.turnId) ?? name);
+    const stored = (parsed.entities ?? []).map((name) => participants.nameNow(name, parsed.turnId));
     const added = readingNames && parsed.turnId
       ? readingNames(parsed.turnId, parsed.narration ?? '', undefined, parsed.hiddenEntityIds).filter((name) => !stored.some((s) => sameCharacterName(s, name)))
       : [];
-    const participants = added.length ? [...stored, ...added] : stored;
-    out.push({ participants, ...(parsed.locationId ? { locationId: parsed.locationId } : {}) });
+    const present = added.length ? [...stored, ...added] : stored;
+    out.push({ participants: present, ...(parsed.locationId ? { locationId: parsed.locationId } : {}) });
   }
   return out.reverse();
 }
@@ -202,13 +200,13 @@ function playerDiaries({ turnId, diaries }: Pick<AITurnResult, 'turnId' | 'diari
   return out;
 }
 
-/** The turn's diary entries as readers see them, by each character's current name from `storedName`: the pass's entry
+/** The turn's diary entries as readers see them, by each character's current name from `participants`: the pass's entry
  *  with the player's changes, then that character's `diary` lines, which the layer never changes. A code line replaces a
  *  `nothing notable` entry. Names match without case, under the entry's spelling. */
 export function turnDiaries(
-  turn: Pick<AITurnResult, 'turnId' | 'diaries' | 'codeDiaries'>, layer: TurnTextEdits | undefined, storedName?: StoredName,
+  turn: Pick<AITurnResult, 'turnId' | 'diaries' | 'codeDiaries'>, layer: TurnTextEdits | undefined, participants: TurnParticipants,
 ): Record<string, string> {
-  const nameNow = (name: string) => storedName?.(name, turn.turnId) ?? name;
+  const nameNow = (name: string) => participants.nameNow(name, turn.turnId);
   const out: Record<string, string> = {};
   const addTo = (key: string, lines: readonly string[]) => {
     const entry = out[key]?.trim();
@@ -228,18 +226,18 @@ export function turnDiaries(
 
 /**
  * A character's own diary entries across the history with the player's changes from `layer`, chronological (oldest first),
- * capped to the last `max`. `name` is the current name, and `storedName` finds it from the name each turn kept. Key match is case-insensitive (a director cast name may differ in
+ * capped to the last `max`. `name` is the current name, and `participants` finds it from the name each turn kept. Key match is case-insensitive (a director cast name may differ in
  * case from the entity name). `nothing notable` and deleted entries carry no memory and are skipped.
  */
 export function collectCharacterDiary(
-  history: ChatMessage[], name: string, max: number, layer: TurnTextEdits | undefined, storedName?: StoredName,
+  history: ChatMessage[], name: string, max: number, layer: TurnTextEdits | undefined, participants: TurnParticipants,
 ): string[] {
   const entries: string[] = [];
   for (const message of history) {
     if (message.role !== 'assistant') continue;
     const parsed = parseTurnContent(message.content);
     if (!parsed?.diaries && !parsed?.codeDiaries) continue;
-    const match = Object.entries(turnDiaries(parsed, layer, storedName)).find(([k]) => sameDiary(k, name));
+    const match = Object.entries(turnDiaries(parsed, layer, participants)).find(([k]) => sameDiary(k, name));
     const text = match?.[1]?.trim();
     if (text && diaryHoldsMemory(text)) entries.push(text);
   }

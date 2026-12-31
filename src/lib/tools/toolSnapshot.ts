@@ -1,10 +1,11 @@
+import type { TurnParticipants } from '@/lib/turnParticipants';
 import type { ChatMessage, Dictionary } from '@/types';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { enabledBooks } from '@/lib/dictionaryUtils';
 import type { ValueLookup } from '@/lib/promptValues';
 import { parseTurns } from '@/lib/turnBanding';
-import { diaryHoldsMemory, parseTurnContent, turnDiaries, type StoredName } from '@/lib/turnDigest';
+import { diaryHoldsMemory, parseTurnContent, turnDiaries } from '@/lib/turnDigest';
 import { applyMemoryOverrides, type MemoryOverrides } from '@/lib/memoryOverrides';
 import { vectorKey } from '@/lib/memoryRelevance';
 import type { SandboxState } from '@/lib/statCodeTurn';
@@ -67,8 +68,8 @@ export interface ToolMemorySource {
   /** The committed history, so a rolled-back turn is already gone. */
   readonly history: readonly ChatMessage[];
   readonly overrides: MemoryOverrides | null;
-  /** Finds the current name of each diary's character. Absent ⇒ as stored. */
-  readonly storedName?: StoredName;
+  /** Names each diary's character. */
+  readonly participants: TurnParticipants;
   /** How many of the newest turns the narration prompt carries in full. */
   readonly verbatimFloor: number;
   /** No meaning match means recall matches by words only. */
@@ -114,11 +115,11 @@ function deepFreeze<T>(value: T): T {
 }
 
 /** Digests and, unless turned off, diaries that hold a memory, through the text edit layer, outside the verbatim floor. No notes. */
-function toolMemories({ history, overrides, storedName, verbatimFloor, diaries: readDiaries = true }: ToolMemorySource): ToolMemory[] {
+function toolMemories({ history, overrides, participants, verbatimFloor, diaries: readDiaries = true }: ToolMemorySource): ToolMemory[] {
   const turns = applyMemoryOverrides(parseTurns([...history]), overrides);
   return turns.slice(0, Math.max(0, turns.length - verbatimFloor)).flatMap((t, i) => {
     const parsed = readDiaries ? parseTurnContent(history[t.index].content) : null;
-    const diaries = Object.entries(parsed ? turnDiaries(parsed, overrides?.textEdits, storedName) : {})
+    const diaries = Object.entries(parsed ? turnDiaries(parsed, overrides?.textEdits, participants) : {})
       .flatMap(([character, text]) => (typeof text === 'string' ? [{ character: character.trim(), text: text.trim() }] : []))
       .filter((d) => d.text && diaryHoldsMemory(d.text));
     const digest = t.summary?.trim() ?? '';

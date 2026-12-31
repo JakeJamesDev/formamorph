@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -47,7 +48,7 @@ afterEach(() => {
 });
 
 const open = (props: { initialDiary?: string } = {}) =>
-  render(<MemoryManagerModal isOpen onOpenChange={() => {}} {...props} />);
+  render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} {...props} />);
 
 const sections = () => screen.getByRole('tablist', { name: 'Memory Sections' });
 const entryTexts = () => [...document.querySelectorAll('[data-diary-entry]')].map((el) => el.textContent ?? '');
@@ -169,14 +170,14 @@ describe('Diaries in the Memories window', () => {
   it('opens from a Memories request on its diary, once per request', async () => {
     state.history = DIARY_HISTORY;
     const opened = vi.fn();
-    const { rerender } = render(<MemoryPanel memoriesRequest={{ key: 'a', diary: 'Bram' }} onMemoriesOpened={opened} />);
+    const { rerender } = render(<MemoryPanel participants={namesAsStored} memoriesRequest={{ key: 'a', diary: 'Bram' }} onMemoriesOpened={opened} />);
     expect(screen.getByRole('tab', { name: "Bram's Diary" }).getAttribute('aria-selected')).toBe('true');
     expect(opened).toHaveBeenCalledTimes(1);
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
-    rerender(<MemoryPanel memoriesRequest={null} onMemoriesOpened={opened} />);
+    rerender(<MemoryPanel participants={namesAsStored} memoriesRequest={null} onMemoriesOpened={opened} />);
     expect(screen.queryByRole('dialog')).toBeNull();
-    rerender(<MemoryPanel memoriesRequest={{ key: 'b', diary: 'Wick' }} onMemoriesOpened={opened} />);
+    rerender(<MemoryPanel participants={namesAsStored} memoriesRequest={{ key: 'b', diary: 'Wick' }} onMemoriesOpened={opened} />);
     expect(screen.getByRole('tab', { name: "Wick's Diary" }).getAttribute('aria-selected')).toBe('true');
     expect(opened).toHaveBeenCalledTimes(2);
   });

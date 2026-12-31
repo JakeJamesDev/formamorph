@@ -210,6 +210,7 @@ The unit tests of the past-names lookup go away with it. Each behavior they cove
 ## Out of Scope
 
 - Any change to what the AI reads (Q4).
+- The choice of old turns that Memory Digests sends in full for an action. It compares participant names with the action's names, and it knows only the renames of the running turn. After an earlier rename, an old turn can be missed. Moving it to the module changes what the AI reads (Q4), so it stays as it is. This is a gap for the review at the close.
 - A merge or a cleanup of duplicates already in a save (Q8).
 - Places renamed in the World Editor. A stored turn already holds its location by id.
 - Two characters with the same name in one turn. The map holds one id for a name.

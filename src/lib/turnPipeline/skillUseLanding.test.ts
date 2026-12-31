@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import { createPlayReads, type PlayState, type PlayWorld } from '@/lib/playReads';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
@@ -49,6 +50,7 @@ function setup({ skills = [mend, ward, gust], state = {}, entities, effect = ble
     entityStats: { aria: seeded(mana(6), health(5)), bram: seeded(health(4)), wren: seeded(mana(9), health(4)) }, ...state,
   });
   const readsOf = (play: PlayState) => createPlayReads(play, world, {
+    participants: () => namesAsStored,
     libraryPersona: null, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
     switches: { timeContext: false, aiClock: false, startWeatherSet: false },
   });

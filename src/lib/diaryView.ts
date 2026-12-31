@@ -2,8 +2,9 @@
  * Every character's diary as the player reads it in Memories: one diary per name, in order of first
  * appearance, each entry with the player's changes from the text edit layer applied.
  */
+import type { TurnParticipants } from '@/lib/turnParticipants';
 import type { ChatMessage } from '@/types';
-import { diaryHoldsMemory, parseTurnContent, type StoredName } from '@/lib/turnDigest';
+import { diaryHoldsMemory, parseTurnContent } from '@/lib/turnDigest';
 import { diaryKey, sameDiary, type TextSource, type TurnTextEdits } from '@/lib/turnTextEdits';
 
 export interface DiaryEntry {
@@ -65,9 +66,9 @@ export function visibleDiaryEntries(
   });
 }
 
-/** Every diary in the history, in order of first appearance, entries oldest first. `storedName` files each entry under
+/** Every diary in the history, in order of first appearance, entries oldest first. `participants` files each entry under
  *  its character's current name; the entry itself keeps the name its turn stored. */
-export function buildDiaries(history: readonly ChatMessage[], layer: TurnTextEdits | undefined, storedName?: StoredName): Diary[] {
+export function buildDiaries(history: readonly ChatMessage[], layer: TurnTextEdits | undefined, participants: TurnParticipants): Diary[] {
   const diaries = new Map<string, Diary>();
   let turnNumber = 0;
   for (const message of history) {
@@ -76,7 +77,7 @@ export function buildDiaries(history: readonly ChatMessage[], layer: TurnTextEdi
     if (!parsed?.turnId) continue;
     turnNumber++;
     const { turnId } = parsed;
-    const nameNow = (name: string) => storedName?.(name, turnId) ?? name;
+    const nameNow = (name: string) => participants.nameNow(name, turnId);
     const sameOwner = (a: string, b: string) => sameDiary(nameNow(a), nameNow(b));
     const written = parsed.diaries ?? {};
     const scripted = parsed.codeDiaries ?? {};

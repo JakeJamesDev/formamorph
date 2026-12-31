@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, it, expect } from 'vitest';
 import {
   parseDirectorCast,
@@ -522,7 +523,7 @@ describe('runStagedPlanning', () => {
       if (type === 'storyboard') return 'The goblin lunges.';
       return '';
     };
-    const res = await runStagedPlanning({ ...baseCtx, request, signal: new AbortController().signal });
+    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, request, signal: new AbortController().signal });
     expect(calls).toEqual(['director', 'character', 'storyboard']);
     expect(res.adHocCandidates).toEqual(['Goblin']);
     expect(res.directorCandidates).toEqual([]);
@@ -548,7 +549,7 @@ describe('runStagedPlanning', () => {
       if (type === 'storyboard') { storyboardMsg = m[0].content; return 'The cave stirs.'; }
       return '';
     };
-    const res = await runStagedPlanning({ ...baseCtx, concurrentCharacters: true, request, signal: new AbortController().signal });
+    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, concurrentCharacters: true, request, signal: new AbortController().signal });
     expect(storyboardMsg).toContain('Goblin intent');
     expect(storyboardMsg).toContain('Orc intent');
     // Cast order (Goblin before Orc) is preserved even though Orc's call resolved first.
@@ -561,7 +562,7 @@ describe('runStagedPlanning', () => {
     const entities: Entity[] = [{ id: 'e1', name: 'Goblin' }];
     const request: StagedRequestFn = async (_s, _m, type) =>
       type === 'director' ? 'Scene: A cave.\nCast:\n- Goblin - snarling' : type === 'storyboard' ? 'It snarls.' : 'I snarl.';
-    const res = await runStagedPlanning({ ...baseCtx, entities, presentEntityIds: ['e1'], request, signal: new AbortController().signal });
+    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, entities, presentEntityIds: ['e1'], request, signal: new AbortController().signal });
     expect(res.directorCandidates).toEqual(['Goblin']);
     expect(res.adHocCandidates).toEqual([]);
   });
@@ -572,7 +573,7 @@ describe('runStagedPlanning', () => {
       calls.push(type);
       return type === 'director' ? 'Scene: An empty road.\nCast:\n- Player Character - walking' : '';
     };
-    const res = await runStagedPlanning({ ...baseCtx, request, signal: new AbortController().signal });
+    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, request, signal: new AbortController().signal });
     expect(calls).toEqual(['director']);
     expect(res.turnPlan).toContain('Scene: An empty road.');
     expect(res.adHocCandidates).toEqual([]);
@@ -587,7 +588,7 @@ describe('runStagedPlanning', () => {
       if (type === 'storyboard') return 'Alice steps closer.';
       return '';
     };
-    const res = await runStagedPlanning({ ...baseCtx, playerNames: ['Jessica Foster'], request, signal: new AbortController().signal });
+    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, playerNames: ['Jessica Foster'], request, signal: new AbortController().signal });
     // Only Alice gets a motivation pass; the named player is filtered out.
     expect(calls).toEqual(['director', 'character', 'storyboard']);
     expect(res.adHocCandidates).toEqual(['Alice']);
@@ -599,7 +600,7 @@ describe('runStagedPlanning', () => {
     const entities: Entity[] = [{ id: 'e1', name: 'Guard' }];
     const request: StagedRequestFn = async (_s, _m, type) =>
       type === 'director' ? 'Scene: A gate.\nCast:\n- Guard - blocking' : type === 'storyboard' ? 'It blocks.' : 'I block.';
-    const res = await runStagedPlanning({ ...baseCtx, entities, presentEntityIds: ['e1'], playerNames: ['Guard'], request, signal: new AbortController().signal });
+    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, entities, presentEntityIds: ['e1'], playerNames: ['Guard'], request, signal: new AbortController().signal });
     expect(res.directorCandidates).toEqual(['Guard']);
     expect(res.adHocCandidates).toEqual([]);
   });
@@ -610,7 +611,7 @@ describe('runStagedPlanning', () => {
       if (type === 'director') { controller.abort(); return 'Scene: X.\nCast:\n- Goblin - snarl'; }
       return '';
     };
-    const res = await runStagedPlanning({ ...baseCtx, request, signal: controller.signal });
+    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, request, signal: controller.signal });
     expect(res.turnPlan).toBe('');
   });
 
@@ -631,7 +632,7 @@ describe('runStagedPlanning', () => {
       if (type === 'character') { characterMsg = m[0].content; return 'I keep my distance.'; }
       return 'It happens.';
     };
-    await runStagedPlanning({
+    await runStagedPlanning({ participants: namesAsStored,
       ...baseCtx,
       characterDiaries: true,
       fullMessageHistory: history,
@@ -658,7 +659,7 @@ describe('runStagedPlanning', () => {
       if (type === 'character') { characterMsg = m[0].content; return 'I wait.'; }
       return 'It happens.';
     };
-    await runStagedPlanning({
+    await runStagedPlanning({ participants: namesAsStored,
       ...baseCtx, characterDiaries: true, fullMessageHistory: history, request,
       signal: new AbortController().signal,
     });

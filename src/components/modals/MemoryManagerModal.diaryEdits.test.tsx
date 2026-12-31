@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -40,7 +41,7 @@ afterEach(() => {
 
 type Regenerate = (turnId: string, name: string, signal: AbortSignal) => Promise<string | null | undefined>;
 const open = (props: { initialDiary?: string; onRegenerateDiary?: Regenerate; onRegenerate?: (id: string, s: AbortSignal) => Promise<string | null | undefined> } = {}) =>
-  render(<MemoryManagerModal isOpen onOpenChange={() => {}} initialDiary="Bram" {...props} />);
+  render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} initialDiary="Bram" {...props} />);
 const entries = () => [...document.querySelectorAll<HTMLElement>('[data-diary-entry]')];
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const rewrite = () => button('Regenerate Entry');

@@ -30,7 +30,8 @@ import { saveActionsOver, type SaveActionsPort } from "@/lib/gameActions/saveAct
 import { saveEffectsOver } from "@/lib/saveWriter";
 import { watchBetweenTurnsCleanup } from "@/lib/gameActions/betweenTurnsCleanup";
 import type { GameActions } from "@/lib/gameActions/gameActions";
-import { playReadsFrom, storedNamesFrom } from "@/lib/gameActions/playReadsFrom";
+import { playReadsFrom } from "@/lib/gameActions/playReadsFrom";
+import { turnParticipantsFrom } from '@/lib/gameActions/turnParticipantsFrom';
 import { gameSnapshotsOver } from "@/lib/gameActions/gameSnapshots";
 import { watchChangeDots, type ChangeDotsWatch } from "@/lib/gameActions/changeDotsWatch";
 import { RUN_SLICES, slicesExcept } from "@/lib/gameActions/storeWatch";
@@ -470,7 +471,7 @@ export const GameViewerView = ({
     gates: play.gates,
     // Read at each use, so reads kept from a render see the turn running now.
     latest: () => latestOf(runningTurnRef.current),
-    storedNames: (cast) => storedNamesFrom(state, play, runControl, cast),
+    participants: (cast) => turnParticipantsFrom(state, play, runControl, cast),
   }), [playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches, runningTurnRef, runControl, play]);
   // Names resolve when a callout shows, under the pins of that moment.
   const resolveNow = useCallback((text: string) => readsNow().names().text(text), [readsNow]);
@@ -1071,7 +1072,7 @@ export const GameViewerView = ({
     const at = readsNow();
     const allEntities = at.allEntities();
     const { resolveEntityText } = at.resolvers();
-    const found = findEntityByCharacterName(at.storedName()(target.name, target.turnId), allEntities);
+    const found = findEntityByCharacterName(at.participants().nameNow(target.name, target.turnId), allEntities);
     return diaryPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), {
       ...emptyTurnMaterial({ action: "", effectiveAction: "", turnId: target.turnId, baseCtx: turnReads.contextValues(), destinations: [] }),
       narration: target.narration,
@@ -1312,8 +1313,7 @@ export const GameViewerView = ({
       characterDiaries: characterDiaries && thinkingMode === "staged",
       entityNames: allEntities.map((e) => e.name),
       suppressedNames: state.suppressedCharacterNames,
-      namesAtTurn: (turnId) => play.past?.namesAt(play, state, turnId) ?? [],
-      storedName: storedNamesFrom(state, play, runControl, allEntities),
+      participants: turnParticipantsFrom(state, play, runControl, allEntities),
       runtimeItems: state.runtimeItems,
       readingNames,
       memoryNarration,
@@ -1368,6 +1368,7 @@ export const GameViewerView = ({
     }
     const state = playStore.getSnapshot();
     const { fullMessageHistory, turnTextEdits } = state;
+    const participants = readsNow().participants();
     const wanted = new Map<string, string>(); // vector key → text to embed
     if (indexesMemories) {
       for (const { summary } of turnReads.parseEffectiveTurns(state, fullMessageHistory)) {
@@ -1380,7 +1381,7 @@ export const GameViewerView = ({
         if (m.role !== "assistant") continue;
         const parsed = parseTurnContent(m.content);
         if (!parsed) continue;
-        for (const text of Object.values(turnDiaries(parsed, turnTextEdits))) {
+        for (const text of Object.values(turnDiaries(parsed, turnTextEdits, participants))) {
           const t = text?.trim();
           if (t && t.toLowerCase() !== "nothing notable") wanted.set(vectorKey(t), t);
         }
@@ -1438,8 +1439,8 @@ export const GameViewerView = ({
     const fallback = selectRegenFallback({ characterDiaries, memoryDigests });
     // Read at start: a pass that ran first may have written the digests and diaries this reads.
     const history = playStore.get('fullMessageHistory');
-    const storedName = readsNow().storedName();
-    const appearances = collectAppearances(history, name, record?.sourceTurnId, playStore.get('turnTextEdits'), storedName);
+    const participants = readsNow().participants();
+    const appearances = collectAppearances(history, name, participants, record?.sourceTurnId, playStore.get('turnTextEdits'));
 
     // The closest memories rank against who the character is now.
     const queryVec = await embedForRewrite({
@@ -1455,7 +1456,7 @@ export const GameViewerView = ({
       appearances,
       sourceTurnId: record?.sourceTurnId,
       fallback,
-      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, name, -1, playStore.get('turnTextEdits'), storedName) : undefined,
+      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, name, -1, playStore.get('turnTextEdits'), participants) : undefined,
       semantic: queryVec && { queryVec, vectorsByKey: embedVectorsRef.current },
     });
 

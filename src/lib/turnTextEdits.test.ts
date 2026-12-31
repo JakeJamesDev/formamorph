@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import {
   deletedMemoryIds, diaryEdit, hasDiaryChanges, hasMemoryChanges, isDiaryDeleted, isMemoryDeleted, memoryRewrite,
@@ -53,7 +54,7 @@ describe('the diary part of the text edit layer', () => {
     layer = withDiaryText(layer, 't1', 'Bram', 'I lied.', 'player');
     layer = withDiaryDeleted(layer, 't1', 'Bram', true);
     expect(layer.t1).toEqual({ memory: { text: 'Mine.', source: 'player' }, diaries: { Bram: { text: 'I lied.', source: 'player', deleted: true } } });
-    expect(isDiaryDeleted(layer, 't1', 'bram')).toBe(true);
+    expect(isDiaryDeleted(layer, 't1', 'bram', namesAsStored)).toBe(true);
     layer = withDiaryDeleted(layer, 't1', 'Bram', false);
     expect(diaryEdit(layer, 't1', 'Bram')).toEqual({ text: 'I lied.', source: 'player' });
     layer = withoutDiaryText(layer, 't1', 'Bram');
@@ -71,10 +72,10 @@ describe('the diary part of the text edit layer', () => {
       t1: { memory: { text: 'Mine.', source: 'player' }, diaries: { Bram: { text: 'A.', source: 'player' }, Wick: { source: 'player', deleted: true } } },
       t2: { diaries: { bram: { text: 'B.', source: 'ai' } } },
     };
-    expect(hasDiaryChanges(layer, 'BRAM')).toBe(true);
-    const reset = withoutDiaryChanges(layer, 'Bram');
+    expect(hasDiaryChanges(layer, 'BRAM', namesAsStored)).toBe(true);
+    const reset = withoutDiaryChanges(layer, 'Bram', namesAsStored);
     expect(reset).toEqual({ t1: { memory: { text: 'Mine.', source: 'player' }, diaries: { Wick: { source: 'player', deleted: true } } } });
-    expect(hasDiaryChanges(reset, 'Bram')).toBe(false);
+    expect(hasDiaryChanges(reset, 'Bram', namesAsStored)).toBe(false);
   });
 
   it('hands back the same layer when a diary write changes nothing', () => {
@@ -82,7 +83,7 @@ describe('the diary part of the text edit layer', () => {
     expect(withDiaryText(layer, 't1', 'Bram', 'I lied.', 'player')).toBe(layer);
     expect(withDiaryDeleted(layer, 't1', 'Bram', false)).toBe(layer);
     expect(withoutDiaryText(layer, 't1', 'Wick')).toBe(layer);
-    expect(withoutDiaryChanges(layer, 'Wick')).toBe(layer);
+    expect(withoutDiaryChanges(layer, 'Wick', namesAsStored)).toBe(layer);
   });
 });
 

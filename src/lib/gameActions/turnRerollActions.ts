@@ -1,6 +1,7 @@
 import { heldPersonaPick, readPersonaPick } from './libraryPersona';
 import { stateAtSend } from './pastNames';
-import { playReadsFrom, storedNamesFrom } from './playReadsFrom';
+import { playReadsFrom } from './playReadsFrom';
+import { turnParticipantsFrom } from './turnParticipantsFrom';
 import { presentEntitiesOf, turnReadsOver } from './turnReads';
 import { playSignalOf } from './runControl';
 import type { SendOptions, TurnActionsDeps } from './turnActions';
@@ -464,8 +465,8 @@ export const turnRerollsOver = (
           const resolve = askPins ? (text: string) => pins.resolveFor(askPins, text) : pins.resolvePH;
           const askedStats = resolveStatNames(asked.globalStats ?? [], resolve);
           const { entities } = liveReads.liveScene(null, codeView);
-          const nameNow = storedNamesFrom(target.state(), play, run, entities);
-          const tookPart = (prev.entities ?? []).map((name) => nameNow(name, prev.turnId));
+          const past = turnParticipantsFrom(target.state(), play, run, entities);
+          const tookPart = (prev.entities ?? []).map((name) => past.nameNow(name, prev.turnId));
           const snapshotOf = (picked?: readonly StatRequestTarget[]) => liveReads.statRequestFor(playStore.snapshot(),
             enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
             presentEntitiesOf(splitParticipants(tookPart, entities, []).diary),
@@ -563,7 +564,7 @@ export const turnRerollsOver = (
       const history = playStore.get('fullMessageHistory');
       const cast = committedReads().allEntities();
       // The window's newest turn is the one drawn again.
-      const presentNames = new Set(recentParticipants(history, IN_SCENE_TURNS - 1, committedReads().storedName()));
+      const presentNames = new Set(recentParticipants(history, IN_SCENE_TURNS - 1, committedReads().participants()));
       const sceneEntities = cast.filter((e) => presentNames.has(e.name));
       try {
         const response = await requestChoices(

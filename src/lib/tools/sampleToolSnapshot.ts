@@ -2,6 +2,7 @@
  * The Tool Snapshot of the sample world, for trying a Tool with no world open. Apart from `toolSnapshot`, so a reader
  * of the empty snapshot never loads the opening fold and the sandbox behind it.
  */
+import { namesAsStored } from '@/lib/turnParticipants';
 import type { ChatMessage } from '@/types';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { sampleChipScene, sampleDictionaries, samplePersona, sampleWorld } from '@/lib/chipValues/sampleScene';
@@ -50,5 +51,5 @@ function sampleScriptSource(scene: ChipScene, history: ChatMessage[]): ToolScrip
 export const sampleToolSnapshot = (): ToolSnapshot => {
   const scene = sampleChipScene();
   const history = sampleHistory();
-  return buildToolSnapshot(scene, sampleDictionaries(), { history, overrides: null, verbatimFloor: 0 }, sampleScriptSource(scene, history));
+  return buildToolSnapshot(scene, sampleDictionaries(), { participants: namesAsStored, history, overrides: null, verbatimFloor: 0 }, sampleScriptSource(scene, history));
 };

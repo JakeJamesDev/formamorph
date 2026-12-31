@@ -43,7 +43,7 @@ describe('entity readers in play', () => {
     // The turn's cast under the names its Scripts left.
     { reader: "the turn's cast", source: turnActions, pattern: /const allEntities = startReads\.allEntities\(inPlay, names\);/ },
     { reader: 'participation fan-out', source: turnActions, pattern: /splitParticipants\(turnParticipants, turnReads\.liveScene\(null, codeView\)\.entities,/ },
-    { reader: 'diaries, view hands over the cast', source: viewer, pattern: /const found = findEntityByCharacterName\(at\.storedName\(\)\(target\.name, target\.turnId\), allEntities\);/ },
+    { reader: 'diaries, view hands over the cast', source: viewer, pattern: /const found = findEntityByCharacterName\(at\.participants\(\)\.nameNow\(target\.name, target\.turnId\), allEntities\);/ },
     { reader: 'diaries, text resolved with its owner', source: viewer, pattern: /entity: found && resolveEntityTexts\(\[found\], resolveEntityText\)\[0\]/ },
     { reader: 'discovery matching', source: viewer, pattern: /entityNames: allEntities\.map\(\(e\) => e\.name\),/ },
     { reader: 'discovery exclusions', source: playReads, pattern: /worldNameExclusions\(\{\s*entities: castWithDiscovered\(held\.entities, runtime\),/ },

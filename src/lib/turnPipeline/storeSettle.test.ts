@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import { commitGatedTraits, commitItemInstances, settleLive } from './storeSettle';
 import { storeLandTarget } from './landTarget';
@@ -55,6 +56,7 @@ const holderLog = ({ cast, items, effects = [], held = [], used, met = ['npc-1']
   const log: string[] = [];
   storeLandTarget(store).land((step) => {
     const reads = createPlayReads(step.state, world, {
+      participants: () => namesAsStored,
       libraryPersona: null, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
       switches: { timeContext: false, aiClock: false, startWeatherSet: false },
     });

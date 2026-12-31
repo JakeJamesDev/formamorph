@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import { createGateMemo } from './gateMemo';
 import { createPlayReads, type PlayContext, type PlayState, type PlayWorld } from './playReads';
@@ -90,6 +91,7 @@ function gatedWorld(world: World): GatedWorld {
 }
 
 const context: PlayContext = {
+  participants: () => namesAsStored,
   libraryPersona: null, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
   switches: { timeContext: false, aiClock: false, startWeatherSet: false },
 };

@@ -1,3 +1,4 @@
+import type { TurnParticipants } from '@/lib/turnParticipants';
 import type { Entity, ChatMessage, AIRequestType, SceneEntity } from "@/types";
 import { renderPromptTemplate } from "./promptTemplate";
 import { layerValues, type TokenValues } from "./promptValues";
@@ -471,6 +472,8 @@ export async function runStagedPlanning(ctx: {
   fullMessageHistory: ChatMessage[];
   /** The player's changes to diary entries, applied as each character reads its diary. */
   turnTextEdits: TurnTextEdits | undefined;
+  /** Names each diary's character. */
+  participants: TurnParticipants;
   /** How much of its diary each character reads. */
   diarySelection: DiarySelection;
   caps: { director: number; character: number; storyboard: number };
@@ -488,7 +491,7 @@ export async function runStagedPlanning(ctx: {
     action, stageValues, lastStory, entities, presentEntityIds, playerNames, characterDiaries,
     concurrentCharacters, fullMessageHistory, diarySelection, caps, activeCharacterCap,
     directorPrompt, directorUserPrompt, characterPrompt, storyboardPrompt, request, signal,
-    turnTextEdits,
+    turnTextEdits, participants,
   } = ctx;
 
   // 1) Director: who is in the scene and what carries over.
@@ -515,7 +518,7 @@ export async function runStagedPlanning(ctx: {
   const runCharacter = (member: (typeof chosen)[number]) => {
     // Feed the character its own diary as private memory (Slice B) — only when enabled.
     const diary = characterDiaries
-      ? selectDiary(collectCharacterDiary(fullMessageHistory, member.name, -1, turnTextEdits), diarySelection)
+      ? selectDiary(collectCharacterDiary(fullMessageHistory, member.name, -1, turnTextEdits, participants), diarySelection)
       : [];
     return request(
       renderPromptTemplate(characterPrompt, layerValues(stageValues, { "<CHARACTER NAME>": member.name })),

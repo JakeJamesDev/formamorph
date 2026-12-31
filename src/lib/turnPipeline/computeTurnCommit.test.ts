@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { planTurn } from './planTurn';
 import { commitEntityMoves, computeTurnCommit, withCodeLines, withCodeWrites } from './computeTurnCommit';
@@ -1156,7 +1157,7 @@ describe('computeTurnCommit — code writes beat the passes', () => {
     expect(commit?.turn.entities).toEqual(['Maela', 'Tor']);
     expect(commit?.discoveries).toEqual([]);
     const history = [{ role: 'assistant' as const, content: JSON.stringify(commit?.turn) }];
-    expect(dueDiscoveries(history, ['Maela']).map((due) => [due.name, due.turnId, due.locationId])).toEqual([['Tor', 'turn-1', 'loc-pier']]);
+    expect(dueDiscoveries(history, ['Maela'], namesAsStored).map((due) => [due.name, due.turnId, due.locationId])).toEqual([['Tor', 'turn-1', 'loc-pier']]);
   });
 
   it('creates a described character at the turn\'s discovery location, with no pass', () => {
@@ -1188,10 +1189,10 @@ describe('computeTurnCommit — code writes beat the passes', () => {
     const earlier = { role: 'assistant' as const, content: JSON.stringify({ narration: 'Before.', choices: [], stat_changes: [], turnId: 'turn-0', entities: [] }) };
     const played = [earlier, { role: 'user' as const, content: 'I read the notices.' }, { role: 'assistant' as const, content: JSON.stringify(commit?.turn) }];
     const discovered = commit?.discoveries ?? [];
-    expect([dueDiscoveries(played, []).map((due) => due.name), pruneDiscoveredToHistory(discovered, played).map((d) => d.entity.name)])
+    expect([dueDiscoveries(played, [], namesAsStored).map((due) => due.name), pruneDiscoveredToHistory(discovered, played).map((d) => d.entity.name)])
       .toEqual([['Maela', 'Tor', 'Sela'], ['Sela']]);
     const rewound = played.slice(0, 1);
-    expect([dueDiscoveries(rewound, []), pruneDiscoveredToHistory(discovered, rewound)]).toEqual([[], []]);
+    expect([dueDiscoveries(rewound, [], namesAsStored), pruneDiscoveredToHistory(discovered, rewound)]).toEqual([[], []]);
   });
 
   it('leaves alone a name an entity, an earlier discovery or a deletion holds', () => {

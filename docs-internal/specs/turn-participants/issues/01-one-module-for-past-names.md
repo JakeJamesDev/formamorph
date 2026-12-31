@@ -1,6 +1,6 @@
 # 01: Give Every Reader of Past Names One Module
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
@@ -21,8 +21,40 @@ Not here: the saved field, the on-screen list and a script's `discover`. The sav
 
 ## Acceptance criteria
 
-- [ ] No reader of a turn's participants, diaries or script diary lines takes the lookup as an optional argument. A call without it fails typecheck.
-- [ ] After an Option renames a character, the diary search finds its diary entry from before the rename. The same holds for a turn whose two diary keys now belong to one character.
-- [ ] The choice of who is asked to move reads its participants through the module. If no player action can rename a described character, the ticket says so instead of adding a test.
-- [ ] The existing tests of renames, diaries, In Scene, Regenerate for a description, re-rolls and scene images pass with no change to what they assert.
-- [ ] A world with no placeholder in a character's name still reads no page snapshot.
+- [x] No reader of a turn's participants, diaries or script diary lines takes the lookup as an optional argument. A call without it fails typecheck.
+- [x] After an Option renames a character, the diary search finds its diary entry from before the rename. The same holds for a turn whose two diary keys now belong to one character.
+- [x] The choice of who is asked to move reads its participants through the module. If no player action can rename a described character, the ticket says so instead of adding a test.
+- [x] The existing tests of renames, diaries, In Scene, Regenerate for a description, re-rolls and scene images pass with no change to what they assert.
+- [x] In a world with no placeholder in a character's name, the lookup of a current name still reads no page snapshot. The names for the due descriptions read snapshots as before.
+
+## Landed
+
+The Turn Participant interface is in `src/lib/turnParticipants.ts`. The factory is in `src/lib/gameActions/turnParticipantsFrom.ts`.
+
+- No player action can rename a described character, so criterion 3 has no new test. The UI edits only the description, and the AI-made name has no placeholder chips.
+- The due descriptions still read snapshots in every world. Tickets 02 and 03 replace that.
+- Band relevance (`scoreTurnEntities`) still compares stored names. The spec lists it as out of scope.
+- No new changelog line. The fix belongs to the unreleased rename lines.
+
+**Not verified**
+
+- No check in the running app. The tests cover the changed readers.
+
+**For you**
+
+- Nothing. The save does not change.
+
+**Mutation check**
+
+- M1 same-behavior: the Skill Test Bench has no history, so it never reads the participants.
+- M2 tested-elsewhere: src/views/GameViewer.renames.test.tsx
+- M3 tested-elsewhere: src/views/GameViewer.renames.test.tsx
+- M4 same-behavior: these reads only compute the entity in force, so they never read the participants.
+- M5 tested-elsewhere: src/views/GameViewer.renames.test.tsx
+- M6 known-debt: no test pins the window width, which this ticket does not change.
+- M7 tested-elsewhere: src/views/GameViewer.renames.test.tsx
+- M8 known-debt: no test pins the window width, which this ticket does not change.
+- M9 same-behavior: no page is stored under an absent turn id, so the finder returns undefined.
+- M10 tested-elsewhere: src/views/GameViewer.renames.test.tsx
+- M11 same-behavior: no reader of this hook asks for a turn's cast names. Only the background queue does, through the game view's own module.
+- M12 known-debt: no test pins the excluded turn index, which this ticket does not change.

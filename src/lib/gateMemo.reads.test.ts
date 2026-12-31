@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import { createGateMemo, type GateMemo } from './gateMemo';
 import { daypartAt } from './gameClock';
@@ -37,6 +38,7 @@ const base = (): PlaythroughState => ({
 const START_DAYPART = daypartAt(10, { startHour: 8 });
 
 const context: PlayContext = {
+  participants: () => namesAsStored,
   libraryPersona: null, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
   switches: { timeContext: false, aiClock: false, startWeatherSet: false },
 };

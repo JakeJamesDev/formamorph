@@ -15,7 +15,7 @@ import { useLocationBackdrop, useMapBackdrop } from '@/lib/useLocationBackdrop';
 import { useViewedGates } from '@/lib/useViewedGates';
 import { useViewedPlaces } from '@/lib/useViewedPlaces';
 import { usePresence } from '@/lib/usePresence';
-import { useStoredName } from '@/lib/useStoredName';
+import { useTurnParticipants } from '@/lib/useTurnParticipants';
 import { usePersonaNotice } from '@/lib/usePersonaNotice';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
 import { buildDiaries, readEntryCount } from '@/lib/diaryView';
@@ -189,10 +189,10 @@ export function GameEntityDialog({ name, isOpen, onOpenChange, passQueue, onSave
   const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const history = usePlaythroughSlice('fullMessageHistory');
   const turnTextEdits = usePlaythroughSlice('turnTextEdits');
-  const storedName = useStoredName(allEntities);
+  const participants = useTurnParticipants(allEntities);
   // Read only while the popup is open, so a turn does not rebuild every diary.
   const diaries = useMemo(
-    () => (isOpen ? buildDiaries(history, turnTextEdits, storedName) : []), [isOpen, history, turnTextEdits, storedName],
+    () => (isOpen ? buildDiaries(history, turnTextEdits, participants) : []), [isOpen, history, turnTextEdits, participants],
   );
   /** A regeneration waits behind the turn, a scene render and running passes, so it never contends with them for a single local GPU. */
   const subscribePasses = useCallback((listener: () => void) => passQueue?.subscribe(listener) ?? (() => {}), [passQueue]);

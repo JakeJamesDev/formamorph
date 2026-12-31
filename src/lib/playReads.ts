@@ -2,6 +2,7 @@
  * The derived reads of a playthrough, pure over the store state, the authored world and a play context. The game
  * view's memos call the step functions; `createPlayReads` composes the same ones over a store or a draft.
  */
+import type { TurnParticipants } from '@/lib/turnParticipants';
 import { i18n } from '@/i18n/instance';
 import { bodyPicksInPlay } from '@/lib/inventory/settle';
 import { bodyPickEntities } from '@/lib/bodies';
@@ -40,7 +41,7 @@ import {
   sharedPlaceholdersOf, strangerLabelsIn, type PresenceCast, type SceneSwitches,
 } from '@/lib/playScene';
 import { liveChipScene, type LiveSceneSources, type SceneWrites } from '@/lib/chipValues/liveScene';
-import { recentParticipants, type StoredName } from '@/lib/turnDigest';
+import { recentParticipants } from '@/lib/turnDigest';
 import { playthroughPlaceholderSet } from '@/lib/statCodeTurn';
 import { libraryBooksInPlay } from '@/lib/dictionarySelection';
 import type { FollowerState } from '@/lib/entityFollowing';
@@ -94,8 +95,8 @@ export interface PlayContext {
   session: PinSession;
   /** A Running Turn's latest values, read by gates and runs in place of those in `state`. */
   latest?: () => LatestValues;
-  /** Finds the name in `cast` of each character a turn of the history stored. Absent, names read as stored. */
-  storedNames?: (cast: readonly Entity[]) => StoredName;
+  /** The Turn Participants of the history, named from `cast`. */
+  participants: (cast: readonly Entity[]) => TurnParticipants;
   /** The narration verbatim-turns setting, which memory states read. */
   verbatimTurns: number;
   /** The Character Mentions setting, whose readings join the turns presence reads. */
@@ -581,7 +582,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     const on = inPlay();
     const names = namesOf(on);
     return presenceAt(
-      presenceCast(on, names), on, liveMomentOf(state), context.characterMentions, readings(), context.storedNames?.(allEntities(on, names)),
+      presenceCast(on, names), on, liveMomentOf(state), context.characterMentions, readings(), context.participants(allEntities(on, names)),
     );
   };
   /** Who was in scene when the latest turn was sent, with the player at `locationId` and the cast placed as `book`. */
@@ -590,7 +591,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     const names = namesOf(on);
     return inSceneIdsOf(presenceAt(
       presenceCast(on, names), on, momentBeforeTurn(state, locationId, book), context.characterMentions, readings(),
-      context.storedNames?.(allEntities(on, names)),
+      context.participants(allEntities(on, names)),
     ));
   };
   /** The stranger labels of `of` (the cast in play when absent) plus the discovered characters. */
@@ -666,7 +667,7 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
       entities: held.entities,
       allEntities: everyone,
       standings: standingsOf(state),
-      participants: recentParticipants(state.fullMessageHistory, IN_SCENE_TURNS, context.storedNames?.(everyone)),
+      participants: recentParticipants(state.fullMessageHistory, IN_SCENE_TURNS, context.participants(everyone)),
       notes: state.playerNotes,
       time: chipTimeOf(state, calendar(), context.switches),
       weather: chipWeatherOf(state, world.worldOverview, context.switches),
@@ -687,10 +688,10 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
       ),
     };
   };
-  /** Finds the current name of each character a turn of the history stored. */
-  const storedName = (): StoredName => context.storedNames?.(allEntities()) ?? ((name) => name);
+  /** The Turn Participants of the history, named from the whole cast. */
+  const participants = (): TurnParticipants => context.participants(allEntities());
   return {
-    calendar, optionValues, weather, opening, inPlay, cast, chosenTraits, traitState, gatedWorld, discovered, allEntities, storedName, liveItems,
+    calendar, optionValues, weather, opening, inPlay, cast, chosenTraits, traitState, gatedWorld, discovered, allEntities, participants, liveItems,
     inventoryWorld, settleWorldOf, inventoryReads, metTest, metIds, presentIdsAt, exclusions, everyOwnerTree,
     pinSet, pinsFor, resolvers, names: namesOf, presence, inSceneBeforeTurn, strangerLabels, chipSceneSources, sceneWrites,
     chipScene: (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(chipSceneSources(), location, box),

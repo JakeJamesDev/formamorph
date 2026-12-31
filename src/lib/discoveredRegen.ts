@@ -1,5 +1,6 @@
+import type { TurnParticipants } from '@/lib/turnParticipants';
 import type { ChatMessage } from '@/types';
-import { parseTurnContent, turnMemory, type StoredName } from '@/lib/turnDigest';
+import { parseTurnContent, turnMemory } from '@/lib/turnDigest';
 import { sameCharacterName } from '@/lib/entityMatch';
 import { vectorKey, cosineSimilarity } from '@/lib/memoryRelevance';
 import { isMemoryDeleted, memoryRewrite, type TurnTextEdits } from '@/lib/turnTextEdits';
@@ -64,14 +65,14 @@ export function findTurnNarration(history: ChatMessage[], turnId: string | undef
  * `sameCharacterName` so a variant of the coined name ("the mouse" vs "Grey Mouse") still counts as
  * an appearance. `excludeTurnId` drops the introducing turn, which rides the message separately.
  * `textEdits` holds the player's changes: a rewritten memory reads as rewritten, and a deleted one is gone.
- * `storedName` finds the current name of each participant.
+ * `participants` finds the current name of each participant.
  */
 export function collectAppearances(
   history: ChatMessage[],
   name: string,
+  participants: TurnParticipants,
   excludeTurnId?: string,
   textEdits?: TurnTextEdits,
-  storedName?: StoredName,
 ): AppearanceTurn[] {
   const out: AppearanceTurn[] = [];
   for (const message of history) {
@@ -79,7 +80,7 @@ export function collectAppearances(
     const parsed = parseTurnContent(message.content);
     if (!parsed?.turnId || parsed.turnId === excludeTurnId) continue;
     if (!parsed.narration?.trim() || !parsed.entities?.length) continue;
-    if (!parsed.entities.some((n) => sameCharacterName(storedName?.(n, parsed.turnId) ?? n, name))) continue;
+    if (!parsed.entities.some((n) => sameCharacterName(participants.nameNow(n, parsed.turnId), name))) continue;
     const memory = isMemoryDeleted(textEdits, parsed.turnId) ? undefined : memoryRewrite(textEdits, parsed.turnId)?.text ?? turnMemory(parsed);
     out.push({ turnId: parsed.turnId, narration: parsed.narration.trim(), summary: memory?.trim() || undefined });
   }

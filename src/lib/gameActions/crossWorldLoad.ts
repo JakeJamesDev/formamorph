@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { syncBlueprintCopies } from '@/lib/blueprintCopies';
 import { bindCarriedBlueprints, blueprintBindWorld } from '@/lib/blueprintTravel';
 import { parseBodies } from '@/lib/bodies';
@@ -64,6 +65,7 @@ export function crossWorldSaveWorld(
     const libraryOf = persona?.source === 'library' && persona.entityId === libraryPersona?.id ? libraryPersona : null;
     const reads = createPlayReads(saved, world, {
       libraryPersona: libraryOf, session: { placeholders: world.placeholders, rolls: {} }, verbatimTurns: 0, characterMentions: false, switches,
+      participants: () => namesAsStored,
     });
     return reads.entityInForceUnder(state.ownedTraits ?? {}, reads.gatedWorld(persona));
   };

@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryManagerModal } from './MemoryManagerModal';
@@ -49,14 +50,14 @@ const blockOf = (text: string) => rowOf(text).parentElement!;
 
 describe('the Memory Manager names', () => {
   it('labels a named Custom row with its name, and an unnamed one with none', () => {
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     expect(rowOf('Ash lives at the nursery.')).toHaveTextContent('Nursery');
     expect(screen.getAllByText('Nursery')).toHaveLength(1);
     expect(rowOf('The bridge is out.')).not.toHaveTextContent('Nursery');
   });
 
   it('saves an edit of a named memory as a player revision that a rewind keeps (Q8)', () => {
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     fireEvent.click(within(blockOf('Ash lives at the nursery.')).getByRole('button', { name: 'Edit This Memory' }));
     fireEvent.change(screen.getByDisplayValue('Ash lives at the nursery.'), { target: { value: 'Ash, my favorite.' } });
     fireEvent.click(screen.getByRole('button', { name: /Save/ }));
@@ -73,7 +74,7 @@ describe('the Memory Manager names', () => {
     const fresh: MemoryNote = { ...nursery, id: 'named:t2:nursery', text: 'Bree lives at the nursery.', revisions: [{ turnId: 't2', text: 'Bree lives at the nursery.', anchorTurn: 0 }] };
     state.notes = [nursery, fresh];
     state.textEdits = layerOf({ deleted: [nursery.id] });
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: /^Deleted/ }));
     fireEvent.click(within(blockOf('Ash lives at the nursery.')).getByRole('button', { name: 'Restore This Memory' }));
     expect(state.textEdits).toEqual({});
