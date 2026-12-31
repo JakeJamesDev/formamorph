@@ -49,10 +49,13 @@ export class HostedTurn {
       await Promise.race([this.pending, stopped]);
     }
     let release = () => {};
-    this.pending = new Promise<void>((resolve) => { release = resolve; });
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    this.pending = hold;
     // The clock starts before the server's does.
     const sentAt = Date.now();
     const end = (id: string | null) => {
+      // A second report can come after another call took the turn.
+      if (this.pending !== hold) return;
       if (id) {
         this.id = id;
         this.sentAt = sentAt;
