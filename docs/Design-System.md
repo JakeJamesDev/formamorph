@@ -2813,6 +2813,7 @@ Open `#dev?modal=designSystem&tab=chip-options` for the dialog on an **Entities*
 
 - 🔤 **Signature.** The kind in muted text in parentheses, then the path in the code font, then the type: `(stat) owner.stats.Health: Stat`. A global or Blueprint item names its scope with its kind: `(global stat) stats.Fatigue: Stat`, `(global trait)`, `(Blueprint stat)`, `(world placeholder)`. A World Option, a Currency or an Effect has no scope: `(World Option)`, `(Currency)`, `(Effect)`. A method reads `roll(max): number`. A declared name has no type.
 - 🏷️ **Access badge.** A pill at the right of the signature, for a name a write can reach or not. **Read-Only** is muted. **Writable** and **Writable After This Run** use the code `string` color.
+- 💬 **Names in text.** A name that code writes as text, such as `items.Torch.give("Cellar")`, gets the same card as the map key. A comparison fits every entry with the name: one **Owners** row lists several owners, and two entries in one list leave only the signature and the **Same Name** row. Text that fits an entity and a location reads `(entity or location)`. A name the world doesn't have gets no card.
 - 📝 **Description.** Muted text, three lines at most. The **Open** link reaches the full text. A `self` card for a script's own record keeps the general line. The record's description follows as a second block, also three lines at most.
 - 🧾 **World Details.** A two-column list: the label in muted text, the value in the card's text color. A row at its default value is left out. A value can run over several lines, such as one requirement per line. One **Owners** row lists who owns the item, **You** first; a global item or a world placeholder has none. A nested placeholder adds a **Parent Placeholder** row. A World Option shows its **Type** and **Default**, and a number adds **Range** and **Step**. A Currency shows its **Type** and the **Stat** or **Items** that back it. An Effect always shows **Duration**, and **Comes From** lists what gives it. An item shows its **Value**, **Slots**, **Uses**, **State**, **Requires**, **Changes** and **Comes From**. A Skill always shows **Target**, then **Cost**, **Cooldown**, **Requires**, **Results** and **Comes From**. An item's **Changes** and a Skill's **Results** take one line for each row. A list stops at 12, then reads "and N more". The `self` card's **Stat** row names a global or Blueprint stat's scope: "Health (global stat)". Where two entries share a name, a **Same Name** row comes last and counts them: "2 stats".
 - 🎲 **Allowed Values.** The heading in muted text, then one line per value in the code font, with `×weight` after it. A weight-0 value shows at half strength. A list stops at 12 values, then reads "and N more" in the muted text.
@@ -2855,6 +2856,7 @@ Build a new card row in the card model. Do not draw a row in the DOM by hand.
 | State | Treatment |
 | --- | --- |
 | World name | Signature, badge, description, World Details and links. |
+| Name written as text | The card of the entry that play reads, or the signature and **Same Name** or **Owners** where the text fits several. |
 | Sandbox global or member | Signature, badge, description, and **Read in the Guide** for a global. |
 | Read-Only name | The muted **Read-Only** badge. |
 | Weight-0 value | The value line at half strength. |
@@ -2870,7 +2872,7 @@ Build a new card row in the card model. Do not draw a row in the DOM by hand.
 
 Every label is AP title case, and both parts of a hyphenated label are capitalized: **Starts At**, **Shown To**, **Find All Uses**, **Read-Only**, **Writable After This Run**. Descriptions use the Writing Guide voice. A single sentence has no period. This review is local; it does not certify STE compliance.
 
-Open `#dev?modal=designSystem&tab=code-card` for a global, a stat, a trait, a placeholder, a Read-Only name and a declared name, then a pinned card with its list and an empty list, in both themes. The controls only report what they do.
+Open `#dev?modal=designSystem&tab=code-card` for a global, a stat, a trait, a placeholder, a Read-Only name, a declared name and a name in text, then a pinned card with its list and an empty list, in both themes. The controls only report what they do.
 
 ## Pattern: Variable Menu Rows
 

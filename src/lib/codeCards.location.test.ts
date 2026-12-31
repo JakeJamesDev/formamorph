@@ -64,7 +64,6 @@ describe('the card of a place named in location.move', () => {
 
   it('gives a string anywhere else no card', () => {
     expect(cardAt('const a = "In|n";')).toBeNull();
-    expect(cardAt('if (location.name === "In|n") {}')).toBeNull();
     expect(cardAt('location.move(where, "In|n");')).toBeNull();
   });
 });

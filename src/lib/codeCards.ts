@@ -22,8 +22,9 @@ import { statMin, statStartValue } from '@/lib/statDescriptorGeometry';
 import { OPTIONS_GLOBAL } from '@/lib/statCodeExecutor';
 import { isUnknownEntry, memberEntries, placeholderAt, placeholderNameCount, type SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { isIdentifier } from '@/lib/statCodePaths';
-import { parseCode, resolveCodeName, type ArrayElement, type CodeMapOwner, type CodeValue, type PlaceholderOwner, type RecordKind } from '@/lib/statCodeResolver';
+import { parseCode, resolveCodeName, type ArrayElement, type CodeMapOwner, type CodeValue, type PlaceholderOwner, type RecordKind, type ResolvedCodeName } from '@/lib/statCodeResolver';
 import { DAYPART_OPTIONS, parseTemplateSlots } from '@/lib/statCodeTemplates';
+import { bareTextName, type KindCount, type TextCardKind, type TextReading } from '@/lib/codeTextReading';
 import { durationLabel } from '@/lib/timedRowMigration';
 import { choiceDefault, optionRange, optionStep, snapNumber } from '@/lib/worldOptions';
 import type { CurrencyBacking, Effect, ItemEffectDuration, Placeholder, RegenUnit, SkillTargetKind, Stat, TraitMode, ValuedWorldOption } from '@/types';
@@ -41,6 +42,8 @@ export type CodeCardKind =
 /** The card's first line: what the name is, the path it reads as, and its type. A declared name has no type. */
 export interface CodeCardSignature {
   kind: CodeCardKind;
+  /** Set where the name fits an entry of each of two kinds, which the card then names both. */
+  kinds?: readonly CodeCardKind[];
   /** Where an item no entity owns lives, named beside its kind (Q8). */
   scope?: CodeItemScope;
   path: string;
@@ -88,8 +91,8 @@ function scopedLabel(kind: 'stat' | 'trait' | 'placeholder', scope: CodeItemScop
 
 /** What the name is, as the card's first line says it: "stat", or "global stat" and "Blueprint stat". Only a
  *  stat, trait or placeholder carries a scope. */
-export const scopedKind = ({ kind, scope }: Pick<CodeCardSignature, 'kind' | 'scope'>): string =>
-  (scope && (kind === 'stat' || kind === 'trait' || kind === 'placeholder') ? scopedLabel(kind, scope) : kindLabel(kind));
+export const scopedKind = ({ kind, kinds, scope }: Pick<CodeCardSignature, 'kind' | 'kinds' | 'scope'>): string =>
+  kinds ? formatList(kinds.map(kindLabel), 'disjunction') : (scope && (kind === 'stat' || kind === 'trait' || kind === 'placeholder') ? scopedLabel(kind, scope) : kindLabel(kind));
 
 /** One World Details row. */
 export interface CodeCardRow {
@@ -804,8 +807,50 @@ const withScope = (card: CodeCard, scope: CodeItemScope | undefined): CodeCard =
 /** The card for the name at `pos`, or null where the code names nothing a card can describe. */
 export function codeCard(code: string, pos: number, options: SurfaceAnalysisOptions): CodeCard | null {
   const found = resolveCodeName(code, pos, options);
-  // The place a `move` call names reads as the location itself, and as a move rather than a key.
-  const name = found?.kind === 'text' && found.card ? { ...found, kind: 'location' as const, form: undefined } : found;
+  if (found?.kind !== 'text') return nameCard(code, found, options);
+  const reading = options.lookup?.text(found);
+  // Without the world's lists, a place that takes one kind still shows its signature.
+  if (reading === undefined) return nameCard(code, bareTextName(found), options);
+  return reading && textCard(code, found, reading, options);
+}
+
+const textCardKind: Record<TextCardKind, CountedKind> = {
+  stat: 'stat', trait: 'trait', placeholder: 'placeholder', entity: 'entity', dictionary: 'dictionary', dictionaryEntry: 'entry',
+  location: 'location', worldOption: 'worldOption', item: 'item', currency: 'currency', effect: 'effect', skill: 'skill',
+};
+
+const countsRow = (counts: readonly KindCount[]): CodeCardRow => ({
+  label: i18n.t(($) => $.game.codeCards.rows.sameName),
+  value: formatList(counts.map(([kind, count]) => sameNameValue(textCardKind[kind], count)), 'unit'),
+});
+
+/** The signature where the entries sit in several lists, so no one owner leads the path. */
+function splitSignature(kind: CountedKind, key: string): CodeCardSignature {
+  /* eslint-disable i18next/no-literal-string -- script map and type names */
+  const [map, type] = kind === 'stat' ? ['stats', 'Stat'] : kind === 'trait' ? ['traits', 'Trait'] : ['placeholders', 'Placeholder'];
+  /* eslint-enable i18next/no-literal-string */
+  return { kind, path: keyPath(map, key), type };
+}
+
+function textCard(
+  code: string, found: Extract<ResolvedCodeName, { kind: 'text' }>, reading: NonNullable<TextReading>, options: SurfaceAnalysisOptions,
+): CodeCard | null {
+  const span = { from: found.from, to: found.to };
+  if ('owners' in reading) return { ...span, signature: splitSignature(reading.kind, found.key), rows: [ownersRow(reading.owners)] };
+  if ('kinds' in reading) {
+    const kinds = reading.kinds.map((kind) => textCardKind[kind]);
+    const signature = kinds.length > 1 ? { kind: kinds[0], kinds, path: found.key } : splitSignature(kinds[0], found.key);
+    return { ...span, signature, rows: [countsRow(reading.counts)] };
+  }
+  const card = nameCard(code, reading.name, options);
+  if (!card) return null;
+  if (reading.clash) return { ...span, signature: card.signature, ...(card.access && { access: card.access }), rows: [countsRow(reading.clash)] };
+  if (!reading.counts) return card;
+  const label = i18n.t(($) => $.game.codeCards.rows.sameName);
+  return { ...card, rows: [...(card.rows ?? []).filter((row) => row.label !== label), countsRow(reading.counts)] };
+}
+
+function nameCard(code: string, name: ResolvedCodeName | null, options: SurfaceAnalysisOptions): CodeCard | null {
   // A misspelled name is the diagnostic's to explain, not a card's.
   if (!name || isUnknownEntry(name, options)) return null;
   const span = { from: name.from, to: name.to };

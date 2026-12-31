@@ -107,6 +107,7 @@ src/lib/codeOnly.ts
 src/lib/codeRenameChains.ts
 src/lib/codeStatUses.ts
 src/lib/codeSurface.ts
+src/lib/codeTextReading.ts
 src/lib/codeTreeNames.ts
 src/lib/codeUses.ts
 src/lib/codeWorldLookup.ts

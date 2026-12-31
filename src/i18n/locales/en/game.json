@@ -3975,6 +3975,7 @@
       "entity": "Entity {{name}}",
       "location": "Location {{name}}",
       "you": "You",
+      "world": "World",
       "withOption": "{{holder}} (World Option {{name}}: {{value}})"
     },
     "bodyChange": "Body {{name}}",

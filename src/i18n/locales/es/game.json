@@ -3997,6 +3997,7 @@
       "entity": "Entidad {{name}}",
       "location": "Lugar {{name}}",
       "you": "Tú",
+      "world": "Mundo",
       "withOption": "{{holder}} (Opción del mundo {{name}}: {{value}})"
     },
     "bodyChange": "Cuerpo {{name}}",

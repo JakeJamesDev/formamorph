@@ -3930,6 +3930,7 @@
       "entity": "Entität {{name}}",
       "location": "Ort {{name}}",
       "you": "Du",
+      "world": "Welt",
       "withOption": "{{holder}} (Weltoption {{name}}: {{value}})"
     },
     "bodyChange": "Körper {{name}}",

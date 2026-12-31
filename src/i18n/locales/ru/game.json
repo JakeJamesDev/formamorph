@@ -4082,6 +4082,7 @@
       "entity": "Сущность {{name}}",
       "location": "Локация {{name}}",
       "you": "Вы",
+      "world": "Мир",
       "withOption": "{{holder}} (Опция мира {{name}}: {{value}})"
     },
     "bodyChange": "Тело {{name}}",

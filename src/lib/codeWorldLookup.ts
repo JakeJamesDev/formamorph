@@ -29,6 +29,8 @@ import type { CodeCardItem } from './codeCards';
 import { itemUses } from './codeItemUses';
 import { statUses } from './codeStatUses';
 import { nameUseOffsets } from './codeNameUses';
+import { nameEntries } from './scriptNameEntries';
+import { textReading, type TextReading } from './codeTextReading';
 import type { CodeUse } from './codeUses';
 import { blueprintGroupStats, statBlueprintIds } from './statLinks';
 import { valuedOptions } from './worldOptions';
@@ -226,6 +228,8 @@ export type CodeOwnerRecord =
   | { kind: 'blueprint'; owners: readonly string[] };
 
 export interface CodeWorldLookup {
+  /** Which card a name written as text gets. Undefined without the world's lists. */
+  text(name: Parameters<typeof textReading>[1]): TextReading | undefined;
   /** The stat the box belongs to. */
   self(): CodeStatRecord & { stat: Stat };
   /** Null in an owned box whose entity the world no longer has. */
@@ -331,6 +335,7 @@ export function lazyLookup(make: () => CodeWorldLookup): CodeWorldLookup {
   let made: CodeWorldLookup | undefined;
   const at = () => (made ??= make());
   return {
+    text: (name) => at().text(name),
     self: () => at().self(),
     owner: () => at().owner(),
     ownerEntityIds: () => at().ownerEntityIds(),
@@ -567,6 +572,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
 
   return {
     entityName: nameOf,
+    entries: nameEntries(world, owners),
     /** The one placeholder `held` reads: the same one, or the Blueprint every Copy in it shares. */
     sharedPlaceholder(held: readonly Placeholder[]): Placeholder | null {
       const [first] = held;
@@ -671,12 +677,13 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
     location(key: string, mapKey?: boolean): CodeLocationRecord | null {
       const places = world.locations ?? [];
       const same = places.filter((place) => owners.codeName(place.name) === key);
-      const location = mapKey ? same.at(-1) : places.find((place) => place.id === key) ?? same[0];
+      const idMatch = mapKey ? undefined : places.find((place) => place.id === key);
+      const location = idMatch ?? (mapKey ? same.at(-1) : same[0]);
       if (!location) return null;
       // A gate on the location or above it takes the whole subtree out of play.
       const parentOf = parentLookup(places, (place) => place.parentId);
       const gated = [location.id, ...ancestors(location.id, parentOf)].some((id) => places.find((place) => place.id === id)?.enabledWhen?.length);
-      const shared = mapKey ? sharedName(same, gated ? (place) => ({ kind: 'location', locationId: place.id }) : undefined) : {};
+      const shared = idMatch ? {} : sharedName(same, gated ? (place) => ({ kind: 'location', locationId: place.id }) : undefined);
       const { cast, placesOf } = samplePresent();
       const byId = new Map(cast.map((entity) => [entity.id, entity]));
       const present = idsAt(location.id, cast, placesOf).map((id) => owners.codeName(byId.get(id)!.name));
@@ -776,6 +783,13 @@ export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCard
   };
 
   return {
+    text(name) {
+      const index = cards();
+      return world && index ? textReading({
+        owners, world, entries: index.entries,
+        globalTraitOwners: (key) => [i18n.t(($) => $.game.codeCards.sources.you), ...index.worldTrait(key)?.owners ?? []],
+      }, name) : undefined;
+    },
     self() {
       if (!box.owner) return { stat: box.self, scope: 'global', owners: [] };
       if (box.owner.kind === 'blueprint') return { stat: box.self, scope: 'blueprint', owners: runningOwnerNames() };

@@ -257,8 +257,8 @@ describe('the forms a review found', () => {
     'entities.Mara.move("«Cellar»");',
     'location.move(`«Cellar»`);',
     'const here = location;\nhere.move("«Cellar»");',
-  ])('shows no location card for %s', (code) => {
-    expect(read(code).card).toBeNull();
+  ])('shows the location card for %s', (code) => {
+    expect(read(code).card?.item).toEqual({ kind: 'location', locationId: 'cellar' });
   });
 
   it('offers the stats only an entity holds for a compared stat name', () => {

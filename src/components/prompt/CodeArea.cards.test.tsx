@@ -262,7 +262,22 @@ function caretIn(field: HTMLElement, text: string) {
 // CodeMirror tells a modifier press from a key that cancels a pending chord.
 const chord = '{Control>}ki{/Control}';
 
+/** A box whose code writes a stat's name as text. */
+function TextName() {
+  const fatigue = { id: 'f', name: 'Fatigue', type: 'number', description: 'How worn out you are.', min: 0, max: 100, regen: 1, descriptors: [] } as Stat;
+  const lookup = statBoxLookup(statCodeOwners({ stats: [fatigue], placeholders: [] }), { owner: null, timing: 'after', self: fatigue });
+  return <Harness initial={'return self.name === "Fatigue";'} statNames={['Fatigue']} lookup={lookup} />;
+}
+
 describe('cards from the keyboard', () => {
+  it('opens the card for a name written as text', async () => {
+    const user = setupClockUser();
+    render(<TextName />);
+    caretIn(await editor('Stat code'), 'Fatigue');
+    await user.keyboard(chord);
+    expect((await openCard()).textContent).toContain('stats.Fatigue: Stat');
+  });
+
   it('opens the card for the name at the caret with Ctrl+K Ctrl+I and reads it out', async () => {
     const user = setupClockUser();
     render(<Harness initial="self.regen = 0;" />);
@@ -422,6 +437,12 @@ describe('cards from a tap', () => {
     expect(card()).toBeNull();
     expect((await openCard()).textContent).toContain('(property) Stat.regen: number');
     expect(liveRegion(field).textContent).toBe('');
+  });
+
+  it('opens the card for a name written as text', async () => {
+    render(<TextName />);
+    tap(await editor('Stat code'), 'Fatigue');
+    expect((await openCard()).textContent).toContain('stats.Fatigue: Stat');
   });
 
   it('opens no second card from the hover a tap sends after it', async () => {

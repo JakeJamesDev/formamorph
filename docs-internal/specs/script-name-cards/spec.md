@@ -133,6 +133,10 @@ Q2 replaces one decision of the `code-hover-cards` spec: a string that is not a 
 - An id gets a card only where play accepts one. `script-names` lists those places. Everywhere else an id is an unknown name, so it has no card.
 - The shared-name row's label is **Same Name**. Its value is the count with the kind, such as "2 items", or "1 entity, 1 location". It counts entries of one kind inside one list. Text that can name an entity or a location counts both lists and gives one number for each kind. A stat of Mara and a stat of Tom are in two lists. A disabled dictionary entry counts too.
 - A route that reaches several owners keeps its current card. The row does not count across owners. Compared text that fits the entries of several owners, such as `trait.name === "Brave"`, gets that same card with its Owners row. A Blueprint and its links count as one entry.
+  - A global stat or trait is "You" in that row, and it comes first. A world placeholder is "World".
+  - When one of those owners has two entries of that name, the card shows only the clash. Its count is that of the largest list, such as "2 stats".
+  - Dictionaries are not owners. Compared text that fits an entry in each of two dictionaries shows only the clash, with "2 entries".
+- When compared text fits an entity and a location, the signature names both kinds: "(entity or location) Harbor".
 - An editor without the lists of a kind, such as the one for a library character, shows the signature only. This is what it does today.
 
 **The rows**

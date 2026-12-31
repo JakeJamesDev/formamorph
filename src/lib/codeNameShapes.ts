@@ -14,8 +14,6 @@ export interface TextSlot {
   kinds: readonly ScriptNameKind[];
   /** The place reads an id as well as a name. */
   id?: true;
-  /** The hover card and Find All Uses read it. */
-  card?: true;
 }
 
 /** Where a variable's value comes from: its initializer, or one element of an iterated list. */
@@ -211,9 +209,7 @@ export function nameShapes({ code, surface, valueOf, variableSource }: ShapeDeps
       const value = valueOf(object);
       const player = value?.is === 'listed' && value.path === 'location';
       if (index !== 0 || !(player || holds(object, 'entity'))) return null;
-      // Only a quoted `location.move` has a hover card and a place in Find All Uses.
-      const card = isGlobal(object, 'location') && literal.name === 'String';
-      return { form: 'call', kinds: ['location'], id: true, ...(card && { card }) };
+      return { form: 'call', kinds: ['location'], id: true };
     }
     if (method === 'show') {
       return index === 0 && isGlobal(object, 'player') && surfaceHasGlobal(surface, 'player')

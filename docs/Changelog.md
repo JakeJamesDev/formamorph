@@ -64,6 +64,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Quoted text in a script now suggests the right names.** Calls, assignments and comparisons suggest only the matching kind, such as locations for `location.move("")`.
     - **The script editor underlines misspelled world names, including names written as text, and offers a fix.** This covers locations, items, Effects, Skills, Currencies, Bodies, Equipment Slots and more, with one click to correct.
     - **Renaming an item, Currency, Body or slot now offers to update the scripts that name it.** **Find and Replace** offers it too when **Replace** changes an item, Effect or Skill name. A placeholder rename also covers Body and slot names that hold it.
+    - **A name that a script writes in quotes, such as "Brave", now opens a card on hover.** This covers comparisons and calls such as `give`. **Find All Uses** lists these lines.
   - **World Doctor:**
     - **World Doctor now checks every name in every script of your world.** A world that looked clean can show new findings. A compared stat name is now a warning, so a finding you dismissed can return once.
   - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch is random, then each replay shows the next. The book needs a graphics card.
