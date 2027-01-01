@@ -20,6 +20,9 @@ A Steam player gets a Formamorph AI session from our server, with no account to 
 - A Steam account has its own refusal texts. None names Patreon, a Formamorph account or adult content.
 - The one entitlement function learns Steam beside Patreon. Until ticket 19, a Steam account has no turns.
 - The owner can delete a player's Steam account data with one command. A deleted account that returns the same day doesn't get that day's free turns again. Keep only what that needs.
+- Deletion removes the account's rows from the usage table and the refusal table at once. Account deletion today only blanks the user ID and keeps the rows, so a Steam account needs its own rule. The daily spend that the ceilings count stays the same, with no account on it.
+- When the owner of a borrowed copy asks for deletion, their Steam ID also goes from each borrower's record. If a borrower signs in again, Steam sends that ID again and the server stores it again.
+- The marker for the day's free turns goes when they reset. The accepted terms version is a whole number, from the terms page of ticket 06.
 
 This ticket owns the Steam Web API client and its fake. Tickets 08, 19, 22 and 23 use them. The publisher key is a server secret.
 
@@ -31,5 +34,6 @@ This ticket owns the Steam Web API client and its fake. Tickets 08, 19, 22 and 2
 - [ ] A Steam session is refused on every community route. A test walks the route list.
 - [ ] An AI request without the 18+ answer or the current terms is refused.
 - [ ] A borrowed copy and a free-weekend copy are stored as such.
-- [ ] Deleting an account removes its data, and the day's use can't be reset that way.
+- [ ] Deleting an account removes its data, its usage and refusal rows included. The day's use and the day's total spend can't be reset that way.
+- [ ] Deleting an owner's data removes their Steam ID from the records of borrowed copies.
 - [ ] Existing Patreon and Formamorph account tests pass unchanged.

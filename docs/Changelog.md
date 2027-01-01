@@ -76,6 +76,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **Steam Build:**
     - **One command builds the Windows Steam app.** `npm run steam:build` turns off community features, the Demo AI and self-update, then fails on forbidden content.
+    - **The website has Steam terms of use and a Steam privacy policy.** They are at `/steam/terms` and `/steam/privacy`. Each page names its version, and no other page links to them.
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
   - **The test suite now names each test file that got slower than its first five suite runs.** It is a file to time alone. More than 10 at once print one line. The recorded times moved to the git folder, so a dependency install keeps them.

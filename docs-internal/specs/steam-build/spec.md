@@ -231,6 +231,12 @@ The other builds don't change.
 - A Steam player accepts Formamorph's terms of use in the same step as the 18+ check. They cover what a player may not ask the AI to write. The owner approves the words.
 - A separate Steam privacy policy page covers the Steam account ID, AI requests, usage records, payment records, and the IP address sent to Steam for a browser payment. It says that an AI company receives the requests, that model and engine downloads contact other hosts, and how to have Steam account data deleted. It states the 18+ rule for Formamorph AI and mentions no adult content. The owner approves the words.
 - The owner deletes a player's Steam account data on request. The server cancels any live subscription first.
+- The terms cover Formamorph AI only. They name sexual content once, as a ban. A license agreement for the game itself is a separate text that the owner supplies.
+- The terms and the privacy policy have separate version numbers. The server stores the accepted terms version. A number rises only for a change that matters.
+- Both pages say "paid levels bought through Steam" and hold no price or limit, so they stay true for subscriptions and for passes.
+- Usage records, refusal totals and the security log stay 30 days, and nightly copies up to 30 days. The Steam account record, the 18+ answer and the accepted terms version stay until deletion. Deletion also removes the account's usage records and refusal totals at once. Only the marker for that day's free turns stays, until they reset.
+- The IP address for a browser payment goes to Steam and is not stored with the payment.
+- How long payment records stay, also after a deletion, is the owner's open decision.
 
 ### Order of work
 

@@ -22,6 +22,7 @@ A Steam player can subscribe to one of two levels, and our server always knows t
 - A canceled level stays until the paid time ends. Then the account returns to free turns. A cancellation in Steam's own settings looks the same.
 - Confirming one order twice, or reading one report line twice, changes nothing.
 - Deleting account data cancels a live subscription first.
+- The IP address for a browser payment goes to Steam and is not stored with the payment. Payment records stay as long as the privacy policy of ticket 06 says, also after a deletion.
 
 ## Acceptance criteria
 

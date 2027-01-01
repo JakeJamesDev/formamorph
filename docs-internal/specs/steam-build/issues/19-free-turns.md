@@ -19,6 +19,7 @@ A Steam player with no subscription gets free Formamorph AI turns each day.
 - There is a limit for each account and one for all Steam accounts together.
 - Free turns have their own daily ceiling. Reaching it stops free turns only. It never pauses paid levels or Patreon supporters. Paid Steam levels share the existing ceiling. Today's pause keeps one row per day for all spend, so the free ceiling needs its own.
 - A borrowed copy counts against the account that owns the game. A free weekend gets no free turns.
+- The anonymous ID that the AI company gets is separate for each player. A borrower and the owner share the count, never that ID.
 - The answer to the app holds the turns left and the reset time.
 - Every number is a server setting. None is in the repo.
 
