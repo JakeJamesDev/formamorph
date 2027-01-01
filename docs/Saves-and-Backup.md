@@ -38,7 +38,7 @@ A save from a world that is not on this device does not load from the main menu.
 
 You get a `.json` file with the save's name. On Android, choose a folder in the **Save As** sheet. See [Save Exports to a Folder](Install-on-Android#-save-exports-to-a-folder).
 
-Formamorph 3.12 and older can't import the file. Update Formamorph on the other device first. See [Save Files in Older Versions](#save-files-in-older-versions).
+Formamorph 3.12 and older can't use the file. Update Formamorph on the other device first. See [Save Files in Older Versions](#save-files-in-older-versions).
 
 ## How to Import a Save
 <!-- keywords: upload, open file, transfer, move, bring in, another device, json, load from disk, received, sync, phone to pc, add playthrough, from friend, multiple at once -->
@@ -152,7 +152,7 @@ A save holds the full story and a copy of each turn, so **Rewind to Here** still
 
 Autosaves are not in this list. You cannot save over them.
 
-**Import** works as it does in **Load Game**, so Formamorph 3.12 and older can't import a newer save file here either. See [Save Files in Older Versions](#save-files-in-older-versions).
+**Import** works as it does in **Load Game**, so Formamorph 3.12 and older can't use a newer save file here either. See [Save Files in Older Versions](#save-files-in-older-versions).
 
 ## The Load Game Dialog
 <!-- keywords: erase a slot, rename, world not installed, wrong world, old version, compatibility, convert, reorder, game time, remove old -->
@@ -195,7 +195,7 @@ A save the browser can't read stays stored but doesn't show in the list. Your ot
 
 ### Save Files in Older Versions
 
-Formamorph 3.12 and older can't import a save file from a newer version. Update Formamorph, then import the file again.
+Formamorph 3.12 and older can't use a save file from a newer version. Update Formamorph, then import the file again.
 
 | Version that imports the file | What happens |
 |---|---|
