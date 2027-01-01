@@ -26,7 +26,7 @@ export function scriptBoxOptions(owners: CodeOwners, world: CodeCardWorld, looku
     // A world script's box reads with no `self` and no owner, as the Scripts tab reads it.
     world: (box: WorldScriptBox): SurfaceAnalysisOptions => statBoxAnalysisOptions(names, {
       selfName: '', surface: scriptSurface(SCRIPT_SURFACES.world, box.timing),
-      // A lookup takes a stat as `self`; a blank one stands in for the empty `self`.
+      // A lookup takes a stat as `self`, so the empty `self` is a blank one.
       lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', '') }),
     }),
     stat: (box: StatCodeBox): SurfaceAnalysisOptions => {
