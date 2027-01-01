@@ -41,10 +41,21 @@ function timeLoop() {
   return hash === 0 ? ms + 1 : ms; // keeps the loop from being optimized away
 }
 
+const runMedians = new WeakMap();
+
+/** The median of all samples, kept per list: a full suite asks for it once per short test. */
+function runMedian(samples) {
+  const kept = runMedians.get(samples);
+  if (kept?.count === samples.length) return kept.ms;
+  const ms = median(samples.map((s) => s.ms));
+  runMedians.set(samples, { count: samples.length, ms });
+  return ms;
+}
+
 /** How many times slower than idle the machine ran over [start, end]; the run's median when no sample falls inside. */
 export function loadFactor(samples, start, end, reference) {
   const inside = samples.filter((s) => s.at >= start && s.at <= end).map((s) => s.ms);
-  const ms = inside.length ? median(inside) : samples.length ? median(samples.map((s) => s.ms)) : reference;
+  const ms = inside.length ? median(inside) : samples.length ? runMedian(samples) : reference;
   return Math.max(1, ms / reference);
 }
 

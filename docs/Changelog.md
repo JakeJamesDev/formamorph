@@ -221,6 +221,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The story clock probe saves run records and has 70 new scenes for sleep, spoken times and longer turns.** `time-delta-probe.cli.ts` takes `--arms` to pick the requests and `--parallel` to run several at once.
   - **A new probe measures whether the AI can tell which old memories a new one replaces.** `memory-group-probe.cli.ts` plays labeled stories in order, and counts the finished memories removed and the current facts lost. `memory-group-rank.cli.ts` replays those answers through the game's own memory list, with replaced memories ranked lower.
   - **The slow-test history now keeps its records when two test runs end together.** Before, a run that read a half-saved file replaced the whole history with its own tests.
+  - **The slow-test report at the end of a full test run now takes a few seconds.** Before, it took about half a minute, and Vitest printed "Timeout terminating forks worker" for a test file that had already stopped.
   - **The test files for the scripts and the desktop app now run faster.** They no longer load a browser they don't use, and a new one gets a browser only when it asks. The tests that scan the repo now do that work once.
   - **Tests that draw the app now find a button by its name about six times faster.** They run on jsdom 31. `npm install` and the tests now need Node 24.15+ or 22.22.2+.
 - **⚙️ Backend**

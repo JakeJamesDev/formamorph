@@ -55,6 +55,22 @@ describe('loadFactor', () => {
   it('never reports a machine faster than idle', () => {
     expect(loadFactor([{ at: 0, ms: 5 }], 0, 1, REFERENCE)).toBe(1);
   });
+
+  it('follows the run median as samples arrive', () => {
+    const arriving = [{ at: 0, ms: 10 }];
+    expect(loadFactor(arriving, 100, 200, REFERENCE)).toBe(1);
+    arriving.push({ at: 5_000, ms: 30 }, { at: 10_000, ms: 30 });
+    expect(loadFactor(arriving, 100, 200, REFERENCE)).toBe(3);
+  });
+
+  // A suite has 50,000 short tests, and a median per test blocked the main process past Vitest's worker-stop limit.
+  it('reads the samples for the run median once, however many tests fall between samples', () => {
+    let reads = 0;
+    const counted = samples.map(({ at, ms }) => ({ at, get ms() { reads++; return ms; } }));
+    const short = Array.from({ length: 50 }, (_, i) => ({ key: `t${i}`, startTime: 6_000 + i, duration: 1 }));
+    recordRun({}, short, counted, REFERENCE);
+    expect(reads).toBe(samples.length);
+  });
 });
 
 describe('loadReport', () => {
