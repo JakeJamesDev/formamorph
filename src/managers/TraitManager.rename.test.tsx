@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { phValues } from '@/test/placeholderValues';
-import type { Placeholder, Stat, Trait } from '@/types';
+import type { Entity, Placeholder, Stat, Trait, TraitGroup } from '@/types';
 import { CodeRenameProvider } from '@/components/editor/CodeRenameOffer';
 import TraitManager from './TraitManager';
 import { boxScripts, codeAt } from '@/test/scriptFixtures';
@@ -17,8 +17,10 @@ import { boxScripts, codeAt } from '@/test/scriptFixtures';
 const chip = encodePlaceholderToken({ id: 'p1', mode: 'world', placementId: 'v-p1' });
 const beast: Placeholder = { id: 'p1', name: 'Beast', values: phValues(['Wolf', 'Bear']) };
 
-const store: { trait: Trait; stats: Stat[]; rerender: () => void } = {
+const store: { trait: Trait; worldTraits: Trait[]; traitGroups: TraitGroup[]; entity?: Entity; stats: Stat[]; rerender: () => void } = {
   trait: { id: 't1', name: `${chip} Fury`, modifiers: [] } as unknown as Trait,
+  worldTraits: [],
+  traitGroups: [],
   stats: [],
   rerender: () => {},
 };
@@ -26,13 +28,17 @@ const store: { trait: Trait; stats: Stat[]; rerender: () => void } = {
 vi.mock('@/contexts/GameDataContext', () => {
   const world = () => ({
     stats: store.stats,
-    traits: [store.trait],
-    traitGroups: [],
-    entities: [],
+    traits: store.entity ? store.worldTraits : [store.trait],
+    traitGroups: store.traitGroups,
+    entities: store.entity ? [store.entity] : [],
     locations: [],
     placeholders: [beast],
     updateTrait: (next: Trait) => {
       store.trait = next;
+      store.rerender();
+    },
+    editEntity: (_id: string, edit: (entity: Entity) => Entity) => {
+      store.entity = edit(store.entity!);
       store.rerender();
     },
     updateStat: (next: Stat) => {
@@ -71,13 +77,16 @@ const Harness = () => {
   store.rerender = () => setTick((n) => n + 1);
   return (
     <CodeRenameProvider>
-      <TraitManager trait={store.trait} onOpenTrait={() => {}} tab="details" onTabChange={() => {}} />
+      <TraitManager trait={store.entity?.traits?.[0] ?? store.trait} owner={store.entity} onOpenTrait={() => {}} tab="details" onTabChange={() => {}} />
       <button type="button">elsewhere</button>
     </CodeRenameProvider>
   );
 };
 
 beforeEach(() => {
+  store.entity = undefined;
+  store.worldTraits = [];
+  store.traitGroups = [];
   store.trait = { id: 't1', name: `${chip} Fury`, modifiers: [] } as unknown as Trait;
   store.stats = [
     { id: 's1', name: 'Health', type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0,
@@ -98,5 +107,45 @@ describe('the trait panel’s rename offer', () => {
     expect(screen.getByText(/names the trait “Beast Fury” 1 time\./)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Update Code' }));
     expect(codeAt(store.stats[0])).toBe(`return traits['Beast Rage'].enabled ? 2 : 1;`);
+  });
+
+  describe('on a trait an entity owns', () => {
+    const trait = (id: string, name: string, groupId?: string) => ({ id, name, groupId, modifiers: [] }) as unknown as Trait;
+    const CODE = `return entities.Mara.traits.Scarred.enabled && traits.Scarred?.enabled ? 2 : 1;`;
+
+    beforeEach(() => {
+      // The world has a trait of the old name and one of the new name. Neither is in Mara's map.
+      store.worldTraits = [trait('w1', 'Scarred'), trait('w2', 'Marked'), trait('bp', 'Bold', 'g-bp')];
+      store.traitGroups = [{ id: 'g-bp', name: 'Blueprints', parentId: null, system: 'blueprints' } as unknown as TraitGroup];
+      store.entity = {
+        id: 'mara', name: 'Mara', traits: [trait('t1', 'Scarred'), trait('t2', 'Calm')],
+        traitLinks: [{ id: 'l1', originalId: 'bp', kind: 'trait', originalName: 'Bold', groupId: null }],
+      } as unknown as Entity;
+      store.stats = [{ ...store.stats[0], scripts: boxScripts({ after: CODE }) }];
+    });
+
+    const renameTo = async (name: string) => {
+      const user = userEvent.setup();
+      render(<Harness />);
+      const field = screen.getByLabelText('Name');
+      await user.click(field);
+      await user.clear(field);
+      await user.paste(name);
+      await user.click(screen.getByRole('button', { name: 'elsewhere' }));
+      return user;
+    };
+
+    it('asks, and rewrites that entity’s key only', async () => {
+      const user = await renameTo('Marked');
+      expect(screen.getByText(/names the trait “Scarred” 1 time\./)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Update Code' }));
+      expect(codeAt(store.stats[0])).toBe(CODE.replace('Mara.traits.Scarred', 'Mara.traits.Marked'));
+    });
+
+    it.each([['owned', 'Calm'], ['linked', 'Bold']])('asks nothing for the name of another %s trait', async (_, name) => {
+      await renameTo(name);
+      expect(store.entity!.traits![0].name).toBe(name);
+      expect(screen.queryByRole('button', { name: 'Update Code' })).toBeNull();
+    });
   });
 });

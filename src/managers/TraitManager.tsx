@@ -18,6 +18,7 @@ import { TraitRequiresField } from '@/components/editor/TraitRequiresField';
 import { TraitAvailabilityRule } from '@/components/editor/TraitAvailabilityRule';
 import { useRenameField } from '@/lib/useCodeRename';
 import { statCodeName } from '@/lib/statCodeNames';
+import { ownedTraitNames } from '@/lib/statCodeTraits';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { colorPinOverlaps, morphPinOverlaps, type TraitName } from '@/lib/traitEffects';
 import { updateOwnedTrait } from '@/lib/ownedTraits';
@@ -163,10 +164,15 @@ const TraitManager = ({
     : null);
   const { draft: editingTrait, apply, setField: handleChange } = useEditingDraft<Trait>(trait, write);
   // Code reaches a trait by its code name, so the rename offer compares the two names the way code reads them.
+  // An owned trait shares its map with the owner's other traits, owned and linked, and not with the world's.
+  const siblings = useMemo(
+    () => (owner ? ownedTraitNames({ traits, traitGroups, entities: [owner] }, placeholders).get(owner.id) ?? [] : traits),
+    [owner, traits, traitGroups, placeholders],
+  );
   const rename = useRenameField({
     root: 'traits',
     value: editingTrait.name ?? '',
-    siblings: traits,
+    siblings,
     ownId: trait.id,
     codeNameOf: (name) => statCodeName(name, placeholders),
     traitId: trait.id,
@@ -309,8 +315,8 @@ const TraitManager = ({
           trait={traitField}
           ariaLabel={t(($) => $.editor.traitManager.name)}
           readOnly={readOnly}
-          // Code reaches world traits only, so an owned trait's rename has nothing to rewrite.
-          {...(owner || link ? {} : { onFocus: rename.onFocus, onBlur: rename.onBlur, onSubmit: rename.onSubmit })}
+          // A link's name stays the Blueprint's, so its field never renames.
+          {...(link ? {} : { onFocus: rename.onFocus, onBlur: rename.onBlur, onSubmit: rename.onSubmit })}
         />
       </div>
       <PlaceholderField

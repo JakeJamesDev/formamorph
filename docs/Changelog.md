@@ -165,6 +165,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **On mobile, the World Editor's Authoring Tour no longer loses its card after you add an item.** It goes back to the list, so you can select **Next**. **Back to Tour** does the same.
     - **Updating code references after a rename now saves every World Tool it changes.** Before, only the last Tool kept the new name.
     - **Renaming a trait or placeholder now updates scripts on an entity's own stats and traits.** Stat and trait link scripts change with them. Entity, dictionary, World Option, and Effect renames do the same.
+    - **Renaming a trait that belongs to an entity now offers to update the scripts that name it.** Before, the World Editor made no offer, and the scripts kept the old name.
     - **Renaming in the World Editor lists unclear code references for you to check.** This covers shared names and `owner` code. A placeholder rename also updates code that names anything holding its chip.
     - **World Doctor no longer reports a location name that a script compares as an unknown stat.** It now knows which kind of name the script compares.
     - **The World Editor no longer marks your entities’ stats and traits as unknown in item, Effect and Skill scripts.** `owner` and each entry of `args.targets` can use stats that your entities hold. An `owner` name that no entity has shows a warning.
