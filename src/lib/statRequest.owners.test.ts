@@ -212,7 +212,7 @@ describe('the played persona in the stat request', () => {
     ]);
     expect(snapshot.entityKeys).toEqual(['Bram']);
     const { schema } = statRequestSchema(snapshot);
-    expect(schema.type === 'object' && schema.required).toEqual([PLAYER_STAT_HEADING, GLOBAL_STATS_HEADING, 'Bram']);
+    expect(schema.type === 'object' && schema.required).toEqual([GLOBAL_STATS_HEADING, PLAYER_STAT_HEADING, 'Bram']);
   });
 
   it('renders the four blocks of the shipped prompt in order: Global Stats, Global Traits, Player Character, In Scene (Q24)', () => {
@@ -239,12 +239,12 @@ describe('the played persona in the stat request', () => {
     expect(response).toMatchObject({ updates: [{ ownerId: null, id: 'vigor', value: 3 }], diagnostics: [] });
   });
 
-  it('asks one object per owner kind: Player Character, Global Stats and each present entity, every key unique', () => {
+  it('asks one object per owner kind: Global Stats, Player Character and each present entity, every key unique', () => {
     const snapshot = createStatRequest([vigor, playerTrust], {
       persona: personaOwners()[0], entities: owners([bram, odette]), inSceneIds: ['bram', 'odette'],
     });
     const { schema } = statRequestSchema(snapshot);
-    expect(schema.type === 'object' && schema.required).toEqual([PLAYER_STAT_HEADING, GLOBAL_STATS_HEADING, 'Bram', 'Odette']);
+    expect(schema.type === 'object' && schema.required).toEqual([GLOBAL_STATS_HEADING, PLAYER_STAT_HEADING, 'Bram', 'Odette']);
     for (const owner of new Set(snapshot.targets.map((t) => t.ownerKey))) {
       const keys = snapshot.targets.filter((t) => t.ownerKey === owner).flatMap((t) => [t.key, t.maxKey]);
       expect(new Set(keys).size, owner).toBe(keys.length);

@@ -158,6 +158,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **An entity you remove during the game now stays out of the scene when the AI plans a reply.** Before, with **Thinking** set to **Planning** or **Staged**, it could show under **In Scene** again.
     - **The narrator, the choices and Planning now know every place one step away from you.** Before, they didn't get a place that only a Connection joins to yours. A prompt's **Location** chip set to **Reachable** now sends those places too.
     - **When a stat rises, the green part of its bar now stays green to the end.** Before, a thin light line showed at its end at some panel widths.
+    - **When the AI's stat reply is cut off, the stat changes it finished now still count.** Before, that turn's stat changes were all lost. It happened most on Formamorph AI with a custom Stat Updates prompt. A cut reply can't change a stat's maximum.
   - **Prompts:**
     - **Duplicating a prompt preset now keeps all its settings, and updating or overwriting one keeps each prompt's endpoint.** An overwrite with the tuning checkbox cleared now keeps your tuning. **Add New Preset…** now starts from **Default**.
     - **The preset import dialog now shows the tuning checkbox on every overwrite.** It also shows the checkbox for files that hold only a reasoning budget.
