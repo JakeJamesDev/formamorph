@@ -3469,6 +3469,9 @@
   "dictionaryTree": {
     "untitled": "Unbenannt"
   },
+  "downloadRetry": {
+    "tryingAgain": "Der Download wurde unterbrochen. Neuer Versuch …"
+  },
   "fetchCatalogContent": {
     "stalled": "Der Download wurde unterbrochen. {{seconds, number}} Sekunden lang kamen keine Daten an. Versuch es erneut.",
     "downloadFailed": "Download fehlgeschlagen",

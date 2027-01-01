@@ -157,6 +157,7 @@ src/lib/docs/headingAnchors.ts
 src/lib/docs/sectionParts.ts
 src/lib/docs/surfaceMap.ts
 src/lib/docs/termExpansion.ts
+src/lib/downloadRetry.ts
 src/lib/downloadState.ts
 src/lib/drawnOpening.ts
 src/lib/droppedWrites.ts
@@ -192,6 +193,7 @@ src/lib/errorDetails.ts
 src/lib/extraParams.ts
 src/lib/featureFlags.ts
 src/lib/feedbackLists.ts
+src/lib/fetchCatalogContent.ts
 src/lib/fetchTarget.ts
 src/lib/fixedEnglish.ts
 src/lib/flatAvatar.ts

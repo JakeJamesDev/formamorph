@@ -3587,6 +3587,9 @@
   "dictionaryTree": {
     "untitled": "Без названия"
   },
+  "downloadRetry": {
+    "tryingAgain": "Загрузка остановилась. Повторная попытка…"
+  },
   "fetchCatalogContent": {
     "stalled": "Загрузка остановилась: данные не поступали {{seconds, number}} с. Повторите попытку.",
     "downloadFailed": "Не удалось скачать",

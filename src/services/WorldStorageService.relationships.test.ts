@@ -2,6 +2,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import WorldStorageService from './WorldStorageService';
+import { DOWNLOAD_RETRY_DELAY_MS } from '@/lib/downloadRetry';
 
 vi.mock('./AuthService', () => ({
   default: { isAuthenticated: () => true, token: 'a-token' },
@@ -11,6 +12,7 @@ vi.mock('./AuthService', () => ({
 const answer = (status: number, body: unknown) => ({
   ok: status >= 200 && status < 300,
   status,
+  headers: new Headers(),
   json: async () => body,
   text: async () => JSON.stringify(body),
 });
@@ -73,6 +75,23 @@ describe('fetchDependencyContent', () => {
   it('unwraps the content the route answers with', async () => {
     fetchMock.mockResolvedValue(answer(200, { success: true, data: { contentData: { name: 'Sedge' } } }));
     expect(await WorldStorageService.fetchDependencyContent('w-1', 'r1')).toEqual({ name: 'Sedge' });
+  });
+
+  it('tries once more when the connection is lost', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fetchMock
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockResolvedValueOnce(answer(200, { success: true, data: { contentData: { name: 'Sedge' } } }));
+      const content = WorldStorageService.fetchDependencyContent('w-1', 'r1');
+      await vi.advanceTimersByTimeAsync(DOWNLOAD_RETRY_DELAY_MS);
+      expect(await content).toEqual({ name: 'Sedge' });
+      expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(
+        Array(2).fill(expect.stringMatching(/\/worlds\/w-1\/dependencies\/r1\/content$/)),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('throws when the source is gone, 404 included', async () => {

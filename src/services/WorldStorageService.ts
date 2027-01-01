@@ -3,6 +3,7 @@ import { authHeaders } from './authRequest';
 import { codedResponseError, readFailure, responseError } from './responseError';
 import { kindParam, type CatalogKindQuery } from '@/lib/catalogKinds';
 import { API_BASE_URL } from '@/lib/apiBase';
+import { downloadContent } from '@/lib/fetchCatalogContent';
 import type { PublishPayload } from '@/lib/publishPayload';
 import { PUBLISH_LIMITS, publishLimitRefusal } from '@/lib/publishLimits';
 import { buildPublishBodyInWorker } from '@/lib/jsonFileWorkerUtils';
@@ -1277,10 +1278,9 @@ class WorldStorageService {
    * @param sourceId - The required source's listing id
    */
   async fetchDependencyContent(worldId: string, sourceId: string): Promise<unknown> {
-    const body = await this.fetchRelationship<{ contentData?: unknown }>(
-      `/worlds/${worldId}/dependencies/${sourceId}/content`, 'Failed to download this source',
-    );
-    return body?.contentData;
+    return downloadContent(`/worlds/${worldId}/dependencies/${sourceId}/content`, () => {}, {
+      fallback: i18n.t(($) => $.shared.useDownloadCoordinator.sourceFailed),
+    });
   }
 
   /**

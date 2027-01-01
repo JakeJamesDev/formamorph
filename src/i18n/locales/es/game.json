@@ -3528,6 +3528,9 @@
   "dictionaryTree": {
     "untitled": "Sin título"
   },
+  "downloadRetry": {
+    "tryingAgain": "La descarga se detuvo. Intentando de nuevo…"
+  },
   "fetchCatalogContent": {
     "stalled": "La descarga se detuvo. No llegaron datos durante {{seconds, number}} segundos. Intenta de nuevo.",
     "downloadFailed": "No se pudo descargar",

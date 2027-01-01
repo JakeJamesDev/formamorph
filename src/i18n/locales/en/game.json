@@ -3512,6 +3512,9 @@
   "dictionaryTree": {
     "untitled": "Untitled"
   },
+  "downloadRetry": {
+    "tryingAgain": "The download stopped. Trying again…"
+  },
   "fetchCatalogContent": {
     "stalled": "The download stopped. No data arrived for {{seconds, number}} seconds. Try again.",
     "downloadFailed": "Failed to download",
