@@ -7,10 +7,12 @@ import whiteRoomSave from './devFixtures/whiteRoomSave.json';
 import { appendLogEntry } from './playLog';
 import { SAVE_FORMAT, detectSaveFormat } from './saveFormat';
 import { DamagedSaveError, packSave, saveFileContent, unpackSave, unpackSaveOrKeep } from './savePack';
+import { importedSaveShape } from './saveCodec';
+import { withoutStamp } from './contentStamp';
 import { APP_VERSION } from './version';
-import { NESTED_RECORD } from '@/test/saveFixtures/records';
+import { NESTED_RECORD, NUMERIC_ENVELOPE_RECORD } from '@/test/saveFixtures/records';
 import { decode, storedText } from '@/test/saveFixtures/stored';
-import type { GameState, LogEntry, SaveObject } from '@/types';
+import type { GameState, LogEntry, SaveObject, SaveRecord } from '@/types';
 
 /** The highest save format Formamorph 3.10 to 3.12 read. */
 const RELEASED_FORMAT = 15;
@@ -244,6 +246,14 @@ describe('the content of a save file', () => {
   it('keeps the format a locked save needs, so it stays refused', () => {
     const locked = { ...saveOf([{ gameTime: 1 }], { gameTime: 2 }), format: SAVE_FORMAT + 1 };
     expect(saveFileContent(locked)).toMatchObject({ formamorphKind: 'save', format: SAVE_FORMAT + 1, stateHistory: [{ gameTime: 1 }] });
+  });
+
+  it('imports a stored v1.2 save as the file v1.2 wrote does, its newest page included', () => {
+    const { id: _id, ...legacy } = NUMERIC_ENVELOPE_RECORD;
+    const imported = importedSaveShape(withoutStamp(unpackSave(throughFile(saveFileContent(legacy)))) as object as SaveRecord);
+    const direct = importedSaveShape(legacy as SaveRecord);
+    expect(imported.stateHistory).toHaveLength(legacy.stateHistory.length + 1);
+    expect(imported).toEqual(throughFile(direct));
   });
 
   it('gives a save that cannot be packed the format its shape needs', () => {

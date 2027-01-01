@@ -222,6 +222,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The version number and Update Available tag on the main menu are now readable over the winter scene.** They turn dark where snow lies behind them.
   - **The World Editor now checks every script before a stat drag, and refuses one that would break it.** Item, Effect, Skill and World Tool scripts count now. So do names read through a variable, such as `const o = owner`.
   - **A save from a very long game now exports.** The file is also much smaller, and so is a backup that holds the save. Formamorph 3.12 and older can't use a save exported from this version.
+  - **Exporting a save from Formamorph v1.2 now keeps every page.** Before, the newest page lost its saved state when you imported the file. If you still have the original save, export it again.
   - **One item that's too large to back up no longer stops the whole backup.** Manual and auto backups now leave that item out, save everything else, and tell you how many items they left out.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.

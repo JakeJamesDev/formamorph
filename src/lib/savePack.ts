@@ -6,6 +6,7 @@ import { lockedFormat, stampContent } from './contentFormat';
 import { FORMAT_FIELD, stampedFormat } from './contentStamp';
 import { fixedEnglish } from './fixedEnglish';
 import { PACKED_HISTORY_FIELD, detectSaveFormat } from './saveFormat';
+import { isSaveEnvelope, migrateSave } from './version';
 
 /** A value as its difference from a base value: the whole value, a list's length and changed entries, or a record's
  *  changed and removed keys. `{}` is no difference. */
@@ -163,10 +164,14 @@ export function unpackSaveOrKeep<T extends object>(record: T): T {
   }
 }
 
+/** `record` in the current shape when it is a v1.2 envelope: the file's stamp replaces the numeric `version` that marks one. */
+const withoutNumericVersion = (record: object): object =>
+  (isSaveEnvelope(record) && typeof record.version === 'number' && !isLocked(record) ? migrateSave(record) : record);
+
 /** The content of a save file: packed and stamped. A locked save keeps the format it needs, which this app's
  *  detector cannot see. */
 export function saveFileContent(record: object): Record<string, unknown> {
-  const packed = packSave(record);
+  const packed = packSave(withoutNumericVersion(record));
   const stamped = stampContent('save', packed);
   return isPacked(packed) || isLocked(packed) ? { ...stamped, [FORMAT_FIELD]: stampedFormat(packed) ?? stamped[FORMAT_FIELD] } : stamped;
 }
