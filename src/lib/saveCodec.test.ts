@@ -11,6 +11,7 @@ import {
   buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, KEPT_ON_LOAD, liveValuesOf, loadedStoreState, SNAPSHOT_SLICES, stateAtSend, stateSlicesOf,
   type DecodedSave, type FlattenSave, type LiveStateValues, type PerSaveValues, type SaveWorld, type SaveWrite,
 } from '@/lib/saveCodec';
+import { DamagedSaveError, packSave } from '@/lib/savePack';
 import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
@@ -332,6 +333,20 @@ describe('the Save Codec reports what a load did as notices', () => {
     for (const record of [{ ...WORLD_FIT_CASES.orphanItem.record, format }, { ...NESTED_RECORD, format }]) {
       expect(await decodeSave(record, saveWorldOf(BASE_WORLD), noFlatten)).toEqual({ playthrough: null, notices: [{ kind: 'lockedFormat', format }] });
     }
+  });
+});
+
+describe('the Save Codec loads a packed record', () => {
+  const { record, world } = ENVELOPE_FIXTURES.envelope;
+
+  it('as the save it was packed from', async () => {
+    const saveWorld = saveWorldOf(world);
+    expectDecodedAs('envelope', await decodeSave(packSave(record), saveWorld, noFlatten), saveWorld);
+  });
+
+  it('only when its history is whole', async () => {
+    const damaged = { ...packSave(record), packedHistory: [{ n: 3 }] };
+    await expect(decodeSave(damaged, saveWorldOf(world), noFlatten)).rejects.toThrow(DamagedSaveError);
   });
 });
 

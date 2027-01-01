@@ -26,6 +26,19 @@ afterEach(() => vi.unstubAllGlobals());
 
 const workerOf = (op: string) => HeldWorker.all.find((worker) => worker.sent.some((message) => message.op === op))!;
 
+describe('a save file', () => {
+  it('is written in the worker from the save record', async () => {
+    const { serializeSaveBlob } = await import('./jsonFileWorkerUtils');
+    const record = { id: 's1' };
+    const written = serializeSaveBlob(record);
+    const worker = workerOf('serializeSave');
+    expect(worker.sent).toMatchObject([{ record }]);
+    const file = new Blob(['{}']);
+    worker.answer(file);
+    await expect(written).resolves.toBe(file);
+  });
+});
+
 describe('stopping the shared JSON worker', () => {
   it('ends a parse, and leaves a restore to finish', async () => {
     const { parseJsonText, restoreBackupInWorker, terminateWorker } = await import('./jsonFileWorkerUtils');

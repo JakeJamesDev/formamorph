@@ -9,6 +9,7 @@ import type { PublishPayload } from '@/lib/publishPayload';
 export async function inlineJsonWorker() {
   const { runJsonFileOp } = await import('@/lib/jsonFileOps');
   return {
+    serializeSaveBlob: async (record: object) => runJsonFileOp({ op: 'serializeSave', record }),
     parseJsonText: (text: string) => runJsonFileOp({ op: 'parse', text }),
     parseWorldFile: (file: Blob) => runJsonFileOp({ op: 'parseWorld', file }),
     buildPublishBodyInWorker: (payload: PublishPayload, contestEventId: string | null) =>

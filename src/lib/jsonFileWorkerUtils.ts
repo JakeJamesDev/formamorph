@@ -24,6 +24,10 @@ export const serializeJsonBlob = (
 ): Promise<Blob> =>
   client.run({ op: 'serialize', value, space, mime }) as Promise<Blob>;
 
+/** Pack, stamp and serialize a save record to its file off the main thread. */
+export const serializeSaveBlob = (record: object): Promise<Blob> =>
+  client.run({ op: 'serializeSave', record }) as Promise<Blob>;
+
 /** Build the gzip backup file of the selected records off the main thread. `mascots` are the player's own, which the worker can't read. */
 export const buildBackupInWorker = (selection: BackupSelection, exportedAt: string, mascots: readonly MascotPreset[]): Promise<BuiltBackup> =>
   client.run({ op: 'buildBackup', selection, exportedAt, mascots }) as Promise<BuiltBackup>;

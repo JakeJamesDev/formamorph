@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { promisifyRequest, transactionDone } from '@/lib/idb';
+import { withStoredFormat } from '@/lib/contentFormat';
+import { packSave } from '@/lib/savePack';
 import { refuseReads } from '@/test/idbRefusal';
 import { waitSoon } from '@/test/waitSoon';
 import type { SaveRecord } from '@/types';
@@ -101,6 +103,27 @@ describe('a save whose file is lost', () => {
     const left = await promisifyRequest(conn.transaction([db.LEGACY_STORE]).objectStore(db.LEGACY_STORE).getAllKeys());
     expect(left).toEqual(['old-lost']);
     expect((await db.getAllSaveRecords()).map((r) => [r.name, r.worldId])).toEqual([['old-a', 'w1']]);
+  });
+});
+
+describe('a packed save in the store', () => {
+  // A version from before the packed form restores a packed record as it is.
+  const save = (id: string) => withStoredFormat('save', {
+    id, name: id, currentState: { gameTime: 2 }, stateHistory: [{ gameTime: 1 }],
+  }) as unknown as SaveRecord;
+  const packed = (id: string) => packSave(save(id)) as SaveRecord;
+
+  it('is listed and read with its history', async () => {
+    await db.copySaveRecord(packed('a'));
+    expect(await db.getSaveRecord('a')).toEqual(save('a'));
+    expect(await db.getAllSaveRecords()).toEqual([save('a')]);
+  });
+
+  it('leaves the others listed when its history is damaged', async () => {
+    const damaged = { ...packed('b'), packedHistory: [{ n: 3 }] } as unknown as SaveRecord;
+    for (const record of [save('a'), damaged, packed('c')]) await db.copySaveRecord(record);
+    expect(await db.getAllSaveRecords()).toEqual([save('a'), damaged, save('c')]);
+    expect(await db.getSaveRecord('b')).toEqual(damaged);
   });
 });
 

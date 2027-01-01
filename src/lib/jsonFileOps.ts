@@ -9,11 +9,13 @@ import { assertReadable } from './contentFormat';
 import { indexBackup } from './backupIndex';
 import { backupFileError, isBackupFile } from './backupFileKind';
 import { restoreBackup, type RestoreRequest } from './backupRestore';
+import { saveFileContent } from './savePack';
 import { buildBackup, probeAutoBackup, writeAutoBackup, type BackupSelection } from './backupWrite';
 import type { MascotPreset } from './formaquestion/mascotPresets';
 
 export type JsonFileOp =
   | { op: 'serialize'; value: unknown; space?: number; mime?: string }
+  | { op: 'serializeSave'; record: object }
   | { op: 'parse'; text: string }
   | { op: 'parseWorld'; file: Blob }
   | { op: 'measure'; value: unknown }
@@ -50,10 +52,14 @@ export function runJsonFileOp(request: JsonFileOp, onProgress?: (progress: unkno
       return indexBackup(request.file);
     case 'restoreBackup':
       return restoreBackup(request.request, onProgress);
-    case 'serialize': {
-      // A Blob is structured-cloneable, so the serialized bytes come back without ever becoming a JS string
-      // on the main thread.
-      return new Blob([JSON.stringify(request.value, null, request.space)], { type: request.mime || 'application/json' });
-    }
+    case 'serialize':
+      return jsonBlob(request.value, request.space, request.mime);
+    case 'serializeSave':
+      return jsonBlob(saveFileContent(request.record), 2);
   }
 }
+
+/** A Blob is structured-cloneable, so the serialized bytes come back without ever becoming a JS string on the
+ *  main thread. */
+const jsonBlob = (value: unknown, space?: number, mime?: string): Blob =>
+  new Blob([JSON.stringify(value, null, space)], { type: mime || 'application/json' });

@@ -415,6 +415,7 @@ src/lib/sandboxRunner.ts
 src/lib/sandboxSkills.ts
 src/lib/sandboxSnapshot.ts
 src/lib/saveFormat.ts
+src/lib/savePack.ts
 src/lib/sceneImages.ts
 src/lib/scope.ts
 src/lib/scriptBoxOptions.ts

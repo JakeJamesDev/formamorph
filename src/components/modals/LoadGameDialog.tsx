@@ -16,9 +16,10 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import {
   getAllSaveRecords, deleteSaveRecord, putSaveRecord, copySaveRecord, migrateLegacySaves, getOrder, setOrder,
 } from './dbUtils';
-import { serializeJsonBlob, terminateWorker as terminateExportWorker } from '../../lib/jsonFileWorkerUtils';
+import { serializeSaveBlob, terminateWorker as terminateExportWorker } from '../../lib/jsonFileWorkerUtils';
 import { importedSaveShape } from '@/lib/saveCodec';
-import { assertReadable, lockedFormat, stampContent } from '@/lib/contentFormat';
+import { unpackSave } from '@/lib/savePack';
+import { assertReadable, lockedFormat } from '@/lib/contentFormat';
 import { withoutStamp } from '@/lib/contentStamp';
 import { WrittenImportError, writtenCause } from '@/lib/writtenImportError';
 import { backupFileMessage, isBackupFile } from '@/lib/backupFileKind';
@@ -301,9 +302,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
       // Strip device-local fields from the export: the record id and the autosave marker (an exported
       // autosave re-imports as an ordinary manual save).
       const { id: _id, isAutosave: _auto, supporterCopy: _marker, ...fileData } = row.record;
-      // A locked save keeps the format it needs: this app's detector cannot see a newer shape.
-      const stamped = stampContent('save', fileData);
-      const blob = await serializeJsonBlob(row.lockedFormat === undefined ? stamped : { ...stamped, format: row.lockedFormat }, 2);
+      const blob = await serializeSaveBlob(fileData);
       downloadBlob(blob, `${fileData.name || t(($) => $.game.loadGame.exportFileName)}.json`);
     } catch (error) {
       console.error('Error exporting save:', error);
@@ -355,7 +354,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
         try {
           const raw: unknown = JSON.parse(text);
           if (isBackupFile(raw)) throw new WrittenImportError(backupFileMessage());
-          parsed = withoutStamp(assertReadable('save', raw)) as unknown as SaveRecord;
+          parsed = withoutStamp(unpackSave(assertReadable('save', raw) as object)) as unknown as SaveRecord;
         }
         catch (error) {
           console.error('Error reading save:', file.name, error);

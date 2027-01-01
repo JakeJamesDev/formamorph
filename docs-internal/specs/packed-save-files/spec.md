@@ -40,7 +40,7 @@ An exported save is a small file, whatever its length. It holds the same playthr
 
 A backup holds saves in the same small form. When a record still cannot be written, the backup leaves that one out, keeps all the others, and says how many it left out.
 
-Files from older versions import and restore as today. Formamorph 3.10 to 3.12 refuse a new file and ask for an update. 3.9 and older have no format check. They refuse the file as an invalid save file.
+Files from older versions import and restore as today. Formamorph 3.10 to 3.12 refuse a new file and ask for an update. 3.9 and older have no format check. 2.2 to 3.9 do not import the file. 2.1 and older import it, but the save does not work there.
 
 ## Rulings
 
@@ -86,7 +86,7 @@ Files from older versions import and restore as today. Formamorph 3.10 to 3.12 r
 - **The Save Codec owns both directions.** It gains a pure pack of a flat-envelope save and a pure unpack of a packed one. Unpack of pack gives a save equal to the original. Unpack returns a save that is not packed unchanged.
 - **Pack takes only a flat envelope** whose current state is a record and whose history is a list of records. It returns any other record as it is.
 - **The marker is the top-level key `packedHistory`.** Pack always writes it, also for a save with no history. The format signal tests only that top-level key. Unpack acts only when it is present.
-- **A packed save has `stateHistory: null`.** Formamorph 3.9 and older have no format check. An empty list would load there and then restore wrong turns. `null` makes them refuse the file. A new backup restored there stores the save, which does not load until the player updates.
+- **A packed save has `stateHistory: null`.** Formamorph 3.9 and older have no format check. An empty list would load there and then restore wrong turns. `null` makes 2.2 to 3.9 refuse the file, because their import maps the list. What they show differs: 3.6 to 3.9 call it an invalid save file, 2.4 to 3.5 count it as skipped, and 2.2 and 2.3 show nothing. 2.1 and older check the history only for a numeric `version`, so they store the file as a broken save. No marker can stop them (read in the released sources). A new backup restored there stores the save, which does not load until the player updates.
 - **The current state is written in full.** Readers that do not unpack, such as the restore list and the profile merge, can use it.
 - **The history is written from newest to oldest.** The newest rollback state is written as its difference from the current state. Each older state is written as its difference from the next newer one. The stored order of the list does not change.
 - **One general difference covers every value.** It knows no field names.
@@ -177,6 +177,6 @@ A good test here gives the module a save and checks the save that comes back. It
   | 40 stats, one changes per turn | 79.4M | 0.9M |
 
 - Streaming the JSON was considered and rejected. The files stay at hundreds of megabytes, and import still reads a file as one string.
-- User docs to update: the Save Game and Load Game sections, and Backup & Restore, in `docs/Saves-and-Backup.md`. State that 3.10 to 3.12 ask for an update, and that 3.9 and older call the file invalid. Update the paragraph about items that a backup leaves out.
+- User docs to update: the Save Game and Load Game sections, and Backup & Restore, in `docs/Saves-and-Backup.md`. State that 3.10 to 3.12 ask for an update, that 2.2 to 3.9 don't import the file, and that 2.1 and older import it but the save doesn't work there. Update the paragraph about items that a backup leaves out.
 - The changelog gets a Fixed entry for the export and the backup.
 - Workaround for players until the release: a backup with only that save selected. It works while the save's backup record is under the limit.

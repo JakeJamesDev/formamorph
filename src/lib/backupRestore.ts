@@ -8,6 +8,7 @@ import { getReadable, openDatabase, transactionDone } from './idb';
 import type { DatabaseName } from './databaseNames';
 import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 import { writeSaveRecord } from '@/components/modals/dbUtils';
+import { unpackSaveOrKeep } from './savePack';
 import { raiseLibraryWrite } from './libraryWriteSignal';
 import { WORLD_LIBRARY_DB, WORLD_STORE, isUneditedDefault, openWorldLibrary, putWorldRecords, readWorldMeta } from './worldLibrary';
 import {
@@ -70,7 +71,7 @@ async function writeStore(target: StoreTarget, records: IdRecord[]): Promise<voi
 /** Write records for one category back into its store (saves route through the dbUtils helper). */
 async function restoreCategory(category: LibraryCategory, records: IdRecord[]): Promise<void> {
   if (category === 'saves') {
-    for (const rec of records) await writeSaveRecord(rec as unknown as SaveRecord);
+    for (const rec of records) await writeSaveRecord(unpackSaveOrKeep(rec) as unknown as SaveRecord);
     return;
   }
   await writeStore(STORE_TARGETS[category], records);

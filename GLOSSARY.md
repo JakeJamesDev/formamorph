@@ -675,7 +675,7 @@ What pictures, trait gates and Skills read for the turn on the page the player i
 _Avoid_: turn gates (the gates a turn was sent with), page gates, live gates
 
 **Save Codec**:
-The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It reads and writes no storage, and it reports what a load did as notices.
+The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It also packs a save record for a file or a backup, and unpacks it. It reads and writes no storage, and it reports what a load did as notices.
 _Avoid_: save loader, save serializer
 
 **Stat Request**:

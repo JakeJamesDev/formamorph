@@ -27,6 +27,7 @@ import { remapChosenVrm } from './legacyVrm';
 import { heldEntityIds, withHeldOwners } from './ownedTraitState';
 import { emptyPlaythrough, NO_BOX_SHARE, NO_EARLY_GO, NO_MODIFIERS, NO_OPENING_RECORD, type PlaythroughState } from './playthroughState';
 import type { SliceAccess } from './sliceStore';
+import { unpackSave } from './savePack';
 import { positionWorld, reconcileBook } from './positionPlay';
 import { restoreTells } from './scriptTells';
 import { normalizeVisibleEntities } from './sceneEntities';
@@ -685,7 +686,8 @@ export async function decodeSave(record: unknown, world: SaveWorld, flatten: Fla
   if (form.kind === 'locked') return { playthrough: null, notices: [{ kind: 'lockedFormat', format: form.format }] };
   if (form.kind === 'legacy') return decodeLegacy(record, world, flatten);
   const orphans = new Set<string>();
-  const playthrough = decodeEnvelope(form.record, world, orphans);
+  // Only a damaged packed record is still packed here, and this throws its DamagedSaveError.
+  const playthrough = decodeEnvelope(unpackSave(form.record), world, orphans);
   return { playthrough, notices: orphans.size ? [{ kind: 'orphansRemoved', count: orphans.size }] : [] };
 }
 

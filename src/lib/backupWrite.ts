@@ -15,6 +15,7 @@ import type { MascotPreset } from './formaquestion/mascotPresets';
 import { mascotImageIds } from './formaquestion/mascotRigEdits';
 import { blobSink, gzipInto } from './gzip';
 import { getAllReadable, getReadable, isReadable, promisifyRequest, withLiveConnection } from './idb';
+import { packSave } from './savePack';
 import { supporterCopyAllows, type SupporterCopyAction, type SupporterCopyTarget } from './supporterCopy';
 import { APP_VERSION } from './version';
 import { WORLD_META_STORE, isUneditedDefault, type WorldMetaRecord } from './worldLibrary';
@@ -132,7 +133,7 @@ async function* categoryRecords(
         unread.barred = true;
         continue;
       }
-      yield category === 'avatars' ? avatarJson(record as StoredModelRecord | FlatAvatar, unread) : [JSON.stringify(record)];
+      yield category === 'avatars' ? avatarJson(record as StoredModelRecord | FlatAvatar, unread) : [JSON.stringify(category === 'saves' ? packSave(record) : record)];
     }
   } finally {
     own?.close();

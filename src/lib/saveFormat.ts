@@ -26,6 +26,9 @@ export interface SaveFormatEntry {
   signals: SaveSignal[];
 }
 
+/** The top-level key of a packed save. Its presence alone marks the packed form. */
+export const PACKED_HISTORY_FIELD = 'packedHistory';
+
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const someKey = (...keys: string[]) => (shape: SaveShape) => keys.some((key) => shape.keys.has(key));
 /** Whether a saved state holds `key` as a record with something in it. */
@@ -63,7 +66,14 @@ export const SAVE_FORMATS: readonly SaveFormatEntry[] = [
   },
   { format: 14, release: '3.9.0', signals: [{ name: 'turn text edits', test: ({ save }) => isRecord(save.turnTextEdits) }] },
   { format: 15, release: '3.10.0', signals: [{ name: 'Modifier ledger', test: someStateHolds('modifiers') }] },
-  { format: 16, release: '3.13.0', signals: [{ name: 'Skill cooldowns', test: someStateHolds('skillCooldowns') }] },
+  {
+    format: 16,
+    release: '3.13.0',
+    signals: [
+      { name: 'Skill cooldowns', test: someStateHolds('skillCooldowns') },
+      { name: 'packed history', test: ({ save }) => Object.hasOwn(save, PACKED_HISTORY_FIELD) },
+    ],
+  },
 ];
 
 /** The highest save format this app reads. */
@@ -82,10 +92,17 @@ function readSave(save: Record<string, unknown>): { shape: SaveShape; world: Rec
   const stats: unknown[] = [];
   const traits: unknown[] = [];
   const stack: unknown[] = [save];
+  // The turns of a long save share most of their values, so each is read once.
+  const seen = new Set<unknown>(stack);
+  const visit = (value: unknown) => {
+    if (!value || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    stack.push(value);
+  };
   while (stack.length) {
     const value = stack.pop();
     if (Array.isArray(value)) {
-      for (const item of value) if (item && typeof item === 'object') stack.push(item);
+      for (const item of value) visit(item);
     } else if (isRecord(value)) {
       if (Array.isArray(value.discoveredEntities)) {
         for (const found of value.discoveredEntities) if (isRecord(found) && isRecord(found.entity)) entities.push(found.entity);
@@ -95,7 +112,7 @@ function readSave(save: Record<string, unknown>): { shape: SaveShape; world: Rec
       for (const key of TRAIT_KEYS) if (Array.isArray(value[key])) traits.push(...value[key] as unknown[]);
       for (const [key, child] of Object.entries(value)) {
         keys.add(key);
-        if (!EMBEDDED_KEYS.has(key) && child && typeof child === 'object') stack.push(child);
+        if (!EMBEDDED_KEYS.has(key)) visit(child);
       }
     }
   }
