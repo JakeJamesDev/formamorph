@@ -1861,7 +1861,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               </TooltipPortal>
             </Tooltip>
           )}
-          {(canUpdate || !isMobile) && <WhatsNewVersionButton />}
+          {(canUpdate || !isMobile) && <WhatsNewVersionButton onPage />}
         </div>
 
         {/* Center: copyright + origin and the Credits line (original is MIT — see THIRD-PARTY-NOTICES / legal/). The

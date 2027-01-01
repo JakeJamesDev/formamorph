@@ -3368,6 +3368,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
   - A surface carries the marker only while the season dresses the menu. The carried tile's empty slot and the drag ghost wear no cap.
   - The cap takes no clicks and changes no layout. Its bumps stay the same for each surface.
 - 📜 **Room above a list.** A capped scroll list opens 12 px of room above its first row, so that row's caps show while the list is unscrolled. Once the list scrolls, the room closes and nothing shows above the list's edge. A scroll timeline in CSS runs this, so a browser without scroll timelines keeps the edge and clips the first row's caps. The list, its tiles and its scroll bar keep their place.
+- 🔤 **Text over snow.** The footer's version text and download count take `--season-on-snow` at 70% where a drift is behind them, cut along the drift's edge. The rest of that text is the foreground at 70% in the season. Its Update Available tag is `--season-info`, 30% info in the foreground. `SnowText` reads the drift-shape function, so the cut follows the snow as it settles.
 - 📏 **Depth.** Drifts and caps grow with the day's snow depth. Cap thickness is `2 + 8 × depth` px.
 - ⏳ **Settling.** With motion, a session starts at 55% of the day's depth and reaches it over a minute. The clock runs once per app session, so reopening the menu does not restart it. The still scene shows the full depth at once.
 - 🧊 **Still scene.** No flakes, no snowfall canvas and no frame loop. Drifts redraw on mount and resize.
@@ -3381,6 +3382,7 @@ Every scene color mixes from theme tokens, apart from the warm white of bulbs, s
 | Token | Light | Dark |
 |---|---|---|
 | `--season-snow` | primary 10% into white | same |
+| `--season-on-snow` | primary 10% into black | same |
 | `--season-flake` | primary 65% into foreground | `--season-snow` |
 | `--season-shade` | foreground 55% into primary | primary 14% into black |
 | `--season-shade-alpha` | 0.2 | 0.72 |
@@ -3419,6 +3421,7 @@ Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half)
 | Feature tree, garland, bulbs | [`Lights.tsx`](../src/components/seasonal/Lights.tsx) |
 | Falling snow, drifts | [`Snow.tsx`](../src/components/seasonal/Snow.tsx) |
 | Caps and their depth | [`SeasonCap.tsx`](../src/components/seasonal/SeasonCap.tsx) |
+| Text over snow, its cut | [`SnowText.tsx`](../src/components/seasonal/SnowText.tsx), [`snowSplit.ts`](../src/components/seasonal/snowSplit.ts) |
 | Presents and their seats in the drift | [`Presents.tsx`](../src/components/seasonal/Presents.tsx), [`presentSeats.ts`](../src/components/seasonal/presentSeats.ts) |
 | Drift shape, cap thickness, settling, flake and crystal counts | [`snowDepth.ts`](../src/components/seasonal/snowDepth.ts) |
 | Crystal shape, shared with the in-game snow | [`snowCrystal.ts`](../src/lib/snowCrystal.ts) |
