@@ -122,7 +122,7 @@ describe('backing up a library with items the app can’t read', () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(toasts.toastError).toHaveBeenCalledWith(
       expect.anything(),
-      { headline: "Backup failed: The app can't read any of the items you selected." },
+      { headline: "Backup failed: The app can't back up any of the items you selected." },
     ));
     expect(download.downloadBlob).not.toHaveBeenCalled();
     expect(localStorage.getItem(BACKUP_REMINDER_KEY)).toBeNull();
@@ -150,7 +150,21 @@ describe('backing up a library with items the app can’t read', () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(toasts.toastError).toHaveBeenCalledWith(
       expect.anything(),
-      { headline: "Backup failed: The app can't read any of the items you selected." },
+      { headline: "Backup failed: The app can't back up any of the items you selected." },
+    ));
+    expect(download.downloadBlob).not.toHaveBeenCalled();
+  });
+
+  it('saves no file when the only save does not serialize', async () => {
+    await seed({});
+    await copySaveRecord({ id: 'huge', name: 'Turn 9000', currentState: { gameTime: 1n }, stateHistory: [] } as unknown as SaveRecord);
+    openBackup();
+    await screen.findByText('Turn 9000');
+
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(toasts.toastError).toHaveBeenCalledWith(
+      expect.anything(),
+      { headline: "Backup failed: The app can't back up any of the items you selected." },
     ));
     expect(download.downloadBlob).not.toHaveBeenCalled();
   });

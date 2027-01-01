@@ -8,7 +8,8 @@ vi.mock('@/lib/jsonFileWorkerUtils', async () => (await import('@/test/inlineJso
 
 import { STORE_NAME, copySaveRecord, deleteSaveRecord, getAllSaveRecords, getSaveRecord, initDB } from '@/components/modals/dbUtils';
 import { analyzeBackup, perCategory, readBackupIndex, restoreBackup } from './backup';
-import { writeBackup } from './backupWrite';
+import { STORE_TARGETS } from './backupRestore';
+import { writeBackup, type BackupSelection } from './backupWrite';
 import { withStoredFormat } from './contentFormat';
 import { buildLongSave } from './devFixtures/longSave';
 import whiteRoomSave from './devFixtures/whiteRoomSave.json';
@@ -36,14 +37,14 @@ async function wipe() {
   for (const { id } of await getAllSaveRecords()) await deleteSaveRecord(id);
 }
 
-/** A backup of every stored save, as a file. */
-async function backUp(): Promise<{ file: Blob; saves: Record<string, unknown>[] }> {
+/** A backup of every stored save, and of `others`, as a file. */
+async function backUp(others: BackupSelection = {}): Promise<{ file: Blob; saves: Record<string, unknown>[]; leftOut: number }> {
   const chunks: Uint8Array<ArrayBuffer>[] = [];
   const sink = new WritableStream<Uint8Array<ArrayBuffer>>({ write: (chunk) => { chunks.push(chunk); } });
   const ids = (await getAllSaveRecords()).map(({ id }) => id);
-  await writeBackup({ saves: new Set(ids) }, '2026-12-20T00:00:00.000Z', sink);
+  const { leftOut } = await writeBackup({ ...others, saves: new Set(ids) }, '2026-12-20T00:00:00.000Z', sink);
   const { data } = JSON.parse(gunzipSync(Buffer.concat(chunks)).toString('utf8')) as { data: { saves: Record<string, unknown>[] } };
-  return { file: new Blob(chunks), saves: data.saves };
+  return { file: new Blob(chunks), saves: data.saves, leftOut };
 }
 
 async function restore(file: Blob) {
@@ -103,6 +104,27 @@ describe('saves in a backup', () => {
     await wipe();
     await restore(file);
     expect(await rawRow('kept')).toEqual(throughFile(save));
+  });
+
+  it('restore with the entities beside them when one of each does not serialize', async () => {
+    const { store, open, write } = STORE_TARGETS.entities;
+    const entities = [{ id: 'e1', name: 'Mara' }, { id: 'e2', name: 'Huge', note: 1n }, { id: 'e3', name: 'Wren' }];
+    const db = await open();
+    const all = (): Promise<unknown[]> => promisifyRequest(db.transaction([store]).objectStore(store).getAll());
+    await write(db, entities);
+    for (const save of [plain('s1'), record({ ...plain('s2'), currentState: { gameTime: 2n } }), plain('s3')]) await copySaveRecord(save);
+
+    const { file, leftOut } = await backUp({ entities: new Set(['e1', 'e2', 'e3']) });
+    expect(leftOut).toBe(2);
+    await wipe();
+    await promisifyRequest(db.transaction([store], 'readwrite').objectStore(store).clear());
+    expect(await all()).toEqual([]);
+
+    expect(await restore(file)).toMatchObject({ saves: { added: 2 }, entities: { added: 2 } });
+
+    expect(await all()).toMatchObject([entities[0], entities[2]]);
+    expect(await getAllSaveRecords()).toEqual([plain('s1'), plain('s3')]);
+    db.close();
   });
 
   it('restore beside one whose packed history is damaged', async () => {

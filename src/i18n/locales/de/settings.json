@@ -614,8 +614,8 @@
     "failedDiskFull": "Automatische Sicherung fehlgeschlagen ({{date}}): Die Festplatte ist voll",
     "failedNoAccess": "Automatische Sicherung fehlgeschlagen ({{date}}): Die App kann nicht in diesem Ordner speichern",
     "failedDelete": "Eine alte automatische Sicherung konnte nicht gelöscht werden ({{date}})",
-    "failedSkipped_one": "Die automatische Sicherung ({{date}}) hat {{count, number}} Element ausgelassen, das sie nicht lesen konnte",
-    "failedSkipped_other": "Die automatische Sicherung ({{date}}) hat {{count, number}} Elemente ausgelassen, die sie nicht lesen konnte"
+    "failedSkipped_one": "Die automatische Sicherung ({{date}}) hat {{count, number}} Element ausgelassen, das die App nicht sichern konnte",
+    "failedSkipped_other": "Die automatische Sicherung ({{date}}) hat {{count, number}} Elemente ausgelassen, die die App nicht sichern konnte"
   },
   "buttons": {
     "resetSizeSpacing": "Größe & Abstand zurücksetzen",

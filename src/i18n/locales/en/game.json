@@ -2490,8 +2490,8 @@
     "unreadable_one": "The app can't read {{count, number}} item in your library. The backup leaves it out.",
     "unreadable_other": "The app can't read {{count, number}} items in your library. The backup leaves them out.",
     "saved": "Backup saved. Keep the file somewhere safe.",
-    "savedWithout_one": "Backup saved without {{count, number}} item that the app couldn't read. Keep the file somewhere safe.",
-    "savedWithout_other": "Backup saved without {{count, number}} items that the app couldn't read. Keep the file somewhere safe.",
+    "savedWithout_one": "Backup saved without {{count, number}} item that the app couldn't back up. Keep the file somewhere safe.",
+    "savedWithout_other": "Backup saved without {{count, number}} items that the app couldn't back up. Keep the file somewhere safe.",
     "empty": "This backup is empty, so there's nothing to restore.",
     "selectRestore": "Select what to restore. An item tagged <tag>exists</tag> is already stored. Turn on <strong>Overwrite existing</strong> for its group to replace it.",
     "restored": "Backup restored. Reloading…",
@@ -3613,14 +3613,14 @@
     "failedDiskFull": "The auto backup of your data failed because the disk is full.",
     "failedNoAccess": "The auto backup of your data failed because the app can't save to the backup folder.",
     "failedDelete": "An old auto backup couldn't be deleted. Your newest backup is safe.",
-    "failedSkipped_one": "The auto backup couldn't read {{count, number}} item and left it out.",
-    "failedSkipped_other": "The auto backup couldn't read {{count, number}} items and left them out."
+    "failedSkipped_one": "The auto backup left out {{count, number}} item that the app couldn't back up.",
+    "failedSkipped_other": "The auto backup left out {{count, number}} items that the app couldn't back up."
   },
   "backup": {
     "notJson": "Not a valid JSON file.",
     "notBackup": "This file is not a Formamorph backup.",
     "damaged": "This backup file is damaged or incomplete.",
-    "nothingRead": "The app can't read any of the items you selected.",
+    "nothingRead": "The app can't back up any of the items you selected.",
     "categories": {
       "worlds": "Worlds",
       "saves": "Saves",

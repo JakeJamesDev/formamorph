@@ -2506,9 +2506,9 @@
     "unreadable_many": "La app no puede leer {{count, number}} elementos de tu biblioteca. La copia de seguridad los deja fuera.",
     "unreadable_other": "La app no puede leer {{count, number}} elementos de tu biblioteca. La copia de seguridad los deja fuera.",
     "saved": "Copia de seguridad guardada. Guarda el archivo en un lugar seguro.",
-    "savedWithout_one": "Copia de seguridad guardada sin {{count, number}} elemento que la app no pudo leer. Guarda el archivo en un lugar seguro.",
-    "savedWithout_many": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo leer. Guarda el archivo en un lugar seguro.",
-    "savedWithout_other": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo leer. Guarda el archivo en un lugar seguro.",
+    "savedWithout_one": "Copia de seguridad guardada sin {{count, number}} elemento que la app no pudo respaldar. Guarda el archivo en un lugar seguro.",
+    "savedWithout_many": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo respaldar. Guarda el archivo en un lugar seguro.",
+    "savedWithout_other": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo respaldar. Guarda el archivo en un lugar seguro.",
     "empty": "Esta copia de seguridad está vacía, así que no hay nada que restaurar.",
     "selectRestore": "Selecciona qué restaurar. Un elemento marcado con <tag>existe</tag> ya está guardado. Activa <strong>Sobrescribir existentes</strong> en su grupo para reemplazarlo.",
     "restored": "Copia de seguridad restaurada. Recargando…",
@@ -3629,15 +3629,15 @@
     "failedDiskFull": "Falló la copia automática de tus datos porque el disco está lleno.",
     "failedNoAccess": "Falló la copia automática de tus datos porque la app no puede guardar en la carpeta de copias de seguridad.",
     "failedDelete": "No se pudo eliminar una copia automática antigua. Tu copia más reciente está a salvo.",
-    "failedSkipped_one": "La copia automática no pudo leer {{count, number}} elemento y lo dejó fuera.",
-    "failedSkipped_many": "La copia automática no pudo leer {{count, number}} elementos y los dejó fuera.",
-    "failedSkipped_other": "La copia automática no pudo leer {{count, number}} elementos y los dejó fuera."
+    "failedSkipped_one": "La copia automática dejó fuera {{count, number}} elemento que la app no pudo respaldar.",
+    "failedSkipped_many": "La copia automática dejó fuera {{count, number}} elementos que la app no pudo respaldar.",
+    "failedSkipped_other": "La copia automática dejó fuera {{count, number}} elementos que la app no pudo respaldar."
   },
   "backup": {
     "notJson": "No es un archivo JSON válido.",
     "notBackup": "Este archivo no es una copia de seguridad de Formamorph.",
     "damaged": "Este archivo de copia de seguridad está dañado o incompleto.",
-    "nothingRead": "La app no puede leer ninguno de los elementos que seleccionaste.",
+    "nothingRead": "La app no puede respaldar ninguno de los elementos que seleccionaste.",
     "categories": {
       "worlds": "Mundos",
       "saves": "Partidas guardadas",

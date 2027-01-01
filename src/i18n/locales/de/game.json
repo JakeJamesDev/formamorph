@@ -2472,8 +2472,8 @@
     "unreadable_one": "Die App kann {{count, number}} Element in deiner Bibliothek nicht lesen. Die Sicherung lässt es aus.",
     "unreadable_other": "Die App kann {{count, number}} Elemente in deiner Bibliothek nicht lesen. Die Sicherung lässt sie aus.",
     "saved": "Sicherung gespeichert. Bewahre die Datei an einem sicheren Ort auf.",
-    "savedWithout_one": "Sicherung ohne {{count, number}} Element gespeichert, das die App nicht lesen konnte. Bewahre die Datei an einem sicheren Ort auf.",
-    "savedWithout_other": "Sicherung ohne {{count, number}} Elemente gespeichert, die die App nicht lesen konnte. Bewahre die Datei an einem sicheren Ort auf.",
+    "savedWithout_one": "Sicherung ohne {{count, number}} Element gespeichert, das die App nicht sichern konnte. Bewahre die Datei an einem sicheren Ort auf.",
+    "savedWithout_other": "Sicherung ohne {{count, number}} Elemente gespeichert, die die App nicht sichern konnte. Bewahre die Datei an einem sicheren Ort auf.",
     "empty": "Diese Sicherung ist leer, daher gibt es nichts wiederherzustellen.",
     "selectRestore": "Wähle aus, was wiederhergestellt werden soll. Ein Element mit der Markierung <tag>vorhanden</tag> ist bereits gespeichert. Aktiviere <strong>Vorhandene überschreiben</strong> für seine Gruppe, um es zu ersetzen.",
     "restored": "Sicherung wiederhergestellt. Wird neu geladen…",
@@ -3570,14 +3570,14 @@
     "failedDiskFull": "Die automatische Sicherung deiner Daten ist fehlgeschlagen, weil die Festplatte voll ist.",
     "failedNoAccess": "Die automatische Sicherung deiner Daten ist fehlgeschlagen, weil die App nicht im Sicherungsordner speichern kann.",
     "failedDelete": "Eine alte automatische Sicherung konnte nicht gelöscht werden. Deine neueste Sicherung ist sicher.",
-    "failedSkipped_one": "Die automatische Sicherung konnte {{count, number}} Element nicht lesen und hat es ausgelassen.",
-    "failedSkipped_other": "Die automatische Sicherung konnte {{count, number}} Elemente nicht lesen und hat sie ausgelassen."
+    "failedSkipped_one": "Die automatische Sicherung hat {{count, number}} Element ausgelassen, das die App nicht sichern konnte.",
+    "failedSkipped_other": "Die automatische Sicherung hat {{count, number}} Elemente ausgelassen, die die App nicht sichern konnte."
   },
   "backup": {
     "notJson": "Keine gültige JSON-Datei.",
     "notBackup": "Diese Datei ist kein Formamorph-Backup.",
     "damaged": "Diese Sicherungsdatei ist beschädigt oder unvollständig.",
-    "nothingRead": "Die App kann keines der ausgewählten Elemente lesen.",
+    "nothingRead": "Die App kann keines der ausgewählten Elemente sichern.",
     "categories": {
       "worlds": "Welten",
       "saves": "Spielstände",

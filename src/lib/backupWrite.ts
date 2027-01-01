@@ -47,13 +47,24 @@ class CutFile extends Error {
   }
 }
 
+/** A readable record as JSON. Null, and counted, when it does not serialize, as one over the string limit does not. */
+function recordJson(toWrite: () => unknown, omitted: Omitted): string | null {
+  try {
+    return JSON.stringify(toWrite());
+  } catch {
+    omitted.failed += 1;
+    omitted.hasReadable = true;
+    return null;
+  }
+}
+
 /**
  * A record's JSON in pieces, its file as base64 in the last member. Yields nothing when the file can't be read
- * from the start. A read that fails later throws {@link CutFile}.
+ * from the start or the record does not serialize. A read that fails later throws {@link CutFile}.
  */
-async function* fileRecordJson(record: { id: string }, blob: Blob | undefined, unread: Unread): AsyncGenerator<string> {
+async function* fileRecordJson(record: { id: string }, blob: Blob | undefined, omitted: Omitted): AsyncGenerator<string> {
   if (!blob) {
-    unread.missing += 1;
+    omitted.missing += 1;
     return;
   }
   const chunks = base64Chunks(blob);
@@ -61,10 +72,12 @@ async function* fileRecordJson(record: { id: string }, blob: Blob | undefined, u
   try {
     chunk = await chunks.next();
   } catch {
-    unread.unreadable += 1;
+    omitted.failed += 1;
     return;
   }
-  yield JSON.stringify({ ...record, [FILE_KEY]: '' }).slice(0, -2);
+  const json = recordJson(() => ({ ...record, [FILE_KEY]: '' }), omitted);
+  if (json === null) return;
+  yield json.slice(0, -2);
   while (!chunk.done) {
     yield chunk.value;
     try {
@@ -76,10 +89,10 @@ async function* fileRecordJson(record: { id: string }, blob: Blob | undefined, u
   yield '"}';
 }
 
-function avatarJson(stored: StoredModelRecord | FlatAvatar, unread: Unread): AsyncGenerator<string> {
+function avatarJson(stored: StoredModelRecord | FlatAvatar, omitted: Omitted): AsyncGenerator<string> {
   const record = wrappedAvatar(stored);
   const { blob, ...data }: Partial<VrmData> = record.data ?? {};
-  return fileRecordJson({ ...record, data } as { id: string }, blob, unread);
+  return fileRecordJson({ ...record, data } as { id: string }, blob, omitted);
 }
 
 /** Puts a comma between the records of a group, each given in pieces. A record with no piece takes none. */
@@ -97,20 +110,20 @@ async function* commaSeparated(records: AsyncIterable<Iterable<string> | AsyncIt
 }
 
 /** Rows a backup left out though its selection named them. */
-interface Unread {
-  /** The browser could not read them. */
-  unreadable: number;
+interface Omitted {
+  /** The browser could not read them, or they do not serialize. */
+  failed: number;
   /** The row is gone, or it has no file where it needs one. */
   missing: number;
-  /** A readable row was barred, as a Supporter Copy is. */
-  barred?: boolean;
+  /** One of them is readable: a barred row, as a Supporter Copy is, or one that does not serialize. */
+  hasReadable?: boolean;
 }
 
 /** The JSON of a category's selected records, each in pieces. Each record is read when the one before
- *  it has been taken. Skips a record barred from backups, and counts one that is unreadable or missing. An Avatar
- *  in `leaveOut` counts as unreadable and is not read. */
+ *  it has been taken. Skips a record barred from backups, and counts one that is unreadable, missing or does not
+ *  serialize. An Avatar in `leaveOut` counts as unreadable and is not read. */
 async function* categoryRecords(
-  category: LibraryCategory, ids: Set<string>, unread: Unread, leaveOut: readonly string[] = [],
+  category: LibraryCategory, ids: Set<string>, omitted: Omitted, leaveOut: readonly string[] = [],
 ): AsyncGenerator<Iterable<string> | AsyncIterable<string>> {
   const store = category === 'saves' ? STORE_NAME : STORE_TARGETS[category].store;
   const own = category === 'saves' ? null : await STORE_TARGETS[category].open();
@@ -121,19 +134,24 @@ async function* categoryRecords(
   try {
     for (const id of ids) {
       if (category === 'avatars' && leaveOut.includes(id)) {
-        unread.unreadable += 1;
+        omitted.failed += 1;
         continue;
       }
       const bundled = isBundledRecord(category, id);
       const record = bundled ? null : await read(id);
-      if (record === null && !bundled) unread.unreadable += 1;
-      if (record === undefined) unread.missing += 1;
+      if (record === null && !bundled) omitted.failed += 1;
+      if (record === undefined) omitted.missing += 1;
       if (!isReadable(record)) continue;
       if (!supporterCopyAllows(record as SupporterCopyTarget, backupAction(category))) {
-        unread.barred = true;
+        omitted.hasReadable = true;
         continue;
       }
-      yield category === 'avatars' ? avatarJson(record as StoredModelRecord | FlatAvatar, unread) : [JSON.stringify(category === 'saves' ? packSave(record) : record)];
+      if (category === 'avatars') {
+        yield avatarJson(record as StoredModelRecord | FlatAvatar, omitted);
+        continue;
+      }
+      const json = recordJson(() => (category === 'saves' ? packSave(record) : record), omitted);
+      if (json !== null) yield [json];
     }
   } finally {
     own?.close();
@@ -142,7 +160,7 @@ async function* categoryRecords(
 
 /** The JSON of each image file the Mascots reference, once each, read and counted as an Avatar is. */
 async function* mascotImageRecords(
-  mascots: readonly MascotPreset[], unread: Unread, leaveOut: readonly string[],
+  mascots: readonly MascotPreset[], omitted: Omitted, leaveOut: readonly string[],
 ): AsyncGenerator<AsyncIterable<string>> {
   const ids = new Set(mascots.flatMap(({ rig }) => [...mascotImageIds(rig)]));
   if (!ids.size) return;
@@ -150,8 +168,8 @@ async function* mascotImageRecords(
   try {
     for (const id of ids) {
       const image = leaveOut.includes(id) ? null : (await getReadable(db, MASCOT_IMAGES.store, id)) as { blob?: Blob } | null | undefined;
-      if (image === null) unread.unreadable += 1;
-      else yield fileRecordJson({ id, type: image?.blob?.type } as { id: string }, image?.blob, unread);
+      if (image === null) omitted.failed += 1;
+      else yield fileRecordJson({ id, type: image?.blob?.type } as { id: string }, image?.blob, omitted);
     }
   } finally {
     db.close();
@@ -169,7 +187,7 @@ class EmptyBundle extends Error {}
 
 /** The bundle's JSON in pieces, at most one record in each. One that holds no record throws {@link EmptyBundle}. */
 async function* bundleJson(
-  selection: BackupSelection, { mascots, canStandAlone }: MascotPart, exportedAt: string, unread: Unread, leaveOut: readonly string[],
+  selection: BackupSelection, { mascots, canStandAlone }: MascotPart, exportedAt: string, omitted: Omitted, leaveOut: readonly string[],
 ): AsyncGenerator<string> {
   const header: Omit<BackupBundle, 'data'> = { formamorphBackup: BACKUP_FORMAT, appVersion: APP_VERSION, exportedAt };
   // eslint-disable-next-line i18next/no-literal-string -- JSON
@@ -179,10 +197,11 @@ async function* bundleJson(
     // The Mascot groups come last, so a bundle that Mascots can't fill stops before it reads and counts their images.
     if (group === 'mascots' && empty) throw new EmptyBundle();
     yield `${n ? ',' : ''}${JSON.stringify(group)}:[`;
+    // Mascots come from stored JSON, so each one serializes.
     if (group === 'mascots') yield mascots.map((mascot) => JSON.stringify(mascot)).join(',');
-    else if (group === 'mascotImages') yield* commaSeparated(mascotImageRecords(mascots, unread, leaveOut));
+    else if (group === 'mascotImages') yield* commaSeparated(mascotImageRecords(mascots, omitted, leaveOut));
     else {
-      for await (const json of commaSeparated(categoryRecords(group, selection[group] ?? new Set(), unread, leaveOut))) {
+      for await (const json of commaSeparated(categoryRecords(group, selection[group] ?? new Set(), omitted, leaveOut))) {
         empty = false;
         yield json;
       }
@@ -203,19 +222,19 @@ interface Stopped {
 /** Write a bundle to `sink`: closed when complete, aborted on a failure or when no record could go in. */
 async function writeBundle(
   selection: BackupSelection, mascots: MascotPart, exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[],
-): Promise<{ wrote: boolean; unread: Unread } & Stopped> {
-  const unread: Unread = { unreadable: 0, missing: 0 };
+): Promise<{ wrote: boolean; omitted: Omitted } & Stopped> {
+  const omitted: Omitted = { failed: 0, missing: 0 };
   try {
-    await gzipInto(bundleJson(selection, mascots, exportedAt, unread, leaveOut), sink);
-    return { wrote: true, unread };
+    await gzipInto(bundleJson(selection, mascots, exportedAt, omitted, leaveOut), sink);
+    return { wrote: true, omitted };
   } catch (error) {
-    if (error instanceof EmptyBundle) return { wrote: false, unread };
-    if (error instanceof CutFile) return { wrote: false, unread, stoppedAt: error.id };
+    if (error instanceof EmptyBundle) return { wrote: false, omitted };
+    if (error instanceof CutFile) return { wrote: false, omitted, stoppedAt: error.id };
     throw error;
   }
 }
 
-/** A built backup file, null when none of the selected records could be read, and how many of them it lacks. */
+/** A built backup file, null when none of the selected records could go in, and how many of them it lacks. */
 export interface BuiltBackup {
   file: Blob | null;
   leftOut: number;
@@ -229,7 +248,7 @@ export interface BackupResult extends Stopped {
 
 /**
  * Write the selected records to `sink` as a gzip backup file, stamped with `exportedAt`. Closes the sink when the
- * backup is complete and aborts it on a failure. Reports `wrote: false` when none of the records could be read.
+ * backup is complete and aborts it on a failure. Reports `wrote: false` when none of the records could go in.
  * The Avatars and Mascot images in `leaveOut` are counted and not read. `customMascots` are the player's own
  * Mascots, which this thread can't read; the selected ones go in with their images.
  */
@@ -239,8 +258,8 @@ export async function writeBackup(
 ): Promise<BackupResult> {
   const mascots = customMascots.filter(({ id }) => selection.mascots?.has(id));
   const gone = (selection.mascots?.size ?? 0) - mascots.length;
-  const { unread, ...result } = await writeBundle(selection, { mascots, canStandAlone: true }, exportedAt, sink, leaveOut);
-  return { ...result, leftOut: unread.unreadable + unread.missing + gone };
+  const { omitted, ...result } = await writeBundle(selection, { mascots, canStandAlone: true }, exportedAt, sink, leaveOut);
+  return { ...result, leftOut: omitted.failed + omitted.missing + gone };
 }
 
 /** Build the selected records' backup file, again from the start for each file that stops reading partway. */
@@ -284,7 +303,7 @@ async function autoBackupSelection(): Promise<BackupSelection> {
 const storedIds = async (db: IDBDatabase, store: string): Promise<Set<string>> =>
   new Set((await promisifyRequest(db.transaction([store], 'readonly').objectStore(store).getAllKeys())) as string[]);
 
-/** What one build of an auto backup did: whether it wrote a file, and how many rows it could not read. */
+/** What one build of an auto backup did: whether it wrote a file, and how many rows it could not read or serialize. */
 export interface AutoBackupResult extends Stopped {
   wrote: boolean;
   skipped: number;
@@ -299,39 +318,39 @@ export async function writeAutoBackup(
   exportedAt: string, sink: WritableStream<Uint8Array>,
   leaveOut: readonly string[] = [], customMascots: readonly MascotPreset[] = [],
 ): Promise<AutoBackupResult> {
-  const { unread, ...result } = await writeBundle(await autoBackupSelection(), { mascots: customMascots, canStandAlone: false }, exportedAt, sink, leaveOut);
-  return { ...result, skipped: unread.unreadable };
+  const { omitted, ...result } = await writeBundle(await autoBackupSelection(), { mascots: customMascots, canStandAlone: false }, exportedAt, sink, leaveOut);
+  return { ...result, skipped: omitted.failed };
 }
 
 /** What {@link probeAutoBackup} found. */
 export interface AutoBackupProbe {
   hasContent: boolean;
   skipped: number;
-  /** Nothing readable of the player's is left. A Supporter Copy counts as theirs, an unreadable row does not. */
+  /** Nothing readable of the player's is left. Readable includes a Supporter Copy and a row that does not serialize. */
   wiped: boolean;
 }
 
 /**
- * Whether {@link writeAutoBackup} would write a record, and how many unreadable rows it passed to find out.
+ * Whether {@link writeAutoBackup} would write a record, and how many rows it could not read or serialize on the way.
  * Stops at the first record that reads to its end, and rejects when a store fails.
  */
 export async function probeAutoBackup(): Promise<AutoBackupProbe> {
   const selection = await autoBackupSelection();
-  const unread: Unread = { unreadable: 0, missing: 0 };
+  const omitted: Omitted = { failed: 0, missing: 0 };
   for (const category of LIBRARY_CATEGORIES) {
     for (const id of selection[category] ?? []) {
       let found = false;
       try {
-        for await (const piece of commaSeparated(categoryRecords(category, new Set([id]), unread))) found ||= piece !== '';
+        for await (const piece of commaSeparated(categoryRecords(category, new Set([id]), omitted))) found ||= piece !== '';
       } catch (error) {
         if (!(error instanceof CutFile)) throw error;
-        unread.unreadable += 1;
+        omitted.failed += 1;
         continue;
       }
-      if (found) return { hasContent: true, skipped: unread.unreadable, wiped: false };
+      if (found) return { hasContent: true, skipped: omitted.failed, wiped: false };
     }
   }
-  return { hasContent: false, skipped: unread.unreadable, wiped: !unread.barred };
+  return { hasContent: false, skipped: omitted.failed, wiped: !omitted.hasReadable };
 }
 
 /**

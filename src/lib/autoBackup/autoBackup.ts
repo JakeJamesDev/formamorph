@@ -22,7 +22,7 @@ export interface BackupFailure {
   message: string;
   /** What failed is the deletion of an old backup. The new one is complete. */
   deleting?: boolean;
-  /** The backup is written but left out this many rows the browser could not read. */
+  /** The backup is written but left out this many rows that could not be read or serialized. */
   skipped?: number;
   /** The app closed or died before the backup ended, this many times in a row. */
   interrupted?: number;
@@ -38,11 +38,11 @@ export class DeleteFailure extends Error {
   }
 }
 
-/** A backup that is written and holds all but `count` unreadable rows. */
+/** A backup that is written and holds all but `count` rows, which could not be read or serialized. */
 export class SkippedRows extends Error {
   constructor(readonly count: number) {
     // eslint-disable-next-line i18next/no-literal-string -- the status line and toast show their own copy
-    super(`${count} rows could not be read`);
+    super(`${count} rows could not be backed up`);
   }
 }
 const textOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -89,7 +89,7 @@ export interface AutoBackupPorts {
    */
   build: (exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[]) => Promise<{ wrote: boolean; skipped: number; stoppedAt?: string }>;
   /**
-   * Whether a backup would hold a record, how many unreadable rows the check passed, and whether the library holds
+   * Whether a backup would hold a record, how many rows it could not read or serialize, and whether the library holds
    * nothing readable of the player's (`wiped`). Rejects when a store fails, which is never "empty".
    */
   probe: () => Promise<{ hasContent: boolean; skipped: number; wiped: boolean }>;
@@ -372,7 +372,7 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     set({ startChecked: true, offer: wiped ? newestFirst(await target.list())[0] ?? null : null });
     if (holdOwed()) await storeHold();
     else await readOwn();
-    // A library of only unreadable rows is damaged, not empty.
+    // A library of only rows that no backup can hold is not empty.
     if (!hasContent && skipped > 0) throw new SkippedRows(skipped);
     return hasContent;
   };

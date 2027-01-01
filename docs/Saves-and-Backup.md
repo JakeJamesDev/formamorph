@@ -248,7 +248,7 @@ The **Back Up** and **Restore** buttons in the **Data** tab of **Settings** open
 
 If the app can't read some of your items, for example because a file on your device is damaged, a red line counts them above the list. They aren't in the list, and the backup leaves them out. The app still saves everything else.
 
-The last step counts every item that the app couldn't read. That number can be higher than the first one, because the app opens each item you selected only when it saves the backup. If it can read none of them, it shows an error and saves no file. An older backup can still have those items. See [How to Restore a Backup](#how-to-restore-a-backup).
+The last step counts every item that the app couldn't back up. Either the app couldn't read the item, or the item is too large. That number can be higher than the first one, because the app opens each item you selected only when it saves the backup. If it can back up none of them, it shows an error and saves no file. An older backup can still have those items. See [How to Restore a Backup](#how-to-restore-a-backup).
 
 **Restore** asks for a backup first, then shows the groups that it holds. In the web version, you select a file. In the desktop app and the Android app, you select from a list of your auto backups, newest first, with the date and size of each. **Choose a File** opens a backup from anywhere else.
 

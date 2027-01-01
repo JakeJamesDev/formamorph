@@ -350,7 +350,7 @@ describe('a backup that skipped unreadable rows', () => {
     expect(folder.names()).toEqual([earlier, written].sort());
     expect(folder.marks).toEqual({ held: earlier, partials: [written], releaseDue: false });
     expect(toast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ count: 3 }));
-    expect(autoBackup.getState().failure).toEqual({ at: NOW, message: '3 rows could not be read', skipped: 3 });
+    expect(autoBackup.getState().failure).toEqual({ at: NOW, message: '3 rows could not be backed up', skipped: 3 });
   });
 
   it('holds nothing when no earlier backup exists, and is still reported', async () => {

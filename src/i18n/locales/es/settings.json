@@ -615,9 +615,9 @@
     "failedDiskFull": "La copia automática falló el {{date}}: el disco está lleno",
     "failedNoAccess": "La copia automática falló el {{date}}: la app no puede guardar en esta carpeta",
     "failedDelete": "No se pudo eliminar una copia automática antigua el {{date}}",
-    "failedSkipped_one": "La copia automática del {{date}} dejó fuera {{count, number}} elemento que no pudo leer",
-    "failedSkipped_many": "La copia automática del {{date}} dejó fuera {{count, number}} elementos que no pudo leer",
-    "failedSkipped_other": "La copia automática del {{date}} dejó fuera {{count, number}} elementos que no pudo leer"
+    "failedSkipped_one": "La copia automática del {{date}} dejó fuera {{count, number}} elemento que la app no pudo respaldar",
+    "failedSkipped_many": "La copia automática del {{date}} dejó fuera {{count, number}} elementos que la app no pudo respaldar",
+    "failedSkipped_other": "La copia automática del {{date}} dejó fuera {{count, number}} elementos que la app no pudo respaldar"
   },
   "buttons": {
     "resetSizeSpacing": "Restablecer tamaño y espaciado",
