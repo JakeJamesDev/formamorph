@@ -4,7 +4,7 @@ import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
 import { resetEmbeddingModel, stubEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { renderMainMenu } from '@/test/mainMenu';
 
-vi.mock('@/lib/featureFlags', () => ({ COMMUNITY_ENABLED: false }));
+vi.hoisted(() => { vi.stubEnv('VITE_ENABLE_COMMUNITY', 'false'); });
 vi.mock('./VRMViewer', async () => {
   const { forwardRef } = await import('react');
   return { default: forwardRef(() => null) };

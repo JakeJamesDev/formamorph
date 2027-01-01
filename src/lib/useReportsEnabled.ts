@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import ReportService from '@/services/ReportService';
+import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
 
 /**
  * The answer, once per session.
@@ -47,7 +48,8 @@ async function reportsSupported(): Promise<boolean> {
  * False until the answer arrives, and false forever against a server that has never heard of reports —
  * the client and the community server ship separately, and this one is somebody else's live deployment,
  * so a control that would 404 must never appear. False for a signed-out visitor too: reporting needs an
- * account, and offering the action to somebody who cannot take it is worse than not offering it.
+ * account, and offering the action to somebody who cannot take it is worse than not offering it. A build
+ * with no community asks nothing.
  *
  * @param isAuthenticated - Whether somebody is signed in
  * @returns Whether the surface should offer a Report control
@@ -56,7 +58,7 @@ export function useReportsEnabled(isAuthenticated: boolean): boolean {
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!COMMUNITY_ENABLED || !isAuthenticated) {
       setEnabled(false);
       return;
     }

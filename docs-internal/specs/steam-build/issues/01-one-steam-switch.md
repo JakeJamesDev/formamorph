@@ -1,6 +1,6 @@
 # 01: Build the App From One Steam Switch
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
@@ -26,8 +26,22 @@ This ticket owns every capability name. Other tickets only read them.
 
 ## Acceptance criteria
 
-- [ ] One command makes a packaged Windows Steam app, and the scan passes on it.
-- [ ] The scan fails when one forbidden file or address is put back.
-- [ ] A Steam build with Formamorph AI on sends no usage report and no community request. A test proves it at the network level.
-- [ ] No Demo AI, updater or community control appears in a Steam build.
-- [ ] The other builds keep today's values for every capability.
+- [x] One command makes a packaged Windows Steam app, and the scan passes on it. Evidence: `npm run steam:build` ended with "The Steam app passed the scan".
+- [x] The scan fails when one forbidden file or address is put back. Evidence: `scripts/steamScan.test.mjs`; a normal `dist` also fails with Avatar, tag list and Demo AI lines.
+- [x] A Steam build with Formamorph AI on sends no usage report and no community request. A test proves it at the network level. Evidence: `src/App.steam.shell.test.tsx` plays a turn and allows only Formamorph AI requests.
+- [x] No Demo AI, updater or community control appears in a Steam build. Evidence: `FirstRunStep.steam.test.tsx`, `featureFlags.test.ts`, and dev-route views of setup, menu and Settings.
+- [x] The other builds keep today's values for every capability. Evidence: `featureFlags.test.ts` reads the default and community-off builds.
+
+## Landed
+
+**Not verified**:
+- The packaged app was not started. The build and the scan are the only checks on it.
+- No test reaches the engine Story Card in a Steam build, or `scripts/buildSteam.mjs`.
+
+**For you**:
+- Start `release-steam/win-unpacked/Formamorph.exe` once before the store build goes out.
+- The Steam package still holds Patreon addresses. Ticket 02 removes them and adds them to the scan.
+- `AVATARS_ENABLED` has no reader yet. Ticket 12 reads it.
+- The site bundle budgets rose by one file, `featureFlags`.
+
+**Mutation check**: 71 lines, 51 caught, 2 timed out, 13 findings; 2 caught after new assertions. It stopped at its time limit. The rest are equal behavior (`steamScan`, `readAsar`), behavior the other builds already had untested, a legacy-settings path, and the Steam card gates named above.

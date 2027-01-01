@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { MissingLauncherText } from '@/components/MissingLauncherText';
 import { APP_VERSION } from '@/lib/version';
+import { SELF_UPDATE_ENABLED } from '@/lib/featureFlags';
 import { watchClientVersion, type ClientUpdateRequired } from '@/lib/clientIdentity';
 import { updateBridge } from '@/lib/updates/updateBridge';
 import { useDevRoute } from '@/lib/devRouter';
@@ -120,8 +121,9 @@ export function UpdateRequiredGate() {
   // captured when the watch was installed.
   const showing = useRef<string | null>(null);
 
+  // The watch stays in every build: it names the client on each server request. Only the dialog is a build's choice.
   const raise = useCallback((next: ClientUpdateRequired) => {
-    if (showing.current === next.feature) return;
+    if (!SELF_UPDATE_ENABLED || showing.current === next.feature) return;
     showing.current = next.feature;
     setPhase({ kind: 'offer' });
     setRequired(next);

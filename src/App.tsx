@@ -7,7 +7,7 @@ import { watchSessionForClaim } from './lib/anonymousLikeClaim';
 import { watchSupporterContent } from './lib/supporterContent';
 import { watchSupporterCopies } from './lib/supporterCopyWatch';
 import { watchSupporterMascots } from './components/formaquestion/supporterMascots';
-import { COMMUNITY_ENABLED } from './lib/featureFlags';
+import { COMMUNITY_ENABLED, PATREON_OFFERS_ENABLED, SERVER_SCREENS_ENABLED } from './lib/featureFlags';
 import { HOSTED_AI_AVAILABLE } from './lib/hostedAi/hostedUrls';
 import { RoadSceneHost } from './components/road/RoadSceneHost';
 import { useDevRoute, installDevRouter, registerDevHook } from './lib/devRouter';
@@ -218,7 +218,7 @@ function AppViews() {
       <ModelReturnSwitch />
       <AutoBackupStarter />
       {/* Correct Text on a right-clicked or held catalog text, on every view. */}
-      <CorrectionPickHost />
+      {SERVER_SCREENS_ENABLED && <CorrectionPickHost />}
       {/* Android only: elsewhere there is no hardware back button and the plugin has nothing to send.
           The DEV route mounts it anyway, so the exit prompt's copy is reachable without a phone. */}
       {(Capacitor.isNativePlatform() || (import.meta.env.DEV && devRoute?.modal === 'exitApp')) && (
@@ -337,7 +337,7 @@ function App() {
                       {/* One sign-in for every view, inside the age gate and the privacy prompt it
                           answers to. A view swap never remounts it. */}
                       {COMMUNITY_ENABLED && <SignInHost />}
-                      {HOSTED_AI_AVAILABLE && <RoadSceneHost />}
+                      {PATREON_OFFERS_ENABLED && HOSTED_AI_AVAILABLE && <RoadSceneHost />}
                       {/* The one toast container and its dialog hosts, for every view. Before the views, so it
                           is listening when their mount effects toast. */}
                       <ThemedToastContainer />

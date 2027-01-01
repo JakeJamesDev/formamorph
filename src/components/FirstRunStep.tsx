@@ -12,12 +12,13 @@ import { useSemanticModelChoice } from '@/components/setup/useSemanticModelChoic
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/typography';
 import { useSettings } from '@/contexts/SettingsContext';
+import { DEMO_AI_ENABLED } from '@/lib/featureFlags';
 import { closeAiSetup, currentModelReturnStage, isAiSetupStopped, replaceAiSetupDownload, useAiSetup } from '@/lib/aiSetup/aiSetupStore';
 import type { SetupStart } from '@/lib/firstTimeFlow';
 import { sendFunnelStep } from '@/lib/funnel';
 import { isDesktop } from '@/lib/imageGen/desktop';
 import type { LocalModelInfo } from '@/lib/localModels';
-import { DEFAULT_TEXT_PRESET_ID } from '@/lib/textEndpointPresets';
+import { FALLBACK_TEXT_PRESET_ID } from '@/lib/textEndpointPresets';
 import type { AiMode } from '@/lib/useAiReachable';
 
 type StepName = 'model' | 'wait' | 'world';
@@ -49,6 +50,7 @@ interface FirstRunStepProps {
 
 /**
  * First-time setup: on the desktop app a model, how to spend its download, then the world; elsewhere the world alone.
+ * With no Demo AI there is nothing to choose for the download, so that step is left out.
  * It changes the active AI only when the player leaves the last step. An earlier way out changes nothing, and a
  * running download goes on in the notifications.
  */
@@ -56,7 +58,8 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
   const { t } = useTranslation('game');
   const { playOnDemoAI, selectTextEndpointPreset } = useSettings();
   const [current, setCurrent] = useState<StepName>(sample?.step ?? 'model');
-  const [{ later, wait }, setAnswers] = useState<Answers>(sample ?? { later: false, wait: null });
+  const [{ later, wait: picks }, setAnswers] = useState<Answers>(sample ?? { later: false, wait: null });
+  const wait: AiWait | null = DEMO_AI_ENABLED ? picks : 'wait';
   const [chosen, setChosen] = useState<LocalModelInfo | null>(null);
   const setup = useAiSetup();
   const { phase, picked } = setup;
@@ -94,7 +97,7 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
       void replaceAiSetupDownload(model);
     }
     setAnswers((answers) => ({ ...answers, later: false }));
-    setCurrent('wait');
+    setCurrent(DEMO_AI_ENABLED ? 'wait' : 'world');
   };
   const skip = () => {
     sendFunnelStep('desktop_setup_later');
@@ -103,7 +106,7 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
   };
   /** Leaves step 2. Its answer counts here, not on each pick. */
   const toWorld = () => {
-    if (!ready && wait !== null) sendFunnelStep(wait === 'demoAI' ? 'desktop_setup_demo_now' : 'desktop_setup_wait');
+    if (!ready && picks !== null) sendFunnelStep(picks === 'demoAI' ? 'desktop_setup_demo_now' : 'desktop_setup_wait');
     setCurrent('world');
   };
   /** Leaves setup. Only the last step puts the answers into effect. */
@@ -111,7 +114,7 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
     sendFunnelStep(`${source}_${by}`);
     if (semanticWasOn && !semanticModel?.on) sendFunnelStep('semantic_setup_turned_off');
     if (withAi && step === 'world') {
-      if (later) selectTextEndpointPreset(DEFAULT_TEXT_PRESET_ID);
+      if (later) selectTextEndpointPreset(FALLBACK_TEXT_PRESET_ID);
       else if (wait === 'demoAI' && picked && !ready) playOnDemoAI(picked, currentModelReturnStage());
     }
     closeAiSetup();
@@ -146,7 +149,7 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
     ),
   });
 
-  const aiLine = later ? (
+  const aiLine = later ? DEMO_AI_ENABLED && (
     <div className="space-y-1">
       <p className="text-label font-medium">{t(($) => $.game.setup.ai.demoAi)}</p>
       <Hint><Trans t={t} i18nKey={($) => $.game.setup.ai.demoAiHint} components={{ strong: <strong /> }} /></Hint>
@@ -181,15 +184,17 @@ export function FirstRunStep({ open, start, mode, canPlay, onPlay, onBrowse, sam
     ),
   });
 
+  const steps: StepName[] = DEMO_AI_ENABLED ? ['model', 'wait', 'world'] : ['model', 'world'];
+
   return (
     <SetupWindow
       open={open}
       surface="firstRun"
       onDismiss={() => leave('browse')}
       image={emberwatchCover}
-      number={withAi ? { model: 1, wait: 2, world: 3 }[step] : 1}
-      count={withAi ? 3 : 1}
-      onBack={step === 'model' ? undefined : () => setCurrent(step === 'world' && !later ? 'wait' : 'model')}
+      number={withAi ? steps.indexOf(step) + 1 : 1}
+      count={withAi ? steps.length : 1}
+      onBack={step === 'model' ? undefined : () => setCurrent(step === 'world' && !later && DEMO_AI_ENABLED ? 'wait' : 'model')}
       step={{ model: modelStep, wait: waitStep, world: worldStep }[step]()}
     />
   );

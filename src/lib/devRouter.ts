@@ -13,6 +13,7 @@
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { randomUUID } from '@/lib/uuid';
 import { coverData } from '@/lib/mediaImages';
+import { DEV_EDITION_KEY, STEAM_BUILD } from '@/lib/featureFlags';
 
 // A node-side test can import this module through a hook, and has no window.
 const DEV = import.meta.env.DEV && typeof window !== 'undefined';
@@ -64,6 +65,8 @@ export interface DevRoute {
   uiLanguage?: string;
   /** `YYYY-MM-DD` (from noon) or `YYYY-MM-DDTHH:MM[:SS]`: the local time the main menu's seasonal scene starts its clock at. */
   date?: string;
+  /** `steam` shows the Steam build's screens and `standard` ends it. It holds for the tab, across reloads. */
+  edition?: string;
   /** A made-up downloads module (`downloadSamples.ts`), over any view and beside its `fixture`. */
   downloads?: string;
   /** Seconds into the midnight show: the New Year scene paints that one frame of the show, with no frame loop. */
@@ -106,6 +109,8 @@ function parseHash(hash: string): DevRoute | null {
   if (showAt) route.showAt = showAt;
   const downloads = params.get('downloads');
   if (downloads) route.downloads = downloads;
+  const edition = params.get('edition');
+  if (edition) route.edition = edition;
   if (avatars) route.avatars = avatars;
   if (allowance) route.allowance = allowance;
   if (pick) route.pick = pick;
@@ -132,6 +137,12 @@ const listeners = new Set<() => void>();
 if (DEV) {
   window.addEventListener('hashchange', () => {
     current = parseHash(window.location.hash);
+    // The capabilities are read once at load, so another edition needs a reload.
+    if (current?.edition && (current.edition === 'steam') !== STEAM_BUILD) {
+      window.sessionStorage.setItem(DEV_EDITION_KEY, current.edition);
+      window.location.reload();
+      return;
+    }
     for (const l of listeners) l();
   });
 }
@@ -183,7 +194,7 @@ export function installDevRouter(): () => void {
   // SettingsContext) survive regardless of effect order — child effects run before this parent effect.
   w.__fmDev = Object.assign(w.__fmDev ?? {}, {
     /** Jump to a screen/modal/tab in one call — sets the `#dev` hash the consumers react to. */
-    goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; bench?: string; tour?: string; find?: string; history?: string; fixture?: string; probe?: string; mode?: string; fullscreen?: boolean; attach?: string; allowance?: string; pick?: string; avatars?: string; vram?: string; vramClass?: string; uiLanguage?: string; date?: string; showAt?: string; downloads?: string }) {
+    goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; bench?: string; tour?: string; find?: string; history?: string; fixture?: string; probe?: string; mode?: string; fullscreen?: boolean; attach?: string; allowance?: string; pick?: string; avatars?: string; vram?: string; vramClass?: string; uiLanguage?: string; date?: string; showAt?: string; downloads?: string; edition?: string }) {
       const params = new URLSearchParams();
       if (view) params.set('view', view);
       if (opts?.modal) params.set('modal', opts.modal);
@@ -207,6 +218,7 @@ export function installDevRouter(): () => void {
       if (opts?.date) params.set('date', opts.date);
       if (opts?.showAt) params.set('showAt', opts.showAt);
       if (opts?.downloads) params.set('downloads', opts.downloads);
+      if (opts?.edition) params.set('edition', opts.edition);
       // A probe outlives the screen it was turned on over, so it carries across a goto unless replaced.
       const probe = opts?.probe ?? getDevRoute()?.probe;
       if (probe) params.set('probe', probe);

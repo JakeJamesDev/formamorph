@@ -11,6 +11,7 @@ import {
 } from '@/lib/firstTimeFlowStore';
 import { sendFunnelStep, type FunnelStep } from '@/lib/funnel';
 import type { HostedSnapshot } from '@/lib/hostedAi/hostedSession';
+import { PATREON_OFFERS_ENABLED } from '@/lib/featureFlags';
 import { HOSTED_AI_AVAILABLE } from '@/lib/hostedAi/hostedUrls';
 import { useCharacterMentionsState } from '@/lib/coref/characterMentionsApp';
 import { useContributeAsk } from '@/lib/coref/useContributeAsk';
@@ -27,7 +28,7 @@ export function isPledged({ hosted, presetState }: HostedSnapshot): boolean {
 
 function useOfferFacts() {
   const { narrationIsDemoAI, hostedAi } = useSettings();
-  return { onCardAI: narrationIsDemoAI, pledged: isPledged(hostedAi), hostedAvailable: HOSTED_AI_AVAILABLE };
+  return { onCardAI: narrationIsDemoAI, pledged: isPledged(hostedAi), hostedAvailable: PATREON_OFFERS_ENABLED && HOSTED_AI_AVAILABLE };
 }
 
 export function useDemoAIOfferAvailable(): boolean {
@@ -146,7 +147,7 @@ export function useDemoAIStoryCard(turn: CardTurn) {
 function useEngineOfferFacts() {
   const { narrationIsBuiltInEngine, hostedAi } = useSettings();
   const vramClass = useVramClass({ enabled: narrationIsBuiltInEngine });
-  return { onCardAI: narrationIsBuiltInEngine, vramClass, pledged: isPledged(hostedAi), hostedAvailable: HOSTED_AI_AVAILABLE };
+  return { onCardAI: narrationIsBuiltInEngine, vramClass, pledged: isPledged(hostedAi), hostedAvailable: PATREON_OFFERS_ENABLED && HOSTED_AI_AVAILABLE };
 }
 
 /** The built-in engine card, on the same terms as `useDemoAIStoryCard` with its own count and records. */

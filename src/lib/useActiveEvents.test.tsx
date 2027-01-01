@@ -6,7 +6,10 @@ import type { ServerEvent } from '@/types';
 // The flag is a module constant read at import time, so each suite decides its value before importing
 // the hook. Hoisted so the factory below can reach it.
 const flag = vi.hoisted(() => ({ enabled: true }));
-vi.mock('@/lib/featureFlags', () => ({ get COMMUNITY_ENABLED() { return flag.enabled; } }));
+vi.mock('@/lib/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/featureFlags')>()),
+  get COMMUNITY_ENABLED() { return flag.enabled; },
+}));
 
 const { useActiveEvents, refreshActiveEvents, EVENTS_POLL_MS, EVENTS_FOCUS_FLOOR_MS } = await import('./useActiveEvents');
 

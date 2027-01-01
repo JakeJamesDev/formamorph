@@ -4,7 +4,10 @@ import { toast } from 'react-toastify';
 
 vi.mock('@/components/theme-provider', () => ({ useTheme: () => ({ resolvedTheme: 'dark' }) }));
 const flags = vi.hoisted(() => ({ community: true }));
-vi.mock('@/lib/featureFlags', () => ({ get COMMUNITY_ENABLED() { return flags.community; } }));
+vi.mock('@/lib/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/featureFlags')>()),
+  get COMMUNITY_ENABLED() { return flags.community; },
+}));
 // jsdom can't drive a real Lexical selection; the stub keeps the body a plain textarea whose value can be read.
 vi.mock('@/components/prompt/PromptField', () => ({
   default: (props: { value: string; onChange: (v: string) => void; ariaLabel?: string }) => (

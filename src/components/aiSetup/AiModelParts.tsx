@@ -9,6 +9,7 @@ import { isPledged } from '@/components/road/useDemoAIOffer';
 import { aiSetupLeadsWithHostedAi } from '@/lib/firstTimeFlow';
 import { isSetupLeadSeen, markSetupLeadSeen } from '@/lib/firstTimeFlowStore';
 import { sendFunnelStep } from '@/lib/funnel';
+import { PATREON_OFFERS_ENABLED } from '@/lib/featureFlags';
 import { HOSTED_AI_AVAILABLE } from '@/lib/hostedAi/hostedUrls';
 import { downloadBytes, formatModelSize, type LocalModelInfo } from '@/lib/localModels';
 import { fmtGB } from '@/lib/useVramStats';
@@ -37,7 +38,7 @@ function LeadCard({ className }: { className?: string }) {
 export function HostedAiLead({ fit, className }: { fit: ModelFit; className?: string }) {
   const { hostedAi } = useSettings();
   const leads = aiSetupLeadsWithHostedAi({
-    vramClass: fit.vramClass, hostedAvailable: HOSTED_AI_AVAILABLE, pledged: isPledged(hostedAi),
+    vramClass: fit.vramClass, hostedAvailable: PATREON_OFFERS_ENABLED && HOSTED_AI_AVAILABLE, pledged: isPledged(hostedAi),
   });
   return leads ? <LeadCard className={className} /> : null;
 }

@@ -103,6 +103,8 @@ The other builds don't change.
 - One build switch names the Steam build. Every Steam difference reads it, or a named capability that it sets. Nobody sets the older switches by hand for Steam.
 - The switch sets: no bundled Avatars, no Avatar feature, no community features, safe tags only, full-quality world images, no Demo AI and no self-update.
 - The hosted AI check today requires the community features. Those become separate capabilities: Formamorph AI, community, Patreon offers and usage reports. The Steam build has only the first. The ticket lists everything that reads the old check and gives each its Steam value.
+- Everything else behind the old check counts as community and is off on Steam, translation corrections and supporter downloads included. Usage reports cover the funnel, active installs and their setting. The What's New window stays.
+- A Steam build has no Default preset, because that is the Demo AI. With nothing chosen, the built-in engine is the fallback, and a turn with no usable AI opens setup. Until the app side of Formamorph AI lands, its preset is listed but can't answer.
 - A check reads the finished, packaged app and fails the build on a forbidden item. It looks for Avatar files, the Valentines world's id and images, the explicit tag list, Patreon page addresses and the Demo AI address. A short list of allowed addresses, each with a reason, covers license notices and engine downloads.
 
 ### Content rule

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAgeAttested } from '@/contexts/AgeGateContext';
 import { useDevRoute } from '@/lib/devRouter';
+import { SERVER_SCREENS_ENABLED } from '@/lib/featureFlags';
 import AuthService from '@/services/AuthService';
 import { contributeAccess, type Contributor } from './correctionContribution';
 
@@ -12,6 +13,8 @@ export const DEV_CONTRIBUTE_FIXTURE = 'contribute';
 const DEV_CONTRIBUTOR: Contributor = { access: 'ready', accountId: 'dev-contributor' };
 
 const signedInAccount = (): string | null => {
+  // A Steam build sends nothing to the shared corpus.
+  if (!SERVER_SCREENS_ENABLED) return null;
   const id = AuthService.getCurrentUser()?.id;
   return AuthService.isAuthenticated() && id != null ? String(id) : null;
 };

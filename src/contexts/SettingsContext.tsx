@@ -21,7 +21,7 @@ import {
 } from '../lib/imageEndpointPresets';
 import {
   textEndpointPresetCodec, emptyStore as emptyTextStore, presetStoreFromEnv as textPresetStoreFromEnv,
-  DEFAULT_TEXT_PRESET_ID, DEFAULT_TEXT_ENDPOINT_VALUES, BUILTIN_ENGINE_PRESET_ID, builtinTextPresets, textPresetName, canonicalPresetId, isDemoAI, isFormamorphAiId,
+  DEFAULT_TEXT_PRESET_ID, FALLBACK_TEXT_PRESET_ID, DEFAULT_TEXT_ENDPOINT_VALUES, BUILTIN_ENGINE_PRESET_ID, builtinTextPresets, textPresetName, canonicalPresetId, isDemoAI, isFormamorphAiId,
   activeValues as textActiveValues, isBuiltInActive as isTextBuiltInActive,
   valuesForId as textValuesForId,
   isEngineActive as isTextEngineActive, setActive as textSetActive,
@@ -205,7 +205,7 @@ function seedTextPresetStore(): TextEndpointPresetStore {
     try { toggleOn = JSON.parse(savedToggle) === true; } catch { toggleOn = true; }
   }
   const id = randomUUID();
-  return { activeId: toggleOn ? id : DEFAULT_TEXT_PRESET_ID, presets: [{ id, name: i18n.t(($) => $.shared.settingsStore.customPresetName), values: stashed }] };
+  return { activeId: toggleOn ? id : FALLBACK_TEXT_PRESET_ID, presets: [{ id, name: i18n.t(($) => $.shared.settingsStore.customPresetName), values: stashed }] };
 }
 
 /** A whole number that `clamp` keeps in its range. */
@@ -1486,12 +1486,12 @@ function useProvideSettings() {
     }
     setTextPresetStore((s) => textSetActive(s, id));
   };
-  /** Returns to the preset that was active before Formamorph AI; Demo AI when that preset is gone. */
+  /** Returns to the preset that was active before Formamorph AI; the fallback preset when that one is gone. */
   const switchBackFromHostedAi = () => {
     const previous = readHostedDevice().previousPresetId;
     const known = previous !== null && !isFormamorphAiId(previous)
       && (textPresetStore.presets.some((p) => p.id === previous) || builtinTextEndpointPresets.some((p) => p.id === previous));
-    setTextPresetStore((s) => textSetActive(s, known ? previous : DEFAULT_TEXT_PRESET_ID));
+    setTextPresetStore((s) => textSetActive(s, known ? previous : FALLBACK_TEXT_PRESET_ID));
   };
   /** A new preset copied from `source`, with its overrides off. `select` makes it the active preset. */
   const addTextEndpointPresetFrom = (name: string, source: (s: TextEndpointPresetStore) => TextEndpointValues, select: boolean) => {

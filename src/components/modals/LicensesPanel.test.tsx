@@ -6,7 +6,7 @@ import { UserProfileContext } from '@/contexts/userProfileStore';
 import { parseNotices, SUMMARY_SECTION } from '@/lib/noticesFormat';
 import { CreditsDialog } from './CreditsDialog';
 
-vi.mock('@/lib/featureFlags', () => ({ COMMUNITY_ENABLED: false }));
+vi.hoisted(() => { vi.stubEnv('VITE_ENABLE_COMMUNITY', 'false'); });
 
 const NOTICES = readFileSync('THIRD-PARTY-NOTICES.md', 'utf8');
 const entries = parseNotices(NOTICES).filter((entry) => entry.section !== SUMMARY_SECTION);

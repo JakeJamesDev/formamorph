@@ -1,4 +1,5 @@
 import { toast } from 'react-toastify';
+import { PATREON_OFFERS_ENABLED } from '@/lib/featureFlags';
 import { PATREON_PAGE_URL } from '@/components/PatreonSection';
 import { hostedSession, type HostedSession } from '@/lib/hostedAi/hostedSession';
 import { isSpent, pendingWarning } from '@/lib/hostedAi/hostedAllowance';
@@ -32,19 +33,19 @@ function NoticeBody({ text, actions }: { text: string; actions: { label: string;
   );
 }
 
-const support = () => ({ label: hostedSupportLabel(), run: () => openExternal(PATREON_PAGE_URL) });
+const support = () => (PATREON_OFFERS_ENABLED ? [{ label: hostedSupportLabel(), run: () => openExternal(PATREON_PAGE_URL) }] : []);
 
 /** Toasts the notice for a crossed threshold. */
 export function showWarningNotice(threshold: number, hosted: HostedState | null): void {
   // eslint-disable-next-line i18next/no-literal-string -- toast id, never shown
-  toast.info(<NoticeBody text={hostedWarningText(threshold, hosted)} actions={[support()]} />, { ...OPTIONS, toastId: `hosted-warning-${threshold}` });
+  toast.info(<NoticeBody text={hostedWarningText(threshold, hosted)} actions={support()} />, { ...OPTIONS, toastId: `hosted-warning-${threshold}` });
 }
 
 /** Toasts the end-of-allowance notice with its two actions. */
 export function showExhaustedNotice(hosted: HostedState | null, switchBack: () => void): void {
   const reason = hostedStateCopy('exhausted', hosted?.resetAt)?.reason ?? '';
   toast.warn(
-    <NoticeBody text={reason} actions={[{ label: hostedSwitchBackLabel(), run: switchBack }, support()]} />,
+    <NoticeBody text={reason} actions={[{ label: hostedSwitchBackLabel(), run: switchBack }, ...support()]} />,
     { ...OPTIONS, autoClose: false, toastId: 'hosted-exhausted' },
   );
 }
@@ -61,7 +62,7 @@ export function showCantFitNotice(over: CantFit, turn?: CantFitTurn): void {
   const actions = [
     ...(turn ? [{ label: hostedOpenInEditorLabel(), run: () => { toast.dismiss(toastId); turn.openEditor(); } }] : []),
     ...(over.source === 'engine' ? [{ label: openEngineSettingsLabel(), run: () => { toast.dismiss(toastId); requestSurfaceOutside(ENGINE_SETTINGS_ROUTE); } }] : []),
-    ...(over.source === 'hosted' && over.largerTier ? [{ label: hostedSeeTiersLabel(), run: () => openExternal(PATREON_PAGE_URL) }] : []),
+    ...(PATREON_OFFERS_ENABLED && over.source === 'hosted' && over.largerTier ? [{ label: hostedSeeTiersLabel(), run: () => openExternal(PATREON_PAGE_URL) }] : []),
   ];
   const body = <NoticeBody text={cantFitText(subject, over)} actions={actions} />;
   if (toast.isActive(toastId)) toast.update(toastId, { render: body });

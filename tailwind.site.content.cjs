@@ -129,6 +129,7 @@ const FILES = [
   'src/lib/roles.ts',
   'src/lib/serverAssets.ts',
   'src/lib/serverDate.ts',
+  'src/lib/featureFlags.ts',
   'src/lib/supporterFlair.ts',
   'src/lib/tierNames.ts',
   'src/lib/resetTime.ts',

@@ -5,6 +5,7 @@
 import { DEV_MODAL_TABS, DEV_PANE_MODALS, DEV_VIEWS, type DevModal, type DevPaneModal, type DevView } from '@/lib/devRoutes';
 import { SURFACE_EXCLUSIONS, SURFACE_IDS, type SurfaceId } from '@/lib/docs/surfaceMap';
 import { isSurfaceTarget, routeText } from './surfaceTargets';
+import { SERVER_SCREENS_ENABLED } from '@/lib/featureFlags';
 
 export type TabKey = keyof typeof DEV_MODAL_TABS;
 type LedgerTab<L extends TabKey> = (typeof DEV_MODAL_TABS)[L][number];
@@ -206,6 +207,7 @@ const VIEWS: ReadonlySet<string> = new Set(DEV_VIEWS);
  */
 export function resolveSurface(id: string, target?: string): SurfaceSteps | null {
   const steps = surfaceSteps(id);
+  if (!SERVER_SCREENS_ENABLED && steps?.dialog && SERVER_DIALOGS.has(steps.dialog)) return null;
   return steps && target !== undefined && isSurfaceTarget(id, target) ? { ...steps, target } : steps;
 }
 
@@ -232,6 +234,8 @@ function surfaceSteps(id: string): SurfaceSteps | null {
 }
 
 /* eslint-disable no-restricted-syntax -- surface ids */
+/** Dialogs that talk to the community server. */
+const SERVER_DIALOGS: ReadonlySet<DevModal> = new Set(['community', 'feedbackHub', 'corrections', 'correctionPick', 'auth', 'profile', 'adminPanel']);
 const HELP_WINDOW: ReadonlySet<DevModal> = new Set(['formaquestion', 'formaquestionSettings', 'formaquestionAiContext']);
 /* eslint-enable no-restricted-syntax */
 

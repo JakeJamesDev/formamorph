@@ -242,7 +242,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 89: `fixedEnglish`, the identity marker for text that stays English; it imports nothing.
     // 90: `ui/dialog-focus`, where the dialog wrappers return focus to their opener; it reads only `shielded-layer`.
     // 91: `i18n/siteLanguage`, the header language menu's names and pick; it reads its own siblings by relative path.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(91);
+    // 92: `featureFlags`, which `tierNames` reads; it imports nothing.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(92);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {
@@ -348,7 +349,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 113: `ui/dialog-focus`, the dialog wrappers' focus return.
     // 114: `chipFields`, the field list `entityTexts` reads.
     // 117: `placeholderStoreHooks`, `storeSlice` and the `sliceStore` type it names, for the placeholder store's narrow reads.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(117);
+    // 118: `featureFlags`, which the report and hosted surfaces read; it imports nothing.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(118);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {

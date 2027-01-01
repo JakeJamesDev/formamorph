@@ -21,6 +21,7 @@ landing-dist
 coverage
 .stryker-tmp
 release
+release-steam
 docs-api
 # Local GGUF models the desktop engine loads (dev drops them beside the project root).
 models

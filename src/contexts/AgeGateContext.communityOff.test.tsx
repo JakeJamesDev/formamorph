@@ -11,7 +11,7 @@ import AuthService from '@/services/AuthService';
  * sign-in circle are unrendered in this build, so there is no real one left to click.
  */
 
-vi.mock('@/lib/featureFlags', () => ({ COMMUNITY_ENABLED: false }));
+vi.hoisted(() => { vi.stubEnv('VITE_ENABLE_COMMUNITY', 'false'); });
 
 function Surface() {
   const { attested, requireAttestation } = useAgeGate();

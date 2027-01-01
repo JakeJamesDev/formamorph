@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { Hint } from '@/components/ui/typography';
 import { useLocalLlmStatus } from '@/lib/useLocalLlmStatus';
 import { useSettings } from '@/contexts/SettingsContext';
+import { DEMO_AI_ENABLED } from '@/lib/featureFlags';
 import { isCrossOriginEmbed, isLocalEndpoint, openInOwnTab, shouldOfferPopOut } from '@/lib/localNetworkEmbed';
 import type { AiBlocker, AiMode } from '@/lib/useAiReachable';
 import { closeAiSetup, currentModelReturnStage, isAiSetupStopped, returnToModelList, useAiSetup } from '@/lib/aiSetup/aiSetupStore';
@@ -51,7 +52,7 @@ const ENDPOINT_POLL_MS = 3000;
  * endpoint it points at Settings instead, since we can't fix someone else's server for them.
  *
  * While a model downloads or loads, or after it stopped, the player picks how to spend the wait: on the Demo AI
- * now, or waiting. Closing the window any other way counts as waiting.
+ * now, or waiting. Closing the window any other way counts as waiting. With no Demo AI there is no choice to make.
  *
  * Nothing here traps the player. Closing mid-flight hands the download to a toast in the app's shared
  * notification region, and a completion toast says when the engine came up. The download state and those
@@ -81,7 +82,8 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   const [showAll, setShowAll] = useState(false);
   // The model list over an engine that is down, after Choose Another Model.
   const [listing, setListing] = useState(false);
-  const [wait, setWait] = useState<AiWait | null>(null);
+  const [picks, setWait] = useState<AiWait | null>(null);
+  const wait: AiWait | null = DEMO_AI_ENABLED ? picks : 'wait';
   const setup = useAiSetup();
   const { phase, picked, paused, failed } = setup;
   const stopped = isAiSetupStopped(setup);
@@ -225,7 +227,7 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
           <AiModelChoice fit={fit} showAll={showAll} onShowAll={() => setShowAll(true)} />
         )}
 
-        {inFlow && phase !== 'ready' && picked && <AiWaitChoice value={wait} onChange={setWait} />}
+        {DEMO_AI_ENABLED && inFlow && phase !== 'ready' && picked && <AiWaitChoice value={wait} onChange={setWait} />}
 
         <DialogFooter className={cn('gap-2 sm:justify-start', expanded && 'shrink-0')}>
           {inFlow && phase === 'ready' ? (

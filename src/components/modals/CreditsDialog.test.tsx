@@ -12,7 +12,10 @@ import AuthService from '@/services/AuthService';
 import { CORRECTION_CREDITS_WAIT_MS, CreditsDialog } from './CreditsDialog';
 
 const flags = vi.hoisted(() => ({ community: true }));
-vi.mock('@/lib/featureFlags', () => ({ get COMMUNITY_ENABLED() { return flags.community; } }));
+vi.mock('@/lib/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/featureFlags')>()),
+  get COMMUNITY_ENABLED() { return flags.community; },
+}));
 // jsdom has no IndexedDB for the unanswered gate's purge to clear.
 vi.mock('@/lib/communityCaches', () => ({ purgeCommunityCaches: async () => {} }));
 

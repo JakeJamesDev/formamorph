@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
 
+/** `true` makes the Steam build (src/lib/featureFlags.ts). */
+interface ImportMetaEnv {
+  readonly VITE_STEAM_BUILD?: string;
+}
+
 // Injected by Vite (see vite.config.js `define`) from package.json's version.
 declare const __APP_VERSION__: string;
 

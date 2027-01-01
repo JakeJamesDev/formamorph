@@ -12,6 +12,7 @@ import { DEV_HOSTED_SAMPLES, type DevHostedSample } from '@/lib/hostedAi/devHost
 import { hostedStateCopy, hostedUsageCopy, type HostedAction } from '@/lib/hostedAi/hostedCopy';
 import type { HostedState } from '@/lib/hostedAi/hostedState';
 import { HOSTED_NO_ACCESS_STATES, type HostedPresetState } from '@/lib/hostedAi/refusals';
+import { PATREON_OFFERS_ENABLED } from '@/lib/featureFlags';
 import { openExternal } from '@/lib/openExternal';
 import { requestSignIn } from '@/lib/signInStore';
 import { flairTier } from '@/lib/supporterFlair';
@@ -59,7 +60,7 @@ export function HostedPresetStatus({ state, sample: givenSample, className, lock
     switchBack: () => { if (!state) switchBackFromHostedAi(); },
   };
 
-  if (lockedPanel && copy && HOSTED_NO_ACCESS_STATES.includes(shown)) {
+  if (lockedPanel && PATREON_OFFERS_ENABLED && copy && HOSTED_NO_ACCESS_STATES.includes(shown)) {
     return (
       <div className={cn('py-4', className)} data-hosted-state={shown}>
         <LockedPresetPanel reason={copy.reason} />

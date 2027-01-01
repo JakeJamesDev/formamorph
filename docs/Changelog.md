@@ -74,6 +74,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The World Editor now refuses a trait or stat drag that would break any requirement on it.** This covers moves into Blueprints and between owners, and requirements on traits, stats, entities, locations, items, Skills and images.
   - **Rewind to Here now puts your next action back in the action box, with its images.** Change it and send it again. It replaces the text and images already there.
 - **🛠️ Developer tooling**
+  - **Steam Build:**
+    - **One command builds the Windows Steam app.** `npm run steam:build` turns off community features, the Demo AI and self-update, then fails on forbidden content.
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
   - **The test suite now names each test file that got slower than its first five suite runs.** It is a file to time alone. More than 10 at once print one line. The recorded times moved to the git folder, so a dependency install keeps them.

@@ -13,6 +13,7 @@ A new Steam player confirms once and plays with free turns in the first minute.
 
 - The app gets a Steam ticket, signs in and renews the short session by itself. There is no account screen.
 - Setup offers Formamorph AI first, and the built-in engine where the PC can run it. The player can add their own service later.
+- Ticket 01 made the built-in engine the fallback when nothing is chosen, and left the old "sign in" status texts of Formamorph AI as they were. Replace those texts here, and make Formamorph AI the fallback for a player who confirmed the 18+ step.
 - The 18+ check and the terms of use are one step, before the first Formamorph AI request. The check gives the AI provider's terms as the reason and never mentions adult content. Both pages from ticket 06 open from it.
 - A player who declines goes to the built-in engine or their own AI service, and can confirm later. Neither needs the check.
 - Changed terms follow the "ask again" rule of our existing policies.

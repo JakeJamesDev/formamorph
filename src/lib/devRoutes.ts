@@ -364,6 +364,8 @@ export const DEV_MODAL_TABS = {
 // dev profile's Avatar library first. `none` leaves it empty: the library grid (`#dev?view=mainMenu&tab=models&avatars=none`)
 // and Avatar Customization (`#dev?modal=avatar&avatars=none`) show their empty states. `lockedMissing` is the same with a
 // world pick that names an Avatar the library lacks (`#dev?modal=avatar&avatars=lockedMissing`).
+// `edition=steam` on any route shows the Steam build's screens (src/lib/featureFlags.ts), and `edition=standard` ends it.
+// It holds for the browser tab, and a change reloads the page.
 // Admin Panel → Policies uses the `subtab=…` slot, and its two are fixed, so they are guarded above.
 // `fixture=lockedWorld` on a fresh page load stores a world in a newer format, so the library shows its locked tile
 // (`#dev?view=mainMenu&fixture=lockedWorld`, `devLockedWorld.ts`). `fixture=lockedSave` stores a save in a newer
