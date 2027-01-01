@@ -301,7 +301,7 @@ While Size or Soft Edge changes, its value shows over the slider. On a touch scr
 | **AI-Facing Summary** | Only in prompt slots that ask for the short form |
 | **Player-Facing Description** | Only with scene images on, when **Image Tags** and the **AI-Facing Description** are both blank: the AI turns it into image tags |
 | **Image Tags** | Not to the text AI. Sent to the image generator for [scene images](Image-Generation#scene-images). |
-| Nesting | As the **Sublocations** and **Reachable Locations** blocks, and the parent's name in the default *Now you are at* line |
+| Nesting and Connections | As the **Sublocations** and **Reachable Locations** blocks, and the parent's name in the default *Now you are at* line. **Reachable Locations** lists each place one step away. |
 | **Travel Hint** | Yes, beside the place it leads to, when that place is one step away |
 | **Known Here** | Yes, in the **Entities** block of the default narration prompt. See [Entities](#entities). |
 | Background image, ambient sound, the starting checkbox | Never |

@@ -74,7 +74,7 @@ export function choicesRequest(stage: ProbeStage, c: { entities: ProbeEntity[]; 
 }
 
 export interface ChatOptions { endpoint: string; model: string; maxTokens: number; token: string; sampler: Record<string, number> }
-export interface ChatReply { content: string; cut: boolean; tokens: number }
+export interface ChatReply { content: string; cut: boolean; tokens: number; promptTokens: number }
 
 /** Sends one request with thinking off. */
 export async function chat({ endpoint, model, maxTokens, token, sampler }: ChatOptions, messages: ChatMessage[], seed: number): Promise<ChatReply> {
@@ -84,11 +84,12 @@ export async function chat({ endpoint, model, maxTokens, token, sampler }: ChatO
     body: JSON.stringify({ model, messages, seed, max_tokens: maxTokens, reasoning_effort: 'none', stream: false, ...sampler }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
-  const body = await res.json() as { choices?: { message?: { content?: string | null }; finish_reason?: string }[]; usage?: { completion_tokens?: number } };
+  const body = await res.json() as { choices?: { message?: { content?: string | null }; finish_reason?: string }[]; usage?: { completion_tokens?: number; prompt_tokens?: number } };
   return {
     content: (body.choices?.[0]?.message?.content ?? '').trim(),
     cut: body.choices?.[0]?.finish_reason === 'length',
     tokens: body.usage?.completion_tokens ?? 0,
+    promptTokens: body.usage?.prompt_tokens ?? 0,
   };
 }
 

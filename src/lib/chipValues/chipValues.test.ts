@@ -367,6 +367,15 @@ describe('the Location chip', () => {
     expect(values('<LOCATION|summary>')).not.toContain('portcullis');
   });
 
+  it('lists a place across a Connection under Reachable, and under Selected with no selection', () => {
+    const harbor: GameLocation = { id: 'harbor', name: 'Harbor', aiDescription: 'Salt and rope.' };
+    const values = chipValues(scene({
+      location: oldTown, locations: [...locations, harbor], connections: [{ id: 'road', a: 'harbor', b: 'old-town', aToB: {}, bToA: {} }],
+    }));
+    expect(values('<LOCATION|reachable.name>')).toBe('Harbor');
+    expect(values('<LOCATION|selected.name>')).toContain('Harbor (not here)');
+  });
+
   it('renders the placeholder in every scope with no location', () => {
     const values = chipValues(scene({ location: null }));
     for (const token of ['<LOCATION>', '<LOCATION|parent.name>', '<LOCATION|destinations.markdown>']) {

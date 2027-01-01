@@ -464,7 +464,7 @@ _Avoid_: box, container
 
 **Nearby**:
 The distance of a link whose far end the narrator hears about: **entities** there reach context and can be called over. Every implicit link is Nearby, and so is a **Connection** with no distance. Nearby reach is one link from the player's place, in either direction, never chained.
-_Avoid_: close, adjacent, reachable (the `<LOCATION|reachable>` chip is the tree only)
+_Avoid_: close, adjacent, reachable (the `<LOCATION|reachable>` chip lists the places one move away, Far ones included)
 
 **Far**:
 The distance of a **Connection** whose far end the narrator never hears about: no context, no pulls. Travel and following are unchanged. Stored on the Connection for the pair, both legs.

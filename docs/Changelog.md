@@ -153,6 +153,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **After you load a save and rewind, AI Context no longer shows the removed turns as current.** They are hidden while **Current context only** is on.
     - **Scripts in play now reach a location with a placeholder in its name by one fixed name.** "{{Town}} Gate" is `"Town Gate"`. The rolled name no longer matches, and text a script builds from `location.name` shows the fixed one.
     - **An entity you remove during the game now stays out of the scene when the AI plans a reply.** Before, with **Thinking** set to **Planning** or **Staged**, it could show under **In Scene** again.
+    - **The narrator, the choices and Planning now know every place one step away from you.** Before, they didn't get a place that only a Connection joins to yours. A prompt's **Location** chip set to **Reachable** now sends those places too.
   - **Prompts:**
     - **Duplicating a prompt preset now keeps all its settings, and updating or overwriting one keeps each prompt's endpoint.** An overwrite with the tuning checkbox cleared now keeps your tuning. **Add New Preset…** now starts from **Default**.
     - **The preset import dialog now shows the tuning checkbox on every overwrite.** It also shows the checkbox for files that hold only a reasoning budget.
@@ -226,6 +227,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The slow-test report at the end of a full test run now takes a few seconds.** Before, it took about half a minute, and Vitest printed "Timeout terminating forks worker" for a test file that had already stopped.
   - **The test files for the scripts and the desktop app now run faster.** They no longer load a browser they don't use, and a new one gets a browser only when it asks. The tests that scan the repo now do that work once.
   - **Tests that draw the app now find a button by its name about six times faster.** They run on jsdom 31. `npm install` and the tests now need Node 24.15+ or 22.22.2+.
+  - **A new probe measures what the AI does with the places around the player.** `reachable-places-probe.cli.ts` runs narration, choices and planning with and without the places a Connection joins, and counts the places each reply names.
 - **⚙️ Backend**
   - **The app no longer asks the server for your Supporter content every minute after your sign-in expires.** It asks every 30 minutes, and also when you return to the app. The same applies until you accept a new Privacy Policy. Signing in or accepting brings your content back as fast as before.
   - **Pictures in Community Creations now take one request each instead of two.** The app no longer adds its own headers to them, so the browser skips its permission check.
