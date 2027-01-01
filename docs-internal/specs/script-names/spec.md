@@ -1,6 +1,7 @@
 # Spec: Script Names
 
-Status: ready-for-agent
+Status: done
+Status note: Closed on 2026-12-31. Tickets 01–13 landed; the last landing is bc975f510. The review found gaps in `args` and `opening.owner`, which ticket 13 closed; 2 gaps deferred to the backlog. Gates green on 2026-12-31.
 Spec session: script-names — spec
 
 One module decides which part of the world each **Script Name** means. Suggestions, warnings, renames, Find All Uses and World Doctor all ask it.

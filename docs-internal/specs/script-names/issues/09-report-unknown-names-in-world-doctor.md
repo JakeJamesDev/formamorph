@@ -1,6 +1,6 @@
 # 09: Report Unknown Names in World Doctor
 
-Status: ready-for-human
+Status: done
 Blocked by: 05 — Mark Unknown Names in the Editor
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

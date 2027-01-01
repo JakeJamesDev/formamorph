@@ -1,6 +1,6 @@
 # 05: Mark Unknown Names in the Editor
 
-Status: ready-for-human
+Status: done
 Blocked by: 03, 04
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

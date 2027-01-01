@@ -1,6 +1,6 @@
 # 03: Know Every Name Written as Text
 
-Status: ready-for-human
+Status: done
 Blocked by: 02 — Know Every Name Used as a Map Key
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

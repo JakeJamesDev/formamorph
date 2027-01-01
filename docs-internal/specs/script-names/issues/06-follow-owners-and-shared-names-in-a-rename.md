@@ -1,6 +1,6 @@
 # 06: Follow Owners and Shared Names in a Rename
 
-Status: ready-for-human
+Status: done
 Blocked by: 01, 02, 04
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

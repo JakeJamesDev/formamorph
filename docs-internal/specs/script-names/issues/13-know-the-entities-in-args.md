@@ -1,6 +1,6 @@
 # 13: Know the Entities in `args` and `opening.owner`
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-31: renames and stat moves miss stats and traits that a script reaches through `args` or `opening.owner`
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)

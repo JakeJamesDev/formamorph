@@ -1,6 +1,6 @@
 # 07: Follow Names in Text in Renames and Find All Uses
 
-Status: ready-for-human
+Status: done
 Blocked by: 03, 06, script-name-cards/01
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

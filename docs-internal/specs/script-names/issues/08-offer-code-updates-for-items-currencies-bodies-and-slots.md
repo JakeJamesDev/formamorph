@@ -1,6 +1,6 @@
 # 08: Offer Code Updates for Items, Currencies, Bodies and Slots
 
-Status: ready-for-human
+Status: done
 Blocked by: 07 — Follow Names in Text in Renames and Find All Uses
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

@@ -1,6 +1,6 @@
 # 11: Check Every Script Before a Stat Moves
 
-Status: ready-for-human
+Status: done
 Blocked by: 10 — Know the Names That Readers Still Miss
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
