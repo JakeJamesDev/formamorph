@@ -99,6 +99,7 @@ One line per gap:
 
 ### Not sorted yet
 
+- 2027-01-01 · packed-save-files · One damaged packed record never affects another · Loading a damaged packed save from another world shows the message for an unreadable world, because `savedLibraryPersonaId` migrates the save before the decode (`src/lib/gameActions/saveActions.ts`). The throw was run; the message was read from the source.
 - 2026-12-31 · script-names · When a kind is certain · A member that only a location has gives no name after `args.from`, `args.to` or `opening.owner`. So a rename or a stat move misses `args.to.present[0].stats.Trust` (`entityOrPlace` in `src/lib/statCodeResolver.ts`).
 - 2026-12-31 · script-names · Suggestions · The editor suggests no members after `args.from.`, `args.to.` and `opening.owner.`, and `stats` there has no card (`src/lib/statCodeResolver.ts`).
 - 2026-12-31 · turn-participants · Out of Scope, Q4 · After an earlier rename, Memory Digests compares stored names when it picks the old turns to send in full, so it can miss a turn (`src/lib/turnBanding.ts`). Read from the source, not run.

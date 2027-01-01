@@ -1,6 +1,6 @@
 # 02: Let a Backup Skip a Record It Can't Write
 
-Status: ready-for-human
+Status: done
 Blocked by: 01 — Pack Saves in Exports and Backups
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: medium

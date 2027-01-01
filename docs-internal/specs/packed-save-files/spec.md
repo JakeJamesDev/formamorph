@@ -1,6 +1,7 @@
 # Spec: Packed Save Files
 
-Status: ready-for-agent
+Status: done
+Status note: 2027-01-01. Tickets 01 and 02. Last landing `79890da10`, with the scan fix `78b244367` after it. No blocking gap. 1 gap deferred to the backlog. Gates green on 2027-01-01.
 Spec session: packed-save-files — spec
 
 A save file holds the current turn in full, and each older turn only as what differs from the next one. The stored save and the playthrough keep their shape. This changes the export shape of saves and of the saves in a backup.
@@ -180,3 +181,6 @@ A good test here gives the module a save and checks the save that comes back. It
 - User docs to update: the Save Game and Load Game sections, and Backup & Restore, in `docs/Saves-and-Backup.md`. State that 3.10 to 3.12 ask for an update, that 2.2 to 3.9 don't import the file, and that 2.1 and older import it but the save doesn't work there. Update the paragraph about items that a backup leaves out.
 - The changelog gets a Fixed entry for the export and the backup.
 - Workaround for players until the release: a backup with only that save selected. It works while the save's backup record is under the limit.
+- **Checked in a browser on 2027-01-01,** with a made-up save of 1,500 turns and 10 log lines per turn, headless Chromium on the dev server. Plain JSON of that save fails with `RangeError: Invalid string length`. Export took 1.6 s for a 7.0 MB file, and import took 1.4 s. After an import and after a restore, 0 of 1,500 turns differ. A rewind to turn 3 keeps its log, stats and notes. A backup with one record over the real string limit keeps the good save and counts one item as left out.
+- **The backup scan was slow, and packing did not cause it.** Restore read that backup in 14 s, because the scan searched for the next backslash again at each string. 3.12.0 has the same scan. Commit `78b244367` fixed it: the scan went from 11.2 s to 0.04 s. Import of a single save file does not use the scan.
+- **The save format detector reads a shared value once.** Ticket 01 added this outside its text. Without it, an import and each autosave of the 1,500-turn save spent 1.4 s in one detector run.
