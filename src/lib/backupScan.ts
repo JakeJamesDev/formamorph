@@ -162,6 +162,7 @@ export async function scanBackupSpans<C extends string>(
   for (let offset = 0; offset < blob.size; offset += chunkSize) {
     const chunk = new Uint8Array(await blob.slice(offset, offset + chunkSize).arrayBuffer());
     // Cached next positions of a quote and a backslash, so long strings are skipped with native search.
+    // They hold across strings: a new search at each string makes the scan quadratic.
     let nextQ = -1;
     let nextBs = -1;
     let i = 0;
@@ -226,9 +227,6 @@ export async function scanBackupSpans<C extends string>(
           throw new BackupSyntaxError('Unexpected string.');
         }
         inString = true;
-        // The cached search positions were found before this string opened.
-        nextQ = -1;
-        nextBs = -1;
       } else if (b === COLON) {
         if (expect !== 'colon') throw new BackupSyntaxError('Unexpected colon.');
         expect = 'value';

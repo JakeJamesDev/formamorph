@@ -97,4 +97,24 @@ describe('scanBackupSpans', () => {
       await expect(scanBackupSpans(new Blob([text]), CATEGORIES)).rejects.toBeInstanceOf(BackupShapeError);
     },
   );
+
+  it('takes time in proportion to the number of strings', async () => {
+    // One backslash, after every other string: a scan that looks for it again at each string is quadratic.
+    const file = (strings: number) =>
+      new Blob([JSON.stringify({ data: { saves: [{ id: 's', log: [...Array<string>(strings).fill('a'), '\\'] }] } })]);
+    const small = file(10_000);
+    const large = file(40_000);
+    const fastest = { small: Infinity, large: Infinity };
+    const time = async (blob: Blob) => {
+      const start = performance.now();
+      await scanBackupSpans(blob, CATEGORIES);
+      return performance.now() - start;
+    };
+    for (let run = 0; run < 5; run++) {
+      fastest.small = Math.min(fastest.small, await time(small));
+      fastest.large = Math.min(fastest.large, await time(large));
+    }
+    // Four times the strings: about 4 when linear, about 16 when quadratic.
+    expect(fastest.large / fastest.small).toBeLessThan(9);
+  });
 });
