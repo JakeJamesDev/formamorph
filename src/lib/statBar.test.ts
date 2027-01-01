@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { statPct, statBarFrame, bandOrigin, formatStatDelta } from './statBar';
+import { statPct, statBarFrame, fillEndPct, bandOrigin, formatStatDelta } from './statBar';
 
 describe('formatStatDelta', () => {
   it('signs an exact change without a decimal point', () => {
@@ -88,6 +88,22 @@ describe('statBarFrame', () => {
   it('ignores sub-pixel changes', () => {
     const f = statBarFrame(50, 50.001, 0, 100000);
     expect(f.hasBand).toBe(false);
+  });
+});
+
+describe('fillEndPct', () => {
+  it('ends inside a gain band, so the fill cannot show past the green', () => {
+    expect(fillEndPct(statBarFrame(40, 60, 0, 100), false)).toBe(50);
+  });
+
+  it('reaches the current value while a gain band drains off it', () => {
+    expect(fillEndPct(statBarFrame(40, 60, 0, 100), true)).toBe(60);
+  });
+
+  it('reaches the current value on a loss and with no band', () => {
+    expect(fillEndPct(statBarFrame(60, 40, 0, 100), false)).toBe(40);
+    expect(fillEndPct(statBarFrame(50, 50, 0, 100), false)).toBe(50);
+    expect(fillEndPct(statBarFrame(50, 50.001, 0, 100000), false)).toBeCloseTo(0.05);
   });
 });
 

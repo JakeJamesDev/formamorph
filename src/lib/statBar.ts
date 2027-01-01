@@ -58,6 +58,15 @@ export function statBarFrame(prevValue: number, curValue: number, min: number, m
 }
 
 /**
+ * Where the accent fill ends. Under a gain's band it stops halfway: the browser rounds the two elements' edges
+ * apart, so a fill that shared the band's right edge would show past it. A draining band uncovers the fill, so
+ * there it reaches the current value.
+ */
+export function fillEndPct(frame: StatBarFrame, draining: boolean): number {
+  return frame.hasBand && frame.gain && !draining ? (frame.prevPct + frame.curPct) / 2 : frame.curPct;
+}
+
+/**
  * The `transform-origin` edge for the band's scaleX animation. Grow spreads outward from the previous
  * value's edge; drain collapses inward toward the current value's edge (so the value never appears to move).
  * The band rect is `[min(prev,cur), max(prev,cur)]`, so for a gain `prev` is the left edge and `cur` the
