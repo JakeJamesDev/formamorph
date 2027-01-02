@@ -241,7 +241,7 @@ A prompt that lacks a chip it needs shows one warning row below the editor. The 
 
 - ⚠️ **Text.** The warning icon and text from [Requirements](#pattern-requirements). It names the chip in bold and says what can go wrong.
 - ➕ **Button.** An outline button, **Add** and the chip's name. It adds the chip where the built-in prompt has it, as one undo step.
-- 🧱 **Several chips.** Each missing chip gets its own row.
+- 🧱 **Several chips.** Each missing chip gets its own row, as in a world's own **Stats** prompt.
 - 🚫 **Never blocks.** The prompt is saved and sent as written.
 
 Use `MissingChipNotice` in [`MissingChipNotice.tsx`](../src/components/prompt/MissingChipNotice.tsx), passed to `PromptField` as `notice`. Open `#dev?modal=designSystem&tab=missing-chip` for the [Missing Chip reference](../src/components/design-system/MissingChipReference.tsx).

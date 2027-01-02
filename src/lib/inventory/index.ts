@@ -50,6 +50,9 @@ export const instancesAt = (instances: readonly ItemInstance[], where: ItemInsta
 export const visibleWorn = (instances: readonly ItemInstance[], where: ItemInstanceWhere): ItemInstance[] =>
   instancesAt(instances, where).filter((c) => c.equipped && c.visibility === 'visible').sort(byEquipOrder);
 
+/** Whether the stat request names `item`: it has a stat row of its own. */
+export const itemMovesStats = (item: Pick<Item, 'modifiers'>): boolean => item.modifiers.some((row) => row.kind === 'stat');
+
 /**
  * The items with stat effects that the stat request names (Q53, Q149): visible Item Instances held by you or a
  * present entity, or lying at `scene.locationId`. In authored order.
@@ -60,7 +63,7 @@ export function statEffectItems(
   const here = (where: ItemInstanceWhere) => where.kind === 'you'
     || (where.kind === 'entity' ? scene.entityIds.includes(where.id) : where.id === scene.locationId);
   const ids = new Set(instances.flatMap((c) => (c.item.kind === 'item' && c.visibility === 'visible' && here(c.where) ? [c.item.itemId] : [])));
-  return items.filter((item) => ids.has(item.id) && item.modifiers.some((row) => row.kind === 'stat'));
+  return items.filter((item) => ids.has(item.id) && itemMovesStats(item));
 }
 
 /** Where a placement's Item Instances go under `persona`, or null when its owner is not in play (Q54, Q82). */

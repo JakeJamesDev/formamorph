@@ -85,7 +85,7 @@ In Advanced mode, the right column has two tabs: **Details** and **Custom Prompt
 
 - Check a prompt in the list to use your text. Unchecking it keeps your text.
 - The player can decline it from the world's details window.
-- Keep the **Item Effects** and **Skill Effects** chips in a **Stats** prompt. Without them, the AI can count the same stat change twice. See [The Item Effects and Skill Effects Chips](Prompt-Chips#the-item-effects-and-skill-effects-chips).
+- Keep the **Item Effects** and **Skill Effects** chips in a **Stats** prompt. Without them, the AI can count the same stat change twice. A warning below the prompt shows when your world needs one that the prompt lacks, with a button that adds it. See [The Item Effects and Skill Effects Chips](Prompt-Chips#the-item-effects-and-skill-effects-chips).
 - **Reset** clears your text, so the prompt follows the player's prompt again.
 
 ## Upload or link

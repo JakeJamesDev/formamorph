@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PanelTabContent, PanelTabs, type PanelTab } from "@/components/ui/panel-tabs";
 import PromptField from "@/components/prompt/PromptField";
 import PlaceholderField from "@/components/prompt/PlaceholderField";
+import { MissingEffectsChipNotice } from "@/components/prompt/MissingChipNotice";
+import { missingEffectsChips } from "@/lib/missingEffectsChips";
 import { plainVocabulary } from "@/lib/chipVocabulary";
 import { PROMPT_KIND_VARIABLES, variableForToken } from "@/lib/promptVariables";
 import { authoredChipScene } from "@/lib/chipValues/authoredScene";
@@ -23,7 +25,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { HintInfo } from "@/components/SettingsRows";
 import {
   clearWorldPromptOverride, hasWorldPrompt, setWorldPromptOverride, storedWorldPrompt, worldPromptEnabled,
-  WORLD_PROMPT_KINDS, type WorldPromptKind,
+  SHIPPED_PROMPT_DEFAULTS, WORLD_PROMPT_KINDS, type WorldPromptKind,
 } from "@/lib/worldPrompt";
 import type { OverviewPanelTab, OverviewPlace } from '@/views/overviewPanelTabs';
 import type { FieldReveal } from '@/views/useHistoryReveal';
@@ -107,7 +109,7 @@ const PanelFooter = ({ status, onReset }: { status: PromptStatus; onReset?: () =
 // eslint-disable-next-line no-restricted-syntax -- chip tokens, not text
 const SAMPLE_ONLY_CHIPS = new Set(['<NOTES>', '<TIME>']);
 
-const promptSlices = slicesToRead('worldOverview', 'stats', 'statGroups', 'locations', 'connections', 'entities', 'traits', 'traitGroups', 'dictionaries', 'items', 'placements', 'slots', 'bodies', 'currencies', 'options');
+const promptSlices = slicesToRead('worldOverview', 'stats', 'statGroups', 'locations', 'connections', 'entities', 'traits', 'traitGroups', 'dictionaries', 'items', 'placements', 'slots', 'bodies', 'currencies', 'options', 'skills', 'effects');
 
 const CustomPromptsSection = ({ kind, onKindChange }: {
   kind: WorldPromptKind;
@@ -168,6 +170,7 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
   const stored = storedWorldPrompt(worldOverview, kind);
   const enabled = worldPromptEnabled(worldOverview, kind);
   const lines = kindLines(kind);
+  const missingChips = kind === 'statUpdates' ? missingEffectsChips(worldOverview, world) : [];
 
   return (
     <div className="space-y-2">
@@ -236,6 +239,9 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
         }}
         ariaLabel={lines.fieldLabel}
         resizable
+        notice={missingChips.map((chip) => (
+          <MissingEffectsChipNotice key={chip} chip={chip} shipped={SHIPPED_PROMPT_DEFAULTS.statUpdates} />
+        ))}
       />
       <PanelFooter
         status={stored?.trim() ? (enabled ? 'used' : 'unchecked') : (enabled ? 'unwritten' : 'blank')}

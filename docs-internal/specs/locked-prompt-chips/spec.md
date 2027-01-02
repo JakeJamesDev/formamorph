@@ -67,6 +67,7 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 | Q32 | A missing-chip warning sits below the prompt text, so that removing a chip moves no other chip |
 | Q33 | The Turn Plan field shows only while Thinking is Planning or Staged, as the Inline Plan field shows only while it is Inline |
 | Q34 | In a running game, Locked Chip previews use the game's own data. Ticket 10 builds this once for every Locked Chip; until then they show the example turn (spec session, 2027-01-02) |
+| Q35 | The World Editor warning counts what its chip would name: items with a stat row of their own, and Skills that the Skill Effects chip lists. An item that only applies an Effect with stat rows is not named today, so it shows no warning. A stat prompt that is unchecked or blank shows none (spec session, 2027-01-02) |
 
 ## User Stories
 

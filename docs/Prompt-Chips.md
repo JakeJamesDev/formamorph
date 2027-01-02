@@ -129,7 +129,7 @@ The game changes stats itself when an item or a Skill is used. These two chips t
 - **The names and lines come from the game.** The instruction around them is in the chip's **Prepend** and **Append**, and you can change it there.
 - **With no such item or Skill, the chip sends nothing.** Its **Prepend** and **Append** aren't sent either.
 - **The built-in presets hold both chips.** A chip you add from the bar above the editor starts with no instruction. To get the instruction too, copy the chip from a built-in preset.
-- **A world's own Stats prompt needs them too.** Without them, the AI can count the same stat change twice. A new **Stats** prompt in the World Editor starts from your preset's text, which has both chips unless you removed them.
+- **A world's own Stats prompt needs them too.** Without them, the AI can count the same stat change twice. If one is missing and the world's items or Skills change stats, a warning shows below the prompt in the World Editor. An item that only applies an Effect does not count. Select **Add Item Effects** or **Add Skill Effects** there to add the chip with its instruction. A new **Stats** prompt in the World Editor starts from your preset's text, which has both chips unless you removed them.
 
 > ⚠️ **An older version of Formamorph can't open a world that uses these chips.**
 

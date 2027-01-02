@@ -57,6 +57,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Seven prompts now show their reply format as a chip you can read, move or delete.** They are Stat Pick, Item Pick, Inventory Updates, Skill Updates, Clock, Weather and Entity Move. Your own presets get the chip where its text was. Older versions can't import a preset you export now.
     - **A prompt that lacks its Reply Format chip now shows a warning below the text.** Select **Add Reply Format** there to put the chip back where the built-in prompt has it. Until then, the prompt is sent as written.
     - **Three notes the app added to the stat and inventory prompts are now chips you can reword, move or delete.** World authors: a custom **Stats** prompt now needs the **Item Effects** chip, or the AI may count an item's changes twice. **Skill Effects** does the same for Skills. **Equipment Slots** is the third. Your own presets get the chips.
+    - **The World Editor now warns when a world's own Stats prompt lacks the Item Effects or Skill Effects chip.** The warning shows only if the world's items or Skills change stats. The button below the prompt adds the chip with its instruction.
   - **Skills:**
     - **The log now says when an Effect dose was too weak to apply.** This covers items, Skills, and scripts. The stronger dose stays as it is.
     - **Emberwatch's Firebolt, Smite, Lay on Hands and Mend Wounds now grow with Mana or Faith.** At 50 they hit and heal as before. A game you already started gets the change.

@@ -2792,6 +2792,8 @@
     },
     "missingChipNotice": {
       "replyFormat": "This prompt has no <strong>Reply Format</strong> chip. The AI may answer in a way the game can't read.",
+      "itemEffects": "This prompt has no <strong>Item Effects</strong> chip. The AI may count an item's stat changes twice.",
+      "skillEffects": "This prompt has no <strong>Skill Effects</strong> chip. The AI may count a Skill's stat changes twice.",
       "add": "Add {{label}}"
     },
     "readOnly": {

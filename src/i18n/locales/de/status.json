@@ -22044,9 +22044,17 @@
       "state": "draft",
       "hash": "0290d864bd23c100"
     },
+    "promptEditor.missingChipNotice.itemEffects": {
+      "state": "draft",
+      "hash": "a93601f432ca04ba"
+    },
     "promptEditor.missingChipNotice.replyFormat": {
       "state": "draft",
       "hash": "6eaa805d89225cc9"
+    },
+    "promptEditor.missingChipNotice.skillEffects": {
+      "state": "draft",
+      "hash": "c0b4ba14dbbc2649"
     },
     "promptEditor.openValue.next": {
       "state": "draft",

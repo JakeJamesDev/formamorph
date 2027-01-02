@@ -2770,6 +2770,8 @@
     },
     "missingChipNotice": {
       "replyFormat": "Dieser Prompt hat keinen Chip <strong>Antwortformat</strong>. Die KI antwortet dann womöglich so, dass das Spiel die Antwort nicht lesen kann.",
+      "itemEffects": "Dieser Prompt hat keinen Chip <strong>Gegenstandseffekte</strong>. Die KI zählt die Statuswertänderungen eines Gegenstands dann womöglich doppelt.",
+      "skillEffects": "Dieser Prompt hat keinen Chip <strong>Fähigkeitseffekte</strong>. Die KI zählt die Statuswertänderungen einer Fähigkeit dann womöglich doppelt.",
       "add": "{{label}} hinzufügen"
     },
     "readOnly": {

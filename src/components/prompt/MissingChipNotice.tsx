@@ -3,7 +3,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Plus, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChipVocabularyContext } from '@/lib/chipVocabulary';
-import { REPLY_FORMAT_CHIP } from '@/lib/promptVariables';
+import type { EffectsChip } from '@/lib/missingEffectsChips';
+import { ITEM_EFFECTS_CHIP, REPLY_FORMAT_CHIP } from '@/lib/promptVariables';
 import { useAddShippedChip } from './useAddShippedChip';
 
 /** A warning that a prompt lacks a chip, with the button that adds it. Goes in a `PromptField`'s `notice`. */
@@ -36,6 +37,22 @@ export function MissingReplyFormatNotice({ shipped }: { shipped: string }) {
     <MissingChipNotice
       chip={REPLY_FORMAT_CHIP}
       text={<Trans t={t} i18nKey={($) => $.game.promptEditor.missingChipNotice.replyFormat} components={{ strong: <strong /> }} />}
+      onAdd={add}
+    />
+  );
+}
+
+/** The warning for a world's stat prompt that lacks an effects chip. `shipped` is the built-in stat prompt. */
+export function MissingEffectsChipNotice({ chip, shipped }: { chip: EffectsChip; shipped: string }) {
+  const { t } = useTranslation('game');
+  const add = useAddShippedChip(chip, shipped);
+  const components = { strong: <strong /> };
+  return (
+    <MissingChipNotice
+      chip={chip}
+      text={chip === ITEM_EFFECTS_CHIP
+        ? <Trans t={t} i18nKey={($) => $.game.promptEditor.missingChipNotice.itemEffects} components={components} />
+        : <Trans t={t} i18nKey={($) => $.game.promptEditor.missingChipNotice.skillEffects} components={components} />}
       onAdd={add}
     />
   );

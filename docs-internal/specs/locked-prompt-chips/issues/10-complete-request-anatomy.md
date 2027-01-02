@@ -14,7 +14,7 @@ The Request Anatomy in Settings shows all the text the app adds, and the JSON sh
 - The example turn has items with effects, a Skill with effects, a world with slots, Skill outcomes, listed actions and held effects, so every Locked Chip has a value.
 - In a running game, every Locked Chip's text in Chip Options, the Preview tab and the Request Anatomy comes from that game: its equipment slots, weather, present entities, Skills and effects (Q34). Values that exist only during a request, such as the narration, stay samples where the other chips use samples. Ticket 03 left this here on purpose.
 - The JSON shape is its own block after the messages. It is marked as a request setting, not as a message. It comes from the schema that the request sends.
-- The plain-text fallback is not shown.
+- The plain-text fallback is not shown. On a built-in preset, the Stat Updates Anatomy still draws it after ticket 05, because `SAMPLE_STAT_REQUEST` in `previewValuePool.ts` sets `textPass: true`. Its Skill note must read the same as in the editor.
 - A click on a Locked Chip's run opens the editor that holds the chip.
 - The label for added thinking instructions stays only where it is true.
 - The Steam content rule is not part of this ticket: the steam-build spec adds it to the same preview builder. When that has landed, keep its text in place.
