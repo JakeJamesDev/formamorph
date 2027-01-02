@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edit, Preview, Anatomy: mock</title>
+<style>
+:root{--bg:hsl(220 12% 10%);--fg:hsl(220 10% 96%);--card:hsl(220 12% 13%);--muted:hsl(220 8% 20%);--mfg:hsl(220 8% 66%);--bd:hsl(220 10% 24%);--ring:hsl(220 10% 70%);--warn:hsl(45 93% 55%)}
+*{box-sizing:border-box}html{color-scheme:dark}
+body{margin:0;background:#0b0c0e;color:var(--fg);font:14px/20px ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}button[disabled]{opacity:.45;cursor:default}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ctl{position:sticky;top:0;z-index:5;background:#0b0c0e;border-bottom:1px solid #23262c;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 22px;color:#a9afb9}
+#ctl div{display:flex;gap:4px;align-items:center}#ctl button{padding:4px 10px;border-radius:6px}#ctl button[aria-pressed=true]{background:#1f3a4b;color:#dff3ff}
+main{padding:24px 20px 60px;display:flex;justify-content:center}
+#panel{width:668px;max-width:100%;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#panel.wide{width:1120px}#panel.mob{width:366px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--muted);border-radius:6px;padding:4px}
+.tabs button{padding:5px 8px;border-radius:4px;color:var(--mfg);font-weight:600}.tabs [aria-selected=true]{background:var(--bg);color:var(--fg)}
+.small{padding:2px;flex:none}.small button{padding:2px 9px;font-size:12px;line-height:18px}
+.rows{border:1px solid var(--bd);border-radius:6px;overflow:hidden}.rows div{display:flex;gap:10px;align-items:center;padding:8px 12px}.rows .on{background:hsl(220 10% 24%)}.rows span:last-child{margin-left:auto;color:var(--mfg);font-size:12px}
+.cb{width:15px;height:15px;border:1px solid var(--mfg);border-radius:3px;display:grid;place-items:center;font-size:11px;line-height:1}.cb.c{background:var(--fg);color:#111}
+.head{color:var(--mfg);font-weight:600}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mfg);font-size:12px;min-height:30px}.bar .sp{margin-left:auto;display:flex;gap:4px;align-items:center}.ib{width:28px;height:28px;display:grid;place-items:center;border-radius:5px;color:var(--mfg)}.ib:hover:not([disabled]){background:var(--muted);color:var(--fg)}
+.box{border:1px solid var(--bd);border-radius:6px;background:var(--bg);padding:10px 12px;height:340px;overflow:auto;white-space:pre-wrap;scrollbar-width:thin}.pv{background:hsl(220 10% 15%)}
+.chip{display:inline-block;padding:0 6px;border-radius:4px;font-size:12px;color:#14161a;line-height:19px}.c1{background:#b9c9ff}.c2{background:#ffc9e6}.c3{background:#c9e8a8}.c4{background:#ffdca3}
+.val{background:#b9c9ff22;border-radius:3px}.val.v3{background:#c9e8a822}.val.v4{background:#ffdca322}.val.v2{background:#ffc9e622}
+.g{background:var(--muted);color:var(--fg)}.sys{border:1px solid #6d4fb5;background:#2c2147;color:#cdb8ff}.usr{border:1px solid #9a741d;background:#3b2d0c;color:#ffd257}
+.blk{border:1px solid var(--bd);border-radius:6px;margin-bottom:10px;background:var(--bg)}.blk h4{margin:0;padding:7px 12px;border-bottom:1px solid var(--bd);font-size:14px}.blk h4 span{color:var(--mfg);font-weight:400;margin-left:6px}.blk p{margin:0;padding:10px 12px;white-space:pre-wrap}.blk pre{margin:0;padding:10px 12px;font:12px/17px ui-monospace,Consolas,monospace}
+.an{height:340px;overflow:auto;scrollbar-width:thin}.desc{display:flex;gap:10px;align-items:center;color:var(--mfg);min-height:28px}.desc span{flex:1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}.stack{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cols{align-items:stretch}
+.foot{display:flex;color:var(--mfg);font-size:13px;align-items:center}.foot button{margin-left:auto}
+.count{color:#7dd3fc}
+.lab{display:inline-block;padding:0 5px;border-radius:3px 3px 3px 3px;font-size:11px;line-height:16px;color:#14161a;font-weight:600;margin-right:5px}
+.an .chip[data-c]{cursor:pointer}.an button.chip{font-size:12px;line-height:19px}.chip .ar{opacity:.65;margin-left:4px;font-size:10px}
+.opened{display:block;border-left:3px solid var(--k);background:hsl(220 10% 15%);padding:6px 10px;margin:4px 0;border-radius:0 5px 5px 0}.opened button{display:block;margin-top:4px;color:#7dd3fc;font-size:12px}
+.ib.act{background:hsl(220 10% 30%);color:var(--fg)}
+.part{border:1px solid var(--bd);border-radius:6px;background:var(--bg)}.part.me{border-color:#8f97a8}.part h4{margin:0;padding:7px 12px;border-bottom:1px solid var(--bd);font-size:14px}.part h4 span{color:var(--mfg);font-weight:400;margin-left:6px}.part .box{border:0;height:auto;min-height:150px;border-radius:0 0 6px 6px}.part p{margin:0;padding:10px 12px;white-space:pre-wrap}.part pre{margin:0;padding:10px 12px;font:12px/17px ui-monospace,Consolas,monospace}
+.whole{display:flex;flex-direction:column;gap:10px;height:376px;overflow:auto;scrollbar-width:thin}.ro{opacity:.85}
+</style></head><body>
+<div id="ctl"></div><main><div id="panel"></div></main>
+<script>
+const S={ver:'new',inner:'scope',open:'',whole:true,layout:'one',chips:true,view:'edit',right:'preview',mode:'chips',old:'prompt'};
+const q=new URLSearchParams(location.search);for(const[k,v]of q)S[k]=v==='true'?true:v==='false'?false:v;
+const ic={undo:'<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',redo:'<svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg>',split:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg>',full:'<svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>'};
+const chip=(n,c)=>`<span class="chip ${c}">${n}</span>`,val=(t,c='')=>`<span class="val ${c}">${t}</span>`;
+const W='A drowned valley of tide mills and salt markets.',ST='Health: 80/100, how hurt the character is\nResolve: 35/50, how firm their will is',IT='These items change stats by themselves: Salve of Mending, Brine Tonic.',SK='Steady Breath moves Resolve.';
+const own=S=>S?`You track the stats of a coastal survival story.\n\n`:`You track the stats of a coastal survival story. Record only what the scene changed.`;
+const text=m=>{const c=m==='chips';return S.chips?own(1)+`${c?chip('World','c1'):val(W)}\n\n## Stats\n${c?chip('Stats','c3'):val(ST,'v3')}\n\n${c?chip('Item Effects','c4'):val(IT,'v4')}\n${c?chip('Skill Effects','c2'):val(SK,'v2')}\n\nRecord only what the scene changed.`:own(0)};
+const tabs=(key,items)=>`<div class="tabs" role="tablist">${items.map(([v,l,d])=>`<button role="tab" aria-selected="${S[key]===v}" data-s="${key}|${v}" ${d?'disabled':''}>${l}</button>`).join('')}</div>`;
+const edit=()=>`<div class="box">${text('chips')}</div>`,prev=()=>`<div class="box pv">${text('val')}</div>`;
+const small=()=>`<div class="tabs small" role="tablist">${[['chips','Chips'],['val','Values']].map(([v,l])=>`<button role="tab" aria-selected="${S.mode===v}" data-s="mode|${v}">${l}</button>`).join('')}</div>`;
+const anat=inner=>{if(inner==='both'||inner==='open')return anat2();const c=S.mode==='chips';return `<div class="desc"><span>Reads what happened and records which stats it changed</span>${inner==='small'?small():''}</div>${inner==='row'?tabs('mode',[['chips','Chips'],['val','Preview']]):''}
+<div class="an"><div class="blk"><h4>System Prompt<span>Sent first, as one block that sets the AI's rules</span></h4><p><span class="chip sys">System Prompt</span> ${text(S.mode)}</p></div>
+<div class="blk"><h4>User Message<span>What the AI answers</span></h4><p><span class="chip usr">User Message</span> Narration: ${c?chip('Narration','g'):'Maren drinks the salve and the color returns to her face.'}\n\nRecord how this narration changed the stats.</p></div>
+<div class="blk"><h4>JSON Reply Shape<span>Sent as a request setting, not a message</span></h4><pre>{
+  "type": "object",
+  "required": ["changes"],
+  "properties": { "changes": { "type": "array" } }
+}</pre></div></div>`};
+const V=[['World','c1',W,'#b9c9ff'],['Stats','c3',ST,'#c9e8a8'],['Item Effects','c4',IT,'#ffdca3'],['Skill Effects','c2',SK,'#ffc9e6'],['Narration','g','Maren drinks the salve and the color returns to her face.','#8b93a3']];
+const from={World:'Filled in by the game',Stats:'Filled in by the game',Narration:'Filled in by the game','Item Effects':'Filled in by the game','Skill Effects':'Filled in by the game'};
+const show=n=>{const v=V.find(x=>x[0]===n);if(S.inner==='both')return `<span class="val v${v[1].slice(1)}"><span class="lab ${v[1]}">${n}</span>${v[2]}</span>`;
+ const o=S.open===n;return `<button class="chip ${v[1]}" aria-expanded="${o}" data-s="open|${o?'':n}">${n}<span class="ar">${o?'▾':'▸'}</span></button>${o?`<span class="opened" style="--k:${v[3]}">${v[2]}<button>Show in Prompt</button></span>`:''}`};
+const shape=`{\n  "type": "object",\n  "required": ["changes"],\n  "properties": { "changes": { "type": "array" } }\n}`;
+const mine=()=>S.chips?own(1)+`${show('World')}\n\n## Stats\n${show('Stats')}\n\n${show('Item Effects')}\n${show('Skill Effects')}\n\nRecord only what the scene changed.`:own(0);
+const anat2=()=>`<div class="desc"><span>Reads what happened and records which stats it changed</span></div><div class="an"><div class="blk"><h4>System Prompt<span>Sent first, as one block that sets the AI's rules</span></h4><p><span class="chip sys">System Prompt</span> ${mine()}</p></div><div class="blk"><h4>User Message<span>What the AI answers</span></h4><p><span class="chip usr">User Message</span> Narration: ${show('Narration')}\n\nRecord how this narration changed the stats.</p></div><div class="blk"><h4>JSON Reply Shape<span>Sent as a request setting, not a message</span></h4><pre>${shape}</pre></div></div>`;
+const whole=(ed)=>`<div class="whole"><div class="part me"><h4>System Prompt<span>${ed?"This world's prompt":"This world's prompt, filled in"}</span></h4><div class="box ${ed?'':'pv'}">${text(ed?'chips':'val')}</div></div><div class="part ro"><h4>User Message<span>From the preset Default</span></h4><p>Narration: ${ed?chip('Narration','g'):V[4][2]}\n\nRecord how this narration changed the stats.</p></div><div class="part ro"><h4>JSON Reply Shape<span>Sent as a request setting, not a message</span></h4><pre>${shape}</pre></div></div>`;
+const bar=()=>{const no=S.layout==='mob';return `<div class="bar">Insert: ${chip('World','c1')}${chip('Stats','c3')}${chip('Item Effects','c4')}${chip('Skill Effects','c2')}<span class="sp"><button class="ib" aria-label="Undo">${ic.undo}</button><button class="ib" aria-label="Redo">${ic.redo}</button>${S.ver==='new'&&S.inner==='scope'?`<button class="ib ${S.whole?'act':''}" aria-label="Show Whole Request" title="Show Whole Request" aria-pressed="${S.whole}" data-s="whole|${!S.whole}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1"/><rect x="3" y="10" width="18" height="5" rx="1"/><rect x="3" y="17" width="18" height="4" rx="1"/></svg></button>`:''}${no?'':`<button class="ib" aria-label="${S.layout==='side'?'Show One Pane':'Show Side by Side'}" data-s="layout|${S.layout==='side'?'one':'side'}">${ic.split}</button>`}<button class="ib" aria-label="Edit Full Screen">${ic.full}</button></span></div>`};
+const foot=`<div class="foot">Used in this world instead of the preset's prompt<button>Reset</button></div>`;
+function body(){
+ if(S.ver==='now'){const f=S.layout==='side'?`<div class="cols"><div class="stack">${edit()}</div><div class="stack">${prev()}</div></div>`:tabs('view',[['edit','Edit'],['preview','Preview',!S.chips]])+(S.view==='preview'&&S.chips?prev():edit());
+  return tabs('old',[['prompt','Prompt'],['anatomy','Anatomy']])+(S.old==='anatomy'?`<div class="foot">Used in this world instead of the preset's prompt</div>`+anat('row'):bar()+f+foot)}
+ if(S.inner==='scope'){const E=()=>S.whole?whole(1):edit(),P=()=>S.whole?whole(0):prev();if(S.layout==='side')return bar()+`<div class="cols"><div class="stack">${E()}</div><div class="stack">${P()}</div></div>`+foot;const pv=S.chips||S.whole;return bar()+tabs('view',[['edit','Edit'],['preview','Preview',!pv]])+(S.view==='preview'&&pv?P():E())+foot}
+ if(S.layout==='side')return bar()+`<div class="cols"><div class="stack">${tabs('x',[['','Edit']]).replace('aria-selected="false"','aria-selected="true"')}<div class="box" style="height:auto;flex:1">${text('chips')}</div></div><div class="stack">${tabs('right',[['preview','Preview',!S.chips],['anatomy','Anatomy']])}${S.right==='anatomy'||!S.chips?anat(S.inner):prev()}</div></div>`+foot;
+ return bar()+tabs('view',[['edit','Edit'],['preview','Preview',!S.chips],['anatomy','Anatomy']])+(S.view==='anatomy'?anat(S.inner):S.view==='preview'&&S.chips?prev():edit())+foot}
+const ctl=[['ver','Version',[['new','Proposed'],['now','Today']]],['inner','Option',[['open','C. Open a chip in place'],['both','D. Names and values together'],['scope','E. Whole Request button'],['small','A. Small switch']]],['layout','Layout',[['one','One pane'],['side','Side by side'],['mob','Mobile']]],['chips','Prompt',[[true,'Has chips'],[false,'No chips']]]];
+function draw(){if(!S.chips&&S.view==='preview'&&S.inner!=='scope')S.view='edit';if(S.inner==='scope'&&S.view==='anatomy')S.view='edit';if(!S.chips)S.right='anatomy';
+ document.getElementById('ctl').innerHTML=ctl.filter(c=>S.ver==='new'||c[0]!=='inner').map(([k,l,o])=>`<div>${l}: ${o.map(([v,t])=>`<button aria-pressed="${S[k]===v}" data-s="${k}|${v}">${t}</button>`).join('')}</div>`).join('');
+ const p=document.getElementById('panel');p.className=S.layout==='side'?'wide':S.layout==='mob'?'mob':'';
+ p.innerHTML=`<div class="rows"><div><i class="cb"></i>Narration<span>Default</span></div><div><i class="cb"></i>Choices<span>Default</span></div><div class="on"><i class="cb c">✓</i>Stats<span>Custom</span></div></div><div class="head">Stats Prompt</div>`+body()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;let[k,v]=b.dataset.s.split('|');if(k==='x')return;S[k]=v==='true'?true:v==='false'?false:v;if(k==='inner')S.view=v==='scope'?'edit':'anatomy';const sel=b.dataset.s;draw();document.querySelector(`[data-s="${sel}"]`)?.focus()});
+draw();
+</script></body></html>
