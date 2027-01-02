@@ -211,7 +211,7 @@ Select a prompt to open its **Anatomy**. The rows under the prompt open its othe
 |---|---|---|
 | **Anatomy** | The request this prompt sends, built from your current settings | Every prompt |
 | **System Prompt** | The instructions the AI reads first | Every prompt |
-| **User Message** | The message that asks for the reply, such as your action | **Narration**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Skill Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Director**, **Discover Entity**, **Scene Tags** |
+| **User Message** | The message that asks for the reply, such as your action | **Narration**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Skill Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Weather**, **Opening**, **Summaries**, **Diary**, **Planning**, **Director**, **Character**, **Storyboard**, **Discover Entity**, **Scene Tags** |
 | **Messages** | The lines the app adds around your action and the story so far | **Narration** |
 | **Options** | Per-prompt settings | Every prompt |
 
@@ -241,6 +241,8 @@ The **System Prompt** is the main text of the prompt. It tells the AI its job an
 <!-- route: settingsPromptSurfaces.user -->
 
 The **User Message** is the last message of the request. It usually holds your action or the narration, and the task for this reply. While **Thinking** is **Inline**, **Planning** or **Staged**, **Narration** sends only your action in its place, and a note below the editor says so. To send its User Message in those modes too, add the **Skills** or **Turn Plan** chip to it.
+
+**Planning**, **Character**, **Storyboard** and **Diary** hold the story so far in chips, such as **Last Narration** and **Intentions**. A chip with nothing to send leaves out its label too. See [The Planning and Diary Chips](Prompt-Chips#the-planning-and-diary-chips).
 
 ### Messages
 <!-- keywords: recap message, skills message, inline plan, turn plan message, since last turn message, effects message, stop sending the plan -->

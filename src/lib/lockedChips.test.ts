@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PROMPT_TEXT_DEFAULTS } from '@/components/game/GamePrompts';
 import { LOCKED_CHIP_MARK, placeLockedChips } from './lockedChips';
 import {
-  BUILTIN_PRESETS, DEFAULT_PRESET_ID, PROMPT_TEXT_KEYS, addDefaultPreset, addFullPreset, duplicatePreset, emptyStore, presetStoreCodec,
+  BUILTIN_PRESETS, DEFAULT_PRESET_ID, PROMPT_TEXT_KEYS, activeValues, addDefaultPreset, addFullPreset, duplicatePreset, emptyStore, presetStoreCodec,
   putDownloadedPreset, setActive, updateValue, type PromptPresetStore, type PromptTextKey, type PromptValues,
 } from './promptPresets';
 import { buildSharedPreset, parseSharedJson, serializeSharedJson } from './promptPresetShare';
@@ -21,10 +21,11 @@ const PLAN = '<TURN PLAN>';
 const LISTED = '<LISTED ACTIONS>';
 const HELD = '<HELD EFFECTS>';
 
-/** Each prompt text with a chip of the narration's messages. */
+/** Each prompt text with a chip that the narration's messages also carry. */
 const MESSAGES: readonly (readonly [field: PromptTextKey, chip: string])[] = [
   ['actionListPrompt', LISTED], ['effectsPrompt', HELD], ['skillsMessagePrompt', SKILL_LIST], ['directorUserPrompt', SKILL_LIST],
   ['skillUsesPrompt', SKILL_LIST], ['turnPlanPrompt', PLAN],
+  ['thinkingUserPrompt', SKILL_LIST], ['characterUserPrompt', SKILL_LIST], ['storyboardUserPrompt', SKILL_LIST],
 ];
 
 /** Each prompt text with note chips at its end, in order. */
@@ -88,7 +89,7 @@ describe('placing the Locked Chips', () => {
     expect(offering(PROMPT_KIND_VARIABLES, SLOTS)).toEqual(['inventory']);
     for (const chip of [ITEMS, SKILLS, SLOTS]) expect(offering(PROMPT_KIND_USER_VARIABLES, chip)).toEqual([]);
     expect([SKILL_LIST, PLAN, LISTED, HELD].map((chip) => offering(PROMPT_KIND_VARIABLES, chip))).toEqual([['skilluses'], [], [], []]);
-    expect([SKILL_LIST, PLAN, LISTED, HELD].map((chip) => offering(PROMPT_KIND_USER_VARIABLES, chip))).toEqual([['director', 'narration'], ['narration'], [], []]);
+    expect([SKILL_LIST, PLAN, LISTED, HELD].map((chip) => offering(PROMPT_KIND_USER_VARIABLES, chip))).toEqual([['character', 'director', 'narration', 'storyboard', 'thinking'], ['narration'], [], []]);
   });
 
   it('leaves a prompt that already holds the chip, wherever it sits', () => {
@@ -101,7 +102,7 @@ describe('placing the Locked Chips', () => {
     expect(placeLockedChips(own)).toEqual(own);
   });
 
-  it.each(BUILTIN_PRESETS.map(({ id }) => id))('puts one chip in each of the narration’s messages of the built-in %s preset', (id) => {
+  it.each(BUILTIN_PRESETS.map(({ id }) => id))('puts one chip in each message of the built-in %s preset', (id) => {
     for (const [field, chip] of MESSAGES) expect([field, tokensOf(BUILTIN_VALUES[id][field], chip).length]).toEqual([field, 1]);
   });
 
@@ -139,6 +140,14 @@ describe('a stored preset list', () => {
     expect(first.presets[0].values.weatherUserPrompt).toBe(`Look up. <NARRATION>\n\n${CHIP}`);
     expect(fieldsWithChip(first.presets[0].values).sort()).toEqual([...FIELDS].sort());
     expect(reload(first)).toEqual(first);
+  });
+
+  it.each(BUILTIN_PRESETS.map(({ id, style }) => [id, style] as const))('sends the shipped planning and Diary messages when a %s-style preset predates them', (_id, style) => {
+    const planning = ['thinkingUserPrompt', 'characterUserPrompt', 'storyboardUserPrompt', 'diaryUserPrompt'] as const;
+    const values = Object.fromEntries(Object.entries(custom).filter(([key]) => !planning.some((field) => field === key))) as PromptValues;
+    const old = storedWithoutMark(addFullPreset(emptyStore, 'p1', { name: 'Mine', values, style }));
+    const sent = activeValues(presetStoreCodec.parse(old), BUILTIN_VALUES);
+    for (const field of planning) expect([field, sent[field]]).toEqual([field, PROMPT_TEXT_DEFAULTS[field]]);
   });
 
   it('opens a preset whose prompts are not an object without placing', () => {

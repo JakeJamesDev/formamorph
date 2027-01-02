@@ -3,7 +3,8 @@ import {
   buildSharedPreset, serializeSharedJson, serializeSharedCode, parseSharedJson, parseSharedCode,
   SHARE_KIND, SHARE_CODE_PREFIX,
 } from './promptPresetShare';
-import type { PromptValues } from './promptPresets';
+import { addFullPreset, emptyStore, presetStoreCodec, type PromptValues } from './promptPresets';
+import { joinToken, splitToken } from './promptVariables';
 import { COMPLETE_PRESET } from '@/test/completePreset';
 
 const APP = '2.1.0';
@@ -34,6 +35,20 @@ describe('share round-trip', () => {
     expect(r.preset!.name).toBe('Ünïcode — “curly”');
     expect(r.preset!.style).toBe('labels');
     expect(r.preset!.values.systemPrompt).toBe('em—dash, “quotes”, café');
+  });
+
+  it('keeps a chip’s Prepend and Append through a save, a file and a code: quotes, backslashes and line breaks', () => {
+    const affixes = { pre: '\n\nKnown as "the Stray" (C:\\notes\\new):\r\n\t', post: '\\"\n' };
+    const text = `Mine.\n${joinToken({ base: '<LAST NARRATION>', ...affixes })}\nGo.`;
+    const preset = { ...base, values: { ...values, characterUserPrompt: text } as PromptValues };
+    const saved = presetStoreCodec.parse(presetStoreCodec.serialize(addFullPreset(emptyStore, 'p1', preset))).presets[0];
+    const shared = buildSharedPreset({ ...saved, style: base.style }, APP);
+    for (const r of [parseSharedJson(serializeSharedJson(shared), APP), parseSharedCode(serializeSharedCode(shared), APP)]) {
+      expect(r.warnings).toEqual([]);
+      const read = r.preset!.values.characterUserPrompt;
+      expect(read).toBe(text);
+      expect(splitToken(read.slice('Mine.\n'.length, -'\nGo.'.length))).toMatchObject(affixes);
+    }
   });
 
   it('code parses even without the prefix', () => {

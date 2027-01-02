@@ -4,8 +4,8 @@ import type { StatText, StatTextPrompts } from '@/lib/statTextPrompts';
 import { renderPromptTemplateRuns, promptTemplatePieces } from '@/lib/promptTemplate';
 import { modeSkipsMessage, type SkippableMessage } from '@/lib/narrationMessages';
 import {
-  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_EFFECTS_CHIP, LISTED_ACTIONS_CHIP, REPLY_FORMAT_CHIP, SKILL_EFFECTS_CHIP, SKILLS_CHIP,
-  TURN_PLAN_CHIP,
+  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_EFFECTS_CHIP, LAST_NARRATION_CHIP, LISTED_ACTIONS_CHIP, RECAP_CHIP, REPLY_FORMAT_CHIP,
+  SKILL_EFFECTS_CHIP, SKILLS_CHIP, TURN_PLAN_CHIP,
 } from '@/lib/promptVariables';
 import { layerValues, type TokenValues } from '@/lib/promptValues';
 import {
@@ -15,10 +15,11 @@ import {
 import { NONE_PLACEHOLDER } from '@/lib/promptFallbacks';
 import { estimateTokens } from '@/lib/memoryUtils';
 import {
-  buildCharacterUserMessage,
-  buildDiaryUserMessage,
-  buildStoryboardUserMessage,
+  characterMessageValues,
+  diaryMessageValues,
   parseDirectorCast,
+  planningMessageValues,
+  storyboardMessageValues,
   type ParsedDirector,
 } from '@/lib/stagedPlanning';
 import { languageDirective } from '@/lib/languages';
@@ -132,6 +133,7 @@ const systemTiled = (template: string, values: TokenValues): TiledRuns =>
 const USER_CHIP_LABELS: Record<string, ContextLabel> = {
   '<PLAYER ACTION>': 'action', '<NARRATION>': 'narration', [SKILLS_CHIP]: 'skills', [TURN_PLAN_CHIP]: 'turn-plan',
   [LISTED_ACTIONS_CHIP]: 'listed-actions', [HELD_EFFECTS_CHIP]: 'held-effects',
+  [RECAP_CHIP]: 'condensed', [LAST_NARRATION_CHIP]: 'past-narration',
 };
 
 /** A user-message template and the runs over it. A few of the chips a user message carries hold what an
@@ -149,20 +151,6 @@ const userTiled = (
 /** A tracker's user message over the action and the narration, for each reply format its pass can ask for. */
 const userByFormat = (template: string, action: string, narration: string) => (format: string): TiledRuns =>
   userTiled(template, { '<PLAYER ACTION>': action, '<NARRATION>': narration, [REPLY_FORMAT_CHIP]: format });
-
-/** A user message the app assembles outright, with nothing authored in it to point at. */
-const assembledTiled = (text: string, contextLabel: ContextLabel): TiledRuns =>
-  tilePieces([{ text, contextLabel }]);
-
-/** The Skills block as a paragraph after what precedes it; nothing when it is empty. */
-const skillsPieces = (block: string): AnatomyPiece[] =>
-  (block ? [{ text: '\n\n', glue: true }, { text: block, contextLabel: 'skills' }] : []);
-
-/** An assembled user message with the Skills block ahead of its closing ask, which stays last. */
-const assembledWithSkills = (text: string, contextLabel: ContextLabel, block: string): TiledRuns => {
-  const ask = text.lastIndexOf('\n\n');
-  return tilePieces([{ text: text.slice(0, ask), contextLabel }, ...skillsPieces(block), { text: text.slice(ask), contextLabel }]);
-};
 
 /** A pass's request rebuilt on a smaller trimmable part, or null when nothing is left to trim. */
 const refitWith = <T>(part: T | null, rebuild: (part: T) => TurnPassRequest<ChatMessage>) => {
@@ -570,21 +558,17 @@ const thinkingPass: TurnPassRecord<ParsedDirector> = {
   // Framed as a single instruction: reusing the narration's message history primes the model to continue
   // the story instead of planning it.
   buildRequest: (input, material) => {
-    const pieces: AnatomyPiece[] = [];
-    if (material.plannerRecap) pieces.push({ text: material.plannerRecap, contextLabel: 'condensed' }, { text: '\n\n', glue: true });
-    if (material.lastStory) pieces.push({ text: `What just happened:\n${material.lastStory}`, contextLabel: 'past-narration' }, { text: '\n\n', glue: true });
-    pieces.push(
-      { text: `The player's next action: ${narratedAction(input, material)}`, contextLabel: 'action' },
-      ...skillsPieces(skillsBlock(material.skillOutcomes)),
-      { text: '\n\n', glue: true },
-      { text: 'List the cast and lay out the beats now. Do not narrate.', contextLabel: 'mode-directive' },
-    );
     const { refitPlanner } = material;
     return {
       ...labeledRequest(
         { type: 'thinking', maxTokens: TURN_PASS_CAPS.thinking, silent: false, quiet: false },
         systemTiled(input.prompts.thinking, material.ctx),
-        tilePieces(pieces),
+        userTiled(input.prompts.thinkingUser, planningMessageValues({
+          recap: material.plannerRecap,
+          lastNarration: material.lastStory,
+          action: narratedAction(input, material),
+          skills: skillsBlock(material.skillOutcomes),
+        })),
       ),
       ...(refitPlanner && { fit: (over: OverWindow) => refitWith(refitPlanner(over), (band) => thinkingPass.buildRequest(input, { ...material, ...band })) }),
     };
@@ -628,18 +612,15 @@ const characterPass: TurnPassRecord<string> = {
     return labeledRequest(
       { type: 'character', maxTokens: TURN_PASS_CAPS.character, silent: false, quiet: false },
       systemTiled(input.prompts.character, layerValues(stageValues(material), { '<CHARACTER NAME>': subject.name })),
-      assembledWithSkills(
-        buildCharacterUserMessage({
-          character: { name: subject.name, stance: subject.stance, entity: subject.entity },
-          stats: subject.stats,
-          scene: material.directorScene,
-          action: narratedAction(input, material),
-          diary: subject.diary && strippedEntries(subject.diary, input),
-          recap: material.lastStory,
-        }),
-        'character-brief',
-        ownSkillsBlock(material.skillOutcomes, subject.entity?.id),
-      ),
+      userTiled(input.prompts.characterUser, characterMessageValues({
+        character: { name: subject.name, stance: subject.stance, entity: subject.entity },
+        stats: subject.stats,
+        scene: material.directorScene,
+        action: narratedAction(input, material),
+        diary: subject.diary && strippedEntries(subject.diary, input),
+        lastNarration: material.lastStory,
+        skills: ownSkillsBlock(material.skillOutcomes, subject.entity?.id),
+      })),
     );
   },
   parseResponse: (raw) => raw,
@@ -657,17 +638,14 @@ const storyboardPass: TurnPassRecord<string> = {
   buildRequest: (input, material) => labeledRequest(
     { type: 'storyboard', maxTokens: TURN_PASS_CAPS.storyboard, silent: false, quiet: false },
     systemTiled(input.prompts.storyboard, stageValues(material)),
-    assembledWithSkills(
-      buildStoryboardUserMessage({
-        recap: material.lastStory,
-        scene: material.directorScene,
-        intents: material.intents,
-        overflow: material.overflow,
-        action: narratedAction(input, material),
-      }),
-      'intents',
-      storyboardSkillsBlock(material.skillOutcomes),
-    ),
+    userTiled(input.prompts.storyboardUser, storyboardMessageValues({
+      lastNarration: material.lastStory,
+      scene: material.directorScene,
+      intents: material.intents,
+      overflow: material.overflow,
+      action: narratedAction(input, material),
+      skills: storyboardSkillsBlock(material.skillOutcomes),
+    })),
   ),
   parseResponse: (raw) => raw,
 };
@@ -1221,10 +1199,7 @@ export const diaryPass: TurnPassRecord<string> = {
     return labeledRequest(
       { type: 'diary', maxTokens: TURN_PASS_CAPS.diary, ...silentOn(material) },
       systemTiled(input.prompts.diary, material.baseCtx),
-      assembledTiled(
-        buildDiaryUserMessage({ name: subject.name, entity: subject.entity, narration: material.narration }),
-        'diary-brief',
-      ),
+      userTiled(input.prompts.diaryUser, diaryMessageValues({ name: subject.name, entity: subject.entity, narration: material.narration })),
     );
   },
   parseResponse: (raw) => raw.trim(),

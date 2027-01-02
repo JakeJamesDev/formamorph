@@ -24,7 +24,7 @@ The editor has **Undo** and **Redo** buttons. **Edit full screen** opens the edi
 | **Dictionary**, **Length Guidance**, **Markdown Guidance** | **Narration** |
 | **Language** | **Narration** and **Choices**. It carries the **AI Language** setting, and sends nothing for English. |
 | **Active Character Guidance** | **Director** |
-| **Character** | **Character**, and the User Message of **Discover Entity** |
+| **Character** | **Character**, and the User Message of **Character**, **Diary** and **Discover Entity** |
 | **Player Action** | User Messages that send your action |
 | **Narration** | User Messages that send the turn's narration |
 | **In Frame** | The User Message of **Scene Tags** |
@@ -32,7 +32,8 @@ The editor has **Undo** and **Redo** buttons. **Edit full screen** opens the edi
 | **Reply Format** | The System Prompt of **Stat Pick** and **Item Pick**, and the User Message of **Inventory Updates**, **Skill Updates**, **Clock**, **Weather** and **Entity Move**. See [The Reply Format Chip](#the-reply-format-chip). |
 | **Item Effects**, **Skill Effects** | The System Prompt of **Stat Pick** and **Stat Updates**, and a world's own **Stats** prompt. See [The Item Effects and Skill Effects Chips](#the-item-effects-and-skill-effects-chips). |
 | **Equipment Slots** | The System Prompt of **Inventory Updates**. See [The Equipment Slots Chip](#the-equipment-slots-chip). |
-| **Skills** | The User Message of **Narration** and **Director**, the **Skills Message**, and the System Prompt of **Skill Updates**. See [The Narration Message Chips](#the-narration-message-chips). |
+| **Recap**, **Last Narration**, **Character Identity**, **Character Stats**, **Character Diary**, **Character Stance**, **Scene**, **Intentions**, **Others Present** | The User Message of **Planning**, **Character**, **Storyboard** and **Diary**. See [The Planning and Diary Chips](#the-planning-and-diary-chips). |
+| **Skills** | The User Message of **Narration**, **Planning**, **Director**, **Character** and **Storyboard**, the **Skills Message**, and the System Prompt of **Skill Updates**. See [The Narration Message Chips](#the-narration-message-chips). |
 | **Turn Plan** | The User Message of **Narration**, and the **Turn Plan Message** |
 | **Listed Actions**, **Held Effects** | The **Since Last Turn Message** and the **Effects Message** |
 
@@ -73,6 +74,7 @@ The **Now Message** offers **Location**, **Entities**, **Time** and **Notes**.
 - **Movement is on by default.** An entity beside the player reads as following, waiting or staying. One in a nearby place reads as staying when it can't leave right now. A Generic entity gets no tag.
 - **Include Stats off turns off Stat Detail.**
 - **A chip with no picks sends its default text.**
+- **Prepend and Append can hold any text, double quotes included.** An older version of Formamorph can't open a world whose prompts hold a chip with a double quote there.
 
 > ⚠️ **An older version of Formamorph can't read these picks.** A preset or world that uses **Only With**, **Include** or **Stat Detail** picks shows the raw chip text there, and the AI reads it as text.
 
@@ -162,6 +164,29 @@ Four chips hold what this turn adds to your action. Each is in a field on **Narr
 - **With nothing to list, the message isn't sent.**
 - **A chip in two places sends its text twice.** To put **Skills** or **Turn Plan** in the User Message, clear its field on **Messages**.
 - **Skill Updates needs the Skills chip.** Without it, the AI doesn't know which Skills it can report. A warning shows below the prompt. Select **Add Skills** there to put the chip back in its built-in place.
+
+## The Planning and Diary Chips
+<!-- keywords: recap chip, last narration chip, character identity chip, character stats chip, character diary chip, stance chip, scene chip, intentions chip, others present chip, edit planning message, edit character message, edit storyboard message, edit diary message -->
+<!-- route: chipOptions -->
+
+These chips hold what the **Planning**, **Character**, **Storyboard** and **Diary** prompts read about the story.
+
+| Chip | What it sends | Offered in the User Message of |
+|---|---|---|
+| **Recap** | The summaries of older turns, with the memories you added yourself, while **Memory Summaries** is on | **Planning** |
+| **Last Narration** | The narration before this turn | **Planning**, **Character**, **Storyboard** |
+| **Character Identity** | Who the character is: their name, with their **AI-Facing Summary** or description | **Character**, **Diary** |
+| **Character Stats** | The character's own stats | **Character** |
+| **Character Diary** | The character's diary entries, oldest first | **Character** |
+| **Character Stance** | Where **Director** placed the character, and what they are doing | **Character** |
+| **Scene** | The scene as **Director** set it | **Character**, **Storyboard** |
+| **Intentions** | What each character wants to do this turn, one line each | **Storyboard** |
+| **Others Present** | The names of characters in the scene who got no **Character** request | **Storyboard** |
+
+- **You can change the text around a chip, but not what the chip sends.** The label, such as "What just happened:", is in the chip's **Prepend**.
+- **With nothing to send, the chip and its label are left out.** In the opening, for example, there is no **Last Narration** yet.
+- **Character Identity also covers a character that Director made up.** In **Character**, it then asks the AI to play them as a minor presence. In **Diary**, it sends only their name.
+- **A preset saved without these messages sends the built-in ones.**
 
 ## How to Send Only Entities With Stats
 <!-- keywords: only entities with stats, only npcs with stats, filter entities by stats, skip entities without stats, send only characters that own stats, entities that have traits, keep cast short, trim the entity list, stat pass cast -->

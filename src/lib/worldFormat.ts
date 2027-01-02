@@ -92,8 +92,10 @@ const PLACEHOLDER_KEYS = new Set(['placeholders', 'sharedPlaceholders']);
 const nonEmpty = (v: unknown) => Array.isArray(v) && v.length > 0;
 /** An Item Effects or Skill Effects chip in a custom prompt, with or without its note. An older app sends its tag as text. */
 const EFFECTS_CHIP = /<(?:ITEM|SKILL) EFFECTS[|>]/;
-const holdsEffectsChip = (prompts: unknown): boolean =>
-  isRecord(prompts) && Object.values(prompts).some((text) => typeof text === 'string' && EFFECTS_CHIP.test(text));
+/** A chip whose Prepend or Append holds a double quote. An older app sends the whole tag as text. */
+const QUOTED_AFFIX = /\|(?:pre|post)json="/;
+const somePrompt = (prompts: unknown, pattern: RegExp): boolean =>
+  isRecord(prompts) && Object.values(prompts).some((text) => typeof text === 'string' && pattern.test(text));
 
 /** Every world format, oldest first. Format 1 is the shape v2.17.0 reads and has no signal. */
 /* eslint-disable no-restricted-syntax -- world format signal ids, matched by name */
@@ -225,7 +227,8 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
       // A row's array is `modifiers`, or a side of a Link's override; only a Grant Skill row holds this pair.
       { name: 'Grant Skill Rows', test: (s) => someObject(s, (o) => o.kind === 'skill' && typeof o.skillId === 'string') },
       { name: 'script Skill reads', test: (s) => s.code.some(readsSkills) },
-      { name: 'effects chips', test: (s) => holdsEffectsChip(s.overview.promptOverrides) },
+      { name: 'effects chips', test: (s) => somePrompt(s.overview.promptOverrides, EFFECTS_CHIP) },
+      { name: 'quoted chip affixes', test: (s) => somePrompt(s.overview.promptOverrides, QUOTED_AFFIX) },
     ],
   },
 ];

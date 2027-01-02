@@ -114,10 +114,13 @@ export interface TurnPrompts {
   entityLocation: string;
   entityLocationUser: string;
   thinking: string;
+  thinkingUser: string;
   director: string;
   directorUser: string;
   character: string;
+  characterUser: string;
   storyboard: string;
+  storyboardUser: string;
   narrationUser: string;
   oocDirective: string;
   /** The message with the told panel actions in the narration request. */
@@ -150,6 +153,7 @@ export interface TurnPrompts {
   weather: string;
   weatherUser: string;
   diary: string;
+  diaryUser: string;
   discoverEntity: string;
   discoverEntityUser: string;
   sceneTags: string;

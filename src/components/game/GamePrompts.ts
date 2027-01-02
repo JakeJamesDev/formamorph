@@ -395,7 +395,7 @@ export const defaultSummaryPrompt = `You are recording what one turn of an inter
 
 // The character-diary pass: run once per participating character as turns age out, to record that
 // character's own first-person memory of the turn. Identity + narration arrive in the user message
-// (buildDiaryUserMessage); this system prompt is the generic diarist framing.
+// (defaultDiaryUserPrompt); this system prompt is the generic diarist framing.
 export const defaultDiaryPrompt = `You ARE one character in an interactive roleplay, writing a private diary. Write one or two sentences in the first person, in my own voice, then stop.
 
 ## Who is who
@@ -671,6 +671,45 @@ export const defaultInventoryUserPrompt = `<PLAYER ACTION|format=markdown|header
 <NARRATION|format=markdown|header="What happened">
 Record the item and money changes this turn made.`;
 
+/* The user messages of the planning prompts. A piece that can be empty holds its label and blank line in its chip's
+ * Prepend or Append, so an empty one leaves no trace. */
+
+/** Planning's user message: the story up to now, the action, and the ask. */
+export const defaultThinkingUserPrompt = `<STORY RECAP|post="\n\n">\
+<LAST NARRATION|pre="What just happened:\n"|post="\n\n">\
+The player's next action: <PLAYER ACTION><SKILLS|pre="\n\n">
+
+List the cast and lay out the beats now. Do not narrate.`;
+
+/** Character's user message: who the character is, what they know of the scene, the action, and the ask.
+ *  `prejson` is the spelling of a Prepend that holds a double quote (see promptVariables). */
+export const defaultCharacterUserPrompt = `<CHARACTER IDENTITY><CHARACTER STATS|pre="\n">\
+<CHARACTER DIARY|pre="\n\nMy diary so far (my own private memories, oldest first — stay consistent with them):\n">\
+<LAST NARRATION|prejson="\\n\\nWhat just happened (here \\"you\\" / \\"your\\" means the player character, not me):\\n">\
+<CHARACTER STANCE|pre="\n\nWhere I am now: ">\
+<DIRECTOR SCENE|pre="\n\nScene right now: ">
+
+The player's latest action (their own words — any "I" / "me" / "my" here is the player character, not me): <PLAYER ACTION><SKILLS|pre="\n\n">
+
+As <CHARACTER NAME>, from where I stand in this scene, state in the first person what I want and what I do now.`;
+
+/** Storyboard's user message: the last narration, the scene, the intentions, the action, and the ask. */
+export const defaultStoryboardUserPrompt = `<LAST NARRATION|pre="What just happened:\n"|post="\n\n">\
+<DIRECTOR SCENE|pre="Scene: "|post="\n\n">\
+<CHARACTER INTENTIONS|pre="Character intentions:\n"|post="\n\n">\
+<OTHERS PRESENT|pre="Also present: "|post="\n\n">\
+The player's latest action: <PLAYER ACTION><SKILLS|pre="\n\n">
+
+Reconcile these into the turn plan now.`;
+
+/** Diary's user message: who writes, the turn's narration, and the ask. */
+export const defaultDiaryUserPrompt = `<CHARACTER IDENTITY>
+
+Account of what just happened (in it, "you" means the player character, not you - you appear as <CHARACTER NAME>):
+<NARRATION>
+
+As <CHARACTER NAME>, write my own diary entry now - one or two sentences, first person ("I" = <CHARACTER NAME>).`;
+
 /** The canonical prompt text every built-in preset derives from (see lib/sectionStyle). */
 export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   systemPrompt: defaultSystemPrompt,
@@ -688,12 +727,16 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   statUpdatesPrompt: defaultStatUpdatesPrompt,
   locationChangePromptText: defaultLocationChangePrompt,
   thinkingPrompt: defaultThinkingPrompt,
+  thinkingUserPrompt: defaultThinkingUserPrompt,
   summaryPrompt: defaultSummaryPrompt,
   diaryPrompt: defaultDiaryPrompt,
+  diaryUserPrompt: defaultDiaryUserPrompt,
   directorPrompt: defaultDirectorPrompt,
   directorUserPrompt: defaultDirectorUserPrompt,
   characterPrompt: defaultCharacterPrompt,
+  characterUserPrompt: defaultCharacterUserPrompt,
   storyboardPrompt: defaultStoryboardPrompt,
+  storyboardUserPrompt: defaultStoryboardUserPrompt,
   choicesUserPrompt: defaultChoicesUserPrompt,
   statPickUserPrompt: defaultStatPickUserPrompt,
   statUpdatesUserPrompt: defaultStatUpdatesUserPrompt,

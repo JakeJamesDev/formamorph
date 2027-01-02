@@ -16,8 +16,8 @@ import type { SectionStyle } from './promptPresets';
 import { skillPassList } from './skillPass';
 import { outputReserve, type ParagraphLimit } from './outputLength';
 import { toAnatomyBlocks, type AnatomyBlock } from './requestAnatomy';
-import { SAMPLE_STAT_REQUEST, SAMPLE_TURN } from './previewValuePool';
-import { REPLY_FORMAT_CHIP, SKILLS_CHIP } from './promptVariables';
+import { SAMPLE_CHARACTER_STATS, SAMPLE_STAT_REQUEST, SAMPLE_TURN } from './previewValuePool';
+import { PROMPT_KIND_USER_VARIABLES, REPLY_FORMAT_CHIP, SKILLS_CHIP, type PromptKind } from './promptVariables';
 
 /**
  * The Anatomy hub shown in Settings → Prompts the moment a prompt is selected: the whole request that
@@ -170,6 +170,7 @@ const FIXTURE_SUBJECT = {
   name: FIXTURE_SUBJECT_ENTITY.name,
   stance: 'at the rail, pole across her knees',
   entity: FIXTURE_SUBJECT_ENTITY,
+  stats: SAMPLE_CHARACTER_STATS,
   diary: ['I told them about the crate and not about Harrow. Let them find the stall shut themselves.'],
   // The entity location request's story minute: early evening on day one.
   moveClock: 18 * 60,
@@ -415,6 +416,30 @@ export function replyFormatPreviewValue(
   const format = blocks.flatMap(({ content, runs }) =>
     runs.filter(({ chip }) => chip === REPLY_FORMAT_CHIP).map(({ start, end }) => content.slice(start, end)))[0];
   return { [REPLY_FORMAT_CHIP]: format };
+}
+
+/** Each planning prompt and the Diary: the user message whose chips only its own request can fill. */
+const userMessageFields: Partial<Record<string, 'thinkingUser' | 'characterUser' | 'storyboardUser' | 'diaryUser'>> = {
+  thinking: 'thinkingUser', character: 'characterUser', storyboard: 'storyboardUser', diary: 'diaryUser',
+};
+
+/**
+ * The value of every chip one of those prompts offers, read from its own request over the hub's playthrough, so an
+ * editor shows the text the hub shows. A chip the request leaves out is blank. Empty for any other editor.
+ */
+export function userMessagePreviewValues(
+  tab: string, surface: 'system' | 'user', prompts: AnatomyPreviewPrompts, values: TokenValues, settings: AnatomyPreviewSettings,
+): Record<string, string> {
+  const field = userMessageFields[tab];
+  if (!field || surface !== 'user') return {};
+  const tokens = (PROMPT_KIND_USER_VARIABLES[tab as PromptKind] ?? []).map(({ token }) => token);
+  const chipsAlone = { ...prompts, turn: { ...prompts.turn, [field]: tokens.join('\n') } };
+  const [request] = buildAnatomyHub(tab, chipsAlone, values, { recap: true, recall: false, brackets: false, listedActions: false, heldEffects: false }, settings);
+  const user = request.blocks[request.blocks.length - 1];
+  return Object.fromEntries(tokens.map((token) => {
+    const run = user.runs.find(({ chip }) => chip === token);
+    return [token, run ? user.content.slice(run.start, run.end) : ''];
+  }));
 }
 
 /** The Skills chip's value where a request fills it in its own form: the names that the Skill Updates reply picks from. */

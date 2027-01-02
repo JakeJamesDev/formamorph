@@ -11,6 +11,7 @@ import {
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
 import { placeLockedChips } from '@/lib/lockedChips';
+import { joinToken, PROMPT_KIND_USER_VARIABLES } from '@/lib/promptVariables';
 import { planTurn } from './planTurn';
 import type { ChatMessage, Currency, Entity, GameLocation, PlayerStat } from '@/types';
 import type { TurnMaterial, TurnPassId, TurnPassRecord, TurnPassRequest, TurnPassSubject, TurnPlanInput, TurnPrompts, TurnSettings } from './turnPlan';
@@ -966,12 +967,11 @@ describe('the narration request anatomy', () => {
     expect(finalRuns(bracket, { thinkingMode: 'staged' })).toEqual([['action', 'I wait. [make her leave]']]);
   });
 
-  it('marks the plan messages as their own editors, and calls no run a mode directive', () => {
+  it('marks the plan messages as their own editors, and names the message behind each chip', () => {
     expect(finalRuns({}, { thinkingMode: 'inline' }).at(-1)).toEqual(['inline-plan', 'PLAN INLINE']);
     expect(finalRuns({ turnPlan: 'Scene: dusk.' }, { thinkingMode: 'staged' }).at(-1)).toEqual(['<TURN PLAN>', 'TURN PLAN\nScene: dusk.']);
     for (const thinkingMode of MODES) {
       const runs = build('narration', { ...withHistory, ...FULL }, { toldActions: TOLD }, { thinkingMode }).anatomy!.messages.at(-1)!;
-      expect(runs.map((r) => r.contextLabel)).not.toContain('mode-directive');
       // Every chip run names the message that holds it, which is where its click goes.
       expect(runs.filter((r) => r.chip && !r.source)).toEqual([]);
     }
@@ -1049,7 +1049,7 @@ describe('the Skills block in a turn’s requests', () => {
     const content = request.messages.at(-1)!.content;
     const runs = request.anatomy!.messages.at(-1)!;
     expect(runsTile(content, runs)).toBe(true);
-    const labeled = runs.filter((r) => r.contextLabel === 'skills').map((r) => content.slice(r.start, r.end).trim());
+    const labeled = runs.filter((r) => r.contextLabel === 'skills' && r.end > r.start).map((r) => content.slice(r.start, r.end).trim());
     return { content, labeled };
   };
 
@@ -1092,26 +1092,68 @@ describe('the Skills block in a turn’s requests', () => {
   });
 });
 
+describe('the planning and Diary messages, as the author writes them', () => {
+  const FIELDS = [
+    ['thinking', 'thinkingUser'], ['character', 'characterUser'], ['storyboard', 'storyboardUser'], ['diary', 'diaryUser'],
+  ] as const;
+  const [player] = FULL.skillOutcomes!;
+  const skillOutcomes: SkillOutcomeTable = [player, { ...player, user: { kind: 'entity', id: BRAM.id }, name: 'Bram' }];
+  const full: Partial<TurnMaterial> = {
+    plannerRecap: 'Older turns, condensed.', skillOutcomes,
+    subject: { name: 'Bram', entity: BRAM, stance: 'at the rail', stats: '- **Trust:** 9/10\n', diary: ['I kept quiet.', 'I spoke.'] },
+  };
+  /** Every chip the message offers, each between the author's own marks. */
+  const marked = (kind: 'thinking' | 'character' | 'storyboard' | 'diary') =>
+    PROMPT_KIND_USER_VARIABLES[kind]!.map(({ token }, i) => `[${i}:${token}]`).join(' ');
+
+  it.each(FIELDS)('an edited %s message goes out as written, with every chip it offers filled in', (id, field) => {
+    const template = `Mine first.\n${marked(id)}\nMine last.`;
+    const message = lastMessage(id, full, { prompts: { ...TEST_PROMPTS, [field]: template } });
+    expect(message.startsWith('Mine first.\n[0:')).toBe(true);
+    expect(message.endsWith(']\nMine last.')).toBe(true);
+    // No chip is sent as its raw tag, and none is blank on a turn with data for all of them.
+    expect(message).not.toMatch(/<[A-Z ]+>/);
+    expect(message).not.toMatch(/\[\d+:\]/);
+  });
+
+  it('a blank message sends nothing of the shipped one', () => {
+    for (const [id, field] of FIELDS) {
+      expect(lastMessage(id, full, { prompts: { ...TEST_PROMPTS, [field]: '' } })).toBe('');
+    }
+  });
+
+  it.each([
+    ['thinking', 'thinkingUser', ['<STORY RECAP>', '<LAST NARRATION>', '<SKILLS>']],
+    ['character', 'characterUser', ['<CHARACTER STATS>', '<CHARACTER DIARY>', '<LAST NARRATION>', '<CHARACTER STANCE>', '<DIRECTOR SCENE>', '<SKILLS>']],
+    ['storyboard', 'storyboardUser', ['<LAST NARRATION>', '<DIRECTOR SCENE>', '<OTHERS PRESENT>', '<SKILLS>']],
+  ] as const)('a chip with no data takes its Prepend and Append with it (%s)', (id, field, chips) => {
+    const bare = { plannerRecap: '', lastStory: '', directorScene: '', intents: [], overflow: [], skillOutcomes: [], subject: { name: 'A drifter' } };
+    const template = `Mine.${chips.map((base) => joinToken({ base, pre: ' before ', post: ' after' })).join('')}`;
+    const prompts = { ...TEST_PROMPTS, [field]: template };
+    expect(lastMessage(id, bare, { prompts })).toBe('Mine.');
+    expect(lastMessage(id, full, { prompts }).split(' before ')).toHaveLength(chips.length + 1);
+  });
+});
+
 describe('every pass request anatomy', () => {
   /** Which sources each pass's own assembly is expected to name. The narration's system prompt is handed
-   *  to it already assembled, so it names nothing there; a fully assembled user message names nothing
-   *  either — there is no field to point at. */
+   *  to it already assembled, so it names nothing there. */
   const SOURCES: Record<string, { system: boolean; user: boolean }> = {
     locationAuto: { system: true, user: true },
     locationSuggest: { system: true, user: true },
     entityLocationAuto: { system: true, user: true },
     entityLocationSuggest: { system: true, user: true },
-    thinking: { system: true, user: false },
+    thinking: { system: true, user: true },
     director: { system: true, user: true },
-    character: { system: true, user: false },
-    storyboard: { system: true, user: false },
+    character: { system: true, user: true },
+    storyboard: { system: true, user: true },
     narration: { system: false, user: true },
     choices: { system: true, user: true },
     statUpdates: { system: true, user: true },
     summary: { system: true, user: true },
     timePassed: { system: true, user: true },
     openingTime: { system: true, user: true },
-    diary: { system: true, user: false },
+    diary: { system: true, user: true },
     discoverEntity: { system: true, user: true },
     inventory: { system: true, user: true },
   };
@@ -1161,24 +1203,18 @@ describe('every pass request anatomy', () => {
     expect(runs.map((r) => r.contextLabel).filter(Boolean)).toEqual(['past-narration', 'action', 'skills']);
   });
 
-  it('splits the planner’s assembled message into the parts it was built from', () => {
-    const request = build('thinking', { plannerRecap: 'Older turns, condensed.' });
+  it('splits the planner’s message into the author’s words and the chips, each with its Prepend', () => {
+    const thinkingUser = '<STORY RECAP|post="\n\n"><LAST NARRATION|pre="Before:\n"|post="\n\n">Next: <PLAYER ACTION>\n\nPlan it.';
+    const request = build('thinking', { plannerRecap: 'Older turns, condensed.' }, { prompts: { ...TEST_PROMPTS, thinkingUser } });
     const content = request.messages[0].content;
-    const runs = request.anatomy!.messages[0];
-    expect(runs.map((r) => [r.contextLabel, content.slice(r.start, r.end)])).toEqual([
-      ['condensed', 'Older turns, condensed.\n\n'],
-      ['past-narration', 'What just happened:\nThe dock is damp.\n\n'],
-      ['action', "The player's next action: I read the notices.\n\n"],
-      ['mode-directive', 'List the cast and lay out the beats now. Do not narrate.'],
+    const runs = request.anatomy!.messages[0].filter((r) => r.end > r.start);
+    expect(runs.map((r) => [r.chip ?? r.source, r.contextLabel, content.slice(r.start, r.end)])).toEqual([
+      ['<STORY RECAP>', 'condensed', 'Older turns, condensed.\n\n'],
+      ['<LAST NARRATION>', 'past-narration', 'Before:\nThe dock is damp.\n\n'],
+      ['user-template', undefined, 'Next: '],
+      ['<PLAYER ACTION>', 'action', 'I read the notices.'],
+      ['user-template', undefined, '\n\nPlan it.'],
     ]);
-  });
-
-  it('names a wholly assembled user message for what it is, with nothing authored in it', () => {
-    for (const [id, label] of [['character', 'character-brief'], ['storyboard', 'intents'], ['diary', 'diary-brief']] as const) {
-      const runs = build(id, subject).anatomy!.messages[0];
-      expect(runs.map((r) => r.contextLabel)).toEqual([label]);
-      expect(runs.some((r) => r.source)).toBe(false);
-    }
   });
 
   it('clamps the choices system runs to the trim its language chip leaves behind', () => {

@@ -66,16 +66,13 @@ export function resolveChipJump(
  * hub, so the hub reads as a map of the turn: a block here, the request that produced it one click away.
  *
  * Absent labels are absent for one of two reasons. Most name content nobody authored — the player's own
- * action, the turns already played, their notes, the directive a Thinking mode adds — so a chip for one of
- * those stays inert. `narration`, `scene-cast` and `turn-plan` do have an author, but every run carrying them
- * comes from a template chip (`<NARRATION>`, `<IN FRAME>`, `<TURN PLAN>`). Its click already goes to the more
- * specific place: its own placement in the editor that holds it. An owner row for one could never fire.
+ * action, the turns already played, their notes — so a chip for one of those stays inert. `narration`,
+ * `scene-cast` and `turn-plan` do have an author, but every run carrying them comes from a template chip
+ * (`<NARRATION>`, `<IN FRAME>`, `<TURN PLAN>`). Its click already goes to the more specific place: its own
+ * placement in the editor that holds it. An owner row for one could never fire.
  */
 /* eslint-disable no-restricted-syntax -- context label and prompt tab ids, not text */
 export const CONTEXT_OWNER: Partial<Record<ContextLabel, PromptTab>> = {
-  'character-brief': 'character',
-  intents: 'character',
-  'diary-brief': 'diary',
   condensed: 'summary',
 };
 /* eslint-enable no-restricted-syntax */

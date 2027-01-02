@@ -56,7 +56,7 @@ import type { MessageField, PromptJumpTarget } from '@/lib/promptJump';
 import { revealEditorChip, cancelEditorReveals } from '@/lib/editorFieldFocus';
 import type { AnatomyViewMode } from '@/components/game/RequestAnatomyView';
 import { RequestAnatomyPanel } from './RequestAnatomyPanel';
-import { replyFormatPreviewValue, skillsPreviewValue } from '@/lib/anatomyPreview';
+import { replyFormatPreviewValue, skillsPreviewValue, userMessagePreviewValues } from '@/lib/anatomyPreview';
 import { Settings } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogTitleRow } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -469,18 +469,26 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     setPromptMaxOutputValue,
     thinkingPrompt,
     setThinkingPrompt,
+    thinkingUserPrompt,
+    setThinkingUserPrompt,
     summaryPrompt,
     setSummaryPrompt,
     diaryPrompt,
     setDiaryPrompt,
+    diaryUserPrompt,
+    setDiaryUserPrompt,
     directorPrompt,
     setDirectorPrompt,
     directorUserPrompt,
     setDirectorUserPrompt,
     characterPrompt,
     setCharacterPrompt,
+    characterUserPrompt,
+    setCharacterUserPrompt,
     storyboardPrompt,
     setStoryboardPrompt,
+    storyboardUserPrompt,
+    setStoryboardUserPrompt,
     narrationUserPrompt,
     setNarrationUserPrompt,
     recapUserPrompt,
@@ -961,6 +969,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     timeopening: { value: openingTimeUserPrompt, set: setOpeningTimeUserPrompt, def: styledDefaults.openingTimeUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.timeopening ?? NO_VARIABLES },
     weather: { value: weatherUserPrompt, set: setWeatherUserPrompt, def: styledDefaults.weatherUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.weather ?? NO_VARIABLES },
     director: { value: directorUserPrompt, set: setDirectorUserPrompt, def: styledDefaults.directorUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.director ?? NO_VARIABLES },
+    thinking: { value: thinkingUserPrompt, set: setThinkingUserPrompt, def: styledDefaults.thinkingUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.thinking ?? NO_VARIABLES },
+    character: { value: characterUserPrompt, set: setCharacterUserPrompt, def: styledDefaults.characterUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.character ?? NO_VARIABLES },
+    storyboard: { value: storyboardUserPrompt, set: setStoryboardUserPrompt, def: styledDefaults.storyboardUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.storyboard ?? NO_VARIABLES },
+    diary: { value: diaryUserPrompt, set: setDiaryUserPrompt, def: styledDefaults.diaryUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.diary ?? NO_VARIABLES },
     scenetags: { value: sceneTagsUserPrompt, set: setSceneTagsUserPrompt, def: styledDefaults.sceneTagsUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.scenetags ?? NO_VARIABLES },
     discover: { value: discoverEntityUserPrompt, set: setDiscoverEntityUserPrompt, def: styledDefaults.discoverEntityUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.discover ?? NO_VARIABLES },
     itempick: { value: itemPickUserPrompt, set: setItemPickUserPrompt, def: styledDefaults.itemPickUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.itempick ?? NO_VARIABLES },
@@ -1065,10 +1077,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
       entityLocation: entityLocationPrompt,
       entityLocationUser: entityLocationUserPrompt,
       thinking: thinkingPrompt,
+      thinkingUser: thinkingUserPrompt,
       director: directorPrompt,
       directorUser: directorUserPrompt,
       character: characterPrompt,
+      characterUser: characterUserPrompt,
       storyboard: storyboardPrompt,
+      storyboardUser: storyboardUserPrompt,
       narrationUser: narrationUserPrompt,
       oocDirective: oocDirectivePrompt,
       actionList: actionListPrompt,
@@ -1096,6 +1111,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
       weather: weatherPrompt,
       weatherUser: weatherUserPrompt,
       diary: diaryPrompt,
+      diaryUser: diaryUserPrompt,
       sceneTags: sceneTagsPrompt,
       sceneTagsUser: sceneTagsUserPrompt,
       inventory: inventoryPrompt,
@@ -1107,20 +1123,21 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     },
   }), [
     systemPrompt, recapUserPrompt, nowLinePrompt, rehydrateUserPrompt,
-    locationChangePromptText, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, thinkingPrompt, directorPrompt, directorUserPrompt,
-    characterPrompt, storyboardPrompt, narrationUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt,
+    locationChangePromptText, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, thinkingPrompt, thinkingUserPrompt, directorPrompt, directorUserPrompt,
+    characterPrompt, characterUserPrompt, storyboardPrompt, storyboardUserPrompt, narrationUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt,
     skillsMessagePrompt, inlinePlanPrompt, turnPlanPrompt,
     choicesPrompt, choicesUserPrompt, statPickPrompt, statPickUserPrompt, statUpdatesPrompt, statUpdatesUserPrompt, statTextPrompts,
     summaryPrompt, summaryUserPrompt, timePassedPrompt, timePassedUserPrompt,
-    openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, diaryPrompt, sceneTagsPrompt, sceneTagsUserPrompt,
+    openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, diaryPrompt, diaryUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt,
     discoverEntityPrompt, discoverEntityUserPrompt, inventoryPrompt, inventoryUserPrompt, itemPickPrompt, itemPickUserPrompt,
     skillUsesPrompt, skillUsesUserPrompt,
   ]);
-  // Reply Format and Skills read differently per prompt, so the open editor layers its own values over the pool.
+  // These chips read differently per prompt, so the open editor layers its own values over the pool.
   const editorPreviewValues = useMemo(
     () => layerValues(effectivePreviewValues, {
       ...replyFormatPreviewValue(activePromptTab, showingUser ? 'user' : 'system', hubPrompts, hubSettings),
       ...skillsPreviewValue(activePromptTab),
+      ...userMessagePreviewValues(activePromptTab, showingUser ? 'user' : 'system', hubPrompts, effectivePreviewValues, hubSettings),
     }),
     [effectivePreviewValues, activePromptTab, showingUser, hubPrompts, hubSettings],
   );
@@ -1927,10 +1944,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {thinkingMode === 'precall' && (
                 <TabsContent value="thinking" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col">
                   <PromptField
-                    value={thinkingPrompt}
-                    onChange={setThinkingPrompt}
-                    variables={PROMPT_KIND_VARIABLES.thinking}
-                    previewValues={effectivePreviewValues}
+                    value={showingUser ? thinkingUserPrompt : thinkingPrompt}
+                    onChange={showingUser ? setThinkingUserPrompt : setThinkingPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.thinking ?? []) : PROMPT_KIND_VARIABLES.thinking}
+                    previewValues={editorPreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -2150,10 +2167,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {characterDiaries && (
                 <TabsContent value="diary" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
                   <PromptField
-                    value={diaryPrompt}
-                    onChange={setDiaryPrompt}
-                    variables={PROMPT_KIND_VARIABLES.diary}
-                    previewValues={effectivePreviewValues}
+                    value={showingUser ? diaryUserPrompt : diaryPrompt}
+                    onChange={showingUser ? setDiaryUserPrompt : setDiaryPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.diary ?? []) : PROMPT_KIND_VARIABLES.diary}
+                    previewValues={editorPreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -2184,10 +2201,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {thinkingMode === 'staged' && (
                 <TabsContent value="character" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
                   <PromptField
-                    value={characterPrompt}
-                    onChange={setCharacterPrompt}
-                    variables={PROMPT_KIND_VARIABLES.character}
-                    previewValues={effectivePreviewValues}
+                    value={showingUser ? characterUserPrompt : characterPrompt}
+                    onChange={showingUser ? setCharacterUserPrompt : setCharacterPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.character ?? []) : PROMPT_KIND_VARIABLES.character}
+                    previewValues={editorPreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -2266,10 +2283,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {thinkingMode === 'staged' && (
                 <TabsContent value="storyboard" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
                   <PromptField
-                    value={storyboardPrompt}
-                    onChange={setStoryboardPrompt}
-                    variables={PROMPT_KIND_VARIABLES.storyboard}
-                    previewValues={effectivePreviewValues}
+                    value={showingUser ? storyboardUserPrompt : storyboardPrompt}
+                    onChange={showingUser ? setStoryboardUserPrompt : setStoryboardPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.storyboard ?? []) : PROMPT_KIND_VARIABLES.storyboard}
+                    previewValues={editorPreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}

@@ -125,6 +125,15 @@ describe('the prompt build', () => {
     expect(reads.turnPrompts()).toMatchObject({ itemPick: 'EDITED PICK', itemPickUser: 'EDITED PICK USER' });
   });
 
+  it('sends each planning message and the Diary message from its own field', () => {
+    const { reads, port } = setup();
+    port.current = {
+      ...port.current,
+      settings: settingsOf({ thinkingUserPrompt: 'PLAN', characterUserPrompt: 'ACT', storyboardUserPrompt: 'ORDER', diaryUserPrompt: 'RECALL' }),
+    };
+    expect(reads.turnPrompts()).toMatchObject({ thinkingUser: 'PLAN', characterUser: 'ACT', storyboardUser: 'ORDER', diaryUser: 'RECALL' });
+  });
+
   it("reads the world's current lore for a state it read before", () => {
     const book = (value: string): Dictionary => ({ id: 'b1', name: 'Book', entries: [{ id: 'e1', name: 'Bell', key: ['bell'], value }] });
     const { reads, playStore, setWorld } = setup({ books: [book('The bell is silent.')] });

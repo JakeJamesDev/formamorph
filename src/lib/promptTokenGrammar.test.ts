@@ -128,6 +128,40 @@ describe('the parser', () => {
   });
 });
 
+describe('the affixes', () => {
+  // A stored chip's `pre` and `post` are literal: each backslash and line break is that character.
+  it.each([
+    ['<PERSONA|name|pre="C:\\notes\\new "|post="\\">', 'C:\\notes\\new ', '\\'],
+    ['<PERSONA|name|pre="\n\n## Who\n"|post=", inside ">', '\n\n## Who\n', ', inside '],
+    ['<PERSONA|name|pre="\\n \\u0041 > | ">', '\\n \\u0041 > | ', ''],
+  ])('read a released spelling as it stands: %j', (token, pre, post) => {
+    expect(splitToken(token)).toMatchObject({ pre, post });
+    expect(joinToken(splitToken(token)!)).toBe(token);
+    expect(segments(`a ${token} b`)).toEqual(['text:a ', `chip:${token}`, 'text: b']);
+  });
+
+  it.each([
+    'she says "hi"', '"', '\\"', 'C:\\"x"\\', 'One\n"two"\r\n\tthree\\n', '"> <PERSONA> |post="x"', '\u2028"\u0001"',
+  ])('read back a text that holds a quote: %j', (text) => {
+    for (const affix of [{ pre: text }, { post: text }, { pre: text, post: text }, { pre: 'plain\\ ', post: text }]) {
+      const token = joinToken({ base: '<PERSONA>', variantId: 'name', headerFormat: 'markdown', header: 'The "Player"', ...affix });
+      expect(splitToken(token)).toMatchObject({ pre: '', post: '', ...affix, header: 'The "Player"' });
+      expect(segments(`a ${token} b`)).toEqual(['text:a ', `chip:${token}`, 'text: b']);
+      expect(renderPromptTemplate(token, { '<PERSONA|name>': 'Wren' })).toContain(`${affix.pre ?? ''}Wren${affix.post ?? ''}`);
+    }
+  });
+
+  it('keep the released spelling for a text with no quote', () => {
+    expect(joinToken({ base: '<PERSONA>', pre: 'a\\b\n', post: '.' })).toBe('<PERSONA|pre="a\\b\n"|post=".">');
+  });
+
+  it.each(['<PERSONA|prejson="">', '<PERSONA|prejson="a\\x">', '<PERSONA|prejson="a\nb">', '<PERSONA|postjson="a"|prejson="b">'])(
+    'leave %j as text', (token) => {
+      expect(splitToken(token)).toBeNull();
+      expect(segments(token)).toEqual([`text:${token}`]);
+    });
+});
+
 describe('the chip label', () => {
   it('never names a roster id or the stats-on id', () => {
     for (const id of ROSTER_IDS) {

@@ -3,7 +3,7 @@ import { type SectionStyle } from './promptPresets';
 import { markdownGuidance, activeCharacterGuidance } from '@/components/game/GamePrompts';
 import { languageDirective, type LanguageSurface } from './languages';
 import { DISCOVER_LATER_LABEL, DISCOVER_PASSAGE_LABEL } from './runtimeCharacters';
-import { chipValues } from './chipValues/chipValues';
+import { chipValues, entityStatsField } from './chipValues/chipValues';
 import { sampleChipScene } from './chipValues/sampleScene';
 import { layerValues, type TokenValues, type ValueLookup } from './promptValues';
 import {
@@ -82,6 +82,13 @@ export const SAMPLE_TURN = {
 export const SAMPLE_STAT_REQUEST: StatRequestSnapshot = {
   ...createStatRequest(sampleChipScene().stats, { textPass: true }), context: () => undefined,
 };
+
+/** The singled-out character's own stats, as the Character request carries them. */
+export const SAMPLE_CHARACTER_STATS = ((): string => {
+  const scene = sampleChipScene();
+  const entity = scene.entities.find(({ name }) => name === SAMPLE_TURN.character.name);
+  return entity ? entityStatsField(scene, entity) : '';
+})();
 
 /** What a rewrite of the singled-out character's note adds: a later turn she took part in. */
 const SAMPLE_LATER = 'Wren kept the lamp lit past midnight and asked nothing about the map.';

@@ -50,6 +50,8 @@
     { "format": 16, "signal": "script Skill reads", "world": { "worldOverview": { "name": "W" }, "scripts": [{ "id": "s", "timing": "after", "code": "if (persona.skills.length) return;" }] } },
     { "format": 16, "signal": "effects chips", "world": { "worldOverview": { "name": "W", "promptOverrides": { "statUpdatesPrompt": "Track.<ITEM EFFECTS|pre=\"\n\nSkip: \">" } } } },
     { "format": 16, "signal": "effects chips", "world": { "worldOverview": { "name": "W", "promptOverrides": { "statUpdatesPrompt": "Track.\n<SKILL EFFECTS>", "statUpdatesPromptEnabled": false } } } },
+    { "format": 16, "signal": "quoted chip affixes", "world": { "worldOverview": { "name": "W", "promptOverrides": { "statUpdatesPrompt": "Track.<TRAITS DESCRIPTION|prejson=\"They say \\\"hi\\\": \">" } } } },
+    { "format": 16, "signal": "quoted chip affixes", "world": { "worldOverview": { "name": "W", "promptOverrides": { "statUpdatesPrompt": "Track.<PERSONA|name|postjson=\" \\\"here\\\"\">", "statUpdatesPromptEnabled": false } } } },
     { "format": 16, "signal": "Grant Skill Rows", "world": { "worldOverview": { "name": "W" }, "traits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "skill", "skillId": "k" }] }] } },
     { "format": 16, "signal": "Grant Skill Rows", "world": { "worldOverview": { "name": "W" }, "items": [{ "id": "i", "name": "I", "modifiers": [{ "id": "a", "when": "owned", "kind": "skill", "skillId": "k" }] }] } },
     { "format": 16, "signal": "Grant Skill Rows", "world": { "worldOverview": { "name": "W" }, "effects": [{ "id": "e", "name": "E", "modifiers": [{ "id": "a", "kind": "skill", "skillId": "k" }] }] } },

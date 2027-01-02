@@ -22552,9 +22552,29 @@
       "state": "draft",
       "hash": "1405a63e8a78b85c"
     },
+    "promptVariables.chips.characterDiary": {
+      "state": "draft",
+      "hash": "57491b508ec8a751"
+    },
+    "promptVariables.chips.characterIdentity": {
+      "state": "draft",
+      "hash": "2770dce3110bad6a"
+    },
+    "promptVariables.chips.characterStance": {
+      "state": "draft",
+      "hash": "365e6d0c42d01d23"
+    },
+    "promptVariables.chips.characterStats": {
+      "state": "draft",
+      "hash": "0e9db1e343df9c34"
+    },
     "promptVariables.chips.dictionary": {
       "state": "draft",
       "hash": "f12e2c9be9b1c548"
+    },
+    "promptVariables.chips.directorScene": {
+      "state": "draft",
+      "hash": "477e5af2fd7e4472"
     },
     "promptVariables.chips.effects": {
       "state": "draft",
@@ -22580,6 +22600,10 @@
       "state": "draft",
       "hash": "d9ffad01a6c00fb9"
     },
+    "promptVariables.chips.intentions": {
+      "state": "draft",
+      "hash": "83e5d1e7112653f2"
+    },
     "promptVariables.chips.inventory": {
       "state": "draft",
       "hash": "758f487fe8e9fcc5"
@@ -22591,6 +22615,10 @@
     "promptVariables.chips.language": {
       "state": "draft",
       "hash": "a4fe65264ef7dbb3"
+    },
+    "promptVariables.chips.lastNarration": {
+      "state": "draft",
+      "hash": "ae114d8b3f536465"
     },
     "promptVariables.chips.laterMaterial": {
       "state": "draft",
@@ -22628,6 +22656,10 @@
       "state": "draft",
       "hash": "8a7525b1492fb848"
     },
+    "promptVariables.chips.othersPresent": {
+      "state": "draft",
+      "hash": "8b6d6c3ef7061b09"
+    },
     "promptVariables.chips.persona": {
       "state": "draft",
       "hash": "31bdeef94e7d9a9c"
@@ -22635,6 +22667,10 @@
     "promptVariables.chips.playerAction": {
       "state": "draft",
       "hash": "cc530f2a0c65bd2b"
+    },
+    "promptVariables.chips.recap": {
+      "state": "draft",
+      "hash": "31056c37942fe322"
     },
     "promptVariables.chips.replyFormat": {
       "state": "draft",
@@ -23800,33 +23836,17 @@
       "state": "draft",
       "hash": "19f34bf8ec74b300"
     },
-    "requestAnatomyLib.contextHints.characterBrief": {
-      "state": "draft",
-      "hash": "09d5a18c0823abfc"
-    },
     "requestAnatomyLib.contextHints.condensed": {
       "state": "draft",
       "hash": "ccc75c704644c5b4"
-    },
-    "requestAnatomyLib.contextHints.diaryBrief": {
-      "state": "draft",
-      "hash": "243c5ff863c75726"
     },
     "requestAnatomyLib.contextHints.heldEffects": {
       "state": "draft",
       "hash": "bb896e16146a6cf0"
     },
-    "requestAnatomyLib.contextHints.intents": {
-      "state": "draft",
-      "hash": "f9c6297f88e2df61"
-    },
     "requestAnatomyLib.contextHints.listedActions": {
       "state": "draft",
       "hash": "47948c27e6e0d9bf"
-    },
-    "requestAnatomyLib.contextHints.modeDirective": {
-      "state": "draft",
-      "hash": "db07f8cd2ea7ba93"
     },
     "requestAnatomyLib.contextHints.narration": {
       "state": "draft",
@@ -23864,33 +23884,17 @@
       "state": "draft",
       "hash": "a3d76ce2b3593723"
     },
-    "requestAnatomyLib.contextLabels.characterBrief": {
-      "state": "draft",
-      "hash": "8fbd27781127687b"
-    },
     "requestAnatomyLib.contextLabels.condensed": {
       "state": "draft",
       "hash": "835cb5c9d3306d69"
-    },
-    "requestAnatomyLib.contextLabels.diaryBrief": {
-      "state": "draft",
-      "hash": "4bb16d154d179ad2"
     },
     "requestAnatomyLib.contextLabels.heldEffects": {
       "state": "draft",
       "hash": "cda966fc6e1bbb4f"
     },
-    "requestAnatomyLib.contextLabels.intents": {
-      "state": "draft",
-      "hash": "f20a464664f1872a"
-    },
     "requestAnatomyLib.contextLabels.listedActions": {
       "state": "draft",
       "hash": "431ce0ac23c15654"
-    },
-    "requestAnatomyLib.contextLabels.modeDirective": {
-      "state": "draft",
-      "hash": "e7a88cf9d27f899f"
     },
     "requestAnatomyLib.contextLabels.narration": {
       "state": "draft",

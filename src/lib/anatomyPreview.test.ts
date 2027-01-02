@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildAnatomyHub, anatomyToggleAvailability, replyFormatPreviewValue, skillsPreviewValue,
+  buildAnatomyHub, anatomyToggleAvailability, replyFormatPreviewValue, skillsPreviewValue, userMessagePreviewValues,
   type AnatomyConditions, type AnatomyPreviewPrompts, type AnatomyPreviewSettings,
 } from './anatomyPreview';
 import { runsTile, type AnatomyBlock } from './requestAnatomy';
@@ -12,6 +12,7 @@ import { buildStyledValues } from './sectionStyle';
 import { builtinStatTextPrompts } from './statTextPrompts';
 import { renderPromptTemplate } from './promptTemplate';
 import { PROMPT_TEXT_KEYS } from './promptPresets';
+import { PROMPT_KIND_USER_VARIABLES } from './promptVariables';
 import { CLOCK_SCHEMA_FORMAT } from './gameClock';
 import {
   defaultSystemPrompt, defaultNarrationUserPrompt, defaultRecapUserPrompt,
@@ -263,7 +264,6 @@ describe('the narration hub under the Thinking mode the player runs', () => {
   it('shows the inline mode its own plan message, and no other mode that message', () => {
     const inline = preview({}, PROMPTS, { thinkingMode: 'inline' });
     expect(textOf(inline, 'inline-plan')).toEqual([defaultInlinePlanPrompt]);
-    expect(labels(inline)).not.toContain('mode-directive');
     for (const thinkingMode of ['off', 'precall', 'staged'] as const) {
       expect(labels(preview({}, PROMPTS, { thinkingMode }))).not.toContain('inline-plan');
     }
@@ -551,6 +551,41 @@ describe('the hub and the editor Preview tell one story', () => {
 
   it('describes the subject with the words the sample turn owns', () => {
     expect(text('character')).toContain(SAMPLE_TURN.character.summary);
+  });
+});
+
+describe('the planning and Diary messages in the hubs', () => {
+  const TABS = ['thinking', 'character', 'storyboard', 'diary'] as const;
+  const userOf = (tab: string, over: Partial<AnatomyPreviewSettings> = {}, prompts = PROMPTS) => hub(tab, {}, prompts, over)[0].blocks.at(-1)!;
+  const valuesIn = (tab: string, over: Partial<AnatomyPreviewSettings> = {}) => {
+    const settings = { ...SETTINGS, ...over };
+    return userMessagePreviewValues(tab, 'user', PROMPTS, valuesFor(settings), settings);
+  };
+
+  it.each(TABS)('%s: draws every chip the message offers, and nothing the template does not hold', (tab) => {
+    const user = userOf(tab);
+    const offered = PROMPT_KIND_USER_VARIABLES[tab]!.map(({ token }) => token);
+    expect(user.runs.every(({ source }) => source === 'user-template')).toBe(true);
+    for (const token of offered) expect([token, chipTextOf([user], token).join('').trim()]).not.toEqual([token, '']);
+  });
+
+  it.each(TABS)('%s: its editor shows the text the hub shows, and its System editor leaves the chips alone', (tab) => {
+    const values = valuesIn(tab);
+    const user = userOf(tab);
+    for (const [token, value] of Object.entries(values)) expect([token, chipTextOf([user], token)[0].includes(value)]).toEqual([token, true]);
+    expect(renderPromptTemplate(PROMPTS.turn[`${tab}User`], values)).toBe(user.content);
+    expect(userMessagePreviewValues(tab, 'system', PROMPTS, valuesFor(SETTINGS), SETTINGS)).toEqual({});
+  });
+
+  it('shows no recap in the Planning editor with Memory Summaries off, as the request sends none', () => {
+    expect(valuesIn('thinking')['<STORY RECAP>']).toContain('The traveler asked Wren about');
+    expect(valuesIn('thinking', { memoryDigests: false })['<STORY RECAP>']).toBe('');
+  });
+
+  it('keeps the editor values when the author deleted a chip, so it reads right when they add it back', () => {
+    const without = { ...PROMPTS, turn: { ...PROMPTS.turn, characterUser: 'Say what you want.' } };
+    expect(userOf('character', {}, without).content).toBe('Say what you want.');
+    expect(userMessagePreviewValues('character', 'user', without, valuesFor(SETTINGS), SETTINGS)).toEqual(valuesIn('character'));
   });
 });
 

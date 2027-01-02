@@ -23,6 +23,7 @@ export const SMALL_KIND_TYPE_DECISIONS: Readonly<Record<SmallKind, readonly Smal
     { hash: 'b3c0d040f0523818', decision: 'additive', note: 'values drops milestoneSelectPrompt and milestoneSelectUserPrompt with the Milestone prompt. A prior release fills a missing key from its default.' },
     { hash: 'c6658c7546d7fc6e', decision: 'additive', note: 'values.skillUsesPrompt and skillUsesUserPrompt, the Skill Updates prompt, and its `skillUses` keys in the per-prompt maps. An older reader drops the unknown keys with the same warning.' },
     { hash: '99f084668ed1bcd3', decision: 'additive', note: 'values.skillsMessagePrompt, values.inlinePlanPrompt and values.turnPlanPrompt, the Skills, Inline Plan and Turn Plan Messages. An older reader drops the unknown keys with the same warning.' },
+    { hash: 'c40c27f98265a2a4', decision: 'additive', note: 'values.thinkingUserPrompt, characterUserPrompt, storyboardUserPrompt and diaryUserPrompt, the user messages of the planning prompts and the Diary. An older reader drops the unknown keys with the same warning.' },
   ],
   toolPack: [
     { hash: 'ed5243dcfd253da0', decision: 'baseline', note: 'The Tool pack at format 2.' },

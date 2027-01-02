@@ -1,10 +1,13 @@
-import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
+import {
+  defaultCharacterUserPrompt, defaultDiaryUserPrompt, defaultStoryboardUserPrompt, defaultThinkingUserPrompt, OPENING_SCENE_CUE,
+} from '@/components/game/GamePrompts';
 import type { TurnPlanInput, TurnPrompts, TurnSettings, TurnWeatherInput } from './turnPlan';
 
 /**
  * Shared inputs for the Turn Pipeline's tests. The prompt templates carry recognizable literal text around
  * real chips, so a value rendered from the wrong context — or a template swapped for another pass's — is
- * visible in the assertion rather than hidden behind a realistic-looking wall of prose.
+ * visible in the assertion rather than hidden behind a realistic-looking wall of prose. The planning and diary
+ * user messages are the shipped ones, since their tests read which shipped pieces a turn sends.
  */
 
 export const TEST_PROMPTS: TurnPrompts = {
@@ -17,10 +20,13 @@ export const TEST_PROMPTS: TurnPrompts = {
   entityLocation: 'MOVER <WORLD DESCRIPTION> for <CHARACTER NAME>',
   entityLocationUser: 'Move: <CHARACTER NAME> | <PLAYER ACTION> | <NARRATION> | <MOVE STATE> | <MOVE OPTIONS>\n\n<REPLY FORMAT>',
   thinking: 'THINK <WORLD DESCRIPTION>',
+  thinkingUser: defaultThinkingUserPrompt,
   director: 'DIRECTOR <WORLD DESCRIPTION> <ACTIVE CHARACTER GUIDANCE>',
   directorUser: 'Last: <NARRATION> | Now: <PLAYER ACTION><SKILLS|pre="\n\n">',
   character: 'CHARACTER <WORLD DESCRIPTION> as <CHARACTER NAME>',
+  characterUser: defaultCharacterUserPrompt,
   storyboard: 'STORYBOARD <WORLD DESCRIPTION>',
+  storyboardUser: defaultStoryboardUserPrompt,
   narrationUser: 'Player: <PLAYER ACTION>',
   oocDirective: 'OOC RIDER',
   actionList: 'ACTION LIST\n<LISTED ACTIONS>',
@@ -45,6 +51,7 @@ export const TEST_PROMPTS: TurnPrompts = {
   weather: 'WEATHER <WORLD DESCRIPTION>',
   weatherUser: 'Weather: <PLAYER ACTION> | <NARRATION>\n\n<REPLY FORMAT>',
   diary: 'DIARY <WORLD DESCRIPTION>',
+  diaryUser: defaultDiaryUserPrompt,
   discoverEntity: 'DISCOVER <WORLD DESCRIPTION>',
   discoverEntityUser: 'Note: <CHARACTER NAME>\n\n<FIRST PASSAGE>\n\n<LATER MATERIAL>',
   sceneTags: 'TAGS <WORLD DESCRIPTION>',

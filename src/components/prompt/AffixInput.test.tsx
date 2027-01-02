@@ -27,9 +27,9 @@ describe('the affix field', () => {
     expect(onChange).toHaveBeenLastCalledWith('\n## Heading');
   });
 
-  it('strips the quote, which delimits the affix in the token', () => {
+  it('keeps a double quote', () => {
     const { input, onChange } = setup('');
     fireEvent.change(input, { target: { value: 'say "hi"' } });
-    expect(onChange).toHaveBeenLastCalledWith('say hi');
+    expect(onChange).toHaveBeenLastCalledWith('say "hi"');
   });
 });

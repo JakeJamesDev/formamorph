@@ -30,11 +30,12 @@ import { PLAYER_NAME_HEADER_KEY } from '@/lib/builtinPlaceholders';
 import { resolveEntityText } from '@/lib/placeholders';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
-import { buildStoryboardUserMessage } from '@/lib/stagedPlanning';
+import { storyboardMessageValues } from '@/lib/stagedPlanning';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { migrateWorld } from '@/lib/version';
 import type { Entity, Stat } from '@/types';
 import { LOCAL_CHAT_ENDPOINT, loadedModelId } from './localEndpoint.mjs';
+import { SENT_PROMPTS } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -103,9 +104,9 @@ function request(arm: typeof ARMS[number], c: Case): { system: string; user: str
     // The storyboard planner: unpinned, the reconciled scene and intents as its user turn.
     return {
       system: renderPromptTemplate(defaultStoryboardPrompt, ctx),
-      user: buildStoryboardUserMessage({
-        recap: '', scene: typeof c.scene === 'string' ? c.scene : '', intents: c.intents ?? [], overflow: [], action: c.action ?? '',
-      }),
+      user: renderPromptTemplate(SENT_PROMPTS.storyboardUserPrompt, storyboardMessageValues({
+        lastNarration: '', scene: typeof c.scene === 'string' ? c.scene : '', intents: c.intents ?? [], overflow: [], action: c.action ?? '',
+      })),
     };
   }
   if (c.kind === 'choices') {

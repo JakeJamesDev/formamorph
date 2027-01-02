@@ -23,11 +23,12 @@ import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { resolveEntityText } from '@/lib/placeholders';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
-import { buildCharacterUserMessage } from '@/lib/stagedPlanning';
+import { characterMessageValues } from '@/lib/stagedPlanning';
 import { TURN_PASS_CAPS } from '@/lib/turnPipeline/turnPasses';
 import { migrateWorld } from '@/lib/version';
 import type { Entity } from '@/types';
 import { openRun } from './runRecord.mjs';
+import { SENT_PROMPTS } from './sent-prompts';
 
 /** The newest entries the recall arms keep. */
 const RECALL_NEWEST = 3;
@@ -89,11 +90,11 @@ const request = (arm: Arm, c: typeof cases[number]) => [
   { role: 'system', content: system },
   {
     role: 'user',
-    content: buildCharacterUserMessage({
+    content: renderPromptTemplate(SENT_PROMPTS.characterUserPrompt, characterMessageValues({
       character: { name: wren.name, entity: wren, stance: 'beside the player character' },
-      scene: SCENE, action: c.action.text, recap: RECAP,
+      scene: SCENE, action: c.action.text, lastNarration: RECAP,
       diary: arm === 'recent' ? RECENT : [...c.older[arm].toSorted((a, b) => a.at - b.at).map((e) => e.text), ...RECENT.slice(-RECALL_NEWEST)],
-    }),
+    })),
   },
 ];
 

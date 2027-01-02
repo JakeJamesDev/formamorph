@@ -398,7 +398,8 @@ const ITEM_EFFECTS: PromptVariable = { token: ITEM_EFFECTS_CHIP, get label() { r
 const SKILL_EFFECTS: PromptVariable = { token: SKILL_EFFECTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.skillEffects); }, color: HIGHLIGHT_PALETTE[14], affixable: true };
 const EQUIPMENT_SLOTS: PromptVariable = { token: EQUIPMENT_SLOTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.equipmentSlots); }, color: HIGHLIGHT_PALETTE[6], affixable: true };
 
-/** The tokens of the Locked Chips in the narration's messages. Skills is also in the Director's message and the Skill Updates prompt. */
+/** The tokens of the Locked Chips in the narration's messages. Skills is also in the
+ *  planning prompts' user messages and the Skill Updates prompt. */
 export const SKILLS_CHIP = '<SKILLS>';
 export const TURN_PLAN_CHIP = '<TURN PLAN>';
 export const LISTED_ACTIONS_CHIP = '<LISTED ACTIONS>';
@@ -408,6 +409,27 @@ const SKILLS: PromptVariable = { token: SKILLS_CHIP, get label() { return i18n.t
 const TURN_PLAN: PromptVariable = { token: TURN_PLAN_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.turnPlan); }, color: HIGHLIGHT_PALETTE[11], affixable: true };
 const LISTED_ACTIONS: PromptVariable = { token: LISTED_ACTIONS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.listedActions); }, color: HIGHLIGHT_PALETTE[8], affixable: true };
 const HELD_EFFECTS: PromptVariable = { token: HELD_EFFECTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.heldEffects); }, color: HIGHLIGHT_PALETTE[15], affixable: true };
+
+/** The tokens of the chips in the Planning, Character, Storyboard and Diary user messages. */
+export const RECAP_CHIP = '<STORY RECAP>';
+export const LAST_NARRATION_CHIP = '<LAST NARRATION>';
+export const CHARACTER_IDENTITY_CHIP = '<CHARACTER IDENTITY>';
+export const CHARACTER_STATS_CHIP = '<CHARACTER STATS>';
+export const CHARACTER_DIARY_CHIP = '<CHARACTER DIARY>';
+export const CHARACTER_STANCE_CHIP = '<CHARACTER STANCE>';
+export const DIRECTOR_SCENE_CHIP = '<DIRECTOR SCENE>';
+export const INTENTIONS_CHIP = '<CHARACTER INTENTIONS>';
+export const OTHERS_PRESENT_CHIP = '<OTHERS PRESENT>';
+const RECAP: PromptVariable = { token: RECAP_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.recap); }, color: HIGHLIGHT_PALETTE[11], affixable: true };
+const LAST_NARRATION: PromptVariable = { token: LAST_NARRATION_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.lastNarration); }, color: HIGHLIGHT_PALETTE[10], affixable: true };
+// Each request fills the identity in its own locked form, which says another thing for a character the Director introduced.
+const CHARACTER_IDENTITY: PromptVariable = { token: CHARACTER_IDENTITY_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.characterIdentity); }, color: HIGHLIGHT_PALETTE[17], affixable: true };
+const CHARACTER_STATS: PromptVariable = { token: CHARACTER_STATS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.characterStats); }, color: HIGHLIGHT_PALETTE[1], affixable: true };
+const CHARACTER_DIARY: PromptVariable = { token: CHARACTER_DIARY_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.characterDiary); }, color: HIGHLIGHT_PALETTE[4], affixable: true };
+const CHARACTER_STANCE: PromptVariable = { token: CHARACTER_STANCE_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.characterStance); }, color: HIGHLIGHT_PALETTE[13], affixable: true };
+const DIRECTOR_SCENE: PromptVariable = { token: DIRECTOR_SCENE_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.directorScene); }, color: HIGHLIGHT_PALETTE[3], affixable: true };
+const INTENTIONS: PromptVariable = { token: INTENTIONS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.intentions); }, color: HIGHLIGHT_PALETTE[12], affixable: true };
+const OTHERS_PRESENT: PromptVariable = { token: OTHERS_PRESENT_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.othersPresent); }, color: HIGHLIGHT_PALETTE[8], affixable: true };
 /* eslint-enable no-restricted-syntax */
 
 /** The chips each of the narration's messages after the user message offers: the one that holds its data. */
@@ -425,6 +447,7 @@ export const ALL_PROMPT_VARIABLES: PromptVariable[] = [
   WORLD, STATS, TRAITS, PERSONA, LOCATION, ENTITIES, INVENTORY, EFFECTS, NOTES, DICTIONARY, LENGTH, MARKDOWN, ACTIVE_CHARACTER, PLAYER_ACTION, NARRATION, CHARACTER, SUBJECT,
   TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, MOVE_OPTIONS, MOVE_STATE, REPLY_FORMAT,
   ITEM_EFFECTS, SKILL_EFFECTS, EQUIPMENT_SLOTS, SKILLS, TURN_PLAN, LISTED_ACTIONS, HELD_EFFECTS,
+  RECAP, LAST_NARRATION, CHARACTER_IDENTITY, CHARACTER_STATS, CHARACTER_DIARY, CHARACTER_STANCE, DIRECTOR_SCENE, INTENTIONS, OTHERS_PRESENT,
 ];
 
 /** The context chips every system prompt can reference; GameViewer substitutes them uniformly. */
@@ -463,6 +486,7 @@ export const PROMPT_KIND_VARIABLES: Record<PromptKind, PromptVariable[]> = {
  *  minimal, since anything added there rides the prompt's highest-recency slot. */
 export const PROMPT_KIND_USER_VARIABLES: Partial<Record<PromptKind, PromptVariable[]>> = {
   narration: [PLAYER_ACTION, SKILLS, TURN_PLAN],
+  thinking: [RECAP, LAST_NARRATION, PLAYER_ACTION, SKILLS],
   choices: [PLAYER_ACTION, NARRATION],
   statpick: [NARRATION],
   itempick: [PLAYER_ACTION, NARRATION],
@@ -472,7 +496,12 @@ export const PROMPT_KIND_USER_VARIABLES: Partial<Record<PromptKind, PromptVariab
   narratedmove: [PLAYER_ACTION, NARRATION],
   entitylocation: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
   summary: [PLAYER_ACTION, NARRATION],
+  diary: [CHARACTER, CHARACTER_IDENTITY, NARRATION],
   director: [PLAYER_ACTION, NARRATION, SKILLS],
+  character: [
+    CHARACTER, CHARACTER_IDENTITY, CHARACTER_STATS, CHARACTER_DIARY, LAST_NARRATION, CHARACTER_STANCE, DIRECTOR_SCENE, PLAYER_ACTION, SKILLS,
+  ],
+  storyboard: [LAST_NARRATION, DIRECTOR_SCENE, INTENTIONS, OTHERS_PRESENT, PLAYER_ACTION, SKILLS],
   timepassed: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
   timeopening: [PLAYER_ACTION, NARRATION],
   weather: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
@@ -587,8 +616,9 @@ function canonicalVariant(variable: PromptVariable, id: string | null): string |
  * so the wording has to travel with it. Design: docs-internal/designs/chip-affixes/design.md.
  *
  * Quotes delimit the affix, which keeps leading/trailing spaces visible in the raw text and makes `>` and
- * `|` harmless inside one. `"` is therefore the single character an affix cannot contain — one banned
- * character beats an escape grammar for a field that holds words like `, inside `.
+ * `|` harmless inside one. An affix that holds a `"` takes the second spelling, `prejson="…"` or
+ * `postjson="…"`, whose body is a JSON string's. It has its own name because `pre="…"` is literal: a
+ * backslash in a stored affix is that character, never an escape.
  *
  * The order is fixed and empty affixes are never written. Anything else — reordered, unquoted, `pre=""` —
  * simply fails to match and stays literal text, exactly as an unknown variant id does. That is what makes
@@ -606,16 +636,14 @@ function baseWithVariant(variable: PromptVariable): string {
 }
 // `[^"]+` (not `*`): an empty affix has no canonical spelling, so `pre=""` must not parse.
 const AFFIX_BODY = '"([^"]+)"';
-// Header uses JSON string escaping; affixes retain their literal grammar.
-/* eslint-disable no-restricted-syntax -- regex source for the token grammar */
-const HEADER_BODY = '"((?:[^"\\\\\\x00-\\x1f]|\\\\(?:["\\\\/bfnrt]|u[0-9a-fA-F]{4}))*)"';
-/* eslint-enable no-restricted-syntax */
-// eslint-disable-next-line no-restricted-syntax -- regex source for the token grammar
-const TOKEN_TAIL = `(?:\\|pre=${AFFIX_BODY})?(?:\\|post=${AFFIX_BODY})?(?:\\|format=(markdown|xml))?(?:\\|header=${HEADER_BODY})?>`;
+// A Header, and an affix that holds a quote, use JSON string escaping.
+/* eslint-disable no-restricted-syntax, i18next/no-literal-string -- regex source for the token grammar */
+const JSON_CHAR = '(?:[^"\\\\\\x00-\\x1f]|\\\\(?:["\\\\/bfnrt]|u[0-9a-fA-F]{4}))';
+const HEADER_BODY = `"(${JSON_CHAR}*)"`;
+const affixSource = (name: 'pre' | 'post') => `(?:\\|(?:${name}=${AFFIX_BODY}|${name}json="(${JSON_CHAR}+)"))?`;
+const TOKEN_TAIL = `${affixSource('pre')}${affixSource('post')}(?:\\|format=(markdown|xml))?(?:\\|header=${HEADER_BODY})?>`;
+/* eslint-enable no-restricted-syntax, i18next/no-literal-string */
 export const TOKEN_PATTERN = `(?:${BY_BASE_LENGTH.map(baseWithVariant).join('|')})${TOKEN_TAIL}`;
-
-/** The character an affix cannot contain (it delimits the affix in the token). */
-export const AFFIX_FORBIDDEN = '"';
 
 /** A token taken apart. `key` is the token WITHOUT affixes, its variant in axis order — the string the
  *  renderer looks a value up by. */
@@ -642,9 +670,22 @@ export function splitToken(token: string): TokenParts | null {
   const variable = VAR_BY_BASE.get(base)!;
   const known = OPTION_IDS.get(variable)!;
   if (variantId && !variantId.split('.').every((part) => known.has(part))) return null;
-  return { base, variantId, pre: m[3] ?? '', post: m[4] ?? '', key: withVariant(base, canonicalVariant(variable, variantId)),
-    ...(m[5] === 'markdown' || m[5] === 'xml' ? { headerFormat: m[5] } : {}),
-    ...(m[6] !== undefined ? { header: JSON.parse(`"${m[6]}"`) as string } : {}) };
+  const [literalPre, escapedPre, literalPost, escapedPost, format, header] = m.slice(3) as (string | undefined)[];
+  return { base, variantId, pre: literalPre ?? unescapeJson(escapedPre), post: literalPost ?? unescapeJson(escapedPost),
+    key: withVariant(base, canonicalVariant(variable, variantId)),
+    ...(format === 'markdown' || format === 'xml' ? { headerFormat: format } : {}),
+    ...(header !== undefined ? { header: unescapeJson(header) } : {}) };
+}
+
+function unescapeJson(body = ''): string {
+  return JSON.parse(`"${body}"`) as string;
+}
+
+/* eslint-disable i18next/no-literal-string -- prompt token syntax */
+/** One affix as the token spells it: as it is, or JSON-escaped when it holds the quote that would end it. */
+function affixPart(name: 'pre' | 'post', text: string | undefined): string {
+  if (!text) return '';
+  return text.includes('"') ? `|${name}json=${JSON.stringify(text)}` : `|${name}="${text}"`;
 }
 
 /** Build a canonical token from its pieces. Empty affixes are omitted, so there is exactly one spelling
@@ -652,19 +693,11 @@ export function splitToken(token: string): TokenParts | null {
 export function joinToken(parts: { base: string; variantId?: string | null; pre?: string; post?: string; header?: string; headerFormat?: 'markdown' | 'xml' }): string {
   const inner = parts.base.slice(0, -1);
   const variant = parts.variantId ? `|${parts.variantId}` : '';
-  /* eslint-disable i18next/no-literal-string -- prompt token syntax */
-  const pre = parts.pre ? `|pre="${parts.pre}"` : '';
-  const post = parts.post ? `|post="${parts.post}"` : '';
   const header = parts.header ? `|header=${JSON.stringify(parts.header)}` : '';
   const format = parts.headerFormat ? `|format=${parts.headerFormat}` : '';
-  /* eslint-enable i18next/no-literal-string */
-  return `${inner}${variant}${pre}${post}${format}${header}>`;
+  return `${inner}${variant}${affixPart('pre', parts.pre)}${affixPart('post', parts.post)}${format}${header}>`;
 }
-
-/** True when `text` is free of the affix delimiter. */
-export function isValidAffix(text: string): boolean {
-  return !text.includes(AFFIX_FORBIDDEN);
-}
+/* eslint-enable i18next/no-literal-string */
 
 /** The base token (`<…>`) of a possibly-variant token, e.g. `<LOCATION|summary>` → `<LOCATION>`. */
 export function baseToken(token: string): string {

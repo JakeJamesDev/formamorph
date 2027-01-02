@@ -27,9 +27,10 @@ import { chipValues, entityStatsField } from '@/lib/chipValues/chipValues';
 import { resolveEntityText } from '@/lib/placeholders';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
-import { buildCharacterUserMessage } from '@/lib/stagedPlanning';
+import { characterMessageValues } from '@/lib/stagedPlanning';
 import { migrateWorld } from '@/lib/version';
 import type { Entity, Stat } from '@/types';
+import { SENT_PROMPTS } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -101,13 +102,13 @@ function request(arm: Arm, c: Case): { system: string; user: string } {
   const who = CHARACTERS[c.entity];
   return {
     system: renderPromptTemplate(defaultCharacterPrompt, layerValues(SYSTEM_VALUES, { '<CHARACTER NAME>': entity.name })),
-    user: buildCharacterUserMessage({
+    user: renderPromptTemplate(SENT_PROMPTS.characterUserPrompt, characterMessageValues({
       character: { name: entity.name, entity, stance: who.stance },
       stats: arm === 'stats' ? field : undefined,
       scene: SCENE,
       action: who.action,
-      recap: RECAP,
-    }),
+      lastNarration: RECAP,
+    })),
   };
 }
 

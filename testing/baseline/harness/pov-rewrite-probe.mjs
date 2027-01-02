@@ -1,8 +1,8 @@
 // POV rewrite probe — does the character pass confuse the player's first-person action with its own "I"?
-// Feeds the real defaultCharacterPrompt + the buildCharacterUserMessage shape, varying only how the player's
+// Feeds the real defaultCharacterPrompt + the defaultCharacterUserPrompt shape, varying only how the player's
 // action is presented. Arms, interleaved per run so each batch carries its own control:
 //   raw      — action verbatim, no "I = player character" note
-//   label    — action verbatim with the shipped note (stagedPlanning.ts buildCharacterUserMessage)
+//   label    — action verbatim with the shipped note (GamePrompts.ts defaultCharacterUserPrompt)
 //   rewrite  — first-person words rewritten to the persona name / "the player character", outside quotes
 // Metrics per reply: STOLE (the character claims the player's own act), YOU ("you"/"your" outside quotes),
 // SELF3 (own name outside quotes), PARROT (copies the rewrite's unconjugated "<Name> walk"), NAMED (uses the persona name).
@@ -156,7 +156,7 @@ const renderSys = (c) =>
     .replace(/<LOCATION\|sublocations[^>]*>/, "")
     .replace(/<LOCATION\|reachable[^>]*>/, "");
 
-// Mirrors buildCharacterUserMessage; only the action line changes per arm.
+// Mirrors defaultCharacterUserPrompt; only the action line changes per arm.
 const actionLine = (c, arm) => {
   if (arm === "raw") return `The player's latest action: ${c.action}`;
   if (arm === "label") return `The player's latest action (their own words — any "I" / "me" / "my" here is the player character, not me): ${c.action}`;
@@ -168,7 +168,7 @@ const renderUser = (c, arm) =>
   `\n\nScene right now: ${c.scene}\n\n${actionLine(c, arm)}` +
   `\n\nAs ${c.npc.name}, from where I stand in this scene, state in the first person what I want and what I do now.`;
 
-// Mirrors buildDiaryUserMessage; only the account header and narration change per arm.
+// Mirrors defaultDiaryUserPrompt; only the account header and narration change per arm.
 const DIARY_SYS = grab("defaultDiaryPrompt").replaceAll("<LANGUAGE>", "");
 const renderDiarySys = (c) =>
   DIARY_SYS.replace(/<PERSONA\|[^>]*>/, c.persona ? ` The player character is ${c.persona.name}.` : "");

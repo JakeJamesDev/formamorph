@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { sentenceShapeViolation } from '@/test/copyShape';
 import {
   baseToken, tokenVariant, withVariant, variantLabelForToken,
-  variableForToken, labelForToken, colorForToken,
+  PROMPT_KIND_USER_VARIABLES, variableForToken, labelForToken, colorForToken,
   variableAxes, decodeVariant, encodeVariant, NOW_LINE_VARIABLES,
   PROMPT_KIND_VARIABLES, ALL_PROMPT_VARIABLES, splitToken,
   type PromptVariable,
@@ -58,6 +58,13 @@ describe('variable lookup by token (base or variant)', () => {
     expect(variantLabelForToken('<LOCATION|sublocations>')).toBe('Sub');
     expect(variantLabelForToken('<LOCATION|summary>')).toBe('Summary');
     expect(variantLabelForToken('<LOCATION>')).toBeNull();
+  });
+
+  it('gives each chip of a user message its own name', () => {
+    for (const [kind, variables] of Object.entries(PROMPT_KIND_USER_VARIABLES)) {
+      const names = variables.map(({ token, label }) => label || `no name: ${token}`);
+      expect([kind, names.filter((name, i) => name.startsWith('no name') || names.indexOf(name) !== i)]).toEqual([kind, []]);
+    }
   });
 
   it('shares label/color across all forms', () => {

@@ -1006,8 +1006,8 @@ function useProvideSettings() {
 
   const promptValues = useMemo(() => activeValues(effectiveStore, BUILTIN_VALUES), [effectiveStore]);
   const {
-    systemPrompt, narrationUserPrompt, recapUserPrompt, rehydrateUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt, skillsMessagePrompt, inlinePlanPrompt, turnPlanPrompt, choicesPrompt, statUpdatesPrompt, locationChangePromptText, thinkingPrompt, summaryPrompt,
-    diaryPrompt, directorPrompt, directorUserPrompt, characterPrompt, storyboardPrompt,
+    systemPrompt, narrationUserPrompt, recapUserPrompt, rehydrateUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt, skillsMessagePrompt, inlinePlanPrompt, turnPlanPrompt, choicesPrompt, statUpdatesPrompt, locationChangePromptText, thinkingPrompt, thinkingUserPrompt, summaryPrompt,
+    diaryPrompt, diaryUserPrompt, directorPrompt, directorUserPrompt, characterPrompt, characterUserPrompt, storyboardPrompt, storyboardUserPrompt,
     choicesUserPrompt, statUpdatesUserPrompt, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, summaryUserPrompt, nowLinePrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt, discoverEntityPrompt, discoverEntityUserPrompt,
     inventoryPrompt, inventoryUserPrompt, statPickPrompt, statPickUserPrompt, itemPickPrompt, itemPickUserPrompt,
@@ -1027,12 +1027,16 @@ function useProvideSettings() {
   const setStatUpdatesPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statUpdatesPrompt', v));
   const setLocationChangePromptText = (v: string) => editPresetStore((s) => updateValue(s, 'locationChangePromptText', v));
   const setThinkingPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'thinkingPrompt', v));
+  const setThinkingUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'thinkingUserPrompt', v));
   const setSummaryPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'summaryPrompt', v));
   const setDiaryPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'diaryPrompt', v));
+  const setDiaryUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'diaryUserPrompt', v));
   const setDirectorPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'directorPrompt', v));
   const setDirectorUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'directorUserPrompt', v));
   const setCharacterPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'characterPrompt', v));
+  const setCharacterUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'characterUserPrompt', v));
   const setStoryboardPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'storyboardPrompt', v));
+  const setStoryboardUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'storyboardUserPrompt', v));
   const setChoicesUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'choicesUserPrompt', v));
   const setStatUpdatesUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statUpdatesUserPrompt', v));
   const setStatPickPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statPickPrompt', v));
@@ -2171,18 +2175,26 @@ function useProvideSettings() {
     resetPromptOptions,
     thinkingPrompt,
     setThinkingPrompt,
+    thinkingUserPrompt,
+    setThinkingUserPrompt,
     summaryPrompt,
     setSummaryPrompt,
     diaryPrompt,
     setDiaryPrompt,
+    diaryUserPrompt,
+    setDiaryUserPrompt,
     directorPrompt,
     setDirectorPrompt,
     directorUserPrompt,
     setDirectorUserPrompt,
     characterPrompt,
     setCharacterPrompt,
+    characterUserPrompt,
+    setCharacterUserPrompt,
     storyboardPrompt,
     setStoryboardPrompt,
+    storyboardUserPrompt,
+    setStoryboardUserPrompt,
     choicesUserPrompt,
     setChoicesUserPrompt,
     statUpdatesUserPrompt,

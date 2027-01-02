@@ -42,12 +42,8 @@ export type ContextLabel =
   | 'past-action'
   | 'past-narration'
   | 'action'
-  | 'mode-directive'
   | 'turn-plan'
   | 'narration'
-  | 'character-brief'
-  | 'diary-brief'
-  | 'intents'
   | 'scene-cast'
   | 'placeholder'
   | 'listed-actions'
@@ -274,12 +270,8 @@ export const CONTEXT_LABELS: Readonly<Record<ContextLabel, string>> = {
   get 'past-action'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.pastAction); },
   get 'past-narration'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.pastNarration); },
   get action() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.action); },
-  get 'mode-directive'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.modeDirective); },
   get 'turn-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.turnPlan); },
   get narration() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.narration); },
-  get 'character-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.characterBrief); },
-  get 'diary-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.diaryBrief); },
-  get intents() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.intents); },
   get 'scene-cast'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.sceneCast); },
   get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.placeholder); },
   get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.listedActions); },
@@ -296,12 +288,8 @@ export const CONTEXT_HINTS: Readonly<Record<ContextLabel, string>> = {
   get 'past-action'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.pastAction); },
   get 'past-narration'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.pastNarration); },
   get action() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.action); },
-  get 'mode-directive'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.modeDirective); },
   get 'turn-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.turnPlan); },
   get narration() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.narration); },
-  get 'character-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.characterBrief); },
-  get 'diary-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.diaryBrief); },
-  get intents() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.intents); },
   get 'scene-cast'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.sceneCast); },
   get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.placeholder); },
   get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.listedActions); },

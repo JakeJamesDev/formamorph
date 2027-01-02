@@ -68,6 +68,7 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 | Q33 | The Turn Plan field shows only while Thinking is Planning or Staged, as the Inline Plan field shows only while it is Inline |
 | Q34 | In a running game, Locked Chip previews use the game's own data. Ticket 10 builds this once for every Locked Chip; until then they show the example turn (spec session, 2027-01-02) |
 | Q35 | The World Editor warning counts what its chip would name: items with a stat row of their own, and Skills that the Skill Effects chip lists. An item that only applies an Effect with stat rows is not named today, so it shows no warning. A stat prompt that is unchecked or blank shows none (spec session, 2027-01-02) |
+| Q36 | The thinking mode test measures an empty action box with listed actions as its own case. A mode can win and still keep an empty box unsendable, if those turns read badly. The planner does not get the listed actions in this spec (spec session, 2027-01-02) |
 
 ## User Stories
 

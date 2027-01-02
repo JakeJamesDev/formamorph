@@ -69,16 +69,13 @@ describe('resolveChipJump', () => {
 
 describe('resolveContextJump', () => {
   it('follows an assembled block back to the prompt that wrote it', () => {
-    expect(resolveContextJump('character-brief')).toEqual({ tab: 'character' });
-    expect(resolveContextJump('intents')).toEqual({ tab: 'character' });
-    expect(resolveContextJump('diary-brief')).toEqual({ tab: 'diary' });
     expect(resolveContextJump('condensed')).toEqual({ tab: 'summary' });
   });
 
   it('leaves the blocks nobody authored inert', () => {
-    // The player's own words, the turns already played, their notes, and a mode's own directive: there is
+    // The player's own words, the turns already played, their notes: there is
     // no prompt to open, so a chip for one of these must not offer a click.
-    for (const label of ['action', 'past-action', 'past-narration', 'recalled', 'notes', 'mode-directive'] as const) {
+    for (const label of ['action', 'past-action', 'past-narration', 'recalled', 'notes'] as const) {
       expect(resolveContextJump(label)).toBeNull();
     }
   });

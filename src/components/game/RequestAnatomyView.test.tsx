@@ -471,24 +471,24 @@ describe('RequestAnatomyView chip jumps', () => {
 
   it('sends an assembled chip to the anatomy of the prompt that wrote its content', async () => {
     const jumps: unknown[] = [];
-    const blocks = [block('user', [{ text: 'what they want', contextLabel: 'intents' }])];
+    const blocks = [block('user', [{ text: 'what happened', contextLabel: 'condensed' }])];
     render(<RequestAnatomyView blocks={blocks} mode="chips" type="narration" onJump={(t) => jumps.push(t)} />, { wrapper: TooltipProvider });
-    const chip = screen.getByRole('button', { name: CONTEXT_LABELS.intents });
+    const chip = screen.getByRole('button', { name: CONTEXT_LABELS.condensed });
     await userEvent.hover(chip);
-    expect(await screen.findByText(/open the Character prompt/)).toBeVisible();
+    expect(await screen.findByText(/open the Summaries prompt/)).toBeVisible();
     fireEvent.click(chip);
     // No surface: the destination is that prompt's hub, not one of its editors.
-    expect(jumps).toEqual([{ tab: 'character' }]);
+    expect(jumps).toEqual([{ tab: 'summary' }]);
   });
 
   it('leaves an assembled chip nobody wrote inert', () => {
     const blocks = [block('user', [
       { text: 'I take the map.', contextLabel: 'action' },
       { text: '\n\n', glue: true },
-      { text: 'plan on', contextLabel: 'mode-directive' },
+      { text: 'The dock is damp.', contextLabel: 'past-narration' },
     ])];
     render(<RequestAnatomyView blocks={blocks} mode="chips" type="narration" onJump={() => {}} />);
-    for (const label of ['action', 'mode-directive'] as const) {
+    for (const label of ['action', 'past-narration'] as const) {
       expect(screen.getByText(CONTEXT_LABELS[label]).closest('button')).toBeNull();
     }
   });

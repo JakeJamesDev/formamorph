@@ -1,4 +1,3 @@
-import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, it, expect } from 'vitest';
 import {
   parseDirectorCast,
@@ -7,21 +6,14 @@ import {
   buildSceneList,
   isEmptyCastName,
   sanitizePlanForReveal,
-  buildCharacterUserMessage,
-  buildDiaryUserMessage,
-  buildStoryboardUserMessage,
+  characterMessageValues,
+  diaryMessageValues,
+  storyboardMessageValues,
   buildStagedPlan,
-  runStagedPlanning,
-  type StagedRequestFn,
 } from './stagedPlanning';
-import {
-  defaultDirectorPrompt,
-  defaultDirectorUserPrompt,
-  defaultCharacterPrompt,
-  defaultStoryboardPrompt,
-} from '@/components/game/GamePrompts';
-import { vectorKey } from './memoryRelevance';
-import type { Entity, ChatMessage } from '@/types';
+import { defaultCharacterUserPrompt, defaultDiaryUserPrompt, defaultStoryboardUserPrompt } from '@/components/game/GamePrompts';
+import { renderPromptTemplate } from './promptTemplate';
+import type { Entity } from '@/types';
 
 const ent = (id: string, name: string, extra: Partial<Entity> = {}): Entity => ({ id, name, ...extra });
 
@@ -354,9 +346,13 @@ describe('buildSceneList', () => {
   });
 });
 
-describe('user-message builders', () => {
+describe('the values of the shipped user messages', () => {
+  const characterMessage = (args: Parameters<typeof characterMessageValues>[0]) => renderPromptTemplate(defaultCharacterUserPrompt, characterMessageValues(args));
+  const diaryMessage = (args: Parameters<typeof diaryMessageValues>[0]) => renderPromptTemplate(defaultDiaryUserPrompt, diaryMessageValues(args));
+  const storyboardMessage = (args: Parameters<typeof storyboardMessageValues>[0]) => renderPromptTemplate(defaultStoryboardUserPrompt, storyboardMessageValues(args));
+
   it('uses the entity description and the current stance for a matched character', () => {
-    const msg = buildCharacterUserMessage({
+    const msg = characterMessage({
       character: {
         name: 'Mira',
         stance: 'crouched behind a crate',
@@ -373,7 +369,7 @@ describe('user-message builders', () => {
   });
 
   it('flags an ad-hoc character as director-introduced and omits an absent stance', () => {
-    const msg = buildCharacterUserMessage({
+    const msg = characterMessage({
       character: { name: 'A looter' },
       scene: '',
       action: 'wave',
@@ -382,29 +378,29 @@ describe('user-message builders', () => {
     expect(msg).not.toContain('Where I am now:');
   });
 
-  it('includes the recap of what just happened (before the scene) with the pronoun frame, and omits it when empty', () => {
-    const withRecap = buildCharacterUserMessage({
+  it('includes the last narration (before the scene) with the pronoun frame, and omits it when empty', () => {
+    const withLast = characterMessage({
       character: { name: 'Mira', entity: ent('1', 'Mira'), stance: 'by the door' },
       scene: 'Dust settles.',
       action: 'wave',
-      recap: 'You kicked the door in.',
+      lastNarration: 'You kicked the door in.',
     });
-    expect(withRecap).toContain('What just happened (here "you" / "your" means the player character, not me):');
-    expect(withRecap).toContain('You kicked the door in.');
-    // Recap precedes the current scene so the character reacts to how things developed.
-    expect(withRecap.indexOf('What just happened')).toBeLessThan(withRecap.indexOf('Scene right now: Dust settles.'));
+    expect(withLast).toContain('What just happened (here "you" / "your" means the player character, not me):');
+    expect(withLast).toContain('You kicked the door in.');
+    // The last narration precedes the current scene so the character reacts to how things developed.
+    expect(withLast.indexOf('What just happened')).toBeLessThan(withLast.indexOf('Scene right now: Dust settles.'));
 
-    const noRecap = buildCharacterUserMessage({
+    const noLast = characterMessage({
       character: { name: 'Mira', entity: ent('1', 'Mira') },
       scene: 'Dust settles.',
       action: 'wave',
-      recap: '   ',
+      lastNarration: '   ',
     });
-    expect(noRecap).not.toContain('What just happened');
+    expect(noLast).not.toContain('What just happened');
   });
 
   it('injects the character\'s own diary as a memory block (oldest first)', () => {
-    const msg = buildCharacterUserMessage({
+    const msg = characterMessage({
       character: { name: 'Mira', entity: ent('1', 'Mira') },
       scene: 'Dust settles.',
       action: 'wave',
@@ -419,7 +415,7 @@ describe('user-message builders', () => {
   });
 
   it('omits the diary block when there are no entries', () => {
-    const msg = buildCharacterUserMessage({
+    const msg = characterMessage({
       character: { name: 'Mira', entity: ent('1', 'Mira') },
       scene: 'Dust settles.',
       action: 'wave',
@@ -429,7 +425,7 @@ describe('user-message builders', () => {
   });
 
   it('builds a diary message with the entity blurb and narration for a defined character', () => {
-    const msg = buildDiaryUserMessage({
+    const msg = diaryMessage({
       name: 'Mira',
       entity: ent('1', 'Mira', { aiSummary: 'A wary scout.' }),
       narration: 'The gate groans open.',
@@ -443,15 +439,15 @@ describe('user-message builders', () => {
   });
 
   it('builds a diary message with name only for an ad-hoc character', () => {
-    const msg = buildDiaryUserMessage({ name: 'A looter', narration: 'Coins scatter.' });
+    const msg = diaryMessage({ name: 'A looter', narration: 'Coins scatter.' });
     expect(msg).toContain('You are A looter.');
     expect(msg).not.toContain('Who you are:');
     expect(msg).toContain('Coins scatter.');
   });
 
-  it('lists the recap, scene, intents, and overflow names in the storyboard message', () => {
-    const msg = buildStoryboardUserMessage({
-      recap: 'You kicked the door in.',
+  it('lists the last narration, scene, intents, and overflow names in the storyboard message', () => {
+    const msg = storyboardMessage({
+      lastNarration: 'You kicked the door in.',
       scene: 'Dust settles.',
       intents: [{ name: 'Mira', text: 'flees north' }],
       overflow: ['Street vendor'],
@@ -490,182 +486,5 @@ describe('buildStagedPlan', () => {
   it('omits blank sections', () => {
     expect(buildStagedPlan({ scene: '', stances: [], beats: '- do a thing' })).toBe('What happens:\n- do a thing');
     expect(buildStagedPlan({ scene: 'Just a scene.', stances: [], beats: '' })).toBe('Scene: Just a scene.');
-  });
-});
-
-describe('runStagedPlanning', () => {
-  const baseCtx = {
-    action: 'look around',
-    stageValues: {},
-    lastStory: 'It was quiet.',
-    entities: [] as Entity[],
-    presentEntityIds: [] as string[],
-    playerNames: [] as string[],
-    characterDiaries: false,
-    concurrentCharacters: false,
-    fullMessageHistory: [],
-    turnTextEdits: undefined,
-    diarySelection: { newest: 5, relevant: { queryVec: null, vectorsByKey: new Map(), count: 0 } },
-    caps: { director: 100, character: 100, storyboard: 100 },
-    activeCharacterCap: 3,
-    directorPrompt: defaultDirectorPrompt,
-    directorUserPrompt: defaultDirectorUserPrompt,
-    characterPrompt: defaultCharacterPrompt,
-    storyboardPrompt: defaultStoryboardPrompt,
-  };
-
-  it('runs director -> character -> storyboard and assembles the plan', async () => {
-    const calls: string[] = [];
-    const request: StagedRequestFn = async (_s, _m, type) => {
-      calls.push(type);
-      if (type === 'director') return 'Scene: A dim cave.\nCast:\n- Player Character - standing\n- Goblin - snarling';
-      if (type === 'character') return 'I lunge at the intruder.';
-      if (type === 'storyboard') return 'The goblin lunges.';
-      return '';
-    };
-    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, request, signal: new AbortController().signal });
-    expect(calls).toEqual(['director', 'character', 'storyboard']);
-    expect(res.adHocCandidates).toEqual(['Goblin']);
-    expect(res.directorCandidates).toEqual([]);
-    expect(res.turnPlan).toContain('Scene: A dim cave.');
-    expect(res.turnPlan).toContain('The goblin lunges.');
-  });
-
-  it('runs character passes concurrently and keeps intents in cast order despite out-of-order completion', async () => {
-    let storyboardMsg = '';
-    const completed: string[] = [];
-    let orcDone = () => {};
-    const orcFinished = new Promise<void>((resolve) => { orcDone = resolve; });
-    const request: StagedRequestFn = async (_s, m, type) => {
-      if (type === 'director') return 'Scene: A cave.\nCast:\n- Goblin - snarling\n- Orc - roaring';
-      if (type === 'character') {
-        const isGoblin = JSON.stringify(m).includes('Goblin');
-        // Goblin (cast-first) resolves LAST — order must come from cast position, not completion.
-        if (isGoblin) await orcFinished;
-        else orcDone();
-        completed.push(isGoblin ? 'Goblin' : 'Orc');
-        return isGoblin ? 'Goblin intent' : 'Orc intent';
-      }
-      if (type === 'storyboard') { storyboardMsg = m[0].content; return 'The cave stirs.'; }
-      return '';
-    };
-    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, concurrentCharacters: true, request, signal: new AbortController().signal });
-    expect(storyboardMsg).toContain('Goblin intent');
-    expect(storyboardMsg).toContain('Orc intent');
-    // Cast order (Goblin before Orc) is preserved even though Orc's call resolved first.
-    expect(completed).toEqual(['Orc', 'Goblin']);
-    expect(storyboardMsg.indexOf('Goblin intent')).toBeLessThan(storyboardMsg.indexOf('Orc intent'));
-    expect(res.turnPlan).toContain('The cave stirs.');
-  });
-
-  it('routes a cast name that matches a present entity to directorCandidates', async () => {
-    const entities: Entity[] = [{ id: 'e1', name: 'Goblin' }];
-    const request: StagedRequestFn = async (_s, _m, type) =>
-      type === 'director' ? 'Scene: A cave.\nCast:\n- Goblin - snarling' : type === 'storyboard' ? 'It snarls.' : 'I snarl.';
-    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, entities, presentEntityIds: ['e1'], request, signal: new AbortController().signal });
-    expect(res.directorCandidates).toEqual(['Goblin']);
-    expect(res.adHocCandidates).toEqual([]);
-  });
-
-  it('skips the character/storyboard passes when only the player is cast', async () => {
-    const calls: string[] = [];
-    const request: StagedRequestFn = async (_s, _m, type) => {
-      calls.push(type);
-      return type === 'director' ? 'Scene: An empty road.\nCast:\n- Player Character - walking' : '';
-    };
-    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, request, signal: new AbortController().signal });
-    expect(calls).toEqual(['director']);
-    expect(res.turnPlan).toContain('Scene: An empty road.');
-    expect(res.adHocCandidates).toEqual([]);
-  });
-
-  it('treats a director-named player as the player (no character pass), while an NPC still gets one', async () => {
-    const calls: string[] = [];
-    const request: StagedRequestFn = async (_s, _m, type) => {
-      calls.push(type);
-      if (type === 'director') return 'Scene: A kitchen.\nCast:\n- Jessica Foster - lingering\n- Alice - watching';
-      if (type === 'character') return 'I step closer.';
-      if (type === 'storyboard') return 'Alice steps closer.';
-      return '';
-    };
-    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, playerNames: ['Jessica Foster'], request, signal: new AbortController().signal });
-    // Only Alice gets a motivation pass; the named player is filtered out.
-    expect(calls).toEqual(['director', 'character', 'storyboard']);
-    expect(res.adHocCandidates).toEqual(['Alice']);
-    // The player still grounds the scene stances.
-    expect(res.turnPlan).toContain('Jessica Foster');
-  });
-
-  it('keeps a present entity as an NPC even if its name matches a player-name candidate (guard)', async () => {
-    const entities: Entity[] = [{ id: 'e1', name: 'Guard' }];
-    const request: StagedRequestFn = async (_s, _m, type) =>
-      type === 'director' ? 'Scene: A gate.\nCast:\n- Guard - blocking' : type === 'storyboard' ? 'It blocks.' : 'I block.';
-    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, entities, presentEntityIds: ['e1'], playerNames: ['Guard'], request, signal: new AbortController().signal });
-    expect(res.directorCandidates).toEqual(['Guard']);
-    expect(res.adHocCandidates).toEqual([]);
-  });
-
-  it('bails with an empty plan when aborted after the director', async () => {
-    const controller = new AbortController();
-    const request: StagedRequestFn = async (_s, _m, type) => {
-      if (type === 'director') { controller.abort(); return 'Scene: X.\nCast:\n- Goblin - snarl'; }
-      return '';
-    };
-    const res = await runStagedPlanning({ participants: namesAsStored, ...baseCtx, request, signal: controller.signal });
-    expect(res.turnPlan).toBe('');
-  });
-
-  it('the character diary block is the newest entries plus the closest older ones', async () => {
-    const diaryTexts = ['blade-drawn-old', 'noise-1', 'noise-2', 'recent-1', 'recent-2', 'recent-3'];
-    const history: ChatMessage[] = diaryTexts.flatMap((text, i) => [
-      { role: 'user' as const, content: `a${i}` },
-      { role: 'assistant' as const, content: JSON.stringify({ narration: `g${i}`, turnId: `t${i}`, diaries: { Mira: text } }) },
-    ]);
-    const vectorsByKey = new Map([
-      [vectorKey('blade-drawn-old'), new Float32Array([0.9, 0.44, 0])],
-      [vectorKey('noise-1'), new Float32Array([0, 1, 0])],
-      [vectorKey('noise-2'), new Float32Array([0, 0, 1])],
-    ]);
-    let characterMsg = '';
-    const request: StagedRequestFn = async (_s, m, type) => {
-      if (type === 'director') return 'Scene: A gate.\nCast:\n- Mira - wary';
-      if (type === 'character') { characterMsg = m[0].content; return 'I keep my distance.'; }
-      return 'It happens.';
-    };
-    await runStagedPlanning({ participants: namesAsStored,
-      ...baseCtx,
-      characterDiaries: true,
-      fullMessageHistory: history,
-      diarySelection: { newest: 3, relevant: { queryVec: new Float32Array([1, 0, 0]), vectorsByKey, count: 1 } },
-      request,
-      signal: new AbortController().signal,
-    });
-    // Retrieved old entry present, chronological before the recent tail; irrelevant middles absent.
-    expect(characterMsg).toContain('- blade-drawn-old');
-    expect(characterMsg).toContain('- recent-3');
-    expect(characterMsg).not.toContain('noise-1');
-    expect(characterMsg.indexOf('blade-drawn-old')).toBeLessThan(characterMsg.indexOf('recent-1'));
-  });
-
-  it('with no relevant entries, the diary block is the newest entries', async () => {
-    const diaryTexts = ['blade-drawn-old', 'noise-1', 'noise-2', 'recent-1', 'recent-2', 'recent-3'];
-    const history: ChatMessage[] = diaryTexts.flatMap((text, i) => [
-      { role: 'user' as const, content: `a${i}` },
-      { role: 'assistant' as const, content: JSON.stringify({ narration: `g${i}`, turnId: `t${i}`, diaries: { Mira: text } }) },
-    ]);
-    let characterMsg = '';
-    const request: StagedRequestFn = async (_s, m, type) => {
-      if (type === 'director') return 'Scene: A gate.\nCast:\n- Mira - wary';
-      if (type === 'character') { characterMsg = m[0].content; return 'I wait.'; }
-      return 'It happens.';
-    };
-    await runStagedPlanning({ participants: namesAsStored,
-      ...baseCtx, characterDiaries: true, fullMessageHistory: history, request,
-      signal: new AbortController().signal,
-    });
-    // Last 5 by recency — the old blade entry ages out, noise stays.
-    expect(characterMsg).not.toContain('blade-drawn-old');
-    expect(characterMsg).toContain('- noise-1');
-    expect(characterMsg).toContain('- recent-3');
   });
 });

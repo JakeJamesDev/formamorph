@@ -7,7 +7,8 @@ import { encodePlaceholderToken, resolveOwnerText, resolveEntityText, resolvePla
 import { resolveCastNames } from '../resolveWorldNames';
 import { labelsInPlay } from '../presence';
 import { phValues } from '@/test/placeholderValues';
-import { buildCharacterUserMessage, buildDiaryUserMessage } from '../stagedPlanning';
+import { characterMessageValues, diaryMessageValues } from '../stagedPlanning';
+import { defaultCharacterUserPrompt, defaultDiaryUserPrompt } from '@/components/game/GamePrompts';
 import { buildToolSnapshot } from '../tools/toolSnapshot';
 import { renderPromptTemplate } from '../promptTemplate';
 import { layerValues } from '../promptValues';
@@ -15,6 +16,9 @@ import type { Currency, Entity, GameLocation, Item, PersonaRef, Placeholder, Pla
 import { offStatsOf, statGateHolders } from '../inPlayGates';
 import { scoped } from '../scope';
 import type { StatGatesOff } from '../traitEffects';
+
+const characterMessage = (args: Parameters<typeof characterMessageValues>[0]) => renderPromptTemplate(defaultCharacterUserPrompt, characterMessageValues(args));
+const diaryMessage = (args: Parameters<typeof diaryMessageValues>[0]) => renderPromptTemplate(defaultDiaryUserPrompt, diaryMessageValues(args));
 
 // The harbor: the Quay contains the Warehouse.
 const quay: GameLocation = { id: 'quay', name: 'Quay', aiDescription: 'Wet stone and rope.' };
@@ -223,10 +227,10 @@ describe('the live adapter', () => {
   it('hands the character pass a blurb with no raw chip in it', () => {
     const scene = liveChipScene(sources({ location: warehouse }));
     const entity = scene.entities.find((e) => e.id === 'porter');
-    const message = buildCharacterUserMessage({ character: { name: 'Porter', entity }, scene: '', action: 'Wave.' });
+    const message = characterMessage({ character: { name: 'Porter', entity }, scene: '', action: 'Wave.' });
     expect(message).toContain('My background (who I am in general, not this exact moment): Porter, a hauler.');
     expect(message).not.toContain('{{');
-    const diary = buildDiaryUserMessage({ name: 'Porter', entity, narration: 'Porter waved.' });
+    const diary = diaryMessage({ name: 'Porter', entity, narration: 'Porter waved.' });
     expect(diary).toContain('Porter, a hauler.');
     expect(diary).not.toContain('{{');
   });
@@ -317,7 +321,7 @@ describe('the live adapter', () => {
         entities: [ledger, porter], allEntities: [ledger, porter],
         entityStats: { harbormaster: [{ ...trust, value: 9, description: 'Calm on {{deck}}.' }] },
       }));
-      const brief = (name: string, entity?: Entity) => buildCharacterUserMessage({
+      const brief = (name: string, entity?: Entity) => characterMessage({
         character: { name, entity }, stats: entityStatsField(scene, entity), scene: '', action: 'Wave.',
       });
 
@@ -334,8 +338,8 @@ describe('the live adapter', () => {
         expect(brief('Porter', porter)).not.toContain('stats');
         expect(entityStatsField(scene, undefined)).toBe('');
         expect(brief('the ferryman')).not.toContain('stats');
-        // The builder holds the same rule: a field handed to an ad-hoc character stays out.
-        const adHoc = buildCharacterUserMessage({
+        // The values hold the same rule: a field handed to an ad-hoc character stays out.
+        const adHoc = characterMessage({
           character: { name: 'the ferryman' }, stats: entityStatsField(scene, ledger), scene: '', action: 'Wave.',
         });
         expect(adHoc).not.toContain('stats');

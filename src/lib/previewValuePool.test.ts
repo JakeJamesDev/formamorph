@@ -7,6 +7,10 @@ import { personaContextValues } from './personaContext';
 import { chipValues } from './chipValues/chipValues';
 import { sampleChipScene } from './chipValues/sampleScene';
 import { allSpelledTokens, spelledTokens } from '@/test/chipTokens';
+import {
+  CHARACTER_DIARY_CHIP, CHARACTER_IDENTITY_CHIP, CHARACTER_STANCE_CHIP, CHARACTER_STATS_CHIP, DIRECTOR_SCENE_CHIP, INTENTIONS_CHIP,
+  LAST_NARRATION_CHIP, OTHERS_PRESENT_CHIP, RECAP_CHIP, REPLY_FORMAT_CHIP,
+} from './promptVariables';
 
 /** Every concrete token the chip vocabulary can produce, variants and all. */
 const everyToken = allSpelledTokens();
@@ -24,7 +28,11 @@ const SETTINGS = {
   language: 'French',
 };
 
-const REPLY_FORMAT_CHIP = '<REPLY FORMAT>';
+/** The chips each prompt's own request fills, so the prompt tab gives their values. */
+const TAB_CHIPS = [
+  REPLY_FORMAT_CHIP, RECAP_CHIP, LAST_NARRATION_CHIP, CHARACTER_IDENTITY_CHIP, CHARACTER_STATS_CHIP, CHARACTER_DIARY_CHIP,
+  CHARACTER_STANCE_CHIP, DIRECTOR_SCENE_CHIP, INTENTIONS_CHIP, OTHERS_PRESENT_CHIP,
+];
 
 /** The one token whose real value is legitimately empty — on an English game the language chip renders
  *  nothing at all, which is the whole point of it. Every other token must always have something to show. */
@@ -36,12 +44,12 @@ const MOVE_CHIPS = ['<MOVE OPTIONS>', '<MOVE STATE>'];
 describe('the pool as a whole', () => {
   it('gives every token non-empty content', () => {
     const pool = composePreviewValues(SETTINGS);
-    const blank = everyToken.filter((t) => !MOVE_CHIPS.includes(t) && t !== REPLY_FORMAT_CHIP && !pool(t)?.trim());
+    const blank = everyToken.filter((t) => !MOVE_CHIPS.includes(t) && !TAB_CHIPS.includes(t) && !pool(t)?.trim());
     expect(blank).toEqual([]);
   });
 
-  it('leaves the reply format to the prompt tab, which knows whose format to show', () => {
-    expect(composePreviewValues(SETTINGS)(REPLY_FORMAT_CHIP)).toBeUndefined();
+  it('leaves a chip that one request fills to the prompt tab, which knows whose value to show', () => {
+    for (const token of TAB_CHIPS) expect([token, composePreviewValues(SETTINGS)(token)]).toEqual([token, undefined]);
   });
 
   it('shows the move chips as nothing, as the request sends them', () => {
