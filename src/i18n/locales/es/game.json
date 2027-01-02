@@ -1704,7 +1704,9 @@
     "systemPromptHint": "Se envía primero, como un solo bloque que fija las reglas de la IA",
     "noSystemPrompt": "Esta solicitud no tuvo prompt del sistema.",
     "messages": "Mensajes",
-    "messagesHint": "La conversación que continúa la IA"
+    "messagesHint": "La conversación que continúa la IA",
+    "jsonShape": "Forma JSON de la respuesta",
+    "jsonShapeHint": "Se envía como ajuste de la solicitud, no como mensaje"
   },
   "toolRounds": {
     "failure": {
@@ -3496,7 +3498,8 @@
     "moveCheckSuggest": "Se envía después de la narración. Después sigue “Cambio de lugar: narración”, a menos que la respuesta sea no.",
     "narratedMove": "Se envía después de “Cambio de lugar: comprobación”, a menos que su respuesta sea no. El movimiento se aplica antes del resto del turno.",
     "locationSuggest": "Se envía después de “Cambio de lugar: comprobación”, a menos que su respuesta sea no. Se ofrece el movimiento y tú eliges si lo tomas.",
-    "entityLocation": "Se envía una vez con la solicitud de lugar, por cada entidad que puede seguirte. Este ejemplo es {{name}}."
+    "entityLocation": "Se envía una vez con la solicitud de lugar, por cada entidad que puede seguirte. Este ejemplo es {{name}}.",
+    "entityLocationLive": "Se envía una vez con la solicitud de lugar, por cada entidad que puede seguirte."
   },
   "crashReport": {
     "stoppedWorking": "Formamorph dejó de funcionar."

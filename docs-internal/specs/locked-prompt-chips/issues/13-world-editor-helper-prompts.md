@@ -17,6 +17,7 @@ An author edits the summary, player description and AI description prompts from 
 - The two description prompts send as `playerDescription` and `aiDescription`. Older usage data keeps its name in the cost breakdown.
 - One prompt serves characters and places. **Subject** fills in "this character" or the place wording. **Subject Details** fills in what to cover. Subject is the chip that the image tag prompt has.
 - The prompts no longer force reasoning off. Their reasoning option ships off. Image tags keep reasoning off.
+- A `## ` heading in a message is a chip Header with its format set to Markdown, as ticket 12 does it. A plain label is Prepend text. Neither is restyled (Q37).
 - An empty prompt disables the face, with a tip that says why. The arrow stays on, also while a request runs.
 - Build the split button so that ticket 14 can use it for image tags.
 - The buttons still send only the author's text as the user message.

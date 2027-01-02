@@ -11,8 +11,11 @@ import {
 } from './promptVariables';
 import { toldLines, type ToldAction } from './actionList';
 import { skillsBlock, type SkillOutcomeTable } from './skillOutcomes';
-import { skillStatRows, type SkillStats } from './skillPass';
+import { skillPassReady, skillStatRows, type SkillStats } from './skillPass';
 import { createStatRequest, type StatRequestSnapshot } from './statRequest';
+import type { TurnPassSubject, TurnWeatherInput } from './turnPipeline/turnPlan';
+import type { WorldCalendar } from './gameClock';
+import type { Entity } from '@/types';
 
 /**
  * The one pool the prompt editor's Preview draws on, in two layers.
@@ -77,11 +80,9 @@ export const SAMPLE_TURN = {
   }] satisfies SkillOutcomeTable as SkillOutcomeTable,
 };
 
-/** The sample turn's stat request: the sample world's global stats as a plain-text request. It gives no values of
- *  its own, so the stats shown stay those of the preview's own pool. */
-export const SAMPLE_STAT_REQUEST: StatRequestSnapshot = {
-  ...createStatRequest(sampleChipScene().stats, { textPass: true }), context: () => undefined,
-};
+/** The sample turn's stat request, over the sample world's global stats. It gives no values of its own, so the
+ *  stats shown stay those of the preview's own pool. */
+export const SAMPLE_STAT_REQUEST: StatRequestSnapshot = { ...createStatRequest(sampleChipScene().stats), context: () => undefined };
 
 /** The singled-out character's own stats, as the Character request carries them. */
 export const SAMPLE_CHARACTER_STATS = ((): string => {
@@ -90,14 +91,82 @@ export const SAMPLE_CHARACTER_STATS = ((): string => {
   return entity ? entityStatsField(scene, entity) : '';
 })();
 
+/** What a preview draws the Locked Chips and the JSON shapes from: the example turn, or the turn a running game would send now. */
+export interface PreviewTurn {
+  /** The names of the world's equipment slots. */
+  slots: string[];
+  weather: TurnWeatherInput;
+  /** The world's calendar, which a told clock correction reads its daypart from. */
+  calendar?: WorldCalendar;
+  statRequest: StatRequestSnapshot;
+  /** The items whose stat changes the game applies itself. */
+  statItems: string[];
+  skillStats: SkillStats[];
+  skills: SkillOutcomeTable;
+  toldActions: ToldAction[];
+  heldEffects: string;
+  /** Who is present, each with their own stats field. The one-character prompts show the first. */
+  present: { entity: Entity; stats: string }[];
+  /** Who the location request asks. */
+  moves: TurnPassSubject[];
+}
+
+/** What a running game lends Settings: its chip values and the turn it would send. */
+export interface LivePreview {
+  values: TokenValues;
+  turn: PreviewTurn;
+}
+
+const SAMPLE_CHARACTER: Entity = { id: 'preview-wren', name: SAMPLE_TURN.character.name, aiSummary: SAMPLE_TURN.character.summary };
+
+/** The example turn, which a preview shows outside a game. */
+export const SAMPLE_PREVIEW_TURN: PreviewTurn = {
+  slots: SAMPLE_TURN.slots,
+  weather: { current: 'rain', offered: ['clear', 'rain', 'snow', 'storm', 'brightSun'], startWeatherSet: false },
+  statRequest: SAMPLE_STAT_REQUEST,
+  statItems: SAMPLE_TURN.statItems,
+  skillStats: SAMPLE_TURN.skillStats,
+  skills: SAMPLE_TURN.skills,
+  toldActions: SAMPLE_TURN.toldActions,
+  heldEffects: SAMPLE_TURN.heldEffects,
+  present: [{ entity: SAMPLE_CHARACTER, stats: SAMPLE_CHARACTER_STATS }, { entity: { id: 'preview-harrow', name: 'Harrow' }, stats: '' }],
+  // The story minute is early evening on day one.
+  moves: [{ name: SAMPLE_CHARACTER.name, entity: SAMPLE_CHARACTER, moveClock: 18 * 60 }],
+};
+
+/** The turn a preview draws from. The example's part stands in where the live game would send no request. */
+export function previewTurnFor(live: PreviewTurn | undefined, tab?: string): PreviewTurn {
+  if (!live) return SAMPLE_PREVIEW_TURN;
+  const sample = SAMPLE_PREVIEW_TURN;
+  return {
+    ...live,
+    statRequest: live.statRequest.targets.length ? live.statRequest : sample.statRequest,
+    toldActions: live.toldActions.length ? live.toldActions : sample.toldActions,
+    present: live.present.length ? live.present : sample.present,
+    moves: live.moves.length ? live.moves : sample.moves,
+    skills: tab === 'skilluses' && !skillPassReady(live.skills) ? sample.skills : live.skills,
+  };
+}
+
 /** What a rewrite of the singled-out character's note adds: a later turn she took part in. */
 const SAMPLE_LATER = 'Wren kept the lamp lit past midnight and asked nothing about the map.';
+
+/** The chips a turn's own data fills. */
+const turnChipValues = (turn: PreviewTurn): Record<string, string> => ({
+  '<CHARACTER NAME>': turn.present[0].entity.name,
+  [ITEM_EFFECTS_CHIP]: turn.statItems.join(', '),
+  [SKILL_EFFECTS_CHIP]: skillStatRows(turn.skillStats, turn.statRequest.targets),
+  [EQUIPMENT_SLOTS_CHIP]: turn.slots.join(', '),
+  // The Skill Updates prompt fills this chip with its own list (see skillsPreviewValue).
+  [SKILLS_CHIP]: skillsBlock(turn.skills),
+  [LISTED_ACTIONS_CHIP]: toldLines(turn.toldActions, turn.calendar),
+  [HELD_EFFECTS_CHIP]: turn.heldEffects,
+});
 
 /** The per-turn tokens: what only a live turn supplies, so no scene carries them. */
 const TURN_VALUES: Record<string, string> = {
   '<PLAYER ACTION>': SAMPLE_TURN.action,
   '<NARRATION>': SAMPLE_TURN.narration,
-  '<CHARACTER NAME>': SAMPLE_TURN.character.name,
   // Joined the way the scene-tags pass joins the real cast.
   '<IN FRAME>': SAMPLE_TURN.sceneCast.join(', '),
   // Headed the way the character-note pass heads them.
@@ -107,14 +176,8 @@ const TURN_VALUES: Record<string, string> = {
   // The entity location request renders both empty: the Reply Format chip holds each entity's state and replies.
   '<MOVE STATE>': '',
   '<MOVE OPTIONS>': '',
-  [ITEM_EFFECTS_CHIP]: SAMPLE_TURN.statItems.join(', '),
-  [SKILL_EFFECTS_CHIP]: skillStatRows(SAMPLE_TURN.skillStats, SAMPLE_STAT_REQUEST.targets),
-  [EQUIPMENT_SLOTS_CHIP]: SAMPLE_TURN.slots.join(', '),
-  // The Skill Updates prompt fills this chip with its own list (see skillsPreviewValue).
-  [SKILLS_CHIP]: skillsBlock(SAMPLE_TURN.skills),
   [TURN_PLAN_CHIP]: SAMPLE_TURN.turnPlan,
-  [LISTED_ACTIONS_CHIP]: toldLines(SAMPLE_TURN.toldActions),
-  [HELD_EFFECTS_CHIP]: SAMPLE_TURN.heldEffects,
+  ...turnChipValues(SAMPLE_PREVIEW_TURN),
 };
 
 /**
@@ -160,11 +223,13 @@ export function derivedPreviewValues(s: DerivedPreviewSettings): Record<string, 
 /**
  * The values a Preview should use: samples underneath, real settings-derived guidance over them, and a live
  * game's own context over that. Callers pass `live` only when a playthrough is running. A live lookup renders
- * any scene token on its first read, so an in-game token never falls through to the sample world.
+ * any scene token on its first read, so an in-game token never falls through to the sample world. `turn` fills the
+ * chips that no scene carries.
  */
 export function composePreviewValues(
   settings: DerivedPreviewSettings,
   live?: TokenValues,
+  turn?: PreviewTurn,
 ): ValueLookup {
-  return layerValues(SAMPLE_PREVIEW_VALUES, derivedPreviewValues(settings), live);
+  return layerValues(SAMPLE_PREVIEW_VALUES, turn && turnChipValues(previewTurnFor(turn)), derivedPreviewValues(settings), live);
 }

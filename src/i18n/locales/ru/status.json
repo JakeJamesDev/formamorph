@@ -12508,6 +12508,10 @@
       "state": "draft",
       "hash": "7885a40f543fd23f"
     },
+    "anatomyPreview.entityLocationLive": {
+      "state": "draft",
+      "hash": "b14d383456397c41"
+    },
     "anatomyPreview.example": {
       "state": "draft",
       "hash": "13b0b713bb9ada3c"
@@ -23723,6 +23727,14 @@
     "requestAnatomy.contextJump.weather": {
       "state": "draft",
       "hash": "e1047b576eb1a72e"
+    },
+    "requestAnatomy.jsonShape": {
+      "state": "draft",
+      "hash": "775b2343212244ae"
+    },
+    "requestAnatomy.jsonShapeHint": {
+      "state": "draft",
+      "hash": "124407ba1817c983"
     },
     "requestAnatomy.messages": {
       "state": "draft",
@@ -36850,7 +36862,7 @@
     },
     "requestAnatomyPanel.howToRead": {
       "state": "draft",
-      "hash": "b3ac946208584819"
+      "hash": "0b145c0c1fff050c"
     },
     "requestAnatomyPanel.neverSent": {
       "state": "draft",

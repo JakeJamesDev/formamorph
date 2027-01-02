@@ -228,6 +228,8 @@ The **View full screen** button opens the whole panel, with the list, in a large
 | **Chips** | Your template, with each value as its chip. Dashed chips are parts the app fills in. Select one to open the prompt that writes it. |
 | **Preview** | The full text of the request. The highlighted parts are text you typed. Select one to open the editor you typed it in. |
 
+Some prompts also send the JSON that the reply must match. **JSON Reply Shape** shows it after the messages. It is a setting of the request, not a message, and you can't edit it. Prompts that send no JSON show no block.
+
 On a wide screen, a button shows **Chips** and **Preview** side by side. When your settings never send this request, **Anatomy** says so and shows nothing.
 
 ### System Prompt

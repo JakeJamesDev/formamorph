@@ -60,6 +60,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The World Editor now warns when a world's own Stats prompt lacks the Item Effects or Skill Effects chip.** The warning shows only if the world's items or Skills change stats. The button below the prompt adds the chip with its instruction.
     - **You can now read, change or clear everything Narration sends after your action.** Its **Messages** page adds **Skills**, **Inline Plan** and **Turn Plan**. The lists of your actions, Effects and Skills, and the plan, are chips. A note marks each message the current **Thinking** mode skips.
     - **Planning, Character, Storyboard and Diary now each have a User Message you can edit.** Chips hold what the AI reads there, such as **Last Narration** and **Intentions**. Every chip's **Prepend** and **Append** can now hold double quotes. Older versions can't open a world that uses them.
+    - **Request Anatomy shows the JSON shape a prompt asks for.** It sits after the messages on prompts such as **Stat Pick** and **Weather**. In a game, the chips there now use that game's equipment slots, Skills, Effects and present entities.
   - **Skills:**
     - **The log now says when an Effect dose was too weak to apply.** This covers items, Skills, and scripts. The stronger dose stays as it is.
     - **Emberwatch's Firebolt, Smite, Lay on Hands and Mend Wounds now grow with Mana or Faith.** At 50 they hit and heal as before. A game you already started gets the change.

@@ -141,7 +141,7 @@ import {
   BackdropPager, GameBackdrop, GameEntityDialog, GameLocationDialog, GameMentionReadingDevDialog, GameReadme, GameSoundtrack,
   GameStrangerDialog, PersonaNotice, TurnMentionReader,
 } from "@/components/game/GameViewLayers";
-import { type TokenValues } from "../lib/promptValues";
+import type { LivePreview } from "../lib/previewValuePool";
 import { useBaselineTestHook } from "../lib/baselineTestHook";
 import {
   diaryPass,
@@ -1028,13 +1028,13 @@ export const GameViewerView = ({
   // show between turns — those fall through to the shared pool's samples rather than to a second set of
   // placeholder strings kept here, so the two copies can't disagree.
   // Its identity changes with the inputs the values build from, so an open preview reads again.
-  const readPreviewValues = useCallback(
-    (): TokenValues => turnReads.contextValues(),
+  const readPreview = useCallback(
+    (): LivePreview => ({ values: turnReads.contextValues(), turn: turnReads.previewTurn() }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the deps are the change signal; the module reads them itself
     [turnReads, playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches, declinedWorldPrompts],
   );
-  const subscribePreviewValues = useCallback((listener: () => void) => playStore.subscribe(listener), [playStore]);
-  useSettingsExtras({ readPreviewValues, subscribePreviewValues, toolWorld: snapshots.toolWorld });
+  const subscribePreview = useCallback((listener: () => void) => playStore.subscribe(listener), [playStore]);
+  useSettingsExtras({ readPreview, subscribePreview, toolWorld: snapshots.toolWorld });
   useHelpWorldSource(snapshots.helpToolWorld, snapshots.helpAuthoredWorld, {
     lean: 'game', game: snapshots.helpGameWorld, supporterCopy: () => supporterCopy, carriedSupporterCopy: () => playStore.get('carriedSupporterCopy'),
   });

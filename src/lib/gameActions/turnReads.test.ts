@@ -3,9 +3,10 @@ import type { AiEndpointTarget, AiSettingsSnapshot } from '@/lib/aiRequest/aiReq
 import { defaultEndpointSamplerOverrides } from '@/lib/endpointSamplers';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
-import type { PlayWorld } from '@/lib/playReads';
+import type { PlayState, PlayWorld } from '@/lib/playReads';
 import { readValue } from '@/lib/promptValues';
-import type { ChatMessage, Dictionary, GameLocation, WorldOverview } from '@/types';
+import type { ChatMessage, Dictionary, Effect, Entity, EntityStart, GameLocation, Item, PlayerStat, Skill, Stat, WorldOverview } from '@/types';
+import { oneRoutine } from '@/test/routines';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
 import { createTurnReadBook, turnReadsOver, type TurnReadSettings } from './turnReads';
@@ -67,6 +68,23 @@ const setup = (options: { world?: WorldOverview; history?: ChatMessage[]; books?
     port: { settings: () => port.current, openingCue: () => 'CUE' },
   });
   return { playStore, port, reads, setWorld: (world: PlayWorld) => set(inputs(world)) };
+};
+
+/** A world with a played hero, one character at each place, and something for every part of the turn. */
+const fullWorld = (): PlayWorld => {
+  const at = (place: string): EntityStart => ({ id: `at-${place}`, place, weight: 1, schedule: [] });
+  const person = (id: string, name: string, place: string): Entity =>
+    ({ id, name, kind: 'unique', locations: [place], routines: oneRoutine([at(place)], 'anywhere') });
+  const calm = { id: 'calm', name: 'Calm', value: 5, min: 0, max: 10 } as Stat;
+  const bell: Item = { id: 'bell', name: 'Brass Bell', equipRequires: [], modifiers: [{ id: 'm', kind: 'stat', statId: 'calm', facet: 'value', amount: 1, when: 'owned' }] };
+  const chill: Effect = { id: 'chill', name: 'Chill', description: 'Cold to the bone.', duration: { kind: 'permanent' }, modifiers: [] } as unknown as Effect;
+  const ring: Skill = { id: 'ring', name: 'Ring', description: '', target: 'self', rows: [{ id: 'r', kind: 'stat', statId: 'calm', facet: 'value', amount: 2 }] } as unknown as Skill;
+  return {
+    ...worldWith(overview()), items: [bell], effects: [chill], skills: [ring], playStats: [calm],
+    playEntities: [{ ...person('hero', 'Aria', 'harbor'), skills: ['ring'] }, person('wren', 'Wren', 'harbor'), person('bram', 'Bram', 'market')],
+    bodies: [{ id: 'body', name: 'Body', entries: [], backdrop: { kind: 'none' }, aspect: 1 }] as unknown as PlayWorld['bodies'],
+    slots: [{ id: 's1', name: 'Left Claw' }, { id: 's2', name: 'Tail' }],
+  };
 };
 
 const texts = (messages: ChatMessage[]) => messages.map((message) => message.content);
@@ -149,5 +167,77 @@ describe('the prompt build', () => {
     expect(readValue(reads.contextValues(), '<LOCATION>')).toContain('Harbor');
     playStore.set('currentLocation', market);
     expect(readValue(reads.contextValues(), '<LOCATION>')).toContain('Market');
+  });
+});
+
+describe('the turn the previews draw', () => {
+  const played = () => {
+    const game = setup();
+    game.setWorld(fullWorld());
+    const { playStore } = game;
+    playStore.set('personaRef', { source: 'world', entityId: 'hero' });
+    playStore.set('globalStats', [{ id: 'calm', name: 'Calm', value: 5, min: 0, max: 10 } as PlayerStat]);
+    playStore.set('entityPositions', { wren: 'harbor', bram: 'market' });
+    playStore.set('weather', 'snow');
+    playStore.set('itemInstances', [{ id: 'i1', item: { kind: 'item', itemId: 'bell' }, where: { kind: 'you' }, quantity: 1, visibility: 'visible' }]);
+    playStore.set('modifiers', { hero: [{ copyId: 'c1', origin: { kind: 'effect', effectId: 'chill' }, startedAt: 0, values: {} }] });
+    return game;
+  };
+
+  it('reads each part from the game', () => {
+    const turn = played().reads.previewTurn();
+    expect(turn.slots).toEqual(['Left Claw', 'Tail']);
+    expect(turn.weather.current).toBe('snow');
+    expect(turn.statItems).toEqual(['Brass Bell']);
+    expect(turn.heldEffects).toContain('Chill');
+    expect(turn.skills.map(({ rows }) => rows.map((row) => row.name))).toEqual([['Ring']]);
+    expect(turn.skillStats).not.toEqual([]);
+    expect(turn.statRequest.targets).not.toEqual([]);
+    expect(turn.present.map(({ entity }) => entity.name)).toEqual(['Wren']);
+    expect(turn.moves.map(({ name }) => name)).toEqual(['Wren']);
+  });
+
+  it('follows the player to another place', () => {
+    const { playStore, reads } = played();
+    playStore.set('currentLocation', market);
+    expect(reads.previewTurn().present.map(({ entity }) => entity.name)).toEqual(['Bram']);
+  });
+
+  it('leaves out a queued Skill, which has no result to tell yet', () => {
+    const { playStore, reads } = played();
+    const facts = { kind: 'skill', user: { kind: 'you' }, skill: { id: 'ring', name: 'Ring' } };
+    const entry = (id: string, over = {}) => ({ id, facts: { ...facts, ...over }, count: 1, snapshots: [] });
+    playStore.set('actionList', [entry('w1'), entry('u1', { outcome: 'hit' })] as unknown as PlayState['actionList']);
+    expect(reads.previewTurn().toldActions.map((told) => told.facts)).toEqual([{ ...facts, outcome: 'hit' }]);
+  });
+
+  it('asks a runtime character to move only while the scene list holds it', () => {
+    const { playStore, reads } = played();
+    const pip = { id: 'pip', name: 'Pip', kind: 'unique', locations: ['harbor'], routines: oneRoutine([{ id: 'at-pip', place: 'harbor', weight: 1, schedule: [] }], 'anywhere') } as Entity;
+    playStore.set('discoveredEntities', [{ entity: pip, locationId: 'harbor', sourceTurnId: 't1' }]);
+    playStore.set('entityPositions', { wren: 'harbor', bram: 'market', pip: 'harbor' });
+    const asked = (entities: string[]) => {
+      playStore.set('fullMessageHistory', [{ role: 'assistant', content: JSON.stringify({ narration: 'n', turnId: 't1', entities }) }]);
+      return reads.previewTurn().moves.map(({ name }) => name);
+    };
+    expect(asked(['Pip'])).toEqual(['Wren', 'Pip']);
+    expect(asked(['Wren'])).toEqual(['Wren']);
+  });
+
+  it('names no rolled Skill effects when the Skill Updates prompt is empty', () => {
+    const { port, reads } = played();
+    port.current = { ...port.current, settings: settingsOf({ skillUsesPrompt: '' }) };
+    expect(reads.previewTurn().skillStats).toEqual([]);
+  });
+
+  it('asks for the JSON shape on an endpoint that refused JSON, and shows the live stat values', () => {
+    const { port, playStore, reads } = played();
+    const refused = { ...endpoint(32000), reasoning: { ...UNKNOWN_REASONING_CAPABILITY, structuredOutput: false } };
+    port.current = { ...port.current, settings: settingsOf({ resolveEndpointForKind: () => refused }) };
+    const { statRequest } = reads.previewTurn();
+    expect(statRequest.textPass).toBeFalsy();
+    const sent = reads.statRequestFor(playStore.snapshot(), [], [], {});
+    expect(sent.textPass).toBe(true);
+    expect(readValue(statRequest.context, '<STATS DESCRIPTION>')).toContain('Calm');
   });
 });

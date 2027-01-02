@@ -4,6 +4,7 @@ import { Columns2, Maximize2, Square } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HintInfo } from '@/components/SettingsRows';
+import type { PreviewTurn } from '@/lib/previewValuePool';
 import type { TokenValues } from '@/lib/promptValues';
 import { ANATOMY_RUN_ATTR, RequestAnatomyView, type AnatomyViewMode } from '@/components/game/RequestAnatomyView';
 import { applyAnchor, captureAnchor, type ScrollAnchor } from '@/components/prompt/previewScrollSync';
@@ -45,6 +46,7 @@ export function RequestAnatomyPanel({
   description,
   prompts,
   values,
+  turn,
   settings,
   mode,
   onModeChange,
@@ -58,6 +60,8 @@ export function RequestAnatomyPanel({
   description: string;
   prompts: AnatomyPreviewPrompts;
   values: TokenValues;
+  /** The running game's turn. Absent, the hub draws the example turn. */
+  turn?: PreviewTurn;
   settings: AnatomyPreviewSettings;
   /** Which view is showing. Held by the caller, so a trip into an editor and back keeps it. */
   mode: AnatomyViewMode;
@@ -76,8 +80,8 @@ export function RequestAnatomyPanel({
     }
   };
   const requests = useMemo(
-    () => buildAnatomyHub(tab, prompts, values, ALL_CONDITIONS, settings),
-    [tab, prompts, values, settings],
+    () => buildAnatomyHub(tab, prompts, values, ALL_CONDITIONS, settings, turn),
+    [tab, prompts, values, settings, turn],
   );
   // The same split the prompt editors offer, on the same shared preference: full screen, wide enough, and
   // the author's own pin. Measured rather than assumed, since the rail keeps its width beside the panel;
@@ -176,6 +180,7 @@ export function RequestAnatomyPanel({
               )}
               <RequestAnatomyView
                 blocks={request.blocks}
+                responseSchema={request.responseSchema}
                 mode={paneMode}
                 type={request.type}
                 onJump={onJump}

@@ -1685,7 +1685,9 @@
     "systemPromptHint": "Sent first, as one block that sets the AI's rules",
     "noSystemPrompt": "This request had no system prompt.",
     "messages": "Messages",
-    "messagesHint": "The conversation the AI continues"
+    "messagesHint": "The conversation the AI continues",
+    "jsonShape": "JSON Reply Shape",
+    "jsonShapeHint": "Sent as a request setting, not a message"
   },
   "toolRounds": {
     "failure": {
@@ -3483,7 +3485,8 @@
     "moveCheckSuggest": "Sent after the narration. Player Move: Narration follows unless the answer is no.",
     "narratedMove": "Sent after Player Move: Check, unless its answer is no. The move applies before the rest of the turn.",
     "locationSuggest": "Sent after Player Move: Check, unless its answer is no. The move is offered, and you choose whether to take it.",
-    "entityLocation": "Sent once with the location request, for every entity that can follow you. This example is {{name}}."
+    "entityLocation": "Sent once with the location request, for every entity that can follow you. This example is {{name}}.",
+    "entityLocationLive": "Sent once with the location request, for every entity that can follow you."
   },
   "crashReport": {
     "stoppedWorking": "Formamorph stopped working."

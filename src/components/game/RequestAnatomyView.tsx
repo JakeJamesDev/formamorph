@@ -6,6 +6,7 @@ import type { AIRequestType } from '@/types';
 import { CHIP_BASE } from '@/components/Chip';
 import { TokenChip } from '@/components/prompt/TokenChip';
 import { promptVocabulary } from '@/lib/chipVocabulary';
+import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
 import type { PromptTab } from '@/lib/promptGroups';
 import { resolveChipJump, resolveContextJump, resolvePromptJump, type PromptJumpTarget } from '@/lib/promptJump';
 import {
@@ -133,6 +134,8 @@ function contextJumpText(tab: PromptTab, hint: string): string {
 
 export interface RequestAnatomyViewProps {
   blocks: AnatomyBlock[];
+  /** The JSON shape sent beside the messages, drawn as its own region after them. Absent, no region. */
+  responseSchema?: ResponseSchema;
   mode: AnatomyViewMode;
   /** Which kind of request these blocks are, so a click resolves to the prompt that owns the run. */
   type?: AIRequestType;
@@ -421,7 +424,7 @@ function Region({ title, hint, children }: { title: string; hint: string; childr
   );
 }
 
-export function RequestAnatomyView({ blocks, mode, type, onJump, renderText, plain, className }: RequestAnatomyViewProps) {
+export function RequestAnatomyView({ blocks, responseSchema, mode, type, onJump, renderText, plain, className }: RequestAnatomyViewProps) {
   const { t } = useTranslation('game');
   const jumpTo = useMemo(
     () => (onJump && type
@@ -498,6 +501,11 @@ export function RequestAnatomyView({ blocks, mode, type, onJump, renderText, pla
           ))}
         </div>
       </Region>
+      {responseSchema && (
+        <Region title={t(($) => $.game.requestAnatomy.jsonShape)} hint={t(($) => $.game.requestAnatomy.jsonShapeHint)}>
+          <pre className="whitespace-pre-wrap break-words font-mono text-meta">{JSON.stringify(responseSchema.schema, null, 2)}</pre>
+        </Region>
+      )}
     </div>
   );
 }

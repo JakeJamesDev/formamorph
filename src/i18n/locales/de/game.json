@@ -1679,7 +1679,9 @@
     "systemPromptHint": "Wird zuerst gesendet, als ein Block, der die Regeln der KI festlegt",
     "noSystemPrompt": "Diese Anfrage hatte keinen System-Prompt.",
     "messages": "Nachrichten",
-    "messagesHint": "Das Gespräch, das die KI fortsetzt"
+    "messagesHint": "Das Gespräch, das die KI fortsetzt",
+    "jsonShape": "JSON-Antwortform",
+    "jsonShapeHint": "Wird als Einstellung der Anfrage gesendet, nicht als Nachricht"
   },
   "toolRounds": {
     "failure": {
@@ -3440,7 +3442,8 @@
     "moveCheckSuggest": "Wird nach der Erzählung gesendet. „Ortswechsel: Erzählung“ folgt, außer die Antwort ist Nein.",
     "narratedMove": "Wird nach „Ortswechsel: Prüfung“ gesendet, außer deren Antwort ist Nein. Der Ortswechsel gilt vor dem Rest des Zugs.",
     "locationSuggest": "Wird nach „Ortswechsel: Prüfung“ gesendet, außer deren Antwort ist Nein. Der Ortswechsel wird angeboten, und du entscheidest, ob du ihn annimmst.",
-    "entityLocation": "Wird einmal mit der Ortsanfrage gesendet, für jede Entität, die dir folgen kann. Dieses Beispiel ist {{name}}."
+    "entityLocation": "Wird einmal mit der Ortsanfrage gesendet, für jede Entität, die dir folgen kann. Dieses Beispiel ist {{name}}.",
+    "entityLocationLive": "Wird einmal mit der Ortsanfrage gesendet, für jede Entität, die dir folgen kann."
   },
   "crashReport": {
     "stoppedWorking": "Formamorph funktioniert nicht mehr."

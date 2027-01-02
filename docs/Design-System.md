@@ -2020,6 +2020,44 @@ The reference's mobile section selector previews the current prompt's sections; 
 
 Prompt and section labels reuse the production registry. The reference's title and selector label name their controls; it adds no instructional prose.
 
+## Pattern: Request Anatomy
+
+**Purpose:** Show one whole request as labeled blocks, and keep what is a message apart from what is a request setting.
+
+**Approved:** the JSON Reply Shape block, from the Locked Prompt Chips mock, on 2027-01-01.
+
+### Composition
+
+- 🧱 **One bordered block per part, in the order the request sends them.** System Prompt comes first, then Messages, then JSON Reply Shape. Each block has a quiet header with its title and a one-line hint.
+- 🧾 **JSON Reply Shape shows raw JSON.** It uses the mono font at `text-meta` and wraps, so the block never scrolls sideways.
+- ⚙️ **Its hint says that it is a request setting.** It carries no role label, because it is not a message.
+- 🖱️ **Nothing in it is a link.** The player can't edit the shape, so it has no highlight and no hover state.
+
+### Production mapping
+
+| Part | Component |
+| --- | --- |
+| The blocks | [`RequestAnatomyView`](../src/components/game/RequestAnatomyView.tsx) |
+| The panel in Settings → Prompts | [`RequestAnatomyPanel`](../src/components/modals/RequestAnatomyPanel.tsx) |
+| The request it draws | [`buildAnatomyHub`](../src/lib/anatomyPreview.ts) |
+
+### Responsive behavior
+
+The blocks stack in one column at every width. Long JSON lines wrap inside the block.
+
+### State reference
+
+| State | Presentation |
+| --- | --- |
+| The request sends a JSON shape | The block shows after Messages, in both **Chips** and **Preview** |
+| The request sends none | No block |
+
+The [live reference](../src/components/design-system/RequestAnatomyReference.tsx) shows the production view over a sample Item Pick request. Open `#dev?modal=designSystem&tab=request-anatomy`.
+
+### Writing review
+
+The title and hint are catalog strings. The sample messages are sample content and exempt.
+
 ## Pattern: Owner Flyouts
 
 **Purpose:** Pick one entity from the world's entity groups, or one location from its location tree, without leaving the tab.

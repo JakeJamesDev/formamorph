@@ -69,6 +69,7 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 | Q34 | In a running game, Locked Chip previews use the game's own data. Ticket 10 builds this once for every Locked Chip; until then they show the example turn (spec session, 2027-01-02) |
 | Q35 | The World Editor warning counts what its chip would name: items with a stat row of their own, and Skills that the Skill Effects chip lists. An item that only applies an Effect with stat rows is not named today, so it shows no warning. A stat prompt that is unchecked or blank shows none (spec session, 2027-01-02) |
 | Q36 | The thinking mode test measures an empty action box with listed actions as its own case. A mode can win and still keep an empty box unsendable, if those turns read badly. The planner does not get the listed actions in this spec (spec session, 2027-01-02) |
+| Q37 | In a new message, a `## ` heading is a chip Header with its format set to Markdown. A plain label, such as "Recap:", is Prepend text. Neither is restyled (spec session, 2027-01-02) |
 
 ## User Stories
 
@@ -199,7 +200,7 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 - New chips carry the data these messages need: the recap, the last narration, the character's identity, stats, diary and stance, the scene, the intentions, and the others present. A piece that is absent today when empty is absent as a chip too.
 - The character's identity chip covers both cases, a known entity and one that the Director introduced. Its text is locked, because the two cases say different things.
 - The image tag prompt gains a user message. It is stored where that prompt is stored today, outside the preset.
-- The new user messages and helper prompts read the same in every built-in preset. They are not restyled, because the app sends the same text in every preset today. Their labels are Prepend text, not Headers.
+- The new user messages and helper prompts read the same in every built-in preset. They are not restyled, because the app sends the same text in every preset today. Their plain labels are Prepend text. A `## ` heading is a Header with its format set to Markdown, so the text that is sent stays the same (Q37).
 
 ### Helper prompts
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { PromptNavigationReference } from '@/components/design-system/PromptNavigationReference';
+import { RequestAnatomyReference } from '@/components/design-system/RequestAnatomyReference';
 import { OwnerFlyoutReference } from '@/components/design-system/OwnerFlyoutReference';
 import { BreadcrumbPickerReference } from '@/components/design-system/BreadcrumbPickerReference';
 import { ItemIconPickerReference } from '@/components/design-system/ItemIconPickerReference';
@@ -470,6 +471,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Prompt Navigation',
     description: 'Nested prompt selection and independent scrolling',
     Component: PromptNavigationReference,
+  },
+  {
+    id: 'request-anatomy',
+    label: 'Request Anatomy',
+    description: 'A request’s system prompt, messages, and JSON shape',
+    Component: RequestAnatomyReference,
   },
   {
     id: 'narration-turn',

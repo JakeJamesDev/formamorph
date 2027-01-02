@@ -1110,7 +1110,7 @@
     "chipsTab": "Chips",
     "previewTab": "Vista previa",
     "neverSent": "Tu configuración actual nunca envía esta solicitud, así que no hay nada que mostrar",
-    "howToRead": "Muestra la solicitud que envía tu configuración actual.\n\n- La pestaña **Chips** muestra tu plantilla, con cada valor reemplazado por su chip. Los chips con borde punteado son partes que se completan por ti. Haz clic en uno para abrir su prompt.\n- La pestaña **Vista previa** muestra el texto completo de la solicitud. Las partes resaltadas son texto que escribiste. Haz clic en una para abrir el editor donde lo escribiste.\n- No se envían los mensajes de opciones de configuración que están desactivadas",
+    "howToRead": "Muestra la solicitud que envía tu configuración actual.\n\n- La pestaña **Chips** muestra tu plantilla, con cada valor reemplazado por su chip. Los chips con borde punteado son partes que se completan por ti. Haz clic en uno para abrir su prompt.\n- La pestaña **Vista previa** muestra el texto completo de la solicitud. Las partes resaltadas son texto que escribiste. Haz clic en una para abrir el editor donde lo escribiste.\n- No se envían los mensajes de opciones de configuración que están desactivadas\n- El bloque **Forma JSON de la respuesta** muestra el JSON que debe cumplir la respuesta. Solo algunos prompts lo envían.",
     "showOneView": "Mostrar una vista a la vez",
     "showSideBySide": "Mostrar chips y vista previa lado a lado",
     "viewFullScreen": "Ver en pantalla completa"

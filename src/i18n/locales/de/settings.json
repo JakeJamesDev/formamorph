@@ -1099,7 +1099,7 @@
     "chipsTab": "Chips",
     "previewTab": "Vorschau",
     "neverSent": "Deine aktuellen Einstellungen senden diese Anfrage nie, daher gibt es nichts anzuzeigen",
-    "howToRead": "Zeigt die Anfrage, die deine aktuellen Einstellungen senden.\n\n- Der Tab **Chips** zeigt deine Vorlage, in der jeder Wert durch seinen Chip ersetzt ist. Gestrichelte Chips sind Teile, die für dich ausgefüllt werden. Klick auf einen, um seinen Prompt zu öffnen.\n- Der Tab **Vorschau** zeigt den vollständigen Text der Anfrage. Die hervorgehobenen Teile sind Text, den du eingegeben hast. Klick auf einen, um den Editor zu öffnen, in dem du ihn eingegeben hast.\n- Nachrichten aus ausgeschalteten Einstellungen werden nicht gesendet",
+    "howToRead": "Zeigt die Anfrage, die deine aktuellen Einstellungen senden.\n\n- Der Tab **Chips** zeigt deine Vorlage, in der jeder Wert durch seinen Chip ersetzt ist. Gestrichelte Chips sind Teile, die für dich ausgefüllt werden. Klick auf einen, um seinen Prompt zu öffnen.\n- Der Tab **Vorschau** zeigt den vollständigen Text der Anfrage. Die hervorgehobenen Teile sind Text, den du eingegeben hast. Klick auf einen, um den Editor zu öffnen, in dem du ihn eingegeben hast.\n- Nachrichten aus ausgeschalteten Einstellungen werden nicht gesendet\n- Der Block **JSON-Antwortform** zeigt das JSON, dem die Antwort entsprechen muss. Nur manche Prompts senden eines.",
     "showOneView": "Jeweils eine Ansicht anzeigen",
     "showSideBySide": "Chips und Vorschau nebeneinander anzeigen",
     "viewFullScreen": "Im Vollbild anzeigen"

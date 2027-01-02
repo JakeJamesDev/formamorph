@@ -43,6 +43,18 @@ describe('RequestAnatomyView', () => {
     expect(within(region('Messages')).queryByText(/You are the narrator/)).toBeNull();
   });
 
+  it('shows the JSON shape in its own region after the messages, with nothing in it to click', () => {
+    const schema = { type: 'object' as const, properties: { Calm: { type: 'integer' as const } }, required: ['Calm'], additionalProperties: false as const };
+    const { container, rerender } = render(<RequestAnatomyView blocks={BLOCKS} responseSchema={{ name: 'stats', schema }} mode="chips" onJump={() => {}} />);
+    const shape = region('JSON Reply Shape');
+    expect(shape.querySelector('pre')!.textContent).toBe(JSON.stringify(schema, null, 2));
+    expect(within(shape).getByText('Sent as a request setting, not a message')).toBeInTheDocument();
+    expect(within(shape).queryAllByRole('button')).toEqual([]);
+    expect([...container.querySelectorAll('section')].at(-1)).toBe(shape);
+    rerender(<RequestAnatomyView blocks={BLOCKS} mode="chips" />);
+    expect(screen.queryByRole('heading', { name: 'JSON Reply Shape' })).toBeNull();
+  });
+
   it('names each authored run by the editor that owns it', () => {
     render(<RequestAnatomyView blocks={BLOCKS} mode="resolved" />);
     for (const label of ['System Prompt', 'Recap Message', 'Now Message']) {

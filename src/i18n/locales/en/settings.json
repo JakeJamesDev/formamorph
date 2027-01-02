@@ -1100,7 +1100,7 @@
     "chipsTab": "Chips",
     "previewTab": "Preview",
     "neverSent": "Your current settings never send this request, so there's nothing to show",
-    "howToRead": "Shows the request your current settings send.\n\n- The **Chips** tab shows your template, with each value replaced by its chip. Dashed chips are parts filled in for you. Click one to open its prompt.\n- The **Preview** tab shows the full text of the request. The highlighted parts are text you typed. Click one to open the editor you typed it in.\n- Messages from settings that are off aren't sent",
+    "howToRead": "Shows the request your current settings send.\n\n- The **Chips** tab shows your template, with each value replaced by its chip. Dashed chips are parts filled in for you. Click one to open its prompt.\n- The **Preview** tab shows the full text of the request. The highlighted parts are text you typed. Click one to open the editor you typed it in.\n- Messages from settings that are off aren't sent\n- The **JSON Reply Shape** block shows the JSON the reply must match. Only some prompts send one.",
     "showOneView": "Show one view at a time",
     "showSideBySide": "Show chips and preview side by side",
     "viewFullScreen": "View full screen"

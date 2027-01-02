@@ -191,7 +191,7 @@ describe('Settings → Prompts output limit', () => {
     openPrompts({ initialPromptTab: 'narration' });
 
     await waitFor(() => expect(anatomy.build).toHaveBeenCalledWith(
-      'narration', expect.anything(), expect.anything(), expect.anything(), expect.objectContaining({ maxTokens: undefined }),
+      'narration', expect.anything(), expect.anything(), expect.anything(), expect.objectContaining({ maxTokens: undefined }), undefined,
     ));
     expect(document.body.textContent).not.toMatch(/Write at most \d+ short paragraphs\./);
   });
