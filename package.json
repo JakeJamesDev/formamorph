@@ -19,6 +19,7 @@
     "typecheck": "node node_modules/@typescript/native/bin/tsc --noEmit",
     "test": "node scripts/runTests.mjs run",
     "test:watch": "vitest",
+    "record:requests": "node scripts/recordRequests.mjs",
     "test:ledger": "node scripts/testLedger.mjs",
     "coverage": "vitest run --coverage",
     "test:e2e": "playwright test",

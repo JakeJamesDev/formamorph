@@ -12,7 +12,7 @@ Spec: `docs-internal/specs/locked-prompt-chips/spec.md` ("Worlds"; Q16; story 44
 In the World Editor, a world with its own stat prompt gets a warning when that prompt lacks an effects chip that the world needs.
 
 - It shows for Item Effects when the world has items that move stats, and for Skill Effects when it has Skills that move stats.
-- It uses the notice from ticket 04, with an Add button per missing chip.
+- It uses the notice from ticket 04, below the prompt text as in screen 8 of the [mock](../mock.html), with an Add button per missing chip.
 - It says what can go wrong: the AI may count the change a second time.
 - It blocks no save, export or play. It does not show for a world without its own stat prompt.
 

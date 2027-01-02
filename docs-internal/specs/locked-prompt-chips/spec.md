@@ -27,7 +27,9 @@ Presets that already exist get each chip placed once, where its text is sent tod
 
 ## Rulings
 
-Q1 to Q23 were settled with the user on 2027-01-01. Q24 to Q28 were settled the same day, after a review of this spec.
+Q1 to Q23 were settled with the user on 2027-01-01. Q24 to Q28 were settled the same day, after a review of this spec. Q29 to Q33 were settled the same day, from the [mock](mock.html).
+
+The mock is the approved look. Its labels, chip names, chip colors and warning text are placeholders.
 
 | # | Ruling |
 |---|---|
@@ -59,6 +61,11 @@ Q1 to Q23 were settled with the user on 2027-01-01. Q24 to Q28 were settled the 
 | Q26 | The equipment rules inside the Inventory reply format stay locked |
 | Q27 | In a Steam build, the Request Anatomy shows the Steam content rule, read-only. The steam-build spec owns that work |
 | Q28 | An empty helper prompt turns its helper off |
+| Q29 | Each World Editor generate button becomes a split button. The face generates. The arrow opens a menu with Edit Prompt and Options |
+| Q30 | The image tags button becomes the same split button, so every generate button works the same way |
+| Q31 | The Request Anatomy shows the JSON shape as raw JSON. The user approved this new block |
+| Q32 | A missing-chip warning sits below the prompt text, so that removing a chip moves no other chip |
+| Q33 | The Turn Plan field shows only while Thinking is Planning or Staged, as the Inline Plan field shows only while it is Inline |
 
 ## User Stories
 
@@ -174,7 +181,9 @@ Q1 to Q23 were settled with the user on 2027-01-01. Q24 to Q28 were settled the 
 
 ### Narration message
 
-- Narration gains three message fields beside Direction, Actions and Effects: **Skills**, **Inline Plan** and **Turn Plan**. Skills holds the Skills chip. Turn Plan holds the Turn Plan chip with its introduction. Inline Plan is plain text and shows while Thinking is Inline.
+- The Actions field of this spec is **Since Last Turn Message** in the app. It sits with Direction and Effects on Narration's Messages page, not beside the user message.
+- That page gains three fields: **Skills**, **Inline Plan** and **Turn Plan**. Skills holds the Skills chip. Turn Plan holds the Turn Plan chip with its introduction, and shows while Thinking is Planning or Staged (Q33). Inline Plan is plain text and shows while Thinking is Inline.
+- A hidden field keeps its text.
 - They follow the user message in the order the app sends today: user message, Direction, Actions, Effects, Skills, Inline Plan, Turn Plan. The built-in request stays the same byte for byte, until Q4 changes a mode.
 - The Actions field holds the Listed Actions chip and the Effects field holds the Held Effects chip, each under the author's line. A field is sent only when the turn has actions or effects to list. An empty field sends nothing.
 - The Skills and Turn Plan chips are also offered in the user message. An author moves one by placing it there and clearing its field.
@@ -195,10 +204,11 @@ Q1 to Q23 were settled with the user on 2027-01-01. Q24 to Q28 were settled the 
 - Item description, player description and AI description each get their own request type. FormamorphServer must accept the three types before the app is released, because it keeps a fixed list of prompt types and stores an unknown one as empty. It keeps the old description type for older apps.
 - Item description also gets a user message, with the narration chip and a new Item chip. The summary and description buttons send only the author's text, so they get no user message.
 - Two chips fill in the character or place wording in the description prompts: **Subject** ("this character") and **Subject Details** (what to cover). Subject is the chip that the image tag prompt already has.
-- A World Editor helper opens from a small control beside its button. The dialog has the text and an Options page, built from the components that Settings uses. The write goes to the active preset. A built-in preset is read-only there and offers Duplicate.
+- Each World Editor generate button becomes a split button in the look of the Markdown toolbar's split buttons (Q29). The face generates, as today. The arrow opens a menu with Edit Prompt and Options. Both open one dialog, each on its own page. The arrow stays on while the face is off or a request runs. The dialog has the text and an Options page, built from the components that Settings uses. The write goes to the active preset. A built-in preset is read-only there and offers Duplicate.
 - These helpers keep their current sampler pins as defaults. Item description ships with Inventory's pins and its own 80-token limit, and it joins the prompts that have a Max Output row. With default options its request is the same as today.
 - The summary and description prompts no longer force reasoning off. Their reasoning switch ships off. The image tag prompt keeps reasoning off.
-- An empty item description prompt sends no request, so new items get no written description. An empty World Editor helper prompt disables its button, with a tip that says why.
+- An empty item description prompt sends no request, so new items get no written description. An empty World Editor helper prompt disables the face of its button, with a tip that says why.
+- The image tags button becomes the same split button (Q30). Its dialog holds the image tag prompt and its user message, with no Options page, because that prompt has no options of its own. Settings keeps its editor, and both edit the same stored text.
 
 ### Placement in presets that exist
 
@@ -220,6 +230,7 @@ Q1 to Q23 were settled with the user on 2027-01-01. Q24 to Q28 were settled the 
 - No world is changed on load. The shipped stat prompt that an author starts from holds the effects chips, so new world prompts have them.
 - A world's narration and choices prompts get no Locked Chip. Narration's chips sit in the preset's message fields.
 - The notice for a missing effects chip shows only when the world has items or Skills that move stats. The same notice component serves a missing reply format in Settings, and a missing Skills chip in Skill Updates, because its replies must use the names in that list. It does not show for an empty prompt that is off.
+- The notice sits below the prompt text (Q32).
 - The notice never blocks a save, an export or a request.
 - A world whose prompt holds a new chip or the escaped affix spelling needs a new world format, so that an older app refuses it with its usual message. The number follows the existing content format rules.
 
@@ -227,7 +238,7 @@ Q1 to Q23 were settled with the user on 2027-01-01. Q24 to Q28 were settled the 
 
 - The example turn gains items with effects, a Skill with effects, a world with slots, and Skill outcomes, so that every Locked Chip has a value.
 - A chip run is drawn as a chip, as the other chips are. The label for added thinking instructions stays only where it is true.
-- The JSON shape shows as its own block after the messages, marked as a request setting and not as a message. It comes from the same schema the request sends.
+- The JSON shape shows as its own block after the messages, marked as a request setting and not as a message. It is raw JSON (Q31), from the same schema the request sends.
 - The World Editor's prompt tabs draw the same hub from the world's own prompt and the world's own data, with the active preset for the rest.
 
 ### Export shape

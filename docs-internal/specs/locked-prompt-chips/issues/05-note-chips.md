@@ -22,7 +22,7 @@ Three notes that the app adds become chips with editable text around live data.
 - Stat Updates gets the JSON request's wording of the Skill Effects note, and Stat Pick gets its own. The rows fill in per request.
 - The plain-text stat prompts of the built-in presets hold the chips too, with their own wording.
 - An empty Stat Updates prompt gets the chips, because it is still sent.
-- Equipment Slots is empty in a world without Bodies and in the plain-text request. The slot rules inside the Inventory reply format stay as they are.
+- Equipment Slots is empty in a world without Bodies and in the plain-text request. The slot rules inside the Inventory reply format stay as they are. The [mock](../mock.html) draws this chip in the user message. The system prompt is the right place, because the text is sent there today.
 - The shipped stat prompt that a world author starts from holds the two effects chips. No existing world is changed.
 - A world that holds one of the new chips needs the new world format. Format 16 is unreleased, so add the signal there if that is still true. Otherwise add a format. Check whether the server's copy of the format list needs the same signal, and report it.
 

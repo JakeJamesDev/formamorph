@@ -5,16 +5,19 @@ Blocked by: 05 — Effects and Slots Note Chips
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: high
 Model rationale: Named risk: it changes how the narration request is built in every thinking mode.
-Spec: `docs-internal/specs/locked-prompt-chips/spec.md` ("Narration message"; Q11 to Q13, Q24 and Q25; stories 19 to 27)
+Spec: `docs-internal/specs/locked-prompt-chips/spec.md` ("Narration message"; Q11 to Q13, Q24, Q25 and Q33; stories 19 to 27)
 
 ## What to build
 
 The author sees and controls all that the app adds to the narration message.
 
-**New message fields,** beside Direction, Actions and Effects:
+Screen 4 of the [mock](../mock.html) shows the approved look. The app calls the Actions field **Since Last Turn Message**.
+
+**New message fields,** on Narration's Messages page with Direction, Actions and Effects:
 - **Skills** holds the Skills chip.
 - **Inline Plan** is plain text. It shows while Thinking is Inline. Clearing it sends no plan.
-- **Turn Plan** holds the Turn Plan chip, with its introduction as Prepend. With no plan, nothing is sent.
+- **Turn Plan** holds the Turn Plan chip, with its introduction as Prepend. It shows while Thinking is Planning or Staged. With no plan, nothing is sent.
+- A hidden field keeps its text.
 
 **Chips in the fields that exist:**
 - Actions holds the Listed Actions chip, and Effects holds the Held Effects chip, each under the author's line.
@@ -38,6 +41,7 @@ Update the wiki pages on prompts and thinking.
 - [ ] Clearing Actions, Effects, Skills, Inline Plan or Turn Plan removes that text from the request in every mode.
 - [ ] With the Turn Plan chip in the user message and its field cleared, Planning and Staged send the plan once.
 - [ ] The same holds for the Skills chip in Inline, Planning and Staged.
+- [ ] Inline Plan shows only in Inline, and Turn Plan only in Planning and Staged. Changing the mode and back keeps their text.
 - [ ] The editor names the skipped messages in each mode, and the named ones are the ones missing from the request.
 - [ ] Each new chip shows in the Request Anatomy, and no run there is called a thinking instruction unless it is one.
 

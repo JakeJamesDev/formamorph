@@ -4,8 +4,8 @@ Status: ready-for-agent
 Blocked by: 08 — Planning User Messages
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: medium
-Model rationale: Judgment: it adds a new block for the JSON shape, a look that the Design System does not have yet.
-Spec: `docs-internal/specs/locked-prompt-chips/spec.md` ("Request Anatomy"; Q6; stories 47 to 50)
+Model rationale: Judgment: it adds a new block for the JSON shape, an approved look that the Design System does not have yet.
+Spec: `docs-internal/specs/locked-prompt-chips/spec.md` ("Request Anatomy"; Q6 and Q31; stories 47 to 50)
 
 ## What to build
 
@@ -18,7 +18,7 @@ The Request Anatomy in Settings shows all the text the app adds, and the JSON sh
 - The label for added thinking instructions stays only where it is true.
 - The Steam content rule is not part of this ticket: the steam-build spec adds it to the same preview builder. When that has landed, keep its text in place.
 
-The JSON block is a new visual pattern. Show the user a mock and get their approval before you add it to the Design System. Update the wiki page on prompts.
+The JSON block is raw JSON, as in screen 9 of the [mock](../mock.html). The user approved this new visual pattern on 2027-01-01. Add it to the Design System and the showcase. Update the wiki page on prompts.
 
 ## Acceptance criteria
 
@@ -27,4 +27,4 @@ The JSON block is a new visual pattern. Show the user a mock and get their appro
 - [ ] A click on each Locked Chip's run opens the field that holds it.
 - [ ] Frames in both themes at a desktop and a mobile width: `.scratch/frames/anatomy-json-<theme>-<width>.png`.
 
-For you: approve the look of the JSON block before it is built.
+For you: open the Request Anatomy of Stat Pick in Settings and read the JSON block.

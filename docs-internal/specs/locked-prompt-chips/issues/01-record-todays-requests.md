@@ -1,6 +1,6 @@
 # 01: Record Today's Requests
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium
@@ -23,7 +23,27 @@ Later tickets move text from the code into the prompts. This ticket records what
 
 ## Acceptance criteria
 
-- [ ] The recording is made from the unchanged app code, and the suite is green against it.
-- [ ] The suite fails when one character changes in any added text: a reply format, a note, the Skills block, the Inline plan or the plan introduction.
-- [ ] Each request type that the spec names has at least one recorded case. A list in the suite names them, and a missing one fails.
-- [ ] One command records the cases again, and it says which cases changed.
+- [x] The recording is made from the unchanged app code, and the suite is green against it. The landing changes no app file; `src/test/requestRecording/requestRecording.test.tsx` is green.
+- [x] The suite fails when one character changes in any added text: a reply format, a note, the Skills block, the Inline plan or the plan introduction. Seven one-character source changes each turned it red, then the source was restored.
+- [x] Each request type that the spec names has at least one recorded case. A list in the suite names them, and a missing one fails. With the Diary cases taken out of the recording, "records a Diary request" failed.
+- [x] One command records the cases again, and it says which cases changed. `npm run record:requests`: 133 changed cases named after a source change, 0 on unchanged code with a byte-equal file.
+
+## Landed
+
+The recording holds 7,958 cases. Later tickets compare against `src/test/requestRecording/recorded.json`.
+
+- A ticket that changes a request on purpose records again with `npm run record:requests` and reads the named cases.
+- The custom presets keep the prompt values of the first recording (`storedValues`). Recording again keeps them, so a later placement function runs on text stored before the change.
+- A preset with a blank pass prompt sends no such request. The suite guards that the case stays absent.
+
+**Not verified**
+
+- The recording holds the request the turn pass builds. It does not hold samplers, reasoning or endpoint. Tickets that keep "the same request with default options" need their own test for those.
+
+**For you**
+
+- Nothing to play. The ticket adds tests only.
+
+**Mutation check**
+
+- M1 bar-forbids: the line passes the test run's exit code to `npm`; a test would only mirror this 8-line script.
