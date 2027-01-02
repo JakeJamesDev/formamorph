@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { DEV_MODAL_TABS, DEV_MODALS } from './devRoutes';
+import { WORLD_ANATOMY_ROUTES } from '@/views/overviewPanelTabs';
 import { seedDevRouteFromEnv } from './devRouter';
 import { DEV_PUBLISH_SAMPLES } from './devPublishSample';
 import { BROWSE_TABS } from './browseTabs';
@@ -166,6 +167,10 @@ describe('dev-router coverage guard', () => {
 
   it('ledger lists exactly the preset-level entries the Prompts rail can show', () => {
     expect([...DEV_MODAL_TABS.settingsPromptPreset]).toEqual(PRESET_ROUTES);
+  });
+
+  it('ledger lists exactly the routes to a world prompt Anatomy', () => {
+    expect([...DEV_MODAL_TABS.worldPromptAnatomy]).toEqual(Object.keys(WORLD_ANATOMY_ROUTES));
   });
 
   it('ledger lists exactly the World Editor tabs the surface renders', () => {

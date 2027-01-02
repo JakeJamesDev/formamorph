@@ -2038,7 +2038,7 @@ Prompt and section labels reuse the production registry. The reference's title a
 | Part | Component |
 | --- | --- |
 | The blocks | [`RequestAnatomyView`](../src/components/game/RequestAnatomyView.tsx) |
-| The panel in Settings → Prompts | [`RequestAnatomyPanel`](../src/components/modals/RequestAnatomyPanel.tsx) |
+| The panel in Settings → Prompts and in the World Editor's custom prompts | [`RequestAnatomyPanel`](../src/components/modals/RequestAnatomyPanel.tsx) |
 | The request it draws | [`buildAnatomyHub`](../src/lib/anatomyPreview.ts) |
 
 ### Responsive behavior

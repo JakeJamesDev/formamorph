@@ -263,6 +263,9 @@ export const DEV_MODAL_TABS = {
   // (`#dev?modal=worldEditor&tab=overview&subtab=prompts`). `prompts` is Advanced only, and
   // Simple mode leaves one tab and no strip.
   worldEditorOverview: ['details', 'prompts'],
+  // One world prompt's Anatomy, over the same `subtab=…` slot (`#dev?modal=worldEditor&tab=overview&subtab=anatomyStats`).
+  // Needs an Advanced editor.
+  worldPromptAnatomy: ['anatomy', 'anatomyChoices', 'anatomyStats'],
   // The World Editor's stat panel does the same over the Stats tab
   // (`#dev?modal=worldEditor&tab=stats&subtab=code`). `descriptors` and `code` are Advanced only, so land
   // those on an Advanced editor.

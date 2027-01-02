@@ -752,14 +752,16 @@ interface StatRequestBase {
   quiet: boolean;
   itemNames?: readonly string[];
   skillStats?: readonly SkillStats[];
+  /** A preview's wider list for the Skill rows; the asked stats without it. */
+  skillRowStats?: readonly Pick<StatRequestTarget, 'id' | 'plainName'>[];
 }
 
 /** A stat request's chip values, with what the game itself changes: the items' names and each Skill's row over the `asked` stats. */
 const statChipValues = (
-  ctx: TokenValues, { statRequest, itemNames, skillStats }: StatRequestBase, asked: readonly StatRequestTarget[] = [],
+  ctx: TokenValues, { statRequest, itemNames, skillStats, skillRowStats }: StatRequestBase, asked: readonly StatRequestTarget[] = [],
 ): TokenValues => layerValues(ctx, statRequest?.context, {
   [ITEM_EFFECTS_CHIP]: itemNames?.join(', ') ?? '',
-  [SKILL_EFFECTS_CHIP]: skillStatRows(skillStats, asked),
+  [SKILL_EFFECTS_CHIP]: skillStatRows(skillStats, skillRowStats ?? asked),
 });
 
 /** The text pass's prompts. A side with no built-in text wording is sent as written. */
@@ -884,7 +886,7 @@ export const statPickPass: TurnPassRecord<StatRequestTarget[] | null> = {
     { system: input.prompts.statPick, user: input.prompts.statPickUser },
     { ctx: material.statCtx ?? material.ctx, narration: material.narration },
     {
-      statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats,
+      statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats, skillRowStats: material.skillRowStats,
       ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
     },
   ),
@@ -925,7 +927,7 @@ export const statUpdatesPass: TurnPassRecord<ReturnType<typeof parseStatUpdates>
       { system: input.prompts.statUpdates, user: input.prompts.statUpdatesUser, text: input.prompts.statText },
       { ctx: material.statCtx ?? material.ctx, action: material.effectiveAction, narration: material.narration },
       {
-        statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats,
+        statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats, skillRowStats: material.skillRowStats,
         ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
       },
     );

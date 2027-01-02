@@ -286,6 +286,8 @@ export interface TurnMaterial {
   skillScene?: SkillScene;
   /** The Skills whose stat changes the game lands itself, which the stat requests name. */
   skillStats?: readonly SkillStats[];
+  /** A preview's wider list for the Skill rows; the asked stats without it. */
+  skillRowStats?: readonly Pick<StatRequestTarget, 'id' | 'plainName'>[];
   /** The trimmed history the narration rides on; this turn's user message is appended to it. */
   trimmedHistory: ChatMessage[];
   /** Request Anatomy runs, one list per entry of `trimmedHistory`. Empty leaves the history unlabeled. */

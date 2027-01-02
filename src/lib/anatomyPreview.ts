@@ -242,6 +242,7 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
     statRequest: turn.statRequest,
     statItemNames: turn.statItems,
     skillStats: turn.skillStats,
+    skillRowStats: turn.skillRowStats,
     skillOutcomes: turn.skills,
     subject: exampleSubject(turn),
     subjects: { entityLocationAuto: turn.moves, entityLocationSuggest: turn.moves },

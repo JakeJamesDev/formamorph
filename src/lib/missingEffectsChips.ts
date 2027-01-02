@@ -17,6 +17,18 @@ interface EffectsWorld {
   entities?: readonly Pick<Entity, 'stats'>[];
 }
 
+/** The items that change a stat by themselves. */
+export const statMovingItems = (items: readonly Item[]): Item[] => items.filter(itemMovesStats);
+
+/** The Skills that change a stat the request can ask about, so an unpicked or deleted stat does not count. */
+export function statMovingSkills({ skills = [], effects = [], stats = [], entities = [] }: Omit<EffectsWorld, 'items'>): Skill[] {
+  const known = new Set([...stats, ...entities.flatMap((entity) => entity.stats ?? [])].map(({ id }) => id));
+  return skills.filter((skill) => {
+    const { own, reached } = skillStatIds(skill, effects);
+    return [...own, ...reached].some((id) => known.has(id));
+  });
+}
+
 /** The missing chips in the order of the shipped prompt. Empty while the world's stat prompt is off or blank. */
 export function missingEffectsChips(
   overview: WorldOverview, { items = [], skills = [], effects = [], stats = [], entities = [] }: EffectsWorld,
@@ -24,14 +36,8 @@ export function missingEffectsChips(
   const text = worldPrompt(overview, 'statUpdates');
   if (text === null) return [];
   const lacks = (chip: EffectsChip) => lacksShippedChip(text, SHIPPED_PROMPT_DEFAULTS.statUpdates, chip);
-  // The Skill Effects chip names only stats in the request, so an unpicked or deleted stat does not count.
-  const known = new Set([...stats, ...entities.flatMap((entity) => entity.stats ?? [])].map(({ id }) => id));
-  const movesStats = (skill: Skill) => {
-    const { own, reached } = skillStatIds(skill, effects);
-    return [...own, ...reached].some((id) => known.has(id));
-  };
   return [
-    ...(items.some(itemMovesStats) && lacks(ITEM_EFFECTS_CHIP) ? [ITEM_EFFECTS_CHIP] as const : []),
-    ...(skills.some(movesStats) && lacks(SKILL_EFFECTS_CHIP) ? [SKILL_EFFECTS_CHIP] as const : []),
+    ...(statMovingItems(items).length > 0 && lacks(ITEM_EFFECTS_CHIP) ? [ITEM_EFFECTS_CHIP] as const : []),
+    ...(statMovingSkills({ skills, effects, stats, entities }).length > 0 && lacks(SKILL_EFFECTS_CHIP) ? [SKILL_EFFECTS_CHIP] as const : []),
   ];
 }

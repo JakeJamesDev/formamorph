@@ -2961,6 +2961,9 @@
     "cannotDraw": "This browser can't draw the Weather Mask"
   },
   "worldDetailsManager": {
+    "promptView": "Prompt",
+    "anatomyView": "Anatomy",
+    "presetRun": "This text comes from the {{preset}} preset. Edit it in Settings → Prompts → {{prompt}}.",
     "status": {
       "used": "Used in this world",
       "unchecked": "Not used until you check it above",

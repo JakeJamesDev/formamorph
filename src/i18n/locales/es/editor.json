@@ -2810,6 +2810,9 @@
     "cannotDraw": "Este navegador no puede dibujar la máscara de clima"
   },
   "worldDetailsManager": {
+    "promptView": "Prompt",
+    "anatomyView": "Anatomía",
+    "presetRun": "Este texto viene del ajuste preestablecido {{preset}}. Edítalo en Ajustes → Prompts → {{prompt}}.",
     "status": {
       "used": "Se usa en este mundo",
       "unchecked": "No se usa hasta que lo marques arriba",

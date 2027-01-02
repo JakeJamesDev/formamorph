@@ -115,9 +115,9 @@ import { workflowOwnModels } from '@/lib/imageGen/comfyui';
 import { DEFAULT_IMAGE_FILE_NAME } from '@/lib/imageGen/fileName';
 import { PresetHeader } from '@/components/presetHeader/PresetHeader';
 import { presetHeaderActions } from '@/lib/presetHeaderActions';
-import { OPENING_SCENE_CUE, PROMPT_TEXT_DEFAULTS } from '../game/GamePrompts';
+import { PROMPT_TEXT_DEFAULTS } from '../game/GamePrompts';
 import { buildStyledValues } from '@/lib/sectionStyle';
-import { statTextFor } from '@/lib/statTextPrompts';
+import { useAnatomyHubInputs } from './useAnatomyHubInputs';
 import { isDesktop } from '@/lib/imageGen/desktop';
 import { fetchComfyMeta, DEFAULT_COMFY_WORKFLOW, type ComfyMeta } from '@/lib/imageGen/comfyui';
 import { fetchInvokeMeta, invokeConnectionMessage, encodersFor, vaesFor, PREFIXED_BASES, type InvokeMeta } from '@/lib/imageGen/invokeai';
@@ -438,7 +438,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     choicesEnabled,
     statUpdatesEnabled,
     locationChangeEnabled,
-    locationAutoApply,
+
     entityMovement,
     narrationVerbatimTurns,
     setNarrationVerbatimTurns,
@@ -573,7 +573,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     builtinPresets,
     activePresetId,
     activeSectionStyle,
-    statTextPrompts,
+
     presetPinnedToWorld,
     activePresetIsBuiltIn,
     selectPreset,
@@ -594,7 +594,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     importPreset,
     memoryDigests,
     sceneRecall,
-    timeContext,
+
     aiClock,
     toolsEnabled,
     autosaveEnabled,
@@ -1057,91 +1057,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   // Its own effect: the jump effect re-runs as soon as it clears `jumpChip`, which would cancel the reveal.
   useEffect(() => cancelEditorReveals, []);
 
-  // The generation settings the Anatomy hub draws under. Memoized alongside its prompts and its value pool
-  // so all three inputs are stable: a hub re-runs a turn's worth of assembly, and a fresh object on any of
-  // them would redo that for every unrelated state change in the modal.
-  const hubSettings = useMemo(() => ({
-    thinkingMode, sectionStyle: activeSectionStyle, markdownOutput, paragraphLimit,
-    language, maxTokens: narrationPreviewMaxTokens, memoryDigests, sceneRecall, timeContext,
-    locationAutoApply,
-  }), [
-    thinkingMode, activeSectionStyle, markdownOutput, paragraphLimit, language, narrationPreviewMaxTokens,
-    memoryDigests, sceneRecall, timeContext, locationAutoApply,
-  ]);
-
-  // Every prompt the Anatomy hub renders a request from, as authored.
-  const hubPrompts = useMemo(() => ({
-    system: systemPrompt,
-    recap: recapUserPrompt,
-    now: nowLinePrompt,
-    recall: rehydrateUserPrompt,
-    turn: {
-      locationChange: locationChangePromptText || '',
-      locationChangeUser: locationChangeUserPrompt,
-      moveCheck: moveCheckPrompt,
-      moveCheckUser: moveCheckUserPrompt,
-      narratedMove: narratedMovePrompt,
-      narratedMoveUser: narratedMoveUserPrompt,
-      entityLocation: entityLocationPrompt,
-      entityLocationUser: entityLocationUserPrompt,
-      thinking: thinkingPrompt,
-      thinkingUser: thinkingUserPrompt,
-      director: directorPrompt,
-      directorUser: directorUserPrompt,
-      character: characterPrompt,
-      characterUser: characterUserPrompt,
-      storyboard: storyboardPrompt,
-      storyboardUser: storyboardUserPrompt,
-      narrationUser: narrationUserPrompt,
-      oocDirective: oocDirectivePrompt,
-      actionList: actionListPrompt,
-      effects: effectsPrompt,
-      skills: skillsMessagePrompt,
-      inlinePlan: inlinePlanPrompt,
-      turnPlan: turnPlanPrompt,
-      // The hub draws a mid-story turn, so the opening cue is along for the shape only.
-      openingCue: OPENING_SCENE_CUE,
-      discoverEntity: discoverEntityPrompt,
-      discoverEntityUser: discoverEntityUserPrompt,
-      choices: choicesPrompt,
-      choicesUser: choicesUserPrompt,
-      statPick: statPickPrompt,
-      statPickUser: statPickUserPrompt,
-      statUpdates: statUpdatesPrompt,
-      statUpdatesUser: statUpdatesUserPrompt,
-      statText: statTextFor(statTextPrompts, { worldPrompt: false }),
-      summary: summaryPrompt,
-      summaryUser: summaryUserPrompt,
-      timePassed: timePassedPrompt,
-      timePassedUser: timePassedUserPrompt,
-      openingTime: openingTimePrompt,
-      openingTimeUser: openingTimeUserPrompt,
-      weather: weatherPrompt,
-      weatherUser: weatherUserPrompt,
-      diary: diaryPrompt,
-      diaryUser: diaryUserPrompt,
-      sceneTags: sceneTagsPrompt,
-      sceneTagsUser: sceneTagsUserPrompt,
-      inventory: inventoryPrompt,
-      inventoryUser: inventoryUserPrompt,
-      skillUses: skillUsesPrompt,
-      skillUsesUser: skillUsesUserPrompt,
-      itemDescription: itemDescriptionPrompt,
-      itemDescriptionUser: itemDescriptionUserPrompt,
-      itemPick: itemPickPrompt,
-      itemPickUser: itemPickUserPrompt,
-    },
-  }), [
-    systemPrompt, recapUserPrompt, nowLinePrompt, rehydrateUserPrompt,
-    locationChangePromptText, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, thinkingPrompt, thinkingUserPrompt, directorPrompt, directorUserPrompt,
-    characterPrompt, characterUserPrompt, storyboardPrompt, storyboardUserPrompt, narrationUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt,
-    skillsMessagePrompt, inlinePlanPrompt, turnPlanPrompt,
-    choicesPrompt, choicesUserPrompt, statPickPrompt, statPickUserPrompt, statUpdatesPrompt, statUpdatesUserPrompt, statTextPrompts,
-    summaryPrompt, summaryUserPrompt, timePassedPrompt, timePassedUserPrompt,
-    openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, diaryPrompt, diaryUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt,
-    discoverEntityPrompt, discoverEntityUserPrompt, inventoryPrompt, inventoryUserPrompt, itemPickPrompt, itemPickUserPrompt,
-    skillUsesPrompt, skillUsesUserPrompt, itemDescriptionPrompt, itemDescriptionUserPrompt,
-  ]);
+  const { hubPrompts, hubSettings } = useAnatomyHubInputs();
   // These chips read differently per prompt, so the open editor layers its own values over the pool.
   const editorPreviewValues = useMemo(
     () => layerValues(effectivePreviewValues, {

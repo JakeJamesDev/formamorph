@@ -12,7 +12,7 @@ import {
 import { toldLines, type ToldAction } from './actionList';
 import { skillsBlock, type SkillOutcomeTable } from './skillOutcomes';
 import { skillPassReady, skillStatRows, type SkillStats } from './skillPass';
-import { createStatRequest, type StatRequestSnapshot } from './statRequest';
+import { createStatRequest, type StatRequestSnapshot, type StatRequestTarget } from './statRequest';
 import type { TurnPassSubject, TurnWeatherInput } from './turnPipeline/turnPlan';
 import type { WorldCalendar } from './gameClock';
 import type { Entity } from '@/types';
@@ -104,6 +104,8 @@ export interface PreviewTurn {
   /** The items whose stat changes the game applies itself. */
   statItems: string[];
   skillStats: SkillStats[];
+  /** The stats a Skill row may name; the request's own without it. */
+  skillRowStats?: readonly Pick<StatRequestTarget, 'id' | 'plainName'>[];
   skills: SkillOutcomeTable;
   toldActions: ToldAction[];
   heldEffects: string;
@@ -157,7 +159,7 @@ const SAMPLE_LATER = 'Wren kept the lamp lit past midnight and asked nothing abo
 const turnChipValues = (turn: PreviewTurn): Record<string, string> => ({
   '<CHARACTER NAME>': turn.present[0].entity.name,
   [ITEM_EFFECTS_CHIP]: turn.statItems.join(', '),
-  [SKILL_EFFECTS_CHIP]: skillStatRows(turn.skillStats, turn.statRequest.targets),
+  [SKILL_EFFECTS_CHIP]: skillStatRows(turn.skillStats, turn.skillRowStats ?? turn.statRequest.targets),
   [EQUIPMENT_SLOTS_CHIP]: turn.slots.join(', '),
   // The Skill Updates prompt fills this chip with its own list (see skillsPreviewValue).
   [SKILLS_CHIP]: skillsBlock(turn.skills),

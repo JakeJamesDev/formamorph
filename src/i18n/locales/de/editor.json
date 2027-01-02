@@ -2729,6 +2729,9 @@
     "cannotDraw": "Dieser Browser kann die Wettermaske nicht zeichnen"
   },
   "worldDetailsManager": {
+    "promptView": "Prompt",
+    "anatomyView": "Aufbau",
+    "presetRun": "Dieser Text stammt aus der Vorlage „{{preset}}“. Bearbeite ihn unter Einstellungen → Prompts → {{prompt}}.",
     "status": {
       "used": "In dieser Welt verwendet",
       "unchecked": "Nicht verwendet, bis du es oben anhakst",

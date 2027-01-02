@@ -16,7 +16,7 @@ import { ITEM_PANEL_TABS, type ItemPanelTab } from '../itemPanelTabs';
 import { EFFECT_PANEL_TABS, type EffectPanelTab } from '../effectPanelTabs';
 import { SKILL_PANEL_TABS, type SkillPanelTab } from '../skillPanelTabs';
 import { LOCATION_VIEWS, type LocationView } from '../locationViews';
-import { OVERVIEW_PANEL_TABS, type OverviewPanelTab } from '../overviewPanelTabs';
+import { OVERVIEW_PANEL_TABS, WORLD_ANATOMY_ROUTES, type OverviewPanelTab } from '../overviewPanelTabs';
 import { ENTITY_PANEL_TABS, type EntityPanelTab } from '../entityPanelTabs';
 import { LOCATION_PANEL_TABS, type LocationPanelTab } from '../locationPanelTabs';
 import { STAT_PANEL_TABS, type StatPanelTab } from '../statPanelTabs';
@@ -125,6 +125,9 @@ export function EditorRoutesBody({ initialTab, initialOverviewTab, initialTarget
     if (import.meta.env.DEV && OVERVIEW_PANEL_TABS.some((t) => t.value === devSubtab)) {
       setOverviewPlace((held) => ({ ...held, tab: devSubtab as OverviewPanelTab }));
     }
+    const anatomy = import.meta.env.DEV && devSubtab ? WORLD_ANATOMY_ROUTES[devSubtab] : undefined;
+    // eslint-disable-next-line no-restricted-syntax -- a tab id, not text
+    if (anatomy) setOverviewPlace({ tab: 'prompts', kind: anatomy });
   }, [devSubtab, setOverviewPlace]);
   // A Take Me There request that names a right-column tab.
   useEffect(() => {
