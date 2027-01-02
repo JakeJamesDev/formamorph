@@ -29,8 +29,9 @@ The editor has **Undo** and **Redo** buttons. **Edit full screen** opens the edi
 | **Narration** | User Messages that send the turn's narration |
 | **In Frame** | The User Message of **Scene Tags** |
 | **First Passage**, **Later Material** | The User Message of **Discover Entity** |
+| **Reply Format** | The System Prompt of **Stat Pick** and **Item Pick**, and the User Message of **Inventory Updates**, **Skill Updates**, **Clock**, **Weather** and **Entity Move**. See [The Reply Format Chip](#the-reply-format-chip). |
 
-> 💡 **Entity Move** asks about every entity in one request, and the game adds each entity's state and answers after the User Message. An older template's **Move State** and **Move Options** chips send nothing, and its **Character** chip sends "each character listed".
+> 💡 **Entity Move** asks about every entity in one request. Its **Reply Format** chip holds each entity's state and answers. An older template's **Move State** and **Move Options** chips send nothing, and its **Character** chip sends "each character listed".
 
 The **Now Message** offers **Location**, **Entities**, **Time** and **Notes**.
 
@@ -100,6 +101,17 @@ The **Effects** chip tells the AI which Effects you and the entities in the scen
 - **A Hidden Effect is marked unknown to the player.** The AI can show its signs, so a curse you can't see can still show in the story. An Effect from a hidden or unidentified item is marked the same way.
 - **When neither you nor an entity in the scene has an Effect with Tell the AI checked, the chip sends `N/A`.** With a **Header**, **Prepend** or **Append**, it sends nothing.
 - **The built-in presets hold it in the narration prompt.** A preset you made keeps its prompts as you saved them. To add the chip, select **Effects** in the bar above the editor.
+
+## The Reply Format Chip
+<!-- keywords: reply format chip, answer format, output format, json instructions, how the ai must answer, tracker stopped working, can't edit reply format, missing reply format, plain text reply -->
+<!-- route: chipOptions -->
+
+The **Reply Format** chip tells the AI how to write its answer, so the game can read it. Each prompt that has the chip sends its own text. To read that text, select the chip and look at **What the AI Reads**.
+
+- **You can move or delete the chip, but not change its text.** The chip has no options.
+- **Without the chip, the request says nothing about the format.** The AI can then answer in a way the game can't read, and that turn's update is lost. To add the chip again, select **Reply Format** in the bar above the editor.
+- **The text follows the endpoint.** An endpoint that replies in JSON gets the JSON format. Another endpoint gets a plain-text format, except in **Stat Pick** and **Item Pick**, which aren't sent there.
+- **In Entity Move, the chip also holds the time, the question, and each entity's state and answers.**
 
 ## How to Send Only Entities With Stats
 <!-- keywords: only entities with stats, only npcs with stats, filter entities by stats, skip entities without stats, send only characters that own stats, entities that have traits, keep cast short, trim the entity list, stat pass cast -->

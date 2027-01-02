@@ -32,6 +32,7 @@ import { emptyTurnMaterial } from '@/lib/turnPipeline/turnPlan';
 import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import type { ChatMessage } from '@/types';
 import { openRun } from './runRecord.mjs';
+import { SENT_PROMPTS } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -72,7 +73,7 @@ const refClock = await import(`data:text/javascript;base64,${Buffer.from(code).t
 
 const clockPass = TURN_PASSES.find((p) => p.id === 'timePassed');
 if (!clockPass) throw new Error('no clock pass');
-const input = testInput({ prompts: { ...TEST_PROMPTS, timePassed: defaultTimePassedPrompt, timePassedUser: defaultTimePassedUserPrompt } }, { aiClock: true });
+const input = testInput({ prompts: { ...TEST_PROMPTS, timePassed: defaultTimePassedPrompt, timePassedUser: SENT_PROMPTS.timePassedUserPrompt } }, { aiClock: true });
 const requestFor = (c: Case) => clockPass.buildRequest(input, {
   ...emptyTurnMaterial({ action: c.action, effectiveAction: c.action, turnId: 'probe', baseCtx: {}, destinations: [] }),
   narration: c.narration,
@@ -104,7 +105,7 @@ const ALL_ARMS: Arm[] = [
   {
     name: 'shipped',
     system: () => SHIPPED_SYSTEM,
-    messages: (c) => fallbackFor(c).messages.map((m) => ({ ...m, content: m.content.replace(CLOCK_TEXT_FORMAT, '') })),
+    messages: (c) => fallbackFor(c).messages.map((m) => ({ ...m, content: m.content.replace(`\n\n${CLOCK_TEXT_FORMAT}`, '') })),
     cap: (c) => fallbackFor(c).maxTokens,
     hours: (raw) => refClock.parseTimeDelta(raw),
   },

@@ -56,6 +56,7 @@ import type { MessageField, PromptJumpTarget } from '@/lib/promptJump';
 import { revealEditorChip, cancelEditorReveals } from '@/lib/editorFieldFocus';
 import type { AnatomyViewMode } from '@/components/game/RequestAnatomyView';
 import { RequestAnatomyPanel } from './RequestAnatomyPanel';
+import { replyFormatPreviewValue } from '@/lib/anatomyPreview';
 import { Settings } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogTitleRow } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -1069,6 +1070,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     discoverEntityPrompt, discoverEntityUserPrompt, inventoryPrompt, inventoryUserPrompt, itemPickPrompt, itemPickUserPrompt,
     skillUsesPrompt, skillUsesUserPrompt,
   ]);
+  // The Reply Format chip's value belongs to one text of one prompt, so the open editor layers its own over the pool.
+  const replyFormatValues = useMemo(
+    () => layerValues(effectivePreviewValues, replyFormatPreviewValue(activePromptTab, showingUser ? 'user' : 'system', hubPrompts, hubSettings)),
+    [effectivePreviewValues, activePromptTab, showingUser, hubPrompts, hubSettings],
+  );
 
   // Which editors the open prompt actually has — the rail lists exactly these under it.
   const surfaceShown: Record<PromptSurface, boolean> = { system: true, user: !!activeUserPrompt, messages: messagesAvailable, options: true };
@@ -1901,7 +1907,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? statPickUserPrompt : statPickPrompt}
                     onChange={showingUser ? setStatPickUserPrompt : setStatPickPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.statpick ?? []) : PROMPT_KIND_VARIABLES.statpick}
-                    previewValues={effectivePreviewValues}
+                    previewValues={replyFormatValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -1986,7 +1992,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? entityLocationUserPrompt : entityLocationPrompt}
                     onChange={showingUser ? setEntityLocationUserPrompt : setEntityLocationPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.entitylocation ?? []) : PROMPT_KIND_VARIABLES.entitylocation}
-                    previewValues={effectivePreviewValues}
+                    previewValues={replyFormatValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -2020,7 +2026,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? timePassedUserPrompt : timePassedPrompt}
                     onChange={showingUser ? setTimePassedUserPrompt : setTimePassedPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.timepassed ?? []) : PROMPT_KIND_VARIABLES.timepassed}
-                    previewValues={effectivePreviewValues}
+                    previewValues={replyFormatValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -2053,7 +2059,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? weatherUserPrompt : weatherPrompt}
                   onChange={showingUser ? setWeatherUserPrompt : setWeatherPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.weather ?? []) : PROMPT_KIND_VARIABLES.weather}
-                  previewValues={effectivePreviewValues}
+                  previewValues={replyFormatValues}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}
@@ -2136,7 +2142,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? itemPickUserPrompt : itemPickPrompt}
                   onChange={showingUser ? setItemPickUserPrompt : setItemPickPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.itempick ?? []) : PROMPT_KIND_VARIABLES.itempick}
-                  previewValues={effectivePreviewValues}
+                  previewValues={replyFormatValues}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}
@@ -2151,7 +2157,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? inventoryUserPrompt : inventoryPrompt}
                   onChange={showingUser ? setInventoryUserPrompt : setInventoryPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.inventory ?? []) : PROMPT_KIND_VARIABLES.inventory}
-                  previewValues={effectivePreviewValues}
+                  previewValues={replyFormatValues}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}
@@ -2166,7 +2172,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? skillUsesUserPrompt : skillUsesPrompt}
                   onChange={showingUser ? setSkillUsesUserPrompt : setSkillUsesPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.skilluses ?? []) : PROMPT_KIND_VARIABLES.skilluses}
-                  previewValues={effectivePreviewValues}
+                  previewValues={replyFormatValues}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}

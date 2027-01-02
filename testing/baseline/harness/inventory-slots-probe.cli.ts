@@ -23,7 +23,7 @@
 //          [--endpoint URL] [--model ID] [--runs 8] [--pool 4] [--only <case,case>] [--arms <arm,arm>] [--out results.json] [--show] [--dump]
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultInventoryPrompt, defaultInventoryUserPrompt } from '@/components/game/GamePrompts';
+import { defaultInventoryPrompt } from '@/components/game/GamePrompts';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import type { SceneEquipment } from '@/lib/chipValues/chipScene';
@@ -36,6 +36,7 @@ import { migrateWorld } from '@/lib/version';
 import type { Body, ChatMessage, Entity, InventoryPassOp, Item, ItemInstance, ItemInstanceWhere, Slot } from '@/types';
 import { brokenReply } from './brokenReply';
 import { openRun } from './runRecord.mjs';
+import { SENT_PROMPTS } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -111,7 +112,7 @@ const requestOf = (arm: Arm, c: Case) => {
     ...(arm !== 'control' && { equipment: equipmentOf(c) }),
   };
   const request = inventoryRequest(
-    { system: arm === 'control' ? PROMPTS.bare : arm === 'first' ? PROMPTS.first : PROMPTS.shipped, user: defaultInventoryUserPrompt },
+    { system: arm === 'control' ? PROMPTS.bare : arm === 'first' ? PROMPTS.first : PROMPTS.shipped, user: SENT_PROMPTS.inventoryUserPrompt },
     { ctx: chipValues(scene), action: c.action, narration: c.narration },
     { textPass: false, quiet: false, ...(arm === 'shipped' && { slotNames: fixture.slots.map((s) => s.name) }) },
   );

@@ -22600,6 +22600,10 @@
       "state": "draft",
       "hash": "cc530f2a0c65bd2b"
     },
+    "promptVariables.chips.replyFormat": {
+      "state": "draft",
+      "hash": "cadd47b5a3b36b04"
+    },
     "promptVariables.chips.stats": {
       "state": "draft",
       "hash": "b4a7365740ef880b"
@@ -23776,10 +23780,6 @@
       "state": "draft",
       "hash": "170cf1b57a5a200a"
     },
-    "requestAnatomyLib.contextHints.replyFormat": {
-      "state": "draft",
-      "hash": "8fe263b3d22a5e6f"
-    },
     "requestAnatomyLib.contextHints.sceneCast": {
       "state": "draft",
       "hash": "af3cc8e64ceda76f"
@@ -23843,10 +23843,6 @@
     "requestAnatomyLib.contextLabels.recalled": {
       "state": "draft",
       "hash": "037bf7ed59fbdc01"
-    },
-    "requestAnatomyLib.contextLabels.replyFormat": {
-      "state": "draft",
-      "hash": "cadd47b5a3b36b04"
     },
     "requestAnatomyLib.contextLabels.sceneCast": {
       "state": "draft",

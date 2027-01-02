@@ -24,19 +24,24 @@ const SETTINGS = {
   language: 'French',
 };
 
+const REPLY_FORMAT_CHIP = '<REPLY FORMAT>';
+
 /** The one token whose real value is legitimately empty — on an English game the language chip renders
  *  nothing at all, which is the whole point of it. Every other token must always have something to show. */
 const LANGUAGE = '<LANGUAGE>';
 
-/** Parsed only, for saved templates: the entity location request sends its reply list after the user message. */
-/** The entity location chips, which the request renders empty: each entity's state and replies ride after it. */
+/** Parsed only, for saved templates: the Reply Format chip holds each entity's state and replies. */
 const MOVE_CHIPS = ['<MOVE OPTIONS>', '<MOVE STATE>'];
 
 describe('the pool as a whole', () => {
   it('gives every token non-empty content', () => {
     const pool = composePreviewValues(SETTINGS);
-    const blank = everyToken.filter((t) => !MOVE_CHIPS.includes(t) && !pool(t)?.trim());
+    const blank = everyToken.filter((t) => !MOVE_CHIPS.includes(t) && t !== REPLY_FORMAT_CHIP && !pool(t)?.trim());
     expect(blank).toEqual([]);
+  });
+
+  it('leaves the reply format to the prompt tab, which knows whose format to show', () => {
+    expect(composePreviewValues(SETTINGS)(REPLY_FORMAT_CHIP)).toBeUndefined();
   });
 
   it('shows the move chips as nothing, as the request sends them', () => {

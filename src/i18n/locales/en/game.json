@@ -5694,7 +5694,8 @@
       "laterMaterial": "Later Material",
       "moveOptions": "Move Options",
       "moveState": "Move State",
-      "language": "Language"
+      "language": "Language",
+      "replyFormat": "Reply Format"
     },
     "rows": {
       "statDetail": "Stat Detail",
@@ -7211,7 +7212,6 @@
       "diaryBrief": "Diary Brief",
       "intents": "Intents",
       "sceneCast": "Scene Cast",
-      "replyFormat": "Reply Format",
       "placeholder": "Placeholder",
       "listedActions": "Since Last Turn",
       "heldEffects": "Your Effects",
@@ -7231,7 +7231,6 @@
       "diaryBrief": "Who's writing, and the turn they're writing about",
       "intents": "What each character said they want this turn",
       "sceneCast": "Who's in frame for this picture",
-      "replyFormat": "The reply lines the answer is read from",
       "placeholder": "A world placeholder, as this playthrough reads it",
       "listedActions": "What you did outside the action box since your last turn",
       "heldEffects": "The Effects on your persona right now",

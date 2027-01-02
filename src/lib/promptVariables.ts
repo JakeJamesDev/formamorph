@@ -80,6 +80,8 @@ export interface PromptVariable {
   /** Offers the prefix/suffix fields: this chip renders one short value that can sit inside a sentence,
    *  rather than a multi-line block. See docs-internal/designs/chip-affixes/design.md. */
   affixable?: boolean;
+  /** The app supplies the chip's whole text, so a placement takes no Header, Prepend or Append. */
+  wholeText?: boolean;
 }
 
 /** Every prompt editor maps to one of these kinds (mirrors the Settings → Output → Turn Extras toggles). */
@@ -370,8 +372,8 @@ const IN_FRAME: PromptVariable = { token: '<IN FRAME>', get label() { return i18
 const FIRST_PASSAGE: PromptVariable = { token: '<FIRST PASSAGE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.firstPassage); }, color: HIGHLIGHT_PALETTE[10] };
 const LATER_MATERIAL: PromptVariable = { token: '<LATER MATERIAL>', get label() { return i18n.t(($) => $.game.promptVariables.chips.laterMaterial); }, color: HIGHLIGHT_PALETTE[12] };
 
-// Entity location request only, and parsed only: the reply lists ride after the user message, and these chips
-// render nothing.
+// Entity location request only, and parsed only: the reply lists are part of the Reply Format chip, and these
+// chips render nothing.
 const MOVE_OPTIONS: PromptVariable = { token: '<MOVE OPTIONS>', get label() { return i18n.t(($) => $.game.promptVariables.chips.moveOptions); }, color: HIGHLIGHT_PALETTE[8] };
 const MOVE_STATE: PromptVariable = { token: '<MOVE STATE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.moveState); }, color: HIGHLIGHT_PALETTE[7] };
 
@@ -380,6 +382,12 @@ const MOVE_STATE: PromptVariable = { token: '<MOVE STATE>', get label() { return
 // and an author who knows their model better can move it. Renders nothing at all for English or a blank
 // value, so the chip costs those prompts neither a line nor a blank one.
 const LANGUAGE: PromptVariable = { token: '<LANGUAGE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.language); }, color: HIGHLIGHT_PALETTE[14] };
+
+/** The Reply Format chip's token. */
+export const REPLY_FORMAT_CHIP = '<REPLY FORMAT>';
+// A Locked Chip: the lines the pass's reader needs. Each request fills it with its own, the JSON request and its
+// plain-text fallback included, so one template serves both.
+const REPLY_FORMAT: PromptVariable = { token: REPLY_FORMAT_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.replyFormat); }, color: HIGHLIGHT_PALETTE[12], wholeText: true };
 /* eslint-enable no-restricted-syntax */
 
 /** The chips the now-line message offers. All ordinary chips: the wording that used to be welded into
@@ -389,7 +397,7 @@ export const NOW_LINE_VARIABLES: PromptVariable[] = [LOCATION, ENTITIES, TIME, N
 /** All known variables — used by the parser to recognize any token regardless of which prompt it's in. */
 export const ALL_PROMPT_VARIABLES: PromptVariable[] = [
   WORLD, STATS, TRAITS, PERSONA, LOCATION, ENTITIES, INVENTORY, EFFECTS, NOTES, DICTIONARY, LENGTH, MARKDOWN, ACTIVE_CHARACTER, PLAYER_ACTION, NARRATION, CHARACTER, SUBJECT,
-  TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, MOVE_OPTIONS, MOVE_STATE,
+  TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, MOVE_OPTIONS, MOVE_STATE, REPLY_FORMAT,
 ];
 
 /** The context chips every system prompt can reference; GameViewer substitutes them uniformly. */
@@ -402,8 +410,8 @@ export const PROMPT_KIND_VARIABLES: Record<PromptKind, PromptVariable[]> = {
   thinking: [...CONTEXT_VARS],
   // The two prompts the player reads the output of, and so the two the language directive is worded for.
   choices: [...CONTEXT_VARS, LANGUAGE],
-  statpick: [...CONTEXT_VARS],
-  itempick: [...CONTEXT_VARS],
+  statpick: [...CONTEXT_VARS, REPLY_FORMAT],
+  itempick: [...CONTEXT_VARS, REPLY_FORMAT],
   statupdates: [...CONTEXT_VARS],
   location: [...CONTEXT_VARS],
   movecheck: [...CONTEXT_VARS],
@@ -435,18 +443,18 @@ export const PROMPT_KIND_USER_VARIABLES: Partial<Record<PromptKind, PromptVariab
   location: [PLAYER_ACTION],
   movecheck: [PLAYER_ACTION, NARRATION],
   narratedmove: [PLAYER_ACTION, NARRATION],
-  entitylocation: [PLAYER_ACTION, NARRATION],
+  entitylocation: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
   summary: [PLAYER_ACTION, NARRATION],
   director: [PLAYER_ACTION, NARRATION],
-  timepassed: [PLAYER_ACTION, NARRATION],
+  timepassed: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
   timeopening: [PLAYER_ACTION, NARRATION],
-  weather: [PLAYER_ACTION, NARRATION],
+  weather: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
   // The tag pass reads the prose of this turn and who the composer put in frame. The player's action is
   // deliberately absent: what was attempted is not what the picture shows.
   scenetags: [NARRATION, IN_FRAME],
   discover: [CHARACTER, FIRST_PASSAGE, LATER_MATERIAL],
-  inventory: [PLAYER_ACTION, NARRATION],
-  skilluses: [PLAYER_ACTION, NARRATION],
+  inventory: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
+  skilluses: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
 };
 
 const VAR_BY_BASE = new Map(ALL_PROMPT_VARIABLES.map((v) => [v.token, v]));

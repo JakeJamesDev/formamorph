@@ -290,6 +290,7 @@ src/lib/locationGraph.ts
 src/lib/locationImages.ts
 src/lib/locationMatch.ts
 src/lib/locationTree.ts
+src/lib/lockedChips.ts
 src/lib/loreToggles.ts
 src/lib/lorebookImport.ts
 src/lib/mapBackground.ts

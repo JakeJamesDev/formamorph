@@ -25,6 +25,7 @@ This ticket sets how a prompt is added to the preset for a helper. Ticket 13 fol
 
 - [ ] With default settings, the request equals the recorded one, apart from its type.
 - [ ] A preset with an Inventory endpoint and options sends item descriptions with the same ones after the update.
+- [ ] That check has its own test. The recording from ticket 01 does not hold samplers, reasoning or endpoint.
 - [ ] A later change to Inventory's options does not change item descriptions.
 - [ ] The copied endpoint never appears in an exported or shared preset.
 - [ ] An empty prompt sends no request, and the new item is still added.

@@ -146,6 +146,8 @@ A share code and a `.json` file hold the same preset:
 
 A shared preset never holds a prompt's **Endpoint**. Endpoint presets exist only on your device.
 
+A preset from an older version of Formamorph can lack the [**Reply Format** chips](Prompt-Chips#the-reply-format-chip). The import adds them at the end of the prompts that use them. A version of Formamorph without these chips can't import a preset you export.
+
 The **Import Preset** dialog shows warnings before you import. A preset with a Script Tool warns you, because a script runs code when the AI calls it. When you already have a preset with that name, a checkbox offers to overwrite it. Without it, the import adds a separate copy.
 
 The tuning checkbox shows when the file has tuning, or when you overwrite a preset. It starts checked.
@@ -185,7 +187,7 @@ The list on the left groups the prompts by the job they do. A prompt shows only 
 | **Player Move: Action** | Movement | Decides before narration if your action takes you to a new location. Sent only with **Move Automatically** on. | **Location Change** is on |
 | **Player Move: Check** | Movement | Asks, after narration, if the narration took you out of your location. If the answer is no, **Player Move: Narration** isn't sent. If you clear this prompt, **Player Move: Narration** goes out without the question. | **Location Change** is on |
 | **Player Move: Narration** | Movement | Decides after narration if the narration ends with you in a new location. With **Move Automatically** on, it runs when your action went nowhere, and the move applies at once. Otherwise it offers the move. When the narration ends somewhere it can't move you to, it answers **Elsewhere**, and you stay where you are. It isn't sent when **Player Move: Check** says no. | **Location Change** is on |
-| **Entity Move** | Movement | Decides, for each entity that follows you and each one here that's free to leave, whether it comes along, keeps following, waits, parts ways, or goes to a nearby place alone. A wait lasts about an hour, to the end of this part of the day, or to the end of the next. One request covers all of them. The game adds the time and each entity's list of answers after the User Message. | **Location Change** and **Entity Movement** are on |
+| **Entity Move** | Movement | Decides, for each entity that follows you and each one here that's free to leave, whether it comes along, keeps following, waits, parts ways, or goes to a nearby place alone. A wait lasts about an hour, to the end of this part of the day, or to the end of the next. One request covers all of them. The **Reply Format** chip in its User Message holds the time and each entity's list of answers. | **Location Change** and **Entity Movement** are on |
 | **Stat Pick** | Trackers | Names the stats the turn changed, after narration. If it names none, **Stat Updates** isn't sent. Skipped when the **Stat Updates** endpoint can't reply in JSON. | **Stat Updates** is on, and the world has no custom **Stat Updates** prompt |
 | **Stat Updates** | Trackers | Reads the turn after narration and records which stats changed | **Stat Updates** is on |
 | **Item Pick** | Trackers | Names the items and money the turn changed, after narration. If it names none, **Inventory Updates** isn't sent. Skipped when the **Inventory Updates** endpoint can't reply in JSON. | Always |

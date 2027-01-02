@@ -11,7 +11,7 @@ export const statIds = (owners: Record<string, string[]>) => Object.entries(owne
 
 // `list` is the app's own reply format; `flags` and `text` are probe-only.
 const FORMAT: Record<PickForm, string> = {
-  list: STAT_PICK_FORMAT,
+  list: `\n${STAT_PICK_FORMAT}`,
   flags: '\n- Reply with one JSON object: one key per character as the blocks show it, "Player Character" for the player\'s character and "Global Stats" for the Global Stats block. Under it, each of that character\'s stats is true when this turn moved it and false when it did not.',
   text: '\n- Reply with one line per moved stat: its owner, a slash, and the stat\'s exact name. The owner is "Player Character", "Global Stats", or the In Scene character\'s name as the block shows it. Reply NONE when no stat moved. Nothing else.',
 };

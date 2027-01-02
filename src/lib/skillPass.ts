@@ -81,13 +81,11 @@ const TARGET_WORDS = fixedEnglish('the person or people it was used on, by the n
 const NO_USE = 'NONE';
 /* eslint-enable no-restricted-syntax */
 
-export const SKILL_JSON_FORMAT = fixedEnglish(`
+/** The schema request's reply format, which the Reply Format chip sends. */
+export const SKILL_JSON_FORMAT = fixedEnglish(`Reply with one JSON object. Its "uses" array holds one entry per skill used this turn, in story order. "skill" is the skill exactly as the list shows it. "targets" names ${TARGET_WORDS}. The array is empty when nobody used a listed skill.`);
 
-Reply with one JSON object. Its "uses" array holds one entry per skill used this turn, in story order. "skill" is the skill exactly as the list shows it. "targets" names ${TARGET_WORDS}. The array is empty when nobody used a listed skill.`);
-
-export const SKILL_TEXT_FORMAT = fixedEnglish(`
-
-Reply with one line per skill used this turn, in story order: the skill exactly as the list shows it, then " | ", then ${TARGET_WORDS}. Split several targets by commas. Reply ${NO_USE} when nobody used a listed skill.`);
+/** The text request's reply format. */
+export const SKILL_TEXT_FORMAT = fixedEnglish(`Reply with one line per skill used this turn, in story order: the skill exactly as the list shows it, then " | ", then ${TARGET_WORDS}. Split several targets by commas. Reply ${NO_USE} when nobody used a listed skill.`);
 
 /** A name as a reply repeats it: case, spacing and a leading list mark ignored. */
 const nameKey = (text: string): string => text.replace(/^[\s>*•-]+/, '').replace(/\*\*/g, '').replace(/\s*\/\s*/g, '/').trim().toLowerCase();

@@ -10,20 +10,19 @@ import {
   defaultChoicesPrompt, defaultChoicesUserPrompt,
   defaultDiaryPrompt, defaultDirectorPrompt, defaultDirectorUserPrompt,
   defaultCharacterPrompt, defaultStoryboardPrompt, defaultDiscoverEntityPrompt, defaultDiscoverEntityUserPrompt,
-  defaultSceneTagsPrompt, defaultSceneTagsUserPrompt, defaultInventoryPrompt, defaultInventoryUserPrompt,
-  defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt, defaultEntityLocationPrompt, defaultEntityLocationUserPrompt,
+  defaultSceneTagsPrompt, defaultSceneTagsUserPrompt, defaultInventoryPrompt,
+  defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt, defaultEntityLocationPrompt,
   defaultNarrationUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
   defaultOpeningTimePrompt, defaultOpeningTimeUserPrompt, OPENING_SCENE_CUE,
-  defaultStatPickPrompt,
-  defaultItemPickPrompt,
   defaultItemPickUserPrompt,
   defaultSkillUsesPrompt,
-  defaultSkillUsesUserPrompt,
   defaultStatPickUserPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt, textStatUpdatesPrompt, textStatUpdatesUserPrompt,
   defaultSummaryPrompt, defaultSummaryUserPrompt,
-  defaultThinkingPrompt, defaultTimePassedPrompt, defaultTimePassedUserPrompt, defaultWeatherPrompt, defaultWeatherUserPrompt,
+  defaultThinkingPrompt, defaultTimePassedPrompt, defaultWeatherPrompt,
+  PROMPT_TEXT_DEFAULTS,
 } from '@/components/game/GamePrompts';
+import { placeLockedChips } from '@/lib/lockedChips';
 
 /**
  * The recorded run every parity test replays, plus the settings and prompts it ran with. Shared by the plan's
@@ -64,6 +63,9 @@ export const PARITY_SETTINGS: TurnSettings = {
   stripLinksAndImages: false,
 };
 
+/** The current defaults with their Locked Chips, as the Default preset holds them. */
+const PLACED = placeLockedChips(PROMPT_TEXT_DEFAULTS);
+
 /** Current defaults for request previews and assembly tests. */
 export const PARITY_PROMPTS: TurnPrompts = {
   locationChange: defaultLocationChangePrompt,
@@ -73,7 +75,7 @@ export const PARITY_PROMPTS: TurnPrompts = {
   narratedMove: defaultNarratedMovePrompt,
   narratedMoveUser: defaultNarratedMoveUserPrompt,
   entityLocation: defaultEntityLocationPrompt,
-  entityLocationUser: defaultEntityLocationUserPrompt,
+  entityLocationUser: PLACED.entityLocationUserPrompt,
   thinking: defaultThinkingPrompt,
   director: defaultDirectorPrompt,
   directorUser: defaultDirectorUserPrompt,
@@ -86,7 +88,7 @@ export const PARITY_PROMPTS: TurnPrompts = {
   openingCue: OPENING_SCENE_CUE,
   choices: defaultChoicesPrompt,
   choicesUser: defaultChoicesUserPrompt,
-  statPick: defaultStatPickPrompt,
+  statPick: PLACED.statPickPrompt,
   statPickUser: defaultStatPickUserPrompt,
   statUpdates: defaultStatUpdatesPrompt,
   statUpdatesUser: defaultStatUpdatesUserPrompt,
@@ -94,11 +96,11 @@ export const PARITY_PROMPTS: TurnPrompts = {
   summary: defaultSummaryPrompt,
   summaryUser: defaultSummaryUserPrompt,
   timePassed: defaultTimePassedPrompt,
-  timePassedUser: defaultTimePassedUserPrompt,
+  timePassedUser: PLACED.timePassedUserPrompt,
   openingTime: defaultOpeningTimePrompt,
   openingTimeUser: defaultOpeningTimeUserPrompt,
   weather: defaultWeatherPrompt,
-  weatherUser: defaultWeatherUserPrompt,
+  weatherUser: PLACED.weatherUserPrompt,
   diary: defaultDiaryPrompt,
   discoverEntity: defaultDiscoverEntityPrompt,
   discoverEntityUser: defaultDiscoverEntityUserPrompt,
@@ -107,11 +109,11 @@ export const PARITY_PROMPTS: TurnPrompts = {
   sceneTags: defaultSceneTagsPrompt,
   sceneTagsUser: defaultSceneTagsUserPrompt,
   inventory: defaultInventoryPrompt,
-  inventoryUser: defaultInventoryUserPrompt,
-  itemPick: defaultItemPickPrompt,
+  inventoryUser: PLACED.inventoryUserPrompt,
+  itemPick: PLACED.itemPickPrompt,
   itemPickUser: defaultItemPickUserPrompt,
   skillUses: defaultSkillUsesPrompt,
-  skillUsesUser: defaultSkillUsesUserPrompt,
+  skillUsesUser: PLACED.skillUsesUserPrompt,
 };
 
 // Historical replay uses the exact user templates that produced the recorded messages.
@@ -138,7 +140,9 @@ Now record what this turn changed - the player's action and its outcome - in one
 What happened:
 <NARRATION>
 
-How much in-world time passed?`,
+How much in-world time passed?
+
+<REPLY FORMAT>`,
   openingTimeUser: `The opening scene:
 <NARRATION>
 
@@ -203,7 +207,7 @@ const RECORDED_SHAPES: Partial<Record<TurnPassId, RecordedShape>> = {
   // The run predates the falling-asleep line and the schema request: its reply format sat in the system prompt, not after the user message.
   timePassed: {
     cap: TURN_PASS_CAPS.timePassedSchema,
-    messages: (recorded) => recorded.map((m, i) => (i === recorded.length - 1 ? { ...m, content: m.content + CLOCK_SCHEMA_FORMAT } : m)),
+    messages: (recorded) => recorded.map((m, i) => (i === recorded.length - 1 ? { ...m, content: `${m.content}\n\n${CLOCK_SCHEMA_FORMAT}` } : m)),
     systemPrompt: (template) => `${template.replace(/^- Lying down or falling asleep.*\n/m, '').replace(
       'Decide how long it took.',
       'Decide how long it took, then write that as a count followed by its unit. Always write the count first - a bare unit letter is not an answer. Use m for minutes, h for hours, d for days, w for weeks.',

@@ -16,9 +16,7 @@
 //          [--endpoint URL] [--model ID] [--runs 12] [--pool 4] [--only pass|stat] [--out results.json] [--show]
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import {
-  defaultInventoryPrompt, defaultInventoryUserPrompt, defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt,
-} from '@/components/game/GamePrompts';
+import { defaultInventoryPrompt, defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt } from '@/components/game/GamePrompts';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
@@ -33,6 +31,7 @@ import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity, Item, ItemInstance, ItemInstanceWhere, PlayerStat, Slot } from '@/types';
 import { brokenReply } from './brokenReply';
 import { openRun } from './runRecord.mjs';
+import { SENT_PROMPTS } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -116,7 +115,7 @@ type PassArm = 'schema' | 'slots' | 'text';
 const passArms = (['schema', 'slots', 'text'] as PassArm[]).filter((arm) => argVal('--arms', arm).split(',').includes(arm));
 const passRequest = (arm: PassArm, c: PassCase) => {
   const built = inventoryRequest(
-    { system: defaultInventoryPrompt, user: defaultInventoryUserPrompt },
+    { system: defaultInventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
     { ctx, action: c.action, narration: c.narration },
     { textPass: arm === 'text', quiet: false, ...(arm === 'slots' && { slotNames: fixture.slots.map((s) => s.name) }) },
   );

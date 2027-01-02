@@ -265,12 +265,12 @@ export function promptVocabulary(palette: PromptVariable[]): ChipVocabulary {
     },
     header: (t) => {
       const v = variableForToken(t);
-      return v ? splitToken(t)?.header ?? '' : null;
+      return v && !v.wholeText ? splitToken(t)?.header ?? '' : null;
     },
     setHeader: (t, header) => {
       const v = variableForToken(t);
       const parts = splitToken(t);
-      if (!parts || !v) return t;
+      if (!parts || !v || v.wholeText) return t;
       return joinToken({ ...parts, header });
     },
     headerBoundaries: (t) => {

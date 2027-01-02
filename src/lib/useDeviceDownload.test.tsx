@@ -262,11 +262,32 @@ describe('useDeviceDownload', () => {
     await act(async () => { await result.current.download(presetListing); });
 
     const saved = JSON.parse(await blobText(vi.mocked(mocks.downloadBlob).mock.calls[0][0]));
-    expect(saved).toEqual(sharedPreset);
+    expect(saved).toEqual({ ...sharedPreset, format: READABLE_FORMATS.prompt });
+  });
+
+  it('saves an old preset listing with the reply formats its app added by itself', async () => {
+    const old = { ...sharedPreset, values: { ...sharedPreset.values, weatherUserPrompt: 'Look up. <NARRATION>', inventoryPrompt: '' } };
+    mocks.fetchCatalogContent.mockResolvedValueOnce({ id: 'preset-content', ...old });
+    const { result } = renderHook(() => useDeviceDownload());
+
+    await act(async () => { await result.current.download(presetListing); });
+
+    const parsed = parseSharedJson(await blobText(vi.mocked(mocks.downloadBlob).mock.calls[0][0]), '3.0.1');
+    expect(parsed.preset?.values).toEqual({ ...old.values, weatherUserPrompt: 'Look up. <NARRATION>\n\n<REPLY FORMAT>' });
+  });
+
+  it('saves a current preset listing without the chip its author deleted', async () => {
+    const edited = { ...sharedPreset, format: READABLE_FORMATS.prompt, values: { weatherUserPrompt: 'Look up. <NARRATION>' } };
+    mocks.fetchCatalogContent.mockResolvedValueOnce({ id: 'preset-content', ...edited });
+    const { result } = renderHook(() => useDeviceDownload());
+
+    await act(async () => { await result.current.download(presetListing); });
+
+    expect(JSON.parse(await blobText(vi.mocked(mocks.downloadBlob).mock.calls[0][0]))).toEqual(edited);
   });
 
   it('refuses a preset listing in a newer format and saves nothing', async () => {
-    mocks.fetchCatalogContent.mockResolvedValueOnce({ id: 'preset-content', ...sharedPreset, format: 3 });
+    mocks.fetchCatalogContent.mockResolvedValueOnce({ id: 'preset-content', ...sharedPreset, format: READABLE_FORMATS.prompt + 1 });
     const { result } = renderHook(() => useDeviceDownload());
 
     await act(async () => { await result.current.download(presetListing); });

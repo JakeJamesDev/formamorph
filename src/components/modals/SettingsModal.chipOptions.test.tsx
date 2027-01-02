@@ -8,6 +8,7 @@ import { SettingsModal } from './SettingsModal';
 import { SURFACE_LABELS } from '@/lib/promptGroups';
 import { SAMPLE_PREVIEW_VALUES } from '@/lib/previewValuePool';
 import { resolveToken } from '@/lib/promptTemplate';
+import { STAT_PICK_FORMAT } from '@/components/game/GamePrompts';
 import { DEFAULT_TAG_PROMPT } from '@/lib/imagePrompt';
 
 /** Settings hands Chip Options the scene the spec names (Q22): the sample world, or the live values a game gives. */
@@ -59,6 +60,13 @@ describe('Chip Options in Settings', () => {
     const reads = await readsOf('Entities');
     expect(reads).toHaveTextContent('Only the live cast.');
     expect(reads).not.toHaveTextContent('Wren');
+  });
+
+  it('reads the reply format of the open prompt on its Reply Format chip', async () => {
+    openSettings({ initialTab: 'prompts', initialPromptTab: 'statpick' });
+    fireEvent.click(await screen.findByRole('button', { name: SURFACE_LABELS.system }));
+    const reads = await readsOf('Reply Format');
+    expect(reads.textContent).toContain(STAT_PICK_FORMAT.trim());
   });
 
   it('renders the Subject chip in the Image Tag Prompt field with its sample value', async () => {

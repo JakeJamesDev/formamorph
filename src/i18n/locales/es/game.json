@@ -5683,7 +5683,8 @@
       "laterMaterial": "Material posterior",
       "moveOptions": "Opciones de movimiento",
       "moveState": "Estado de movimiento",
-      "language": "Idioma"
+      "language": "Idioma",
+      "replyFormat": "Formato de respuesta"
     },
     "rows": {
       "statDetail": "Detalle de estadísticas",
@@ -7135,7 +7136,6 @@
       "diaryBrief": "Ficha del diario",
       "intents": "Intenciones",
       "sceneCast": "Elenco de la escena",
-      "replyFormat": "Formato de respuesta",
       "placeholder": "Marcador",
       "listedActions": "Desde el último turno",
       "heldEffects": "Tus efectos"
@@ -7154,7 +7154,6 @@
       "diaryBrief": "Quién escribe y sobre qué turno escribe",
       "intents": "Lo que cada personaje dijo que quiere en este turno",
       "sceneCast": "Quién aparece en esta imagen",
-      "replyFormat": "Las líneas de respuesta de las que se lee la respuesta",
       "placeholder": "Un marcador del mundo, tal como lo lee esta partida",
       "listedActions": "Lo que hiciste fuera del cuadro de acción desde tu último turno",
       "heldEffects": "Los efectos que tiene tu persona en este momento"

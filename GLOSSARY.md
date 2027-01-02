@@ -686,6 +686,10 @@ _Avoid_: stat update (the prompt's name), player stats (for global stats), other
 The labeled map of one assembled request — every message split into runs and marked as either the player's own prompt text or context the app assembled. Rendered in the AI Context viewer for real turns, and in Settings → Prompts → Narration → Anatomy for an example one built under the player's live generation settings. A sidecar alongside the messages, never part of them, so it never reaches an endpoint.
 _Avoid_: request breakdown, prompt map
 
+**Locked Chip**:
+A prompt chip whose text the app supplies and the author can't change. The author can move it or delete it, and with no chip the app sends nothing in its place. It looks and works like every other prompt chip. **Reply Format** is the first one. A preset from before a Locked Chip existed gets the chip once, at the place where the app sent the same text.
+_Avoid_: fixed chip, system chip, built-in chip (the Persona Name and Entity Name placeholders)
+
 **Authored Run**:
 A stretch of a message that came from one of the six prompt-editor surfaces a player can type in — System Prompt, User Message, Recap, Now, Recall, Direction. Highlighted and named by the field that owns it.
 _Avoid_: user text, prompt segment

@@ -66,6 +66,7 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 | Q31 | The Request Anatomy shows the JSON shape as raw JSON. The user approved this new block |
 | Q32 | A missing-chip warning sits below the prompt text, so that removing a chip moves no other chip |
 | Q33 | The Turn Plan field shows only while Thinking is Planning or Staged, as the Inline Plan field shows only while it is Inline |
+| Q34 | In a running game, Locked Chip previews use the game's own data. Ticket 10 builds this once for every Locked Chip; until then they show the example turn (spec session, 2027-01-02) |
 
 ## User Stories
 
@@ -237,6 +238,7 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 ### Request Anatomy
 
 - The example turn gains items with effects, a Skill with effects, a world with slots, and Skill outcomes, so that every Locked Chip has a value.
+- In a running game, the previews of a Locked Chip use that game's slots, weather, entities, Skills and effects, as other chips do. Outside a game they use the example turn.
 - A chip run is drawn as a chip, as the other chips are. The label for added thinking instructions stays only where it is true.
 - The JSON shape shows as its own block after the messages, marked as a request setting and not as a message. It is raw JSON (Q31), from the same schema the request sends.
 - The World Editor's prompt tabs draw the same hub from the world's own prompt and the world's own data, with the active preset for the rest.

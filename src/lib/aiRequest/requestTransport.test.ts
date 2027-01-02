@@ -419,7 +419,7 @@ describe('a refused schema', () => {
       record(refused), record(() => sseResponse(sseTokens(['gain | Rusty Key | 1 |  | you']))),
     ]), { noteSchemaRejected });
     const pass = inventoryRequest(
-      { system: 'ITEMS', user: '<NARRATION>' }, { ctx: {}, action: 'I open the drawer.', narration: 'A key lies inside.' },
+      { system: 'ITEMS', user: '<NARRATION>\n\n<REPLY FORMAT>' }, { ctx: {}, action: 'I open the drawer.', narration: 'A key lies inside.' },
       { textPass: false, quiet: false },
     );
     const { text } = await send(pass, ctx);

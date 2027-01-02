@@ -58,7 +58,7 @@ const TURN_VALUES: Record<string, string> = {
   '<FIRST PASSAGE>': `${DISCOVER_PASSAGE_LABEL}\n${SAMPLE_TURN.narration}`,
   '<LATER MATERIAL>': `${DISCOVER_LATER_LABEL}\n${SAMPLE_LATER}`,
   '<SUBJECT>': 'a weathered lamp-keeper on a stone shore',
-  // The entity location request renders both empty: each entity's state and replies ride after the message.
+  // The entity location request renders both empty: the Reply Format chip holds each entity's state and replies.
   '<MOVE STATE>': '',
   '<MOVE OPTIONS>': '',
 };

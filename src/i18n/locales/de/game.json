@@ -5607,7 +5607,8 @@
       "laterMaterial": "Späteres Material",
       "moveOptions": "Ortswechsel-Optionen",
       "moveState": "Ortswechsel-Status",
-      "language": "Sprache"
+      "language": "Sprache",
+      "replyFormat": "Antwortformat"
     },
     "rows": {
       "statDetail": "Statuswert-Details",
@@ -7026,7 +7027,6 @@
       "diaryBrief": "Tagebuchbriefing",
       "intents": "Absichten",
       "sceneCast": "Szenenbesetzung",
-      "replyFormat": "Antwortformat",
       "placeholder": "Platzhalter",
       "listedActions": "Seit dem letzten Zug",
       "heldEffects": "Deine Effekte"
@@ -7045,7 +7045,6 @@
       "diaryBrief": "Wer schreibt und über welchen Zug",
       "intents": "Was jeder Charakter laut eigener Aussage in diesem Zug will",
       "sceneCast": "Wer auf diesem Bild zu sehen ist",
-      "replyFormat": "Die Antwortzeilen, aus denen die Antwort gelesen wird",
       "placeholder": "Ein Platzhalter der Welt, so wie dieser Spieldurchlauf ihn liest",
       "listedActions": "Was du seit deinem letzten Zug außerhalb des Aktionsfelds getan hast",
       "heldEffects": "Die Effekte, die gerade auf deiner Persona liegen"

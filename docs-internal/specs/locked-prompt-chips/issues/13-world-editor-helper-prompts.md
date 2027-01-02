@@ -28,6 +28,7 @@ An author edits the summary, player description and AI description prompts from 
 - [ ] With default settings, each request equals the recorded one for a character and a place, apart from its type.
 - [ ] An edit in the dialog is saved to the active preset and used by the next click of the button.
 - [ ] Each of the three prompts keeps its own endpoint and options.
+- [ ] With default options, each request keeps the samplers, reasoning setting and endpoint of today. The recording from ticket 01 does not hold these, so this needs its own test.
 - [ ] With a built-in preset, the text can't be changed, and Duplicate opens the copy for editing.
 - [ ] An empty prompt disables the face and no request is sent. The arrow still opens the dialog.
 - [ ] The menu works with the keyboard, and Escape closes the menu and nothing else.

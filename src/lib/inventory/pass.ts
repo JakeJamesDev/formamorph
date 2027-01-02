@@ -79,12 +79,10 @@ export function inventoryPassSchema(slotNames: readonly string[] = []): Response
   };
 }
 
-/** The text pass's reply format, which rides after the user message out of the author's reach. */
-export const INVENTORY_TEXT_FORMAT = fixedEnglish(`
+/** The text request's reply format, which the Reply Format chip sends. */
+export const INVENTORY_TEXT_FORMAT = fixedEnglish(`Reply with one line per change: the operation, the item, the quantity, the owner, the receiver, the state, the after, the target, the slot, the price and the currency, split by " | ". Leave a field empty when the operation has none. Reply NONE when no item or money changed.`);
 
-Reply with one line per change: the operation, the item, the quantity, the owner, the receiver, the state, the after, the target, the slot, the price and the currency, split by " | ". Leave a field empty when the operation has none. Reply NONE when no item or money changed.`);
-
-const JSON_SHAPE = fixedEnglish('\n\nReply with one operation per change.');
+const JSON_SHAPE = fixedEnglish('Reply with one operation per change.');
 const JSON_EMPTY = fixedEnglish('Reply with an empty operations list when no item or money changed.');
 
 /** The schema request's reply format: what the text format's NONE is for the JSON reply. */

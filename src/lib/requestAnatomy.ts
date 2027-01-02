@@ -46,7 +46,6 @@ export type ContextLabel =
   | 'diary-brief'
   | 'intents'
   | 'scene-cast'
-  | 'reply-format'
   | 'placeholder'
   | 'listed-actions'
   | 'held-effects'
@@ -276,7 +275,6 @@ export const CONTEXT_LABELS: Readonly<Record<ContextLabel, string>> = {
   get 'diary-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.diaryBrief); },
   get intents() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.intents); },
   get 'scene-cast'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.sceneCast); },
-  get 'reply-format'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.replyFormat); },
   get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.placeholder); },
   get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.listedActions); },
   get 'held-effects'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.heldEffects); },
@@ -299,7 +297,6 @@ export const CONTEXT_HINTS: Readonly<Record<ContextLabel, string>> = {
   get 'diary-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.diaryBrief); },
   get intents() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.intents); },
   get 'scene-cast'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.sceneCast); },
-  get 'reply-format'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.replyFormat); },
   get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.placeholder); },
   get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.listedActions); },
   get 'held-effects'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.heldEffects); },

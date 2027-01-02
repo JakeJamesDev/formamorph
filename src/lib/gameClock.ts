@@ -98,10 +98,8 @@ export function parseClockReading(reply: string): ClockReading | null {
   return { anchor: until ? (until[1].toLowerCase() as ClockAnchor) : null, amount };
 }
 
-/** The clock pass's text reply format, which rides after the user message out of the author's reach. */
-export const CLOCK_TEXT_FORMAT = fixedEnglish(`
-
-Write how long it took as a count followed by its unit: m for minutes, h for hours, d for days, w for weeks. Always write the count first - a bare unit letter is not an answer. When the passage ends at a time of day rather than after a length of time, answer with the word until and that time of day instead of a count. The times of day are: ${CLOCK_ANCHORS.join(', ')}. Your entire reply is that count and its unit, or until and a time of day, with nothing before or after it.`);
+/** The clock pass's text reply format, which the Reply Format chip sends. */
+export const CLOCK_TEXT_FORMAT = fixedEnglish(`Write how long it took as a count followed by its unit: m for minutes, h for hours, d for days, w for weeks. Always write the count first - a bare unit letter is not an answer. When the passage ends at a time of day rather than after a length of time, answer with the word until and that time of day instead of a count. The times of day are: ${CLOCK_ANCHORS.join(', ')}. Your entire reply is that count and its unit, or until and a time of day, with nothing before or after it.`);
 
 /** The clock pass's reply schema: the anchor first, then the unit before its count. */
 export const clockReadingSchema = (): ResponseSchema => ({
@@ -120,9 +118,7 @@ export const clockReadingSchema = (): ResponseSchema => ({
 });
 
 /** The schema request's reply format, which describes the fields. */
-export const CLOCK_SCHEMA_FORMAT = fixedEnglish(`
-
-Answer with three fields:
+export const CLOCK_SCHEMA_FORMAT = fixedEnglish(`Answer with three fields:
 - lasts_until: when the passage runs on until a time of day it shows or names, that time of day. Otherwise none. The time of day the scene happens at is not enough on its own. A time of day that someone only says, writes or plans for is none.
 - unit and count: how long it took. Choose the unit first - minutes, hours, days, weeks - then the whole number of that unit.`);
 

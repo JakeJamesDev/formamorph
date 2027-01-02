@@ -18,6 +18,7 @@ import {
   type PromptValues,
   type PromptPresetStore,
 } from './promptPresets';
+import { LOCKED_CHIP_MARK } from './lockedChips';
 
 // Minimal full value-sets built from the key list, so tests don't hardcode 15 fields.
 const defaults: PromptValues = Object.fromEntries(
@@ -58,7 +59,7 @@ describe('presetStoreCodec', () => {
         promptEndpoints: { milestoneSelect: 'ep-1', summary: 'ep-2' },
       }],
     };
-    const [preset] = presetStoreCodec.parse(JSON.stringify(stored)).presets;
+    const [preset] = presetStoreCodec.parse(JSON.stringify({ ...stored, lockedChips: LOCKED_CHIP_MARK })).presets;
     expect(preset.values).toEqual(defaults);
     expect(preset.samplers).toEqual({ summary: { temperature: { custom: true, value: 0.2 } } });
     expect(preset.reasoning).toEqual({ summary: { enabled: false, level: 'global' } });

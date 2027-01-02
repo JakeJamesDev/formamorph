@@ -209,9 +209,8 @@ export const defaultStatPickUserPrompt = `Narration: <NARRATION>
 
 Name the stats this narration moved.`;
 
-/** The Stat Pick's reply format. The reader depends on it, so no preset edits it. */
-export const STAT_PICK_FORMAT = `
-- Reply with one JSON object. Its "stats" array holds each moved stat as its owner, a slash, and the stat's exact name. The owner is "Player Character", "Global Stats", or the In Scene character's name as the block shows it.`;
+/** The Stat Pick's reply format, which the Reply Format chip sends. It continues the prompt's last list. */
+export const STAT_PICK_FORMAT = `- Reply with one JSON object. Its "stats" array holds each moved stat as its owner, a slash, and the stat's exact name. The owner is "Player Character", "Global Stats", or the In Scene character's name as the block shows it.`;
 
 // item-pick-lik.cli.ts ranks any wording change; item-pick-probe.cli.ts confirms it sampled.
 export const defaultItemPickPrompt = `You are the item spotter for an interactive story. You read what happened this turn and name each item or sum of money the turn moved, used or changed. A later step records the details.
@@ -239,10 +238,8 @@ export const ITEM_PICK_DEEDS = [
   'uncovered',
 ] as const;
 
-/** The Item Pick's reply format. The reader depends on it, so no preset edits it. */
-export const ITEM_PICK_FORMAT = `
-
-Reply with one JSON object. Its "changes" array holds one entry per change the narration shows happening: "who" is the person, "did" is what they did, and "item" is the item, or "money". An empty array when nothing changed hands, was used, or was put on or taken off.`;
+/** The Item Pick's reply format, which the Reply Format chip sends. */
+export const ITEM_PICK_FORMAT = `Reply with one JSON object. Its "changes" array holds one entry per change the narration shows happening: "who" is the person, "did" is what they did, and "item" is the item, or "money". An empty array when nothing changed hands, was used, or was put on or taken off.`;
 
 // skill-pass-probe.cli.ts is the evidence bar for any wording change.
 export const defaultSkillUsesPrompt = `You are the skill spotter for an interactive story. A skill is a named ability that one person here owns. You read what happened this turn and name each skill that was used. A later step works out what it did. "I" in the player action and "you" in the narration are the player character.

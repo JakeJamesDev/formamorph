@@ -98,7 +98,7 @@ describe.each(CASES)('the $kind file', (entry) => {
 
 describe('a released count above this app', () => {
   it.each(CASES)('refuses the $kind file', (entry) => {
-    expect(() => entry.read(asReleased(entry, 3))).toThrow(NOUNS[entry.kind]);
+    expect(() => entry.read(asReleased(entry, SMALL_KIND_FORMATS[entry.kind] + 1))).toThrow(NOUNS[entry.kind]);
   });
 
   it('is a newer-content refusal', () => {

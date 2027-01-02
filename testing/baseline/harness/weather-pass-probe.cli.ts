@@ -26,7 +26,7 @@
 //          [--endpoint URL] [--model ID] [--runs 12] [--pool 4] [--only rain-starts,metaphor] [--arms schema,alt] [--alt prompt.txt]
 //          [--out results.json] [--show]
 import { readFileSync, writeFileSync } from 'node:fs';
-import { defaultWeatherPrompt, defaultWeatherUserPrompt } from '@/components/game/GamePrompts';
+import { defaultWeatherPrompt } from '@/components/game/GamePrompts';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { weatherPass } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial } from '@/lib/turnPipeline/turnPlan';
@@ -34,6 +34,7 @@ import { TEST_PROMPTS, testInput } from '@/lib/turnPipeline/turnTestInputs';
 import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
 import type { ChatMessage, WeatherKind } from '@/types';
 import { ALL_WEATHER_KINDS } from '@/lib/weather';
+import { SENT_PROMPTS } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -124,7 +125,7 @@ const CASES: Case[] = [
 const prompts = (arm: Arm) => ({
   ...TEST_PROMPTS,
   weather: isAltArm(arm) ? ALT_PROMPT : arm === 'noTraps' ? defaultWeatherPrompt.replace(TRAP_LINE, '') : defaultWeatherPrompt,
-  weatherUser: defaultWeatherUserPrompt,
+  weatherUser: SENT_PROMPTS.weatherUserPrompt,
 });
 
 const offerOf = (arm: Arm, c: Case) => (arm === 'wide' ? widened(c.offered) : c.offered);

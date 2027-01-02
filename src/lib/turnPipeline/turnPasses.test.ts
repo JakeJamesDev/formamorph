@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { TURN_PASSES, TURN_PASS_CAPS, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, statItemEffectsLine, statPassOmits } from './turnPasses';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema } from '@/lib/inventory/pass';
-import { defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
+import { ITEM_PICK_FORMAT, STAT_PICK_FORMAT, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
+import { SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT, skillStatsLine } from '@/lib/skillPass';
+import { weatherSchemaFormat, weatherTextFormat } from '@/lib/weatherPass';
 import {
   INLINE_THINKING_DIRECTIVE, OPENING_SCENE_CUE, planDirective, defaultChoicesPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt,
@@ -1208,10 +1210,10 @@ describe('the Inventory pass', () => {
     expect(request.responseSchema).toEqual(inventoryPassSchema());
     expect(request.systemPrompt).toBe('ITEMS TURN-LOCATION');
     const user = 'Items: I read the notices. | The notices are damp and half-illegible.';
-    expect(request.messages[0].content).toBe(user + INVENTORY_JSON_FORMAT);
+    expect(request.messages[0].content).toBe(`${user}\n\n${INVENTORY_JSON_FORMAT}`);
     expect(runsTile(request.messages[0].content, request.anatomy!.messages[0])).toBe(true);
     expect(request.textFallback?.systemPrompt).toBe(request.systemPrompt);
-    expect(request.textFallback?.messages[0].content).toBe(user + INVENTORY_TEXT_FORMAT);
+    expect(request.textFallback?.messages[0].content).toBe(`${user}\n\n${INVENTORY_TEXT_FORMAT}`);
     expect(request.maxTokens).toBe(TURN_PASS_CAPS.inventory);
     const fallback = request.textFallback!;
     expect(runsTile(fallback.messages[0].content, fallback.anatomy!.messages[0])).toBe(true);
@@ -1283,6 +1285,12 @@ describe('the stat request item line (Q53)', () => {
     expect(runsTile(request.systemPrompt, request.anatomy!.system)).toBe(true);
   });
 
+  it('tells the Stat Pick, which lists moved stats only, to leave a stat that a Skill changes off its list', () => {
+    const skillStats = [{ holder: 'Albus', skill: 'Lay On Hands', own: ['health'], reached: [] }];
+    const request = pass('statPick').buildRequest(input({}, { statCount: 1 }), material({ statRequest: health, skillStats }));
+    expect(request.systemPrompt.endsWith(skillStatsLine(skillStats, health!.targets, true))).toBe(true);
+  });
+
   it('leaves the request byte-equal in a world where the pass is not due, or with no item to name', () => {
     const plain = stat({});
     expect(stat({}, { statItemNames: ['Healing Potion'] })).toEqual(plain);
@@ -1291,19 +1299,19 @@ describe('the stat request item line (Q53)', () => {
 });
 
 describe('the clock pass request', () => {
-  /** The reply-format run that closes `request`'s user message, and the text it covers. */
+  /** The chip run that closes `request`'s user message, and the text it covers. */
   const formatRun = (request: Pick<TurnPassRequest<ChatMessage>, 'messages' | 'anatomy'>) => {
     const content = request.messages[0].content;
     const runs = request.anatomy!.messages[0];
     expect(runsTile(content, runs)).toBe(true);
     const last = runs[runs.length - 1];
-    return [last.contextLabel, content.slice(last.start, last.end)];
+    return [last.chip, content.slice(last.start, last.end)];
   };
 
   it('asks for the schema, with the schema reply format as its own run after the user message', () => {
     const request = build('timePassed');
     expect(request.responseSchema).toEqual(clockReadingSchema());
-    expect(formatRun(request)).toEqual(['reply-format', CLOCK_SCHEMA_FORMAT]);
+    expect(formatRun(request)).toEqual(['<REPLY FORMAT>', CLOCK_SCHEMA_FORMAT]);
     expect(request.messages[0].content.startsWith('Time: I read the notices. | ')).toBe(true);
   });
 
@@ -1311,7 +1319,7 @@ describe('the clock pass request', () => {
     const request = build('timePassed');
     const fallback = request.textFallback!;
     expect(fallback.systemPrompt).toBe(request.systemPrompt);
-    expect(formatRun(fallback)).toEqual(['reply-format', CLOCK_TEXT_FORMAT]);
+    expect(formatRun(fallback)).toEqual(['<REPLY FORMAT>', CLOCK_TEXT_FORMAT]);
     expect(fallback.messages[0].content.replace(CLOCK_TEXT_FORMAT, '')).toBe(request.messages[0].content.replace(CLOCK_SCHEMA_FORMAT, ''));
   });
 
@@ -1320,13 +1328,88 @@ describe('the clock pass request', () => {
     expect(request).not.toHaveProperty('responseSchema');
     expect(request).not.toHaveProperty('textFallback');
     expect(request.maxTokens).toBe(TURN_PASS_CAPS.timePassed);
-    expect(formatRun(request)).toEqual(['reply-format', CLOCK_TEXT_FORMAT]);
+    expect(formatRun(request)).toEqual(['<REPLY FORMAT>', CLOCK_TEXT_FORMAT]);
   });
 
   it('keeps both reply formats under a clock prompt the player edited', () => {
-    const request = build('timePassed', {}, { prompts: { ...TEST_PROMPTS, timePassedUser: 'How long? <NARRATION>' } });
+    const request = build('timePassed', {}, { prompts: { ...TEST_PROMPTS, timePassedUser: 'How long? <NARRATION>\n\n<REPLY FORMAT>' } });
     expect(request.messages[0].content.startsWith('How long? ')).toBe(true);
     expect(request.messages[0].content.endsWith(CLOCK_SCHEMA_FORMAT)).toBe(true);
     expect(request.textFallback!.messages[0].content.endsWith(CLOCK_TEXT_FORMAT)).toBe(true);
+  });
+});
+
+describe('the Reply Format chip', () => {
+  const CHIP = '<REPLY FORMAT>';
+  const albus = { name: 'Albus', entity: { id: 'e1', name: 'Albus', kind: 'unique', routines: oneRoutine([], 'anywhere') } as Entity, moves: ['stay', 'comeAlong'] as TurnPassSubject['moves'], moveClock: 0 };
+  const scene: Partial<TurnMaterial> = {
+    statRequest: createStatRequest([playerStat('health', 'Health')]),
+    skillOutcomes: [],
+    subjects: { entityLocationAuto: [albus], entityLocationSuggest: [albus] },
+  };
+  const plan: Partial<TurnPlanInput> = { weather: RAIN_WEATHER };
+  type Field = Exclude<keyof TurnPrompts, 'statText'>;
+  /** The pass, the text that holds its chip, and a line that only its reply format says, in JSON and in text. */
+  const PROMPTS: [id: TurnPassId, field: Field, json: string, text?: string][] = [
+    ['statPick', 'statPick', STAT_PICK_FORMAT],
+    ['itemPick', 'itemPick', ITEM_PICK_FORMAT],
+    ['inventory', 'inventoryUser', INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT],
+    ['skillUses', 'skillUsesUser', SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT],
+    ['timePassed', 'timePassedUser', CLOCK_SCHEMA_FORMAT, CLOCK_TEXT_FORMAT],
+    ['weather', 'weatherUser', weatherSchemaFormat(RAIN_WEATHER), weatherTextFormat(RAIN_WEATHER)],
+    ['entityLocationAuto', 'entityLocationUser', 'Reply for each character with the one line', 'Reply with one row per character'],
+  ];
+  const requestWith = (id: TurnPassId, field: Field, template: string) =>
+    build(id, scene, { ...plan, prompts: { ...TEST_PROMPTS, [field]: template } });
+  type Sent = Pick<TurnPassRequest<ChatMessage>, 'systemPrompt' | 'messages' | 'anatomy'>;
+  const textOf = (request: Sent, field: Field) => (field.endsWith('User') ? request.messages[0].content as string : request.systemPrompt);
+  const runsOf = (request: Sent, field: Field) => (field.endsWith('User') ? request.anatomy!.messages[0] : request.anatomy!.system);
+
+  it.each(PROMPTS)('%s: sends the format where the chip sits, in the JSON request and in the plain-text one', (id, field, json, text) => {
+    const request = requestWith(id, field, `FIRST\n${CHIP}\nLAST`);
+    const expectMoved = (sent: Sent, format: string) => {
+      const content = textOf(sent, field);
+      expect(content.startsWith('FIRST\n')).toBe(true);
+      expect(content.split(format)).toHaveLength(2);
+      expect(content.endsWith('\nLAST')).toBe(true);
+    };
+    expectMoved(request, json);
+    if (text === undefined) expect(request.textFallback).toBeUndefined();
+    else expectMoved(request.textFallback as Sent, text);
+  });
+
+  it.each(PROMPTS)('%s: sends no reply format without the chip', (id, field) => {
+    const request = requestWith(id, field, 'ONLY THIS');
+    expect(textOf(request, field)).toBe('ONLY THIS');
+    if (request.textFallback) expect(textOf(request.textFallback as Sent, field)).toBe('ONLY THIS');
+  });
+
+  it.each(PROMPTS)('%s: shows in the anatomy as the chip, not as text the app adds', (id, field, json) => {
+    const request = requestWith(id, field, `FIRST\n${CHIP}`);
+    const content = textOf(request, field);
+    const runs = runsOf(request, field);
+    expect(runsTile(content, runs)).toBe(true);
+    const own = runs.filter(({ chip }) => chip === CHIP);
+    expect(own).toHaveLength(1);
+    expect(own[0].contextLabel).toBeUndefined();
+    expect(content.slice(own[0].start, own[0].end)).toContain(json);
+    expect(runs.filter(({ contextLabel }) => contextLabel)).toEqual([]);
+  });
+
+  it('sends one empty line before the entity moves where the move chips leave more, and keeps the blank lines after them', () => {
+    const request = requestWith('entityLocationAuto', 'entityLocationUser', `Move: <MOVE STATE>\n\n<MOVE OPTIONS>\n\n${CHIP}\n\n\nLAST`);
+    const content = request.messages[0].content as string;
+    expect(content.startsWith('Move:\n\nThe time is')).toBe(true);
+    expect(content.endsWith('\n\n\nLAST')).toBe(true);
+  });
+
+  it('keeps a single line break before the entity moves', () => {
+    const request = requestWith('entityLocationAuto', 'entityLocationUser', `FIRST\n${CHIP}`);
+    expect(request.messages[0].content as string).toMatch(/^FIRST\nThe time is/);
+  });
+
+  it('keeps the author’s blank lines after the entity moves where the chip comes first', () => {
+    const request = requestWith('entityLocationAuto', 'entityLocationUser', `${CHIP}\nLAST\n\n`);
+    expect((request.messages[0].content as string).endsWith('\nLAST\n\n')).toBe(true);
   });
 });

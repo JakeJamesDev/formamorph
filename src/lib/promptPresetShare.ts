@@ -7,7 +7,8 @@ import { readSharedFields, writeSharedFields, type SharedFieldKey } from './pres
 import { catalogToolNamed, isRecord } from './tools/toolValidation';
 import { parseToolList } from './tools/toolPack';
 import { i18n } from '@/i18n/instance';
-import { NewerContentError, gateContent } from './contentFormat';
+import { NewerContentError, contentFormat, gateContent } from './contentFormat';
+import { placeLockedChips } from './lockedChips';
 import { isSmallKindFile, smallKindStamp } from './smallKindFormat';
 
 /* eslint-disable no-restricted-syntax -- file kinds and the share code's prefix, not text */
@@ -72,10 +73,23 @@ export function buildSharedPreset(
   };
 }
 
-/** A preset artifact, released or current, under the standard fields; the rest of it is untouched. */
+/** The first format whose prompts hold their Locked Chips. */
+const LOCKED_CHIPS_FORMAT = 3;
+
+/** An artifact's prompt texts with the Locked Chips its format predates. */
+const withLockedChips = <T extends Partial<PromptValues>>(values: T, format: number): T =>
+  (format < LOCKED_CHIPS_FORMAT ? placeLockedChips(values) : values);
+
+/** A preset artifact, released or current, under the standard fields and with the Locked Chips its new format
+ *  promises; the rest of it is untouched. */
 export function restampSharedPreset(shared: object): SharedPreset {
   const { kind: _kind, formatVersion: _formatVersion, formamorphKind: _named, format: _format, appVersion, ...rest } = shared as Record<string, unknown>;
-  return { ...smallKindStamp(SHARE_KIND, typeof appVersion === 'string' ? appVersion : ''), ...(rest as Omit<SharedPreset, 'formamorphKind' | 'format' | 'appVersion'>) };
+  const content = rest as Omit<SharedPreset, 'formamorphKind' | 'format' | 'appVersion'>;
+  return {
+    ...smallKindStamp(SHARE_KIND, typeof appVersion === 'string' ? appVersion : ''),
+    ...content,
+    ...(isRecord(content.values) ? { values: withLockedChips(content.values, contentFormat('prompt', shared)) } : {}),
+  };
 }
 
 /** Pretty JSON for the `.json` file export. */
@@ -138,6 +152,8 @@ function sanitize(obj: unknown, currentAppVersion: string): ParseResult {
   const rawValues = (o.values && typeof o.values === 'object') ? o.values : {};
   const droppedKeys = Object.keys(rawValues).length - Object.keys(fields.values ?? {}).length;
   if (droppedKeys > 0) warnings.push(i18n.t(($) => $.game.promptPresetShare.droppedFields, { count: droppedKeys }));
+
+  if (fields.values) fields.values = withLockedChips(fields.values, verdict.format);
 
   const preset = { ...fields, name: fields.name ?? i18n.t(($) => $.game.promptPresetShare.importedName) } as ImportedPreset;
   const enabledTools = { ...preset.enabledTools };

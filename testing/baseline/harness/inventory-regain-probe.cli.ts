@@ -24,7 +24,7 @@
 //          [--endpoint URL] [--model ID] [--runs 12] [--pool 4] [--only synthetic|replay|base|describe] [--cases id,id] [--prompt file] [--out f.json]
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultInventoryPrompt, defaultInventoryUserPrompt } from '@/components/game/GamePrompts';
+import { defaultInventoryPrompt } from '@/components/game/GamePrompts';
 import { responseFormat, type ResponseSchema } from '@/lib/aiRequest/responseSchema';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
@@ -36,6 +36,7 @@ import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
 import { inventoryRequest } from '@/lib/turnPipeline/turnPasses';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity, Item, ItemInstance, ItemInstanceWhere, RuntimeItem, Slot } from '@/types';
+import { SENT_PROMPTS, withSentChips } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -101,7 +102,7 @@ const promptFile = argVal('--prompt', '');
 const newPrompt = promptFile ? readFileSync(promptFile, 'utf8') : defaultInventoryPrompt;
 // `--user <file>` swaps the new arm's user prompt the same way.
 const userFile = argVal('--user', '');
-const newUserPrompt = userFile ? readFileSync(userFile, 'utf8') : defaultInventoryUserPrompt;
+const newUserPrompt = userFile ? withSentChips('inventoryUserPrompt', readFileSync(userFile, 'utf8')) : SENT_PROMPTS.inventoryUserPrompt;
 const promptOf = (arm: Arm) => (arm === 'new' ? newPrompt : fixture.shippedPrompt);
 const opsTail = (arm: Arm) => promptOf(arm).slice(promptOf(arm).indexOf(OPS_HEADER));
 
@@ -161,7 +162,7 @@ async function send(systemPrompt: string, messages: ChatMessage[], maxTokens: nu
 function passRun(start: ItemInstance[], c: { action: string; narration: string }, arm: Arm) {
   const ctx = chipValues({ ...baseScene, items, itemInstances: start, runtimeItems });
   const request = inventoryRequest(
-    { system: promptOf(arm), user: arm === 'new' ? newUserPrompt : defaultInventoryUserPrompt }, { ctx, action: c.action, narration: c.narration }, { textPass: false, quiet: false },
+    { system: promptOf(arm), user: arm === 'new' ? newUserPrompt : SENT_PROMPTS.inventoryUserPrompt }, { ctx, action: c.action, narration: c.narration }, { textPass: false, quiet: false },
   );
   const apply = (raw: string) => applyInventoryPass(start, parseInventoryReply(shim(arm, raw)), {
     items, runtimeItems, playerNames: ['Traveler'], owners, location: { id: location!.id, name: location!.name },

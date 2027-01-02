@@ -3,7 +3,7 @@
 // community worlds, so it stays untracked (default `.scratch/inv-split/inventory-gate-cases.json`).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultInventoryPrompt, defaultInventoryUserPrompt, defaultItemPickPrompt, defaultItemPickUserPrompt } from '@/components/game/GamePrompts';
+import { defaultInventoryPrompt, defaultItemPickUserPrompt } from '@/components/game/GamePrompts';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import { collectPins } from '@/lib/placeholderPins';
@@ -12,6 +12,7 @@ import { inventoryRequest, itemPickRequest } from '@/lib/turnPipeline/turnPasses
 import type { TurnPassRequest } from '@/lib/turnPipeline/turnPlan';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity } from '@/types';
+import { SENT_PROMPTS } from './sent-prompts';
 
 export interface PickCase {
   id: string;
@@ -33,7 +34,7 @@ export function loadCases(file: string, root: string): CaseFile {
 
 /** The pick request the app sends for a case. */
 export const pickRequest = (c: PickCase): TurnPassRequest<ChatMessage> => itemPickRequest(
-  { system: defaultItemPickPrompt, user: defaultItemPickUserPrompt },
+  { system: SENT_PROMPTS.itemPickPrompt, user: defaultItemPickUserPrompt },
   { ctx: {}, action: c.action, narration: c.narration },
   { quiet: false },
 );
@@ -65,7 +66,7 @@ export function fullRequestFor(file: CaseFile) {
       resolveEntity: (e: Entity, t: string) => resolveEntityText(e, t, opts),
     });
     return inventoryRequest(
-      { system: defaultInventoryPrompt, user: defaultInventoryUserPrompt },
+      { system: defaultInventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
       { ctx: chipValues(scene), action: c.action, narration: c.narration },
       { textPass: false, quiet: false, slotNames: file.slots[c.world] },
     );

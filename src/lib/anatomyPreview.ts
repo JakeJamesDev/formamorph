@@ -18,6 +18,7 @@ import type { SkillOutcomeTable } from './skillOutcomes';
 import { outputReserve, type ParagraphLimit } from './outputLength';
 import { toAnatomyBlocks, type AnatomyBlock } from './requestAnatomy';
 import { SAMPLE_TURN } from './previewValuePool';
+import { REPLY_FORMAT_CHIP } from './promptVariables';
 
 /**
  * The Anatomy hub shown in Settings → Prompts the moment a prompt is selected: the whole request that
@@ -279,6 +280,11 @@ const FIXTURE_SKILLS: SkillOutcomeTable = [{
 }];
 /* eslint-enable no-restricted-syntax */
 
+/** The material one tab's hub is drawn from. */
+const hubMaterial = (tab: string, values: TokenValues, plannerRecap: string): TurnMaterial => ({
+  ...previewMaterial(values, FIXTURE_ACTION, plannerRecap), ...(tab === 'skilluses' && { skillOutcomes: FIXTURE_SKILLS }),
+});
+
 /** One request in a hub, ready to draw. */
 export interface AnatomyRequestPreview {
   /** Stable across re-renders — the pass that built it. */
@@ -379,9 +385,7 @@ export function buildAnatomyHub(
   const input = previewInput(prompts, settings, recap);
   // The banded recap costs a whole narration assembly to produce, and only the planner is led with one.
   const plannerRecap = recap && tab === 'thinking' ? fixtureRecap(prompts, values, settings) : '';
-  const material = {
-    ...previewMaterial(values, FIXTURE_ACTION, plannerRecap), ...(tab === 'skilluses' && { skillOutcomes: FIXTURE_SKILLS }),
-  };
+  const material = hubMaterial(tab, values, plannerRecap);
   const drawRequest = (key: string, request: TurnPassRequest, caption?: string): AnatomyRequestPreview => ({
     key,
     type: request.type,
@@ -412,6 +416,34 @@ export function buildAnatomyHub(
   if (tab === 'scenetags') return [draw(sceneTagsPass)];
   const id = hubPass[tab];
   return id ? [draw(passById(id), hubCaption(tab))] : [];
+}
+
+/** Each prompt tab with a Reply Format chip: the pass that fills it, the text that holds it, and that text's editor. */
+const replyFormatPasses: Partial<Record<string, { pass: TurnPassId; field: Exclude<keyof TurnPrompts, 'statText'>; surface: 'system' | 'user' }>> = {
+  statpick: { pass: 'statPick', field: 'statPick', surface: 'system' },
+  itempick: { pass: 'itemPick', field: 'itemPick', surface: 'system' },
+  inventory: { pass: 'inventory', field: 'inventoryUser', surface: 'user' },
+  skilluses: { pass: 'skillUses', field: 'skillUsesUser', surface: 'user' },
+  timepassed: { pass: 'timePassed', field: 'timePassedUser', surface: 'user' },
+  weather: { pass: 'weather', field: 'weatherUser', surface: 'user' },
+  entitylocation: { pass: 'entityLocationSuggest', field: 'entityLocationUser', surface: 'user' },
+};
+
+/**
+ * The Reply Format chip's value in one prompt, read from the pass's own request over the hub's playthrough, so an
+ * editor shows the text the hub shows. Empty for an editor whose request text has no value for the chip.
+ */
+export function replyFormatPreviewValue(
+  tab: string, surface: 'system' | 'user', prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSettings,
+): Record<string, string> {
+  const entry = replyFormatPasses[tab];
+  if (entry?.surface !== surface) return {};
+  const chipAlone = { ...prompts, turn: { ...prompts.turn, [entry.field]: REPLY_FORMAT_CHIP } };
+  const request = passById(entry.pass).buildRequest(previewInput(chipAlone, settings, false), hubMaterial(tab, {}, ''));
+  const blocks = toAnatomyBlocks([{ role: 'system', content: request.systemPrompt }, ...request.messages], request.anatomy);
+  const format = blocks.flatMap(({ content, runs }) =>
+    runs.filter(({ chip }) => chip === REPLY_FORMAT_CHIP).map(({ start, end }) => content.slice(start, end)))[0];
+  return { [REPLY_FORMAT_CHIP]: format };
 }
 
 /** The digested older turns the precall planner is led with — the same band the narration is built on. */

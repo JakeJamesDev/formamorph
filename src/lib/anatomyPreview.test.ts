@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildAnatomyHub, anatomyToggleAvailability,
+  buildAnatomyHub, anatomyToggleAvailability, replyFormatPreviewValue,
   type AnatomyConditions, type AnatomyPreviewPrompts, type AnatomyPreviewSettings,
 } from './anatomyPreview';
 import { runsTile, type AnatomyBlock } from './requestAnatomy';
@@ -533,5 +533,42 @@ describe('the hub and the editor Preview tell one story', () => {
 
   it('describes the subject with the words the sample turn owns', () => {
     expect(text('character')).toContain(SAMPLE_TURN.character.summary);
+  });
+});
+
+describe('the Reply Format chip in the hubs', () => {
+  const CHIP = '<REPLY FORMAT>';
+  const TABS = [
+    ['statpick', 'system', 'user'], ['itempick', 'system', 'user'], ['inventory', 'user', 'system'], ['skilluses', 'user', 'system'],
+    ['timepassed', 'user', 'system'], ['weather', 'user', 'system'], ['entitylocation', 'user', 'system'],
+  ] as const;
+
+  it.each(TABS)('%s: draws the format as its chip, and only its %s editor shows the same text', (tab, holder, other) => {
+    const [request] = hub(tab);
+    const [drawn, ...more] = chipTextOf(request.blocks, CHIP);
+    expect(more).toEqual([]);
+    expect(drawn.trim()).not.toBe('');
+    expect(replyFormatPreviewValue(tab, holder, PROMPTS, SETTINGS)).toEqual({ [CHIP]: drawn });
+    // The request sends a chip pasted into the other text as its raw tag, so that editor must not fill it in.
+    expect(replyFormatPreviewValue(tab, other, PROMPTS, SETTINGS)).toEqual({});
+  });
+
+  it('keeps the editor text when the author deleted the chip, so it reads right when they add it back', () => {
+    const without = { ...PROMPTS, turn: { ...PROMPTS.turn, weatherUser: '<NARRATION>' } };
+    expect(chipTextOf(hub('weather', {}, without)[0].blocks, CHIP)).toEqual([]);
+    expect(replyFormatPreviewValue('weather', 'user', without, SETTINGS)).toEqual(replyFormatPreviewValue('weather', 'user', PROMPTS, SETTINGS));
+  });
+
+  it('asks about the example Skill in the Skill Updates hub only', () => {
+    const text = (tab: string) => hub(tab).flatMap(({ blocks }) => blocks.map(({ content }) => content)).join('\n');
+    expect(text('skilluses')).toContain('Steady the Boat');
+    for (const tab of ['thinking', 'director', 'character', 'storyboard']) {
+      expect(text(tab)).not.toBe('');
+      expect(text(tab)).not.toContain('Steady the Boat');
+    }
+  });
+
+  it('gives a prompt without the chip no value', () => {
+    expect(replyFormatPreviewValue('choices', 'system', PROMPTS, SETTINGS)).toEqual({});
   });
 });

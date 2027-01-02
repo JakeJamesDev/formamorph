@@ -50,6 +50,13 @@ describe('promptVocabulary (regression — the existing prompt family still work
     expect(next).toBe('<LOCATION|summary>');
     expect(v.variantLabel(next)).toContain('Summary');
   });
+  it('gives the Reply Format chip no editable part', () => {
+    const chip = '<REPLY FORMAT>';
+    expect(v.axes(chip)).toEqual([]);
+    expect(v.affixes(chip)).toBeNull();
+    expect(v.header?.(chip)).toBeNull();
+    expect(v.setHeader?.(chip, 'Answer')).toBe(chip);
+  });
   it('parses tokens out of text', () => {
     const segs = v.parse('a <WORLD DESCRIPTION> b');
     expect(segs).toEqual([
@@ -838,6 +845,10 @@ describe('worldPromptVocabulary (a world custom prompt holds both chip families)
     expect(v.affixes(chip)).toBeNull();
     expect(v.header?.(chip)).toBeNull();
     expect(v.header?.('<NOTES>')).toBe('');
+  });
+
+  it('leaves a token with an unknown option as it is when a header is set', () => {
+    expect(v.setHeader?.('<NOTES|bogus>', 'My Notes')).toBe('<NOTES|bogus>');
   });
 
   it('offers placeholders from the trigger and prompt variables from the toolbar', () => {

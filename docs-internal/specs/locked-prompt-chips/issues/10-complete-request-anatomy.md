@@ -12,6 +12,7 @@ Spec: `docs-internal/specs/locked-prompt-chips/spec.md` ("Request Anatomy"; Q6 a
 The Request Anatomy in Settings shows all the text the app adds, and the JSON shape that the reply must have.
 
 - The example turn has items with effects, a Skill with effects, a world with slots, Skill outcomes, listed actions and held effects, so every Locked Chip has a value.
+- In a running game, every Locked Chip's text in Chip Options, the Preview tab and the Request Anatomy comes from that game: its equipment slots, weather, present entities, Skills and effects (Q34). Values that exist only during a request, such as the narration, stay samples where the other chips use samples. Ticket 03 left this here on purpose.
 - The JSON shape is its own block after the messages. It is marked as a request setting, not as a message. It comes from the schema that the request sends.
 - The plain-text fallback is not shown.
 - A click on a Locked Chip's run opens the editor that holds the chip.
@@ -24,6 +25,7 @@ The JSON block is raw JSON, as in screen 9 of the [mock](../mock.html). The user
 
 - [ ] Every Locked Chip shows in the Anatomy of each prompt that offers it. A new one that is missing fails a test.
 - [ ] The JSON shape equals the schema of the request for each prompt that sends one. Other prompts show no block.
+- [ ] In a game with equipment slots, the Inventory Updates chip shows the format with the slot rules, and Entity Move's chip names the entities that are present. Outside a game, both show the example turn.
 - [ ] A click on each Locked Chip's run opens the field that holds it.
 - [ ] Frames in both themes at a desktop and a mobile width: `.scratch/frames/anatomy-json-<theme>-<width>.png`.
 
