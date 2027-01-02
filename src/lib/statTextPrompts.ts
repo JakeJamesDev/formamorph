@@ -1,4 +1,5 @@
 import { textStatUpdatesPrompt, textStatUpdatesUserPrompt } from '@/components/game/GamePrompts';
+import { ITEM_EFFECTS_NOTE, SKILL_EFFECTS_MOVED_NOTE } from './lockedChips';
 import type { SectionStyle } from './promptPresets';
 import { styleTemplate } from './sectionStyle';
 
@@ -9,7 +10,8 @@ export interface StatTextPrompts {
 }
 
 export const builtinStatTextPrompts = (style: SectionStyle): StatTextPrompts => ({
-  system: styleTemplate(textStatUpdatesPrompt, style),
+  // The effects chips come after the styling, as in every preset text. A text reply lists only the stats that moved.
+  system: `${styleTemplate(textStatUpdatesPrompt, style)}${ITEM_EFFECTS_NOTE}${SKILL_EFFECTS_MOVED_NOTE}`,
   user: styleTemplate(textStatUpdatesUserPrompt, style),
 });
 

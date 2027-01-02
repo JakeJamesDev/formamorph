@@ -5612,7 +5612,10 @@
       "moveOptions": "Ortswechsel-Optionen",
       "moveState": "Ortswechsel-Status",
       "language": "Sprache",
-      "replyFormat": "Antwortformat"
+      "replyFormat": "Antwortformat",
+      "itemEffects": "Gegenstandseffekte",
+      "skillEffects": "Fähigkeitseffekte",
+      "equipmentSlots": "Ausrüstungsslots"
     },
     "rows": {
       "statDetail": "Statuswert-Details",

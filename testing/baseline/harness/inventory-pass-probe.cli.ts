@@ -16,16 +16,19 @@
 //          [--endpoint URL] [--model ID] [--runs 12] [--pool 4] [--only pass|stat] [--out results.json] [--show]
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultInventoryPrompt, defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt } from '@/components/game/GamePrompts';
+import { defaultStatUpdatesUserPrompt } from '@/components/game/GamePrompts';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import { applyInventoryPass, parseInventoryReply } from '@/lib/inventory';
+import { ITEM_EFFECTS_NOTE } from '@/lib/lockedChips';
 import { resolveEntityText } from '@/lib/placeholders';
 import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
+import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
+import { ITEM_EFFECTS_CHIP } from '@/lib/promptVariables';
 import { createStatRequest, readStatResponse } from '@/lib/statRequest';
-import { inventoryRequest, statItemEffectsLine, statUpdatesRequest } from '@/lib/turnPipeline/turnPasses';
+import { inventoryRequest, statUpdatesRequest } from '@/lib/turnPipeline/turnPasses';
 import type { TurnPassRequest } from '@/lib/turnPipeline/turnPlan';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity, Item, ItemInstance, ItemInstanceWhere, PlayerStat, Slot } from '@/types';
@@ -115,7 +118,7 @@ type PassArm = 'schema' | 'slots' | 'text';
 const passArms = (['schema', 'slots', 'text'] as PassArm[]).filter((arm) => argVal('--arms', arm).split(',').includes(arm));
 const passRequest = (arm: PassArm, c: PassCase) => {
   const built = inventoryRequest(
-    { system: defaultInventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
+    { system: SENT_PROMPTS.inventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
     { ctx, action: c.action, narration: c.narration },
     { textPass: arm === 'text', quiet: false, ...(arm === 'slots' && { slotNames: fixture.slots.map((s) => s.name) }) },
   );
@@ -156,13 +159,13 @@ const vigor = world.stats.find((s: PlayerStat) => s.id === 'stat-vigor') as Play
 const statRequest = (arm: StatArm, c: StatCase) => {
   const snapshot = createStatRequest([vigor]);
   const built = statUpdatesRequest(
-      { system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt, text: { system: null, user: null } },
+      { system: SENT_PROMPTS.statUpdatesPrompt, user: defaultStatUpdatesUserPrompt, text: { system: null, user: null } },
       { ctx: layerValues(ctx, snapshot.context), action: c.action, narration: c.narration },
       { statCount: 1, statRequest: snapshot, quiet: false, ...(arm === 'line' && { itemNames: ['Healing Draught'] }) },
   );
   if (arm !== 'user') return { snapshot, request: built };
   const [first] = built.messages;
-  return { snapshot, request: { ...built, messages: [{ ...first, content: `${first.content}${statItemEffectsLine(['Healing Draught'])}` }] } };
+  return { snapshot, request: { ...built, messages: [{ ...first, content: `${first.content}${renderPromptTemplate(ITEM_EFFECTS_NOTE, { [ITEM_EFFECTS_CHIP]: 'Healing Draught' })}` }] } };
 };
 
 type Row = { kind: 'pass' | 'stat'; arm: string; case: string; run: number; hit: boolean; raw: string; note: string; messages: { role: string; content: unknown }[] };
@@ -190,7 +193,7 @@ const record = openRun({
   probe: 'inventory-pass', endpoint, model, runs,
   arms: [...passArms, ...statArms.map((arm) => `stat-${arm}`)].map((id) => ({ id, label: id })),
   metrics: [{ id: 'hit', label: 'Hit', explain: 'A pass case ends right; a stat case gains Vigor.', better: 'higher', primary: true }],
-}, { prompts: { inventory: defaultInventoryPrompt, statUpdates: defaultStatUpdatesPrompt } });
+}, { prompts: { inventory: SENT_PROMPTS.inventoryPrompt, statUpdates: SENT_PROMPTS.statUpdatesPrompt } });
 console.log(`run ${record.id}`);
 console.log(`model ${model} · runs ${runs} per arm per case · pool ${pool} · ${jobs.length} requests`);
 let next = 0;

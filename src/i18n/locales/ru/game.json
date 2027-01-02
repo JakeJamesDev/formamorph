@@ -5782,7 +5782,10 @@
       "moveOptions": "Варианты перемещения",
       "moveState": "Состояние перемещения",
       "language": "Язык",
-      "replyFormat": "Формат ответа"
+      "replyFormat": "Формат ответа",
+      "itemEffects": "Эффекты предметов",
+      "skillEffects": "Эффекты навыков",
+      "equipmentSlots": "Слоты экипировки"
     },
     "rows": {
       "statDetail": "Детали параметров",

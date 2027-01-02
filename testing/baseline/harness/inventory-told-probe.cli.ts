@@ -15,7 +15,6 @@
 //          [--endpoint URL] [--model ID] [--runs 12] [--pool 4] [--only <case>] [--show]
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultInventoryPrompt } from '@/components/game/GamePrompts';
 import type { ToldAction } from '@/lib/actionList';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
@@ -114,7 +113,7 @@ const pin = PROMPT_SAMPLER_PINS.inventory;
 
 async function send(c: Case, seed: number): Promise<string> {
   const request = inventoryRequest(
-    { system: defaultInventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
+    { system: SENT_PROMPTS.inventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
     { ctx: chipValues({ ...baseScene, items, itemInstances: startOf(c) }), action: c.action, narration: c.narration },
     { textPass: false, quiet: false },
   );

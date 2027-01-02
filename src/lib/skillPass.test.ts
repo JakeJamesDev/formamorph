@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SlotOwner } from '@/lib/bodies';
 import type { Effect, Skill } from '@/types';
 import type { SkillOutcome, SkillOutcomeTable } from './skillOutcomes';
-import { parseSkillUses, rolledSkillStats, skillPassList, skillPassReady, skillPassSchema, skillStatsLine, usedSkillStats } from './skillPass';
+import { parseSkillUses, rolledSkillStats, skillPassList, skillPassReady, skillPassSchema, skillStatRows, usedSkillStats } from './skillPass';
 
 const YOU: SlotOwner = { kind: 'you' };
 const WREN: SlotOwner = { kind: 'entity', id: 'wren' };
@@ -69,7 +69,7 @@ describe('reading its reply', () => {
   });
 });
 
-describe('the stat requests\' Skill line', () => {
+describe('the Skill Effects rows', () => {
   const burn = { id: 'burn', name: 'Burn', modifiers: [{ kind: 'stat', statId: 'health', change: -1 }, { kind: 'trait', traitId: 't' }] } as unknown as Effect;
   const heavy = {
     cost: { statId: 'mana', amount: 2 },
@@ -79,20 +79,21 @@ describe('the stat requests\' Skill line', () => {
   const table: SkillOutcomeTable = [{ user: WREN, name: 'Wren', rows: [row('Hex', MISS, heavy), row('Ward', REFUSED, heavy), row('Wave', HIT)] }];
 
   it('names the cost, the stat rows and the stats of an applied Effect, for hits and misses only', () => {
-    const line = skillStatsLine(rolledSkillStats(table, [burn]), asked);
-    expect(line.split('\n').slice(-1)).toEqual(["- Wren/Hex: Wren's Mana and Calm, its target's Health"]);
-    expect(line).not.toContain('Ward');
-    expect(line).toContain('gets 0 here');
-    expect(skillStatsLine(rolledSkillStats(table, [burn]), asked, true)).toContain('stays off the list');
+    expect(skillStatRows(rolledSkillStats(table, [burn]), asked)).toBe("- Wren/Hex: Wren's Mana and Calm, its target's Health");
     // A Self Skill's rows are its user's.
     const own: SkillOutcomeTable = [{ user: WREN, name: 'Wren', rows: [row('Hex', HIT, { ...heavy, target: 'self' })] }];
-    expect(skillStatsLine(rolledSkillStats(own, [burn]), asked)).toMatch(/- Wren\/Hex: Wren's Health and Mana and Calm$/);
+    expect(skillStatRows(rolledSkillStats(own, [burn]), asked)).toBe("- Wren/Hex: Wren's Health and Mana and Calm");
+  });
+
+  it('gives each Skill its own row', () => {
+    const two: SkillOutcomeTable = [{ user: WREN, name: 'Wren', rows: [row('Hex', HIT, heavy), row('Bolt', MISS, heavy)] }];
+    expect(skillStatRows(rolledSkillStats(two, []), asked)).toBe("- Wren/Hex: Wren's Mana and Calm\n- Wren/Bolt: Wren's Mana and Calm");
   });
 
   it('names only the stats the request asks about, and is empty when none is', () => {
-    expect(skillStatsLine(rolledSkillStats(table, [burn]), asked.slice(1, 2))).toMatch(/- Wren\/Hex: Wren's Mana$/);
-    expect(skillStatsLine(rolledSkillStats(table, [burn]), [{ id: 'luck', plainName: 'Luck' }])).toBe('');
-    expect(skillStatsLine(undefined, asked)).toBe('');
+    expect(skillStatRows(rolledSkillStats(table, [burn]), asked.slice(1, 2))).toBe("- Wren/Hex: Wren's Mana");
+    expect(skillStatRows(rolledSkillStats(table, [burn]), [{ id: 'luck', plainName: 'Luck' }])).toBe('');
+    expect(skillStatRows(undefined, asked)).toBe('');
   });
 
   it('names a saved turn\'s own uses, without a Skill the world lost', () => {

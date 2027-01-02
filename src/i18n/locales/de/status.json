@@ -22552,6 +22552,10 @@
       "state": "draft",
       "hash": "7fdb3ccec0e0d236"
     },
+    "promptVariables.chips.equipmentSlots": {
+      "state": "draft",
+      "hash": "9ee4ebb2976170b8"
+    },
     "promptVariables.chips.firstPassage": {
       "state": "draft",
       "hash": "7c2ef1412552d1b6"
@@ -22563,6 +22567,10 @@
     "promptVariables.chips.inventory": {
       "state": "draft",
       "hash": "758f487fe8e9fcc5"
+    },
+    "promptVariables.chips.itemEffects": {
+      "state": "draft",
+      "hash": "4a20860bee907d47"
     },
     "promptVariables.chips.language": {
       "state": "draft",
@@ -22611,6 +22619,10 @@
     "promptVariables.chips.replyFormat": {
       "state": "draft",
       "hash": "cadd47b5a3b36b04"
+    },
+    "promptVariables.chips.skillEffects": {
+      "state": "draft",
+      "hash": "7ea1952379e80a12"
     },
     "promptVariables.chips.stats": {
       "state": "draft",

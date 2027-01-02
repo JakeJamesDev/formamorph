@@ -6,6 +6,7 @@ import { parsePlaceholderText } from '@/lib/placeholders';
 import { builtinForToken } from '@/lib/builtinPlaceholders';
 import { i18n } from '@/i18n/instance';
 import { formatList } from '@/i18n/formatLocale';
+import { placeLockedChips } from '@/lib/lockedChips';
 import type { WorldOverview, WorldPromptOverrides } from '@/types';
 
 const STORAGE_KEY = 'FORMAMORPH_worldPromptOptOut';
@@ -28,7 +29,7 @@ export const WORLD_PROMPT_KIND_LABELS: Readonly<Record<WorldPromptKind, string>>
 export const SHIPPED_PROMPT_DEFAULTS: Record<WorldPromptKind, string> = {
   narration: defaultSystemPrompt,
   choices: defaultChoicesPrompt,
-  statUpdates: defaultStatUpdatesPrompt,
+  statUpdates: placeLockedChips({ statUpdatesPrompt: defaultStatUpdatesPrompt }).statUpdatesPrompt,
 };
 
 type TextKey = 'systemPrompt' | 'choicesPrompt' | 'statUpdatesPrompt';

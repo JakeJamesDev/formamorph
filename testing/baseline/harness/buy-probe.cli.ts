@@ -35,7 +35,7 @@ import { brokenReply } from './brokenReply';
 import { openRun } from './runRecord.mjs';
 import { NAMESPACES, startI18n } from '@/i18n/instance';
 import game from '@/i18n/locales/en/game.json';
-import { SENT_PROMPTS } from './sent-prompts';
+import { SENT_PROMPTS, withSentChips } from './sent-prompts';
 
 // The same-sum check reads the pass's skip lines, which are catalog text.
 startI18n({ english: { game }, namespaces: NAMESPACES, load: () => undefined });
@@ -255,7 +255,7 @@ const messagesOf = (request: { systemPrompt: string; messages: ChatMessage[] }) 
 async function runCase(arm: Arm, c: Case, run: number) {
   const ctx = ctxFor(c);
   const values = { ctx, action: c.action, narration: c.narration };
-  const invRequest = inventoryRequest({ system: arm === 'control' ? controlPrompt : defaultInventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt }, values, { textPass, quiet: true, ...(arm === 'slots' && { slotNames: SLOT_NAMES }) });
+  const invRequest = inventoryRequest({ system: withSentChips('inventoryPrompt', arm === 'control' ? controlPrompt : defaultInventoryPrompt), user: SENT_PROMPTS.inventoryUserPrompt }, values, { textPass, quiet: true, ...(arm === 'slots' && { slotNames: SLOT_NAMES }) });
   const statRequest = createStatRequest(statsOf(c), { omit: backingStatIds(currenciesOf(c)) });
   const statPass = statUpdatesRequest({ system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt, text: { system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt } as unknown as Parameters<typeof statUpdatesRequest>[0]['text'] /* The stat pass here always takes the schema. */ }, values, { statCount: statRequest.targets.length, statRequest, quiet: true });
   const [invRaw, statRaw] = await Promise.all([

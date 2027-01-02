@@ -6,6 +6,9 @@ import { DISCOVER_LATER_LABEL, DISCOVER_PASSAGE_LABEL } from './runtimeCharacter
 import { chipValues } from './chipValues/chipValues';
 import { sampleChipScene } from './chipValues/sampleScene';
 import { layerValues, type TokenValues, type ValueLookup } from './promptValues';
+import { EQUIPMENT_SLOTS_CHIP, ITEM_EFFECTS_CHIP, SKILL_EFFECTS_CHIP } from './promptVariables';
+import { skillStatRows, type SkillStats } from './skillPass';
+import { createStatRequest, type StatRequestSnapshot } from './statRequest';
 
 /**
  * The one pool the prompt editor's Preview draws on, in two layers.
@@ -42,6 +45,18 @@ export const SAMPLE_TURN = {
     name: 'Wren',
     summary: 'The lamp-keeper who works the Landing rail; unhurried, and watches the water more than she says.',
   },
+  /** The items whose stat changes the game applies itself. */
+  statItems: ['Brass Compass', 'Kelp Tonic'],
+  /** The Skill whose stat change the game applies itself. */
+  skillStats: [{ holder: 'Wren', skill: 'Steady the Boat', own: [], reached: ['resolve'] }] satisfies SkillStats[],
+  /** The world's equipment slots. */
+  slots: ['Head', 'Torso', 'Hands'],
+};
+
+/** The sample turn's stat request: the sample world's global stats as a plain-text request. It gives no values of
+ *  its own, so the stats shown stay those of the preview's own pool. */
+export const SAMPLE_STAT_REQUEST: StatRequestSnapshot = {
+  ...createStatRequest(sampleChipScene().stats, { textPass: true }), context: () => undefined,
 };
 
 /** What a rewrite of the singled-out character's note adds: a later turn she took part in. */
@@ -61,6 +76,9 @@ const TURN_VALUES: Record<string, string> = {
   // The entity location request renders both empty: the Reply Format chip holds each entity's state and replies.
   '<MOVE STATE>': '',
   '<MOVE OPTIONS>': '',
+  [ITEM_EFFECTS_CHIP]: SAMPLE_TURN.statItems.join(', '),
+  [SKILL_EFFECTS_CHIP]: skillStatRows(SAMPLE_TURN.skillStats, SAMPLE_STAT_REQUEST.targets),
+  [EQUIPMENT_SLOTS_CHIP]: SAMPLE_TURN.slots.join(', '),
 };
 
 /**

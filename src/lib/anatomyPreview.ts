@@ -17,7 +17,7 @@ import type { SectionStyle } from './promptPresets';
 import type { SkillOutcomeTable } from './skillOutcomes';
 import { outputReserve, type ParagraphLimit } from './outputLength';
 import { toAnatomyBlocks, type AnatomyBlock } from './requestAnatomy';
-import { SAMPLE_TURN } from './previewValuePool';
+import { SAMPLE_STAT_REQUEST, SAMPLE_TURN } from './previewValuePool';
 import { REPLY_FORMAT_CHIP } from './promptVariables';
 
 /**
@@ -233,7 +233,7 @@ function previewInput(prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSe
       choicesEnabled: true, statUpdatesEnabled: true, worldStatPrompt: false, statCount: 3,
       locationChangeEnabled: true, locationAutoApply: settings.locationAutoApply, entityMovement: true,
       aiClock: true, memoryDigests: recap, characterDiaries: true, describeCharacters: true,
-      inventoryDue: true, inventoryTextPass: false, inventorySlots: [], skillUsesDue: true, skillUsesTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
+      inventoryDue: true, inventoryTextPass: false, inventorySlots: SAMPLE_TURN.slots, skillUsesDue: true, skillUsesTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
       imageAttachments: false, promptAttachments: {}, language: settings.language,
       stripLinksAndImages: false,
     },
@@ -264,6 +264,9 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
     intents: FIXTURE_INTENTS,
     overflow: FIXTURE_OVERFLOW,
     sceneCast: FIXTURE_SCENE_CAST,
+    statRequest: SAMPLE_STAT_REQUEST,
+    statItemNames: SAMPLE_TURN.statItems,
+    skillStats: SAMPLE_TURN.skillStats,
     subject: FIXTURE_SUBJECT,
     subjects: { entityLocationAuto: [FIXTURE_SUBJECT], entityLocationSuggest: [FIXTURE_SUBJECT] },
   };

@@ -18,13 +18,16 @@
 //        in the entry's words, `{rows}` standing for its rows; --arms keeps the named stats and pick arms alone.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultSkillUsesPrompt, defaultStatPickUserPrompt, defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt } from '@/components/game/GamePrompts';
+import { defaultSkillUsesPrompt, defaultStatPickUserPrompt, defaultStatUpdatesUserPrompt } from '@/components/game/GamePrompts';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
+import { SKILL_EFFECTS_MOVED_NOTE, SKILL_EFFECTS_NOTE } from '@/lib/lockedChips';
 import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
+import { renderPromptTemplate } from '@/lib/promptTemplate';
+import { SKILL_EFFECTS_CHIP } from '@/lib/promptVariables';
 import type { SkillOutcomeTable } from '@/lib/skillOutcomes';
-import { parseSkillUses, rolledSkillStats, skillStatsLine, type SkillStats } from '@/lib/skillPass';
+import { parseSkillUses, rolledSkillStats, skillStatRows, type SkillStats } from '@/lib/skillPass';
 import { createStatRequest, keyedScene, readStatResponse } from '@/lib/statRequest';
 import { readStatPick, skillUsesRequest, statPickRequest, statUpdatesRequest } from '@/lib/turnPipeline/turnPasses';
 import type { TurnPassRequest } from '@/lib/turnPipeline/turnPlan';
@@ -138,9 +141,10 @@ for (const kind of ['stats', 'pick'] as const) {
     const snapshot = statRequestFor();
     const values = { ctx: chipValues(keyedScene(statScene, snapshot)), action: c.action, narration: c.narration };
     const base = { statCount: snapshot.targets.length, statRequest: snapshot, quiet: false, skillStats: lineFor(arm, c) };
-    const landed = skillStatsLine(base.skillStats, snapshot.targets, kind === 'pick');
+    const note = kind === 'pick' ? SKILL_EFFECTS_MOVED_NOTE : SKILL_EFFECTS_NOTE;
+    const landed = renderPromptTemplate(note, { [SKILL_EFFECTS_CHIP]: skillStatRows(base.skillStats, snapshot.targets) });
     const request = relined(kind === 'stats'
-      ? statUpdatesRequest({ system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt, text: { system: null, user: null } }, values, base)
+      ? statUpdatesRequest({ system: SENT_PROMPTS.statUpdatesPrompt, user: defaultStatUpdatesUserPrompt, text: { system: null, user: null } }, values, base)
       : statPickRequest({ system: SENT_PROMPTS.statPickPrompt, user: defaultStatPickUserPrompt }, values, base), arm, landed);
     jobs.push({
       set: kind, id: c.id, arm: `${kind}-${arm}`, run, request,
@@ -235,7 +239,7 @@ const record = openRun({
     { id: 'wrongTargets', label: 'Wrong targets', better: 'lower' }, { id: 'doubled', label: 'Stats a Skill changed, moved again', better: 'lower' },
     { id: 'lost', label: 'Real changes lost', better: 'lower' }, { id: 'invented', label: 'Stats moved with no cause', better: 'lower' },
   ],
-}, { prompts: { skillUses: defaultSkillUsesPrompt, skillUsesUser: SENT_PROMPTS.skillUsesUserPrompt, statUpdates: defaultStatUpdatesPrompt, statPick: SENT_PROMPTS.statPickPrompt } });
+}, { prompts: { skillUses: defaultSkillUsesPrompt, skillUsesUser: SENT_PROMPTS.skillUsesUserPrompt, statUpdates: SENT_PROMPTS.statUpdatesPrompt, statPick: SENT_PROMPTS.statPickPrompt } });
 
 console.log(`${jobs.length} requests · ${model} · ${record.id}`);
 const done: (Job & { metrics: Metrics })[] = [];

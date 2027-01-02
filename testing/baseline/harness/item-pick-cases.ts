@@ -3,7 +3,7 @@
 // community worlds, so it stays untracked (default `.scratch/inv-split/inventory-gate-cases.json`).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultInventoryPrompt, defaultItemPickUserPrompt } from '@/components/game/GamePrompts';
+import { defaultItemPickUserPrompt } from '@/components/game/GamePrompts';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import { collectPins } from '@/lib/placeholderPins';
@@ -66,7 +66,7 @@ export function fullRequestFor(file: CaseFile) {
       resolveEntity: (e: Entity, t: string) => resolveEntityText(e, t, opts),
     });
     return inventoryRequest(
-      { system: defaultInventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
+      { system: SENT_PROMPTS.inventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
       { ctx: chipValues(scene), action: c.action, narration: c.narration },
       { textPass: false, quiet: false, slotNames: file.slots[c.world] },
     );

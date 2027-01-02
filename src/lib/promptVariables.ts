@@ -388,6 +388,15 @@ export const REPLY_FORMAT_CHIP = '<REPLY FORMAT>';
 // A Locked Chip: the lines the pass's reader needs. Each request fills it with its own, the JSON request and its
 // plain-text fallback included, so one template serves both.
 const REPLY_FORMAT: PromptVariable = { token: REPLY_FORMAT_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.replyFormat); }, color: HIGHLIGHT_PALETTE[12], wholeText: true };
+
+/** The tokens of the Locked Chips that hold live data inside an editable note (see lib/lockedChips). */
+export const ITEM_EFFECTS_CHIP = '<ITEM EFFECTS>';
+export const SKILL_EFFECTS_CHIP = '<SKILL EFFECTS>';
+export const EQUIPMENT_SLOTS_CHIP = '<EQUIPMENT SLOTS>';
+// The stat requests fill the first two and the Inventory request the third. Each is empty when its request has no such data.
+const ITEM_EFFECTS: PromptVariable = { token: ITEM_EFFECTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.itemEffects); }, color: HIGHLIGHT_PALETTE[13], affixable: true };
+const SKILL_EFFECTS: PromptVariable = { token: SKILL_EFFECTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.skillEffects); }, color: HIGHLIGHT_PALETTE[14], affixable: true };
+const EQUIPMENT_SLOTS: PromptVariable = { token: EQUIPMENT_SLOTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.equipmentSlots); }, color: HIGHLIGHT_PALETTE[6], affixable: true };
 /* eslint-enable no-restricted-syntax */
 
 /** The chips the now-line message offers. All ordinary chips: the wording that used to be welded into
@@ -398,6 +407,7 @@ export const NOW_LINE_VARIABLES: PromptVariable[] = [LOCATION, ENTITIES, TIME, N
 export const ALL_PROMPT_VARIABLES: PromptVariable[] = [
   WORLD, STATS, TRAITS, PERSONA, LOCATION, ENTITIES, INVENTORY, EFFECTS, NOTES, DICTIONARY, LENGTH, MARKDOWN, ACTIVE_CHARACTER, PLAYER_ACTION, NARRATION, CHARACTER, SUBJECT,
   TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, MOVE_OPTIONS, MOVE_STATE, REPLY_FORMAT,
+  ITEM_EFFECTS, SKILL_EFFECTS, EQUIPMENT_SLOTS,
 ];
 
 /** The context chips every system prompt can reference; GameViewer substitutes them uniformly. */
@@ -410,9 +420,9 @@ export const PROMPT_KIND_VARIABLES: Record<PromptKind, PromptVariable[]> = {
   thinking: [...CONTEXT_VARS],
   // The two prompts the player reads the output of, and so the two the language directive is worded for.
   choices: [...CONTEXT_VARS, LANGUAGE],
-  statpick: [...CONTEXT_VARS, REPLY_FORMAT],
+  statpick: [...CONTEXT_VARS, REPLY_FORMAT, ITEM_EFFECTS, SKILL_EFFECTS],
   itempick: [...CONTEXT_VARS, REPLY_FORMAT],
-  statupdates: [...CONTEXT_VARS],
+  statupdates: [...CONTEXT_VARS, ITEM_EFFECTS, SKILL_EFFECTS],
   location: [...CONTEXT_VARS],
   movecheck: [...CONTEXT_VARS],
   narratedmove: [...CONTEXT_VARS],
@@ -427,7 +437,7 @@ export const PROMPT_KIND_VARIABLES: Record<PromptKind, PromptVariable[]> = {
   weather: [...CONTEXT_VARS],
   scenetags: [...CONTEXT_VARS],
   discover: [...CONTEXT_VARS],
-  inventory: [...CONTEXT_VARS],
+  inventory: [...CONTEXT_VARS, EQUIPMENT_SLOTS],
   skilluses: [...CONTEXT_VARS],
 };
 

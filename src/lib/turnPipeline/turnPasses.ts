@@ -2,7 +2,7 @@ import type { ChatMessage } from '@/types';
 import type { TurnPassRecord, TurnPassRequest, TurnPlanInput, TurnMaterial, TurnPassSubject } from './turnPlan';
 import type { StatText, StatTextPrompts } from '@/lib/statTextPrompts';
 import { renderPromptTemplateRuns, promptTemplatePieces } from '@/lib/promptTemplate';
-import { REPLY_FORMAT_CHIP } from '@/lib/promptVariables';
+import { EQUIPMENT_SLOTS_CHIP, ITEM_EFFECTS_CHIP, REPLY_FORMAT_CHIP, SKILL_EFFECTS_CHIP } from '@/lib/promptVariables';
 import { layerValues, type TokenValues } from '@/lib/promptValues';
 import {
   tilePieces, trimEndTiled, trimTiled, collapseBlankLines,
@@ -33,7 +33,7 @@ import { backingStatIds } from '@/lib/currency';
 import { toldLines } from '@/lib/actionList';
 import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock, type SkillOutcomeTable } from '@/lib/skillOutcomes';
 import {
-  parseSkillUses, skillPassList, skillPassReady, skillPassSchema, skillStatsLine, SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT,
+  parseSkillUses, skillPassList, skillPassReady, skillPassSchema, skillStatRows, SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT,
   type FoundSkillUse, type SkillStats,
 } from '@/lib/skillPass';
 import type { Currency, InventoryPassOp } from '@/types';
@@ -772,26 +772,6 @@ export interface StatPrompts {
   text: StatText;
 }
 
-/** The stat request's item line (Q53): the items whose effects the game applies, so the tracker leaves them out. */
-export const statItemEffectsLine = (names: readonly string[]): string =>
-  `
-
-The game applies what these items do to stats when they are equipped, used or consumed: ${names.join(', ')}. The readings already hold those changes; record the other changes this turn made.`;
-
-/** What the Inventory pass's schema request adds to the prompt in a world with Bodies: the slots a new item can take (Q2). */
-export const inventorySlotsLine = (names: readonly string[]): string =>
-  `
-
-The world's slots: ${names.join(', ')}.
-A new item is one that Items Here does not list. It arrives by a gain, or by a buy from its seller, and never by a transfer. An item Items Here marks hidden is already listed, so it has a reveal when it comes into view.`;
-
-/** A system prompt with the line `lineOf` words after it, when there are names for it. */
-const withNamesLine = (system: TiledRuns, names: readonly string[] | undefined, lineOf: (names: readonly string[]) => string): TiledRuns =>
-  (names?.length ? withModeLine(system, lineOf(names)) : system);
-
-/** A system prompt with `line` after it, out of the author's reach. */
-const withModeLine = (system: TiledRuns, line: string): TiledRuns => withAppended(system, line, 'mode-directive');
-
 /** What a stat request is built over, besides its prompts and values. */
 interface StatRequestBase {
   statCount: number;
@@ -801,10 +781,13 @@ interface StatRequestBase {
   skillStats?: readonly SkillStats[];
 }
 
-/** A stat request's system prompt with the lines on what the game itself changes: the items', then the Skills' over the `asked` stats. */
-const withGameLines = (
-  system: TiledRuns, { itemNames, skillStats }: StatRequestBase, asked: readonly StatRequestTarget[] = [], listsMovedOnly = false,
-): TiledRuns => withModeLine(withNamesLine(system, itemNames, statItemEffectsLine), skillStatsLine(skillStats, asked, listsMovedOnly));
+/** A stat request's chip values, with what the game itself changes: the items' names and each Skill's row over the `asked` stats. */
+const statChipValues = (
+  ctx: TokenValues, { statRequest, itemNames, skillStats }: StatRequestBase, asked: readonly StatRequestTarget[] = [],
+): TokenValues => layerValues(ctx, statRequest?.context, {
+  [ITEM_EFFECTS_CHIP]: itemNames?.join(', ') ?? '',
+  [SKILL_EFFECTS_CHIP]: skillStatRows(skillStats, asked),
+});
 
 /** The text pass's prompts. A side with no built-in text wording is sent as written. */
 const resolveStatText = ({ system, user, text }: StatPrompts): StatTextPrompts => ({
@@ -830,13 +813,13 @@ export function statUpdatesRequest(
   const textStats = statRequest ? textPassTargets(statRequest).length : base.statCount;
   const textRequest = labeledRequest(
     { ...shared, maxTokens: statUpdatesCap(textStats) },
-    withGameLines(systemTiled(text.system, layerValues(values.ctx, statRequest?.context)), base, statRequest && textPassTargets(statRequest), true),
+    systemTiled(text.system, statChipValues(values.ctx, base, statRequest && textPassTargets(statRequest))),
     userTiled(text.user, user),
   );
   if (!statRequest || statRequest.textPass) return textRequest;
   const schemaRequest = labeledRequest(
     { ...shared, maxTokens: statSchemaCap(statRequest.targets.length, new Set(statRequest.targets.map((t) => t.ownerKey)).size) },
-    withGameLines(systemTiled(prompts.system, layerValues(values.ctx, statRequest.context)), base, statRequest.targets),
+    systemTiled(prompts.system, statChipValues(values.ctx, base, statRequest.targets)),
     userTiled(prompts.user, user),
   );
   const responseSchema = statRequestSchema(statRequest);
@@ -881,9 +864,8 @@ export function statPickRequest(
     type: 'statPick' as const, silent: false, quiet: base.quiet, statRequest,
     maxTokens: statPickCap(statRequest ? statRequest.targets.length : base.statCount),
   };
-  const readings = layerValues(values.ctx, statRequest?.context);
-  const system = withGameLines(
-    systemTiled(prompts.system, layerValues(readings, { [REPLY_FORMAT_CHIP]: STAT_PICK_FORMAT })), base, statRequest?.targets, true,
+  const system = systemTiled(
+    prompts.system, layerValues(statChipValues(values.ctx, base, statRequest?.targets), { [REPLY_FORMAT_CHIP]: STAT_PICK_FORMAT }),
   );
   const user = userTiled(prompts.user, { '<NARRATION>': values.narration });
   const request = labeledRequest(shared, system, user);
@@ -995,15 +977,15 @@ export function inventoryRequest(
   base: { textPass: boolean; quiet: boolean; slotNames?: readonly string[] },
 ): TurnPassRequest<ChatMessage> {
   const slotNames = [...new Set(base.slotNames?.map((name) => name.trim()).filter(Boolean))];
-  const system = systemTiled(prompts.system, values.ctx);
+  const system = (slots: string) => systemTiled(prompts.system, layerValues(values.ctx, { [EQUIPMENT_SLOTS_CHIP]: slots }));
   const user = userByFormat(prompts.user, values.action, values.narration);
   const shared = { type: 'inventory' as const, maxTokens: TURN_PASS_CAPS.inventory, silent: false, quiet: base.quiet };
-  const textRequest = labeledRequest(shared, system, user(INVENTORY_TEXT_FORMAT));
+  const textRequest = labeledRequest(shared, system(''), user(INVENTORY_TEXT_FORMAT));
   if (base.textPass) return textRequest;
   // Only the schema request asks for slots: cloud leaves them out of a text line, and asking costs it other changes.
   const schemaRequest = slotNames.length
-    ? labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.inventorySlots }, withNamesLine(system, slotNames, inventorySlotsLine), user(inventorySlotsFormat(slotNames)))
-    : labeledRequest(shared, system, user(INVENTORY_JSON_FORMAT));
+    ? labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.inventorySlots }, system(slotNames.join(', ')), user(inventorySlotsFormat(slotNames)))
+    : labeledRequest(shared, system(''), user(INVENTORY_JSON_FORMAT));
   return withTextFallback(textRequest, schemaRequest, inventoryPassSchema(slotNames));
 }
 

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { TURN_PASSES, TURN_PASS_CAPS, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, statItemEffectsLine, statPassOmits } from './turnPasses';
+import { TURN_PASSES, TURN_PASS_CAPS, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, statPassOmits } from './turnPasses';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema } from '@/lib/inventory/pass';
 import { ITEM_PICK_FORMAT, STAT_PICK_FORMAT, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
-import { SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT, skillStatsLine } from '@/lib/skillPass';
+import { SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT } from '@/lib/skillPass';
 import { weatherSchemaFormat, weatherTextFormat } from '@/lib/weatherPass';
 import {
   INLINE_THINKING_DIRECTIVE, OPENING_SCENE_CUE, planDirective, defaultChoicesPrompt,
@@ -10,6 +10,7 @@ import {
 } from '@/components/game/GamePrompts';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
+import { placeLockedChips } from '@/lib/lockedChips';
 import { planTurn } from './planTurn';
 import type { ChatMessage, Currency, Entity, GameLocation, PlayerStat } from '@/types';
 import type { TurnMaterial, TurnPassId, TurnPassRecord, TurnPassRequest, TurnPassSubject, TurnPlanInput, TurnPrompts, TurnSettings } from './turnPlan';
@@ -78,6 +79,8 @@ const playerStat = (id: string, name: string): PlayerStat => ({
 
 describe('the stat request', () => {
   const health = createStatRequest([playerStat('health', 'Health')]);
+  /** What a built-in text prompt reads in a turn where the game changes no stat itself. */
+  const noEffects = { '<ITEM EFFECTS>': '', '<SKILL EFFECTS>': '' };
   const builtin = (style: SectionStyle) => statTextFor(builtinStatTextPrompts(style), { worldPrompt: false });
   const shipped = (over: Partial<TurnMaterial>, prompts: Partial<TurnPrompts> = {}) =>
     pass('statUpdates').buildRequest(
@@ -97,7 +100,7 @@ describe('the stat request', () => {
     expect(request.systemPrompt).toContain('Your entire output is one JSON object');
     expect(request.systemPrompt).toContain('## Global Stats\n- **Health:** 80/100');
     expect(request.messages[0].content).toContain('0 for every value and maximum it did not move');
-    expect(request.textFallback?.systemPrompt).toBe(renderPromptTemplate(text.system, layerValues(material().ctx, health.context)));
+    expect(request.textFallback?.systemPrompt).toBe(renderPromptTemplate(text.system, layerValues(material().ctx, health.context, noEffects)));
     expect(request.textFallback?.messages[0].content)
       .toBe(renderPromptTemplate(text.user, { '<NARRATION>': material().narration }));
     expect(request.textFallback?.maxTokens).toBe(32);
@@ -110,7 +113,7 @@ describe('the stat request', () => {
   ] as const)('runs the text pair of a %s built-in in that style on a schema refusal', (style, marker, markdown) => {
     const request = shipped({ statRequest: health }, { statText: builtin(style) });
     const text = builtinStatTextPrompts(style);
-    expect(request.textFallback?.systemPrompt).toBe(renderPromptTemplate(text.system, layerValues(material().ctx, health.context)));
+    expect(request.textFallback?.systemPrompt).toBe(renderPromptTemplate(text.system, layerValues(material().ctx, health.context, noEffects)));
     expect(request.textFallback?.systemPrompt).toContain('Your entire output is stat-change lines');
     expect(request.textFallback?.systemPrompt).toContain(marker);
     expect(request.textFallback?.systemPrompt).not.toContain(markdown);
@@ -1193,6 +1196,8 @@ describe('Strip Links And Images at the request', () => {
 describe('the Inventory pass', () => {
   const due = { inventoryDue: true };
 
+  const inventoryPrompts = { inventory: placeLockedChips({ inventoryPrompt: TEST_PROMPTS.inventory }).inventoryPrompt };
+
   it('is due only in a world with items or Item Instances (Q37)', () => {
     expect(planTurn(input()).passes.map((p) => p.id)).not.toContain('inventory');
     expect(planTurn(input({}, due)).passes.map((p) => p.id)).toContain('inventory');
@@ -1227,7 +1232,8 @@ describe('the Inventory pass', () => {
   });
 
   it('names the world\'s slots in the schema request when items can be worn, and leaves the text request alone (Q2)', () => {
-    const request = build('inventory', {}, {}, { ...due, inventorySlots: ['Head', ' Main Hand ', 'Head', ''] });
+    const prompts = { ...TEST_PROMPTS, ...inventoryPrompts };
+    const request = build('inventory', {}, { prompts }, { ...due, inventorySlots: ['Head', ' Main Hand ', 'Head', ''] });
     const content = request.messages[0].content as string;
     expect(request.responseSchema).toEqual(inventoryPassSchema(['Head', 'Main Hand']));
     expect(request.systemPrompt).toContain('slots: Head, Main Hand.');
@@ -1237,10 +1243,18 @@ describe('the Inventory pass', () => {
     expect(runsTile(request.systemPrompt, request.anatomy!.system)).toBe(true);
     expect(runsTile(content, request.anatomy!.messages[0])).toBe(true);
     expect(request.maxTokens).toBe(TURN_PASS_CAPS.inventorySlots);
-    expect(request.textFallback).toEqual(build('inventory', {}, {}, due).textFallback);
-    expect(build('inventory', {}, {}, due).maxTokens).toBe(TURN_PASS_CAPS.inventory);
-    expect(build('inventory', {}, {}, { ...due, inventoryTextPass: true, inventorySlots: ['Head'] }))
-      .toEqual(build('inventory', {}, {}, { ...due, inventoryTextPass: true }));
+    const slotless = build('inventory', {}, { prompts }, due);
+    expect(request.textFallback).toEqual(slotless.textFallback);
+    expect(slotless.maxTokens).toBe(TURN_PASS_CAPS.inventory);
+    for (const sent of [slotless, slotless.textFallback!]) expect(sent.systemPrompt).toBe('ITEMS TURN-LOCATION');
+    expect(build('inventory', {}, { prompts }, { ...due, inventoryTextPass: true, inventorySlots: ['Head'] }))
+      .toEqual(build('inventory', {}, { prompts }, { ...due, inventoryTextPass: true }));
+  });
+
+  it('sends an edited slot note with the names filled in where the author put it', () => {
+    const prompts = { ...TEST_PROMPTS, inventory: 'FIRST<EQUIPMENT SLOTS|pre="\n\nWear: "|post=" only.">\nLAST' };
+    expect(build('inventory', {}, { prompts }, { ...due, inventorySlots: ['Head', 'Feet'] }).systemPrompt).toBe('FIRST\n\nWear: Head, Feet only.\nLAST');
+    expect(build('inventory', {}, { prompts }, due).systemPrompt).toBe('FIRST\nLAST');
   });
 });
 
@@ -1272,29 +1286,70 @@ describe('the stat pass and money (Q9, Q27)', () => {
   });
 });
 
-describe('the stat request item line (Q53)', () => {
-  const health = createStatRequest([playerStat('health', 'Health')]);
-  const stat = (settings: Partial<TurnSettings>, over: Partial<TurnMaterial> = {}) =>
-    pass('statUpdates').buildRequest(input({}, { statCount: 1, ...settings }), material({ statRequest: health, ...over }));
+describe('the effects chips', () => {
+  const HELD = [{ holder: 'Albus', skill: 'Lay On Hands', own: ['health'], reached: ['vigor'] }];
+  const mara = { id: 'mara', name: 'Mara', stats: [playerStat('vigor', 'Vigor')] };
+  const statRequest = createStatRequest([playerStat('health', 'Health')], { entities: [mara] });
+  const data: Partial<TurnMaterial> = { statRequest, statItemNames: ['Healing Potion', 'Kelp Tonic'], skillStats: HELD };
+  const due: Partial<TurnSettings> = { statCount: 1, inventoryDue: true };
+  const placed = placeLockedChips({ statPickPrompt: 'PICK', statUpdatesPrompt: 'STATS' });
+  /** The three stat requests: the pick, the JSON request and its plain-text fallback. */
+  const sent = (prompts: Partial<TurnPrompts>, over: Partial<TurnMaterial> = data, settings: Partial<TurnSettings> = due) => {
+    const plan = input({ prompts: { ...TEST_PROMPTS, statPick: placed.statPickPrompt, statUpdates: placed.statUpdatesPrompt, ...prompts } }, settings);
+    const updates = pass('statUpdates').buildRequest(plan, material(over));
+    return { pick: pass('statPick').buildRequest(plan, material(over)), json: updates, text: updates.textFallback! };
+  };
 
-  it('names the present items whose effects the game applies, on both paths, while the Inventory pass is due', () => {
-    const request = stat({ inventoryDue: true }, { statItemNames: ['Healing Potion'] });
-    const line = statItemEffectsLine(['Healing Potion']);
-    expect(request.systemPrompt.endsWith(line)).toBe(true);
-    expect(request.textFallback?.systemPrompt.endsWith(line)).toBe(true);
-    expect(runsTile(request.systemPrompt, request.anatomy!.system)).toBe(true);
+  it('name the items and each Skill in all three stat requests, in the order items, then Skills', () => {
+    for (const request of Object.values(sent({}))) {
+      expect(request.systemPrompt).toContain('used or consumed: Healing Potion, Kelp Tonic. The readings');
+      expect(request.systemPrompt.indexOf('Kelp Tonic')).toBeLessThan(request.systemPrompt.indexOf("- Albus/Lay On Hands: Albus's Health"));
+      expect(request.systemPrompt).not.toContain('<');
+    }
   });
 
-  it('tells the Stat Pick, which lists moved stats only, to leave a stat that a Skill changes off its list', () => {
-    const skillStats = [{ holder: 'Albus', skill: 'Lay On Hands', own: ['health'], reached: [] }];
-    const request = pass('statPick').buildRequest(input({}, { statCount: 1 }), material({ statRequest: health, skillStats }));
-    expect(request.systemPrompt.endsWith(skillStatsLine(skillStats, health!.targets, true))).toBe(true);
+  it('list only the stats that each request asks about', () => {
+    const { pick, json, text } = sent({});
+    for (const request of [pick, json]) expect(request.systemPrompt.endsWith("- Albus/Lay On Hands: Albus's Health, its target's Vigor")).toBe(true);
+    // The plain-text request asks about the global stats alone.
+    expect(text.systemPrompt.endsWith("- Albus/Lay On Hands: Albus's Health")).toBe(true);
   });
 
-  it('leaves the request byte-equal in a world where the pass is not due, or with no item to name', () => {
-    const plain = stat({});
-    expect(stat({}, { statItemNames: ['Healing Potion'] })).toEqual(plain);
-    expect(stat({ inventoryDue: true }, { statItemNames: [] })).toEqual(plain);
+  it('say how each reply leaves a counted stat out: a 0 in JSON, no line in a pick or a built-in text reply', () => {
+    const { pick, json, text } = sent({ statText: statTextFor(builtinStatTextPrompts('markdown'), { worldPrompt: false }) });
+    expect(json.systemPrompt).toContain('so it gets 0 here');
+    for (const request of [pick, text]) expect(request.systemPrompt).toContain('so it stays off the list here');
+  });
+
+  it('send an edited note with the data filled in, and neither the note nor its blank line without data', () => {
+    const edited = {
+      statPick: 'FIRST<ITEM EFFECTS|pre="\n\nSkip "|post=".">\nLAST',
+      statUpdates: 'FIRST<ITEM EFFECTS|pre="\n\nSkip "|post="."><SKILL EFFECTS|pre="\n\nCounted:\n">\nLAST',
+    };
+    const full = sent(edited);
+    expect(full.pick.systemPrompt).toBe('FIRST\n\nSkip Healing Potion, Kelp Tonic.\nLAST');
+    expect(full.text.systemPrompt).toBe("FIRST\n\nSkip Healing Potion, Kelp Tonic.\n\nCounted:\n- Albus/Lay On Hands: Albus's Health\nLAST");
+    const empties: [Partial<TurnMaterial>, Partial<TurnSettings>][] = [
+      [{ statRequest }, due], [{ statRequest, statItemNames: [], skillStats: [] }, due], [{ statRequest, statItemNames: data.statItemNames }, { statCount: 1 }],
+    ];
+    for (const [over, settings] of empties) {
+      for (const request of Object.values(sent(edited, over, settings))) expect(request.systemPrompt).toBe('FIRST\nLAST');
+    }
+  });
+
+  it('add no note to a world stat prompt without the chips', () => {
+    const { json, text } = sent({ statUpdates: 'WORLD STATS', statText: statTextFor(builtinStatTextPrompts('markdown'), { worldPrompt: true }) });
+    expect(json.systemPrompt).toBe('WORLD STATS');
+    expect(text.systemPrompt).toBe('WORLD STATS');
+  });
+
+  it('show in the anatomy as chips, not as text the app adds', () => {
+    for (const { systemPrompt, anatomy } of Object.values(sent({}))) {
+      const runs = anatomy!.system;
+      expect(runsTile(systemPrompt, runs)).toBe(true);
+      expect(runs.flatMap(({ chip }) => (chip?.endsWith('EFFECTS>') ? [chip] : []))).toEqual(['<ITEM EFFECTS>', '<SKILL EFFECTS>']);
+      expect(runs.filter(({ contextLabel }) => contextLabel)).toEqual([]);
+    }
   });
 });
 

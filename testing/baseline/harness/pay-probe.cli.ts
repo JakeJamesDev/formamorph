@@ -28,7 +28,7 @@ import { createStatRequest, readStatResponse } from '@/lib/statRequest';
 import { inventoryRequest, statUpdatesRequest } from '@/lib/turnPipeline/turnPasses';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Currency, Entity, Item, ItemInstance, ItemInstanceWhere, Placement, PlayerStat } from '@/types';
-import { SENT_PROMPTS } from './sent-prompts';
+import { SENT_PROMPTS, withSentChips } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -160,7 +160,7 @@ const messagesOf = (request: { systemPrompt: string; messages: ChatMessage[] }) 
 async function runCase(arm: Arm, c: Case, run: number) {
   const ctx = ctxFor(c);
   const values = { ctx, action: c.action, narration: c.narration };
-  const invRequest = inventoryRequest({ system: arm === 'pay' ? defaultInventoryPrompt : arm === 'payOld' ? oldPayPrompt : controlPrompt, user: SENT_PROMPTS.inventoryUserPrompt }, values, { textPass, quiet: true });
+  const invRequest = inventoryRequest({ system: withSentChips('inventoryPrompt', arm === 'pay' ? defaultInventoryPrompt : arm === 'payOld' ? oldPayPrompt : controlPrompt), user: SENT_PROMPTS.inventoryUserPrompt }, values, { textPass, quiet: true });
   const statRequest = createStatRequest(statsOf(c), { omit: arm !== 'control' ? backingStatIds(currenciesOf(c)) : new Set() });
   const statPass = statUpdatesRequest({ system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt, text: { system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt } as never }, values, { statCount: statRequest.targets.length, statRequest, quiet: true });
   const [invRaw, statRaw] = await Promise.all([

@@ -30,6 +30,8 @@ The editor has **Undo** and **Redo** buttons. **Edit full screen** opens the edi
 | **In Frame** | The User Message of **Scene Tags** |
 | **First Passage**, **Later Material** | The User Message of **Discover Entity** |
 | **Reply Format** | The System Prompt of **Stat Pick** and **Item Pick**, and the User Message of **Inventory Updates**, **Skill Updates**, **Clock**, **Weather** and **Entity Move**. See [The Reply Format Chip](#the-reply-format-chip). |
+| **Item Effects**, **Skill Effects** | The System Prompt of **Stat Pick** and **Stat Updates**, and a world's own **Stats** prompt. See [The Item Effects and Skill Effects Chips](#the-item-effects-and-skill-effects-chips). |
+| **Equipment Slots** | The System Prompt of **Inventory Updates**. See [The Equipment Slots Chip](#the-equipment-slots-chip). |
 
 > 💡 **Entity Move** asks about every entity in one request. Its **Reply Format** chip holds each entity's state and answers. An older template's **Move State** and **Move Options** chips send nothing, and its **Character** chip sends "each character listed".
 
@@ -113,6 +115,33 @@ The **Reply Format** chip tells the AI how to write its answer, so the game can 
 - **The text follows the endpoint.** An endpoint that replies in JSON gets the JSON format. Another endpoint gets a plain-text format, except in **Stat Pick** and **Item Pick**, which aren't sent there.
 - **In Entity Move, the chip also holds the time, the question, and each entity's state and answers.**
 
+## The Item Effects and Skill Effects Chips
+<!-- keywords: item effects chip, skill effects chip, stat changed twice, potion heals twice, double damage, skill counted twice, item changes counted twice, stat prompt note, world stat prompt items -->
+<!-- route: chipOptions -->
+
+The game changes stats itself when an item or a Skill is used. These two chips tell the AI which changes the game makes, so the AI doesn't count them a second time.
+
+| Chip | What it sends |
+|---|---|
+| **Item Effects** | The names of the items in the scene that change stats when they're equipped, used or consumed |
+| **Skill Effects** | One line for each Skill that the turn used or could have used, with the stats it changes |
+
+- **The names and lines come from the game.** The instruction around them is in the chip's **Prepend** and **Append**, and you can change it there.
+- **With no such item or Skill, the chip sends nothing.** Its **Prepend** and **Append** aren't sent either.
+- **The built-in presets hold both chips.** A chip you add from the bar above the editor starts with no instruction. To get the instruction too, copy the chip from a built-in preset.
+- **A world's own Stats prompt needs them too.** Without them, the AI can count the same stat change twice. A new **Stats** prompt in the World Editor starts from your preset's text, which has both chips unless you removed them.
+
+> ⚠️ **An older version of Formamorph can't open a world that uses these chips.**
+
+## The Equipment Slots Chip
+<!-- keywords: equipment slots chip, slot names, new item wrong slot, body slots in the prompt, what can be worn, inventory updates slots -->
+<!-- route: chipOptions -->
+
+The **Equipment Slots** chip sends the names of the world's equipment slots to **Inventory Updates**. The AI then knows which slots a new item can go in.
+
+- **The names come from the world.** The instruction around them is in the chip's **Prepend** and **Append**, and you can change it there.
+- **In a world with no equipment slots, the chip sends nothing.** It also sends nothing to an endpoint that can't reply in JSON.
+
 ## How to Send Only Entities With Stats
 <!-- keywords: only entities with stats, only npcs with stats, filter entities by stats, skip entities without stats, send only characters that own stats, entities that have traits, keep cast short, trim the entity list, stat pass cast -->
 <!-- route: chipOptions -->
@@ -153,6 +182,7 @@ The default **Stat Updates** prompt reads four blocks. A **Stat Updates** prompt
 
 - **An entity's reply key is its name, as the block shows it.** A name that clashes with an earlier owner reads as "*name* (2)".
 - **Set the Persona chip's Only With, Content and Include rows the same way.** Keep its **Header** as `Player Character`. A persona with no stats sends no block.
+- **The Item Effects and Skill Effects chips keep the AI from counting a change twice.** See [The Item Effects and Skill Effects Chips](#the-item-effects-and-skill-effects-chips).
 - **A world's own Stats prompt follows the same steps.** See [World Prompts and the Diff Viewer](Prompts#world-prompts-and-the-diff-viewer).
 
 ## Related

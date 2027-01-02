@@ -36,6 +36,8 @@ On an endpoint that can't take that format, the request falls back to stat-chang
 
 > 💡 A saved world prompt for **Stats** or your own **Stat Updates** preset keeps its own layout. To get entity stats back in it, see [How to Get Entity Stats Into a Custom Stat Prompt](Prompt-Chips#how-to-get-entity-stats-into-a-custom-stat-prompt).
 
+> ⚠️ A world prompt for **Stats** needs the **Item Effects** and **Skill Effects** chips. Without them, the AI can count the same stat change twice. See [The Item Effects and Skill Effects Chips](Prompt-Chips#the-item-effects-and-skill-effects-chips).
+
 ## How to Add a Stat
 <!-- keywords: attribute, health, hp, meter, number, bar, create, new, variable, gauge, mana, counter, currency, gold, score, hunger, resource, skill level, track money -->
 <!-- route: worldEditor.stats#list-toolbar -->

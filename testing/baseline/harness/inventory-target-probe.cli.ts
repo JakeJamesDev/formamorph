@@ -22,7 +22,7 @@ import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
 import { inventoryRequest } from '@/lib/turnPipeline/turnPasses';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity, Item, ItemInstance } from '@/types';
-import { SENT_PROMPTS } from './sent-prompts';
+import { SENT_PROMPTS, withSentChips } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -93,7 +93,7 @@ const withoutTarget = (schema: ResponseSchema): ResponseSchema => JSON.parse(JSO
 type Arm = 'old' | 'new';
 const requestOf = (arm: Arm, c: Case) => {
   const built = inventoryRequest(
-    { system: arm === 'old' ? oldPrompt : defaultInventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
+    { system: withSentChips('inventoryPrompt', arm === 'old' ? oldPrompt : defaultInventoryPrompt), user: SENT_PROMPTS.inventoryUserPrompt },
     { ctx, action: c.action, narration: c.narration }, { textPass: false, quiet: false },
   );
   return arm === 'old' && built.responseSchema ? { ...built, responseSchema: withoutTarget(built.responseSchema) } : built;

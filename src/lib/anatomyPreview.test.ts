@@ -12,6 +12,7 @@ import { buildStyledValues } from './sectionStyle';
 import { builtinStatTextPrompts } from './statTextPrompts';
 import { renderPromptTemplate } from './promptTemplate';
 import { PROMPT_TEXT_KEYS } from './promptPresets';
+import { CLOCK_SCHEMA_FORMAT } from './gameClock';
 import {
   defaultSystemPrompt, defaultNarrationUserPrompt, defaultRecapUserPrompt,
   defaultNowLinePrompt, defaultRehydrateUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
@@ -443,6 +444,21 @@ describe('every prompt in the rail has a hub', () => {
   });
 });
 
+describe('the chips that hold a note', () => {
+  it.each([
+    ['statpick', '<ITEM EFFECTS>'], ['statpick', '<SKILL EFFECTS>'],
+    ['statupdates', '<ITEM EFFECTS>'], ['statupdates', '<SKILL EFFECTS>'],
+    ['inventory', '<EQUIPMENT SLOTS>'],
+  ])('show the editor preview’s example in the %s hub: %s', (tab, chip) => {
+    const example = SAMPLE_PREVIEW_VALUES(chip)!;
+    expect(example.trim()).not.toBe('');
+    const [shown, ...more] = chipTextOf(hub(tab)[0].blocks, chip);
+    expect(more).toEqual([]);
+    expect(shown).toContain(example);
+    expect(shown.length).toBeGreaterThan(example.length);
+  });
+});
+
 describe('the location hub follows the detection mode', () => {
   // The shipped template asks only about the action, so a narration chip is added here: the two modes
   // send the router at different points of the turn, and this is what that difference looks like.
@@ -551,6 +567,10 @@ describe('the Reply Format chip in the hubs', () => {
     expect(replyFormatPreviewValue(tab, holder, PROMPTS, SETTINGS)).toEqual({ [CHIP]: drawn });
     // The request sends a chip pasted into the other text as its raw tag, so that editor must not fill it in.
     expect(replyFormatPreviewValue(tab, other, PROMPTS, SETTINGS)).toEqual({});
+  });
+
+  it('shows the JSON format of the Clock, not the one for an endpoint that refused JSON', () => {
+    expect(chipTextOf(hub('timepassed')[0].blocks, CHIP)).toEqual([CLOCK_SCHEMA_FORMAT]);
   });
 
   it('keeps the editor text when the author deleted the chip, so it reads right when they add it back', () => {

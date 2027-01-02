@@ -21,7 +21,6 @@
 // The text request never asks for a slot, so there is no text arm.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultInventoryPrompt } from '@/components/game/GamePrompts';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { parseBodies, wearableSlots } from '@/lib/bodies';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
@@ -92,7 +91,7 @@ const owners = baseScene.presentIds.flatMap((id) => {
 });
 
 const requestOf = (arm: Arm, c: Case) => inventoryRequest(
-  { system: defaultInventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
+  { system: SENT_PROMPTS.inventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
   {
     ctx: chipValues({ ...baseScene, items, itemInstances: START, currencies: [MONEY], placements: [], equipment: { world: worldOf(c) } }),
     action: c.action, narration: c.narration,
@@ -170,7 +169,7 @@ const run = openRun({
     { id: 'broken', label: 'Broken reply', explain: 'The reply is no JSON, which counts as a miss.', better: 'lower' },
   ],
   settings: { set: set || 'all' },
-}, { prompts: { inventory: defaultInventoryPrompt } });
+}, { prompts: { inventory: SENT_PROMPTS.inventoryPrompt } });
 console.log(`run ${run.id} · model ${model} · runs ${runs} per arm per case · pool ${pool} · ${cases.length * runs * ARMS.length} requests`);
 
 type Row = { arm: Arm; c: Case; s: Score };

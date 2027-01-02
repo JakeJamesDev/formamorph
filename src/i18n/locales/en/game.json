@@ -5699,7 +5699,10 @@
       "moveOptions": "Move Options",
       "moveState": "Move State",
       "language": "Language",
-      "replyFormat": "Reply Format"
+      "replyFormat": "Reply Format",
+      "itemEffects": "Item Effects",
+      "skillEffects": "Skill Effects",
+      "equipmentSlots": "Equipment Slots"
     },
     "rows": {
       "statDetail": "Stat Detail",

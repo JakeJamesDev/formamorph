@@ -158,23 +158,16 @@ export const usedSkillStats = (
 });
 
 /**
- * The stat requests' Skill line: what the game changes itself, over the stats the request asks about. Empty for none.
- * Each stat goes by whose it is, or the stat pass counts a Skill's own change again. `listsMovedOnly` is for
- * a reply that leaves an unmoved stat out in place of a 0. skill-pass-probe.cli.ts is the evidence bar for any wording change.
+ * The Skill Effects chip's rows: what each Skill changes itself, over the stats the request asks about. Empty for none.
+ * Each stat goes by whose it is, or the stat pass counts a Skill's own change again.
  */
-export function skillStatsLine(
-  skills: readonly SkillStats[] | undefined, asked: readonly Pick<StatRequestTarget, 'id' | 'plainName'>[], listsMovedOnly = false,
+export function skillStatRows(
+  skills: readonly SkillStats[] | undefined, asked: readonly Pick<StatRequestTarget, 'id' | 'plainName'>[],
 ): string {
   const namesOf = (ids: readonly string[]) => [...new Set(asked.filter(({ id }) => ids.includes(id)).map(({ plainName }) => plainName))].join(fixedEnglish(' and '));
-  const rows = (skills ?? []).flatMap(({ holder, skill, own, reached }) => {
+  return (skills ?? []).flatMap(({ holder, skill, own, reached }) => {
     const [ownNames, reachedNames] = [namesOf(own), namesOf(reached)];
     const stats = [...(ownNames ? [fixedEnglish(`${holder}'s ${ownNames}`)] : []), ...(reachedNames ? [`${fixedEnglish('its target\'s')} ${reachedNames}`] : [])];
     return stats.length ? [`- ${holder}/${skill}: ${stats.join(', ')}`] : [];
-  });
-  if (!rows.length) return '';
-  const counted = listsMovedOnly
-    ? fixedEnglish('it stays off the list here. Such a stat goes on the list only when something else in the narration moved it.')
-    : fixedEnglish('it gets 0 here. Such a stat gets a number only when something else in the narration moved it.');
-  return `\n\n${fixedEnglish(`## What the game counts itself
-When one of these skills is used, the game changes the stats beside it on its own. That change is already counted, so ${counted}`)}\n${rows.join('\n')}`;
+  }).join('\n');
 }

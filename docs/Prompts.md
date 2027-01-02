@@ -146,7 +146,7 @@ A share code and a `.json` file hold the same preset:
 
 A shared preset never holds a prompt's **Endpoint**. Endpoint presets exist only on your device.
 
-A preset from an older version of Formamorph can lack the [**Reply Format** chips](Prompt-Chips#the-reply-format-chip). The import adds them at the end of the prompts that use them. A version of Formamorph without these chips can't import a preset you export.
+A preset from an older version of Formamorph can lack the [**Reply Format**](Prompt-Chips#the-reply-format-chip), [**Item Effects**, **Skill Effects**](Prompt-Chips#the-item-effects-and-skill-effects-chips) and [**Equipment Slots**](Prompt-Chips#the-equipment-slots-chip) chips. The import adds them at the end of the prompts that use them. A version of Formamorph without these chips can't import a preset you export.
 
 The **Import Preset** dialog shows warnings before you import. A preset with a Script Tool warns you, because a script runs code when the AI calls it. When you already have a preset with that name, a checkbox offers to overwrite it. Without it, the import adds a separate copy.
 
@@ -274,6 +274,8 @@ To set them back, select **Reset** at the bottom right, then confirm. It changes
 <!-- route: worldPrompts -->
 
 A world can bring its own **Narration**, **Choices** or **Stats** prompt. An author writes them under **Custom Prompts** in the World Editor's **Overview** tab. See [World Editor Overview](World-Editor-Overview). A world prompt takes the place of your preset's prompt for that pass.
+
+> ⚠️ **A world's own Stats prompt needs the Item Effects and Skill Effects chips.** Without them, the AI can count the same stat change twice. See [The Item Effects and Skill Effects Chips](Prompt-Chips#the-item-effects-and-skill-effects-chips).
 
 Select such a world on the main menu, and a notice under its details names its custom prompts, such as "This world uses a custom narration prompt." Select **View** on the notice to open **Custom Prompts**.
 

@@ -36,7 +36,7 @@ import { migrateWorld } from '@/lib/version';
 import type { Body, ChatMessage, Entity, InventoryPassOp, Item, ItemInstance, ItemInstanceWhere, Slot } from '@/types';
 import { brokenReply } from './brokenReply';
 import { openRun } from './runRecord.mjs';
-import { SENT_PROMPTS } from './sent-prompts';
+import { SENT_PROMPTS, withSentChips } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -112,7 +112,7 @@ const requestOf = (arm: Arm, c: Case) => {
     ...(arm !== 'control' && { equipment: equipmentOf(c) }),
   };
   const request = inventoryRequest(
-    { system: arm === 'control' ? PROMPTS.bare : arm === 'first' ? PROMPTS.first : PROMPTS.shipped, user: SENT_PROMPTS.inventoryUserPrompt },
+    { system: withSentChips('inventoryPrompt', arm === 'control' ? PROMPTS.bare : arm === 'first' ? PROMPTS.first : PROMPTS.shipped), user: SENT_PROMPTS.inventoryUserPrompt },
     { ctx: chipValues(scene), action: c.action, narration: c.narration },
     { textPass: false, quiet: false, ...(arm === 'shipped' && { slotNames: fixture.slots.map((s) => s.name) }) },
   );

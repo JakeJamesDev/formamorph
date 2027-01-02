@@ -10,19 +10,20 @@ import {
   defaultChoicesPrompt, defaultChoicesUserPrompt,
   defaultDiaryPrompt, defaultDirectorPrompt, defaultDirectorUserPrompt,
   defaultCharacterPrompt, defaultStoryboardPrompt, defaultDiscoverEntityPrompt, defaultDiscoverEntityUserPrompt,
-  defaultSceneTagsPrompt, defaultSceneTagsUserPrompt, defaultInventoryPrompt,
+  defaultSceneTagsPrompt, defaultSceneTagsUserPrompt,
   defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt, defaultEntityLocationPrompt,
   defaultNarrationUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
   defaultOpeningTimePrompt, defaultOpeningTimeUserPrompt, OPENING_SCENE_CUE,
   defaultItemPickUserPrompt,
   defaultSkillUsesPrompt,
   defaultStatPickUserPrompt,
-  defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt, textStatUpdatesPrompt, textStatUpdatesUserPrompt,
+  defaultStatUpdatesUserPrompt,
   defaultSummaryPrompt, defaultSummaryUserPrompt,
   defaultThinkingPrompt, defaultTimePassedPrompt, defaultWeatherPrompt,
   PROMPT_TEXT_DEFAULTS,
 } from '@/components/game/GamePrompts';
 import { placeLockedChips } from '@/lib/lockedChips';
+import { builtinStatTextPrompts } from '@/lib/statTextPrompts';
 
 /**
  * The recorded run every parity test replays, plus the settings and prompts it ran with. Shared by the plan's
@@ -90,9 +91,9 @@ export const PARITY_PROMPTS: TurnPrompts = {
   choicesUser: defaultChoicesUserPrompt,
   statPick: PLACED.statPickPrompt,
   statPickUser: defaultStatPickUserPrompt,
-  statUpdates: defaultStatUpdatesPrompt,
+  statUpdates: PLACED.statUpdatesPrompt,
   statUpdatesUser: defaultStatUpdatesUserPrompt,
-  statText: { system: textStatUpdatesPrompt, user: textStatUpdatesUserPrompt },
+  statText: builtinStatTextPrompts('markdown'),
   summary: defaultSummaryPrompt,
   summaryUser: defaultSummaryUserPrompt,
   timePassed: defaultTimePassedPrompt,
@@ -108,7 +109,7 @@ export const PARITY_PROMPTS: TurnPrompts = {
   // these carry the shipped defaults for completeness rather than because the capture used them.
   sceneTags: defaultSceneTagsPrompt,
   sceneTagsUser: defaultSceneTagsUserPrompt,
-  inventory: defaultInventoryPrompt,
+  inventory: PLACED.inventoryPrompt,
   inventoryUser: PLACED.inventoryUserPrompt,
   itemPick: PLACED.itemPickPrompt,
   itemPickUser: defaultItemPickUserPrompt,

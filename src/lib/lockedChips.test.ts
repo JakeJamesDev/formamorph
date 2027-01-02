@@ -9,8 +9,17 @@ import { buildSharedPreset, parseSharedJson, serializeSharedJson } from './promp
 import { templateChipKeys } from './promptTemplate';
 import { PROMPT_KIND_USER_VARIABLES, PROMPT_KIND_VARIABLES, type PromptKind, type PromptVariable } from './promptVariables';
 import { buildStyledValues } from './sectionStyle';
+import { SHIPPED_PROMPT_DEFAULTS } from './worldPrompt';
 
 const CHIP = '<REPLY FORMAT>';
+const ITEMS = '<ITEM EFFECTS>';
+const SKILLS = '<SKILL EFFECTS>';
+const SLOTS = '<EQUIPMENT SLOTS>';
+
+/** Each prompt text with note chips at its end, in order. */
+const NOTES: readonly (readonly [field: PromptTextKey, chips: readonly string[]])[] = [
+  ['statPickPrompt', [ITEMS, SKILLS]], ['statUpdatesPrompt', [ITEMS, SKILLS]], ['inventoryPrompt', [SLOTS]],
+];
 
 /** The prompt text that holds the Reply Format chip in each of the seven prompts. */
 const FIELDS = [
@@ -23,7 +32,9 @@ const BUILTIN_VALUES = Object.fromEntries(
 ) as Record<string, PromptValues>;
 
 const chipCount = (text: string) => text.split(CHIP).length - 1;
-const fieldsWithChip = (values: Partial<PromptValues>) => PROMPT_TEXT_KEYS.filter((key) => templateChipKeys(values[key] ?? '').has(CHIP));
+const fieldsWithChip = (values: Partial<PromptValues>, chip = CHIP) => PROMPT_TEXT_KEYS.filter((key) => templateChipKeys(values[key] ?? '').has(chip));
+/** The tokens of `chip` in `text`, each with its note. */
+const tokensOf = (text: string, chip: string): string[] => text.match(new RegExp(`${chip.slice(0, -1)}[^>]*>`, 'g')) ?? [];
 
 /** What the next app start reads after `store` was saved. */
 const reload = (store: PromptPresetStore) => presetStoreCodec.parse(presetStoreCodec.serialize(store));
@@ -36,15 +47,35 @@ describe('placing the Locked Chips', () => {
     expect(fieldsWithChip(values).sort()).toEqual([...FIELDS].sort());
     for (const field of FIELDS) {
       expect(chipCount(values[field])).toBe(1);
-      expect(values[field].endsWith(field === 'statPickPrompt' ? `\n${CHIP}` : `\n\n${CHIP}`)).toBe(true);
+      // Stat Pick's note chips follow its Reply Format.
+      const own = values[field].split(ITEMS.slice(0, -1))[0];
+      expect(own.endsWith(field === 'statPickPrompt' ? `\n${CHIP}` : `\n\n${CHIP}`)).toBe(true);
     }
   });
 
-  it('is offered in those seven texts only, since a chip with no value goes out as its raw tag', () => {
-    const offering = (kinds: Partial<Record<PromptKind, PromptVariable[]>>) =>
-      Object.entries(kinds).filter(([, offered]) => offered.some(({ token }) => token === CHIP)).map(([kind]) => kind).sort();
+  it.each(BUILTIN_PRESETS.map(({ id }) => id))('ends the stat and inventory prompts of the built-in %s preset with their note chips, in order', (id) => {
+    for (const [field, chips] of NOTES) {
+      const tokens = chips.flatMap((chip) => tokensOf(BUILTIN_VALUES[id][field], chip));
+      expect(tokens).toHaveLength(chips.length);
+      expect(BUILTIN_VALUES[id][field].endsWith(tokens.join(''))).toBe(true);
+    }
+    expect([ITEMS, SKILLS, SLOTS].map((chip) => fieldsWithChip(BUILTIN_VALUES[id], chip).sort()))
+      .toEqual([['statPickPrompt', 'statUpdatesPrompt'], ['statPickPrompt', 'statUpdatesPrompt'], ['inventoryPrompt']]);
+  });
+
+  it('places both effects chips in the shipped stat prompt that a world prompt is compared with', () => {
+    expect([ITEMS, SKILLS].map((chip) => tokensOf(SHIPPED_PROMPT_DEFAULTS.statUpdates, chip).length)).toEqual([1, 1]);
+  });
+
+  it('is offered only in the texts whose request fills the chip, since a chip with no value goes out as its raw tag', () => {
+    const offering = (kinds: Partial<Record<PromptKind, PromptVariable[]>>, chip = CHIP) =>
+      Object.entries(kinds).filter(([, offered]) => offered.some(({ token }) => token === chip)).map(([kind]) => kind).sort();
     expect(offering(PROMPT_KIND_VARIABLES)).toEqual(['itempick', 'statpick']);
     expect(offering(PROMPT_KIND_USER_VARIABLES)).toEqual(['entitylocation', 'inventory', 'skilluses', 'timepassed', 'weather']);
+    expect(offering(PROMPT_KIND_VARIABLES, ITEMS)).toEqual(['statpick', 'statupdates']);
+    expect(offering(PROMPT_KIND_VARIABLES, SKILLS)).toEqual(['statpick', 'statupdates']);
+    expect(offering(PROMPT_KIND_VARIABLES, SLOTS)).toEqual(['inventory']);
+    for (const chip of [ITEMS, SKILLS, SLOTS]) expect(offering(PROMPT_KIND_USER_VARIABLES, chip)).toEqual([]);
   });
 
   it('leaves a prompt that already holds the chip, wherever it sits', () => {
@@ -52,15 +83,24 @@ describe('placing the Locked Chips', () => {
     expect(placeLockedChips(moved)).toEqual(moved);
   });
 
+  it('leaves a note chip the author reworded or left bare', () => {
+    const own = { statUpdatesPrompt: '<SKILL EFFECTS>\nTrack.<ITEM EFFECTS|pre="\n\nSkip: ">', inventoryPrompt: 'Sort.\n<EQUIPMENT SLOTS|post=" fit.">' };
+    expect(placeLockedChips(own)).toEqual(own);
+  });
+
   it('adds no field the preset lacks', () => {
     expect(placeLockedChips({ systemPrompt: 'Narrate.' })).toEqual({ systemPrompt: 'Narrate.' });
   });
 
-  it('places the chip in an empty pick prompt, and keeps a prompt that is off because it is empty off', () => {
-    const placed = placeLockedChips({ statPickPrompt: '', itemPickPrompt: '', inventoryPrompt: '', skillUsesPrompt: '' });
+  it('places the chips in an empty pick or stat prompt, and keeps a prompt that is off because it is empty off', () => {
+    const placed = placeLockedChips({ statPickPrompt: '', statUpdatesPrompt: '', itemPickPrompt: '', inventoryPrompt: '', skillUsesPrompt: '' });
     expect(placed.statPickPrompt).toContain(CHIP);
     expect(placed.itemPickPrompt).toContain(CHIP);
+    // An empty Stat Updates prompt is still sent.
+    for (const chip of [ITEMS, SKILLS]) expect(tokensOf(placed.statUpdatesPrompt, chip)).toHaveLength(1);
     expect(placed).toMatchObject({ inventoryPrompt: '', skillUsesPrompt: '' });
+    // A prompt of spaces alone is still sent, so it keeps its note.
+    expect(tokensOf(placeLockedChips({ inventoryPrompt: ' \n' }).inventoryPrompt, SLOTS)).toHaveLength(1);
   });
 
   it('runs only the steps above the mark', () => {
@@ -99,14 +139,18 @@ describe('a deleted chip stays deleted after a reload', () => {
     ['a downloaded preset', () => setActive(putDownloadedPreset(emptyStore, 'p1', { ...imported(), name: 'Downloaded', sourceId: 'listing' }), 'p1')],
   ];
 
+  const placements = [...FIELDS.map((field) => [field, CHIP] as const), ...NOTES.flatMap(([field, chips]) => chips.map((chip) => [field, chip] as const))];
+
   it.each(origins)('%s', (_origin, build) => {
-    for (const field of FIELDS) {
+    for (const [field, chip] of placements) {
       const before = build();
       const text = before.presets.find(({ id }) => id === 'p1')!.values[field];
-      expect(chipCount(text)).toBe(1);
-      const after = reload(reload(updateValue(before, field, text.replace(CHIP, '').trimEnd())));
+      const tokens = tokensOf(text, chip);
+      expect(tokens).toHaveLength(1);
+      const after = reload(reload(updateValue(before, field, text.replace(tokens[0], '').trimEnd())));
       const values = after.presets.find(({ id }) => id === 'p1')!.values;
-      expect(fieldsWithChip(values).sort()).toEqual(FIELDS.filter((f) => f !== field).sort());
+      const others = placements.filter(([f, c]) => c === chip && f !== field).map(([f]) => f);
+      expect(fieldsWithChip(values, chip).sort()).toEqual(others.sort());
     }
   });
 });
@@ -121,7 +165,11 @@ describe('an imported preset', () => {
 
   it.each([1, 2])('of format %i holds each chip once, and an empty prompt stays empty', (format) => {
     const { preset } = parseSharedJson(file(format, old), '1.0.0');
-    expect(preset!.values).toEqual({ statPickPrompt: `Pick.\n${CHIP}`, weatherUserPrompt: `<NARRATION>\n\n${CHIP}`, inventoryPrompt: '' });
+    const { statPickPrompt, ...rest } = preset!.values;
+    expect(rest).toEqual({ weatherUserPrompt: `<NARRATION>\n\n${CHIP}`, inventoryPrompt: '' });
+    const pick = statPickPrompt!;
+    expect(pick.startsWith(`Pick.\n${CHIP}${ITEMS.slice(0, -1)}`)).toBe(true);
+    expect([CHIP, ITEMS, SKILLS].map((chip) => tokensOf(pick, chip).length)).toEqual([1, 1, 1]);
   });
 
   it('of format 3 is not changed', () => {

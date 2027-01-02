@@ -687,7 +687,7 @@ The labeled map of one assembled request — every message split into runs and m
 _Avoid_: request breakdown, prompt map
 
 **Locked Chip**:
-A prompt chip whose text the app supplies and the author can't change. The author can move it or delete it, and with no chip the app sends nothing in its place. It looks and works like every other prompt chip. **Reply Format** is the first one. A preset from before a Locked Chip existed gets the chip once, at the place where the app sent the same text.
+A prompt chip whose value the app supplies and the author can't change. The author can move it or delete it, and with no chip the app sends nothing in its place. It looks and works like every other prompt chip. The Locked Chips are **Reply Format**, **Item Effects**, **Skill Effects** and **Equipment Slots**. The last three hold live data, inside a note that is their Prepend and Append. The author can change the note, and only the data is locked. A preset from before a Locked Chip existed gets the chip once, at the place where the app sent the same text.
 _Avoid_: fixed chip, system chip, built-in chip (the Persona Name and Entity Name placeholders)
 
 **Authored Run**:

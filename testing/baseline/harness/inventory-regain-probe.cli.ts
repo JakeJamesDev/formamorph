@@ -162,7 +162,7 @@ async function send(systemPrompt: string, messages: ChatMessage[], maxTokens: nu
 function passRun(start: ItemInstance[], c: { action: string; narration: string }, arm: Arm) {
   const ctx = chipValues({ ...baseScene, items, itemInstances: start, runtimeItems });
   const request = inventoryRequest(
-    { system: promptOf(arm), user: arm === 'new' ? newUserPrompt : SENT_PROMPTS.inventoryUserPrompt }, { ctx, action: c.action, narration: c.narration }, { textPass: false, quiet: false },
+    { system: withSentChips('inventoryPrompt', promptOf(arm)), user: arm === 'new' ? newUserPrompt : SENT_PROMPTS.inventoryUserPrompt }, { ctx, action: c.action, narration: c.narration }, { textPass: false, quiet: false },
   );
   const apply = (raw: string) => applyInventoryPass(start, parseInventoryReply(shim(arm, raw)), {
     items, runtimeItems, playerNames: ['Traveler'], owners, location: { id: location!.id, name: location!.name },
