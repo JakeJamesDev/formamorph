@@ -37,7 +37,7 @@ type Settings = ReturnType<typeof useSettings>;
 /** The settings the family reads: the image provider's own and the tag pass's. */
 export type SceneImageSettings = Parameters<typeof buildImageRequest>[0] & Pick<
   Settings,
-  'imageGenDisabled' | 'imageTagPrompt' | 'imageCleanTags' | 'imageProvider' | 'imageModel' | 'imageLandscapeWidth' | 'imageLandscapeHeight'
+  'imageGenDisabled' | 'imageTagPrompt' | 'imageTagUserPrompt' | 'imageCleanTags' | 'imageProvider' | 'imageModel' | 'imageLandscapeWidth' | 'imageLandscapeHeight'
 >;
 
 /** A request the tag pass sends. */
@@ -129,12 +129,14 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
     if (cached !== undefined && !fresh) return cached;
     const description = (subject.aiDescription || subject.playerDescription || subject.description || '').trim();
     if (!description) return '';
+    const settings = port.settings();
+    // An empty tag prompt sends nothing. Nothing is cached, so a filled prompt tags this subject later.
+    if (!settings.imageTagPrompt) return cached ?? '';
     try {
       // The name is left out: sent one, the model answers with it, and no image model knows a person's name.
-      const settings = port.settings();
       const tags = await port.buildImagePrompt(
         { description, kind },
-        { snapshot: port.aiSnapshot(), tagPrompt: settings.imageTagPrompt, cleanTags: settings.imageCleanTags, signal },
+        { snapshot: port.aiSnapshot(), tagPrompt: settings.imageTagPrompt, userPrompt: settings.imageTagUserPrompt, cleanTags: settings.imageCleanTags, signal },
       );
       const cleaned = scrub ? scrub(tags) : tags;
       derived.set(subject.id, cleaned);

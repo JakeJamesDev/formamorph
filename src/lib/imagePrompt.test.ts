@@ -65,11 +65,32 @@ describe('buildImagePrompt user message', () => {
     return (sentBody(spy).messages as { role: string; content: string }[]).find((m) => m.role === 'user')!.content;
   };
 
+  it('keeps the default message around a description that reads as no value', async () => {
+    await expect(capture('N/A')).resolves.toBe('Description:\nN/A');
+  });
+
   it('sends the description alone, never the subject name', async () => {
     // A name comes back as a tag ("dean wolfram"), which no image model knows.
     const sent = await capture('a tall man in a grey coat');
     expect(sent).toContain('a tall man in a grey coat');
     expect(sent).not.toContain('Name:');
+  });
+});
+
+describe('an edited user message', () => {
+  const capture = async (userPrompt: string) => {
+    const spy = stubStream(sseReply('a tag'));
+    await buildImagePrompt({ description: 'a grey tower', kind: 'location' }, { snapshot: textSnapshot(), userPrompt });
+    vi.unstubAllGlobals();
+    return (sentBody(spy).messages as { role: string; content: string }[]).find((m) => m.role === 'user')?.content;
+  };
+
+  it('goes out filled in, without the blank lines around it', async () => {
+    await expect(capture('\n\nTag <SUBJECT DESCRIPTION>\n\n')).resolves.toBe('Tag a grey tower');
+  });
+
+  it('goes out empty when it holds nothing, not as the default', async () => {
+    await expect(capture('  ')).resolves.toBe('');
   });
 });
 

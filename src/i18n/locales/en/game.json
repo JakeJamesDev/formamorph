@@ -1086,7 +1086,10 @@
     "promptTab": "Prompt",
     "editPrompt": "Edit Prompt",
     "empty": "The prompt for this button is empty",
-    "emptySimple": "The prompt for this button is empty. Edit it in Advanced mode."
+    "emptySimple": "The prompt for this button is empty. Edit it in Advanced mode.",
+    "imageTagPrompt": "Image Tag Prompt",
+    "imageTagUserMessage": "Image Tag User Message",
+    "savedForAll": "Used with every preset"
   },
   "attachImages": {
     "label": "Attach images"
@@ -5712,6 +5715,7 @@
       "narration": "Narration",
       "subject": "Subject",
       "subjectDetails": "Subject Details",
+      "subjectDescription": "Description",
       "time": "Time",
       "weather": "Weather",
       "inFrame": "In Frame",

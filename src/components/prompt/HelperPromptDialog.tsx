@@ -9,6 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useSettings } from '@/contexts/SettingsContext';
 import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
+import { REQUEST_LABELS } from '@/lib/promptGroups';
 import { promptVocabulary } from '@/lib/chipVocabulary';
 import { optionsChanged, shownOptions } from '@/lib/promptOptionRows';
 import type { PromptVariable } from '@/lib/promptVariables';
@@ -20,8 +21,8 @@ import PromptField from './PromptField';
 
 export type HelperPromptPage = 'prompt' | 'options';
 
-/** One editable text of the active preset, with its Reset and Compare. `name` is its full noun, such as "AI-Facing Summary Prompt". */
-export function HelperPromptEditor({ name, value, defaultValue, onChange, variables, previewValues }: {
+/** One editable prompt text, with its Reset and Compare. `name` is its full noun, such as "AI-Facing Summary Prompt". */
+export function HelperPromptEditor({ name, value, defaultValue, onChange, variables, previewValues, chipReads, presetBound = true }: {
   name: string;
   value: string;
   defaultValue: string;
@@ -29,14 +30,19 @@ export function HelperPromptEditor({ name, value, defaultValue, onChange, variab
   variables: PromptVariable[];
   /** What the chips put in, for the Preview. Leave it out of a text with no chips. */
   previewValues?: TokenValues;
+  chipReads?: TokenValues;
+  /** False for a text that no preset holds, so a built-in preset does not lock it. */
+  presetBound?: boolean;
 }) {
-  const { readOnly, readOnlyReason, duplicate } = usePresetLock();
+  const lock = usePresetLock();
+  const readOnly = presetBound && lock.readOnly;
+  const { readOnlyReason, duplicate } = lock;
   const vocabulary = useMemo(() => promptVocabulary(variables), [variables]);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <PromptField
         className="min-h-0 flex-1" ariaLabel={name}
-        value={value} onChange={onChange} variables={variables} previewValues={previewValues}
+        value={value} onChange={onChange} variables={variables} previewValues={previewValues} chipReads={chipReads}
         readOnly={readOnly} readOnlyReason={readOnlyReason} onRequestEdit={duplicate}
       />
       {!readOnly && (
@@ -49,7 +55,7 @@ export function HelperPromptEditor({ name, value, defaultValue, onChange, variab
   );
 }
 
-function OptionsPage({ kind, label }: { kind: HelperRequestType; label: string }) {
+function OptionsPage({ kind }: { kind: HelperRequestType }) {
   const { resetPromptOptions } = useSettings();
   const { readOnly, readOnlyReason, duplicate } = usePresetLock();
   const rows = usePromptOptionRows(kind, null);
@@ -60,7 +66,7 @@ function OptionsPage({ kind, label }: { kind: HelperRequestType; label: string }
       </ScrollArea>
       {!readOnly && (
         <PromptOptionsReset
-          className="shrink-0" name={label} disabled={!optionsChanged(rows, kind)}
+          className="shrink-0" name={REQUEST_LABELS[kind]} disabled={!optionsChanged(rows, kind)}
           onReset={() => resetPromptOptions(kind, shownOptions(rows))}
         />
       )}
@@ -75,17 +81,19 @@ function SavedIn() {
 }
 
 /**
- * Edits a prompt behind one of the World Editor's generate buttons, in the active prompt preset. `children` is the
- * Prompt page: one or more `HelperPromptEditor`s. With `optionsKind` it also has that request's Options page.
+ * Edits a prompt behind one of the World Editor's generate buttons. `children` is the Prompt page: one or more
+ * `HelperPromptEditor`s. With `optionsKind` it also has that request's Options page.
  */
-export function HelperPromptDialog({ open, onOpenChange, label, page, onPageChange, optionsKind, returnFocusRef, children }: {
+export function HelperPromptDialog({ open, onOpenChange, title, page, onPageChange, optionsKind, savedNote, returnFocusRef, children }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** What the button writes, such as "AI-Facing Summary". */
-  label: string;
+  /** The whole dialog title, so no caller's word is put into a shared sentence. */
+  title: string;
   page: HelperPromptPage;
   onPageChange: (page: HelperPromptPage) => void;
   optionsKind?: HelperRequestType;
+  /** Where the text is saved, when that is not the active preset. */
+  savedNote?: string;
   /** The arrow that opened the dialog. */
   returnFocusRef: RefObject<HTMLElement | null>;
   children: ReactNode;
@@ -102,8 +110,8 @@ export function HelperPromptDialog({ open, onOpenChange, label, page, onPageChan
         {/* The option rows and the preset lock read their text from Settings. */}
         <LazyNamespaceGate namespaces={['settings']}>
           <DialogHeader>
-            <DialogTitle>{t(($) => $.game.helperPrompt.title, { label })}</DialogTitle>
-            <SavedIn />
+            <DialogTitle>{title}</DialogTitle>
+            {savedNote ? <DialogDescription>{savedNote}</DialogDescription> : <SavedIn />}
           </DialogHeader>
           {optionsKind ? (
             <Tabs value={page} onValueChange={(next) => onPageChange(next as HelperPromptPage)} className="flex min-h-0 flex-1 flex-col">
@@ -113,7 +121,7 @@ export function HelperPromptDialog({ open, onOpenChange, label, page, onPageChan
               </TabsList>
               <TabsContent value="prompt" className="min-h-0 flex-1 flex-col data-[state=active]:flex">{children}</TabsContent>
               <TabsContent value="options" className="min-h-0 flex-1 flex-col gap-2 data-[state=active]:flex">
-                <OptionsPage kind={optionsKind} label={label} />
+                <OptionsPage kind={optionsKind} />
               </TabsContent>
             </Tabs>
           ) : children}

@@ -677,10 +677,6 @@
     "resetWorkflow": {
       "title": "Workflow zurücksetzen",
       "description": "Den ComfyUI-Workflow auf den Standard-Graphen zurücksetzen? Dein eigener Workflow geht verloren."
-    },
-    "resetTagPrompt": {
-      "title": "Tag-Prompt zurücksetzen",
-      "description": "Den Bild-Tag-Prompt auf den Standard zurücksetzen? Deine Änderungen gehen verloren."
     }
   },
   "options": {

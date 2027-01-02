@@ -5,6 +5,7 @@ import type { AiSettingsSnapshot } from '@/lib/aiRequest/aiRequestSpec';
 import { requestAiText } from '@/lib/aiRequest/aiText';
 import { fixedEnglish } from './fixedEnglish';
 import { renderPromptTemplate } from './promptTemplate';
+import { SUBJECT_DESCRIPTION } from './promptVariables';
 
 export type ImageSubjectKind = 'character' | 'location' | 'world';
 
@@ -26,6 +27,12 @@ export const DEFAULT_TAG_PROMPT =
   fixedEnglish('lighting, and art style. Each tag is lowercase plain words separated by spaces (e.g. "silver hair", ') +
   fixedEnglish('"white picket fence"). Never join words together, never use CamelCase, never use underscores, never ') +
   fixedEnglish('write sentences. No preamble, no labels, no quotes, no negative terms.');
+
+/** The default, user-editable user message of the tag request. */
+export const DEFAULT_TAG_USER_PROMPT = fixedEnglish('Description:\n<SUBJECT DESCRIPTION>');
+
+const composeUser = (template: string, description: string) =>
+  renderPromptTemplate(template, { [SUBJECT_DESCRIPTION.token]: description }).trim();
 
 const composeSystem = (template: string, kind: ImageSubjectKind) =>
   renderPromptTemplate(template, { [SUBJECT_TOKEN]: SUBJECT_GUIDANCE[kind] });
@@ -53,18 +60,19 @@ export function normalizeBooruTags(raw: string, clean = true): string {
 }
 
 /**
- * Build an image prompt for `subject` through the request pipeline. Throws on a failed or empty result;
+ * Build an image prompt for `subject` through the request pipeline. A caller with an empty tag prompt sends
+ * nothing, so it does not call this. Throws on a failed or empty result;
  * the caller surfaces failures (and ignores `AbortError`).
  */
 export async function buildImagePrompt(
   subject: { description: string; kind: ImageSubjectKind },
-  opts: { snapshot: AiSettingsSnapshot; tagPrompt?: string; cleanTags?: boolean; signal?: AbortSignal },
+  opts: { snapshot: AiSettingsSnapshot; tagPrompt?: string; userPrompt?: string; cleanTags?: boolean; signal?: AbortSignal },
 ): Promise<string> {
   // The subject's name is deliberately not sent: models answer with it as a tag, and no image model knows
   // a person's name. An author who wants one in the tags types it there.
   const content = await requestAiText(opts.snapshot, {
-    systemPrompt: composeSystem(opts.tagPrompt || DEFAULT_TAG_PROMPT, subject.kind),
-    messages: [{ role: 'user', content: fixedEnglish(`Description:\n${subject.description}`) }],
+    systemPrompt: composeSystem(opts.tagPrompt ?? DEFAULT_TAG_PROMPT, subject.kind),
+    messages: [{ role: 'user', content: composeUser(opts.userPrompt ?? DEFAULT_TAG_USER_PROMPT, subject.description) }],
     requestType: 'imageTags',
     maxTokensOverride: 200,
   }, { signal: opts.signal });

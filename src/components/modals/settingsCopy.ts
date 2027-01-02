@@ -771,10 +771,6 @@ export const settingsConfirms = () => ({
     get title() { return i18n.t(($) => $.settings.confirms.resetWorkflow.title); },
     get description() { return i18n.t(($) => $.settings.confirms.resetWorkflow.description); },
   },
-  resetTagPrompt: {
-    get title() { return i18n.t(($) => $.settings.confirms.resetTagPrompt.title); },
-    get description() { return i18n.t(($) => $.settings.confirms.resetTagPrompt.description); },
-  },
 } as const satisfies Record<string, ConfirmCopy>);
 
 export type SettingCopyKey = keyof ReturnType<typeof settingsCopy>;

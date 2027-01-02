@@ -68,7 +68,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectSeparator, SelectGroup, SelectLabel } from "@/components/ui/select";
 import PromptField from '../prompt/PromptField';
-import { PROMPT_KIND_VARIABLES, PROMPT_KIND_USER_VARIABLES, NOW_LINE_VARIABLES, ACTION_LIST_MESSAGE_VARIABLES, EFFECTS_MESSAGE_VARIABLES, SKILLS_MESSAGE_VARIABLES, TURN_PLAN_MESSAGE_VARIABLES, REPLY_FORMAT_CHIP, SKILLS_CHIP, SUBJECT, type PromptVariable } from '@/lib/promptVariables';
+import { PROMPT_KIND_VARIABLES, PROMPT_KIND_USER_VARIABLES, NOW_LINE_VARIABLES, ACTION_LIST_MESSAGE_VARIABLES, EFFECTS_MESSAGE_VARIABLES, SKILLS_MESSAGE_VARIABLES, TURN_PLAN_MESSAGE_VARIABLES, REPLY_FORMAT_CHIP, SKILLS_CHIP, type PromptVariable } from '@/lib/promptVariables';
 import { modeSkipsMessage, type SkippableMessage } from '@/lib/narrationMessages';
 import { MessageSkipNote } from './MessageSkipNote';
 import { numInput } from '@/lib/numInput';
@@ -118,7 +118,8 @@ import { DEFAULT_ENDPOINT_BY_PROVIDER, resolveImageEndpoint } from '@/lib/imageG
 import { TokenAutocomplete } from '@/components/TokenAutocomplete';
 import ImageSetupGuide from './ImageSetupGuide';
 import ComfyWorkflowGuide from './ComfyWorkflowGuide';
-import { DEFAULT_TAG_PROMPT, SUBJECT_GUIDANCE } from '@/lib/imagePrompt';
+import { SUBJECT_GUIDANCE } from '@/lib/imagePrompt';
+import { ImageTagPromptEditors } from '@/components/ImageTagPrompt';
 import { resetTutorials, useSeenTutorialCount, useTutorial } from '@/lib/tutorials';
 
 /** One editable prompt template: its text, its shipped default, its setter and its chip palette. */
@@ -556,8 +557,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     renameImageEndpointPreset,
     deleteImageEndpointPreset,
     resetImageEndpointPreset,
-    imageTagPrompt,
-    setImageTagPrompt,
   } = settings;
   // Autosaves Kept as it stood when Settings opened: lowering it below that warns until Settings closes.
   const [autosaveSlotsAtOpen, setAutosaveSlotsAtOpen] = useState(autosaveSlots);
@@ -1395,25 +1394,19 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               </TabsContent>
               {!imageGenDisabled && advanced && (
               <TabsContent value="img-tagprompt" className="pt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-2">
-                <Hint className="flex-shrink-0">
-                  <Trans
-                    t={t}
-                    i18nKey={($) => $.settings.settingsModal.tagPromptHint}
-                    values={{ entity: SUBJECT_GUIDANCE.character, location: SUBJECT_GUIDANCE.location, world: SUBJECT_GUIDANCE.world }}
-                    components={{ subject: <span className="mx-1 font-medium" /> }}
-                  />
-                </Hint>
-                <PromptField value={imageTagPrompt} onChange={setImageTagPrompt} variables={[SUBJECT]} chipReads={effectivePreviewValues} />
-                <div className="flex justify-start flex-shrink-0">
-                  <ConfirmDialog
-                    {...settingsConfirms().resetTagPrompt}
-                    onConfirm={() => setImageTagPrompt(DEFAULT_TAG_PROMPT)}
-                  >
-                    <Button variant="outline" size="sm" disabled={imageTagPrompt === DEFAULT_TAG_PROMPT}>
-                      {settingsButtons().resetToDefaults}
-                    </Button>
-                  </ConfirmDialog>
-                </div>
+                <ImageTagPromptEditors
+                  chipReads={effectivePreviewValues}
+                  promptHint={(
+                    <Hint className="flex-shrink-0">
+                      <Trans
+                        t={t}
+                        i18nKey={($) => $.settings.settingsModal.tagPromptHint}
+                        values={{ entity: SUBJECT_GUIDANCE.character, location: SUBJECT_GUIDANCE.location, world: SUBJECT_GUIDANCE.world }}
+                        components={{ subject: <span className="mx-1 font-medium" /> }}
+                      />
+                    </Hint>
+                  )}
+                />
               </TabsContent>
               )}
             </Tabs>

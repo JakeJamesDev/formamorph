@@ -10,6 +10,7 @@ import { HELPER_PROMPT_KEYS, type DescribedKind } from '@/lib/helperPrompts';
 import { buildImagePrompt, type ImageSubjectKind } from '@/lib/imagePrompt';
 import type { HelperPromptPage } from '@/components/prompt/HelperPromptDialog';
 import { DescriptionPromptDialog } from '@/components/DescriptionPromptDialog';
+import { ImageTagPromptDialog, type TagPromptPreview } from '@/components/ImageTagPrompt';
 import { ToolbarFace, ToolbarSplitButton } from '@/components/prompt/ToolbarSplitButton';
 import { toastError } from '@/lib/linkToast';
 import { isCantFit } from '@/lib/aiRequest/aiStream';
@@ -59,6 +60,23 @@ const useModeCopy = (mode: GenerateMode) => {
   }
 };
 
+/** The image tags button with an arrow that opens its prompt. */
+function TaggedFace({ preview, face }: { preview: TagPromptPreview; face: ComponentProps<typeof ToolbarFace> }) {
+  const { t } = useTranslation('game');
+  const [open, setOpen] = useState(false);
+  const arrowRef = useRef<HTMLButtonElement | null>(null);
+  return (
+    <>
+      <ToolbarSplitButton
+        {...face} arrowRef={arrowRef}
+        menuLabel={t(($) => $.game.helperPrompt.imageTagPrompt)}
+        menu={[{ label: t(($) => $.game.helperPrompt.editPrompt), icon: <Pencil className="h-4 w-4" aria-hidden />, onSelect: () => setOpen(true) }]}
+      />
+      <ImageTagPromptDialog preview={preview} open={open} onOpenChange={setOpen} returnFocusRef={arrowRef} />
+    </>
+  );
+}
+
 /** The generate button with an arrow that opens its prompt. */
 function PromptedFace({ request, subject, face }: {
   request: HelperRequestType;
@@ -93,7 +111,7 @@ function PromptedFace({ request, subject, face }: {
  * Fills a text field from the connected LLM. `mode` picks the generator — 'summary' condenses the
  * AI-Facing Description, 'tags' writes booru image tags from a description, and 'playerDesc'/'aiDesc'
  * rewrite one description into the other. `source` is the text fed in; the result goes out through
- * `onChange`, so undo belongs to whatever field owns the value. Advanced mode adds the arrow to all but 'tags'.
+ * `onChange`, so undo belongs to whatever field owns the value. Advanced mode adds the arrow.
  */
 const AiGenerateButton = ({ mode, source, onChange, kind }: {
   mode: GenerateMode;
@@ -116,14 +134,14 @@ const AiGenerateButton = ({ mode, source, onChange, kind }: {
   const request = REQUEST[mode];
   const subject: DescribedKind = kind === 'location' ? 'location' : 'character';
   const prompt = request === 'imageTags' ? settings.imageTagPrompt : settings[HELPER_PROMPT_KEYS[request]];
-  const promptEmpty = request !== 'imageTags' && prompt === '';
+  const promptEmpty = prompt === '';
 
   const run = (text: string, signal: AbortSignal) => {
     const opts = { snapshot, signal };
     switch (mode) {
       // The subject's name is deliberately not sent: models answer with it as a tag, and no image model
       // knows a person's name. An author who wants one in the tags can type it.
-      case 'tags': return buildImagePrompt({ description: text, kind: kind ?? 'character' }, { ...opts, tagPrompt: prompt, cleanTags: settings.imageCleanTags });
+      case 'tags': return buildImagePrompt({ description: text, kind: kind ?? 'character' }, { ...opts, tagPrompt: prompt, userPrompt: settings.imageTagUserPrompt, cleanTags: settings.imageCleanTags });
       case 'summary': return summarizeDescription(text, { ...opts, prompt });
       case 'playerDesc':
       case 'aiDesc': return bridgeDescription(text, REQUEST[mode], subject, { ...opts, prompt });
@@ -156,9 +174,10 @@ const AiGenerateButton = ({ mode, source, onChange, kind }: {
     disabled: loading || (!promptEmpty && !source?.trim()),
     blockedReason: promptEmpty && !loading ? emptyReason : undefined,
   };
-  return request !== 'imageTags' && advanced
-    ? <PromptedFace request={request} subject={subject} face={face} />
-    : <ToolbarFace {...face} />;
+  if (!advanced) return <ToolbarFace {...face} />;
+  return request === 'imageTags'
+    ? <TaggedFace preview={{ kind: kind ?? 'character', description: source?.trim() ?? '' }} face={face} />
+    : <PromptedFace request={request} subject={subject} face={face} />;
 };
 
 export default AiGenerateButton;

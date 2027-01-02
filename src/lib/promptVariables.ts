@@ -435,6 +435,8 @@ const OTHERS_PRESENT: PromptVariable = { token: OTHERS_PRESENT_CHIP, get label()
 /** The name of the item that the Item Descriptions request describes. */
 export const ITEM_CHIP = '<ITEM>';
 const ITEM: PromptVariable = { token: ITEM_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.item); }, color: HIGHLIGHT_PALETTE[7], affixable: true };
+/** The text that the image tag request writes tags for, in its user message. */
+export const SUBJECT_DESCRIPTION: PromptVariable = { token: '<SUBJECT DESCRIPTION>', get label() { return i18n.t(($) => $.game.promptVariables.chips.subjectDescription); }, color: HIGHLIGHT_PALETTE[10], affixable: true };
 /* eslint-enable no-restricted-syntax */
 
 /** The chips each of the narration's messages after the user message offers: the one that holds its data. */
@@ -453,7 +455,7 @@ export const ALL_PROMPT_VARIABLES: PromptVariable[] = [
   TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, MOVE_OPTIONS, MOVE_STATE, REPLY_FORMAT,
   ITEM_EFFECTS, SKILL_EFFECTS, EQUIPMENT_SLOTS, SKILLS, TURN_PLAN, LISTED_ACTIONS, HELD_EFFECTS,
   RECAP, LAST_NARRATION, CHARACTER_IDENTITY, CHARACTER_STATS, CHARACTER_DIARY, CHARACTER_STANCE, DIRECTOR_SCENE, INTENTIONS, OTHERS_PRESENT,
-  ITEM,
+  ITEM, SUBJECT_DESCRIPTION,
 ];
 
 /** The context chips every system prompt can reference; GameViewer substitutes them uniformly. */

@@ -679,10 +679,6 @@
     "resetWorkflow": {
       "title": "Restablecer el workflow",
       "description": "¿Quieres restablecer el workflow de ComfyUI al grafo predeterminado? Perderás tu workflow personalizado."
-    },
-    "resetTagPrompt": {
-      "title": "Restablecer el prompt de etiquetas",
-      "description": "¿Quieres restablecer el prompt de etiquetas de imagen a su valor predeterminado? Perderás tus cambios."
     }
   },
   "options": {

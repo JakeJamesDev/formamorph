@@ -8,6 +8,7 @@ import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import type { AiCall } from '@/lib/aiRequest/aiRequestSpec';
 import { EditorModeContext, type EditorMode } from '@/lib/editorMode';
 import { HELPER_PROMPT_KEYS } from '@/lib/helperPrompts';
+import { DEFAULT_TAG_USER_PROMPT, SUBJECT_GUIDANCE } from '@/lib/imagePrompt';
 import AiGenerateButton from './AiGenerateButton';
 
 /** The arrow beside the generate buttons: its menu, its dialog, and what the next click then sends. */
@@ -118,13 +119,91 @@ describe('the arrow of a generate button', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('shows in Advanced mode only, and never on image tags', () => {
+  it('shows in Advanced mode only', () => {
     const only = (name: string) => expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([name]);
     open({ editor: 'simple' });
     only('Generate player-facing description');
     cleanup();
-    open({ mode: 'tags' });
+    open({ editor: 'simple', mode: 'tags' });
     only('Generate image tags');
+  });
+});
+
+describe('the image tags button', () => {
+  const tags = () => screen.getByRole('button', { name: 'Generate image tags', hidden: true });
+  const openDialog = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Image Tag Prompt', hidden: true }));
+    const rows = within(await screen.findByRole('menu')).getAllByRole('menuitem');
+    expect(rows.map((row) => row.textContent)).toEqual(['Edit Prompt']);
+    fireEvent.click(rows[0]);
+    return screen.findByRole('dialog', { name: 'Image Tag Prompt' });
+  };
+  const showMessage = (dialog: HTMLElement) => fireEvent.mouseDown(within(dialog).getByRole('tab', { name: 'User Message' }), { button: 0 });
+  const reset = async (dialog: HTMLElement) => {
+    fireEvent.click(await within(dialog).findByRole('button', { name: /^Reset/ }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Confirm' }));
+  };
+
+  it('sends the default message for settings that hold none', () => {
+    localStorage.setItem('FORMAMORPH_imageTagPrompt', 'List tags.');
+    open({ mode: 'tags' });
+    fireEvent.click(tags());
+    expect(calls()[0]).toMatchObject({ systemPrompt: 'List tags.', messages: [{ role: 'user', content: 'Description:\nWren keeps the ferry.' }] });
+  });
+
+  it('asks for the kind of subject it sits on', () => {
+    open({ mode: 'tags', kind: 'location' });
+    fireEvent.click(tags());
+    expect(calls()[0].systemPrompt).toContain(SUBJECT_GUIDANCE.location);
+  });
+
+  it('sends the edited prompt and message, with the description filled in', () => {
+    open({ mode: 'tags', editor: 'simple' });
+    act(() => {
+      settings.setImageTagPrompt('List tags.');
+      settings.setImageTagUserPrompt('Tag this: <SUBJECT DESCRIPTION>');
+    });
+    fireEvent.click(tags());
+    expect(calls()[0]).toMatchObject({ systemPrompt: 'List tags.', messages: [{ role: 'user', content: 'Tag this: Wren keeps the ferry.' }] });
+  });
+
+  it('sends nothing while the prompt is empty', () => {
+    open({ mode: 'tags' });
+    act(() => settings.setImageTagPrompt(''));
+    expect(tags()).toHaveAttribute('aria-disabled', 'true');
+    expect(tags()).toHaveAccessibleDescription('The prompt for this button is empty');
+    fireEvent.click(tags());
+    expect(calls()).toEqual([]);
+  });
+
+  it('edits both texts under a built-in preset, and each Reset restores its own', async () => {
+    open({ mode: 'tags' });
+    act(() => {
+      settings.selectPreset('default');
+      settings.setImageTagPrompt('List tags.');
+      settings.setImageTagUserPrompt('Tag this.');
+    });
+    const dialog = await openDialog();
+    const prompt = await within(dialog).findByRole('textbox', { name: 'Image Tag Prompt' });
+    expect(prompt).toHaveTextContent('List tags.');
+    expect(prompt).toHaveAttribute('contenteditable', 'true');
+    await reset(dialog);
+    await waitFor(() => expect(prompt).toHaveTextContent(/booru text-to-image model/));
+    expect(settings.imageTagUserPrompt).toBe('Tag this.');
+    showMessage(dialog);
+    expect(await within(dialog).findByRole('textbox', { name: 'Image Tag User Message' })).toHaveTextContent('Tag this.');
+    await reset(dialog);
+    await waitFor(() => expect(settings.imageTagUserPrompt).toBe(DEFAULT_TAG_USER_PROMPT));
+  });
+
+  it('previews the subject in the prompt and the description in the message', async () => {
+    open({ mode: 'tags', kind: 'location' });
+    const dialog = await openDialog();
+    fireEvent.mouseDown(await within(dialog).findByRole('tab', { name: 'Preview' }), { button: 0 });
+    await waitFor(() => expect(within(dialog).getByRole('tabpanel', { name: 'Preview' })).toHaveTextContent(SUBJECT_GUIDANCE.location));
+    showMessage(dialog);
+    fireEvent.mouseDown(await within(dialog).findByRole('tab', { name: 'Preview' }), { button: 0 });
+    await waitFor(() => expect(within(dialog).getByRole('tabpanel', { name: 'Preview' })).toHaveTextContent('Wren keeps the ferry.'));
   });
 });
 

@@ -678,10 +678,6 @@
     "resetWorkflow": {
       "title": "Reset Workflow",
       "description": "Reset the ComfyUI workflow to the default graph? Your custom workflow will be lost."
-    },
-    "resetTagPrompt": {
-      "title": "Reset Tag Prompt",
-      "description": "Reset the image tag prompt to its default? Your edits will be lost."
     }
   },
   "options": {

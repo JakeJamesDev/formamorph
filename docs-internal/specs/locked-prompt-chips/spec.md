@@ -72,6 +72,7 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 | Q37 | In a new message, a `## ` heading is a chip Header with its format set to Markdown. A plain label, such as "Recap:", is Prepend text. Neither is restyled (spec session, 2027-01-02) |
 | Q38 | The World Editor Anatomy draws the text in the field, also while the prompt is unchecked, and the line that says it is off stays visible. A blank prompt draws the preset prompt that play sends. A click on a preset run shows a toast that names the preset, prompt and page. The Stats tab draws Stat Updates only, because a world's own stat prompt turns Stat Pick off. Its effects chips name every item and Skill that the Q35 warning counts, wherever they are. The rest is the opening scene (spec session, 2027-01-02) |
 | Q39 | The arrow of a generate button shows in the World Editor's Advanced mode only, because every other prompt editor is Advanced only. In Simple mode the button is the plain one of today, and the saved prompt still applies. The tip of an empty prompt then also says that the prompt is edited in Advanced mode. This covers the image tags button too (spec session, 2027-01-02) |
+| Q40 | The image tag prompt and its user message sit behind a System Prompt / User Message switch, in the dialog and in Settings. Each has its own Reset and Compare. While the prompt is empty, a scene image still sends its scene tag request, and characters and places without image tags of their own add none (spec session, 2027-01-02) |
 
 ## User Stories
 

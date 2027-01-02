@@ -41,7 +41,7 @@ const turn = (turnId: string, entities: string[] = ['Mira'], sceneTags?: string)
 const settings = {
   imageGenDisabled: false, imageProvider: 'a1111', imageEndpoint: '', imageApiToken: '', imageModel: 'm', imagePositivePrompt: '', imageNegativePrompt: '',
   imageSteps: 20, imageCfg: 7, imageSampler: 's', imageAdetailer: false, imageWorkflow: '', imageInvokeEncoder: '', imageInvokeVae: '', imageInvokeBoard: '',
-  imageTagPrompt: '', imageCleanTags: true, imageLandscapeWidth: 832, imageLandscapeHeight: 512,
+  imageTagPrompt: 'List tags.', imageTagUserPrompt: '<SUBJECT DESCRIPTION>', imageCleanTags: true, imageLandscapeWidth: 832, imageLandscapeHeight: 512,
 } as unknown as SceneImageSettings;
 
 interface Gate { promise: Promise<string>; resolve: (value: string) => void }
@@ -51,7 +51,7 @@ const gate = (): Gate => {
   return { promise, resolve };
 };
 
-const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; waiting?: boolean; world?: PlayWorld } = {}) => {
+const setup = (options: { imageTagPrompt?: string; history?: ChatMessage[]; imageGenDisabled?: boolean; waiting?: boolean; world?: PlayWorld } = {}) => {
   const playStore = createPlaythroughStore({
     ...emptyPlaythrough(), currentLocation: harbor, isGameStarted: true, gameTime: 8,
     fullMessageHistory: options.history ?? turn('t1'), isWaitingForAI: options.waiting ?? false,
@@ -69,8 +69,9 @@ const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; w
   const jobsSeen: (string | null)[] = [];
   const drawn: { prompt: string; signal: AbortSignal }[] = [];
   const derived: string[] = [];
+  const live = { ...settings, imageGenDisabled: options.imageGenDisabled ?? false, imageTagPrompt: options.imageTagPrompt ?? settings.imageTagPrompt };
   const port = {
-    settings: () => ({ ...settings, imageGenDisabled: options.imageGenDisabled ?? false }),
+    settings: () => live,
     aiSnapshot: () => ({}) as never,
     sendAiRequest: vi.fn(async (request: { signal: AbortSignal }) => { tagRequests.push(request); jobsSeen.push(viewStore.get('sceneImageJob')); return 'smiling'; }),
     generateImage: vi.fn(async (_provider: unknown, params: { prompt: string }, opts: { signal: AbortSignal }) => {
@@ -87,7 +88,7 @@ const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; w
     contextValues: () => ({}),
   };
   const family = sceneImageOver({ playStore, viewStore, play, run, reads, port: port as never });
-  return { playStore, viewStore, play, run, port, family, actions: family.actions, notices, tagRequests, jobsSeen, drawn, derived };
+  return { live, playStore, viewStore, play, run, port, family, actions: family.actions, notices, tagRequests, jobsSeen, drawn, derived };
 };
 
 const settled = (ctx: ReturnType<typeof setup>) => waitSoon(() => expect(ctx.viewStore.get('sceneImageJob')).toBeNull());
@@ -205,6 +206,19 @@ describe('tags', () => {
     expect(ctx.derived).toHaveLength(1);
     ctx.actions.onSceneTags();
     await waitSoon(() => expect(ctx.derived).toHaveLength(2));
+  });
+
+  it('sends the scene pass alone while the tag prompt is empty, and derives once it is filled', async () => {
+    const ctx = setup({ history: turn('t1', ['Wenna']), imageTagPrompt: '' });
+    ctx.actions.onSceneTags();
+    await waitSoon(() => expect(tagsOf(ctx)).toContain('smiling'));
+    await settled(ctx);
+    expect(ctx.port.buildImagePrompt).not.toHaveBeenCalled();
+    expect(ctx.run.derivedSceneTags.current.has('wenna')).toBe(false);
+    expect(ctx.notices).toEqual([]);
+    ctx.live.imageTagPrompt = 'List tags.';
+    ctx.actions.onSceneTags();
+    await waitSoon(() => expect(tagsOf(ctx)).toContain('sailor cap'));
   });
 
   it('leaves an untagged subject out and says so when the derivation fails', async () => {

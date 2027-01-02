@@ -461,7 +461,7 @@ An entity can have its own openings, so it can start the scene in its own voice.
 
 - The image and the 3D model are for the player's screen.
 - **Image Tags** are booru tags for AI [image generation](Image-Generation#scene-images) only.
-- **Generate image tags**, a ✨ icon button, writes a draft of the tags from the description. Its tooltip reads "Generate image tags from the description".
+- **Generate image tags**, a ✨ icon button, writes a draft of the tags from the description. Its tooltip reads "Generate image tags from the description". Its arrow holds **Edit Prompt**, which opens the [Tag Prompt](Endpoint-Settings#tag-prompt) texts. The arrow shows in Advanced mode, and always in the library's entity editor.
 - A primary image can have a prompt in its file. In Advanced mode, the editor offers to use that prompt when you upload it.
 
 The narrator reads none of these.

@@ -11,7 +11,7 @@ import { beginModelReturn, endModelReturn, useModelReturn, type ModelReturnStage
 import type { LocalModelInfo } from '../lib/localModels';
 import { resolveImageEndpoint, type ImageProviderId } from '../lib/imageGen';
 import { useLocalLlmStatus } from '../lib/useLocalLlmStatus';
-import { DEFAULT_TAG_PROMPT } from '../lib/imagePrompt';
+import { DEFAULT_TAG_PROMPT, DEFAULT_TAG_USER_PROMPT } from '../lib/imagePrompt';
 import {
   imageEndpointPresetCodec, makeDefaultStore as makeImageStore, presetStoreFromEnv, DEFAULT_IMAGE_ENDPOINT_VALUES,
   activeValues as imageEndpointActiveValues, setActive as imageSetActive, addPreset as imageAddPreset,
@@ -1698,6 +1698,7 @@ function useProvideSettings() {
 
   // User-editable prompt that turns a subject's description into booru tags (Settings → Endpoints → Tag Prompt).
   const [imageTagPrompt, setImageTagPrompt] = usePersistentState<string>(`${APP_ID}_imageTagPrompt`, DEFAULT_TAG_PROMPT, stringCodec);
+  const [imageTagUserPrompt, setImageTagUserPrompt] = usePersistentState<string>(`${APP_ID}_imageTagUserPrompt`, DEFAULT_TAG_USER_PROMPT, stringCodec);
 
   const [vramHelperUrl, setVramHelperUrl] = usePersistentState<string>(`${APP_ID}_vramHelperUrl`, 'http://localhost:5179', stringCodec);
 
@@ -2351,7 +2352,9 @@ function useProvideSettings() {
     deleteImageEndpointPreset,
     resetImageEndpointPreset,
     imageTagPrompt,
+    imageTagUserPrompt,
     setImageTagPrompt,
+    setImageTagUserPrompt,
     imageFileName,
     setImageFileName,
     vramHelperUrl,

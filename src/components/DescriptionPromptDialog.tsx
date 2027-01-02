@@ -28,11 +28,11 @@ export function DescriptionPromptDialog({ request, subject, ...dialog }: {
   const { t } = useTranslation('game');
   const prompt = useHelperPrompt(request);
   const variables = HELPER_PROMPT_VARIABLES[request];
-  const label = REQUEST_LABELS[request];
+  const title = t(($) => $.game.helperPrompt.title, { label: REQUEST_LABELS[request] });
   return (
-    <HelperPromptDialog {...dialog} label={label} optionsKind={request}>
+    <HelperPromptDialog {...dialog} title={title} optionsKind={request}>
       <HelperPromptEditor
-        name={t(($) => $.game.helperPrompt.title, { label })}
+        name={title}
         {...prompt}
         variables={variables}
         previewValues={variables.length ? SUBJECT_VALUES[subject] : undefined}

@@ -681,10 +681,6 @@
     "resetWorkflow": {
       "title": "Сбросить Workflow",
       "description": "Сбросить Workflow ComfyUI к стандартному графу? Ваш собственный Workflow будет потерян."
-    },
-    "resetTagPrompt": {
-      "title": "Сбросить промпт тегов",
-      "description": "Сбросить промпт тегов изображений по умолчанию? Ваши правки будут потеряны."
     }
   },
   "options": {

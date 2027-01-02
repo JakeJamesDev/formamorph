@@ -1083,7 +1083,10 @@
     "promptTab": "Prompt",
     "editPrompt": "Prompt bearbeiten",
     "empty": "Der Prompt für diese Schaltfläche ist leer",
-    "emptySimple": "Der Prompt für diese Schaltfläche ist leer. Bearbeite ihn im erweiterten Modus."
+    "emptySimple": "Der Prompt für diese Schaltfläche ist leer. Bearbeite ihn im erweiterten Modus.",
+    "imageTagPrompt": "Prompt für Bild-Tags",
+    "imageTagUserMessage": "Benutzernachricht für Bild-Tags",
+    "savedForAll": "Wird mit jeder Voreinstellung verwendet"
   },
   "attachImages": {
     "label": "Bilder anhängen"
@@ -5625,6 +5628,7 @@
       "narration": "Erzählung",
       "subject": "Motiv",
       "subjectDetails": "Motivdetails",
+      "subjectDescription": "Beschreibung",
       "time": "Zeit",
       "weather": "Wetter",
       "inFrame": "Im Bild",

@@ -1106,7 +1106,10 @@
     "promptTab": "Prompt",
     "editPrompt": "Editar prompt",
     "empty": "El prompt de este botón está vacío",
-    "emptySimple": "El prompt de este botón está vacío. Edítalo en el modo avanzado."
+    "emptySimple": "El prompt de este botón está vacío. Edítalo en el modo avanzado.",
+    "imageTagPrompt": "Prompt de etiquetas de imagen",
+    "imageTagUserMessage": "Mensaje de usuario de etiquetas de imagen",
+    "savedForAll": "Se usa con todos los presets"
   },
   "attachImages": {
     "label": "Adjuntar imágenes"
@@ -5701,6 +5704,7 @@
       "narration": "Narración",
       "subject": "Sujeto",
       "subjectDetails": "Detalles del sujeto",
+      "subjectDescription": "Descripción",
       "time": "Hora",
       "weather": "Clima",
       "inFrame": "En cuadro",

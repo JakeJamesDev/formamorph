@@ -17384,9 +17384,21 @@
       "state": "draft",
       "hash": "9bd889aa6b20b1be"
     },
+    "helperPrompt.imageTagPrompt": {
+      "state": "draft",
+      "hash": "d179903d17ad6555"
+    },
+    "helperPrompt.imageTagUserMessage": {
+      "state": "draft",
+      "hash": "0718723587935eb2"
+    },
     "helperPrompt.promptTab": {
       "state": "draft",
       "hash": "5c39123805ffb4e2"
+    },
+    "helperPrompt.savedForAll": {
+      "state": "draft",
+      "hash": "193c0a6bea4cac7c"
     },
     "helperPrompt.savedIn": {
       "state": "draft",
@@ -22739,6 +22751,10 @@
     "promptVariables.chips.subject": {
       "state": "draft",
       "hash": "68971283841aecdf"
+    },
+    "promptVariables.chips.subjectDescription": {
+      "state": "draft",
+      "hash": "526e0087cc3f254d"
     },
     "promptVariables.chips.subjectDetails": {
       "state": "draft",
@@ -34535,14 +34551,6 @@
     "confirms.resetSizeSpacing.title": {
       "state": "draft",
       "hash": "f3983eb77b2983b2"
-    },
-    "confirms.resetTagPrompt.description": {
-      "state": "draft",
-      "hash": "85315e0ed6e8a81a"
-    },
-    "confirms.resetTagPrompt.title": {
-      "state": "draft",
-      "hash": "4a0b17e029661c0d"
     },
     "confirms.resetTutorials.description": {
       "state": "draft",
