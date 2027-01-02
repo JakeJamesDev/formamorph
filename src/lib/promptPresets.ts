@@ -1,7 +1,7 @@
 import { i18n } from '@/i18n/instance';
 import type { Codec } from './usePersistentState';
 import type { AIRequestType, CommunityLink, RetiredRequestType, Tool, ToolEnabledMap } from '@/types';
-import { isRecord, parseTool, parseToolEnabledMap, toolNameProblem } from './tools/toolValidation';
+import { parseTool, parseToolEnabledMap, toolNameProblem } from './tools/toolValidation';
 import type { PromptSamplerMap } from './promptSamplers';
 import type { PromptEndpointMap } from './promptEndpoints';
 import type { PromptMaxOutputMap } from './promptMaxOutput';
@@ -11,7 +11,7 @@ import {
   PROMPT_TEXT_KEYS, copiedFields, normalizeOverview, replacedFields, resetFields, requestKeyedFields, sameSharedFields, withoutLink,
   type OptionField, type PresetFields,
 } from './presetFields';
-import { LOCKED_CHIP_MARK, placeLockedChips } from './lockedChips';
+import { LOCKED_CHIP_MARK, runPlacementSteps } from './lockedChips';
 
 export { PROMPT_TEXT_KEYS, hasOverviewContent, normalizeOverview } from './presetFields';
 
@@ -98,12 +98,8 @@ export const DEFAULT_PRESET_ID = 'default'; // eslint-disable-line no-restricted
 /** The initial store: no user presets, Default built-in active. */
 export const emptyStore: PromptPresetStore = { activeId: DEFAULT_PRESET_ID, presets: [] };
 
-/** Gives a stored preset the Locked Chips of the steps its list has not had. */
-const withMissingChipSteps = (preset: PromptPreset, mark: number): PromptPreset =>
-  (isRecord(preset.values) ? { ...preset, values: placeLockedChips(preset.values, mark) } : preset);
-
 /** localStorage codec for the whole store; any malformed value falls back to the empty (Default-only) store.
- *  Every save writes the Locked Chip mark, and a list without one has had no placement step. */
+ *  Every save writes the placement mark, and a list without one has had no placement step. */
 export const presetStoreCodec: Codec<PromptPresetStore> = {
   parse: (raw) => {
     try {
@@ -112,7 +108,7 @@ export const presetStoreCodec: Codec<PromptPresetStore> = {
       const mark = typeof parsed.lockedChips === 'number' ? parsed.lockedChips : 0;
       return {
         activeId: parsed.activeId,
-        presets: (parsed.presets as PromptPreset[]).map((p) => withMissingChipSteps(sanitizeEnabledTools(migratePresetReasoning(dropRetiredPrompts(p))), mark)),
+        presets: (parsed.presets as PromptPreset[]).map((p) => runPlacementSteps(sanitizeEnabledTools(migratePresetReasoning(dropRetiredPrompts(p))), mark)),
       };
     } catch {
       return emptyStore;

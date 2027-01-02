@@ -99,6 +99,7 @@ export type AIRequestType =
   | 'itemPick'
   | 'skillUses'
   | 'inventory'
+  | 'itemDescription'
   | EditorRequestType;
 
 /** Requests the app no longer sends; past usage still names and groups them. */

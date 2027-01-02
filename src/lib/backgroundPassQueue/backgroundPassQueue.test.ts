@@ -67,7 +67,7 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
   const uncommitted: Array<{ name: string; description: string }> = [];
   const gate = {
     busy: false, concurrent: false, memoryDigests: true,
-    describeCharacters: false, characterDiaries: false, entityNames: [] as string[], suppressedNames: [] as string[],
+    describeCharacters: false, describeItems: true, characterDiaries: false, entityNames: [] as string[], suppressedNames: [] as string[],
     runtimeItems: [] as readonly RuntimeItem[],
     participants: namesAsStored,
     ...over,
@@ -131,7 +131,7 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
     },
     adoptIds: (prev) => prev,
     describeItemRequest: (target) => ({
-      type: 'inventory', systemPrompt: 'ITEM', silent: true, attachTurnId: target.turnId,
+      type: 'itemDescription', systemPrompt: 'ITEM', silent: true, attachTurnId: target.turnId,
       messages: [{ role: 'user', content: `${target.name} | ${target.narration}` }],
     }),
     describeItem: (target, description) => {
@@ -914,7 +914,7 @@ describe('describe item (Q148)', () => {
   it('describes a runtime item from the oldest turn that named it, writes it, and asks no more', async () => {
     const h = host(found, { memoryDigests: false, runtimeItems: [stone] });
     h.render();
-    expect(h.names()).toEqual(['inventory:t1:Odd Stone']);
+    expect(h.names()).toEqual(['itemDescription:t1:Odd Stone']);
     expect(h.sent[0].request.messages[0].content).toContain('smooth black pebble');
     await h.sent[0].answer('A smooth black pebble.');
     expect(h.gate.runtimeItems).toEqual([{ ...stone, description: 'A smooth black pebble.' }]);
@@ -925,6 +925,16 @@ describe('describe item (Q148)', () => {
     const h = host(found, { memoryDigests: false, runtimeItems: [{ ...stone, description: 'A rock.' }, { id: 'r2', name: 'Lost Coin' }] });
     h.render();
     expect(h.sent).toHaveLength(0);
+  });
+
+  it('sends nothing while item descriptions are off, and keeps the item', () => {
+    const h = host(found, { memoryDigests: false, describeItems: false, runtimeItems: [stone] });
+    h.render();
+    expect(h.sent).toHaveLength(0);
+    expect(h.gate.runtimeItems).toEqual([stone]);
+    h.gate.describeItems = true;
+    h.render();
+    expect(h.names()).toEqual(['itemDescription:t1:Odd Stone']);
   });
 
   it('sets aside an unusable reply and writes nothing', async () => {
@@ -962,7 +972,7 @@ describe('priority across the kinds', () => {
     h.render();
     await h.sent[0].answer(FERRY_HAND);
     await h.sent[1].answer('A smooth black pebble.');
-    expect(h.sent.map((s) => s.request.type)).toEqual(['discoverEntity', 'inventory', 'summary']);
+    expect(h.sent.map((s) => s.request.type)).toEqual(['discoverEntity', 'itemDescription', 'summary']);
   });
 
   it('runs discover, digest, then diary, one at a time, and nothing after', async () => {

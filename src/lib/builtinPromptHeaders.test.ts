@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { PROMPT_TEXT_DEFAULTS } from '@/components/game/GamePrompts';
-import { buildStyledValues } from './sectionStyle';
+import { UNSTYLED_KEYS, buildStyledValues } from './sectionStyle';
 import { parsePromptTemplate, renderPromptTemplate, renderPromptTemplateRuns } from './promptTemplate';
 import { PROMPT_TEXT_KEYS, BUILTIN_PRESETS, activeValues, addFullPreset, presetStoreCodec } from './promptPresets';
 import { splitToken } from './promptVariables';
@@ -134,7 +134,8 @@ describe('built-in Header adoption', () => {
           expect(runsTile(empty.content, empty.runs)).toBe(true);
           expect(empty.runs.filter(run => run.chip === parts.key).every(run => run.start === run.end)).toBe(true);
         }
-        if (style === 'xml') {
+        // A helper prompt keeps its markdown Headers in every style.
+        if (style === 'xml' && !UNSTYLED_KEYS.has(key)) {
           const xml = new DOMParser().parseFromString(populated, 'application/xml');
           expect(xml.querySelector('parsererror')).toBeNull();
         }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { PROMPT_TEXT_DEFAULTS } from '@/components/game/GamePrompts';
-import { LOCKED_CHIP_MARK, placeLockedChips } from './lockedChips';
+import { LOCKED_CHIP_MARK, placeLockedChips, runPlacementSteps } from './lockedChips';
 import {
   BUILTIN_PRESETS, DEFAULT_PRESET_ID, PROMPT_TEXT_KEYS, activeValues, addDefaultPreset, addFullPreset, duplicatePreset, emptyStore, presetStoreCodec,
   putDownloadedPreset, setActive, updateValue, type PromptPresetStore, type PromptTextKey, type PromptValues,
 } from './promptPresets';
-import { buildSharedPreset, parseSharedJson, serializeSharedJson } from './promptPresetShare';
+import { buildSharedPreset, parseSharedJson, restampSharedPreset, serializeSharedJson } from './promptPresetShare';
 import { templateChipKeys } from './promptTemplate';
 import { PROMPT_KIND_USER_VARIABLES, PROMPT_KIND_VARIABLES, type PromptKind, type PromptVariable } from './promptVariables';
 import { buildStyledValues } from './sectionStyle';
@@ -206,4 +206,48 @@ describe('an imported preset', () => {
   it('of format 3 is not changed', () => {
     expect(parseSharedJson(file(3, old), '1.0.0').preset!.values).toEqual(old);
   });
+});
+
+describe('the options of a new prompt', () => {
+  const options = {
+    samplers: { inventory: { temperature: { custom: true, value: 0.4 } } },
+    reasoning: { inventory: { enabled: true, level: 'high' } },
+    reasoningBudget: { inventory: 120 },
+    maxOutput: { inventory: { custom: true, value: 1024 } },
+    promptEndpoints: { inventory: 'small' },
+  };
+
+  it('copies each option of Inventory Updates once, and keeps the ones Item Descriptions has', () => {
+    const own = { ...options, samplers: { ...options.samplers, itemDescription: { temperature: { custom: true, value: 1.2 } } } };
+    const placed = runPlacementSteps(own) as Record<string, Record<string, unknown>>;
+    expect(placed.samplers).toEqual(own.samplers);
+    for (const field of ['reasoning', 'reasoningBudget', 'maxOutput', 'promptEndpoints'] as const) {
+      expect(placed[field]).toEqual({ ...options[field], itemDescription: options[field].inventory });
+    }
+    // The next start reads the saved mark, so an option the user cleared stays cleared.
+    expect(runPlacementSteps(options, LOCKED_CHIP_MARK)).toEqual(options);
+  });
+
+  it('adds nothing when Inventory Updates has its defaults, and leaves a broken field alone', () => {
+    const raw = { samplers: { summary: {} }, reasoning: 'high', maxOutput: null, values: 'none' };
+    expect(runPlacementSteps(raw)).toEqual(raw);
+  });
+
+  it.each([[1, true], [2, true], [3, false]])('copies them in a file of format %i: %s', (format, copies) => {
+    const { promptEndpoints: _routing, ...shared } = options;
+    const file = JSON.stringify({
+      ...(format === 1 ? { kind: 'formamorph-prompt-preset', formatVersion: 1 } : { formamorphKind: 'prompt', format }),
+      appVersion: '1.0.0', name: 'Old', style: 'markdown', values: { weatherUserPrompt: '<NARRATION>' }, ...shared,
+    });
+    const preset = parseSharedJson(file, '1.0.0').preset!;
+    expect(preset.maxOutput).toEqual({ ...shared.maxOutput, ...(copies && { itemDescription: shared.maxOutput.inventory }) });
+    const restamped = restampSharedPreset(JSON.parse(file) as object);
+    expect(restamped.reasoningBudget).toEqual({ inventory: 120, ...(copies && { itemDescription: 120 }) });
+  });
+});
+
+it.each(BUILTIN_PRESETS.map(({ id }) => id))('gives Item Descriptions the same text in the built-in %s preset', (id) => {
+  for (const field of ['itemDescriptionPrompt', 'itemDescriptionUserPrompt'] as const) {
+    expect(BUILTIN_VALUES[id][field]).toBe(PROMPT_TEXT_DEFAULTS[field]);
+  }
 });

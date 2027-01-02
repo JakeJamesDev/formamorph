@@ -410,7 +410,7 @@ const SYSTEM_TEMPLATE: Record<string, string> = {
   storyboard: 'storyboard', choices: 'choices', statpick: 'statPick', statupdates: 'statUpdates', itempick: 'itemPick',
   location: 'locationChange', movecheck: 'moveCheck', narratedmove: 'narratedMove', entitylocation: 'entityLocation', summary: 'summary', diary: 'diary',
   timepassed: 'timePassed', timeopening: 'openingTime', weather: 'weather', scenetags: 'sceneTags',
-  discover: 'discoverEntity', inventory: 'inventory', skilluses: 'skillUses',
+  discover: 'discoverEntity', inventory: 'inventory', skilluses: 'skillUses', itemdescription: 'itemDescription',
 };
 
 /** The same prompts with one template swapped for a marker that still carries a chip, so both the authored

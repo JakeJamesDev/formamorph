@@ -85,7 +85,7 @@ export interface PromptVariable {
 }
 
 /** Every prompt editor maps to one of these kinds (mirrors the Settings → Output → Turn Extras toggles). */
-export type PromptKind = 'narration' | 'thinking' | 'choices' | 'statpick' | 'statupdates' | 'location' | 'movecheck' | 'narratedmove' | 'entitylocation' | 'summary' | 'diary' | 'director' | 'character' | 'storyboard' | 'timepassed' | 'timeopening' | 'weather' | 'scenetags' | 'discover' | 'inventory' | 'itempick' | 'skilluses';
+export type PromptKind = 'narration' | 'thinking' | 'choices' | 'statpick' | 'statupdates' | 'location' | 'movecheck' | 'narratedmove' | 'entitylocation' | 'summary' | 'diary' | 'director' | 'character' | 'storyboard' | 'timepassed' | 'timeopening' | 'weather' | 'scenetags' | 'discover' | 'inventory' | 'itempick' | 'skilluses' | 'itemdescription';
 
 /** Reads one catalog text when a field is read, so the registry follows the UI Language. */
 type Text = () => string;
@@ -430,6 +430,10 @@ const CHARACTER_STANCE: PromptVariable = { token: CHARACTER_STANCE_CHIP, get lab
 const DIRECTOR_SCENE: PromptVariable = { token: DIRECTOR_SCENE_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.directorScene); }, color: HIGHLIGHT_PALETTE[3], affixable: true };
 const INTENTIONS: PromptVariable = { token: INTENTIONS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.intentions); }, color: HIGHLIGHT_PALETTE[12], affixable: true };
 const OTHERS_PRESENT: PromptVariable = { token: OTHERS_PRESENT_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.othersPresent); }, color: HIGHLIGHT_PALETTE[8], affixable: true };
+
+/** The name of the item that the Item Descriptions request describes. */
+export const ITEM_CHIP = '<ITEM>';
+const ITEM: PromptVariable = { token: ITEM_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.item); }, color: HIGHLIGHT_PALETTE[7], affixable: true };
 /* eslint-enable no-restricted-syntax */
 
 /** The chips each of the narration's messages after the user message offers: the one that holds its data. */
@@ -448,6 +452,7 @@ export const ALL_PROMPT_VARIABLES: PromptVariable[] = [
   TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, MOVE_OPTIONS, MOVE_STATE, REPLY_FORMAT,
   ITEM_EFFECTS, SKILL_EFFECTS, EQUIPMENT_SLOTS, SKILLS, TURN_PLAN, LISTED_ACTIONS, HELD_EFFECTS,
   RECAP, LAST_NARRATION, CHARACTER_IDENTITY, CHARACTER_STATS, CHARACTER_DIARY, CHARACTER_STANCE, DIRECTOR_SCENE, INTENTIONS, OTHERS_PRESENT,
+  ITEM,
 ];
 
 /** The context chips every system prompt can reference; GameViewer substitutes them uniformly. */
@@ -479,6 +484,7 @@ export const PROMPT_KIND_VARIABLES: Record<PromptKind, PromptVariable[]> = {
   discover: [...CONTEXT_VARS],
   inventory: [...CONTEXT_VARS, EQUIPMENT_SLOTS],
   skilluses: [...CONTEXT_VARS, SKILLS],
+  itemdescription: [...CONTEXT_VARS],
 };
 
 /** Variables offered by the editable user-message templates (the per-turn runtime values the code
@@ -511,6 +517,7 @@ export const PROMPT_KIND_USER_VARIABLES: Partial<Record<PromptKind, PromptVariab
   discover: [CHARACTER, FIRST_PASSAGE, LATER_MATERIAL],
   inventory: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
   skilluses: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
+  itemdescription: [NARRATION, ITEM],
 };
 
 const VAR_BY_BASE = new Map(ALL_PROMPT_VARIABLES.map((v) => [v.token, v]));

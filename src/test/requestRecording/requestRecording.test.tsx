@@ -17,7 +17,10 @@ import { requestAiText } from '@/lib/aiRequest/aiText';
 import { summarizeDescription } from '@/lib/summarize';
 import { bridgeDescription } from '@/lib/bridgeDescription';
 import { buildImagePrompt } from '@/lib/imagePrompt';
-import { describeItemRequest } from '@/lib/inventory/describe';
+import { itemDescriptionPass } from '@/lib/turnPipeline/turnPasses';
+import { emptyTurnMaterial } from '@/lib/turnPipeline/turnPlan';
+import { PARITY_PROMPTS } from '@/lib/turnPipeline/parityTestInputs';
+import { testInput } from '@/lib/turnPipeline/turnTestInputs';
 import { VARIANTS, flatten, turnRequests, type FlatRequest, type Settings } from './cases';
 import { decode, encode, firstDifference, serialize, type Recording, type RecordingFile } from './recordingFile';
 
@@ -111,8 +114,9 @@ function turnCases(storedValues: Record<string, string>): Record<string, FlatReq
 /** The requests outside a turn, which no preset and no thinking mode changes. */
 async function otherCases(): Promise<Record<string, FlatRequest>> {
   const cases: Record<string, FlatRequest> = {
-    'item description': flatten(describeItemRequest({
-      runtimeItemId: 'r1', name: 'Tide Map', turnId: 'turn-1', narration: 'Wren unrolls a stained map.',
+    'item description': flatten(itemDescriptionPass.buildRequest(testInput({ prompts: PARITY_PROMPTS }), {
+      ...emptyTurnMaterial({ action: '', effectiveAction: '', turnId: 'turn-1', baseCtx: {}, destinations: [] }),
+      narration: 'Wren unrolls a stained map.', subject: { name: 'Tide Map' },
     })),
   };
   const snapshot = {} as AiSettingsSnapshot;

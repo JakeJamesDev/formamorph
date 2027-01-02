@@ -1,5 +1,8 @@
-// Placement of the Locked Chips: the steps that bring a preset's prompts up to date with the chips.
+// The placement steps: they bring a stored or shared preset up to date with the Locked Chips and with a new prompt's options.
+import type { AIRequestType } from '@/types';
+import type { OptionField } from './presetFields';
 import type { PromptTextKey, PromptValues } from './promptPresets';
+import { isRecord } from './tools/toolValidation';
 import { templateChipKeys } from './promptTemplate';
 import {
   EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_EFFECTS_CHIP, LISTED_ACTIONS_CHIP, REPLY_FORMAT_CHIP, SKILL_EFFECTS_CHIP, SKILLS_CHIP,
@@ -17,6 +20,15 @@ interface ChipPlacement {
   /** Puts the chip alone in a blank text, in place of the blank space. */
   aloneWhenBlank?: true;
 }
+
+/** A new prompt's options, copied from the prompt whose request it was part of. */
+interface OptionsCopy {
+  optionsFrom: AIRequestType;
+  optionsTo: AIRequestType;
+}
+
+/** The options a copy takes: every one that both prompts have. */
+const copiedOptions = ['samplers', 'reasoning', 'reasoningBudget', 'maxOutput', 'promptEndpoints'] as const satisfies readonly OptionField[];
 
 // A note's blank line is part of its Prepend, so a chip with no data sends nothing at all.
 
@@ -53,8 +65,11 @@ const EQUIPMENT_SLOTS_NOTE = joinToken({
 
 const replyFormat = (field: PromptTextKey, gap = '\n\n'): ChipPlacement => ({ field, gap, chip: REPLY_FORMAT_CHIP });
 
+/** Item descriptions went out as Inventory requests, with Inventory's options. */
+const itemDescriptionOptions: OptionsCopy = { optionsFrom: 'inventory', optionsTo: 'itemDescription' };
+
 /** The placement steps in order. A released step never changes: a stored preset list counts the steps it has had. */
-const STEPS: readonly (readonly ChipPlacement[])[] = [
+const STEPS: readonly (readonly (ChipPlacement | OptionsCopy)[])[] = [
   [
     // The Stat Pick's format continues the prompt's last list.
     replyFormat('statPickPrompt', '\n'),
@@ -78,6 +93,7 @@ const STEPS: readonly (readonly ChipPlacement[])[] = [
     { field: 'directorUserPrompt', gap: '', chip: joinToken({ base: SKILLS_CHIP, pre: '\n\n' }) },
     { field: 'skillUsesPrompt', gap: '\n\n', chip: SKILLS_CHIP, keepEmpty: true },
   ],
+  [itemDescriptionOptions],
 ];
 
 /** The number of placement steps, which every save writes as the stored preset list's mark. */
@@ -90,11 +106,31 @@ export const LOCKED_CHIP_MARK = STEPS.length;
  */
 export function placeLockedChips<T extends Partial<PromptValues>>(values: T, mark = 0): T {
   const placed: Partial<PromptValues> = { ...values };
-  for (const { field, gap, chip, keepEmpty, aloneWhenBlank } of STEPS.slice(mark).flat()) {
+  for (const step of STEPS.slice(mark).flat()) {
+    if (!('field' in step)) continue;
+    const { field, gap, chip, keepEmpty, aloneWhenBlank } = step;
     const text = placed[field];
     if (typeof text !== 'string' || (keepEmpty && text === '')) continue;
     if (templateChipKeys(text).has(chipTokenKey(chip))) continue;
     placed[field] = aloneWhenBlank && !text.trim() ? chip : `${text}${gap}${chip}`;
   }
   return placed as T;
+}
+
+/**
+ * A whole preset with every step above `mark`: the chips in its texts and the options of its new prompts. An
+ * option the new prompt already has stays. The preset can be raw, so a field that is not a map is left alone.
+ */
+export function runPlacementSteps<T extends object>(preset: T, mark = 0): T {
+  const out = { ...preset } as Record<string, unknown>;
+  if (isRecord(out.values)) out.values = placeLockedChips(out.values, mark);
+  for (const step of STEPS.slice(mark).flat()) {
+    if (!('optionsFrom' in step)) continue;
+    for (const field of copiedOptions) {
+      const map = out[field];
+      if (!isRecord(map) || map[step.optionsFrom] === undefined || map[step.optionsTo] !== undefined) continue;
+      out[field] = { ...map, [step.optionsTo]: structuredClone(map[step.optionsFrom]) };
+    }
+  }
+  return out as T;
 }

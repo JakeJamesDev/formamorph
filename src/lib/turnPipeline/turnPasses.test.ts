@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { TURN_PASSES, TURN_PASS_CAPS, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, statPassOmits } from './turnPasses';
+import { TURN_PASSES, TURN_PASS_CAPS, itemDescriptionPass, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, statPassOmits } from './turnPasses';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema } from '@/lib/inventory/pass';
-import { ITEM_PICK_FORMAT, STAT_PICK_FORMAT, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
+import { ITEM_PICK_FORMAT, PROMPT_TEXT_DEFAULTS, STAT_PICK_FORMAT, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
 import { SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT } from '@/lib/skillPass';
 import { weatherSchemaFormat, weatherTextFormat } from '@/lib/weatherPass';
 import {
@@ -15,7 +15,8 @@ import { joinToken, PROMPT_KIND_USER_VARIABLES } from '@/lib/promptVariables';
 import { planTurn } from './planTurn';
 import type { ChatMessage, Currency, Entity, GameLocation, PlayerStat } from '@/types';
 import type { TurnMaterial, TurnPassId, TurnPassRecord, TurnPassRequest, TurnPassSubject, TurnPlanInput, TurnPrompts, TurnSettings } from './turnPlan';
-import type { SectionStyle } from '@/lib/promptPresets';
+import { BUILTIN_PRESETS, type SectionStyle } from '@/lib/promptPresets';
+import { buildStyledValues } from '@/lib/sectionStyle';
 import { runsTile } from '@/lib/requestAnatomy';
 import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock, type SkillOutcome, type SkillOutcomeTable } from '@/lib/skillOutcomes';
 import { CLOCK_SCHEMA_FORMAT, CLOCK_TEXT_FORMAT, clockReadingSchema } from '@/lib/gameClock';
@@ -1263,6 +1264,47 @@ describe('the scene-tag pass', () => {
     expect(request.anatomy!.messages[0].map((r) => r.contextLabel))
       .toEqual([undefined, 'narration', undefined, 'scene-cast']);
     expect(runsTile(request.systemPrompt, request.anatomy!.system)).toBe(true);
+  });
+});
+
+describe('the item description pass', () => {
+  const itemMaterial = (over: Partial<TurnMaterial> = {}) =>
+    material({ narration: ' You lift the lantern. \n', subject: { name: 'Brass Lantern' }, ...over });
+  const prompts = { ...TEST_PROMPTS, itemDescription: 'DESCRIBE <WORLD DESCRIPTION>', itemDescriptionUser: 'Item <ITEM>. Passage: <NARRATION>' };
+
+  it('is not dispatched by the turn runner, because the background queue drives it', () => {
+    expect(TURN_PASSES.some((p) => p.id === 'itemDescription')).toBe(false);
+  });
+
+  it('fills both prompts and runs unseen on the turn that added the item', () => {
+    const request = itemDescriptionPass.buildRequest(input({ prompts }), itemMaterial());
+    expect(request).toMatchObject({ type: 'itemDescription', silent: true, attachTurnId: 'turn-1', maxTokens: 80 });
+    expect(request.systemPrompt).toBe('DESCRIBE TURN-LOCATION');
+    const content = request.messages[0].content as string;
+    expect(content).toBe('Item Brass Lantern. Passage: You lift the lantern.');
+    expect(request.anatomy!.messages[0].map((r) => [r.chip ?? r.source, content.slice(r.start, r.end)])).toEqual([
+      ['user-template', 'Item '],
+      ['<ITEM>', 'Brass Lantern'],
+      ['user-template', '. Passage: '],
+      ['<NARRATION>', 'You lift the lantern.'],
+    ]);
+  });
+
+  it.each(BUILTIN_PRESETS)('sends the same text from the built-in $name preset', ({ style }) => {
+    const { itemDescriptionPrompt, itemDescriptionUserPrompt } = buildStyledValues(PROMPT_TEXT_DEFAULTS, style);
+    const request = itemDescriptionPass.buildRequest(
+      input({ prompts: { ...TEST_PROMPTS, itemDescription: itemDescriptionPrompt, itemDescriptionUser: itemDescriptionUserPrompt } }), itemMaterial());
+    expect(request.systemPrompt).toMatch(/^You describe one item from an interactive story\..*Write only that sentence\.$/);
+    expect(request.messages[0].content).toBe('## Passage\nYou lift the lantern.\n\n## Item\nBrass Lantern');
+  });
+
+  it('is off only when its system prompt is empty', () => {
+    const due = (itemDescription: string) => itemDescriptionPass.isDue(input({ prompts: { ...prompts, itemDescription } }));
+    expect([due(''), due(' '), due('Describe.')]).toEqual([false, true, true]);
+  });
+
+  it('reads the reply as the named item’s description', () => {
+    expect(itemDescriptionPass.parseResponse('**Brass Lantern:** A dented lamp.\nMore.', itemMaterial())).toBe('A dented lamp.');
   });
 });
 

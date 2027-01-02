@@ -4,7 +4,7 @@ import type { StatText, StatTextPrompts } from '@/lib/statTextPrompts';
 import { renderPromptTemplateRuns, promptTemplatePieces } from '@/lib/promptTemplate';
 import { modeSkipsMessage, type SkippableMessage } from '@/lib/narrationMessages';
 import {
-  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_EFFECTS_CHIP, LAST_NARRATION_CHIP, LISTED_ACTIONS_CHIP, RECAP_CHIP, REPLY_FORMAT_CHIP,
+  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_CHIP, ITEM_EFFECTS_CHIP, LAST_NARRATION_CHIP, LISTED_ACTIONS_CHIP, RECAP_CHIP, REPLY_FORMAT_CHIP,
   SKILL_EFFECTS_CHIP, SKILLS_CHIP, TURN_PLAN_CHIP,
 } from '@/lib/promptVariables';
 import { layerValues, type TokenValues } from '@/lib/promptValues';
@@ -34,6 +34,7 @@ import { parseJsonReply } from '@/lib/aiRequest/jsonReply';
 import { parseChoices } from '@/lib/choices';
 import { parseStatUpdates } from '@/lib/statChanges';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema, inventorySlotsFormat, parseInventoryReply } from '@/lib/inventory/pass';
+import { cleanItemDescription } from '@/lib/inventory/describe';
 import { backingStatIds } from '@/lib/currency';
 import { toldLines } from '@/lib/actionList';
 import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock, type SkillOutcomeTable } from '@/lib/skillOutcomes';
@@ -104,6 +105,8 @@ export const TURN_PASS_CAPS = {
   itemPick: 160,
   /** A few uses, each a Skill id and its targets. */
   skillUses: 240,
+  /** One short sentence. */
+  itemDescription: 80,
 } as const;
 
 /** One stat line (a name, a sign and a number) per live stat, plus slack for a stray word. */
@@ -1257,6 +1260,24 @@ export const sceneTagsPass: TurnPassRecord<string> = {
     ),
   ),
   parseResponse: (raw) => raw,
+};
+
+/**
+ * One item the story added, described from the narration that added it. The Background Pass Queue sends it
+ * between turns, so it is absent from {@link TURN_PASSES} like the scene tags.
+ */
+export const itemDescriptionPass: TurnPassRecord<string> = {
+  id: 'itemDescription',
+  type: 'itemDescription',
+  stage: 'postNarration',
+  fanOut: true,
+  isDue: (input) => input.prompts.itemDescription !== '',
+  buildRequest: (input, material) => labeledRequest(
+    { type: 'itemDescription', maxTokens: TURN_PASS_CAPS.itemDescription, ...silentOn(material) },
+    systemTiled(input.prompts.itemDescription, material.ctx),
+    trimTiled(userTiled(input.prompts.itemDescriptionUser, { '<NARRATION>': material.narration.trim(), [ITEM_CHIP]: subjectOf(material).name })),
+  ),
+  parseResponse: (raw, material) => cleanItemDescription(raw, subjectOf(material).name),
 };
 
 /**

@@ -671,6 +671,12 @@ export const defaultInventoryUserPrompt = `<PLAYER ACTION|format=markdown|header
 <NARRATION|format=markdown|header="What happened">
 Record the item and money changes this turn made.`;
 
+/** Describes one item the story added, in the background. The reply's first line becomes the item's description. */
+export const defaultItemDescriptionPrompt = `You describe one item from an interactive story. Reply with one short sentence that says what the item is, what it is made of and what it looks like, from what the passage shows. Describe the object itself, apart from where it lies and who holds it. Write only that sentence.`;
+
+export const defaultItemDescriptionUserPrompt = `<NARRATION|format=markdown|header="Passage">\
+<ITEM|format=markdown|header="Item">`;
+
 /* The user messages of the planning prompts. A piece that can be empty holds its label and blank line in its chip's
  * Prepend or Append, so an empty one leaves no trace. */
 
@@ -765,4 +771,6 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   itemPickUserPrompt: defaultItemPickUserPrompt,
   skillUsesPrompt: defaultSkillUsesPrompt,
   skillUsesUserPrompt: defaultSkillUsesUserPrompt,
+  itemDescriptionPrompt: defaultItemDescriptionPrompt,
+  itemDescriptionUserPrompt: defaultItemDescriptionUserPrompt,
 };

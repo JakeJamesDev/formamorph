@@ -22300,6 +22300,10 @@
       "state": "draft",
       "hash": "c1c28059562ad84b"
     },
+    "promptGroups.descriptions.itemdescription": {
+      "state": "draft",
+      "hash": "8a8a498fc1bb1db4"
+    },
     "promptGroups.descriptions.itempick": {
       "state": "draft",
       "hash": "ab88c829261e3c5f"
@@ -22407,6 +22411,10 @@
     "promptGroups.labels.inventory": {
       "state": "draft",
       "hash": "8e63e7224efd3eb5"
+    },
+    "promptGroups.labels.itemdescription": {
+      "state": "draft",
+      "hash": "9e7387c023d43eaa"
     },
     "promptGroups.labels.itempick": {
       "state": "draft",
@@ -22611,6 +22619,10 @@
     "promptVariables.chips.inventory": {
       "state": "draft",
       "hash": "758f487fe8e9fcc5"
+    },
+    "promptVariables.chips.item": {
+      "state": "draft",
+      "hash": "652bcc3a47842889"
     },
     "promptVariables.chips.itemEffects": {
       "state": "draft",
@@ -23672,6 +23684,10 @@
       "state": "draft",
       "hash": "d65de8c9eeab0578"
     },
+    "requestAnatomy.contextJump.itemdescription": {
+      "state": "draft",
+      "hash": "3097cd8a3b1d41bb"
+    },
     "requestAnatomy.contextJump.itempick": {
       "state": "draft",
       "hash": "d70e66bcd716b4ba"
@@ -24011,6 +24027,10 @@
     "requestStatus.generating.inventory": {
       "state": "draft",
       "hash": "bc01806357e04dec"
+    },
+    "requestStatus.generating.itemDescription": {
+      "state": "draft",
+      "hash": "b88d3b09297eeed7"
     },
     "requestStatus.generating.itemPick": {
       "state": "draft",

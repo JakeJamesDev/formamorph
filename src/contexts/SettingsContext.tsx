@@ -1011,7 +1011,7 @@ function useProvideSettings() {
     choicesUserPrompt, statUpdatesUserPrompt, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, summaryUserPrompt, nowLinePrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt, discoverEntityPrompt, discoverEntityUserPrompt,
     inventoryPrompt, inventoryUserPrompt, statPickPrompt, statPickUserPrompt, itemPickPrompt, itemPickUserPrompt,
-    skillUsesPrompt, skillUsesUserPrompt,
+    skillUsesPrompt, skillUsesUserPrompt, itemDescriptionPrompt, itemDescriptionUserPrompt,
   } = promptValues;
   const setSystemPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'systemPrompt', v));
   const setNarrationUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'narrationUserPrompt', v));
@@ -1064,6 +1064,8 @@ function useProvideSettings() {
   const setInventoryUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'inventoryUserPrompt', v));
   const setSkillUsesPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'skillUsesPrompt', v));
   const setSkillUsesUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'skillUsesUserPrompt', v));
+  const setItemDescriptionPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemDescriptionPrompt', v));
+  const setItemDescriptionUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemDescriptionUserPrompt', v));
   const setItemPickPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemPickPrompt', v));
   const setItemPickUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemPickUserPrompt', v));
 
@@ -2248,6 +2250,10 @@ function useProvideSettings() {
     setSkillUsesPrompt,
     skillUsesUserPrompt,
     setSkillUsesUserPrompt,
+    itemDescriptionPrompt,
+    setItemDescriptionPrompt,
+    itemDescriptionUserPrompt,
+    setItemDescriptionUserPrompt,
     itemPickPrompt,
     setItemPickPrompt,
     itemPickUserPrompt,

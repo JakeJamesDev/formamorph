@@ -146,13 +146,14 @@ import { useBaselineTestHook } from "../lib/baselineTestHook";
 import {
   diaryPass,
   discoverEntityPass,
+  itemDescriptionPass,
   summaryPass,
 } from "../lib/turnPipeline/turnPasses";
 import {
   createBackgroundPassQueue,
   type BackgroundPassKind, type BackgroundPassQueue, type DiaryTarget, type DigestTarget,
 } from "../lib/backgroundPassQueue/backgroundPassQueue";
-import { describeItemRequest, withItemDescription } from "@/lib/inventory/describe";
+import { withItemDescription, type DescribeItemTarget } from "@/lib/inventory/describe";
 
 
 
@@ -1060,6 +1061,16 @@ export const GameViewerView = ({
   const buildDiscoverRequestRef = useRef(buildDiscoverRequest);
   buildDiscoverRequestRef.current = buildDiscoverRequest;
 
+  /** The description request for one item the story added, attached to the turn that added it. */
+  const buildDescribeItemRequest = (target: DescribeItemTarget) => itemDescriptionPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), {
+    ...emptyTurnMaterial({ action: "", effectiveAction: "", turnId: target.turnId, baseCtx: {}, destinations: [] }),
+    ctx: turnReads.contextValues(),
+    narration: target.narration,
+    subject: { name: target.name },
+  });
+  const buildDescribeItemRequestRef = useRef(buildDescribeItemRequest);
+  buildDescribeItemRequestRef.current = buildDescribeItemRequest;
+
   /** The digest request for one stored turn, attached to that turn. */
   const buildDigestRequest = (target: DigestTarget) => summaryPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), {
     ...emptyTurnMaterial({
@@ -1261,7 +1272,7 @@ export const GameViewerView = ({
       discoverRequest: (target) => buildDiscoverRequestRef.current({
         name: target.name, turnId: target.turnId, firstPassage: target.narration,
       }),
-      describeItemRequest,
+      describeItemRequest: (target) => buildDescribeItemRequestRef.current(target),
       describeItem: (target, description) => setRuntimeItems((prev) => withItemDescription(prev, target.runtimeItemId, description)),
       diaryRequest: (target) => buildDiaryRequestRef.current(target),
       setHistory: setFullMessageHistory,
@@ -1320,6 +1331,7 @@ export const GameViewerView = ({
       latestTurnFirst: awaitsModel,
       memoryDigests,
       describeCharacters,
+      describeItems: itemDescriptionPass.isDue(turnReads.standalonePassInput(state)),
       // Diaries are read only by the staged character pass.
       characterDiaries: characterDiaries && thinkingMode === "staged",
       entityNames: allEntities.map((e) => e.name),
@@ -1332,7 +1344,7 @@ export const GameViewerView = ({
       textEdits: state.turnTextEdits,
     });
     turnWork.notify();
-  }, [passQueue, awaitsModel, turnReads, play, runControl, concurrentTurnRequests, memoryDigests, describeCharacters, characterDiaries, thinkingMode, settings.characterMentions]);
+  }, [passQueue, awaitsModel, turnReads, play, runControl, concurrentTurnRequests, memoryDigests, describeCharacters, settings.itemDescriptionPrompt, characterDiaries, thinkingMode, settings.characterMentions]);
   // DEV-only: expose window.__baseline for the test harness; its settle waits behind the pass queue's watch, which reads a settled turn.
   useBaselineTestHook(sendGameAction, runControl, viewStore, playStore);
 

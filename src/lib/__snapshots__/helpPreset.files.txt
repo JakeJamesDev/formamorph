@@ -342,6 +342,7 @@ src/lib/imageVisibility.ts
 src/lib/importReport.ts
 src/lib/inPlayGates.ts
 src/lib/inPlayWorld.ts
+src/lib/inventory/describe.ts
 src/lib/inventory/edit.ts
 src/lib/inventory/effects.ts
 src/lib/inventory/grants.ts

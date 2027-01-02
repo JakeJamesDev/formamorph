@@ -29,11 +29,12 @@ import { responseFormat, type ResponseSchema } from '@/lib/aiRequest/responseSch
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import { applyInventoryPass, inventoryPassSchema, parseInventoryReply } from '@/lib/inventory';
-import { describeItemRequest } from '@/lib/inventory/describe';
 import { instanceState, isUnidentified } from '@/lib/items';
 import { resolveEntityText } from '@/lib/placeholders';
 import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
-import { inventoryRequest } from '@/lib/turnPipeline/turnPasses';
+import { inventoryRequest, itemDescriptionPass } from '@/lib/turnPipeline/turnPasses';
+import { emptyTurnMaterial } from '@/lib/turnPipeline/turnPlan';
+import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity, Item, ItemInstance, ItemInstanceWhere, RuntimeItem, Slot } from '@/types';
 import { SENT_PROMPTS, withSentChips } from './sent-prompts';
@@ -267,7 +268,10 @@ if (want('base')) {
 const PLACE = /\b(lying|lies|lay|resting|rests|tucked|sits|sitting|placed|left|beneath|under|atop|beside|next to|on the (desk|table|floor|ground|shelf|wall)|held by|holds|carried by|embedded|plunged|currently|weapons?,|in (his|her|their|your|the captain's) (hand|hands|grip|pocket|palm)|from the)\b/i;
 if (want('describe')) {
   for (const d of fixture.describe) for (let run = 0; run < runs; run++) for (const arm of ['place', 'object']) jobs.push(async () => {
-    const request = describeItemRequest({ runtimeItemId: d.id, name: d.name, turnId: 't', narration: d.narration });
+    const request = itemDescriptionPass.buildRequest(
+      testInput({ prompts: { ...TEST_PROMPTS, itemDescription: SENT_PROMPTS.itemDescriptionPrompt, itemDescriptionUser: SENT_PROMPTS.itemDescriptionUserPrompt } }),
+      { ...emptyTurnMaterial({ action: '', effectiveAction: '', turnId: 't', baseCtx: {}, destinations: [] }), narration: d.narration, subject: { name: d.name } },
+    );
     const raw = await send(arm === 'object' ? OBJECT_DESCRIBE : PLACE_DESCRIBE, request.messages, request.maxTokens ?? 80, null, SEED + run);
     return { kind: 'describe', arm, case: d.id, run, hit: !PLACE.test(raw), raw, note: raw.replace(/\s+/g, ' ').slice(0, 160) };
   });

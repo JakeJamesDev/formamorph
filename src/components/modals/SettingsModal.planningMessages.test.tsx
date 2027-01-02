@@ -20,7 +20,7 @@ vi.mock('@/lib/embeddingWorkerClient', () => ({
 const SHIPPED = buildStyledValues(PROMPT_TEXT_DEFAULTS, 'markdown');
 const MINE = {
   thinkingUserPrompt: 'Mine for Planning.', characterUserPrompt: 'Mine for Character.',
-  storyboardUserPrompt: 'Mine for Storyboard.', diaryUserPrompt: 'Mine for Diary.',
+  storyboardUserPrompt: 'Mine for Storyboard.', diaryUserPrompt: 'Mine for Diary.', itemDescriptionUserPrompt: 'Mine for Item Descriptions.',
 };
 
 // Settings lists a prompt only while its feature is on.
@@ -29,12 +29,13 @@ beforeEach(() => {
   localStorage.setItem('FORMAMORPH_characterDiaries', 'true');
 });
 
-describe('the planning and Diary user messages in Settings', () => {
+describe('the planning, Diary and Item Descriptions user messages in Settings', () => {
   it.each([
     ['thinking', 'precall', 'thinkingUserPrompt', 'Recap', '<STORY RECAP>'],
     ['character', 'staged', 'characterUserPrompt', 'Character Identity', '<CHARACTER IDENTITY>'],
     ['storyboard', 'staged', 'storyboardUserPrompt', 'Intentions', '<CHARACTER INTENTIONS>'],
     ['diary', 'staged', 'diaryUserPrompt', 'Character Identity', '<CHARACTER IDENTITY>'],
+    ['itemdescription', 'off', 'itemDescriptionUserPrompt', 'Item', '<ITEM>'],
   ] as const)('%s: shows its own text, and saves a chip from its bar to it alone', async (tab, mode, field, label, token) => {
     localStorage.setItem('FORMAMORPH_thinkingMode', mode);
     localStorage.setItem('FORMAMORPH_promptPresets', presetStoreCodec.serialize({

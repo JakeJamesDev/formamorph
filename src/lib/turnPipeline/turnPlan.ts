@@ -46,7 +46,8 @@ export type TurnPassId =
   | 'sceneTags'
   | 'itemPick'
   | 'inventory'
-  | 'skillUses';
+  | 'skillUses'
+  | 'itemDescription';
 
 /** Where a pass sits relative to the narration. Passes run in stage order, then in plan order. */
 export type TurnStage = 'preNarration' | 'planning' | 'narration' | 'narratedMove' | 'postNarration';
@@ -164,6 +165,9 @@ export interface TurnPrompts {
   itemPickUser: string;
   skillUses: string;
   skillUsesUser: string;
+  /** Empty sends no request, so a new item keeps no description. */
+  itemDescription: string;
+  itemDescriptionUser: string;
 }
 
 /** Everything the planner decides from. Plain values only — no React, no clock, no globals. */

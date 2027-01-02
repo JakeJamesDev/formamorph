@@ -873,6 +873,19 @@
         "Settings"
       ]
     },
+    "settingsPrompts.itemdescription": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.itemdescription",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
     "settingsPrompts.skilluses": {
       "screen": "mainMenu",
       "dialog": "settings",

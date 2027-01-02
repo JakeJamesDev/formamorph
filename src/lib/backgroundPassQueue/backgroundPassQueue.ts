@@ -34,6 +34,8 @@ export interface QueueSnapshot {
   latestTurnFirst?: boolean;
   memoryDigests: boolean;
   describeCharacters: boolean;
+  /** The Item Descriptions prompt has text, so a new item gets a description. */
+  describeItems: boolean;
   /** Character Diaries is on and Staged thinking reads them. */
   characterDiaries: boolean;
   /** The cast: every entity a diary can be written as. */
@@ -328,7 +330,7 @@ function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
       });
     }
   }
-  for (const target of dueItemDescriptions(snapshot.history, snapshot.runtimeItems ?? [])) {
+  for (const target of snapshot.describeItems ? dueItemDescriptions(snapshot.history, snapshot.runtimeItems ?? []) : []) {
     items.push({
       kind: 'describeItem',
       key: `describeItem:${target.runtimeItemId}`,

@@ -4,7 +4,7 @@ import type { AIRequestType } from '@/types';
 const labelOrder: readonly AIRequestType[] = [
   'narration', 'thinking', 'director', 'character', 'storyboard', 'locationChange', 'moveCheck', 'narratedMove', 'entityLocation',
   'choices', 'statPick', 'statUpdates', 'itemPick', 'inventory', 'skillUses', 'discoverEntity', 'timePassed', 'openingTime', 'weather',
-  'summary', 'diary', 'sceneTags',
+  'itemDescription', 'summary', 'diary', 'sceneTags',
 ];
 
 const rank = (type: AIRequestType): number => {

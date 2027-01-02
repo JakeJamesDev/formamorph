@@ -137,7 +137,7 @@ describe('the Max Output row', () => {
 
   it('shows on the capped prompts and on no other', () => {
     openOptions('director');
-    const withRow = ['director', 'character', 'discover', 'storyboard', 'summary', 'diary', 'choices', 'scenetags'] as const;
+    const withRow = ['director', 'character', 'discover', 'storyboard', 'summary', 'diary', 'choices', 'scenetags', 'itemdescription'] as const;
     const withoutRow = ['narration', 'statupdates', 'location', 'timepassed', 'timeopening'] as const;
     for (const tab of withRow) { switchTo(tab); expect(hasMaxOutputRow(), tab).toBe(true); }
     for (const tab of withoutRow) { switchTo(tab); expect(hasMaxOutputRow(), tab).toBe(false); }
@@ -152,6 +152,11 @@ describe('the Max Output row', () => {
     localStorage.setItem('FORMAMORPH_describeCharacters', 'true');
     openOptions('discover');
     expect(within(maxOutputRow().row).getByText('Auto · 200 tok')).toBeTruthy();
+  });
+
+  it('reads Auto with the shipped 80 on Item Descriptions', () => {
+    openOptions('itemdescription');
+    expect(within(maxOutputRow().row).getByText('Auto · 80 tok')).toBeTruthy();
   });
 
   it('shows on the precall planner', () => {

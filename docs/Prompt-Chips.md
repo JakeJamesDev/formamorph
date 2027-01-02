@@ -32,6 +32,7 @@ The editor has **Undo** and **Redo** buttons. **Edit full screen** opens the edi
 | **Reply Format** | The System Prompt of **Stat Pick** and **Item Pick**, and the User Message of **Inventory Updates**, **Skill Updates**, **Clock**, **Weather** and **Entity Move**. See [The Reply Format Chip](#the-reply-format-chip). |
 | **Item Effects**, **Skill Effects** | The System Prompt of **Stat Pick** and **Stat Updates**, and a world's own **Stats** prompt. See [The Item Effects and Skill Effects Chips](#the-item-effects-and-skill-effects-chips). |
 | **Equipment Slots** | The System Prompt of **Inventory Updates**. See [The Equipment Slots Chip](#the-equipment-slots-chip). |
+| **Item** | The User Message of **Item Descriptions**. It sends the new item's name. |
 | **Recap**, **Last Narration**, **Character Identity**, **Character Stats**, **Character Diary**, **Character Stance**, **Scene**, **Intentions**, **Others Present** | The User Message of **Planning**, **Character**, **Storyboard** and **Diary**. See [The Planning and Diary Chips](#the-planning-and-diary-chips). |
 | **Skills** | The User Message of **Narration**, **Planning**, **Director**, **Character** and **Storyboard**, the **Skills Message**, and the System Prompt of **Skill Updates**. See [The Narration Message Chips](#the-narration-message-chips). |
 | **Turn Plan** | The User Message of **Narration**, and the **Turn Plan Message** |

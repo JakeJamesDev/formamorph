@@ -3,7 +3,7 @@ import type { ResponseSchema } from './aiRequest/responseSchema';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
-import { narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
+import { itemDescriptionPass, narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
 import {
   emptyTurnMaterial,
   type TurnMaterial, type TurnPassId, type TurnPassRecord, type TurnPassRequest, type TurnPassSubject, type TurnPlanInput, type TurnPrompts,
@@ -383,6 +383,9 @@ export function buildAnatomyHub(
       .map((id) => draw(passById(id), entityLocationCaption(turn)));
   }
   if (tab === 'scenetags') return [draw(sceneTagsPass)];
+  if (tab === 'itemdescription') {
+    return [drawRequest(itemDescriptionPass.id, itemDescriptionPass.buildRequest(input, { ...material, subject: { name: SAMPLE_TURN.newItem } }))];
+  }
   const id = hubPass[tab];
   return id ? [draw(passById(id), hubCaption(tab, turn))] : [];
 }

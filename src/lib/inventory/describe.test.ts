@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage, InventoryPassOp, RuntimeItem } from '@/types';
 import {
-  cleanItemDescription, describeItemRequest, dueItemDescriptions, ITEM_DESCRIPTION_CAP, withItemDescription,
+  cleanItemDescription, dueItemDescriptions, ITEM_DESCRIPTION_CAP, withItemDescription,
 } from './describe';
 
 const op = (kind: InventoryPassOp['op'], item: string): InventoryPassOp => ({ op: kind, item, quantity: 1, owner: '', to: 'you', state: '' });
@@ -67,13 +67,5 @@ describe('withItemDescription', () => {
   it('changes nothing for an id the save no longer lists', () => {
     const items = [stone];
     expect(withItemDescription(items, 'gone', 'A pebble.')).toBe(items);
-  });
-});
-
-describe('describeItemRequest', () => {
-  it('sends the turn\'s narration and the item name as an Inventory request on that turn', () => {
-    const request = describeItemRequest({ runtimeItemId: 'r1', name: 'Odd Stone', turnId: 't1', narration: ' A pebble. ' });
-    expect(request).toMatchObject({ type: 'inventory', silent: true, attachTurnId: 't1' });
-    expect(request.messages[0].content).toBe('## Passage\nA pebble.\n\n## Item\nOdd Stone');
   });
 });

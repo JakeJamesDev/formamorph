@@ -146,7 +146,7 @@ A share code and a `.json` file hold the same preset:
 
 A shared preset never holds a prompt's **Endpoint**. Endpoint presets exist only on your device.
 
-A preset from an older version of Formamorph can lack the [**Reply Format**](Prompt-Chips#the-reply-format-chip), [**Item Effects**, **Skill Effects**](Prompt-Chips#the-item-effects-and-skill-effects-chips) and [**Equipment Slots**](Prompt-Chips#the-equipment-slots-chip) chips, and the [chips of the narration messages](Prompt-Chips#the-narration-message-chips). The import adds them at the end of the prompts and messages that use them. A version of Formamorph without these chips can't import a preset you export.
+A preset from an older version of Formamorph can lack the [**Reply Format**](Prompt-Chips#the-reply-format-chip), [**Item Effects**, **Skill Effects**](Prompt-Chips#the-item-effects-and-skill-effects-chips) and [**Equipment Slots**](Prompt-Chips#the-equipment-slots-chip) chips, and the [chips of the narration messages](Prompt-Chips#the-narration-message-chips). The import adds them at the end of the prompts and messages that use them. It also adds the **Item Descriptions** prompt, with a copy of the preset's **Inventory Updates** options. A version of Formamorph without these chips can't import a preset you export.
 
 The **Import Preset** dialog shows warnings before you import. A preset with a Script Tool warns you, because a script runs code when the AI calls it. When you already have a preset with that name, a checkbox offers to overwrite it. Without it, the import adds a separate copy.
 
@@ -192,6 +192,7 @@ The list on the left groups the prompts by the job they do. A prompt shows only 
 | **Stat Updates** | Trackers | Reads the turn after narration and records which stats changed | **Stat Updates** is on |
 | **Item Pick** | Trackers | Names the items and money the turn changed, after narration. If it names none, **Inventory Updates** isn't sent. Skipped when the **Inventory Updates** endpoint can't reply in JSON. | Always |
 | **Inventory Updates** | Trackers | Reads the turn after narration and records who gained, lost, moved, equipped, used or found an item | Always |
+| **Item Descriptions** | Trackers | Writes a one-sentence description for each new item the story adds. If you clear this prompt, it isn't sent, and new items have no description. | Always |
 | **Skill Updates** | Trackers | Finds the Skills the story used, so their costs and changes happen. Sent only when the player or an entity present has a Skill that can be used. | Always |
 | **Clock** | Trackers | Measures how much story time the turn took. Runs after narration. | **Measured Clock** is on |
 | **Opening** | Trackers | Reads the opening scene once, at the start, to set the time of day | **Measured Clock** is on |
@@ -211,7 +212,7 @@ Select a prompt to open its **Anatomy**. The rows under the prompt open its othe
 |---|---|---|
 | **Anatomy** | The request this prompt sends, built from your current settings | Every prompt |
 | **System Prompt** | The instructions the AI reads first | Every prompt |
-| **User Message** | The message that asks for the reply, such as your action | **Narration**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Skill Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Weather**, **Opening**, **Summaries**, **Diary**, **Planning**, **Director**, **Character**, **Storyboard**, **Discover Entity**, **Scene Tags** |
+| **User Message** | The message that asks for the reply, such as your action | **Narration**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Item Descriptions**, **Skill Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Weather**, **Opening**, **Summaries**, **Diary**, **Planning**, **Director**, **Character**, **Storyboard**, **Discover Entity**, **Scene Tags** |
 | **Messages** | The lines the app adds around your action and the story so far | **Narration** |
 | **Options** | Per-prompt settings | Every prompt |
 
@@ -280,7 +281,7 @@ To set them back, select **Reset** at the bottom right, then confirm. It changes
 |---|---|---|
 | **Endpoint** | Sends this prompt to an endpoint preset. **Use Active Endpoint** follows the **Endpoints** tab. See [How to Route a Prompt to Another Endpoint](#how-to-route-a-prompt-to-another-endpoint). | Every prompt but **Stat Pick**, which goes where **Stat Updates** goes, and **Item Pick**, which goes where **Inventory Updates** goes |
 | **Include Attachments** | Sends the images attached to your action with this prompt. On for **Narration** only, by default. | Prompts that send your action, while **Image Attachments** is on |
-| **Max Output** | Caps the answer length of this prompt. Off shows **Auto** and the shipped cap. It does not cap reasoning. | **Planning**, **Director**, **Character**, **Storyboard**, **Choices**, **Discover Entity**, **Summaries**, **Diary**, **Scene Tags**, **Inventory Updates** |
+| **Max Output** | Caps the answer length of this prompt. Off shows **Auto** and the shipped cap. It does not cap reasoning. | **Planning**, **Director**, **Character**, **Storyboard**, **Choices**, **Discover Entity**, **Summaries**, **Diary**, **Scene Tags**, **Inventory Updates**, **Item Descriptions** |
 | **Verbatim Turns** | Sets how many recent turns go word for word. Older turns go as summaries. | **Narration**, **Planning**, **Choices**, **Stat Updates**, **Player Move: Action**, **Summaries**, while **Memory Summaries** is on |
 | **Native Reasoning** | Sets whether this prompt reasons, and how hard. Clear the checkbox and the prompt does no reasoning. **Global** follows **Native Reasoning** in Settings → **Output**. **Model Default** sends no hint. Where no **Reasoning Budget** slider shows, a readout gives the prompt's Thinking Room, such as "Low · 1,024 tok". | Endpoints whose model reasons. Not on **Narration** with **Thinking** set to **Inline**. |
 | **Reasoning Budget** | Sets the reasoning tokens as a percent of the endpoint's **Max Output Tokens**. The answer keeps its full length. | Endpoints that take a token budget, such as the desktop engine and llama.cpp |

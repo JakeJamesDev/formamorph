@@ -25,6 +25,7 @@ const SPEC: Record<LiveRequestType, [label: string, glyph: string]> = {
   sceneTags: ['Generating Scene Tags…', 'sparkles'],
   itemPick: ['Generating Item Pick…', 'sparkles'],
   inventory: ['Generating Inventory Updates…', 'sparkles'],
+  itemDescription: ['Generating Item Descriptions…', 'sparkles'],
   skillUses: ['Generating Skill Updates…', 'sparkles'],
   descriptionSummary: ['Generating Response…', 'sparkles'],
   descriptionBridge: ['Generating Response…', 'sparkles'],
@@ -58,6 +59,7 @@ describe('BACKGROUND_PASS_STATUS', () => {
     ['digest', 'Summarizing turn…', 'bookOpen'],
     ['diary', 'Writing diary…', 'bookOpen'],
     ['discover', 'Describing character…', 'masks'],
+    ['describeItem', 'Describing item…', 'sparkles'],
   ] as const)('shows %s as %s with %s', (kind, label, glyph) => {
     expect(BACKGROUND_PASS_STATUS[kind]).toEqual({ label, glyph });
   });

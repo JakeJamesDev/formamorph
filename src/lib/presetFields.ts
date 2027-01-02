@@ -64,6 +64,8 @@ export const PROMPT_TEXT_KEYS = [
   'itemPickUserPrompt',
   'skillUsesPrompt',
   'skillUsesUserPrompt',
+  'itemDescriptionPrompt',
+  'itemDescriptionUserPrompt',
 ] as const;
 
 /** De-duplicate case-insensitively after trimming, keeping the first spelling; empties drop. */

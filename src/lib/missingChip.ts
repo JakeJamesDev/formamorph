@@ -6,6 +6,7 @@ import { chipTokenKey } from './promptVariables';
 /** The tabs that an empty system prompt turns off, each with the tab that holds that prompt. */
 const switchedBy: Partial<Record<string, PromptTab>> = {
   entitylocation: 'entitylocation', inventory: 'inventory', itempick: 'inventory', skilluses: 'skilluses',
+  itemdescription: 'itemdescription',
 } satisfies Partial<Record<PromptTab, PromptTab>>;
 
 /** True when an empty system prompt turns this tab's request off. `systemPrompt` reads a tab's system prompt. */

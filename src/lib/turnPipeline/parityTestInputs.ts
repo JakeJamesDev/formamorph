@@ -122,6 +122,8 @@ export const PARITY_PROMPTS: TurnPrompts = {
   itemPickUser: defaultItemPickUserPrompt,
   skillUses: PLACED.skillUsesPrompt,
   skillUsesUser: PLACED.skillUsesUserPrompt,
+  itemDescription: PLACED.itemDescriptionPrompt,
+  itemDescriptionUser: PLACED.itemDescriptionUserPrompt,
 };
 
 // Historical replay uses the exact user templates that produced the recorded messages.

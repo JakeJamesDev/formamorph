@@ -560,6 +560,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     setSkillUsesPrompt,
     skillUsesUserPrompt,
     setSkillUsesUserPrompt,
+    itemDescriptionPrompt,
+    setItemDescriptionPrompt,
+    itemDescriptionUserPrompt,
+    setItemDescriptionUserPrompt,
     itemPickPrompt,
     setItemPickPrompt,
     itemPickUserPrompt,
@@ -873,6 +877,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     discover: { label: PROMPT_LABELS.discover, value: discoverEntityPrompt, def: styledDefaults.discoverEntityPrompt, set: setDiscoverEntityPrompt, variables: PROMPT_KIND_VARIABLES.discover },
     itempick: { label: PROMPT_LABELS.itempick, value: itemPickPrompt, def: styledDefaults.itemPickPrompt, set: setItemPickPrompt, variables: PROMPT_KIND_VARIABLES.itempick },
     inventory: { label: PROMPT_LABELS.inventory, value: inventoryPrompt, def: styledDefaults.inventoryPrompt, set: setInventoryPrompt, variables: PROMPT_KIND_VARIABLES.inventory },
+    itemdescription: { label: PROMPT_LABELS.itemdescription, value: itemDescriptionPrompt, def: styledDefaults.itemDescriptionPrompt, set: setItemDescriptionPrompt, variables: PROMPT_KIND_VARIABLES.itemdescription },
     skilluses: { label: PROMPT_LABELS.skilluses, value: skillUsesPrompt, def: styledDefaults.skillUsesPrompt, set: setSkillUsesPrompt, variables: PROMPT_KIND_VARIABLES.skilluses },
     storyboard: { label: PROMPT_LABELS.storyboard, value: storyboardPrompt, def: styledDefaults.storyboardPrompt, set: setStoryboardPrompt, variables: PROMPT_KIND_VARIABLES.storyboard },
   };
@@ -979,6 +984,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     discover: { value: discoverEntityUserPrompt, set: setDiscoverEntityUserPrompt, def: styledDefaults.discoverEntityUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.discover ?? NO_VARIABLES },
     itempick: { value: itemPickUserPrompt, set: setItemPickUserPrompt, def: styledDefaults.itemPickUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.itempick ?? NO_VARIABLES },
     inventory: { value: inventoryUserPrompt, set: setInventoryUserPrompt, def: styledDefaults.inventoryUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.inventory ?? NO_VARIABLES },
+    itemdescription: { value: itemDescriptionUserPrompt, set: setItemDescriptionUserPrompt, def: styledDefaults.itemDescriptionUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.itemdescription ?? NO_VARIABLES },
     skilluses: { value: skillUsesUserPrompt, set: setSkillUsesUserPrompt, def: styledDefaults.skillUsesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.skilluses ?? NO_VARIABLES },
   };
   const activeUserPrompt = userPrompts[activePromptTab];
@@ -1120,6 +1126,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
       inventoryUser: inventoryUserPrompt,
       skillUses: skillUsesPrompt,
       skillUsesUser: skillUsesUserPrompt,
+      itemDescription: itemDescriptionPrompt,
+      itemDescriptionUser: itemDescriptionUserPrompt,
       itemPick: itemPickPrompt,
       itemPickUser: itemPickUserPrompt,
     },
@@ -1132,7 +1140,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     summaryPrompt, summaryUserPrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, diaryPrompt, diaryUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt,
     discoverEntityPrompt, discoverEntityUserPrompt, inventoryPrompt, inventoryUserPrompt, itemPickPrompt, itemPickUserPrompt,
-    skillUsesPrompt, skillUsesUserPrompt,
+    skillUsesPrompt, skillUsesUserPrompt, itemDescriptionPrompt, itemDescriptionUserPrompt,
   ]);
   // These chips read differently per prompt, so the open editor layers its own values over the pool.
   const editorPreviewValues = useMemo(
@@ -2241,6 +2249,21 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.inventory ?? []) : PROMPT_KIND_VARIABLES.inventory}
                   previewValues={editorPreviewValues}
                   notice={replyFormatNotice}
+                  sampleData={usingSampleValues}
+                  readOnlyReason={readOnlyReason}
+                  onRequestEdit={duplicateActivePreset}
+                  fullscreen={promptsFullscreen}
+                  onRequestFullscreen={promptsMorph.toggle}
+                  readOnly={activePresetIsBuiltIn}
+                />
+              </TabsContent>
+
+              <TabsContent value="itemdescription" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
+                <PromptField
+                  value={showingUser ? itemDescriptionUserPrompt : itemDescriptionPrompt}
+                  onChange={showingUser ? setItemDescriptionUserPrompt : setItemDescriptionPrompt}
+                  variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.itemdescription ?? []) : PROMPT_KIND_VARIABLES.itemdescription}
+                  previewValues={editorPreviewValues}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}

@@ -62,6 +62,8 @@ export const TEST_PROMPTS: TurnPrompts = {
   itemPickUser: 'Item pick: <PLAYER ACTION> | <NARRATION>',
   skillUses: 'SKILLUSES\n\n<SKILLS>',
   skillUsesUser: 'Skill uses: <PLAYER ACTION> | <NARRATION>\n\n<REPLY FORMAT>',
+  itemDescription: 'DESCRIBE <WORLD DESCRIPTION>',
+  itemDescriptionUser: 'Describe: <ITEM> | <NARRATION>',
 };
 
 /** Everything on — the shape the parity capture ran in, so switching one thing off isolates it. */

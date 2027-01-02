@@ -7,7 +7,7 @@ import { chipValues, entityStatsField } from './chipValues/chipValues';
 import { sampleChipScene } from './chipValues/sampleScene';
 import { layerValues, type TokenValues, type ValueLookup } from './promptValues';
 import {
-  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_EFFECTS_CHIP, LISTED_ACTIONS_CHIP, SKILL_EFFECTS_CHIP, SKILLS_CHIP, TURN_PLAN_CHIP,
+  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_CHIP, ITEM_EFFECTS_CHIP, LISTED_ACTIONS_CHIP, SKILL_EFFECTS_CHIP, SKILLS_CHIP, TURN_PLAN_CHIP,
 } from './promptVariables';
 import { toldLines, type ToldAction } from './actionList';
 import { skillsBlock, type SkillOutcomeTable } from './skillOutcomes';
@@ -52,6 +52,8 @@ export const SAMPLE_TURN = {
     name: 'Wren',
     summary: 'The lamp-keeper who works the Landing rail; unhurried, and watches the water more than she says.',
   },
+  /** The item the narration adds. */
+  newItem: 'Scraping Pole',
   /** The items whose stat changes the game applies itself. */
   statItems: ['Brass Compass', 'Kelp Tonic'],
   /** The Skill whose stat change the game applies itself. */
@@ -176,6 +178,7 @@ const TURN_VALUES: Record<string, string> = {
   // The entity location request renders both empty: the Reply Format chip holds each entity's state and replies.
   '<MOVE STATE>': '',
   '<MOVE OPTIONS>': '',
+  [ITEM_CHIP]: SAMPLE_TURN.newItem,
   [TURN_PLAN_CHIP]: SAMPLE_TURN.turnPlan,
   ...turnChipValues(SAMPLE_PREVIEW_TURN),
 };

@@ -455,6 +455,8 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       itemPickUser: settings.itemPickUserPrompt,
       skillUses: settings.skillUsesPrompt,
       skillUsesUser: settings.skillUsesUserPrompt,
+      itemDescription: settings.itemDescriptionPrompt,
+      itemDescriptionUser: settings.itemDescriptionUserPrompt,
     };
   };
 

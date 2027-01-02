@@ -24,16 +24,19 @@ export const SMALL_KIND_TYPE_DECISIONS: Readonly<Record<SmallKind, readonly Smal
     { hash: 'c6658c7546d7fc6e', decision: 'additive', note: 'values.skillUsesPrompt and skillUsesUserPrompt, the Skill Updates prompt, and its `skillUses` keys in the per-prompt maps. An older reader drops the unknown keys with the same warning.' },
     { hash: '99f084668ed1bcd3', decision: 'additive', note: 'values.skillsMessagePrompt, values.inlinePlanPrompt and values.turnPlanPrompt, the Skills, Inline Plan and Turn Plan Messages. An older reader drops the unknown keys with the same warning.' },
     { hash: 'c40c27f98265a2a4', decision: 'additive', note: 'values.thinkingUserPrompt, characterUserPrompt, storyboardUserPrompt and diaryUserPrompt, the user messages of the planning prompts and the Diary. An older reader drops the unknown keys with the same warning.' },
+    { hash: 'c397d25f2418a0f2', decision: 'additive', note: 'values.itemDescriptionPrompt and itemDescriptionUserPrompt, the Item Descriptions prompt, and its `itemDescription` keys in the per-prompt maps and in `offeredTo`. An older reader drops the unknown text keys with the same warning.' },
   ],
   toolPack: [
     { hash: 'ed5243dcfd253da0', decision: 'baseline', note: 'The Tool pack at format 2.' },
     { hash: '1ad043dd9a578ffe', decision: 'additive', note: 'A Tool can be offered to the `moveCheck` request. 3.11.1 drops an unknown type from `offeredTo`.' },
     { hash: '08320fe5e488d0a3', decision: 'additive', note: 'The Tool target list becomes its own alias, `ToolTargetType`, so the Stat Pick request stays out of `offeredTo`. The values are unchanged.' },
+    { hash: '53231022b0acceb2', decision: 'additive', note: 'A Tool can be offered to the `itemDescription` request. 3.12.0 drops an unknown type from `offeredTo`.' },
   ],
   helpPreset: [
     { hash: '703a4c68c692efea', decision: 'baseline', note: 'The help preset at format 2.' },
     { hash: 'da36f4898b2bdd78', decision: 'additive', note: 'A Tool can be offered to the `moveCheck` request. 3.11.1 drops an unknown type from `offeredTo`.' },
     { hash: '8e48e6526e754eae', decision: 'additive', note: 'The Tool target list becomes its own alias, `ToolTargetType`, so the Stat Pick request stays out of `offeredTo`. The values are unchanged.' },
+    { hash: 'c64bd1983c437ef9', decision: 'additive', note: 'A Tool can be offered to the `itemDescription` request. 3.12.0 drops an unknown type from `offeredTo`.' },
   ],
   statTemplatePack: [{ hash: '23fd0678951a006b', decision: 'baseline', note: 'The stat template pack at format 2.' }],
 };
