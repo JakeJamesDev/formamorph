@@ -4,7 +4,7 @@ import { Plus, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChipVocabularyContext } from '@/lib/chipVocabulary';
 import type { EffectsChip } from '@/lib/missingEffectsChips';
-import { ITEM_EFFECTS_CHIP, REPLY_FORMAT_CHIP } from '@/lib/promptVariables';
+import { ITEM_EFFECTS_CHIP, REPLY_FORMAT_CHIP, SKILLS_CHIP } from '@/lib/promptVariables';
 import { useAddShippedChip } from './useAddShippedChip';
 
 /** A warning that a prompt lacks a chip, with the button that adds it. Goes in a `PromptField`'s `notice`. */
@@ -53,6 +53,19 @@ export function MissingEffectsChipNotice({ chip, shipped }: { chip: EffectsChip;
       text={chip === ITEM_EFFECTS_CHIP
         ? <Trans t={t} i18nKey={($) => $.game.promptEditor.missingChipNotice.itemEffects} components={components} />
         : <Trans t={t} i18nKey={($) => $.game.promptEditor.missingChipNotice.skillEffects} components={components} />}
+      onAdd={add}
+    />
+  );
+}
+
+/** The warning for the Skill Updates prompt without its Skills chip. `shipped` is the built-in text of that prompt. */
+export function MissingSkillsNotice({ shipped }: { shipped: string }) {
+  const { t } = useTranslation('game');
+  const add = useAddShippedChip(SKILLS_CHIP, shipped);
+  return (
+    <MissingChipNotice
+      chip={SKILLS_CHIP}
+      text={<Trans t={t} i18nKey={($) => $.game.promptEditor.missingChipNotice.skills} components={{ strong: <strong /> }} />}
       onAdd={add}
     />
   );

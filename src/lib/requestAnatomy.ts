@@ -26,7 +26,10 @@ export type AnatomySource =
   | 'recall'
   | 'direction'
   | 'action-list'
-  | 'effects';
+  | 'effects'
+  | 'skills'
+  | 'inline-plan'
+  | 'turn-plan';
 
 /**
  * What produced a context run the app assembled. A run a chip produced is identified by its token instead
@@ -258,6 +261,9 @@ export const SOURCE_LABELS: Readonly<Record<AnatomySource, string>> = {
   get direction() { return i18n.t(($) => $.game.requestAnatomyLib.sources.direction); },
   get 'action-list'() { return i18n.t(($) => $.game.requestAnatomyLib.sources.actionList); },
   get effects() { return i18n.t(($) => $.game.requestAnatomyLib.sources.effects); },
+  get skills() { return i18n.t(($) => $.game.requestAnatomyLib.sources.skills); },
+  get 'inline-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.sources.inlinePlan); },
+  get 'turn-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.sources.turnPlan); },
 };
 
 /** What each assembled run is called on its chip — short and title-case, so a chip stays pill-sized. */

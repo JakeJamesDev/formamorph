@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { planDirective } from '@/components/game/GamePrompts';
+import { planDirective } from '../sent-prompts';
 import { matchNames } from '@/lib/entityMatch';
 import { sanitizePlanForReveal } from '@/lib/stagedPlanning';
 import { planTurn } from '@/lib/turnPipeline/planTurn';

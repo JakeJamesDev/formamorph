@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildAnatomyHub, anatomyToggleAvailability, replyFormatPreviewValue,
+  buildAnatomyHub, anatomyToggleAvailability, replyFormatPreviewValue, skillsPreviewValue,
   type AnatomyConditions, type AnatomyPreviewPrompts, type AnatomyPreviewSettings,
 } from './anatomyPreview';
 import { runsTile, type AnatomyBlock } from './requestAnatomy';
@@ -16,7 +16,7 @@ import { CLOCK_SCHEMA_FORMAT } from './gameClock';
 import {
   defaultSystemPrompt, defaultNarrationUserPrompt, defaultRecapUserPrompt,
   defaultNowLinePrompt, defaultRehydrateUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
-  INLINE_THINKING_DIRECTIVE,
+  defaultInlinePlanPrompt,
   PROMPT_TEXT_DEFAULTS,
 } from '@/components/game/GamePrompts';
 
@@ -168,11 +168,12 @@ describe('the narration hub', () => {
     }
   });
 
-  it('shows all seven editor surfaces with every condition on', () => {
+  it('shows every message the mode sends with every condition on', () => {
+    expect(chipsIn(preview())).toEqual(expect.arrayContaining(['<LISTED ACTIONS>', '<HELD EFFECTS>', '<SKILLS>']));
     expect(new Set(labels(preview()))).toEqual(
       new Set([
         'system-template', 'user-template', 'recap', 'now', 'recall', 'direction', 'action-list', 'effects',
-        'condensed', 'recalled', 'past-action', 'past-narration', 'listed-actions', 'held-effects',
+        'condensed', 'recalled', 'past-action', 'past-narration',
       ]),
     );
   });
@@ -181,10 +182,10 @@ describe('the narration hub', () => {
     const blocks = preview();
     expect(textOf(blocks, 'recap')).toEqual([defaultRecapUserPrompt]);
     expect(textOf(blocks, 'recall')).toEqual([defaultRehydrateUserPrompt]);
-    // A join belongs to the run before it, so each rider is checked where it ends the message.
-    expect(textOf(preview({ listedActions: false, heldEffects: false }), 'direction')).toEqual([defaultOocDirectivePrompt]);
-    expect(textOf(blocks, 'action-list')).toEqual([`${defaultActionListPrompt}\n`]);
-    expect(textOf(blocks, 'effects')).toEqual([`${defaultEffectsPrompt}\n`]);
+    // A join belongs to the run before it, so the direction ends with the blank line before the next message.
+    expect(textOf(blocks, 'direction')).toEqual([`${defaultOocDirectivePrompt}\n\n`]);
+    expect(textOf(blocks, 'action-list')[0]).toBe(`${defaultActionListPrompt}\n`);
+    expect(textOf(blocks, 'effects')[0]).toBe(`${defaultEffectsPrompt}\n`);
     // The now-line is a template, so what lands is its render against this world's values.
     expect(textOf(blocks, 'now')).toEqual([expect.stringContaining('Now you are at')]);
     expect(textOf(blocks, 'system-template').join('')).toContain('You are the narrator stage');
@@ -259,11 +260,12 @@ describe('the narration hub under the Thinking mode the player runs', () => {
     }
   });
 
-  it('shows the inline mode its own directive, and no other mode that directive', () => {
+  it('shows the inline mode its own plan message, and no other mode that message', () => {
     const inline = preview({}, PROMPTS, { thinkingMode: 'inline' });
-    expect(contextTextOf(inline, 'mode-directive')).toEqual([INLINE_THINKING_DIRECTIVE]);
+    expect(textOf(inline, 'inline-plan')).toEqual([defaultInlinePlanPrompt]);
+    expect(labels(inline)).not.toContain('mode-directive');
     for (const thinkingMode of ['off', 'precall', 'staged'] as const) {
-      expect(labels(preview({}, PROMPTS, { thinkingMode }))).not.toContain('mode-directive');
+      expect(labels(preview({}, PROMPTS, { thinkingMode }))).not.toContain('inline-plan');
     }
   });
 
@@ -579,13 +581,12 @@ describe('the Reply Format chip in the hubs', () => {
     expect(replyFormatPreviewValue('weather', 'user', without, SETTINGS)).toEqual(replyFormatPreviewValue('weather', 'user', PROMPTS, SETTINGS));
   });
 
-  it('asks about the example Skill in the Skill Updates hub only', () => {
-    const text = (tab: string) => hub(tab).flatMap(({ blocks }) => blocks.map(({ content }) => content)).join('\n');
-    expect(text('skilluses')).toContain('Steady the Boat');
-    for (const tab of ['thinking', 'director', 'character', 'storyboard']) {
-      expect(text(tab)).not.toBe('');
-      expect(text(tab)).not.toContain('Steady the Boat');
-    }
+  it('shows the example Skill as a list of names in the Skill Updates hub, and with its result for the Director', () => {
+    const [names] = hub('skilluses').flatMap(({ blocks }) => chipTextOf(blocks, '<SKILLS>'));
+    const [outcomes] = hub('director').flatMap(({ blocks }) => chipTextOf(blocks, '<SKILLS>'));
+    expect(names).toBe(skillsPreviewValue('skilluses')['<SKILLS>']);
+    expect(outcomes).toContain('Holds the ferry level through rough water.');
+    expect(names).not.toBe(outcomes);
   });
 
   it('gives a prompt without the chip no value', () => {

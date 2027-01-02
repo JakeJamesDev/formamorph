@@ -8,14 +8,13 @@ import { CLOCK_SCHEMA_FORMAT } from '@/lib/gameClock';
 import { TURN_PASS_CAPS } from './turnPasses';
 import {
   defaultChoicesPrompt, defaultChoicesUserPrompt,
-  defaultDiaryPrompt, defaultDirectorPrompt, defaultDirectorUserPrompt,
+  defaultDiaryPrompt, defaultDirectorPrompt,
   defaultCharacterPrompt, defaultStoryboardPrompt, defaultDiscoverEntityPrompt, defaultDiscoverEntityUserPrompt,
   defaultSceneTagsPrompt, defaultSceneTagsUserPrompt,
   defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt, defaultEntityLocationPrompt,
-  defaultNarrationUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
+  defaultNarrationUserPrompt, defaultOocDirectivePrompt,
   defaultOpeningTimePrompt, defaultOpeningTimeUserPrompt, OPENING_SCENE_CUE,
   defaultItemPickUserPrompt,
-  defaultSkillUsesPrompt,
   defaultStatPickUserPrompt,
   defaultStatUpdatesUserPrompt,
   defaultSummaryPrompt, defaultSummaryUserPrompt,
@@ -23,6 +22,7 @@ import {
   PROMPT_TEXT_DEFAULTS,
 } from '@/components/game/GamePrompts';
 import { placeLockedChips } from '@/lib/lockedChips';
+import { splitToken } from '@/lib/promptVariables';
 import { builtinStatTextPrompts } from '@/lib/statTextPrompts';
 
 /**
@@ -79,13 +79,16 @@ export const PARITY_PROMPTS: TurnPrompts = {
   entityLocationUser: PLACED.entityLocationUserPrompt,
   thinking: defaultThinkingPrompt,
   director: defaultDirectorPrompt,
-  directorUser: defaultDirectorUserPrompt,
+  directorUser: PLACED.directorUserPrompt,
   character: defaultCharacterPrompt,
   storyboard: defaultStoryboardPrompt,
   narrationUser: defaultNarrationUserPrompt,
   oocDirective: defaultOocDirectivePrompt,
-  actionList: defaultActionListPrompt,
-  effects: defaultEffectsPrompt,
+  actionList: PLACED.actionListPrompt,
+  effects: PLACED.effectsPrompt,
+  skills: PLACED.skillsMessagePrompt,
+  inlinePlan: PLACED.inlinePlanPrompt,
+  turnPlan: PLACED.turnPlanPrompt,
   openingCue: OPENING_SCENE_CUE,
   choices: defaultChoicesPrompt,
   choicesUser: defaultChoicesUserPrompt,
@@ -113,7 +116,7 @@ export const PARITY_PROMPTS: TurnPrompts = {
   inventoryUser: PLACED.inventoryUserPrompt,
   itemPick: PLACED.itemPickPrompt,
   itemPickUser: defaultItemPickUserPrompt,
-  skillUses: defaultSkillUsesPrompt,
+  skillUses: PLACED.skillUsesPrompt,
   skillUsesUser: PLACED.skillUsesUserPrompt,
 };
 
@@ -225,6 +228,14 @@ export const expectedCap = (id: TurnPassId, request: ParityRequestRecord): numbe
 /** The messages a replayed pass must send. */
 export const expectedMessages = (id: TurnPassId, messages: ChatMessage[]): ChatMessage[] =>
   RECORDED_SHAPES[id]?.messages?.(messages) ?? messages;
+
+/** The plan the narrator was handed, recovered from the recorded narration message. */
+export const recordedTurnPlan = (messages: ChatMessage[]): string => {
+  const last = messages[messages.length - 1].content;
+  const marker = `\n\n${splitToken(PARITY_PROMPTS.turnPlan)!.pre}`.replace(/\n$/, '');
+  const at = last.indexOf(marker);
+  return at === -1 ? '' : last.slice(at + marker.length + 1);
+};
 
 /** The system template as the recorded run rendered it. */
 export const recordedTemplate = (id: TurnPassId, template: string): string =>

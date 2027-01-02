@@ -69,7 +69,6 @@ describe('resolveChipJump', () => {
 
 describe('resolveContextJump', () => {
   it('follows an assembled block back to the prompt that wrote it', () => {
-    expect(resolveContextJump('turn-plan')).toEqual({ tab: 'thinking' });
     expect(resolveContextJump('character-brief')).toEqual({ tab: 'character' });
     expect(resolveContextJump('intents')).toEqual({ tab: 'character' });
     expect(resolveContextJump('diary-brief')).toEqual({ tab: 'diary' });
@@ -85,9 +84,9 @@ describe('resolveContextJump', () => {
   });
 
   it('carries no owner for a label that only ever rides a template chip', () => {
-    // Every `narration` and `scene-cast` run comes from a chip (`<NARRATION>`, `<IN FRAME>`), and a chip's
+    // Every one of these runs comes from a chip (`<NARRATION>`, `<IN FRAME>`, `<TURN PLAN>`), and a chip's
     // click goes to its own placement — an owner row here could never fire, so there must not be one.
-    for (const label of ['narration', 'scene-cast'] as const) {
+    for (const label of ['narration', 'scene-cast', 'turn-plan'] as const) {
       expect(resolveContextJump(label)).toBeNull();
     }
   });

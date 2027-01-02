@@ -444,6 +444,21 @@ describe('RequestAnatomyView chip jumps', () => {
     expect(await screen.findByText('Show this chip in the System Prompt')).toBeVisible();
   });
 
+  it.each([
+    ['skills', '<SKILLS>', 'Skills Message'], ['inline-plan', '<SKILLS>', 'Inline Plan Message'], ['turn-plan', '<TURN PLAN>', 'Turn Plan Message'],
+  ] as const)('names the field of a %s run and of its chip', async (source, chip, field) => {
+    const blocks = [block('user', [{ text: 'Keep to this: ', source }, { text: 'Bram waits.', source, chip }])];
+    const tipOf = async (mode: 'chips' | 'resolved', text: string) => {
+      const { unmount } = render(<RequestAnatomyView blocks={blocks} mode={mode} type="narration" onJump={() => {}} />, { wrapper: TooltipProvider });
+      await userEvent.hover(screen.getAllByText(text)[0]);
+      const tip = (await screen.findAllByText(new RegExp(`the ${field}`)))[0].textContent;
+      unmount();
+      return tip;
+    };
+    expect(await tipOf('resolved', 'Keep to this:')).toContain(field);
+    expect(await tipOf('chips', chip === '<SKILLS>' ? 'Skills' : 'Turn Plan')).toBe(`Show this chip in the ${field}`);
+  });
+
   it('is reachable and activatable from the keyboard', () => {
     const jumps: unknown[] = [];
     render(<RequestAnatomyView blocks={BLOCKS} mode="chips" type="narration" onJump={(t) => jumps.push(t)} />);
@@ -456,14 +471,14 @@ describe('RequestAnatomyView chip jumps', () => {
 
   it('sends an assembled chip to the anatomy of the prompt that wrote its content', async () => {
     const jumps: unknown[] = [];
-    const blocks = [block('user', [{ text: 'the plan', contextLabel: 'turn-plan' }])];
+    const blocks = [block('user', [{ text: 'what they want', contextLabel: 'intents' }])];
     render(<RequestAnatomyView blocks={blocks} mode="chips" type="narration" onJump={(t) => jumps.push(t)} />, { wrapper: TooltipProvider });
-    const chip = screen.getByRole('button', { name: CONTEXT_LABELS['turn-plan'] });
+    const chip = screen.getByRole('button', { name: CONTEXT_LABELS.intents });
     await userEvent.hover(chip);
-    expect(await screen.findByText(/open the Planning prompt/)).toBeVisible();
+    expect(await screen.findByText(/open the Character prompt/)).toBeVisible();
     fireEvent.click(chip);
     // No surface: the destination is that prompt's hub, not one of its editors.
-    expect(jumps).toEqual([{ tab: 'thinking' }]);
+    expect(jumps).toEqual([{ tab: 'character' }]);
   });
 
   it('leaves an assembled chip nobody wrote inert', () => {

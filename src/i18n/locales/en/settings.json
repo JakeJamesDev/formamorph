@@ -525,13 +525,13 @@
       "label": "Since Last Turn Message",
       "description": "Introduces what you did outside the action box",
       "sentWhen": "Sent when Since Last Turn lists anything for the AI",
-      "info": "Comes before one line for each action Since Last Turn tells the AI, such as an item you used"
+      "info": "The **Listed Actions** chip becomes one line for each action Since Last Turn tells the AI, such as an item you used. Clear this message to keep those actions from the AI."
     },
     "effectsMessage": {
       "label": "Effects Message",
       "description": "Introduces the Effects on your persona",
       "sentWhen": "Sent with your action whenever your persona is under an Effect",
-      "info": "Comes before one line for each Effect on your persona, with its name, time left, and what it does. Effects on anyone else in the scene stay in the System Prompt."
+      "info": "The **Held Effects** chip becomes one line for each Effect on your persona, with its name, time left, and what it does. Effects on anyone else in the scene stay in the System Prompt."
     },
     "directionMessage": {
       "label": "Direction Message",
@@ -601,6 +601,24 @@
       "label": "Daily Check-In",
       "description": "Sends a daily count that helps decide where development time goes",
       "info": "Daily counts show how many players come back each day and month, and on which platforms and app versions. They show which platforms need the most support and whether an update keeps players or loses them.\n- Sends a random ID for this copy of the app, plus the app version and platform\n- Sends your device language\n- Sends your **AI Language** setting as a language from its list or \"other,\" never the text you type\n- The server stores a scrambled form of the ID and keeps only totals after each month\n- Sends no play data, worlds, or account details\n- Starts after you accept the adult-content warning"
+    },
+    "skillsMessage": {
+      "label": "Skills Message",
+      "description": "Tells the AI how each Skill turns out this turn",
+      "sentWhen": "Sent whenever you or any entity here has a Skill",
+      "info": "The **Skills** chip becomes your Skills and those of each entity here, with the result each one gets this turn. Without it, the AI makes up how a Skill turns out."
+    },
+    "inlinePlanMessage": {
+      "label": "Inline Plan Message",
+      "description": "Asks the AI to plan the turn before it writes",
+      "sentWhen": "Sent with your action while Thinking is Inline",
+      "info": "The AI writes its plan at the start of the reply, and the story leaves that part out. Clear this message to ask for no plan."
+    },
+    "turnPlanMessage": {
+      "label": "Turn Plan Message",
+      "description": "Introduces this turn's plan to the AI",
+      "sentWhen": "Sent with your action once the turn has a plan",
+      "info": "The **Turn Plan** chip becomes the plan written for this turn before the narration. Its **Prepend** is the introduction."
     }
   },
   "autoBackup": {
@@ -903,7 +921,8 @@
     "recreatesDeletedWorlds_other": "Re-creates {{count, number}} deleted bundled worlds at their latest version.",
     "noDismissedTutorials": "No tutorials have been dismissed yet.",
     "bringsBackTutorials_one": "Brings back {{count, number}} dismissed tutorial.",
-    "bringsBackTutorials_other": "Brings back {{count, number}} dismissed tutorials."
+    "bringsBackTutorials_other": "Brings back {{count, number}} dismissed tutorials.",
+    "messageSkipped": "Not sent while Thinking is {{mode}}"
   },
   "comfyWorkflowGuide": {
     "title": "Use a workflow you already have",

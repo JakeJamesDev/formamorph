@@ -6,7 +6,11 @@ import { DISCOVER_LATER_LABEL, DISCOVER_PASSAGE_LABEL } from './runtimeCharacter
 import { chipValues } from './chipValues/chipValues';
 import { sampleChipScene } from './chipValues/sampleScene';
 import { layerValues, type TokenValues, type ValueLookup } from './promptValues';
-import { EQUIPMENT_SLOTS_CHIP, ITEM_EFFECTS_CHIP, SKILL_EFFECTS_CHIP } from './promptVariables';
+import {
+  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_EFFECTS_CHIP, LISTED_ACTIONS_CHIP, SKILL_EFFECTS_CHIP, SKILLS_CHIP, TURN_PLAN_CHIP,
+} from './promptVariables';
+import { toldLines, type ToldAction } from './actionList';
+import { skillsBlock, type SkillOutcomeTable } from './skillOutcomes';
 import { skillStatRows, type SkillStats } from './skillPass';
 import { createStatRequest, type StatRequestSnapshot } from './statRequest';
 
@@ -51,6 +55,26 @@ export const SAMPLE_TURN = {
   skillStats: [{ holder: 'Wren', skill: 'Steady the Boat', own: [], reached: ['resolve'] }] satisfies SkillStats[],
   /** The world's equipment slots. */
   slots: ['Head', 'Torso', 'Hands'],
+  /** The panel actions the send tells the AI. */
+  toldActions: [
+    { facts: { kind: 'use', item: { key: 'lamp-oil', name: 'Lamp Oil' }, instanceId: 'c1' }, count: 1 },
+    { facts: { kind: 'give', item: { key: 'map', name: 'Tide Map' }, quantity: 1, to: { id: 'wren', name: 'Wren' } }, count: 1 },
+  ] satisfies ToldAction[] as ToldAction[],
+  /** The player's own Effects, as the Effects block words them. */
+  heldEffects: '- Salt Chill (2 hours left): Wet clothes cling and draw the warmth out of the body.',
+  /** The plan that a planning mode hands the narration, which an earlier request's model wrote. */
+  turnPlan: `- The traveler pockets the map and leaves the Landing for the stair.
+- Wren does not follow. She says the water is still going out, and to be back before it turns.
+- The causeway stones are showing; Harrow's stall is still shut.
+- The beat to land: the leaving itself, and Wren watching them go.`,
+  /** How each Skill of everyone present would turn out. */
+  skills: [{
+    user: { kind: 'entity', id: 'preview-wren' }, name: 'Wren',
+    rows: [{
+      skill: { id: 'steady', name: 'Steady the Boat', description: '', target: 'everyone', rows: [] },
+      name: 'Steady the Boat', description: 'Holds the ferry level through rough water.', reach: 'everyone here', outcome: { kind: 'rolled', hit: true },
+    }],
+  }] satisfies SkillOutcomeTable as SkillOutcomeTable,
 };
 
 /** The sample turn's stat request: the sample world's global stats as a plain-text request. It gives no values of
@@ -79,6 +103,11 @@ const TURN_VALUES: Record<string, string> = {
   [ITEM_EFFECTS_CHIP]: SAMPLE_TURN.statItems.join(', '),
   [SKILL_EFFECTS_CHIP]: skillStatRows(SAMPLE_TURN.skillStats, SAMPLE_STAT_REQUEST.targets),
   [EQUIPMENT_SLOTS_CHIP]: SAMPLE_TURN.slots.join(', '),
+  // The Skill Updates prompt fills this chip with its own list (see skillsPreviewValue).
+  [SKILLS_CHIP]: skillsBlock(SAMPLE_TURN.skills),
+  [TURN_PLAN_CHIP]: SAMPLE_TURN.turnPlan,
+  [LISTED_ACTIONS_CHIP]: toldLines(SAMPLE_TURN.toldActions),
+  [HELD_EFFECTS_CHIP]: SAMPLE_TURN.heldEffects,
 };
 
 /**

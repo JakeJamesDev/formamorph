@@ -120,10 +120,16 @@ export interface TurnPrompts {
   storyboard: string;
   narrationUser: string;
   oocDirective: string;
-  /** The line above the told panel actions in the narration request. */
+  /** The message with the told panel actions in the narration request. */
   actionList: string;
-  /** The line above the player's own Effects in the narration request. */
+  /** The message with the player's own Effects in the narration request. */
   effects: string;
+  /** The message with the Skills in the narration request. */
+  skills: string;
+  /** The message that asks for a plan ahead of the narration, in the Inline mode only. */
+  inlinePlan: string;
+  /** The message with the turn plan in the narration request. */
+  turnPlan: string;
   /** The text the opening turn's legacy "START GAME" sentinel resolves to: the session's drawn opening
    *  (see lib/openings). */
   openingCue: string;

@@ -525,13 +525,13 @@
       "label": "Nachricht „Seit dem letzten Zug“",
       "description": "Leitet ein, was du außerhalb des Aktionsfelds getan hast",
       "sentWhen": "Wird gesendet, wenn „Seit dem letzten Zug“ etwas für die KI auflistet",
-      "info": "Steht vor je einer Zeile für jede Aktion, die „Seit dem letzten Zug“ der KI mitteilt, etwa einen Gegenstand, den du benutzt hast"
+      "info": "Der Chip **Aufgelistete Aktionen** wird zu je einer Zeile für jede Aktion, die „Seit dem letzten Zug“ der KI mitteilt, etwa einen Gegenstand, den du benutzt hast. Leere diese Nachricht, damit die KI nichts davon erfährt."
     },
     "effectsMessage": {
       "label": "Effekt-Nachricht",
       "description": "Leitet die Effekte auf deiner Persona ein",
       "sentWhen": "Wird mit deiner Aktion gesendet, wenn auf deiner Persona ein Effekt liegt",
-      "info": "Steht vor je einer Zeile für jeden Effekt auf deiner Persona, mit Name, Restdauer und Wirkung. Effekte auf allen anderen in der Szene bleiben im System-Prompt."
+      "info": "Der Chip **Aktive Effekte** wird zu je einer Zeile für jeden Effekt auf deiner Persona, mit Name, Restdauer und Wirkung. Effekte auf allen anderen in der Szene bleiben im System-Prompt."
     },
     "directionMessage": {
       "label": "Regie-Nachricht",
@@ -601,6 +601,24 @@
       "label": "Täglicher Check-in",
       "description": "Sendet eine tägliche Zählung, die bei der Entscheidung hilft, wohin die Entwicklungszeit fließt",
       "info": "Tägliche Zählungen zeigen, wie viele Spieler jeden Tag und jeden Monat zurückkommen, und auf welchen Plattformen und App-Versionen. Sie zeigen, welche Plattformen den meisten Support brauchen und ob ein Update Spieler hält oder verliert.\n- Sendet eine zufällige ID für diese Kopie der App, dazu App-Version und Plattform\n- Sendet deine Gerätesprache\n- Sendet deine Einstellung **KI-Sprache** als Sprache aus ihrer Liste oder als „other“, nie den Text, den du eingibst\n- Der Server speichert eine verschleierte Form der ID und behält nach jedem Monat nur Summen\n- Sendet keine Spieldaten, Welten oder Kontodaten\n- Beginnt, nachdem du die Warnung zu Inhalten für Erwachsene akzeptiert hast"
+    },
+    "skillsMessage": {
+      "label": "Fähigkeiten-Nachricht",
+      "description": "Sagt der KI, wie jede Fähigkeit in diesem Zug ausgeht",
+      "sentWhen": "Wird gesendet, wenn du oder eine Entität hier eine Fähigkeit hat",
+      "info": "Der Chip **Fähigkeiten** wird zu deinen Fähigkeiten und denen jeder Entität hier, mit dem Ergebnis in diesem Zug. Ohne ihn denkt sich die KI aus, wie eine Fähigkeit ausgeht."
+    },
+    "inlinePlanMessage": {
+      "label": "Inline-Plan-Nachricht",
+      "description": "Bittet die KI, den Zug zu planen, bevor sie schreibt",
+      "sentWhen": "Wird mit deiner Aktion gesendet, solange Nachdenken auf Inline steht",
+      "info": "Die KI schreibt ihren Plan an den Anfang der Antwort, und die Geschichte lässt diesen Teil weg. Leere diese Nachricht, um keinen Plan anzufordern."
+    },
+    "turnPlanMessage": {
+      "label": "Zugplan-Nachricht",
+      "description": "Leitet den Plan für diesen Zug ein",
+      "sentWhen": "Wird mit deiner Aktion gesendet, sobald der Zug einen Plan hat",
+      "info": "Der Chip **Zugplan** wird zu dem Plan, der vor der Erzählung für diesen Zug geschrieben wurde. Die Einleitung steht unter **Voranstellen**."
     }
   },
   "autoBackup": {
@@ -902,7 +920,8 @@
     "recreatesDeletedWorlds_other": "Stellt {{count, number}} gelöschte mitgelieferte Welten in ihrer neuesten Version wieder her.",
     "noDismissedTutorials": "Du hast noch keine Tutorials geschlossen.",
     "bringsBackTutorials_one": "Holt {{count, number}} geschlossenes Tutorial zurück.",
-    "bringsBackTutorials_other": "Holt {{count, number}} geschlossene Tutorials zurück."
+    "bringsBackTutorials_other": "Holt {{count, number}} geschlossene Tutorials zurück.",
+    "messageSkipped": "Wird nicht gesendet, solange Nachdenken auf {{mode}} steht"
   },
   "comfyWorkflowGuide": {
     "title": "Einen vorhandenen Workflow nutzen",

@@ -18,7 +18,7 @@
 //        in the entry's words, `{rows}` standing for its rows; --arms keeps the named stats and pick arms alone.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultSkillUsesPrompt, defaultStatPickUserPrompt, defaultStatUpdatesUserPrompt } from '@/components/game/GamePrompts';
+import { defaultStatPickUserPrompt, defaultStatUpdatesUserPrompt } from '@/components/game/GamePrompts';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
@@ -65,7 +65,7 @@ const cases = JSON.parse(readFileSync(path.join(BASELINE, 'skill-pass-cases.json
 // --- The requests -----------------------------------------------------------------------------------------
 
 const passRequest = (action: string, narration: string, table: SkillOutcomeTable) => skillUsesRequest(
-  { system: defaultSkillUsesPrompt, user: SENT_PROMPTS.skillUsesUserPrompt }, { ctx, action, narration }, { table, textPass, quiet: false },
+  { system: SENT_PROMPTS.skillUsesPrompt, user: SENT_PROMPTS.skillUsesUserPrompt }, { ctx, action, narration }, { table, textPass, quiet: false },
 );
 
 /** Everyone's own Health, Focus and Guard, mid-range so a change either way has room. */
@@ -239,7 +239,7 @@ const record = openRun({
     { id: 'wrongTargets', label: 'Wrong targets', better: 'lower' }, { id: 'doubled', label: 'Stats a Skill changed, moved again', better: 'lower' },
     { id: 'lost', label: 'Real changes lost', better: 'lower' }, { id: 'invented', label: 'Stats moved with no cause', better: 'lower' },
   ],
-}, { prompts: { skillUses: defaultSkillUsesPrompt, skillUsesUser: SENT_PROMPTS.skillUsesUserPrompt, statUpdates: SENT_PROMPTS.statUpdatesPrompt, statPick: SENT_PROMPTS.statPickPrompt } });
+}, { prompts: { skillUses: SENT_PROMPTS.skillUsesPrompt, skillUsesUser: SENT_PROMPTS.skillUsesUserPrompt, statUpdates: SENT_PROMPTS.statUpdatesPrompt, statPick: SENT_PROMPTS.statPickPrompt } });
 
 console.log(`${jobs.length} requests · ${model} · ${record.id}`);
 const done: (Job & { metrics: Metrics })[] = [];

@@ -27,7 +27,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  activeCharacterGuidance, defaultActionListPrompt, defaultCharacterPrompt, defaultDirectorPrompt, defaultDirectorUserPrompt, defaultNarrationUserPrompt,
+  activeCharacterGuidance, defaultCharacterPrompt, defaultDirectorPrompt, defaultNarrationUserPrompt,
   defaultStoryboardPrompt, defaultSystemPrompt, defaultThinkingPrompt,
 } from '@/components/game/GamePrompts';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
@@ -43,6 +43,7 @@ import { emptyTurnMaterial, type TurnMaterial, type TurnPassId } from '@/lib/tur
 import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import type { ChatMessage } from '@/types';
 import { LOCAL_CHAT_ENDPOINT, loadedModelId } from './localEndpoint.mjs';
+import { SENT_PROMPTS } from './sent-prompts';
 import { openRun } from './runRecord.mjs';
 import { BASELINE, canEnd, ctx, EVEN, evenTable, fixture, forced, isSpent, nameOf, PRESENT, scene, sceneTitle, specOf, spentCtx, tableOf, usedTable, type Case, type Outcome } from './skill-probe-scene';
 
@@ -76,8 +77,8 @@ const systemOf = (values: typeof ctx) => buildNarrationPrompt({
 });
 const SYSTEMS = new Map([ctx, spentCtx].map((values) => [values, systemOf(values)]));
 const PROMPTS = {
-  ...TEST_PROMPTS, thinking: defaultThinkingPrompt, director: defaultDirectorPrompt, directorUser: defaultDirectorUserPrompt,
-  actionList: defaultActionListPrompt, character: defaultCharacterPrompt, storyboard: defaultStoryboardPrompt, narrationUser: defaultNarrationUserPrompt,
+  ...TEST_PROMPTS, thinking: defaultThinkingPrompt, director: defaultDirectorPrompt, directorUser: SENT_PROMPTS.directorUserPrompt,
+  actionList: SENT_PROMPTS.actionListPrompt, skills: SENT_PROMPTS.skillsMessagePrompt, turnPlan: SENT_PROMPTS.turnPlanPrompt, character: defaultCharacterPrompt, storyboard: defaultStoryboardPrompt, narrationUser: defaultNarrationUserPrompt,
 };
 const passOf = (id: TurnPassId) => TURN_PASSES.find((pass) => pass.id === id)!;
 

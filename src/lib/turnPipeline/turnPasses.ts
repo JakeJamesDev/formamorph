@@ -2,7 +2,11 @@ import type { ChatMessage } from '@/types';
 import type { TurnPassRecord, TurnPassRequest, TurnPlanInput, TurnMaterial, TurnPassSubject } from './turnPlan';
 import type { StatText, StatTextPrompts } from '@/lib/statTextPrompts';
 import { renderPromptTemplateRuns, promptTemplatePieces } from '@/lib/promptTemplate';
-import { EQUIPMENT_SLOTS_CHIP, ITEM_EFFECTS_CHIP, REPLY_FORMAT_CHIP, SKILL_EFFECTS_CHIP } from '@/lib/promptVariables';
+import { modeSkipsMessage, type SkippableMessage } from '@/lib/narrationMessages';
+import {
+  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_EFFECTS_CHIP, LISTED_ACTIONS_CHIP, REPLY_FORMAT_CHIP, SKILL_EFFECTS_CHIP, SKILLS_CHIP,
+  TURN_PLAN_CHIP,
+} from '@/lib/promptVariables';
 import { layerValues, type TokenValues } from '@/lib/promptValues';
 import {
   tilePieces, trimEndTiled, trimTiled, collapseBlankLines,
@@ -49,8 +53,6 @@ import { cleanDiscoveredDescription, DISCOVER_LATER_LABEL, DISCOVER_PASSAGE_LABE
 import {
   hasOocDirective,
   stripOocDirectives,
-  planDirective,
-  INLINE_THINKING_DIRECTIVE,
   STAT_PICK_FORMAT,
   ITEM_PICK_DEEDS,
   ITEM_PICK_FORMAT,
@@ -127,7 +129,10 @@ const systemTiled = (template: string, values: TokenValues): TiledRuns =>
   renderPromptTemplateRuns(template, values, { source: 'system-template' });
 
 /** What each chip that holds another prompt's text, or the player's, is named for in a user message. */
-const USER_CHIP_LABELS: Record<string, ContextLabel> = { '<PLAYER ACTION>': 'action', '<NARRATION>': 'narration' };
+const USER_CHIP_LABELS: Record<string, ContextLabel> = {
+  '<PLAYER ACTION>': 'action', '<NARRATION>': 'narration', [SKILLS_CHIP]: 'skills', [TURN_PLAN_CHIP]: 'turn-plan',
+  [LISTED_ACTIONS_CHIP]: 'listed-actions', [HELD_EFFECTS_CHIP]: 'held-effects',
+};
 
 /** A user-message template and the runs over it. A few of the chips a user message carries hold what an
  *  earlier prompt wrote — the action, the narration, who is in frame — so those name what wrote them. */
@@ -370,15 +375,6 @@ const locationSuggestPass: TurnPassRecord<string | null> = {
 /** The tokens each subject's key and quotes add to its line in the schema reply. */
 const JSON_REPLY_SLACK = 6;
 
-/** `tiled` with `text` appended as its own run. */
-const withAppended = ({ content, runs }: TiledRuns, text: string, contextLabel: ContextLabel): TiledRuns => ({
-  content: content + text,
-  runs: text ? [...runs, { start: content.length, end: content.length + text.length, contextLabel }] : runs,
-});
-
-/** `user` with the Skills block after it. */
-const withSkills = (user: TiledRuns, block: string): TiledRuns => withAppended(user, block && `\n\n${block}`, 'skills');
-
 /** What `<CHARACTER NAME>` renders in a saved entity location template that still holds it (Q117): the request
  *  covers every subject at once. */
 const SAVED_TEMPLATE_CHARACTER_NAME = 'each character listed';
@@ -608,11 +604,14 @@ const directorPass: TurnPassRecord<ParsedDirector> = {
     systemTiled(input.prompts.director, stageValues(material)),
     // The narration the director reads is the previous turn's, so it is named as the past rather than as
     // this turn's own — nothing has been written yet.
-    withSkills(userTiled(
+    userTiled(
       input.prompts.directorUser,
-      { '<NARRATION>': material.lastStory || NONE_PLACEHOLDER, '<PLAYER ACTION>': narratedAction(input, material) },
+      {
+        '<NARRATION>': material.lastStory || NONE_PLACEHOLDER, '<PLAYER ACTION>': narratedAction(input, material),
+        [SKILLS_CHIP]: skillsBlock(material.skillOutcomes),
+      },
       { '<NARRATION>': 'past-narration' },
-    ), skillsBlock(material.skillOutcomes)),
+    ),
   ),
   parseResponse: (raw) => parseDirectorCast(raw),
 };
@@ -673,14 +672,10 @@ const storyboardPass: TurnPassRecord<string> = {
   parseResponse: (raw) => raw,
 };
 
-/** Lines under the preset's wrapper line, after the action; a blank wrapper sends the lines alone. */
-function listPieces(wrapper: string, lines: string, source: AnatomySource, contextLabel: ContextLabel): AnatomyPiece[] {
-  if (!lines) return [];
-  return [
-    { text: '\n\n', glue: true },
-    ...(wrapper.trim() ? [{ text: wrapper, source }, { text: '\n', glue: true }] : []),
-    { text: lines, contextLabel },
-  ];
+/** One message of the narration after the user message, as a paragraph of its own. One that renders blank sends nothing. */
+function messagePieces(template: string, values: TokenValues, source: AnatomySource): AnatomyPiece[] {
+  const pieces = promptTemplatePieces(template, values, { source, tokens: USER_CHIP_LABELS });
+  return pieces.some(({ text }) => text.trim()) ? [{ text: '\n\n', glue: true }, ...pieces] : [];
 }
 
 /**
@@ -698,33 +693,30 @@ export const narrationPass: TurnPassRecord<string> = {
     // The opening turn sends the player's (editable) cue verbatim; the legacy "START GAME" sentinel maps
     // to the cue this world opens on. Later turns send the bare action, matching the stored history shape.
     const actionText = narratedAction(input, material);
-    // The user template and the OOC rider apply only with thinking off — plan and inline modes append
-    // their own directives, which must never sandwich against custom text.
-    const ridden = hasOocDirective(actionText) && input.prompts.oocDirective.trim();
+    const { prompts, settings: { thinkingMode } } = input;
+    const told = input.toldActions?.length ? toldLines(input.toldActions, input.calendar) : '';
+    const held = material.playerEffects ?? '';
+    const skills = skillsBlock(material.skillOutcomes);
+    const values = {
+      [LISTED_ACTIONS_CHIP]: told, [HELD_EFFECTS_CHIP]: held, [SKILLS_CHIP]: skills, [TURN_PLAN_CHIP]: material.turnPlan,
+    };
+    const sends = (message: SkippableMessage, template: string) => !modeSkipsMessage(thinkingMode, message, template);
+    const message = (template: string, source: AnatomySource) => messagePieces(template, values, source);
     // The message is assembled as labeled pieces, so the Request Anatomy sidecar below cannot describe a
-    // message the model isn't sent: the content IS the pieces joined.
-    const pieces: AnatomyPiece[] =
-      input.settings.thinkingMode === 'off'
-        ? [
-            ...promptTemplatePieces(
-              input.prompts.narrationUser,
-              { '<PLAYER ACTION>': actionText },
-              { source: 'user-template', tokens: { '<PLAYER ACTION>': 'action' } },
-            ),
-            ...(ridden
-              ? [{ text: '\n\n', glue: true }, { text: input.prompts.oocDirective, source: 'direction' as const }]
-              : []),
-            // The told panel actions (Q19), then the player's own Effects.
-            ...listPieces(input.prompts.actionList, input.toldActions?.length ? toldLines(input.toldActions, input.calendar) : '', 'action-list', 'listed-actions'),
-            ...listPieces(input.prompts.effects, material.playerEffects ?? '', 'effects', 'held-effects'),
-          ]
-        : [{ text: actionText, contextLabel: 'action' }];
-    // In every Thinking Mode, unlike the lists above: without it the narrator can only invent how a Skill ends.
-    pieces.push(...skillsPieces(skillsBlock(material.skillOutcomes)));
-    // Both directives ride the final user turn, adjacent to where the model writes — recency is what makes
-    // small models actually honor them.
-    if (input.settings.thinkingMode === 'inline') pieces.push({ text: INLINE_THINKING_DIRECTIVE, contextLabel: 'mode-directive' });
-    if (material.turnPlan) pieces.push({ text: planDirective(material.turnPlan), contextLabel: 'turn-plan' });
+    // message the model isn't sent: the content IS the pieces joined. Each message goes out only with its data.
+    const pieces: AnatomyPiece[] = [
+      ...(sends('user', prompts.narrationUser)
+        ? promptTemplatePieces(prompts.narrationUser, { ...values, '<PLAYER ACTION>': actionText }, { source: 'user-template', tokens: USER_CHIP_LABELS })
+        : [{ text: actionText, contextLabel: 'action' as const }]),
+      ...(hasOocDirective(actionText) && sends('direction', prompts.oocDirective) ? message(prompts.oocDirective, 'direction') : []),
+      ...(told && sends('action-list', prompts.actionList) ? message(prompts.actionList, 'action-list') : []),
+      ...(held && sends('effects', prompts.effects) ? message(prompts.effects, 'effects') : []),
+      // In every Thinking mode: without the Skills the narrator can only invent how one ends.
+      ...(skills ? message(prompts.skills, 'skills') : []),
+      // The plan messages come last, next to where the model writes. Small models follow them best there.
+      ...(thinkingMode === 'inline' ? message(prompts.inlinePlan, 'inline-plan') : []),
+      ...(material.turnPlan ? message(prompts.turnPlan, 'turn-plan') : []),
+    ];
     const finalTurn = tilePieces(pieces);
     // A caller that assembled the history without a sidecar leaves those messages unlabeled rather than
     // misaligning the ones this pass does own.
@@ -1068,14 +1060,14 @@ export const itemPickPass: TurnPassRecord<unknown[] | null> = {
 
 /**
  * The Skill pass's request over the turn's outcome table: the schema request with the text request as its fallback, or
- * the text request alone. The list sits outside the author's prompt, since the reader depends on it.
+ * the text request alone. The Skills chip holds the names that the reply picks from.
  */
 export function skillUsesRequest(
   prompts: { system: string; user: string },
   values: { ctx: TokenValues; action: string; narration: string },
   base: { table: SkillOutcomeTable; textPass: boolean; quiet: boolean },
 ): TurnPassRequest<ChatMessage> {
-  const system = withSkills(systemTiled(prompts.system, values.ctx), skillPassList(base.table));
+  const system = systemTiled(prompts.system, layerValues(values.ctx, { [SKILLS_CHIP]: skillPassList(base.table) }));
   const user = userByFormat(prompts.user, values.action, values.narration);
   const shared = { type: 'skillUses' as const, maxTokens: TURN_PASS_CAPS.skillUses, silent: false, quiet: base.quiet };
   const textRequest = labeledRequest(shared, system, user(SKILL_TEXT_FORMAT));

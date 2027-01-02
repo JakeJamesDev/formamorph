@@ -63,6 +63,9 @@ const SOURCE_STYLES: Record<AnatomySource, { chip: string; mark: string; markHot
   direction: { chip: 'bg-rose-500/15 text-rose-700 dark:text-rose-300', mark: 'bg-rose-400/20', markHot: 'bg-rose-400/40', chipEdge: 'border-rose-500/40' },
   'action-list': { chip: 'bg-teal-500/15 text-teal-700 dark:text-teal-300', mark: 'bg-teal-400/20', markHot: 'bg-teal-400/40', chipEdge: 'border-teal-500/40' },
   effects: { chip: 'bg-orange-500/15 text-orange-700 dark:text-orange-300', mark: 'bg-orange-400/20', markHot: 'bg-orange-400/40', chipEdge: 'border-orange-500/40' },
+  skills: { chip: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300', mark: 'bg-fuchsia-400/20', markHot: 'bg-fuchsia-400/40', chipEdge: 'border-fuchsia-500/40' },
+  'inline-plan': { chip: 'bg-lime-500/15 text-lime-700 dark:text-lime-300', mark: 'bg-lime-400/20', markHot: 'bg-lime-400/40', chipEdge: 'border-lime-500/40' },
+  'turn-plan': { chip: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300', mark: 'bg-indigo-400/20', markHot: 'bg-indigo-400/40', chipEdge: 'border-indigo-500/40' },
 };
 
 /** The tip of a run or label that opens its source. */
@@ -76,6 +79,9 @@ function openSourceTip(source: AnatomySource): string {
     case 'direction': return i18n.t(($) => $.game.requestAnatomy.openSource.direction);
     case 'action-list': return i18n.t(($) => $.game.requestAnatomy.openSource.actionList);
     case 'effects': return i18n.t(($) => $.game.requestAnatomy.openSource.effects);
+    case 'skills': return i18n.t(($) => $.game.requestAnatomy.openSource.skills);
+    case 'inline-plan': return i18n.t(($) => $.game.requestAnatomy.openSource.inlinePlan);
+    case 'turn-plan': return i18n.t(($) => $.game.requestAnatomy.openSource.turnPlan);
   }
 }
 
@@ -90,6 +96,9 @@ function showChipIn(source: AnatomySource): string {
     case 'direction': return i18n.t(($) => $.game.requestAnatomy.showChip.direction);
     case 'action-list': return i18n.t(($) => $.game.requestAnatomy.showChip.actionList);
     case 'effects': return i18n.t(($) => $.game.requestAnatomy.showChip.effects);
+    case 'skills': return i18n.t(($) => $.game.requestAnatomy.showChip.skills);
+    case 'inline-plan': return i18n.t(($) => $.game.requestAnatomy.showChip.inlinePlan);
+    case 'turn-plan': return i18n.t(($) => $.game.requestAnatomy.showChip.turnPlan);
   }
 }
 

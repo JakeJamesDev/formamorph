@@ -22056,6 +22056,10 @@
       "state": "draft",
       "hash": "c0b4ba14dbbc2649"
     },
+    "promptEditor.missingChipNotice.skills": {
+      "state": "draft",
+      "hash": "7ea1704e6564ba93"
+    },
     "promptEditor.openValue.next": {
       "state": "draft",
       "hash": "2cc96d87d6ff82b0"
@@ -22568,6 +22572,10 @@
       "state": "draft",
       "hash": "7c2ef1412552d1b6"
     },
+    "promptVariables.chips.heldEffects": {
+      "state": "draft",
+      "hash": "95567f785e511f04"
+    },
     "promptVariables.chips.inFrame": {
       "state": "draft",
       "hash": "d9ffad01a6c00fb9"
@@ -22591,6 +22599,10 @@
     "promptVariables.chips.lengthGuidance": {
       "state": "draft",
       "hash": "c2c2a3e3d56b6e40"
+    },
+    "promptVariables.chips.listedActions": {
+      "state": "draft",
+      "hash": "f75274775297c6ad"
     },
     "promptVariables.chips.location": {
       "state": "draft",
@@ -22632,6 +22644,10 @@
       "state": "draft",
       "hash": "7ea1952379e80a12"
     },
+    "promptVariables.chips.skills": {
+      "state": "draft",
+      "hash": "66d0f523a379b2de"
+    },
     "promptVariables.chips.stats": {
       "state": "draft",
       "hash": "b4a7365740ef880b"
@@ -22647,6 +22663,10 @@
     "promptVariables.chips.traits": {
       "state": "draft",
       "hash": "e0ab4adb01b26f98"
+    },
+    "promptVariables.chips.turnPlan": {
+      "state": "draft",
+      "hash": "4461ce03ac2e5f50"
     },
     "promptVariables.chips.weather": {
       "state": "draft",
@@ -23692,6 +23712,10 @@
       "state": "draft",
       "hash": "d2991727cfce4077"
     },
+    "requestAnatomy.openSource.inlinePlan": {
+      "state": "draft",
+      "hash": "87ece2354415b602"
+    },
     "requestAnatomy.openSource.now": {
       "state": "draft",
       "hash": "5827d03a01c12c70"
@@ -23704,9 +23728,17 @@
       "state": "draft",
       "hash": "0f9ff08a375c5000"
     },
+    "requestAnatomy.openSource.skills": {
+      "state": "draft",
+      "hash": "6d557412a0b3333a"
+    },
     "requestAnatomy.openSource.systemTemplate": {
       "state": "draft",
       "hash": "5d439f06356c31c4"
+    },
+    "requestAnatomy.openSource.turnPlan": {
+      "state": "draft",
+      "hash": "063b9d02bb73f6f1"
     },
     "requestAnatomy.openSource.userTemplate": {
       "state": "draft",
@@ -23724,6 +23756,10 @@
       "state": "draft",
       "hash": "4c4cf2d0beed9f4d"
     },
+    "requestAnatomy.showChip.inlinePlan": {
+      "state": "draft",
+      "hash": "172fac379cd414f3"
+    },
     "requestAnatomy.showChip.now": {
       "state": "draft",
       "hash": "fb8d767d19940ed1"
@@ -23736,9 +23772,17 @@
       "state": "draft",
       "hash": "f1db860b8fb2e47c"
     },
+    "requestAnatomy.showChip.skills": {
+      "state": "draft",
+      "hash": "202f65bd37d0734b"
+    },
     "requestAnatomy.showChip.systemTemplate": {
       "state": "draft",
       "hash": "799e2f31b9dc12e0"
+    },
+    "requestAnatomy.showChip.turnPlan": {
+      "state": "draft",
+      "hash": "b753dc80b52c5b25"
     },
     "requestAnatomy.showChip.userTemplate": {
       "state": "draft",
@@ -23892,6 +23936,10 @@
       "state": "draft",
       "hash": "a4f3752b948baa43"
     },
+    "requestAnatomyLib.sources.inlinePlan": {
+      "state": "draft",
+      "hash": "1a125bdc70c3edcf"
+    },
     "requestAnatomyLib.sources.now": {
       "state": "draft",
       "hash": "538af3b97ce1764e"
@@ -23904,9 +23952,17 @@
       "state": "draft",
       "hash": "e6ec60ec5da7a28c"
     },
+    "requestAnatomyLib.sources.skills": {
+      "state": "draft",
+      "hash": "66d4289b29497a63"
+    },
     "requestAnatomyLib.sources.systemTemplate": {
       "state": "draft",
       "hash": "692bd1c84c427f03"
+    },
+    "requestAnatomyLib.sources.turnPlan": {
+      "state": "draft",
+      "hash": "47637f55ae1d2eb1"
     },
     "requestAnatomyLib.sources.userTemplate": {
       "state": "draft",
@@ -34446,7 +34502,7 @@
     },
     "copy.actionListMessage.info": {
       "state": "draft",
-      "hash": "8c4bff8e17c0717e"
+      "hash": "f64caa0dbe2513be"
     },
     "copy.actionListMessage.label": {
       "state": "draft",
@@ -34726,7 +34782,7 @@
     },
     "copy.effectsMessage.info": {
       "state": "draft",
-      "hash": "e0c576b46e28155b"
+      "hash": "7ba905d3fb1bd1c6"
     },
     "copy.effectsMessage.label": {
       "state": "draft",
@@ -34911,6 +34967,22 @@
     "copy.imageWorkflow.label": {
       "state": "draft",
       "hash": "2e2d5c5649b718b5"
+    },
+    "copy.inlinePlanMessage.description": {
+      "state": "draft",
+      "hash": "06370d8886dbd3d8"
+    },
+    "copy.inlinePlanMessage.info": {
+      "state": "draft",
+      "hash": "dd0b02b8d2575df2"
+    },
+    "copy.inlinePlanMessage.label": {
+      "state": "draft",
+      "hash": "1a125bdc70c3edcf"
+    },
+    "copy.inlinePlanMessage.sentWhen": {
+      "state": "draft",
+      "hash": "125bbc12a47b9827"
     },
     "copy.invokeBoard.description": {
       "state": "draft",
@@ -35668,6 +35740,22 @@
       "state": "draft",
       "hash": "90b27c56bdefb63d"
     },
+    "copy.skillsMessage.description": {
+      "state": "draft",
+      "hash": "5f8a42fd52c62f2a"
+    },
+    "copy.skillsMessage.info": {
+      "state": "draft",
+      "hash": "ea43c7f38e5b1975"
+    },
+    "copy.skillsMessage.label": {
+      "state": "draft",
+      "hash": "66d4289b29497a63"
+    },
+    "copy.skillsMessage.sentWhen": {
+      "state": "draft",
+      "hash": "d8ec7de6285d223f"
+    },
     "copy.stepsCfg.description": {
       "state": "draft",
       "hash": "b3b8e4ac50128c5f"
@@ -35767,6 +35855,22 @@
     "copy.tools.label": {
       "state": "draft",
       "hash": "ea93d6a262ecb87a"
+    },
+    "copy.turnPlanMessage.description": {
+      "state": "draft",
+      "hash": "5f0267cff4422d09"
+    },
+    "copy.turnPlanMessage.info": {
+      "state": "draft",
+      "hash": "b7bbd23fba447ffb"
+    },
+    "copy.turnPlanMessage.label": {
+      "state": "draft",
+      "hash": "47637f55ae1d2eb1"
+    },
+    "copy.turnPlanMessage.sentWhen": {
+      "state": "draft",
+      "hash": "d8c182b3970ed9a7"
     },
     "copy.uiLanguage.description": {
       "state": "draft",
@@ -36855,6 +36959,10 @@
     "settingsModal.messageName": {
       "state": "draft",
       "hash": "036528cd68185a59"
+    },
+    "settingsModal.messageSkipped": {
+      "state": "draft",
+      "hash": "0a08f61446b51e13"
     },
     "settingsModal.modeLabel": {
       "state": "draft",

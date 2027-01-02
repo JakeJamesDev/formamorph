@@ -1,4 +1,4 @@
-// Inline-thinking probe — fires the real narration system prompt with INLINE_THINKING_DIRECTIVE appended
+// Inline-thinking probe — fires the real narration system prompt with defaultInlinePlanPrompt appended
 // (thinkingMode === 'inline') and measures whether the model reliably emits a <think> block AND then writes
 // clean narration. The whole point of Inline hardening: some models (e.g. MeroMero) skipped the block under
 // the full app prompt with the old one-sentence directive. Reuses the planning gold scenarios.
@@ -36,7 +36,7 @@ const { world, playerTrait, location, cases } = JSON.parse(
 const source = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
 const grab = (name) => readPrompt(source, name);
 const SYS = grab("defaultSystemPrompt");
-const INLINE = grab("INLINE_THINKING_DIRECTIVE");
+const INLINE = `\n\n${grab("defaultInlinePlanPrompt")}`;
 
 const renderEntities = (entities) =>
   entities?.length

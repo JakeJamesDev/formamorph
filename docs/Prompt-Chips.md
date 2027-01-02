@@ -32,6 +32,9 @@ The editor has **Undo** and **Redo** buttons. **Edit full screen** opens the edi
 | **Reply Format** | The System Prompt of **Stat Pick** and **Item Pick**, and the User Message of **Inventory Updates**, **Skill Updates**, **Clock**, **Weather** and **Entity Move**. See [The Reply Format Chip](#the-reply-format-chip). |
 | **Item Effects**, **Skill Effects** | The System Prompt of **Stat Pick** and **Stat Updates**, and a world's own **Stats** prompt. See [The Item Effects and Skill Effects Chips](#the-item-effects-and-skill-effects-chips). |
 | **Equipment Slots** | The System Prompt of **Inventory Updates**. See [The Equipment Slots Chip](#the-equipment-slots-chip). |
+| **Skills** | The User Message of **Narration** and **Director**, the **Skills Message**, and the System Prompt of **Skill Updates**. See [The Narration Message Chips](#the-narration-message-chips). |
+| **Turn Plan** | The User Message of **Narration**, and the **Turn Plan Message** |
+| **Listed Actions**, **Held Effects** | The **Since Last Turn Message** and the **Effects Message** |
 
 > 💡 **Entity Move** asks about every entity in one request. Its **Reply Format** chip holds each entity's state and answers. An older template's **Move State** and **Move Options** chips send nothing, and its **Character** chip sends "each character listed".
 
@@ -141,6 +144,24 @@ The **Equipment Slots** chip sends the names of the world's equipment slots to *
 
 - **The names come from the world.** The instruction around them is in the chip's **Prepend** and **Append**, and you can change it there.
 - **In a world with no equipment slots, the chip sends nothing.** It also sends nothing to an endpoint that can't reply in JSON.
+
+## The Narration Message Chips
+<!-- keywords: skills chip, turn plan chip, listed actions chip, held effects chip, skill results in the prompt, where the plan goes, remove the plan, stop sending effects, since last turn lines, plan twice -->
+<!-- route: settingsPrompts.narration -->
+
+Four chips hold what this turn adds to your action. Each is in a field on **Narration**'s [**Messages**](Prompts#messages).
+
+| Chip | What it sends |
+|---|---|
+| **Listed Actions** | One line for each action **Since Last Turn** tells the AI |
+| **Held Effects** | One line for each Effect on your persona, with its name, time left, and what it does |
+| **Skills** | Your Skills and those of each entity here, with the result each one gets this turn. **Skill Updates** gets a list of names to pick from instead. |
+| **Turn Plan** | The plan that **Planning** or **Staged** wrote for this turn |
+
+- **You can change the text around a chip, but not what the chip sends.**
+- **With nothing to list, the message isn't sent.**
+- **A chip in two places sends its text twice.** To put **Skills** or **Turn Plan** in the User Message, clear its field on **Messages**.
+- **Skill Updates needs the Skills chip.** Without it, the AI doesn't know which Skills it can report. A warning shows below the prompt. Select **Add Skills** there to put the chip back in its built-in place.
 
 ## How to Send Only Entities With Stats
 <!-- keywords: only entities with stats, only npcs with stats, filter entities by stats, skip entities without stats, send only characters that own stats, entities that have traits, keep cast short, trim the entity list, stat pass cast -->

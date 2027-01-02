@@ -9,7 +9,7 @@ import { isCatalogToolId } from './tools/toolCatalog';
 import { isRecord, parseToolEnabledMap } from './tools/toolValidation';
 
 /** The editable prompt texts a preset holds: the system prompts, the user-message templates, and the
- *  memory-recap, scene-recall and OOC-direction lines. */
+ *  memory-recap and scene-recall lines and the narration's messages. */
 export const PROMPT_TEXT_KEYS = [
   'systemPrompt',
   'narrationUserPrompt',
@@ -18,6 +18,9 @@ export const PROMPT_TEXT_KEYS = [
   'oocDirectivePrompt',
   'actionListPrompt',
   'effectsPrompt',
+  'skillsMessagePrompt',
+  'inlinePlanPrompt',
+  'turnPlanPrompt',
   'choicesPrompt',
   'statUpdatesPrompt',
   'locationChangePromptText',

@@ -12,13 +12,12 @@ import { renderPromptTemplate } from './promptTemplate';
 import { readValue, type TokenValues } from './promptValues';
 import { estimateTokens } from './memoryUtils';
 import { buildStamper, hoursByPosition } from './gameClock';
-import type { ToldAction } from './actionList';
 import type { SectionStyle } from './promptPresets';
-import type { SkillOutcomeTable } from './skillOutcomes';
+import { skillPassList } from './skillPass';
 import { outputReserve, type ParagraphLimit } from './outputLength';
 import { toAnatomyBlocks, type AnatomyBlock } from './requestAnatomy';
 import { SAMPLE_STAT_REQUEST, SAMPLE_TURN } from './previewValuePool';
-import { REPLY_FORMAT_CHIP } from './promptVariables';
+import { REPLY_FORMAT_CHIP, SKILLS_CHIP } from './promptVariables';
 
 /**
  * The Anatomy hub shown in Settings → Prompts the moment a prompt is selected: the whole request that
@@ -154,22 +153,6 @@ const FIXTURE_SCENE_CAST = SAMPLE_TURN.sceneCast;
 /** The authorial direction a bracketed action carries. */
 const FIXTURE_BRACKET = ' [keep the tide going out through this scene]';
 
-/** The panel actions a send tells the AI. */
-const FIXTURE_TOLD: ToldAction[] = [
-  { facts: { kind: 'use', item: { key: 'lamp-oil', name: 'Lamp Oil' }, instanceId: 'c1' }, count: 1 },
-  { facts: { kind: 'give', item: { key: 'map', name: 'Tide Map' }, quantity: 1, to: { id: 'wren', name: 'Wren' } }, count: 1 },
-];
-
-/** The player's own Effects, as the Effects block words them. */
-const FIXTURE_HELD_EFFECTS = '- Salt Chill (2 hours left): Wet clothes cling and draw the warmth out of the body.';
-
-/** The plan a planning mode hands the narration. Canned with the narrations, and for the same reason: a
- *  plan is what an earlier pass's model wrote this run, not something a setting decides. */
-const FIXTURE_TURN_PLAN = `- The traveler pockets the map and leaves the Landing for the stair.
-- Wren does not follow. She says the water is still going out, and to be back before it turns.
-- The causeway stones are showing; Harrow's stall is still shut.
-- The beat to land: the leaving itself, and Wren watching them go.`;
-
 /** What the earlier staged passes put on stage, for the passes that read it. */
 const FIXTURE_SCENE = 'Low tide at the Landing. Wren is at the rail with the scraping pole; the lamp is lit.';
 const FIXTURE_INTENTS = [
@@ -256,7 +239,7 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
     narration: FIXTURE_NARRATION,
     lastStory: FIXTURE_TURNS[FIXTURE_TURNS.length - 1].narration,
     plannerRecap,
-    turnPlan: FIXTURE_TURN_PLAN,
+    turnPlan: SAMPLE_TURN.turnPlan,
     // eslint-disable-next-line i18next/no-literal-string -- a prompt token's name
     activeCharacterGuidance: readValue(values, '<ACTIVE CHARACTER GUIDANCE>') ?? '',
     directorScene: FIXTURE_SCENE,
@@ -267,26 +250,11 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
     statRequest: SAMPLE_STAT_REQUEST,
     statItemNames: SAMPLE_TURN.statItems,
     skillStats: SAMPLE_TURN.skillStats,
+    skillOutcomes: SAMPLE_TURN.skills,
     subject: FIXTURE_SUBJECT,
     subjects: { entityLocationAuto: [FIXTURE_SUBJECT], entityLocationSuggest: [FIXTURE_SUBJECT] },
   };
 }
-
-/** The Skill the Skill Updates hub asks about: the subject's own. */
-/* eslint-disable no-restricted-syntax -- sample request text, which the AI reads in English */
-const FIXTURE_SKILLS: SkillOutcomeTable = [{
-  user: { kind: 'entity', id: FIXTURE_SUBJECT_ENTITY.id }, name: FIXTURE_SUBJECT.name,
-  rows: [{
-    skill: { id: 'steady', name: 'Steady the Boat', description: '', target: 'everyone', rows: [] },
-    name: 'Steady the Boat', description: 'Holds the ferry level through rough water.', reach: 'everyone here', outcome: { kind: 'rolled', hit: true },
-  }],
-}];
-/* eslint-enable no-restricted-syntax */
-
-/** The material one tab's hub is drawn from. */
-const hubMaterial = (tab: string, values: TokenValues, plannerRecap: string): TurnMaterial => ({
-  ...previewMaterial(values, FIXTURE_ACTION, plannerRecap), ...(tab === 'skilluses' && { skillOutcomes: FIXTURE_SKILLS }),
-});
 
 /** One request in a hub, ready to draw. */
 export interface AnatomyRequestPreview {
@@ -388,7 +356,7 @@ export function buildAnatomyHub(
   const input = previewInput(prompts, settings, recap);
   // The banded recap costs a whole narration assembly to produce, and only the planner is led with one.
   const plannerRecap = recap && tab === 'thinking' ? fixtureRecap(prompts, values, settings) : '';
-  const material = hubMaterial(tab, values, plannerRecap);
+  const material = previewMaterial(values, FIXTURE_ACTION, plannerRecap);
   const drawRequest = (key: string, request: TurnPassRequest, caption?: string): AnatomyRequestPreview => ({
     key,
     type: request.type,
@@ -442,12 +410,16 @@ export function replyFormatPreviewValue(
   const entry = replyFormatPasses[tab];
   if (entry?.surface !== surface) return {};
   const chipAlone = { ...prompts, turn: { ...prompts.turn, [entry.field]: REPLY_FORMAT_CHIP } };
-  const request = passById(entry.pass).buildRequest(previewInput(chipAlone, settings, false), hubMaterial(tab, {}, ''));
+  const request = passById(entry.pass).buildRequest(previewInput(chipAlone, settings, false), previewMaterial({}, FIXTURE_ACTION, ''));
   const blocks = toAnatomyBlocks([{ role: 'system', content: request.systemPrompt }, ...request.messages], request.anatomy);
   const format = blocks.flatMap(({ content, runs }) =>
     runs.filter(({ chip }) => chip === REPLY_FORMAT_CHIP).map(({ start, end }) => content.slice(start, end)))[0];
   return { [REPLY_FORMAT_CHIP]: format };
 }
+
+/** The Skills chip's value where a request fills it in its own form: the names that the Skill Updates reply picks from. */
+export const skillsPreviewValue = (tab: string): Record<string, string> =>
+  (tab === 'skilluses' ? { [SKILLS_CHIP]: skillPassList(SAMPLE_TURN.skills) } : {});
 
 /** The digested older turns the precall planner is led with — the same band the narration is built on. */
 function fixtureRecap(
@@ -531,17 +503,17 @@ function buildNarrationAnatomy(
   const { prompt, runs, band, action, recap } = narrationBand(prompts, values, conditions, settings);
   const input = previewInput(prompts, settings, recap);
   const planningMode = settings.thinkingMode === 'precall' || settings.thinkingMode === 'staged';
-  const told = conditions.listedActions ? { toldActions: FIXTURE_TOLD } : {};
+  const told = conditions.listedActions ? { toldActions: SAMPLE_TURN.toldActions } : {};
   const request = narrationPass.buildRequest({ ...input, action, ...told }, {
     ...previewMaterial(values, action, band.recap),
     // The narration is what this request asks for, so nothing has been written yet.
     narration: '',
     narrationSystemPrompt: prompt,
     narrationSystemPromptRuns: runs,
-    playerEffects: conditions.heldEffects ? FIXTURE_HELD_EFFECTS : '',
+    playerEffects: conditions.heldEffects ? SAMPLE_TURN.heldEffects : '',
     trimmedHistory: band.messages,
     historyRuns: band.runs,
-    turnPlan: planningMode ? FIXTURE_TURN_PLAN : '',
+    turnPlan: planningMode ? SAMPLE_TURN.turnPlan : '',
   });
 
   return toAnatomyBlocks([{ role: 'system', content: request.systemPrompt }, ...request.messages], request.anatomy);

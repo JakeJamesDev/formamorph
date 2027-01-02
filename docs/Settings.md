@@ -203,12 +203,12 @@ What the AI makes each turn, and what it carries forward. Most of these settings
 
 | Mode | What it does | Cost |
 |---|---|---|
-| **Native** | Adds nothing. A reasoning model thinks as usual; other models answer at once. | One request per turn |
-| **Inline** | Reasons privately, then narrates, in the same request | One request per turn |
-| **Planning** | Plans the turn in its own request, then writes it. The most reliable mode for small models. Marked recommended. | One extra request per turn |
-| **Staged** | A director picks who is in the scene. Each staged entity plans its motivation. A storyboarder makes the plan. The best mode for a consistent cast. | Several extra requests per turn. The slowest mode. |
+| **Native** | Adds nothing. Reasoning models think as usual; others answer at once. | One request per turn |
+| **Inline** | Reasons privately, then narrates | One request per turn |
+| **Planning** | Plans the turn in its own request, then writes it. The most reliable mode for small models. Recommended. | One extra request per turn |
+| **Staged** | A director picks who is in the scene. Each staged entity plans its motivation. A storyboarder makes the plan. The best mode for a consistent cast. | Several extra requests. The slowest mode. |
 
-Turn on **Show Reasoning** to read what a mode wrote.
+**Show Reasoning** shows what a mode wrote. To edit what **Inline** asks, see [Messages](Prompts#messages).
 
 | Setting | What it does |
 |---|---|

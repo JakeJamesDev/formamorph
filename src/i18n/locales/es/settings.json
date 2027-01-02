@@ -525,13 +525,13 @@
       "label": "Mensaje de “Desde el último turno”",
       "description": "Presenta lo que hiciste fuera del cuadro de acción",
       "sentWhen": "Se envía cuando Desde el último turno le indica algo a la IA",
-      "info": "Va antes de una línea por cada acción que Desde el último turno le comunica a la IA, como un objeto que usaste"
+      "info": "El chip **Acciones listadas** se convierte en una línea por cada acción que Desde el último turno le comunica a la IA, como un objeto que usaste. Vacía este mensaje para que la IA no reciba esas acciones."
     },
     "effectsMessage": {
       "label": "Mensaje de efectos",
       "description": "Presenta los efectos que tiene tu persona",
       "sentWhen": "Se envía con tu acción siempre que tu persona está bajo un efecto",
-      "info": "Va antes de una línea por cada efecto que tiene tu persona, con su nombre, el tiempo restante y lo que hace. Los efectos de cualquier otro en la escena se quedan en el prompt del sistema."
+      "info": "El chip **Efectos activos** se convierte en una línea por cada efecto que tiene tu persona, con su nombre, el tiempo restante y lo que hace. Los efectos de cualquier otro en la escena se quedan en el prompt del sistema."
     },
     "directionMessage": {
       "label": "Mensaje de dirección",
@@ -601,6 +601,24 @@
       "label": "Registro diario",
       "description": "Envía un conteo diario que ayuda a decidir a qué se dedica el tiempo de desarrollo",
       "info": "Los conteos diarios muestran cuántos jugadores vuelven cada día y cada mes, y en qué plataformas y versiones de la app. Muestran qué plataformas necesitan más soporte y si una actualización retiene jugadores o los pierde.\n- Envía un ID aleatorio para esta copia de la app, además de la versión de la app y la plataforma\n- Envía el idioma de tu dispositivo\n- Envía tu opción **Idioma de la IA** como un idioma de su lista u “otro”, nunca el texto que escribes\n- El servidor guarda una forma cifrada del ID y conserva solo los totales al terminar cada mes\n- No envía datos de juego, mundos ni datos de la cuenta\n- Empieza después de que aceptas la advertencia de contenido para adultos"
+    },
+    "skillsMessage": {
+      "label": "Mensaje de habilidades",
+      "description": "Le dice a la IA cómo resulta cada habilidad en este turno",
+      "sentWhen": "Se envía siempre que tú o alguna entidad presente tenga una habilidad",
+      "info": "El chip **Habilidades** se convierte en tus habilidades y las de cada entidad presente, con el resultado de cada una en este turno. Sin él, la IA inventa cómo resulta una habilidad."
+    },
+    "inlinePlanMessage": {
+      "label": "Mensaje del plan en línea",
+      "description": "Le pide a la IA que planifique el turno antes de escribir",
+      "sentWhen": "Se envía con tu acción mientras Pensamiento está en En línea",
+      "info": "La IA escribe su plan al principio de la respuesta, y la historia deja fuera esa parte. Vacía este mensaje para no pedir ningún plan."
+    },
+    "turnPlanMessage": {
+      "label": "Mensaje del plan del turno",
+      "description": "Le presenta a la IA el plan de este turno",
+      "sentWhen": "Se envía con tu acción una vez que el turno tiene un plan",
+      "info": "El chip **Plan del turno** se convierte en el plan escrito para este turno antes de la narración. La introducción está en **Anteponer**."
     }
   },
   "autoBackup": {
@@ -911,7 +929,8 @@
     "noDismissedTutorials": "Todavía no se ha descartado ningún tutorial.",
     "bringsBackTutorials_one": "Recupera {{count, number}} tutorial descartado.",
     "bringsBackTutorials_many": "Recupera {{count, number}} tutoriales descartados.",
-    "bringsBackTutorials_other": "Recupera {{count, number}} tutoriales descartados."
+    "bringsBackTutorials_other": "Recupera {{count, number}} tutoriales descartados.",
+    "messageSkipped": "No se envía mientras Pensamiento está en {{mode}}"
   },
   "comfyWorkflowGuide": {
     "title": "Usa un workflow que ya tengas",

@@ -69,7 +69,7 @@ export const skillPassSchema = (table: SkillOutcomeTable): ResponseSchema => ({
   },
 });
 
-/** The list of Skills the reply picks from. It sits outside the author's prompt, since the reader depends on it. */
+/** The list of Skills the reply picks from, which the Skills chip sends in the Skill Updates prompt. */
 export const skillPassList = (table: SkillOutcomeTable): string => [
   fixedEnglish('The skills of everyone here, each as its owner, a slash, and its name:'),
   ...skillOptions(table).map(({ id, row }) => `- ${id}${row.description && `: ${row.description}`}`),

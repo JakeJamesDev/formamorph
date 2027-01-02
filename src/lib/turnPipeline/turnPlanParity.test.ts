@@ -2,12 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { planTurn } from './planTurn';
 import { TURN_PASSES } from './turnPasses';
 import type { TurnMaterial, TurnPassId, TurnPassRecord } from './turnPlan';
-import type { ChatMessage } from '@/types';
-import { planDirective } from '@/components/game/GamePrompts';
 import { personaContextValues } from '@/lib/personaContext';
 import {
   fixture, PARITY_PROMPTS as PROMPTS, PASS_ID_BY_TYPE,
-  recordedPasses, inputFor, narrationOf, expectedCap, expectedMessages, recordedTemplate, PARITY_DESTINATIONS,
+  recordedPasses, inputFor, narrationOf, expectedCap, expectedMessages, recordedTemplate, recordedTurnPlan, PARITY_DESTINATIONS,
 } from './parityTestInputs';
 
 /**
@@ -98,14 +96,6 @@ const templateById: Partial<Record<TurnPassId, string>> = {
   timePassed: PROMPTS.timePassed,
   openingTime: PROMPTS.openingTime,
   diary: PROMPTS.diary,
-};
-
-/** The plan the narrator was handed, recovered from the recorded narration message. */
-const recordedTurnPlan = (messages: ChatMessage[]): string => {
-  const last = messages[messages.length - 1].content;
-  const marker = planDirective('').replace(/\n$/, '');
-  const at = last.indexOf(marker);
-  return at === -1 ? '' : last.slice(at + marker.length + 1);
 };
 
 describe('turn plan parity with the recorded run', () => {

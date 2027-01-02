@@ -111,3 +111,19 @@ describe('the missing Reply Format warning', () => {
     expect(addButton()).toBeNull();
   });
 });
+
+describe('the missing Skills warning', () => {
+  const addSkills = () => screen.queryByRole('button', { name: 'Add Skills' });
+
+  it('shows on a Skill Updates prompt without the chip, and adds it back in place', async () => {
+    await open('skilluses', 'system', { skillUsesPrompt: SHIPPED.skillUsesPrompt.replace('<SKILLS>', '') });
+    fireEvent.click(addSkills()!);
+    await waitFor(() => expect(addSkills()).toBeNull());
+    expect(stored().skillUsesPrompt).toBe(SHIPPED.skillUsesPrompt);
+  });
+
+  it('does not show on a prompt that is empty and off', async () => {
+    await open('skilluses', 'system', { skillUsesPrompt: '' });
+    expect(addSkills()).toBeNull();
+  });
+});

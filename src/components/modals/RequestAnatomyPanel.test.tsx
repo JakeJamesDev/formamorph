@@ -316,10 +316,10 @@ describe('RequestAnatomyPanel jumps', () => {
     expect(onJump.mock.calls[0][0].chip).toMatch(/^<.+>$/);
   });
 
-  it('makes an assembled block a way into the anatomy of the prompt that wrote it', () => {
+  it('makes a chip of a narration message a way into that message', () => {
     const onJump = vi.fn();
     show({ thinkingMode: 'precall' }, 'narration', onJump);
     fireEvent.click(screen.getAllByText(CONTEXT_LABELS['turn-plan'])[0].closest('button')!);
-    expect(onJump).toHaveBeenCalledWith({ tab: 'thinking' });
+    expect(onJump).toHaveBeenCalledWith(expect.objectContaining({ tab: 'narration', surface: 'messages', field: 'turn-plan' }));
   });
 });

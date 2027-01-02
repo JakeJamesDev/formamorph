@@ -146,7 +146,7 @@ A share code and a `.json` file hold the same preset:
 
 A shared preset never holds a prompt's **Endpoint**. Endpoint presets exist only on your device.
 
-A preset from an older version of Formamorph can lack the [**Reply Format**](Prompt-Chips#the-reply-format-chip), [**Item Effects**, **Skill Effects**](Prompt-Chips#the-item-effects-and-skill-effects-chips) and [**Equipment Slots**](Prompt-Chips#the-equipment-slots-chip) chips. The import adds them at the end of the prompts that use them. A version of Formamorph without these chips can't import a preset you export.
+A preset from an older version of Formamorph can lack the [**Reply Format**](Prompt-Chips#the-reply-format-chip), [**Item Effects**, **Skill Effects**](Prompt-Chips#the-item-effects-and-skill-effects-chips) and [**Equipment Slots**](Prompt-Chips#the-equipment-slots-chip) chips, and the [chips of the narration messages](Prompt-Chips#the-narration-message-chips). The import adds them at the end of the prompts and messages that use them. A version of Formamorph without these chips can't import a preset you export.
 
 The **Import Preset** dialog shows warnings before you import. A preset with a Script Tool warns you, because a script runs code when the AI calls it. When you already have a preset with that name, a checkbox offers to overwrite it. Without it, the import adds a separate copy.
 
@@ -211,13 +211,15 @@ Select a prompt to open its **Anatomy**. The rows under the prompt open its othe
 |---|---|---|
 | **Anatomy** | The request this prompt sends, built from your current settings | Every prompt |
 | **System Prompt** | The instructions the AI reads first | Every prompt |
-| **User Message** | The message that asks for the reply, such as your action | **Narration** with **Thinking** set to **Native**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Skill Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Director**, **Discover Entity**, **Scene Tags** |
-| **Messages** | Extra lines in the narration history | **Narration**, while one of its messages is live |
+| **User Message** | The message that asks for the reply, such as your action | **Narration**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Skill Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Director**, **Discover Entity**, **Scene Tags** |
+| **Messages** | The lines the app adds around your action and the story so far | **Narration** |
 | **Options** | Per-prompt settings | Every prompt |
 
 The **View full screen** button opens the whole panel, with the list, in a large window.
 
 ### Anatomy
+<!-- keywords: request map, what gets sent, see the whole request, chips and preview tabs -->
+<!-- route: settingsPromptSurfaces.anatomy -->
 
 **Anatomy** shows the Request Anatomy: a labeled map of every message in the request this prompt sends. It uses your live settings. In a game, it uses that game's values. Outside a game, it uses sample values.
 
@@ -229,16 +231,22 @@ The **View full screen** button opens the whole panel, with the list, in a large
 On a wide screen, a button shows **Chips** and **Preview** side by side. When your settings never send this request, **Anatomy** says so and shows nothing.
 
 ### System Prompt
+<!-- keywords: main instructions, what the ai reads first, edit the prompt text -->
+<!-- route: settingsPromptSurfaces.system -->
 
 The **System Prompt** is the main text of the prompt. It tells the AI its job and holds the chips for the world, the scene and the story so far. Edit it in [the chip editor](Prompt-Chips#the-chip-editor).
 
 ### User Message
+<!-- keywords: last message, my action in the prompt, message not sent, user message skipped -->
+<!-- route: settingsPromptSurfaces.user -->
 
-The **User Message** is the last message of the request. It usually holds your action or the narration, and the task for this reply. **Narration** has it only while **Thinking** is **Native**. In the other thinking modes, the app writes that message itself.
+The **User Message** is the last message of the request. It usually holds your action or the narration, and the task for this reply. While **Thinking** is **Inline**, **Planning** or **Staged**, **Narration** sends only your action in its place, and a note below the editor says so. To send its User Message in those modes too, add the **Skills** or **Turn Plan** chip to it.
 
 ### Messages
+<!-- keywords: recap message, skills message, inline plan, turn plan message, since last turn message, effects message, stop sending the plan -->
+<!-- route: settingsPromptSurfaces.messages -->
 
-**Messages** holds the extra lines that **Narration** puts in its history. Each field shows when the app sends it, and has its own **Reset**.
+**Messages** holds the lines that **Narration** adds around your action and the story so far. Each field shows when the app sends it, and has its own **Reset**. Clear a field to remove its text from the request.
 
 | Message | Sent when |
 |---|---|
@@ -246,11 +254,19 @@ The **User Message** is the last message of the request. It usually holds your a
 | **Now Message** | At the end of the recap. It says where things stand now. |
 | **Recall Message** | **Scene Recall** brings back an old turn. It marks the scene as the past. |
 | **Direction Message** | Your action has text in `[square brackets]`, while **Thinking** is **Native**. It tells the AI the brackets are your direction as the author. |
-| **Effects Message** | Your persona is under an Effect, while **Thinking** is **Native**. It comes before one line for each Effect, with its name, time left, and what it does. |
+| **Since Last Turn Message** | **Since Last Turn** lists an action for the AI, while **Thinking** is **Native**. Its **Listed Actions** chip holds one line for each action. |
+| **Effects Message** | Your persona is under an Effect, while **Thinking** is **Native**. Its **Held Effects** chip holds one line for each Effect, with its name, time left, and what it does. |
+| **Skills Message** | You or an entity here has a Skill. Its **Skills** chip holds each Skill with this turn's result. |
+| **Inline Plan Message** | **Thinking** is **Inline**. It asks the AI to plan before it writes. |
+| **Turn Plan Message** | **Thinking** is **Planning** or **Staged**, and the turn has a plan. Its **Turn Plan** chip holds the plan. |
 
-A field shows only while its feature can send it.
+- **A plan message shows only in the thinking modes that send it.** Its text stays when you change the mode.
+- **A message the current mode skips has a note,** such as "Not sent while Thinking is Inline".
+- **Without the Skills Message, the AI makes up how a Skill turns out.** You can also move the **Skills** or **Turn Plan** chip to the User Message and clear its field here.
 
 ### Options
+<!-- keywords: prompt temperature, max output of one prompt, reset prompt options -->
+<!-- route: settingsPromptSurfaces.options -->
 
 **Options** holds the settings of one prompt. On a built-in preset they are read-only.
 

@@ -1,7 +1,8 @@
 // The planning probe's turns with everything a request needs: the scene, the history, and the Thinking off request.
 // Captured turns keep their recorded prompt on today's roster; scripted ones are built by the app's own prompt code.
 import path from 'node:path';
-import { defaultNarrationUserPrompt, defaultNowLinePrompt, defaultRecapUserPrompt, defaultSystemPrompt, planDirective } from '@/components/game/GamePrompts';
+import { defaultNarrationUserPrompt, defaultNowLinePrompt, defaultRecapUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
+import { planDirective } from '../sent-prompts';
 import { authoredChipScene, type AuthoredWorld } from '@/lib/chipValues/authoredScene';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { chipValues } from '@/lib/chipValues/chipValues';

@@ -1006,7 +1006,7 @@ function useProvideSettings() {
 
   const promptValues = useMemo(() => activeValues(effectiveStore, BUILTIN_VALUES), [effectiveStore]);
   const {
-    systemPrompt, narrationUserPrompt, recapUserPrompt, rehydrateUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt, choicesPrompt, statUpdatesPrompt, locationChangePromptText, thinkingPrompt, summaryPrompt,
+    systemPrompt, narrationUserPrompt, recapUserPrompt, rehydrateUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt, skillsMessagePrompt, inlinePlanPrompt, turnPlanPrompt, choicesPrompt, statUpdatesPrompt, locationChangePromptText, thinkingPrompt, summaryPrompt,
     diaryPrompt, directorPrompt, directorUserPrompt, characterPrompt, storyboardPrompt,
     choicesUserPrompt, statUpdatesUserPrompt, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, summaryUserPrompt, nowLinePrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt, discoverEntityPrompt, discoverEntityUserPrompt,
@@ -1020,6 +1020,9 @@ function useProvideSettings() {
   const setOocDirectivePrompt = (v: string) => editPresetStore((s) => updateValue(s, 'oocDirectivePrompt', v));
   const setActionListPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'actionListPrompt', v));
   const setEffectsPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'effectsPrompt', v));
+  const setSkillsMessagePrompt = (v: string) => editPresetStore((s) => updateValue(s, 'skillsMessagePrompt', v));
+  const setInlinePlanPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'inlinePlanPrompt', v));
+  const setTurnPlanPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'turnPlanPrompt', v));
   const setChoicesPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'choicesPrompt', v));
   const setStatUpdatesPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statUpdatesPrompt', v));
   const setLocationChangePromptText = (v: string) => editPresetStore((s) => updateValue(s, 'locationChangePromptText', v));
@@ -2101,6 +2104,12 @@ function useProvideSettings() {
     setActionListPrompt,
     effectsPrompt,
     setEffectsPrompt,
+    skillsMessagePrompt,
+    setSkillsMessagePrompt,
+    inlinePlanPrompt,
+    setInlinePlanPrompt,
+    turnPlanPrompt,
+    setTurnPlanPrompt,
     choicesPrompt,
     setChoicesPrompt,
     statUpdatesPrompt,

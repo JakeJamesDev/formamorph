@@ -8,6 +8,9 @@ import type { GameState, ItemRef, PersonaRef, TurnSkillUse } from '@/types';
 import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
 import { fixedEnglish } from '@/lib/fixedEnglish';
+import { modeSkipsMessage } from '@/lib/narrationMessages';
+import { templateChipKeys } from '@/lib/promptTemplate';
+import { LISTED_ACTIONS_CHIP } from '@/lib/promptVariables';
 import type { BlockedChange, SkillChanges, StatMove } from '@/lib/skillRepeats';
 import { STAT_TERM_DIRECTIONS } from '@/lib/statTerms';
 import { booleanValueLabel } from '@/lib/worldOptions';
@@ -483,12 +486,13 @@ export function listCounts<S>(list: ActionList<S>): { shown: number; hidden: num
   return { shown: list.length - hidden, hidden };
 }
 
-/** Whether a send tells the shown entries: the thinking-off lane only (Q10). */
-export const tellsList = (thinkingMode: ThinkingMode): boolean => thinkingMode === 'off';
+/** Whether a send tells the shown entries (Q10). `message` is the Since Last Turn Message; without its chip it tells none. */
+export const tellsList = (thinkingMode: ThinkingMode, message: string): boolean =>
+  !modeSkipsMessage(thinkingMode, 'action-list', message) && templateChipKeys(message).has(LISTED_ACTIONS_CHIP);
 
 /** Whether an empty action box can send: a shown entry, and a send that tells it (Q11, Q32). */
-export const sendsEmptyBox = <S>(list: ActionList<S>, thinkingMode: ThinkingMode): boolean =>
-  tellsList(thinkingMode) && listCounts(list).shown > 0;
+export const sendsEmptyBox = <S>(list: ActionList<S>, thinkingMode: ThinkingMode, message: string): boolean =>
+  tellsList(thinkingMode, message) && listCounts(list).shown > 0;
 
 const counted = (quantity: number, name: string) => (quantity > 1 ? fixedEnglish(`${quantity}× ${name}`) : name);
 

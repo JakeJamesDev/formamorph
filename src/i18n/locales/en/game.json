@@ -1639,7 +1639,10 @@
       "recall": "Open the Recall Message",
       "direction": "Open the Direction Message",
       "actionList": "Open the Since Last Turn Message",
-      "effects": "Open the Effects Message"
+      "effects": "Open the Effects Message",
+      "skills": "Open the Skills Message",
+      "inlinePlan": "Open the Inline Plan Message",
+      "turnPlan": "Open the Turn Plan Message"
     },
     "showChip": {
       "systemTemplate": "Show this chip in the System Prompt",
@@ -1649,7 +1652,10 @@
       "recall": "Show this chip in the Recall Message",
       "direction": "Show this chip in the Direction Message",
       "actionList": "Show this chip in the Since Last Turn Message",
-      "effects": "Show this chip in the Effects Message"
+      "effects": "Show this chip in the Effects Message",
+      "skills": "Show this chip in the Skills Message",
+      "inlinePlan": "Show this chip in the Inline Plan Message",
+      "turnPlan": "Show this chip in the Turn Plan Message"
     },
     "contextJump": {
       "narration": "{{hint}}. Click to open the Narration prompt.",
@@ -2794,6 +2800,7 @@
       "replyFormat": "This prompt has no <strong>Reply Format</strong> chip. The AI may answer in a way the game can't read.",
       "itemEffects": "This prompt has no <strong>Item Effects</strong> chip. The AI may count an item's stat changes twice.",
       "skillEffects": "This prompt has no <strong>Skill Effects</strong> chip. The AI may count a Skill's stat changes twice.",
+      "skills": "This prompt has no <strong>Skills</strong> chip. The AI won't know which Skills it can report.",
       "add": "Add {{label}}"
     },
     "readOnly": {
@@ -5704,7 +5711,11 @@
       "replyFormat": "Reply Format",
       "itemEffects": "Item Effects",
       "skillEffects": "Skill Effects",
-      "equipmentSlots": "Equipment Slots"
+      "equipmentSlots": "Equipment Slots",
+      "skills": "Skills",
+      "turnPlan": "Turn Plan",
+      "listedActions": "Listed Actions",
+      "heldEffects": "Held Effects"
     },
     "rows": {
       "statDetail": "Stat Detail",
@@ -7205,7 +7216,10 @@
       "recall": "Recall Message",
       "direction": "Direction Message",
       "actionList": "Since Last Turn Message",
-      "effects": "Effects Message"
+      "effects": "Effects Message",
+      "skills": "Skills Message",
+      "inlinePlan": "Inline Plan Message",
+      "turnPlan": "Turn Plan Message"
     },
     "contextLabels": {
       "condensed": "Memory Recap",

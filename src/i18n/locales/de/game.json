@@ -1634,7 +1634,10 @@
       "recall": "Abruf-Nachricht öffnen",
       "direction": "Regie-Nachricht öffnen",
       "actionList": "Nachricht „Seit dem letzten Zug“ öffnen",
-      "effects": "Effekt-Nachricht öffnen"
+      "effects": "Effekt-Nachricht öffnen",
+      "skills": "Fähigkeiten-Nachricht öffnen",
+      "inlinePlan": "Inline-Plan-Nachricht öffnen",
+      "turnPlan": "Zugplan-Nachricht öffnen"
     },
     "showChip": {
       "systemTemplate": "Diesen Chip im System-Prompt anzeigen",
@@ -1644,7 +1647,10 @@
       "recall": "Diesen Chip in der Abruf-Nachricht anzeigen",
       "direction": "Diesen Chip in der Regie-Nachricht anzeigen",
       "actionList": "Diesen Chip in der Nachricht „Seit dem letzten Zug“ anzeigen",
-      "effects": "Diesen Chip in der Effekt-Nachricht anzeigen"
+      "effects": "Diesen Chip in der Effekt-Nachricht anzeigen",
+      "skills": "Diesen Chip in der Fähigkeiten-Nachricht anzeigen",
+      "inlinePlan": "Diesen Chip in der Inline-Plan-Nachricht anzeigen",
+      "turnPlan": "Diesen Chip in der Zugplan-Nachricht anzeigen"
     },
     "contextJump": {
       "narration": "{{hint}}. Klicke, um den Prompt „Erzählung“ zu öffnen.",
@@ -2772,6 +2778,7 @@
       "replyFormat": "Dieser Prompt hat keinen Chip <strong>Antwortformat</strong>. Die KI antwortet dann womöglich so, dass das Spiel die Antwort nicht lesen kann.",
       "itemEffects": "Dieser Prompt hat keinen Chip <strong>Gegenstandseffekte</strong>. Die KI zählt die Statuswertänderungen eines Gegenstands dann womöglich doppelt.",
       "skillEffects": "Dieser Prompt hat keinen Chip <strong>Fähigkeitseffekte</strong>. Die KI zählt die Statuswertänderungen einer Fähigkeit dann womöglich doppelt.",
+      "skills": "Dieser Prompt hat keinen Chip <strong>Fähigkeiten</strong>. Die KI weiß dann nicht, welche Fähigkeiten sie melden kann.",
       "add": "{{label}} hinzufügen"
     },
     "readOnly": {
@@ -5617,7 +5624,11 @@
       "replyFormat": "Antwortformat",
       "itemEffects": "Gegenstandseffekte",
       "skillEffects": "Fähigkeitseffekte",
-      "equipmentSlots": "Ausrüstungsslots"
+      "equipmentSlots": "Ausrüstungsslots",
+      "skills": "Fähigkeiten",
+      "turnPlan": "Zugplan",
+      "listedActions": "Aufgelistete Aktionen",
+      "heldEffects": "Aktive Effekte"
     },
     "rows": {
       "statDetail": "Statuswert-Details",
@@ -7020,7 +7031,10 @@
       "recall": "Abruf-Nachricht",
       "direction": "Regie-Nachricht",
       "actionList": "Nachricht „Seit dem letzten Zug“",
-      "effects": "Effekt-Nachricht"
+      "effects": "Effekt-Nachricht",
+      "skills": "Fähigkeiten-Nachricht",
+      "inlinePlan": "Inline-Plan-Nachricht",
+      "turnPlan": "Zugplan-Nachricht"
     },
     "contextLabels": {
       "condensed": "Erinnerungsrückblick",

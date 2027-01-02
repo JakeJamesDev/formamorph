@@ -407,6 +407,9 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       oocDirective: settings.oocDirectivePrompt,
       actionList: settings.actionListPrompt,
       effects: settings.effectsPrompt,
+      skills: settings.skillsMessagePrompt,
+      inlinePlan: settings.inlinePlanPrompt,
+      turnPlan: settings.turnPlanPrompt,
       // This session's opening, resolved: an old save's history holds the sentinel rather than the text.
       openingCue: port.openingCue(),
       choices: resolveWorldPrompt(worldOverview, 'choices', settings.choicesPrompt, declinedWorldPrompts),

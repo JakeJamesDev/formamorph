@@ -1659,7 +1659,10 @@
       "recall": "Abrir el mensaje de recuerdo",
       "direction": "Abrir el mensaje de dirección",
       "actionList": "Abrir el mensaje desde el último turno",
-      "effects": "Abrir el mensaje de efectos"
+      "effects": "Abrir el mensaje de efectos",
+      "skills": "Abrir el mensaje de habilidades",
+      "inlinePlan": "Abrir el mensaje del plan en línea",
+      "turnPlan": "Abrir el mensaje del plan del turno"
     },
     "showChip": {
       "systemTemplate": "Mostrar este chip en el prompt del sistema",
@@ -1669,7 +1672,10 @@
       "recall": "Mostrar este chip en el mensaje de recuerdo",
       "direction": "Mostrar este chip en el mensaje de dirección",
       "actionList": "Mostrar este chip en el mensaje desde el último turno",
-      "effects": "Mostrar este chip en el mensaje de efectos"
+      "effects": "Mostrar este chip en el mensaje de efectos",
+      "skills": "Mostrar este chip en el mensaje de habilidades",
+      "inlinePlan": "Mostrar este chip en el mensaje del plan en línea",
+      "turnPlan": "Mostrar este chip en el mensaje del plan del turno"
     },
     "contextJump": {
       "narration": "{{hint}}. Haz clic para abrir el prompt de narración.",
@@ -2823,6 +2829,7 @@
       "replyFormat": "Este prompt no tiene el chip <strong>Formato de respuesta</strong>. Puede que la IA responda de una forma que el juego no pueda leer.",
       "itemEffects": "Este prompt no tiene el chip <strong>Efectos de objetos</strong>. Puede que la IA cuente dos veces los cambios de estadísticas de un objeto.",
       "skillEffects": "Este prompt no tiene el chip <strong>Efectos de habilidades</strong>. Puede que la IA cuente dos veces los cambios de estadísticas de una habilidad.",
+      "skills": "Este prompt no tiene el chip <strong>Habilidades</strong>. La IA no sabrá qué habilidades puede indicar.",
       "add": "Agregar {{label}}"
     },
     "readOnly": {
@@ -5693,7 +5700,11 @@
       "replyFormat": "Formato de respuesta",
       "itemEffects": "Efectos de objetos",
       "skillEffects": "Efectos de habilidades",
-      "equipmentSlots": "Ranuras de equipo"
+      "equipmentSlots": "Ranuras de equipo",
+      "skills": "Habilidades",
+      "turnPlan": "Plan del turno",
+      "listedActions": "Acciones listadas",
+      "heldEffects": "Efectos activos"
     },
     "rows": {
       "statDetail": "Detalle de estadísticas",
@@ -7129,7 +7140,10 @@
       "recall": "Mensaje de recuerdo",
       "direction": "Mensaje de dirección",
       "actionList": "Mensaje desde el último turno",
-      "effects": "Mensaje de efectos"
+      "effects": "Mensaje de efectos",
+      "skills": "Mensaje de habilidades",
+      "inlinePlan": "Mensaje del plan en línea",
+      "turnPlan": "Mensaje del plan del turno"
     },
     "contextLabels": {
       "condensed": "Recapitulación de memoria",

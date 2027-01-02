@@ -397,7 +397,24 @@ export const EQUIPMENT_SLOTS_CHIP = '<EQUIPMENT SLOTS>';
 const ITEM_EFFECTS: PromptVariable = { token: ITEM_EFFECTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.itemEffects); }, color: HIGHLIGHT_PALETTE[13], affixable: true };
 const SKILL_EFFECTS: PromptVariable = { token: SKILL_EFFECTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.skillEffects); }, color: HIGHLIGHT_PALETTE[14], affixable: true };
 const EQUIPMENT_SLOTS: PromptVariable = { token: EQUIPMENT_SLOTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.equipmentSlots); }, color: HIGHLIGHT_PALETTE[6], affixable: true };
+
+/** The tokens of the Locked Chips in the narration's messages. Skills is also in the Director's message and the Skill Updates prompt. */
+export const SKILLS_CHIP = '<SKILLS>';
+export const TURN_PLAN_CHIP = '<TURN PLAN>';
+export const LISTED_ACTIONS_CHIP = '<LISTED ACTIONS>';
+export const HELD_EFFECTS_CHIP = '<HELD EFFECTS>';
+// Each request fills Skills in its own form: how every Skill would turn out, or the names a reply picks from.
+const SKILLS: PromptVariable = { token: SKILLS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.skills); }, color: HIGHLIGHT_PALETTE[14], affixable: true };
+const TURN_PLAN: PromptVariable = { token: TURN_PLAN_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.turnPlan); }, color: HIGHLIGHT_PALETTE[11], affixable: true };
+const LISTED_ACTIONS: PromptVariable = { token: LISTED_ACTIONS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.listedActions); }, color: HIGHLIGHT_PALETTE[8], affixable: true };
+const HELD_EFFECTS: PromptVariable = { token: HELD_EFFECTS_CHIP, get label() { return i18n.t(($) => $.game.promptVariables.chips.heldEffects); }, color: HIGHLIGHT_PALETTE[15], affixable: true };
 /* eslint-enable no-restricted-syntax */
+
+/** The chips each of the narration's messages after the user message offers: the one that holds its data. */
+export const SKILLS_MESSAGE_VARIABLES: PromptVariable[] = [SKILLS];
+export const TURN_PLAN_MESSAGE_VARIABLES: PromptVariable[] = [TURN_PLAN];
+export const ACTION_LIST_MESSAGE_VARIABLES: PromptVariable[] = [LISTED_ACTIONS];
+export const EFFECTS_MESSAGE_VARIABLES: PromptVariable[] = [HELD_EFFECTS];
 
 /** The chips the now-line message offers. All ordinary chips: the wording that used to be welded into
  *  bespoke `<SCENE …>` tokens now lives in each placement's prefix/suffix, so it can be reworded. */
@@ -407,7 +424,7 @@ export const NOW_LINE_VARIABLES: PromptVariable[] = [LOCATION, ENTITIES, TIME, N
 export const ALL_PROMPT_VARIABLES: PromptVariable[] = [
   WORLD, STATS, TRAITS, PERSONA, LOCATION, ENTITIES, INVENTORY, EFFECTS, NOTES, DICTIONARY, LENGTH, MARKDOWN, ACTIVE_CHARACTER, PLAYER_ACTION, NARRATION, CHARACTER, SUBJECT,
   TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, MOVE_OPTIONS, MOVE_STATE, REPLY_FORMAT,
-  ITEM_EFFECTS, SKILL_EFFECTS, EQUIPMENT_SLOTS,
+  ITEM_EFFECTS, SKILL_EFFECTS, EQUIPMENT_SLOTS, SKILLS, TURN_PLAN, LISTED_ACTIONS, HELD_EFFECTS,
 ];
 
 /** The context chips every system prompt can reference; GameViewer substitutes them uniformly. */
@@ -438,14 +455,14 @@ export const PROMPT_KIND_VARIABLES: Record<PromptKind, PromptVariable[]> = {
   scenetags: [...CONTEXT_VARS],
   discover: [...CONTEXT_VARS],
   inventory: [...CONTEXT_VARS, EQUIPMENT_SLOTS],
-  skilluses: [...CONTEXT_VARS],
+  skilluses: [...CONTEXT_VARS, SKILLS],
 };
 
 /** Variables offered by the editable user-message templates (the per-turn runtime values the code
  *  substitutes). Narration's template is just the action by default — its chip list is deliberately
  *  minimal, since anything added there rides the prompt's highest-recency slot. */
 export const PROMPT_KIND_USER_VARIABLES: Partial<Record<PromptKind, PromptVariable[]>> = {
-  narration: [PLAYER_ACTION],
+  narration: [PLAYER_ACTION, SKILLS, TURN_PLAN],
   choices: [PLAYER_ACTION, NARRATION],
   statpick: [NARRATION],
   itempick: [PLAYER_ACTION, NARRATION],
@@ -455,7 +472,7 @@ export const PROMPT_KIND_USER_VARIABLES: Partial<Record<PromptKind, PromptVariab
   narratedmove: [PLAYER_ACTION, NARRATION],
   entitylocation: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
   summary: [PLAYER_ACTION, NARRATION],
-  director: [PLAYER_ACTION, NARRATION],
+  director: [PLAYER_ACTION, NARRATION, SKILLS],
   timepassed: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],
   timeopening: [PLAYER_ACTION, NARRATION],
   weather: [PLAYER_ACTION, NARRATION, REPLY_FORMAT],

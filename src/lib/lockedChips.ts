@@ -2,7 +2,8 @@
 import type { PromptTextKey, PromptValues } from './promptPresets';
 import { templateChipKeys } from './promptTemplate';
 import {
-  EQUIPMENT_SLOTS_CHIP, ITEM_EFFECTS_CHIP, REPLY_FORMAT_CHIP, SKILL_EFFECTS_CHIP, chipTokenKey, joinToken,
+  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_EFFECTS_CHIP, LISTED_ACTIONS_CHIP, REPLY_FORMAT_CHIP, SKILL_EFFECTS_CHIP, SKILLS_CHIP,
+  chipTokenKey, joinToken,
 } from './promptVariables';
 import { fixedEnglish } from './fixedEnglish';
 
@@ -13,6 +14,8 @@ interface ChipPlacement {
   chip: string;
   /** Leaves an empty prompt empty, which keeps its request off. A prompt of spaces alone is still sent. */
   keepEmpty?: true;
+  /** Puts the chip alone in a blank text, in place of the blank space. */
+  aloneWhenBlank?: true;
 }
 
 // A note's blank line is part of its Prepend, so a chip with no data sends nothing at all.
@@ -69,6 +72,12 @@ const STEPS: readonly (readonly ChipPlacement[])[] = [
     { field: 'statUpdatesPrompt', gap: '', chip: SKILL_EFFECTS_NOTE },
     { field: 'inventoryPrompt', gap: '', chip: EQUIPMENT_SLOTS_NOTE, keepEmpty: true },
   ],
+  [
+    { field: 'actionListPrompt', gap: '\n', chip: LISTED_ACTIONS_CHIP, aloneWhenBlank: true },
+    { field: 'effectsPrompt', gap: '\n', chip: HELD_EFFECTS_CHIP, aloneWhenBlank: true },
+    { field: 'directorUserPrompt', gap: '', chip: joinToken({ base: SKILLS_CHIP, pre: '\n\n' }) },
+    { field: 'skillUsesPrompt', gap: '\n\n', chip: SKILLS_CHIP, keepEmpty: true },
+  ],
 ];
 
 /** The number of placement steps, which every save writes as the stored preset list's mark. */
@@ -81,10 +90,11 @@ export const LOCKED_CHIP_MARK = STEPS.length;
  */
 export function placeLockedChips<T extends Partial<PromptValues>>(values: T, mark = 0): T {
   const placed: Partial<PromptValues> = { ...values };
-  for (const { field, gap, chip, keepEmpty } of STEPS.slice(mark).flat()) {
+  for (const { field, gap, chip, keepEmpty, aloneWhenBlank } of STEPS.slice(mark).flat()) {
     const text = placed[field];
     if (typeof text !== 'string' || (keepEmpty && text === '')) continue;
-    if (!templateChipKeys(text).has(chipTokenKey(chip))) placed[field] = `${text}${gap}${chip}`;
+    if (templateChipKeys(text).has(chipTokenKey(chip))) continue;
+    placed[field] = aloneWhenBlank && !text.trim() ? chip : `${text}${gap}${chip}`;
   }
   return placed as T;
 }

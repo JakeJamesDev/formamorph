@@ -1,6 +1,7 @@
 // Narration A/B helpers: the selected arm's request spliced from a captured one, the runtime state a captured
 // prompt shows, and the blind fact-error batches. Pure, so the probe and its tests share them.
-import { defaultRecapUserPrompt, planDirective } from '@/components/game/GamePrompts';
+import { defaultRecapUserPrompt } from '@/components/game/GamePrompts';
+import { planDirective } from './sent-prompts';
 import { preHSystemPrompt, shippedRosterChip } from './preLayoutH';
 import type { SelectedRecord } from '@/lib/contextSelection';
 import { NOT_HERE_LINE, NOT_HERE_SUFFIX } from '@/lib/locationContext';

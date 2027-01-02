@@ -407,7 +407,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const systemPrompt = resolveWorldPrompt(gameData.worldOverview, 'narration', settings.systemPrompt, declinedWorldPrompts);
     const narrationAnswerCap = narrationBudgetOf({ settings, aiSnapshot }).answerCap;
     const memoryLimit = settings.limitMemories ? settings.memoryLimit : null;
-    const tellsActionList = tellsList(thinkingMode);
+    const tellsActionList = tellsList(thinkingMode, settings.actionListPrompt);
     const effectiveNotes = turnReads.effectiveNotes(sentStore);
     const worldScriptsChangeChoices = scriptsChangeChoices({
       scripts: gameData.worldScripts, stats: gameData.stats, statGroups: gameData.statGroups, traits: gameData.traits,
@@ -1400,7 +1400,8 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
   /** Sends the action box, or the shown list entries when thinking off tells them (Q11, Q32). */
   const handleSendAction = () => {
     const input = viewStore.get('playerInput').trim();
-    const sendsEmpty = sendsEmptyBox(playStore.get('actionList'), port.startValues().reads.settings.thinkingMode);
+    const { thinkingMode, actionListPrompt } = port.startValues().reads.settings;
+    const sendsEmpty = sendsEmptyBox(playStore.get('actionList'), thinkingMode, actionListPrompt);
     // A scene render holds the turn as well as the input: the model and the image server share one card.
     if ((!input && !sendsEmpty) || playStore.get('isWaitingForAI') || viewStore.get('sceneImageJob')) return;
     void send(input, { attachments: viewStore.get('pendingAttachments') });

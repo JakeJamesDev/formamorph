@@ -86,11 +86,11 @@ The player's action is the turn's first beat, written as it happens - an action 
 // Narration → Messages). Evidence bar: ooc-probe.mjs.
 export const defaultOocDirectivePrompt = `The square-bracketed text in the action is the author directing the scene, not something the player's character says or does: make this turn go the way it directs, and keep the story's prose free of it.`;
 
-/** The line above the panel actions a turn tells the narrator, one per line under it. */
+/** The line above the panel actions a turn tells the narrator. Placement puts the Listed Actions chip under it. */
 export const defaultActionListPrompt = `Just before this action, the player character did the following. Open this turn by showing each one on the page, in this order:`;
 
 // Background framing with no request to show them; evidence bar: timed-modifier-probe.cli.ts.
-/** The line above the player's own Effects, one per line under it. */
+/** The line above the player's own Effects. Placement puts the Held Effects chip under it. */
 export const defaultEffectsPrompt = `Still acting on the player character, for when the action meets what one of them changes:`;
 
 /** True when a player action carries an OOC square-bracket directive (used to gate the rider). */
@@ -349,7 +349,7 @@ export const defaultFocusClassifierUserPrompt = `<PLAYER ACTION|format=markdown|
 // fusion of the staged director (Scene + Cast) and storyboarder (Beats). Its job is narration-to-narration
 // continuity: carry established objects/positions forward, keep/add/drop the cast honestly, and name each
 // member so the plan's Cast can be parsed (parseDirectorCast) into the turn's scene list. Output is injected
-// as private stage directions (planDirective); the player never sees it.
+// as private stage directions (the Turn Plan Message); the player never sees it.
 export const defaultThinkingPrompt = `You are the continuity planner for an interactive story. Before the scene is written, you set the stage the narrator then plays out: who is here, exactly how they are placed, and the grounded beats - action and spoken words alike - that follow from the player's action. You never write the narration itself, and you never decide whether the player's own action succeeds - the narrator judges that.
 <WORLD DESCRIPTION|format=markdown|header="Game World">\
 <TRAITS DESCRIPTION|markdown|header="Global Traits">\
@@ -522,11 +522,12 @@ export const defaultWeatherUserPrompt = `<PLAYER ACTION|format=markdown|header="
 <NARRATION|format=markdown|header="What happened">
 What is the weather at the end of this passage?`;
 
-// Appended to the game-text prompt for inline thinking (thinkingMode === 'inline'). The <think>
-// block is stripped from the narration before the player sees it.
-export const INLINE_THINKING_DIRECTIVE = `
+/** The message with how each Skill would turn out. The block opens with its own instructions. */
+export const defaultSkillsMessagePrompt = '<SKILLS>';
 
-Before the narration, think privately inside a <think>...</think> block. Plan this turn as three or four terse bullets:
+// Ends the game-text request for inline thinking (thinkingMode === 'inline'). The <think>
+// block is stripped from the narration before the player sees it.
+export const defaultInlinePlanPrompt = `Before the narration, think privately inside a <think>...</think> block. Plan this turn as three or four terse bullets:
 - who is present and what each of them wants right now
 - what each of them knows, and what they do not
 - the state carried from last turn - positions, injuries, mood, anything unfinished
@@ -538,9 +539,7 @@ Keep the bullets clipped, like notes to yourself, not prose. The player never se
 // system prompt. This keeps the plan salient (recency) and leaves the authored system prompt untouched.
 // The wrapper frames the plan as stage directions to the narrator, so it reads as separate from the
 // player's action on the same turn (the player supplied only the action, not these notes).
-export function planDirective(plan: string): string {
-  return `\n\nRough notes on what happens this turn (not words the player spoke) - write the scene from them as flowing second-person prose in your own words, expanding and voicing the characters' dialogue freshly rather than reciting the notes. The notes decide what happens: whatever they settle, answer, or finish this turn stays that way on the page. They are private scaffolding - never repeat their labels, lists, or headings on the page.\n${plan}`;
-}
+export const defaultTurnPlanPrompt = `<TURN PLAN|pre="Rough notes on what happens this turn (not words the player spoke) - write the scene from them as flowing second-person prose in your own words, expanding and voicing the characters' dialogue freshly rather than reciting the notes. The notes decide what happens: whatever they settle, answer, or finish this turn stays that way on the page. They are private scaffolding - never repeat their labels, lists, or headings on the page.\n">`;
 
 // The "staged" thinking pipeline (thinkingMode === 'staged') runs three planning passes before
 // game-text: the director picks the cast + continuation, each character states its motivation, and the
@@ -681,6 +680,9 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   oocDirectivePrompt: defaultOocDirectivePrompt,
   actionListPrompt: defaultActionListPrompt,
   effectsPrompt: defaultEffectsPrompt,
+  skillsMessagePrompt: defaultSkillsMessagePrompt,
+  inlinePlanPrompt: defaultInlinePlanPrompt,
+  turnPlanPrompt: defaultTurnPlanPrompt,
   choicesPrompt: defaultChoicesPrompt,
   statPickPrompt: defaultStatPickPrompt,
   statUpdatesPrompt: defaultStatUpdatesPrompt,

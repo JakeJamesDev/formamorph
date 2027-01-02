@@ -16,6 +16,17 @@ const ITEMS = '<ITEM EFFECTS>';
 const SKILLS = '<SKILL EFFECTS>';
 const SLOTS = '<EQUIPMENT SLOTS>';
 
+const SKILL_LIST = '<SKILLS>';
+const PLAN = '<TURN PLAN>';
+const LISTED = '<LISTED ACTIONS>';
+const HELD = '<HELD EFFECTS>';
+
+/** Each prompt text with a chip of the narration's messages. */
+const MESSAGES: readonly (readonly [field: PromptTextKey, chip: string])[] = [
+  ['actionListPrompt', LISTED], ['effectsPrompt', HELD], ['skillsMessagePrompt', SKILL_LIST], ['directorUserPrompt', SKILL_LIST],
+  ['skillUsesPrompt', SKILL_LIST], ['turnPlanPrompt', PLAN],
+];
+
 /** Each prompt text with note chips at its end, in order. */
 const NOTES: readonly (readonly [field: PromptTextKey, chips: readonly string[]])[] = [
   ['statPickPrompt', [ITEMS, SKILLS]], ['statUpdatesPrompt', [ITEMS, SKILLS]], ['inventoryPrompt', [SLOTS]],
@@ -76,6 +87,8 @@ describe('placing the Locked Chips', () => {
     expect(offering(PROMPT_KIND_VARIABLES, SKILLS)).toEqual(['statpick', 'statupdates']);
     expect(offering(PROMPT_KIND_VARIABLES, SLOTS)).toEqual(['inventory']);
     for (const chip of [ITEMS, SKILLS, SLOTS]) expect(offering(PROMPT_KIND_USER_VARIABLES, chip)).toEqual([]);
+    expect([SKILL_LIST, PLAN, LISTED, HELD].map((chip) => offering(PROMPT_KIND_VARIABLES, chip))).toEqual([['skilluses'], [], [], []]);
+    expect([SKILL_LIST, PLAN, LISTED, HELD].map((chip) => offering(PROMPT_KIND_USER_VARIABLES, chip))).toEqual([['director', 'narration'], ['narration'], [], []]);
   });
 
   it('leaves a prompt that already holds the chip, wherever it sits', () => {
@@ -86,6 +99,15 @@ describe('placing the Locked Chips', () => {
   it('leaves a note chip the author reworded or left bare', () => {
     const own = { statUpdatesPrompt: '<SKILL EFFECTS>\nTrack.<ITEM EFFECTS|pre="\n\nSkip: ">', inventoryPrompt: 'Sort.\n<EQUIPMENT SLOTS|post=" fit.">' };
     expect(placeLockedChips(own)).toEqual(own);
+  });
+
+  it.each(BUILTIN_PRESETS.map(({ id }) => id))('puts one chip in each of the narration’s messages of the built-in %s preset', (id) => {
+    for (const [field, chip] of MESSAGES) expect([field, tokensOf(BUILTIN_VALUES[id][field], chip).length]).toEqual([field, 1]);
+  });
+
+  it('puts a list under the author’s line, and alone in a blank message', () => {
+    expect(placeLockedChips({ actionListPrompt: 'Since then:', effectsPrompt: '' })).toEqual({ actionListPrompt: `Since then:\n${LISTED}`, effectsPrompt: HELD });
+    expect(placeLockedChips({ actionListPrompt: ' \n', effectsPrompt: 'On you:' })).toEqual({ actionListPrompt: LISTED, effectsPrompt: `On you:\n${HELD}` });
   });
 
   it('adds no field the preset lacks', () => {
@@ -139,7 +161,7 @@ describe('a deleted chip stays deleted after a reload', () => {
     ['a downloaded preset', () => setActive(putDownloadedPreset(emptyStore, 'p1', { ...imported(), name: 'Downloaded', sourceId: 'listing' }), 'p1')],
   ];
 
-  const placements = [...FIELDS.map((field) => [field, CHIP] as const), ...NOTES.flatMap(([field, chips]) => chips.map((chip) => [field, chip] as const))];
+  const placements = [...MESSAGES, ...FIELDS.map((field) => [field, CHIP] as const), ...NOTES.flatMap(([field, chips]) => chips.map((chip) => [field, chip] as const))];
 
   it.each(origins)('%s', (_origin, build) => {
     for (const [field, chip] of placements) {

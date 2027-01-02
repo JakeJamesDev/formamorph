@@ -27,7 +27,7 @@ import { useDevRoute } from '@/lib/devRouter';
 import { Row, CheckRow, Section, HintInfo, ValueSlider, SettingsNote } from '@/components/SettingsRows';
 import { MIN_EDITOR_AUTO_SAVE_IDLE_S, MAX_EDITOR_AUTO_SAVE_IDLE_S, EDITOR_AUTO_SAVE_IDLE_STEP_S } from '@/contexts/settingsDefaults';
 import { formatPause } from '@/lib/formatPause';
-import { settingsCopy, settingsButtons, settingsConfirms, settingsNotes } from '@/components/modals/settingsCopy';
+import { settingsCopy, settingsButtons, settingsConfirms, settingsNotes, settingsOptions } from '@/components/modals/settingsCopy';
 import { rowCopy } from '@/components/modals/settingsRowCopy';
 import TagField from '@/components/prompt/TagField';
 import { reasoningRuledOut, toolsSupported, defaultPromptReasoningSetting, resolveReasoningBudgetPct, nativeReasoningSuppressed, type PromptReasoningSetting } from '@/lib/reasoningEffort';
@@ -56,7 +56,7 @@ import type { MessageField, PromptJumpTarget } from '@/lib/promptJump';
 import { revealEditorChip, cancelEditorReveals } from '@/lib/editorFieldFocus';
 import type { AnatomyViewMode } from '@/components/game/RequestAnatomyView';
 import { RequestAnatomyPanel } from './RequestAnatomyPanel';
-import { replyFormatPreviewValue } from '@/lib/anatomyPreview';
+import { replyFormatPreviewValue, skillsPreviewValue } from '@/lib/anatomyPreview';
 import { Settings } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogTitleRow } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -72,7 +72,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectSeparator, SelectGroup, SelectLabel } from "@/components/ui/select";
 import PromptField from '../prompt/PromptField';
-import { PROMPT_KIND_VARIABLES, PROMPT_KIND_USER_VARIABLES, NOW_LINE_VARIABLES, REPLY_FORMAT_CHIP, SUBJECT, type PromptVariable } from '@/lib/promptVariables';
+import { PROMPT_KIND_VARIABLES, PROMPT_KIND_USER_VARIABLES, NOW_LINE_VARIABLES, ACTION_LIST_MESSAGE_VARIABLES, EFFECTS_MESSAGE_VARIABLES, SKILLS_MESSAGE_VARIABLES, TURN_PLAN_MESSAGE_VARIABLES, REPLY_FORMAT_CHIP, SKILLS_CHIP, SUBJECT, type PromptVariable } from '@/lib/promptVariables';
+import { modeSkipsMessage, type SkippableMessage } from '@/lib/narrationMessages';
+import { MessageSkipNote } from './MessageSkipNote';
 import { defaultPromptSampler } from '@/lib/promptSamplers';
 import { numInput } from '@/lib/numInput';
 import { MAX_AUTOSAVE_SLOTS } from '@/lib/autosave';
@@ -90,7 +92,7 @@ import type { HostedState } from '@/lib/hostedAi/hostedState';
 import { showExhaustedNotice, showWarningNotice } from './hostedNotices';
 
 import { ReadOnlyNotice } from '@/components/prompt/ReadOnlyNotice';
-import { MissingReplyFormatNotice } from '@/components/prompt/MissingChipNotice';
+import { MissingReplyFormatNotice, MissingSkillsNotice } from '@/components/prompt/MissingChipNotice';
 import { PromptCompareDialog } from '@/components/prompt/PromptCompareDialog';
 import { DevChipOptions } from '@/components/prompt/DevChipOptions';
 import { PromptOptionsReset } from '@/components/prompt/PromptOptionsReset';
@@ -145,6 +147,26 @@ type EditablePrompt = { value: string; def: string; set: (s: string) => void; va
 const NO_VARIABLES: PromptVariable[] = [];
 const NO_VARIABLES_VOCABULARY = promptVocabulary(NO_VARIABLES);
 const NOW_LINE_VOCABULARY = promptVocabulary(NOW_LINE_VARIABLES);
+const ACTION_LIST_MESSAGE_VOCABULARY = promptVocabulary(ACTION_LIST_MESSAGE_VARIABLES);
+const EFFECTS_MESSAGE_VOCABULARY = promptVocabulary(EFFECTS_MESSAGE_VARIABLES);
+const SKILLS_MESSAGE_VOCABULARY = promptVocabulary(SKILLS_MESSAGE_VARIABLES);
+const TURN_PLAN_MESSAGE_VOCABULARY = promptVocabulary(TURN_PLAN_MESSAGE_VARIABLES);
+
+/** One field of Narration's Messages view. */
+interface MessageFieldRow {
+  key: MessageField;
+  label: string;
+  description: string;
+  sentWhen: string;
+  info: string;
+  value: string;
+  set: (value: string) => void;
+  def: string;
+  variables?: PromptVariable[];
+  vocabulary: typeof NO_VARIABLES_VOCABULARY;
+  /** The current Thinking mode leaves this message out. */
+  skipped?: boolean;
+}
 const NARRATION_VOCABULARY = promptVocabulary(PROMPT_KIND_VARIABLES.narration);
 
 /** What the Model trigger shows for a NovelAI preset with no model set — the id the provider falls back to. */
@@ -471,6 +493,12 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     setActionListPrompt,
     effectsPrompt,
     setEffectsPrompt,
+    skillsMessagePrompt,
+    setSkillsMessagePrompt,
+    inlinePlanPrompt,
+    setInlinePlanPrompt,
+    turnPlanPrompt,
+    setTurnPlanPrompt,
     choicesUserPrompt,
     setChoicesUserPrompt,
     statUpdatesUserPrompt,
@@ -920,9 +948,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   // The rail's groups, with prompts whose feature is off already removed.
   const railGroups = visibleGroups(promptAvailable);
   const userPrompts: Record<string, EditablePrompt> = {
-    // Narration's user template applies only with thinking off (GameViewer guard); hide the editor
-    // in other modes so a change there can't silently do nothing.
-    ...(thinkingMode === 'off' ? { narration: { value: narrationUserPrompt, set: setNarrationUserPrompt, def: styledDefaults.narrationUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.narration ?? NO_VARIABLES } } : {}),
+    narration: { value: narrationUserPrompt, set: setNarrationUserPrompt, def: styledDefaults.narrationUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.narration ?? NO_VARIABLES },
     choices: { value: choicesUserPrompt, set: setChoicesUserPrompt, def: styledDefaults.choicesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.choices ?? NO_VARIABLES },
     statpick: { value: statPickUserPrompt, set: setStatPickUserPrompt, def: styledDefaults.statPickUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.statpick ?? NO_VARIABLES },
     statupdates: { value: statUpdatesUserPrompt, set: setStatUpdatesUserPrompt, def: styledDefaults.statUpdatesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.statupdates ?? NO_VARIABLES },
@@ -950,42 +976,56 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   const nowAvailable = recapAvailable;
   // The recall line rides only while Scene Recall is on — same hide-with-the-feature rule as the recap.
   const recallAvailable = activePromptTab === 'narration' && memoryDigests && sceneRecall;
-  // The direction rider and the Since Last Turn lines ride only with thinking off (same guard as the User template).
-  const thinkingOffMessages = activePromptTab === 'narration' && thinkingMode === 'off';
-  // The Messages view stacks whichever of the conditional narration lines are live.
-  const messagesAvailable = recapAvailable || nowAvailable || recallAvailable || thinkingOffMessages;
+  const messagesAvailable = activePromptTab === 'narration';
   const showingMessages = promptView === 'messages' && messagesAvailable;
-  // The stacked fields the Messages view renders — one per live line, each with its own reset.
-  const messageFields = [
+  const skipsMessage = (message: SkippableMessage, text: string) => modeSkipsMessage(thinkingMode, message, text);
+  const skipNote = <MessageSkipNote mode={settingsOptions().thinking.find(({ value }) => value === thinkingMode)?.label ?? ''} />;
+  // The stacked fields the Messages view renders, each with its own reset.
+  const messageFields: MessageFieldRow[] = [
     ...(recapAvailable ? [{
-      key: 'recap', ...settingsCopy().recapMessage,
+      key: 'recap' as const, ...settingsCopy().recapMessage,
       value: recapUserPrompt, set: setRecapUserPrompt, def: styledDefaults.recapUserPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     }] : []),
     ...(nowAvailable ? [{
-      key: 'now', ...settingsCopy().nowMessage,
+      key: 'now' as const, ...settingsCopy().nowMessage,
       value: nowLinePrompt, set: setNowLinePrompt, def: styledDefaults.nowLinePrompt,
       variables: NOW_LINE_VARIABLES, vocabulary: NOW_LINE_VOCABULARY,
     }] : []),
     ...(recallAvailable ? [{
-      key: 'recall', ...settingsCopy().recallMessage,
+      key: 'recall' as const, ...settingsCopy().recallMessage,
       value: rehydrateUserPrompt, set: setRehydrateUserPrompt, def: styledDefaults.rehydrateUserPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     }] : []),
-    ...(thinkingOffMessages ? [{
+    {
       key: 'direction', ...settingsCopy().directionMessage,
       value: oocDirectivePrompt, set: setOocDirectivePrompt, def: styledDefaults.oocDirectivePrompt,
-      variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
-    }] : []),
-    ...(thinkingOffMessages ? [{
+      variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY, skipped: skipsMessage('direction', oocDirectivePrompt),
+    },
+    {
       key: 'action-list', ...settingsCopy().actionListMessage,
       value: actionListPrompt, set: setActionListPrompt, def: styledDefaults.actionListPrompt,
-      variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
-    }] : []),
-    ...(thinkingOffMessages ? [{
+      variables: ACTION_LIST_MESSAGE_VARIABLES, vocabulary: ACTION_LIST_MESSAGE_VOCABULARY, skipped: skipsMessage('action-list', actionListPrompt),
+    },
+    {
       key: 'effects', ...settingsCopy().effectsMessage,
       value: effectsPrompt, set: setEffectsPrompt, def: styledDefaults.effectsPrompt,
+      variables: EFFECTS_MESSAGE_VARIABLES, vocabulary: EFFECTS_MESSAGE_VOCABULARY, skipped: skipsMessage('effects', effectsPrompt),
+    },
+    {
+      key: 'skills', ...settingsCopy().skillsMessage,
+      value: skillsMessagePrompt, set: setSkillsMessagePrompt, def: styledDefaults.skillsMessagePrompt,
+      variables: SKILLS_MESSAGE_VARIABLES, vocabulary: SKILLS_MESSAGE_VOCABULARY,
+    },
+    ...(thinkingMode === 'inline' ? [{
+      key: 'inline-plan' as const, ...settingsCopy().inlinePlanMessage,
+      value: inlinePlanPrompt, set: setInlinePlanPrompt, def: styledDefaults.inlinePlanPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
+    }] : []),
+    ...(thinkingMode === 'precall' || thinkingMode === 'staged' ? [{
+      key: 'turn-plan' as const, ...settingsCopy().turnPlanMessage,
+      value: turnPlanPrompt, set: setTurnPlanPrompt, def: styledDefaults.turnPlanPrompt,
+      variables: TURN_PLAN_MESSAGE_VARIABLES, vocabulary: TURN_PLAN_MESSAGE_VOCABULARY,
     }] : []),
   ];
   // A chip jump lands on the editor holding it; the reveal waits out that editor's mount on its own.
@@ -1033,6 +1073,9 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
       oocDirective: oocDirectivePrompt,
       actionList: actionListPrompt,
       effects: effectsPrompt,
+      skills: skillsMessagePrompt,
+      inlinePlan: inlinePlanPrompt,
+      turnPlan: turnPlanPrompt,
       // The hub draws a mid-story turn, so the opening cue is along for the shape only.
       openingCue: OPENING_SCENE_CUE,
       discoverEntity: discoverEntityPrompt,
@@ -1066,15 +1109,19 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     systemPrompt, recapUserPrompt, nowLinePrompt, rehydrateUserPrompt,
     locationChangePromptText, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, thinkingPrompt, directorPrompt, directorUserPrompt,
     characterPrompt, storyboardPrompt, narrationUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt,
+    skillsMessagePrompt, inlinePlanPrompt, turnPlanPrompt,
     choicesPrompt, choicesUserPrompt, statPickPrompt, statPickUserPrompt, statUpdatesPrompt, statUpdatesUserPrompt, statTextPrompts,
     summaryPrompt, summaryUserPrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, diaryPrompt, sceneTagsPrompt, sceneTagsUserPrompt,
     discoverEntityPrompt, discoverEntityUserPrompt, inventoryPrompt, inventoryUserPrompt, itemPickPrompt, itemPickUserPrompt,
     skillUsesPrompt, skillUsesUserPrompt,
   ]);
-  // The Reply Format chip's value belongs to one text of one prompt, so the open editor layers its own over the pool.
-  const replyFormatValues = useMemo(
-    () => layerValues(effectivePreviewValues, replyFormatPreviewValue(activePromptTab, showingUser ? 'user' : 'system', hubPrompts, hubSettings)),
+  // Reply Format and Skills read differently per prompt, so the open editor layers its own values over the pool.
+  const editorPreviewValues = useMemo(
+    () => layerValues(effectivePreviewValues, {
+      ...replyFormatPreviewValue(activePromptTab, showingUser ? 'user' : 'system', hubPrompts, hubSettings),
+      ...skillsPreviewValue(activePromptTab),
+    }),
     [effectivePreviewValues, activePromptTab, showingUser, hubPrompts, hubSettings],
   );
 
@@ -1091,9 +1138,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     ? { name: t(($) => $.settings.settingsModal.messageName, { label: selectedPrompt.label }), ...activeUserPrompt }
     : { name: t(($) => $.settings.settingsModal.promptName, { label: selectedPrompt.label }), ...selectedPrompt };
   // A prompt that is off sends nothing, so nothing is missing from it.
-  const replyFormatNotice = lacksShippedChip(footerPrompt.value, footerPrompt.def, REPLY_FORMAT_CHIP)
-    && !promptIsOff(activePromptTab, (tab) => editablePrompts[tab].value)
-    && <MissingReplyFormatNotice shipped={footerPrompt.def} />;
+  const lacksChip = (chip: string) => lacksShippedChip(footerPrompt.value, footerPrompt.def, chip)
+    && !promptIsOff(activePromptTab, (tab) => editablePrompts[tab].value);
+  const replyFormatNotice = lacksChip(REPLY_FORMAT_CHIP) && <MissingReplyFormatNotice shipped={footerPrompt.def} />;
+  const skillsNotice = activePromptTab === 'skilluses' && lacksChip(SKILLS_CHIP) && <MissingSkillsNotice shipped={footerPrompt.def} />;
   const footerVocabulary = useMemo(() => promptVocabulary(footerPrompt.variables), [footerPrompt.variables]);
 
   // Verbatim-turns control for the active prompt, shown once in the footer (like Reset).
@@ -1840,6 +1888,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                           {/* Read before the template: when this message is sent is runtime-conditional,
                               so it can't be inferred from the field being visible. */}
                           <Hint className="italic">{f.sentWhen}</Hint>
+                          {f.skipped && skipNote}
                           <PromptField
                             value={f.value}
                             onChange={f.set}
@@ -1869,6 +1918,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
+                    // Below the editor, so the text holds still when typing a chip shows or hides the note.
+                    notice={showingUser && skipsMessage('user', narrationUserPrompt) && skipNote}
                   />
                 )}
               </TabsContent>
@@ -1913,7 +1964,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? statPickUserPrompt : statPickPrompt}
                     onChange={showingUser ? setStatPickUserPrompt : setStatPickPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.statpick ?? []) : PROMPT_KIND_VARIABLES.statpick}
-                    previewValues={replyFormatValues}
+                    previewValues={editorPreviewValues}
                     notice={replyFormatNotice}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
@@ -1999,7 +2050,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? entityLocationUserPrompt : entityLocationPrompt}
                     onChange={showingUser ? setEntityLocationUserPrompt : setEntityLocationPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.entitylocation ?? []) : PROMPT_KIND_VARIABLES.entitylocation}
-                    previewValues={replyFormatValues}
+                    previewValues={editorPreviewValues}
                     notice={replyFormatNotice}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
@@ -2034,7 +2085,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? timePassedUserPrompt : timePassedPrompt}
                     onChange={showingUser ? setTimePassedUserPrompt : setTimePassedPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.timepassed ?? []) : PROMPT_KIND_VARIABLES.timepassed}
-                    previewValues={replyFormatValues}
+                    previewValues={editorPreviewValues}
                     notice={replyFormatNotice}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
@@ -2068,7 +2119,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? weatherUserPrompt : weatherPrompt}
                   onChange={showingUser ? setWeatherUserPrompt : setWeatherPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.weather ?? []) : PROMPT_KIND_VARIABLES.weather}
-                  previewValues={replyFormatValues}
+                  previewValues={editorPreviewValues}
                   notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
@@ -2152,7 +2203,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? itemPickUserPrompt : itemPickPrompt}
                   onChange={showingUser ? setItemPickUserPrompt : setItemPickPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.itempick ?? []) : PROMPT_KIND_VARIABLES.itempick}
-                  previewValues={replyFormatValues}
+                  previewValues={editorPreviewValues}
                   notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
@@ -2168,7 +2219,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? inventoryUserPrompt : inventoryPrompt}
                   onChange={showingUser ? setInventoryUserPrompt : setInventoryPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.inventory ?? []) : PROMPT_KIND_VARIABLES.inventory}
-                  previewValues={replyFormatValues}
+                  previewValues={editorPreviewValues}
                   notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
@@ -2184,8 +2235,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? skillUsesUserPrompt : skillUsesPrompt}
                   onChange={showingUser ? setSkillUsesUserPrompt : setSkillUsesPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.skilluses ?? []) : PROMPT_KIND_VARIABLES.skilluses}
-                  previewValues={replyFormatValues}
-                  notice={replyFormatNotice}
+                  previewValues={editorPreviewValues}
+                  notice={skillsNotice || replyFormatNotice ? <>{skillsNotice}{replyFormatNotice}</> : undefined}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}
