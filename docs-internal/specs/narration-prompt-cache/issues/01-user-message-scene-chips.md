@@ -1,7 +1,7 @@
 # 01: Scene Chips in the Narration User Message
 
 Status: ready-for-agent
-Blocked by: None (can start immediately)
+Blocked by: locked-prompt-chips/07 — Narration Message Chips; locked-prompt-chips/09 — Test Your Messages in Every Thinking Mode
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 
