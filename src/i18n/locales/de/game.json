@@ -2768,6 +2768,10 @@
       "affixTip": "Nur enthalten, wenn {{name}} einen Wert hat",
       "rename": "{{label}} umbenennen"
     },
+    "missingChipNotice": {
+      "replyFormat": "Dieser Prompt hat keinen Chip <strong>Antwortformat</strong>. Die KI antwortet dann womöglich so, dass das Spiel die Antwort nicht lesen kann.",
+      "add": "{{label}} hinzufügen"
+    },
     "readOnly": {
       "mark": "Schreibgeschützt",
       "label": "Schreibgeschützt",

@@ -109,7 +109,7 @@ The **Effects** chip tells the AI which Effects you and the entities in the scen
 The **Reply Format** chip tells the AI how to write its answer, so the game can read it. Each prompt that has the chip sends its own text. To read that text, select the chip and look at **What the AI Reads**.
 
 - **You can move or delete the chip, but not change its text.** The chip has no options.
-- **Without the chip, the request says nothing about the format.** The AI can then answer in a way the game can't read, and that turn's update is lost. To add the chip again, select **Reply Format** in the bar above the editor.
+- **Without the chip, the request says nothing about the format.** The AI can then answer in a way the game can't read, and that turn's update is lost. A warning shows below the prompt. Select **Add Reply Format** there to put the chip back in its built-in place.
 - **The text follows the endpoint.** An endpoint that replies in JSON gets the JSON format. Another endpoint gets a plain-text format, except in **Stat Pick** and **Item Pick**, which aren't sent there.
 - **In Entity Move, the chip also holds the time, the question, and each entity's state and answers.**
 

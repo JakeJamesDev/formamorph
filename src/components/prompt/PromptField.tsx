@@ -475,7 +475,7 @@ function MarkdownPreviewPane({ value, previewValues, vocab, renderer: Renderer, 
  * With `markdown`, it also gains a formatting toolbar and its Preview renders markdown instead of tinting
  * chips — for author-facing prose fields (world description, readme) that the player reads as markdown.
  */
-const PromptField = ({ value, onChange, variables = [], vocabulary, previewValues, chipReads, openValues, onReroll, insertOwnerId, markdown = false, markdownPreview, resizable = false, placeholder, className, readOnly: readOnlyProp = false, disabledReason, ariaLabel, sampleData = false, onRequestEdit, readOnlyReason, onRequestFullscreen, fullscreen: fullscreenProp, insertTrigger, label, info, labelAside, leading, hint, tourAnchor, historyField, children }: {
+const PromptField = ({ value, onChange, variables = [], vocabulary, previewValues, chipReads, openValues, onReroll, insertOwnerId, markdown = false, markdownPreview, resizable = false, placeholder, className, readOnly: readOnlyProp = false, disabledReason, ariaLabel, sampleData = false, onRequestEdit, readOnlyReason, onRequestFullscreen, fullscreen: fullscreenProp, insertTrigger, label, info, labelAside, leading, hint, tourAnchor, historyField, notice, children }: {
   value: string;
   onChange: (v: string) => void;
   /** Prompt-variable palette (used when no explicit `vocabulary` is given — the default prompt family). */
@@ -550,6 +550,9 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   tourAnchor?: string;
   /** The World Editor field identity, set on the field's own wrapper (see `historyField`). */
   historyField?: string;
+  /** A line below the editor, inside this field's composer. It takes its height from the bottom of the editor,
+   *  so nothing above moves when it shows. */
+  notice?: ReactNode;
   /** Extra Lexical plugins, rendered inside this field's composer while it is editable. */
   children?: ReactNode;
 }) => {
@@ -984,6 +987,7 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
       {chrome}
       {!markdown && hint && <Hint className="flex-shrink-0">{hint}</Hint>}
       {panes}
+      {notice}
     </div>
   );
 

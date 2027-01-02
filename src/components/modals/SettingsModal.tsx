@@ -72,7 +72,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectSeparator, SelectGroup, SelectLabel } from "@/components/ui/select";
 import PromptField from '../prompt/PromptField';
-import { PROMPT_KIND_VARIABLES, PROMPT_KIND_USER_VARIABLES, NOW_LINE_VARIABLES, SUBJECT, type PromptVariable } from '@/lib/promptVariables';
+import { PROMPT_KIND_VARIABLES, PROMPT_KIND_USER_VARIABLES, NOW_LINE_VARIABLES, REPLY_FORMAT_CHIP, SUBJECT, type PromptVariable } from '@/lib/promptVariables';
 import { defaultPromptSampler } from '@/lib/promptSamplers';
 import { numInput } from '@/lib/numInput';
 import { MAX_AUTOSAVE_SLOTS } from '@/lib/autosave';
@@ -90,11 +90,13 @@ import type { HostedState } from '@/lib/hostedAi/hostedState';
 import { showExhaustedNotice, showWarningNotice } from './hostedNotices';
 
 import { ReadOnlyNotice } from '@/components/prompt/ReadOnlyNotice';
+import { MissingReplyFormatNotice } from '@/components/prompt/MissingChipNotice';
 import { PromptCompareDialog } from '@/components/prompt/PromptCompareDialog';
 import { DevChipOptions } from '@/components/prompt/DevChipOptions';
 import { PromptOptionsReset } from '@/components/prompt/PromptOptionsReset';
 import { PromptResetCompare } from '@/components/prompt/PromptResetCompare';
 import { promptVocabulary } from '@/lib/chipVocabulary';
+import { lacksShippedChip, promptIsOff } from '@/lib/missingChip';
 import { ATTACHMENT_PROMPTS, includesAttachments } from '@/lib/promptAttachments';
 import { useImageAttachments } from '@/lib/useImageAttachments';
 import { isMaxOutputKind, shippedMaxOutput } from '@/lib/promptMaxOutput';
@@ -1088,6 +1090,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   const footerPrompt = showingUser && activeUserPrompt
     ? { name: t(($) => $.settings.settingsModal.messageName, { label: selectedPrompt.label }), ...activeUserPrompt }
     : { name: t(($) => $.settings.settingsModal.promptName, { label: selectedPrompt.label }), ...selectedPrompt };
+  // A prompt that is off sends nothing, so nothing is missing from it.
+  const replyFormatNotice = lacksShippedChip(footerPrompt.value, footerPrompt.def, REPLY_FORMAT_CHIP)
+    && !promptIsOff(activePromptTab, (tab) => editablePrompts[tab].value)
+    && <MissingReplyFormatNotice shipped={footerPrompt.def} />;
   const footerVocabulary = useMemo(() => promptVocabulary(footerPrompt.variables), [footerPrompt.variables]);
 
   // Verbatim-turns control for the active prompt, shown once in the footer (like Reset).
@@ -1908,6 +1914,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     onChange={showingUser ? setStatPickUserPrompt : setStatPickPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.statpick ?? []) : PROMPT_KIND_VARIABLES.statpick}
                     previewValues={replyFormatValues}
+                    notice={replyFormatNotice}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -1993,6 +2000,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     onChange={showingUser ? setEntityLocationUserPrompt : setEntityLocationPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.entitylocation ?? []) : PROMPT_KIND_VARIABLES.entitylocation}
                     previewValues={replyFormatValues}
+                    notice={replyFormatNotice}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -2027,6 +2035,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     onChange={showingUser ? setTimePassedUserPrompt : setTimePassedPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.timepassed ?? []) : PROMPT_KIND_VARIABLES.timepassed}
                     previewValues={replyFormatValues}
+                    notice={replyFormatNotice}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
                     onRequestEdit={duplicateActivePreset}
@@ -2060,6 +2069,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   onChange={showingUser ? setWeatherUserPrompt : setWeatherPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.weather ?? []) : PROMPT_KIND_VARIABLES.weather}
                   previewValues={replyFormatValues}
+                  notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}
@@ -2143,6 +2153,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   onChange={showingUser ? setItemPickUserPrompt : setItemPickPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.itempick ?? []) : PROMPT_KIND_VARIABLES.itempick}
                   previewValues={replyFormatValues}
+                  notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}
@@ -2158,6 +2169,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   onChange={showingUser ? setInventoryUserPrompt : setInventoryPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.inventory ?? []) : PROMPT_KIND_VARIABLES.inventory}
                   previewValues={replyFormatValues}
+                  notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}
@@ -2173,6 +2185,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   onChange={showingUser ? setSkillUsesUserPrompt : setSkillUsesPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.skilluses ?? []) : PROMPT_KIND_VARIABLES.skilluses}
                   previewValues={replyFormatValues}
+                  notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
                   onRequestEdit={duplicateActivePreset}

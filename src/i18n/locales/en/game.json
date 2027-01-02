@@ -2790,6 +2790,10 @@
       "affixTip": "Included only when {{name}} has a value",
       "rename": "Rename {{label}}"
     },
+    "missingChipNotice": {
+      "replyFormat": "This prompt has no <strong>Reply Format</strong> chip. The AI may answer in a way the game can't read.",
+      "add": "Add {{label}}"
+    },
     "readOnly": {
       "mark": "Read-Only",
       "label": "Read-Only",

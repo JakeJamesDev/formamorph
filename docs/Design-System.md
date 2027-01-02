@@ -233,6 +233,19 @@ Persona, Location and Entities use plain text for Name, including in Preview. Di
 
 Open `#dev?modal=designSystem&tab=prompt-chips` for the production-backed [Prompt Chips reference](../src/components/design-system/PromptChipsReference.tsx). Its local sample covers Header, present and absent Persona values, and read-only editing without saving settings or calling a model.
 
+### Missing chip warning
+
+> 📝 **Proposal.** The layout was settled with the user in the Locked Prompt Chips spec (ruling Q10, mock screen 3). The user has not yet approved it in the showcase. Production already uses it, so approval is the next step.
+
+A prompt that lacks a chip it needs shows one warning row below the editor. The row takes its height from the bottom of the editor, so the toolbar and the text stay where they are.
+
+- ⚠️ **Text.** The warning icon and text from [Requirements](#pattern-requirements). It names the chip in bold and says what can go wrong.
+- ➕ **Button.** An outline button, **Add** and the chip's name. It adds the chip where the built-in prompt has it, as one undo step.
+- 🧱 **Several chips.** Each missing chip gets its own row.
+- 🚫 **Never blocks.** The prompt is saved and sent as written.
+
+Use `MissingChipNotice` in [`MissingChipNotice.tsx`](../src/components/prompt/MissingChipNotice.tsx), passed to `PromptField` as `notice`. Open `#dev?modal=designSystem&tab=missing-chip` for the [Missing Chip reference](../src/components/design-system/MissingChipReference.tsx).
+
 ### Built-in Placeholder chips
 
 Built-in Placeholders (**Persona Name**, **Entity Name**) keep the chip shape and accent. Each carries a leading `Sparkles` icon from [`BuiltinMark`](../src/components/prompt/BuiltinMark.tsx) in the palette, the `{` menu, and the field.

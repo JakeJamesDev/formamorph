@@ -2819,6 +2819,10 @@
       "affixTip": "Se incluye solo cuando {{name}} tiene un valor",
       "rename": "Cambiar nombre de {{label}}"
     },
+    "missingChipNotice": {
+      "replyFormat": "Este prompt no tiene el chip <strong>Formato de respuesta</strong>. Puede que la IA responda de una forma que el juego no pueda leer.",
+      "add": "Agregar {{label}}"
+    },
     "readOnly": {
       "mark": "Solo lectura",
       "label": "Solo lectura",

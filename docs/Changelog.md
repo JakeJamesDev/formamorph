@@ -55,6 +55,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A prompt's Options in Settings now have a Reset button.** A preset's **Reset** also clears every option and endpoint.
     - **Formaquestion Settings prompt Options now have a Reset button, and Add New Preset… starts from Default.** Reset asks first and clears only the options of the prompt on screen.
     - **Seven prompts now show their reply format as a chip you can read, move or delete.** They are Stat Pick, Item Pick, Inventory Updates, Skill Updates, Clock, Weather and Entity Move. Your own presets get the chip where its text was. Older versions can't import a preset you export now.
+    - **A prompt that lacks its Reply Format chip now shows a warning below the text.** Select **Add Reply Format** there to put the chip back where the built-in prompt has it. Until then, the prompt is sent as written.
   - **Skills:**
     - **The log now says when an Effect dose was too weak to apply.** This covers items, Skills, and scripts. The stronger dose stays as it is.
     - **Emberwatch's Firebolt, Smite, Lay on Hands and Mend Wounds now grow with Mana or Faith.** At 50 they hit and heal as before. A game you already started gets the change.

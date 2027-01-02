@@ -15,6 +15,7 @@ The prompt that describes a new item in play gets its own editor in Settings, un
 - It sends as `itemDescription`, no longer as Inventory. The new type joins every list of request types, options and labels.
 - It has the options that other prompts have: endpoint, samplers, reasoning and Max Output. It ships with Inventory's sampler pins and its own 80-token limit.
 - In presets that exist, it starts with a copy of Inventory's options: samplers, reasoning, budget, output limit and endpoint. The copy runs once, as a placement step.
+- The placement steps are in `STEPS` in `src/lib/lockedChips.ts`. They hold chips only today, so this step needs its own kind. Preset format 3 covers it while format 3 is unreleased.
 - An empty system prompt turns it off. New items then get no written description, and no request is sent.
 - It has a Request Anatomy like the other prompts.
 - The default text is the same in every built-in preset and is not restyled.

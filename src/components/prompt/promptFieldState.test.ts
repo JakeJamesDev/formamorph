@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createEditor, $getRoot, $isElementNode, $createRangeSelection, $setSelection, type ElementNode } from 'lexical';
 import { VariableNode } from './VariableNode';
-import { buildEditorState, createEchoLedger, serializeRoot, pointAtOffset, $applyMarkdownAction } from './promptFieldState';
+import { buildEditorState, createEchoLedger, serializeRoot, pointAtOffset, $applyMarkdownAction, $spliceFlatRange, $flatCaret } from './promptFieldState';
 import { plainVocabulary, placeholderVocabulary, promptVocabulary } from '@/lib/chipVocabulary';
 import { joinToken } from '@/lib/promptVariables';
 import { defaultSystemPrompt, defaultNowLinePrompt } from '@/components/game/GamePrompts';
@@ -42,6 +42,30 @@ function runAction(value: string, start: number, end: number, action: Parameters
 }
 
 describe('promptFieldState', () => {
+  describe('$spliceFlatRange', () => {
+    const { parse } = placeholderVocabulary(PLACEHOLDERS);
+    it.each([
+      ['at the start', 0, 0],
+      ['at the end', 8 + TOKEN.length, 8 + TOKEN.length],
+      ['before a chip', 4, 4],
+      ['after a chip', 4 + TOKEN.length, 4 + TOKEN.length],
+      ['over the text before a chip', 2, 4],
+    ])('writes a chip %s, keeps the other chip mounted, and puts the caret after it', (_, start, end) => {
+      const value = `one ${TOKEN} two`;
+      const insert = `-${TOKEN}`;
+      const editor = makeEditor();
+      const chipKeys = () => $getRoot().getFirstChildOrThrow<ElementNode>().getChildren().filter((n) => n instanceof VariableNode).map((n) => n.getKey());
+      editor.update(() => { buildEditorState(value, parse); }, { discrete: true });
+      const [mounted] = editor.getEditorState().read(chipKeys);
+      editor.update(() => { $spliceFlatRange(parse, start, end, insert); }, { discrete: true });
+      editor.getEditorState().read(() => {
+        expect(serializeRoot()).toBe(value.slice(0, start) + insert + value.slice(end));
+        expect(chipKeys()).toContain(mounted);
+        expect($flatCaret()).toBe(start + insert.length);
+      });
+    });
+  });
+
   describe('round-trips the flat value', () => {
     it.each([
       ['plain text', 'brave hero', false],

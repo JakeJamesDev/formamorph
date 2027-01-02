@@ -85,6 +85,7 @@ import { SurfaceAppBarReference } from '@/components/design-system/SurfaceAppBar
 import { HistoryControlsReference } from '@/components/design-system/HistoryControlsReference';
 import { RichListReferences } from '@/components/design-system/RichListReferences';
 import { PromptChipsReference } from '@/components/design-system/PromptChipsReference';
+import { MissingChipReference } from '@/components/design-system/MissingChipReference';
 
 type ReferenceDefinition = {
   id: string;
@@ -319,6 +320,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Prompt Chips',
     description: 'Inline conditional text and chip editing',
     Component: PromptChipsReference,
+  },
+  {
+    id: 'missing-chip',
+    label: 'Missing Chip',
+    description: 'Warning that adds a missing chip',
+    Component: MissingChipReference,
   },
   {
     id: 'community-cards',
