@@ -55,7 +55,8 @@ export const REQUEST_STATUS: Record<LiveRequestType, RequestStatus> = {
   itemDescription: { kind: 'itemDescription', get name() { return REQUEST_LABELS.itemDescription; }, glyph: 'sparkles' },
   skillUses: { kind: 'skillUses', get name() { return REQUEST_LABELS.skillUses; }, glyph: 'sparkles' },
   descriptionSummary: { kind: 'descriptionSummary', get name() { return responseName(); }, glyph: 'sparkles' },
-  descriptionBridge: { kind: 'descriptionBridge', get name() { return responseName(); }, glyph: 'sparkles' },
+  playerDescription: { kind: 'playerDescription', get name() { return responseName(); }, glyph: 'sparkles' },
+  aiDescription: { kind: 'aiDescription', get name() { return responseName(); }, glyph: 'sparkles' },
   imageTags: { kind: 'imageTags', get name() { return responseName(); }, glyph: 'sparkles' },
   help: { kind: 'help', get name() { return responseName(); }, glyph: 'sparkles' },
 };
@@ -99,7 +100,8 @@ export function requestLabel(status: RequestStatus): string {
     case 'itemDescription': return i18n.t(($) => $.game.requestStatus.generating.itemDescription);
     case 'skillUses': return i18n.t(($) => $.game.requestStatus.generating.skillUses);
     case 'descriptionSummary':
-    case 'descriptionBridge':
+    case 'playerDescription':
+    case 'aiDescription':
     case 'imageTags':
     case 'help':
     case null:

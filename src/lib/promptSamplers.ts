@@ -37,8 +37,9 @@ export const PROMPT_SAMPLER_PINS: Partial<Record<AIRequestType, Partial<Record<P
   imageTags: { temperature: 0.3 },
   // The editor's buttons re-roll on a second click, so they sit above 0.
   descriptionSummary: { temperature: 0.3 },
-  // A faithful rewrite the author reads as prose; 0 gives flat, near-identical phrasing on our tiers.
-  descriptionBridge: { temperature: 0.6 },
+  // Faithful rewrites the author reads as prose; 0 gives flat, near-identical phrasing on our tiers.
+  playerDescription: { temperature: 0.6 },
+  aiDescription: { temperature: 0.6 },
   thinking: { temperature: 0.4, repetitionPenalty: 1 },
   // A help answer copies steps and control names from the docs: near-deterministic, and no penalty, since
   // a penalty rewords the names a step repeats.

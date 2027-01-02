@@ -276,10 +276,13 @@ describe('per-prompt reasoning', () => {
   });
 
   it('resolves the editor kinds to none whatever is stored or set globally', () => {
-    for (const kind of ['descriptionSummary', 'descriptionBridge', 'imageTags'] as const) {
-      expect(resolvePromptReasoning(kind, { [kind]: 'high' }, 'high', 'off')).toBe('none');
-      expect(resolvePromptReasoning(kind, { [kind]: 'global' }, 'max', 'staged')).toBe('none');
-    }
+    expect(resolvePromptReasoning('imageTags', { imageTags: 'high' }, 'high', 'off')).toBe('none');
+    expect(resolvePromptReasoning('imageTags', { imageTags: 'global' }, 'max', 'staged')).toBe('none');
+  });
+
+  it.each(['descriptionSummary', 'playerDescription', 'aiDescription'] as const)('ships %s with reasoning off, and follows a level the user picks', (kind) => {
+    expect(resolvePromptReasoning(kind, {}, 'high', 'off')).toBe('none');
+    expect(resolvePromptReasoning(kind, { [kind]: 'low' }, 'high', 'off')).toBe('low');
   });
 
   it('resolves every prompt to none while the endpoint-wide switch is off, its own level and shipped tier included', () => {

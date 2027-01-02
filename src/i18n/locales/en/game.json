@@ -1080,6 +1080,14 @@
       "generate": "Generate AI-facing description"
     }
   },
+  "helperPrompt": {
+    "title": "{{label}} Prompt",
+    "savedIn": "Saved in the preset {{name}}",
+    "promptTab": "Prompt",
+    "editPrompt": "Edit Prompt",
+    "empty": "The prompt for this button is empty",
+    "emptySimple": "The prompt for this button is empty. Edit it in Advanced mode."
+  },
   "attachImages": {
     "label": "Attach images"
   },
@@ -2864,8 +2872,6 @@
     "other": "Other",
     "editor": {
       "help": "Help",
-      "descriptionSummary": "Description Summary",
-      "descriptionBridge": "Description Bridge",
       "imageTags": "Image Tags"
     },
     "groups": {
@@ -5705,6 +5711,7 @@
       "playerAction": "Player Action",
       "narration": "Narration",
       "subject": "Subject",
+      "subjectDetails": "Subject Details",
       "time": "Time",
       "weather": "Weather",
       "inFrame": "In Frame",
@@ -6384,6 +6391,10 @@
       "entitylocation": "Entity Move",
       "summary": "Summaries",
       "milestone": "Milestone Select",
+      "descriptionSummary": "AI-Facing Summary",
+      "playerDescription": "Player-Facing Description",
+      "aiDescription": "AI-Facing Description",
+      "descriptionBridge": "Description Bridge",
       "timepassed": "Clock",
       "timeopening": "Opening",
       "weather": "Weather",

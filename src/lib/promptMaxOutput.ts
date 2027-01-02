@@ -1,5 +1,9 @@
 import type { AIRequestType } from '@/types';
+import { HELPER_CAPS } from '@/lib/helperPrompts';
 import { TURN_PASS_CAPS } from '@/lib/turnPipeline/turnPasses';
+
+/** The cap each prompt with a Max Output row ships with. */
+const SHIPPED_CAPS = { ...TURN_PASS_CAPS, ...HELPER_CAPS };
 
 /** One prompt's Max Output override. Off sends the shipped cap; `value` is kept across toggling. */
 export interface PromptMaxOutputSetting {
@@ -14,12 +18,12 @@ export const MAX_OUTPUT_MIN = 8;
 export const MAX_OUTPUT_MAX = 2048;
 export const MAX_OUTPUT_STEP = 8;
 
-/** The prompts that show a Max Output row. Each has a shipped cap in the pass cap table. */
+/** The prompts that show a Max Output row. Each has a shipped cap. */
 /* eslint-disable no-restricted-syntax -- request type ids, not text */
 export const MAX_OUTPUT_KINDS = [
   'thinking', 'director', 'character', 'storyboard', 'summary', 'diary', 'choices', 'sceneTags', 'discoverEntity',
-  'inventory', 'itemDescription',
-] as const satisfies readonly (AIRequestType & keyof typeof TURN_PASS_CAPS)[];
+  'inventory', 'itemDescription', 'descriptionSummary', 'playerDescription', 'aiDescription',
+] as const satisfies readonly (AIRequestType & keyof typeof SHIPPED_CAPS)[];
 /* eslint-enable no-restricted-syntax */
 
 export type MaxOutputKind = (typeof MAX_OUTPUT_KINDS)[number];
@@ -30,7 +34,7 @@ export function isMaxOutputKind(kind: AIRequestType): kind is MaxOutputKind {
 
 /** The cap a prompt sends while its row is off. */
 export function shippedMaxOutput(kind: MaxOutputKind): number {
-  return TURN_PASS_CAPS[kind];
+  return SHIPPED_CAPS[kind];
 }
 
 /** A pass's fixed cap, or `undefined` for a call that has none of its own. */

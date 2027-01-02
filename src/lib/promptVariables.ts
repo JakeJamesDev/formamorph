@@ -329,9 +329,10 @@ const CHARACTER: PromptVariable = { token: '<CHARACTER NAME>', get label() { ret
 // game text), distinct from the world/context tokens above.
 const PLAYER_ACTION: PromptVariable = { token: '<PLAYER ACTION>', get label() { return i18n.t(($) => $.game.promptVariables.chips.playerAction); }, color: HIGHLIGHT_PALETTE[9] };
 const NARRATION: PromptVariable = { token: '<NARRATION>', get label() { return i18n.t(($) => $.game.promptVariables.chips.narration); }, color: HIGHLIGHT_PALETTE[10] };
-// Image-gen tag prompt only (Settings → Endpoints → Tag Prompt): expands to per-kind guidance. Registered
-// here so the shared prompt parser/chip recognize it; it is never offered in a game prompt's toolbar.
+// What a World Editor button writes about: the image tag prompt's guidance, or how a description prompt names
+// the subject. Registered here so the shared parser knows them; no game prompt's toolbar offers them.
 export const SUBJECT: PromptVariable = { token: '<SUBJECT>', get label() { return i18n.t(($) => $.game.promptVariables.chips.subject); }, color: HIGHLIGHT_PALETTE[12] };
+export const SUBJECT_DETAILS: PromptVariable = { token: '<SUBJECT DETAILS>', get label() { return i18n.t(($) => $.game.promptVariables.chips.subjectDetails); }, color: HIGHLIGHT_PALETTE[3] };
 
 // Not `format`: the labels-style preset strips an axis with that id.
 const TIME_CLOCK_AXIS: PromptVariantAxis = {
@@ -448,7 +449,7 @@ export const NOW_LINE_VARIABLES: PromptVariable[] = [LOCATION, ENTITIES, TIME, N
 
 /** All known variables — used by the parser to recognize any token regardless of which prompt it's in. */
 export const ALL_PROMPT_VARIABLES: PromptVariable[] = [
-  WORLD, STATS, TRAITS, PERSONA, LOCATION, ENTITIES, INVENTORY, EFFECTS, NOTES, DICTIONARY, LENGTH, MARKDOWN, ACTIVE_CHARACTER, PLAYER_ACTION, NARRATION, CHARACTER, SUBJECT,
+  WORLD, STATS, TRAITS, PERSONA, LOCATION, ENTITIES, INVENTORY, EFFECTS, NOTES, DICTIONARY, LENGTH, MARKDOWN, ACTIVE_CHARACTER, PLAYER_ACTION, NARRATION, CHARACTER, SUBJECT, SUBJECT_DETAILS,
   TIME, WEATHER, IN_FRAME, LANGUAGE, FIRST_PASSAGE, LATER_MATERIAL, MOVE_OPTIONS, MOVE_STATE, REPLY_FORMAT,
   ITEM_EFFECTS, SKILL_EFFECTS, EQUIPMENT_SLOTS, SKILLS, TURN_PLAN, LISTED_ACTIONS, HELD_EFFECTS,
   RECAP, LAST_NARRATION, CHARACTER_IDENTITY, CHARACTER_STATS, CHARACTER_DIARY, CHARACTER_STANCE, DIRECTOR_SCENE, INTENTIONS, OTHERS_PRESENT,

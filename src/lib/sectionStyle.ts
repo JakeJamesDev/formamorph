@@ -120,7 +120,10 @@ export function styleTemplate(text: string, style: SectionStyle): string {
 }
 
 /** The helper prompts, which read the same in every built-in preset. */
-export const UNSTYLED_KEYS: ReadonlySet<PromptTextKey> = new Set<PromptTextKey>(['itemDescriptionPrompt', 'itemDescriptionUserPrompt']);
+export const UNSTYLED_KEYS: ReadonlySet<PromptTextKey> = new Set<PromptTextKey>([
+  'itemDescriptionPrompt', 'itemDescriptionUserPrompt',
+  'descriptionSummaryPrompt', 'playerDescriptionPrompt', 'aiDescriptionPrompt',
+]);
 
 /** Every canonical text in `style`, with its Locked Chips. Raw Headers and affix content stay as they are. */
 export function buildStyledValues(canonical: PromptValues, style: SectionStyle): PromptValues {

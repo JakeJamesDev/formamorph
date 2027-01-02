@@ -24,10 +24,10 @@ describe('requestAiText', () => {
     await expect(requestAiText(textSnapshot(), call)).resolves.toBe('A summary.');
   });
 
-  it('switches reasoning off for an editor kind, whatever the stored prompt setting says', async () => {
+  it('switches reasoning off for image tags, whatever the stored prompt setting says', async () => {
     const spy = stubStream(sseReply('ok'));
-    const snapshot = textSnapshot(novita, { reasoningEngaged: true, promptReasoning: { descriptionSummary: 'low' } });
-    await requestAiText(snapshot, call);
+    const snapshot = textSnapshot(novita, { reasoningEngaged: true, promptReasoning: { imageTags: 'low' } });
+    await requestAiText(snapshot, { ...call, requestType: 'imageTags' });
     expect(sentBody(spy).enable_thinking).toBe(false);
   });
 

@@ -284,6 +284,21 @@ The default narration prompt uses full descriptions for entities at the player's
 
 **Generate summary** beside **AI-Facing Summary** writes a draft from your AI-Facing Description. It is a ✨ icon button, and its tooltip reads "Generate summary from the description". **Generate player-facing description** and **Generate AI-facing description**, ✨ icon buttons beside the two descriptions, draft each one from the other.
 
+### How to Change What a Button Writes
+<!-- keywords: edit prompt, customize generator, arrow, chevron, sparkle menu, instructions, rewrite style, generate button settings, model for descriptions, button grayed out -->
+
+Each of these three buttons sends its own prompt. You can edit it in **Advanced** mode, where the button has an arrow. The library's entity editor always shows the arrow.
+
+1. Select the arrow beside the ✨ button.
+2. Select **Edit Prompt** to change the text, or **Options** to change its **Endpoint**, **Max Output**, **Native Reasoning**, **Custom Temperature** and **Custom Repetition Penalty**.
+3. Make your change. It is saved at once, and the next click of the button uses it.
+
+- 📜 **The prompts are part of your active prompt preset**, not of the world. They go along when you export or publish the preset. With a built-in preset, select **Duplicate & Edit** first. See [Prompt Presets](Prompts#prompt-presets).
+- 📍 **Entities and locations share the two description prompts.** The [**Subject** and **Subject Details**](Prompt-Chips) chips put in the words for the one you are editing.
+- 🚫 **An empty prompt turns its button off.** To turn it on again, open **Edit Prompt** and select **Reset**.
+
+In **Simple** mode, the buttons have no arrow, but they still use your prompts and options.
+
 ## Names and aliases
 <!-- keywords: nickname, aka, other names, surname, not detected, wrong npc joins, false match, capitalization, name recognition -->
 

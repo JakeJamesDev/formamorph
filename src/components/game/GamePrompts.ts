@@ -677,6 +677,23 @@ export const defaultItemDescriptionPrompt = `You describe one item from an inter
 export const defaultItemDescriptionUserPrompt = `<NARRATION|format=markdown|header="Passage">\
 <ITEM|format=markdown|header="Item">`;
 
+/* The World Editor's description buttons. `<SUBJECT>` names what is described; `<SUBJECT DETAILS>` lists what to cover. */
+
+/** Condenses an AI-Facing Description into its AI-Facing Summary. */
+export const defaultDescriptionSummaryPrompt = `Summarize the following description in a single concise sentence (under ~20 words). Output only the summary — no preamble, labels, or quotes.`;
+
+/** Writes the Player-Facing Description. The game shows it to the player, so it stays evocative and keeps private notes out. */
+export const defaultPlayerDescriptionPrompt = `You are the game's writer, turning a private reference note about <SUBJECT> into the description a player reads. \
+Write flowing prose covering <SUBJECT DETAILS>, in the same voice a game would use to introduce <SUBJECT>. \
+Keep only what a player would learn by looking. Details the note holds back — secrets, plans, private history, author bookkeeping — stay out. \
+Write 2 to 4 sentences, shorter than the note. Open on the description itself, with no title, label or heading above it.`;
+
+/** Writes the AI-Facing Description. The narrator draws on it, so it stays plain and factual. */
+export const defaultAiDescriptionPrompt = `You are the game's continuity writer, expanding a player-facing blurb about <SUBJECT> into the reference the narrator uses. \
+Write plain declarative prose covering <SUBJECT DETAILS>, plus behavior and relationships the blurb implies. \
+Stay consistent with every fact the blurb states, and keep additions to what it already suggests. \
+Write 3 to 6 sentences. Open on the description itself, with no title, label or heading above it.`;
+
 /* The user messages of the planning prompts. A piece that can be empty holds its label and blank line in its chip's
  * Prepend or Append, so an empty one leaves no trace. */
 
@@ -771,6 +788,9 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   itemPickUserPrompt: defaultItemPickUserPrompt,
   skillUsesPrompt: defaultSkillUsesPrompt,
   skillUsesUserPrompt: defaultSkillUsesUserPrompt,
+  descriptionSummaryPrompt: defaultDescriptionSummaryPrompt,
+  playerDescriptionPrompt: defaultPlayerDescriptionPrompt,
+  aiDescriptionPrompt: defaultAiDescriptionPrompt,
   itemDescriptionPrompt: defaultItemDescriptionPrompt,
   itemDescriptionUserPrompt: defaultItemDescriptionUserPrompt,
 };

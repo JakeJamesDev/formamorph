@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SettingsProvider, useSettings, type ThinkingMode } from '@/contexts/SettingsContext';
+import { PROMPT_TEXT_DEFAULTS } from '@/components/game/GamePrompts';
 import { BUILTIN_PRESETS } from '@/lib/promptPresets';
 import { PROMPT_TEXT_KEYS } from '@/lib/presetFields';
 import type { AiSettingsSnapshot } from '@/lib/aiRequest/aiRequestSpec';
@@ -132,9 +133,9 @@ async function otherCases(): Promise<Record<string, FlatRequest>> {
     ['character', 'a character', 'A ferry keeper who hides what the tide brings.'],
     ['location', 'a place', 'A stone landing below the town stair.'],
   ] as const) {
-    await capture(`summary of ${noun}`, () => summarizeDescription(text, { snapshot }));
-    await capture(`player description of ${noun}`, () => bridgeDescription(text, 'playerDesc', kind, { snapshot }));
-    await capture(`AI description of ${noun}`, () => bridgeDescription(text, 'aiDesc', kind, { snapshot }));
+    await capture(`summary of ${noun}`, () => summarizeDescription(text, { prompt: PROMPT_TEXT_DEFAULTS.descriptionSummaryPrompt, snapshot }));
+    await capture(`player description of ${noun}`, () => bridgeDescription(text, 'playerDescription', kind, { prompt: PROMPT_TEXT_DEFAULTS.playerDescriptionPrompt, snapshot }));
+    await capture(`AI description of ${noun}`, () => bridgeDescription(text, 'aiDescription', kind, { prompt: PROMPT_TEXT_DEFAULTS.aiDescriptionPrompt, snapshot }));
     await capture(`image tags of ${noun}`, () => buildImagePrompt({ description: text, kind }, { snapshot }));
   }
   return cases;

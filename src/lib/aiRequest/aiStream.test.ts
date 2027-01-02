@@ -555,8 +555,8 @@ describe('the error for a thought the token limit cut', () => {
   });
 
   it('names the request type where no prompt label covers it', () => {
-    const error = cutThoughtFailure({ ...spec, requestType: 'descriptionBridge' });
-    expect(error.details).toContain('Prompt: descriptionBridge');
+    const error = cutThoughtFailure({ ...spec, requestType: 'imageTags' });
+    expect(error.details).toContain('Prompt: imageTags');
   });
 
   it('lists the room and its strength beside max_tokens for a call that had a room', () => {

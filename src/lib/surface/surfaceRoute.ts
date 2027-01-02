@@ -97,6 +97,8 @@ const DIALOGS: Record<DevModal, DialogRoute> = {
   weatherMaskEditor: { ancestor: 'worldEditor.locations' },
   appearancePreview: { ancestor: 'worldEditorTrait.appearance' },
   statAppearancePreview: { ancestor: 'worldEditorStat.appearance' },
+  helperPrompt: { ancestor: 'worldEditorEntity.descriptions' },
+  helperPromptCompare: { ancestor: 'worldEditorEntity.descriptions' },
   savedElsewhere: { ancestor: 'worldEditor' },
   deletedElsewhere: { ancestor: 'worldEditor' },
 

@@ -81,7 +81,7 @@ const LeaveRefsContext = createContext<LeaveRefs | null>(null);
 /** The dev routes that open the World Editor on the world in hand. */
 const EDITOR_ROUTES: ReadonlySet<string> = new Set([
   'worldEditor', 'replaceSource', 'imageReplace', 'codeRename', 'replaceAll', 'savedElsewhere', 'deletedElsewhere',
-  'deleteWorldAvatar', 'deleteMediaEntry', 'weatherMaskEditor', 'appearancePreview', 'statAppearancePreview',
+  'deleteWorldAvatar', 'deleteMediaEntry', 'weatherMaskEditor', 'appearancePreview', 'statAppearancePreview', 'helperPrompt', 'helperPromptCompare',
 ]);
 
 function menuPhase(phases: Phases): ScreenPhase | null {

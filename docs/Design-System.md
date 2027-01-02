@@ -195,6 +195,7 @@ Use [`ModeSelect`](../src/components/ui/mode-select.tsx). Settings uses it, and 
 | Markdown operations and selected-text ranges | [`markdownToolbar.ts`](../src/lib/markdownToolbar.ts) and [`promptFieldState.ts`](../src/components/prompt/promptFieldState.ts) |
 | Rendered output | `MarkdownRenderer` in [`MarkdownRenderer.tsx`](../src/components/game/MarkdownRenderer.tsx) |
 | Split-button dropdown | `Popover` in [`src/components/ui`](../src/components/ui) |
+| Split button with one fixed action, such as a ✨ generate button | `ToolbarSplitButton` in [`ToolbarSplitButton.tsx`](../src/components/prompt/ToolbarSplitButton.tsx) |
 | Edit/Preview selector | `Tabs` in [`src/components/ui`](../src/components/ui) |
 | Tooltips and focus names | `Tip` in [`tooltip.tsx`](../src/components/ui/tooltip.tsx) |
 

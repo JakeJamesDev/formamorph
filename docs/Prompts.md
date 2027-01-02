@@ -175,6 +175,8 @@ The tuning checkbox shows when the file has tuning, or when you overwrite a pres
 
 The list on the left groups the prompts by the job they do. A prompt shows only while its feature is on. When you turn a feature off, its prompt is not in the list, and the app sends nothing for it.
 
+The prompts behind the World Editor's ✨ description and summary buttons are not in this list. You open them from the arrow beside each button. They belong to the same preset, so an exported preset holds them too. See [How to Change What a Button Writes](World-Editor-Entities#how-to-change-what-a-button-writes).
+
 | Prompt | Group | What it does in a turn | Shows while |
 |---|---|---|---|
 | **Narration** | Story | Writes the story text you read each turn | Always |

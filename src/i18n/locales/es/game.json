@@ -1100,6 +1100,14 @@
       "generate": "Generar descripción para la IA"
     }
   },
+  "helperPrompt": {
+    "title": "Prompt de {{label}}",
+    "savedIn": "Guardado en el preset {{name}}",
+    "promptTab": "Prompt",
+    "editPrompt": "Editar prompt",
+    "empty": "El prompt de este botón está vacío",
+    "emptySimple": "El prompt de este botón está vacío. Edítalo en el modo avanzado."
+  },
   "attachImages": {
     "label": "Adjuntar imágenes"
   },
@@ -2892,8 +2900,6 @@
     "other": "Otros",
     "editor": {
       "help": "Ayuda",
-      "descriptionSummary": "Resumen de descripción",
-      "descriptionBridge": "Puente de descripción",
       "imageTags": "Etiquetas de imagen"
     },
     "groups": {
@@ -5694,6 +5700,7 @@
       "playerAction": "Acción del jugador",
       "narration": "Narración",
       "subject": "Sujeto",
+      "subjectDetails": "Detalles del sujeto",
       "time": "Hora",
       "weather": "Clima",
       "inFrame": "En cuadro",
@@ -6313,6 +6320,10 @@
       "entitylocation": "Cambio de lugar de entidades",
       "summary": "Resúmenes",
       "milestone": "Selección de hitos",
+      "descriptionSummary": "Resumen para la IA",
+      "playerDescription": "Descripción para el jugador",
+      "aiDescription": "Descripción para la IA",
+      "descriptionBridge": "Puente de descripción",
       "timepassed": "Reloj",
       "timeopening": "Comienzo",
       "weather": "Clima",

@@ -10,13 +10,11 @@ const otherType = 'other';
 function editorLabel(type: EditorRequestType): string {
   switch (type) {
     case 'help': return i18n.t(($) => $.game.breakdownRollup.editor.help);
-    case 'descriptionSummary': return i18n.t(($) => $.game.breakdownRollup.editor.descriptionSummary);
-    case 'descriptionBridge': return i18n.t(($) => $.game.breakdownRollup.editor.descriptionBridge);
     case 'imageTags': return i18n.t(($) => $.game.breakdownRollup.editor.imageTags);
   }
 }
 
-const editorTypes: ReadonlySet<string> = new Set<EditorRequestType>(['help', 'descriptionSummary', 'descriptionBridge', 'imageTags']);
+const editorTypes: ReadonlySet<string> = new Set<EditorRequestType>(['help', 'imageTags']);
 
 /** Every prompt type sits in exactly one group; the order here is the order shown. */
 export const breakdownGroups: readonly { id: string; readonly label: string; types: readonly AIRequestType[] }[] = [
@@ -30,7 +28,7 @@ export const breakdownGroups: readonly { id: string; readonly label: string; typ
   },
   { id: 'inventory', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.inventory); }, types: ['itemPick', 'inventory', 'itemDescription'] },
   { id: 'memory', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.memory); }, types: ['summary', 'milestoneSelect', 'diary'] },
-  { id: 'help', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.help); }, types: ['help', 'descriptionSummary', 'descriptionBridge', 'imageTags'] },
+  { id: 'help', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.help); }, types: ['help', 'descriptionSummary', 'playerDescription', 'aiDescription', 'descriptionBridge', 'imageTags'] },
 ];
 
 const GROUP_OF = new Map<string, string>(

@@ -15,6 +15,7 @@ import { skillPassReady, skillStatRows, type SkillStats } from './skillPass';
 import { createStatRequest, type StatRequestSnapshot, type StatRequestTarget } from './statRequest';
 import type { TurnPassSubject, TurnWeatherInput } from './turnPipeline/turnPlan';
 import type { WorldCalendar } from './gameClock';
+import { SUBJECT_VALUES } from './helperPrompts';
 import type { Entity } from '@/types';
 
 /**
@@ -177,6 +178,7 @@ const TURN_VALUES: Record<string, string> = {
   '<FIRST PASSAGE>': `${DISCOVER_PASSAGE_LABEL}\n${SAMPLE_TURN.narration}`,
   '<LATER MATERIAL>': `${DISCOVER_LATER_LABEL}\n${SAMPLE_LATER}`,
   '<SUBJECT>': 'a weathered lamp-keeper on a stone shore',
+  '<SUBJECT DETAILS>': SUBJECT_VALUES.character['<SUBJECT DETAILS>'],
   // The entity location request renders both empty: the Reply Format chip holds each entity's state and replies.
   '<MOVE STATE>': '',
   '<MOVE OPTIONS>': '',

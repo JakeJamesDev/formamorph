@@ -58,8 +58,12 @@ const userLookupSources: readonly ToolLookupSource[] = ['entities', 'locations',
 
 /** Whether a user Tool can store `handler`, so a copy of a Tool with it can save. */
 export const userCanStore = (handler: ToolHandler) => handler.kind !== 'lookup' || userLookupSources.includes(handler.source);
-/** Whether a request can be offered Tools: every request but the picks and the Skill pass. */
-export const isToolTarget = (kind: AIRequestType): kind is ToolTargetType => kind !== 'statPick' && kind !== 'itemPick' && kind !== 'skillUses';
+/** The requests no Tool can be offered to: the picks, the Skill pass and the helper prompts. */
+const TOOLLESS_KINDS: readonly AIRequestType[] = [
+  'statPick', 'itemPick', 'skillUses', 'descriptionSummary', 'playerDescription', 'aiDescription',
+] satisfies Exclude<AIRequestType, ToolTargetType>[];
+/** Whether a request can be offered Tools. */
+export const isToolTarget = (kind: AIRequestType): kind is ToolTargetType => !TOOLLESS_KINDS.includes(kind);
 const REQUEST_KINDS: readonly string[] = PROMPT_REQUEST_KINDS.filter(isToolTarget);
 
 /** Known prompt kinds only; a kind from a newer version drops. Null when `raw` isn't a list. */

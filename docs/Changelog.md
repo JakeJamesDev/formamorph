@@ -62,6 +62,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Planning, Character, Storyboard and Diary now each have a User Message you can edit.** Chips hold what the AI reads there, such as **Last Narration** and **Intentions**. Every chip's **Prepend** and **Append** can now hold double quotes. Older versions can't open a world that uses them.
     - **Request Anatomy shows the JSON shape a prompt asks for.** It sits after the messages on prompts such as **Stat Pick** and **Weather**. In a game, the chips there now use that game's equipment slots, Skills, Effects and present entities.
     - **Item Descriptions is now its own prompt in Settings, under Trackers.** It writes the description of each new item the story adds. Edit its text and options there, or clear it to turn it off. Your own presets start with a copy of their Inventory Updates options.
+    - **The World Editor's ✨ description and summary buttons have prompts you can edit.** In Advanced mode, select the arrow beside a button. Change its text, endpoint and options there. They are saved in your active prompt preset.
   - **Skills:**
     - **The log now says when an Effect dose was too weak to apply.** This covers items, Skills, and scripts. The stronger dose stays as it is.
     - **Emberwatch's Firebolt, Smite, Lay on Hands and Mend Wounds now grow with Mana or Faith.** At 50 they hit and heal as before. A game you already started gets the change.

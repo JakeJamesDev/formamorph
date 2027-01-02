@@ -12,5 +12,5 @@ ToolLookupSource = "dictionary" | "entities" | "locations" | "memories"
 ToolParam = { description: string; name: string; options: string[]; required: false | true; type: ToolParamType }
 ToolParamType = "boolean" | "enum" | "number" | "string"
 ToolScriptHandler = { code: string; kind: "script"; reply?: string | undefined; stack?: false | true | undefined; timing?: "after" | "call" | "output" | undefined }
-ToolTargetType = "character" | "choices" | "descriptionBridge" | "descriptionSummary" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "itemDescription" | "locationChange" | "milestoneSelect" | "moveCheck" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
+ToolTargetType = "character" | "choices" | "descriptionBridge" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "itemDescription" | "locationChange" | "milestoneSelect" | "moveCheck" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
 written functions keys: read_guide, roll, test_script

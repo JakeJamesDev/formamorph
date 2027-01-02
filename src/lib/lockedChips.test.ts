@@ -246,8 +246,8 @@ describe('the options of a new prompt', () => {
   });
 });
 
-it.each(BUILTIN_PRESETS.map(({ id }) => id))('gives Item Descriptions the same text in the built-in %s preset', (id) => {
-  for (const field of ['itemDescriptionPrompt', 'itemDescriptionUserPrompt'] as const) {
+it.each(BUILTIN_PRESETS.map(({ id }) => id))('gives the helper prompts the same text in the built-in %s preset', (id) => {
+  for (const field of ['itemDescriptionPrompt', 'itemDescriptionUserPrompt', 'descriptionSummaryPrompt', 'playerDescriptionPrompt', 'aiDescriptionPrompt'] as const) {
     expect(BUILTIN_VALUES[id][field]).toBe(PROMPT_TEXT_DEFAULTS[field]);
   }
 });

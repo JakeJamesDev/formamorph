@@ -28,7 +28,8 @@ const SPEC: Record<LiveRequestType, [label: string, glyph: string]> = {
   itemDescription: ['Generating Item Descriptions…', 'sparkles'],
   skillUses: ['Generating Skill Updates…', 'sparkles'],
   descriptionSummary: ['Generating Response…', 'sparkles'],
-  descriptionBridge: ['Generating Response…', 'sparkles'],
+  playerDescription: ['Generating Response…', 'sparkles'],
+  aiDescription: ['Generating Response…', 'sparkles'],
   imageTags: ['Generating Response…', 'sparkles'],
   help: ['Generating Response…', 'sparkles'],
 };

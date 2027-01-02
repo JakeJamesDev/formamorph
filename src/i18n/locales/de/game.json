@@ -1077,6 +1077,14 @@
       "generate": "Beschreibung für die KI generieren"
     }
   },
+  "helperPrompt": {
+    "title": "Prompt „{{label}}“",
+    "savedIn": "Gespeichert in der Voreinstellung {{name}}",
+    "promptTab": "Prompt",
+    "editPrompt": "Prompt bearbeiten",
+    "empty": "Der Prompt für diese Schaltfläche ist leer",
+    "emptySimple": "Der Prompt für diese Schaltfläche ist leer. Bearbeite ihn im erweiterten Modus."
+  },
   "attachImages": {
     "label": "Bilder anhängen"
   },
@@ -2841,8 +2849,6 @@
     "other": "Sonstiges",
     "editor": {
       "help": "Hilfe",
-      "descriptionSummary": "Beschreibungszusammenfassung",
-      "descriptionBridge": "Beschreibungsbrücke",
       "imageTags": "Bild-Tags"
     },
     "groups": {
@@ -5618,6 +5624,7 @@
       "playerAction": "Spieleraktion",
       "narration": "Erzählung",
       "subject": "Motiv",
+      "subjectDetails": "Motivdetails",
       "time": "Zeit",
       "weather": "Wetter",
       "inFrame": "Im Bild",
@@ -6218,6 +6225,10 @@
       "entitylocation": "Ortswechsel der Entitäten",
       "summary": "Zusammenfassungen",
       "milestone": "Meilenstein-Auswahl",
+      "descriptionSummary": "Zusammenfassung für die KI",
+      "playerDescription": "Beschreibung für Spieler",
+      "aiDescription": "Beschreibung für die KI",
+      "descriptionBridge": "Beschreibungsbrücke",
       "timepassed": "Uhr",
       "timeopening": "Einstieg",
       "weather": "Wetter",

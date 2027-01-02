@@ -9005,9 +9005,10 @@
 "descriptionSummary",
 "Summarize the following description in a single concise sentence (under ~20 words). Output only the summary — no preamble, labels, or quotes.",
 "A ferry keeper who hides what the tide brings.",
-"descriptionBridge",
+"playerDescription",
 "You are the game's writer, turning a private reference note about this character into the description a player reads. Write flowing prose covering appearance, manner, and how they carry themselves, in the same voice a game would use to introduce this character. Keep only what a player would learn by looking. Details the note holds back — secrets, plans, private history, author bookkeeping — stay out. Write 2 to 4 sentences, shorter than the note. Open on the description itself, with no title, label or heading above it.",
 "400",
+"aiDescription",
 "You are the game's continuity writer, expanding a player-facing blurb about this character into the reference the narrator uses. Write plain declarative prose covering appearance, manner, and how they carry themselves, plus behavior and relationships the blurb implies. Stay consistent with every fact the blurb states, and keep additions to what it already suggests. Write 3 to 6 sentences. Open on the description itself, with no title, label or heading above it.",
 "imageTags",
 "You write prompts for an anime/booru text-to-image model. Convert the description into a single character; include a subject-count tag (1girl, 1boy, or solo). Output one line of comma-separated danbooru tags describing subject, appearance, clothing, setting, lighting, and art style. Each tag is lowercase plain words separated by spaces (e.g. \"silver hair\", \"white picket fence\"). Never join words together, never use CamelCase, never use underscores, never write sentences. No preamble, no labels, no quotes, no negative terms.",
@@ -9427,12 +9428,13 @@
 [1000],
 [1001],
 [1002],
-[1003,996],
-[1004],
+[1003],
+[1004,996],
 [1005],
 [1006],
 [1007],
-[1003,1004]
+[1008],
+[1004,1005]
 ],
 "requests":[
 {"type":46,"maxTokens#":47,"silent#":48,"quiet#":48,"systemPrompt":49,"messages.0.role":50,"messages.0.content":51},
@@ -9763,11 +9765,11 @@
 {"type":397,"maxTokens#":221,"silent#":53,"quiet#":53,"systemPrompt":398,"messages.0.role":50,"messages.0.content":399},
 {"type":400,"systemPrompt":401,"messages.0.role":50,"messages.0.content":402,"maxTokens#":221},
 {"type":403,"systemPrompt":404,"messages.0.role":50,"messages.0.content":402,"maxTokens#":405},
-{"type":403,"systemPrompt":406,"messages.0.role":50,"messages.0.content":402,"maxTokens#":405},
-{"type":407,"systemPrompt":408,"messages.0.role":50,"messages.0.content":409,"maxTokens#":103},
-{"type":400,"systemPrompt":401,"messages.0.role":50,"messages.0.content":410,"maxTokens#":221},
-{"type":403,"systemPrompt":411,"messages.0.role":50,"messages.0.content":410,"maxTokens#":405},
-{"type":403,"systemPrompt":412,"messages.0.role":50,"messages.0.content":410,"maxTokens#":405},
-{"type":407,"systemPrompt":413,"messages.0.role":50,"messages.0.content":414,"maxTokens#":103}
+{"type":406,"systemPrompt":407,"messages.0.role":50,"messages.0.content":402,"maxTokens#":405},
+{"type":408,"systemPrompt":409,"messages.0.role":50,"messages.0.content":410,"maxTokens#":103},
+{"type":400,"systemPrompt":401,"messages.0.role":50,"messages.0.content":411,"maxTokens#":221},
+{"type":403,"systemPrompt":412,"messages.0.role":50,"messages.0.content":411,"maxTokens#":405},
+{"type":406,"systemPrompt":413,"messages.0.role":50,"messages.0.content":411,"maxTokens#":405},
+{"type":408,"systemPrompt":414,"messages.0.role":50,"messages.0.content":415,"maxTokens#":103}
 ]
 }

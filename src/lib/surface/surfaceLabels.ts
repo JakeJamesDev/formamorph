@@ -121,6 +121,8 @@ const ENTRIES: [string, string][] = [
   ['formaquestionCompare', 'Compare'],
   ['settingsCompare', 'Compare'],
   ['chipOptions', 'Chip Options'],
+  ['helperPrompt', 'Edit Prompt'],
+  ['helperPromptCompare', 'Compare'],
   ['formaquestionAiContext', 'AI Context'],
   ['formaquestionWikiConfirm', WIKI_CONFIRM_COPY.title],
   ['designSystemGroupPicker.picker', 'Add To Group'],

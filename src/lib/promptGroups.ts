@@ -1,4 +1,4 @@
-import type { AIRequestType, RetiredRequestType } from '@/types';
+import type { AIRequestType, HelperRequestType, RetiredRequestType } from '@/types';
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 
@@ -121,10 +121,20 @@ export const FIXED_PROMPT_LABELS: Readonly<Record<PromptTab, string>> = {
   storyboard: fixedEnglish('Storyboard'),
 };
 
+/** The World Editor prompts' names in English: the field each one fills. */
+export const FIXED_HELPER_LABELS: Readonly<Record<HelperRequestType, string>> = {
+  descriptionSummary: fixedEnglish('AI-Facing Summary'),
+  playerDescription: fixedEnglish('Player-Facing Description'),
+  aiDescription: fixedEnglish('AI-Facing Description'),
+};
+
 /** Each request under the name of the prompt that sends it, where staff read an Error Details field line. */
-export const FIXED_REQUEST_LABELS = Object.fromEntries(
-  (Object.entries(PROMPT_TAB_REQUESTS) as [PromptTab, AIRequestType][]).map(([tab, kind]) => [kind, FIXED_PROMPT_LABELS[tab]]),
-) as Readonly<Record<AIRequestType, string>>;
+export const FIXED_REQUEST_LABELS = {
+  ...Object.fromEntries(
+    (Object.entries(PROMPT_TAB_REQUESTS) as [PromptTab, AIRequestType][]).map(([tab, kind]) => [kind, FIXED_PROMPT_LABELS[tab]]),
+  ),
+  ...FIXED_HELPER_LABELS,
+} as Readonly<Record<AIRequestType, string>>;
 
 /** Each request under the name of the prompt that sends it, on screen. A retired request keeps the name it was
  *  sent under, for past usage. */
@@ -133,8 +143,12 @@ export const REQUEST_LABELS = Object.defineProperties(
   {
     ...Object.fromEntries((Object.entries(PROMPT_TAB_REQUESTS) as [PromptTab, AIRequestType][])
       .map(([tab, kind]) => [kind, { get: () => PROMPT_LABELS[tab], enumerable: true }])),
+    descriptionSummary: { get: () => i18n.t(($) => $.game.promptGroups.labels.descriptionSummary), enumerable: true },
+    playerDescription: { get: () => i18n.t(($) => $.game.promptGroups.labels.playerDescription), enumerable: true },
+    aiDescription: { get: () => i18n.t(($) => $.game.promptGroups.labels.aiDescription), enumerable: true },
     milestoneSelect: { get: () => i18n.t(($) => $.game.promptGroups.labels.milestone), enumerable: true },
-  } satisfies Record<RetiredRequestType, PropertyDescriptor> & PropertyDescriptorMap,
+    descriptionBridge: { get: () => i18n.t(($) => $.game.promptGroups.labels.descriptionBridge), enumerable: true },
+  } satisfies Record<HelperRequestType | RetiredRequestType, PropertyDescriptor> & PropertyDescriptorMap,
 ) as Readonly<Record<AIRequestType, string>>;
 
 /**

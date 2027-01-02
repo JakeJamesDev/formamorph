@@ -312,7 +312,7 @@ The default prompt gives the **narrator** the current location in full. It gives
 
 > 💡 **The player reads only the Player-Facing Description, and the AI reads only the AI-Facing fields.** Put a secret in the AI-Facing Description.
 
-**Generate summary** beside **AI-Facing Summary** writes a draft from your AI-Facing Description. It is a ✨ icon button, and its tooltip reads "Generate summary from the description". **Generate player-facing description** and **Generate AI-facing description**, ✨ icon buttons beside the two descriptions, draft each one from the other. A blank summary is fine. The game uses the full description in its place.
+**Generate summary** beside **AI-Facing Summary** writes a draft from your AI-Facing Description. It is a ✨ icon button, and its tooltip reads "Generate summary from the description". **Generate player-facing description** and **Generate AI-facing description**, ✨ icon buttons beside the two descriptions, draft each one from the other. In **Advanced** mode, the arrow beside each button opens its prompt. See [How to Change What a Button Writes](World-Editor-Entities#how-to-change-what-a-button-writes). A blank summary is fine. The game uses the full description in its place.
 
 ## Entities
 <!-- keywords: who is here, npcs in room, assign characters, populate, residents, occupants, put npc here -->

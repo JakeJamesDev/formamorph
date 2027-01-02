@@ -57,7 +57,7 @@ import { ChipTypeaheadPlugin } from './ChipTypeahead';
 import { ChipInsertTargetPlugin, useChipInsertRegistration } from './ChipInsertTarget';
 import { ChipDragPlugin } from './ChipDrag';
 import { PromptTokenPastePlugin, RefusedChipPastePlugin } from './PromptTokenPastePlugin';
-import { TOOLBAR_BTN } from './toolbarStyles';
+import { TOOLBAR_ARROW, TOOLBAR_BTN, TOOLBAR_MENU_ROW } from './toolbarStyles';
 import { anchorAt, applyAnchor, captureAnchor, caretOffset, PROMPT_ANCHORS, type ScrollAnchor } from './previewScrollSync';
 import { fieldFrame } from '@/lib/historyField';
 
@@ -247,7 +247,7 @@ function SplitButton({ items, label, disabled, apply }: {
             <button
               type="button" disabled={disabled}
               onMouseDown={(event) => event.preventDefault()}
-              className={cn(TOOLBAR_BTN, 'rounded-l-none px-1 py-2 data-[state=open]:bg-accent data-[state=open]:text-foreground')}
+              className={cn(TOOLBAR_BTN, TOOLBAR_ARROW)}
             >
               <ChevronDown className="h-3 w-3" />
             </button>
@@ -261,7 +261,7 @@ function SplitButton({ items, label, disabled, apply }: {
             {items.map((item) => (
               <button
                 key={item.action} type="button" onMouseDown={press(item)}
-                className="flex items-center gap-2 rounded px-2 py-1.5 text-helper text-muted-foreground hover:bg-accent hover:text-foreground"
+                className={TOOLBAR_MENU_ROW}
               >
                 <ItemGlyph item={item} />
                 {item.title}

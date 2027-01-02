@@ -73,7 +73,7 @@ describe('buildStyledValues', () => {
 
   it('restyles every key but the helper prompts, which keep their text', () => {
     const labels = buildStyledValues(canonical, 'labels');
-    const helpers = ['itemDescriptionPrompt', 'itemDescriptionUserPrompt'];
+    const helpers = ['itemDescriptionPrompt', 'itemDescriptionUserPrompt', 'descriptionSummaryPrompt', 'playerDescriptionPrompt', 'aiDescriptionPrompt'];
     for (const k of PROMPT_TEXT_KEYS) {
       if (helpers.includes(k)) expect(labels[k]).toBe(canonical[k]);
       else expect(labels[k]).toContain(`${k.toUpperCase()}:`);

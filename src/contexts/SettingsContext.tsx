@@ -1012,6 +1012,7 @@ function useProvideSettings() {
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt, discoverEntityPrompt, discoverEntityUserPrompt,
     inventoryPrompt, inventoryUserPrompt, statPickPrompt, statPickUserPrompt, itemPickPrompt, itemPickUserPrompt,
     skillUsesPrompt, skillUsesUserPrompt, itemDescriptionPrompt, itemDescriptionUserPrompt,
+    descriptionSummaryPrompt, playerDescriptionPrompt, aiDescriptionPrompt,
   } = promptValues;
   const setSystemPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'systemPrompt', v));
   const setNarrationUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'narrationUserPrompt', v));
@@ -1066,6 +1067,9 @@ function useProvideSettings() {
   const setSkillUsesUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'skillUsesUserPrompt', v));
   const setItemDescriptionPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemDescriptionPrompt', v));
   const setItemDescriptionUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemDescriptionUserPrompt', v));
+  const setDescriptionSummaryPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'descriptionSummaryPrompt', v));
+  const setPlayerDescriptionPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'playerDescriptionPrompt', v));
+  const setAiDescriptionPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'aiDescriptionPrompt', v));
   const setItemPickPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemPickPrompt', v));
   const setItemPickUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemPickUserPrompt', v));
 
@@ -2254,6 +2258,12 @@ function useProvideSettings() {
     setItemDescriptionPrompt,
     itemDescriptionUserPrompt,
     setItemDescriptionUserPrompt,
+    descriptionSummaryPrompt,
+    setDescriptionSummaryPrompt,
+    playerDescriptionPrompt,
+    setPlayerDescriptionPrompt,
+    aiDescriptionPrompt,
+    setAiDescriptionPrompt,
     itemPickPrompt,
     setItemPickPrompt,
     itemPickUserPrompt,

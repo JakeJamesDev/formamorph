@@ -13052,14 +13052,6 @@
       "state": "draft",
       "hash": "a73371a1aba09564"
     },
-    "breakdownRollup.editor.descriptionBridge": {
-      "state": "draft",
-      "hash": "bfad64bb8dd4efe6"
-    },
-    "breakdownRollup.editor.descriptionSummary": {
-      "state": "draft",
-      "hash": "922a150af2af77ff"
-    },
     "breakdownRollup.editor.help": {
       "state": "draft",
       "hash": "b79cac926e0b2e34"
@@ -17379,6 +17371,30 @@
     "helpButton.learnMore": {
       "state": "draft",
       "hash": "08e017eaa70ff696"
+    },
+    "helperPrompt.editPrompt": {
+      "state": "draft",
+      "hash": "b667c5f51daa8cc6"
+    },
+    "helperPrompt.empty": {
+      "state": "draft",
+      "hash": "96cc138f9b57878d"
+    },
+    "helperPrompt.emptySimple": {
+      "state": "draft",
+      "hash": "9bd889aa6b20b1be"
+    },
+    "helperPrompt.promptTab": {
+      "state": "draft",
+      "hash": "5c39123805ffb4e2"
+    },
+    "helperPrompt.savedIn": {
+      "state": "draft",
+      "hash": "ce76d4b56028f5f0"
+    },
+    "helperPrompt.title": {
+      "state": "draft",
+      "hash": "a36c5daa6bc87c90"
     },
     "hereMark.names": {
       "state": "draft",
@@ -22384,6 +22400,10 @@
       "state": "draft",
       "hash": "7d345569180b5b45"
     },
+    "promptGroups.labels.aiDescription": {
+      "state": "draft",
+      "hash": "2c73df5d77f5f5b5"
+    },
     "promptGroups.labels.character": {
       "state": "draft",
       "hash": "1405a63e8a78b85c"
@@ -22391,6 +22411,14 @@
     "promptGroups.labels.choices": {
       "state": "draft",
       "hash": "2f75b64ac9163e81"
+    },
+    "promptGroups.labels.descriptionBridge": {
+      "state": "draft",
+      "hash": "bfad64bb8dd4efe6"
+    },
+    "promptGroups.labels.descriptionSummary": {
+      "state": "draft",
+      "hash": "668b049696e859f9"
     },
     "promptGroups.labels.diary": {
       "state": "draft",
@@ -22439,6 +22467,10 @@
     "promptGroups.labels.narration": {
       "state": "draft",
       "hash": "d90a31d7b5657632"
+    },
+    "promptGroups.labels.playerDescription": {
+      "state": "draft",
+      "hash": "d3419efc758210b2"
     },
     "promptGroups.labels.scenetags": {
       "state": "draft",
@@ -22707,6 +22739,10 @@
     "promptVariables.chips.subject": {
       "state": "draft",
       "hash": "68971283841aecdf"
+    },
+    "promptVariables.chips.subjectDetails": {
+      "state": "draft",
+      "hash": "3628f952ab820cf1"
     },
     "promptVariables.chips.time": {
       "state": "draft",

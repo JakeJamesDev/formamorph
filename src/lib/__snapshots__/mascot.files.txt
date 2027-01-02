@@ -209,6 +209,7 @@ src/lib/grantRows.ts
 src/lib/groupTree.ts
 src/lib/gzip.ts
 src/lib/heldReasons.ts
+src/lib/helperPrompts.ts
 src/lib/highlightUtils.ts
 src/lib/hostedAi/hostedAllowance.ts
 src/lib/hostedAi/hostedCopy.ts

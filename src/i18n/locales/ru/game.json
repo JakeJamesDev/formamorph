@@ -1123,6 +1123,14 @@
       "generate": "Сгенерировать описание для ИИ"
     }
   },
+  "helperPrompt": {
+    "title": "Промпт: {{label}}",
+    "savedIn": "Сохранено в пресете {{name}}",
+    "promptTab": "Промпт",
+    "editPrompt": "Изменить промпт",
+    "empty": "Промпт этой кнопки пуст",
+    "emptySimple": "Промпт этой кнопки пуст. Измените его в расширенном режиме."
+  },
   "attachImages": {
     "label": "Прикрепить изображения"
   },
@@ -2943,8 +2951,6 @@
     "other": "Другое",
     "editor": {
       "help": "Справка",
-      "descriptionSummary": "Сводка описания",
-      "descriptionBridge": "Связка описания",
       "imageTags": "Теги изображения"
     },
     "groups": {
@@ -5788,6 +5794,7 @@
       "playerAction": "Действие игрока",
       "narration": "Повествование",
       "subject": "Объект",
+      "subjectDetails": "Сведения об объекте",
       "time": "Время",
       "weather": "Погода",
       "inFrame": "В кадре",
@@ -6426,6 +6433,10 @@
       "entitylocation": "Смена локации сущностей",
       "summary": "Сводки",
       "milestone": "Выбор вех",
+      "descriptionSummary": "Сводка для ИИ",
+      "playerDescription": "Описание для игрока",
+      "aiDescription": "Описание для ИИ",
+      "descriptionBridge": "Связка описания",
       "timepassed": "Часы",
       "timeopening": "Завязка",
       "weather": "Погода",

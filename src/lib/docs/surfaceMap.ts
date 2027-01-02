@@ -158,6 +158,8 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   'settings.prompts': { page: 'Prompts', anchor: '-prompts' },
   settingsCompare: { page: 'Prompts', anchor: '-prompts' },
   chipOptions: { page: 'Prompt-Chips', anchor: 'chip-options' },
+  helperPrompt: { page: 'World-Editor-Entities', anchor: 'how-to-change-what-a-button-writes' },
+  helperPromptCompare: { page: 'World-Editor-Entities', anchor: 'how-to-change-what-a-button-writes' },
   worldPrompts: { page: 'Prompts', anchor: 'world-prompts-and-the-diff-viewer' },
   ...Object.fromEntries(tabsOf('settingsPrompts').map((id) => [id, THE_PROMPTS])),
   'settingsPromptPreset.overview': { page: 'Prompts', anchor: 'the-overview' },

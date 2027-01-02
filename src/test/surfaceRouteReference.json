@@ -430,7 +430,7 @@
       "leavePrompt": false,
       "titles": []
     },
-    "worldEditor.entities": {
+    "helperPrompt": {
       "screen": "mainMenu",
       "dialog": null,
       "tabs": [
@@ -1575,7 +1575,7 @@
         "This World"
       ]
     },
-    "worldEditor.entities": {
+    "helperPrompt": {
       "screen": "gameViewer",
       "dialog": "worldEditor",
       "tabs": [
