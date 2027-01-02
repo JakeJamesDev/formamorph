@@ -30,6 +30,12 @@ export const PROMPT_ANCHORS = {
 } as const;
 /* eslint-enable no-restricted-syntax */
 
+/** Marks one card of a whole request, which the Edit and Preview panes both draw. */
+export const REQUEST_PART_ATTR = 'data-request-part';
+
+/** The whole request's two panes align on their cards. */
+export const REQUEST_ANCHORS = { edit: `[${REQUEST_PART_ATTR}]`, preview: `[${REQUEST_PART_ATTR}]` } as const;
+
 /** The elements a pane aligns on, in document order. */
 export function anchorElements(el: HTMLElement, selector: string): HTMLElement[] {
   return Array.from(el.querySelectorAll<HTMLElement>(selector));

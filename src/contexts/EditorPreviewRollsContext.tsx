@@ -1,8 +1,8 @@
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   buildPlaceholderPreview, decodePlaceholderToken, drawOpenPlaceholderValues, parsePlaceholderText,
-  placeholderIsChoice, reachablePlaceholderIds,
-  type ChosenTexts, type OpenPlaceholderValue, type PlaceholderMode, type PlaceholderToken,
+  placeholderIsChoice, reachablePlaceholderIds, resolveAuthorTexts,
+  type AuthorTextResolver, type ChosenTexts, type OpenPlaceholderValue, type PlaceholderMode, type PlaceholderToken,
 } from '@/lib/placeholders';
 import type { PinRow } from '@/lib/placeholderPins';
 import type { OwnerPreview } from '@/lib/ownedTraitsInPlay';
@@ -34,6 +34,9 @@ export interface EditorPreviewRolls {
   ): Record<string, string>;
   /** Token → the value each chip in `text` opens on, from the same rolls `preview` reads. */
   open(text: string, placeholders: Placeholder[], pinRows?: readonly PinRow[]): Record<string, OpenPlaceholderValue>;
+  /** Runs `walk` with a resolver over the same rolls, for a surface that fills whole texts as one draw (see
+   *  `resolveAuthorTexts`). */
+  fill<T>(placeholders: Placeholder[], pinRows: readonly PinRow[], walk: (resolve: AuthorTextResolver) => T): T;
   /** Redraw `ids` and every placeholder reachable through their values; every other roll stays. */
   reroll(ids: Iterable<string>, placeholders: Placeholder[]): void;
   /** Roll `valueId` for one placement: a World placement moves every chip of its placeholder, a Unique
@@ -63,13 +66,16 @@ function usePreviewRollStore(): EditorPreviewRolls {
   const chosenStops = useRef<Partial<Record<PlaceholderMode, Record<string, string>>>>({});
   const [version, setVersion] = useState(0);
   return useMemo((): EditorPreviewRolls => {
-    /** The live rolls as texts, less any whose value is gone, the writer a fresh draw reports to, and the
-     *  text of every stop an author stepped to. */
-    const storeFor = (text: string, placeholders: Placeholder[], pinRows: readonly PinRow[] = []) => {
+    const recordUniqueOwners = (text: string) => {
       for (const seg of parsePlaceholderText(text)) {
         const token = seg.type === 'variable' ? decodePlaceholderToken(seg.token) : null;
         if (token?.mode === 'unique') uniqueOwner.current[token.placementId] = token.id;
       }
+    };
+    /** The live rolls as texts, less any whose value is gone, the writer a fresh draw reports to, and the
+     *  text of every stop an author stepped to. */
+    const storeFor = (text: string, placeholders: Placeholder[], pinRows: readonly PinRow[] = []) => {
+      recordUniqueOwners(text);
       const byId = new Map(placeholders.map((p) => [p.id, p]));
       const ownerOf = (scope: PlaceholderMode, key: string) =>
         byId.get((scope === 'world' ? key : uniqueOwnerOf(key)) ?? '');
@@ -117,6 +123,13 @@ function usePreviewRollStore(): EditorPreviewRolls {
         ),
       open: (text, placeholders, pinRows) =>
         drawOpenPlaceholderValues(text, placeholders, undefined, storeFor(text, placeholders, pinRows)),
+      fill: (placeholders, pinRows, walk) => resolveAuthorTexts(
+        placeholders, storeFor('', placeholders, pinRows),
+        (resolve) => walk((text, entity) => {
+          recordUniqueOwners(`${text} ${entity?.name ?? ''}`);
+          return resolve(text, entity);
+        }),
+      ),
       reroll: (ids, placeholders) => {
         const drop = reachablePlaceholderIds(ids, placeholders);
         // A reroll draws afresh, so it drops a step as it drops a roll.

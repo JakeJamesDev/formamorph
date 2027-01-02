@@ -54,6 +54,10 @@ function mount(inside?: (children: React.ReactNode) => React.ReactElement) {
     choose: (placement: Parameters<EditorPreviewRolls['setRoll']>[0], valueId: string) =>
       act(() => { store?.setRoll(placement, valueId); }),
     version: () => store?.version,
+    fill: (text: string, entity?: { name: string }) => {
+      if (!store) throw new Error('probe never rendered');
+      return store.fill(world, [], (resolve) => resolve(text, entity));
+    },
     session: () => session,
   };
 }
@@ -194,6 +198,38 @@ describe('EditorPreviewRollsProvider', () => {
     const other = h.open(a)[a].text === 'brown' ? 'black' : 'brown';
     h.choose({ id: 'hair', mode: 'world', placementId: 'p1' }, phValueId(other));
     expect(h.open(a)[a].valueId).toBe(phValueId(other));
+  });
+
+  it('keeps what a fill draws, so a field reads the same value and a reroll redraws it', () => {
+    const h = mount();
+    const u = tok('hair', 'u1', 'unique');
+    const first = h.fill(u);
+    expect(drawsDiffer(() => h.fill(u), first)).toBe(false);
+    expect(h.read(u)[u]).toBe(first);
+    expect(drawsDiffer(() => { h.reroll(['hair']); return h.fill(u); }, first)).toBe(true);
+  });
+
+  it('keeps the draw of a Unique chip that only the owner’s name holds', () => {
+    const h = mount();
+    const owner = { name: `Keeper ${tok('hair', 'u2', 'unique')}` };
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    h.fill('The lamp.', owner);
+    // A fresh draw would now land on the other value.
+    random.mockReturnValue(0.99);
+    expect(h.fill(owner.name)).toBe('Keeper brown');
+    random.mockRestore();
+  });
+
+  it('holds a value pin that one text of a fill lays in the texts read before it', () => {
+    let store: EditorPreviewRolls | null = null;
+    const Probe = () => { store = useEditorPreviewRolls(); return null; };
+    render(<EditorPreviewRollsProvider><Probe /></EditorPreviewRollsProvider>);
+    // Ash pins Eyes to text on no list, so only the pin can show it.
+    const lord: Placeholder = {
+      id: 'lord', name: 'Lord', values: [{ id: 'v:Ash', text: 'Ash', pins: [{ placeholderId: 'eyes', value: 'gray' }] }],
+    };
+    const read = store!.fill([eyes, lord], [], (resolve) => [resolve(tok('eyes', 'e1')), resolve(tok('lord', 'l1'))]);
+    expect(read).toEqual(['gray', 'Ash']);
   });
 
   it('never writes to the session context', () => {

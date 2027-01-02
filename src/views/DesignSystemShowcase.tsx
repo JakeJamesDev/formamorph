@@ -475,7 +475,7 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
   {
     id: 'request-anatomy',
     label: 'Request Anatomy',
-    description: 'A request’s system prompt, messages, and JSON shape',
+    description: 'A request’s messages and JSON shape, alone and around a field',
     Component: RequestAnatomyReference,
   },
   {

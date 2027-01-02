@@ -37,7 +37,7 @@ export interface OverviewPlace {
 // eslint-disable-next-line no-restricted-syntax -- a tab id, not text
 export const DEFAULT_OVERVIEW_PLACE: OverviewPlace = { tab: 'details', kind: 'narration' };
 
-/** The dev-router values that open a kind's Anatomy (`devRoutes.worldPromptAnatomy`). */
+/** The dev-router values that open a kind with its whole request shown (`devRoutes.worldPromptAnatomy`). */
 export const WORLD_ANATOMY_ROUTES: Readonly<Record<string, WorldPromptKind>> = {
   // eslint-disable-next-line no-restricted-syntax -- prompt kind ids, not text
   anatomy: 'narration', anatomyChoices: 'choices', anatomyStats: 'statUpdates',

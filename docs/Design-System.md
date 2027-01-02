@@ -2038,7 +2038,7 @@ Prompt and section labels reuse the production registry. The reference's title a
 | Part | Component |
 | --- | --- |
 | The blocks | [`RequestAnatomyView`](../src/components/game/RequestAnatomyView.tsx) |
-| The panel in Settings → Prompts and in the World Editor's custom prompts | [`RequestAnatomyPanel`](../src/components/modals/RequestAnatomyPanel.tsx) |
+| The panel in Settings → Prompts | [`RequestAnatomyPanel`](../src/components/modals/RequestAnatomyPanel.tsx) |
 | The request it draws | [`buildAnatomyHub`](../src/lib/anatomyPreview.ts) |
 
 ### Responsive behavior
@@ -2057,6 +2057,48 @@ The [live reference](../src/components/design-system/RequestAnatomyReference.tsx
 ### Writing review
 
 The title and hint are catalog strings. The sample messages are sample content and exempt.
+
+## Pattern: Whole Request Around a Field
+
+**Purpose:** Let an author read one prompt where the AI gets it, and keep writing it there.
+
+**Approved:** option E of the Locked Prompt Chips mock, on 2027-01-02.
+
+### Composition
+
+- 🔘 **One toolbar button, `Show Whole Request`.** It is a pressed toggle with the `Rows3` icon, before the side-by-side button. It starts off. No second tab row or switch.
+- 🧱 **The other parts are around the field's text, in send order.** One card per message, then JSON Reply Shape.
+- ✍️ **The field's card holds the live editor.** Its border is stronger than the others. Every other card is read-only.
+- 🏷️ **Each header is one line.** It gives the message's role and whose text the card shows. A long name truncates, so the header never moves the editor.
+- 🎨 **Chips and values look as the field draws them.** No label chips and no source tints.
+- 🔅 **Text that nobody can edit is dimmed.** The author must see which words are not theirs or the preset's.
+
+### Behavior
+
+| Control | Result |
+| --- | --- |
+| The button | Shows or hides the other parts. The text, its undo history, and unsaved edits stay |
+| **Edit** | The editor in its card. The other cards show chips |
+| **Preview** | Every card shows values. It opens even when the field's own text has no chips |
+| Side by side | Both panes show the whole request, and their cards scroll together |
+| The field's own text in **Preview** | Goes back to the editor |
+| Preset text | A toast names the preset and where to edit it |
+
+The field keeps one height with the button on, and the cards scroll inside it.
+
+### Production mapping
+
+| Part | Component |
+| --- | --- |
+| The button and the scroll panes | [`PromptField`](../src/components/prompt/PromptField.tsx), `wholeRequest` prop |
+| The cards | [`WholeRequestView`](../src/components/game/WholeRequestView.tsx) |
+| A world prompt's request | [`WorldWholeRequest`](../src/managers/WorldWholeRequest.tsx) |
+
+The [live reference](../src/components/design-system/RequestAnatomyReference.tsx) shows the button over a sample field. Open `#dev?modal=designSystem&tab=request-anatomy`.
+
+### Writing review
+
+The button label and the card headers are catalog strings. The sample messages are sample content and exempt.
 
 ## Pattern: Owner Flyouts
 

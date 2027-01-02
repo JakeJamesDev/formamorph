@@ -15,10 +15,10 @@ import { missingEffectsChips } from "@/lib/missingEffectsChips";
 import { plainVocabulary } from "@/lib/chipVocabulary";
 import { PROMPT_KIND_VARIABLES, variableForToken } from "@/lib/promptVariables";
 import { authoredChipScene } from "@/lib/chipValues/authoredScene";
-import { resolveEntityText, resolvePlaceholders, type PlaceholderMode } from "@/lib/placeholders";
+import { useEditorPreviewRolls } from "@/contexts/EditorPreviewRollsContext";
+import { allPinRows } from "@/lib/placeholderPins";
 import { worldPreviewTurn } from "@/lib/worldPreviewTurn";
-import { cancelEditorReveals, revealEditorChip } from "@/lib/editorFieldFocus";
-import { WorldPromptAnatomy } from "./WorldPromptAnatomy";
+import { WorldWholeRequest } from "./WorldWholeRequest";
 import { chipValues } from "@/lib/chipValues/chipValues";
 import { composePreviewValues, languagePreviewValue } from "@/lib/previewValuePool";
 import { layerValues, omitValues } from "@/lib/promptValues";
@@ -36,7 +36,7 @@ import { useDevRoute } from '@/lib/devRouter';
 import type { FieldReveal } from '@/views/useHistoryReveal';
 import { overviewFocus } from '@/lib/formaquestion/sharedFocus';
 import { fieldFrame, fieldPath } from '@/lib/historyField';
-import type { FocusFieldHint, PlaceholderRolls } from "@/types";
+import type { FocusFieldHint } from "@/types";
 
 /** Which preset field each kind replaces, and which chip palette that prompt is written against. */
 const PROMPT_KIND_VARIABLE_KEY = {
@@ -134,49 +134,46 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
   // The world being edited, previewed as its own opening scene — the author reads their entities and their
   // location, not a stand-in's. Tokens only a turn can fill (the action, the narration, who is speaking)
   // fall through to the shared samples, exactly as they do for a live game between turns.
-  // One draw for each Placeholder, so the prompt, its chips and the JSON shape read alike. An edit elsewhere keeps it.
-  const draws = useMemo(() => ({ placeholders, rolls: { world: {}, unique: {} } as Required<PlaceholderRolls> }), [placeholders]);
-  const opening = useMemo(() => {
-    const setRoll = (scope: PlaceholderMode, key: string, value: string) => { draws.rolls[scope][key] = value; };
-    const options = { placeholders: draws.placeholders, rolls: draws.rolls, setRoll };
-    const scene = authoredChipScene({ ...world, placeholders: draws.placeholders }, {
-      resolve: (text) => resolvePlaceholders(text, options),
-      resolveEntity: (entity, text) => resolveEntityText(entity, text, options),
+  const rolls = useEditorPreviewRolls();
+  const pinRows = useMemo(
+    () => allPinRows({ traits: world.traits, locations: world.locations, stats: world.stats, options: world.options, placeholders }),
+    [world.traits, world.locations, world.stats, world.options, placeholders],
+  );
+  const stored = storedWorldPrompt(worldOverview, kind);
+  // The opening scene and the prompt are one draw of the editor's preview rolls, so a Placeholder reads alike
+  // in every part of the request and in the field, and Reroll redraws them all.
+  const opening = useMemo(() => rolls.fill(placeholders, pinRows, (resolve) => {
+    const scene = authoredChipScene({ ...world, placeholders }, {
+      resolve: (text) => resolve(text),
+      resolveEntity: (entity, text) => resolve(text, entity),
     });
-    return { scene, turn: worldPreviewTurn(world, scene) };
-  }, [world, draws]);
+    return {
+      authored: omitValues(chipValues(scene), (key) => SAMPLE_ONLY_CHIPS.has(variableForToken(key)?.token ?? '')),
+      turn: worldPreviewTurn(world, scene),
+      // Play sends the preset's prompt for a blank one.
+      prompt: stored?.trim() ? resolve(stored) : undefined,
+    };
+  }), [rolls, world, placeholders, pinRows, stored]);
   const previewValues = useMemo(
-    () => {
-      const authored = omitValues(chipValues(opening.scene), (key) => SAMPLE_ONLY_CHIPS.has(variableForToken(key)?.token ?? ''));
-      return composePreviewValues(
-        {
-          paragraphLimit, maxTokens, markdownOutput, sectionStyle: activeSectionStyle,
-          limitActiveCharacters, activeCharacterLimit, language,
-        },
-        authored,
-        opening.turn,
-      );
-    },
+    () => composePreviewValues(
+      {
+        paragraphLimit, maxTokens, markdownOutput, sectionStyle: activeSectionStyle,
+        limitActiveCharacters, activeCharacterLimit, language,
+      },
+      opening.authored,
+      opening.turn,
+    ),
     [
       paragraphLimit, maxTokens, markdownOutput, activeSectionStyle, limitActiveCharacters, activeCharacterLimit,
       language,
       opening,
     ],
   );
-  const [view, setView] = useState<'prompt' | 'anatomy'>('prompt');
-  const [revealChip, setRevealChip] = useState<string | null>(null);
+  const [wholeRequest, setWholeRequest] = useState(false);
   const devSubtab = useDevRoute()?.subtab;
   useEffect(() => {
-    if (import.meta.env.DEV && devSubtab && devSubtab in WORLD_ANATOMY_ROUTES) setView('anatomy');
+    if (import.meta.env.DEV && devSubtab && devSubtab in WORLD_ANATOMY_ROUTES) setWholeRequest(true);
   }, [devSubtab]);
-  // The chip is revealed once its editor is back on screen.
-  useEffect(() => {
-    if (!revealChip || view !== 'prompt') return;
-    revealEditorChip(revealChip);
-    setRevealChip(null);
-  }, [revealChip, view]);
-  // Its own effect: the one above re-runs as soon as it clears the chip, which would cancel the reveal.
-  useEffect(() => cancelEditorReveals, []);
   const [resetKind, setResetKind] = useState<WorldPromptKind | null>(null);
 
   // The prompt each tab tracks: what the game would send right now, preset pins and all — not the shipped
@@ -198,7 +195,6 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
     setResetKind(null);
   };
 
-  const stored = storedWorldPrompt(worldOverview, kind);
   const enabled = worldPromptEnabled(worldOverview, kind);
   const lines = kindLines(kind);
   // The choices prompt's language chip names itself in the directive, so its preview says
@@ -208,8 +204,6 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
     : previewValues;
   const missingChips = kind === 'statUpdates' ? missingEffectsChips(worldOverview, world) : [];
   const status: PromptStatus = stored?.trim() ? (enabled ? 'used' : 'unchecked') : (enabled ? 'unwritten' : 'blank');
-  // Play sends the preset's prompt for a blank one, and the world's placeholders resolved.
-  const anatomyText = stored?.trim() ? opening.scene.resolve(stored) : undefined;
 
   return (
     <div className="space-y-2">
@@ -256,48 +250,46 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
         <p className="text-helper font-medium text-muted-foreground">{lines.heading}</p>
         <HintInfo field={lines.heading}>{worldPromptInfo()}</HintInfo>
       </div>
-      <Tabs value={view} onValueChange={(v) => setView(v as 'prompt' | 'anatomy')}>
-        <TabsList className="grid w-full grid-cols-2" aria-label={lines.heading}>
-          <TabsTrigger value="prompt">{t(($) => $.editor.worldDetailsManager.promptView)}</TabsTrigger>
-          <TabsTrigger value="anatomy">{t(($) => $.editor.worldDetailsManager.anatomyView)}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="prompt" className="space-y-2">
-          <PlaceholderField
-            key={kind}
-            historyField={fieldPath('prompts', kind)}
-            value={stored ?? presetPrompts[kind]}
-            // Storing on the first divergence is what keeps an untouched kind tracking the preset: a
-            // world only carries a prompt its author actually wrote.
-            onChange={(text) => {
-              if (stored === undefined && text === presetPrompts[kind]) return;
-              write(kind, { text, enabled });
-            }}
-            placeholders={placeholders}
-            promptChips={{
-              variables: PROMPT_KIND_VARIABLES[PROMPT_KIND_VARIABLE_KEY[kind]],
-              previewValues: kindValues,
-              sampleData: t(($) => $.editor.worldDetailsManager.sampleTurn),
-            }}
-            ariaLabel={lines.fieldLabel}
-            resizable
-            notice={missingChips.map((chip) => (
-              <MissingEffectsChipNotice key={chip} chip={chip} shipped={SHIPPED_PROMPT_DEFAULTS.statUpdates} />
-            ))}
-          />
-          <PanelFooter status={status} onReset={stored === undefined ? undefined : () => setResetKind(kind)} />
-        </TabsContent>
-        <TabsContent value="anatomy" className="space-y-2">
-          <Hint>{promptStatusText(status)}</Hint>
-          <WorldPromptAnatomy
-            key={kind}
-            kind={kind}
-            text={anatomyText}
-            values={kindValues}
-            turn={opening.turn}
-            onShowPrompt={(chip) => { setRevealChip(chip ?? null); setView('prompt'); }}
-          />
-        </TabsContent>
-      </Tabs>
+      <PlaceholderField
+        key={kind}
+        historyField={fieldPath('prompts', kind)}
+        value={stored ?? presetPrompts[kind]}
+        // Storing on the first divergence is what keeps an untouched kind tracking the preset: a
+        // world only carries a prompt its author actually wrote.
+        onChange={(text) => {
+          if (stored === undefined && text === presetPrompts[kind]) return;
+          write(kind, { text, enabled });
+        }}
+        placeholders={placeholders}
+        promptChips={{
+          variables: PROMPT_KIND_VARIABLES[PROMPT_KIND_VARIABLE_KEY[kind]],
+          previewValues: kindValues,
+          sampleData: t(($) => $.editor.worldDetailsManager.sampleTurn),
+        }}
+        ariaLabel={lines.fieldLabel}
+        resizable
+        notice={missingChips.map((chip) => (
+          <MissingEffectsChipNotice key={chip} chip={chip} shipped={SHIPPED_PROMPT_DEFAULTS.statUpdates} />
+        ))}
+        wholeRequest={{
+          on: wholeRequest,
+          onToggle: () => setWholeRequest((on) => !on),
+          // Any part can read any of them, and some are read only as the cards draw.
+          onReroll: placeholders.length ? () => rolls.reroll(placeholders.map((p) => p.id), placeholders) : undefined,
+          draw: ({ editor, showEditor }) => (
+            <WorldWholeRequest
+              kind={kind}
+              text={opening.prompt}
+              untouched={stored === undefined}
+              values={kindValues}
+              turn={opening.turn}
+              editor={editor}
+              onShowPrompt={showEditor}
+            />
+          ),
+        }}
+      />
+      <PanelFooter status={status} onReset={stored === undefined ? undefined : () => setResetKind(kind)} />
 
       <ConfirmDialog
         open={resetKind !== null}

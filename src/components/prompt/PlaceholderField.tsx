@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, type ReactNode, type Ref } from 'react';
-import PromptField from './PromptField';
+import PromptField, { type WholeRequest } from './PromptField';
 import ChipInput, { type ChipFocusHandle } from './ChipInput';
 import { promptVocabulary, usePlaceholderChipVocabulary, worldPromptVocabulary } from '@/lib/chipVocabulary';
 import type { PromptVariable } from '@/lib/promptVariables';
@@ -61,7 +61,7 @@ const samePinRows = (held: PinRow[], next: PinRow[]) => held === next || (held.l
  * text is tinted the chip's own color, like the prompt previews. A Values tab opens each chip in place on
  * the value its Preview drew.
  */
-const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, ownerPreview, trait, promptChips, markdown = false, resizable = false, placeholder, className, readOnly = false, disabledReason, label, info, labelAside, leading, hint, ariaLabel, tourAnchor, historyField, notice }: {
+const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, ownerPreview, trait, promptChips, markdown = false, resizable = false, placeholder, className, readOnly = false, disabledReason, label, info, labelAside, leading, hint, ariaLabel, tourAnchor, historyField, notice, wholeRequest }: {
   value: string;
   onChange: (v: string) => void;
   placeholders: Placeholder[];
@@ -106,6 +106,8 @@ const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, o
   historyField?: string;
   /** A line below the editor (see `PromptField`). */
   notice?: ReactNode;
+  /** The Show Whole Request button (see `PromptField`). */
+  wholeRequest?: WholeRequest;
 }) => {
   // A prompt names the player with its Persona variable, so no Built-in chip is offered there.
   const placeholderVocab = usePlaceholderChipVocabulary(placeholders, ownerId, { builtins: !promptChips, trait });
@@ -267,6 +269,7 @@ const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, o
       tourAnchor={tourAnchor}
       historyField={historyField}
       notice={notice}
+      wholeRequest={wholeRequest}
       insertTrigger={PLACEHOLDER_TRIGGER}
     />
   );
