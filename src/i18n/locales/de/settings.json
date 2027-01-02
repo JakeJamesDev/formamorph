@@ -916,8 +916,7 @@
     "recreatesDeletedWorlds_other": "Stellt {{count, number}} gelöschte mitgelieferte Welten in ihrer neuesten Version wieder her.",
     "noDismissedTutorials": "Du hast noch keine Tutorials geschlossen.",
     "bringsBackTutorials_one": "Holt {{count, number}} geschlossenes Tutorial zurück.",
-    "bringsBackTutorials_other": "Holt {{count, number}} geschlossene Tutorials zurück.",
-    "messageSkipped": "Wird nicht gesendet, solange Nachdenken auf {{mode}} steht"
+    "bringsBackTutorials_other": "Holt {{count, number}} geschlossene Tutorials zurück."
   },
   "comfyWorkflowGuide": {
     "title": "Einen vorhandenen Workflow nutzen",

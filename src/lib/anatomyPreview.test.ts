@@ -262,13 +262,9 @@ describe('the narration hub', () => {
 });
 
 describe('the narration hub under the Thinking mode the player runs', () => {
-  it('sends the user template and the direction rider only with thinking off', () => {
-    for (const thinkingMode of MODES) {
-      const has = labels(preview({}, PROMPTS, { thinkingMode }));
-      const expected = thinkingMode === 'off';
-      expect(has.includes('user-template')).toBe(expected);
-      expect(has.includes('direction')).toBe(expected);
-    }
+  it.each(MODES)('draws the user, direction, actions and effects messages in %s', (thinkingMode) => {
+    const [last] = preview({}, PROMPTS, { thinkingMode }).slice(-1);
+    expect(labels([last])).toEqual(expect.arrayContaining(['user-template', 'direction', 'action-list', 'effects']));
   });
 
   it('shows the inline mode its own plan message, and no other mode that message', () => {
@@ -291,14 +287,14 @@ describe('the narration hub under the Thinking mode the player runs', () => {
     }
   });
 
-  it('rides the bracket on the action in every mode, answered by the Direction rider only in off', () => {
+  it('rides the bracket on the action in every mode, answered by the Direction rider', () => {
+    const action = (blocks: AnatomyBlock[]) => chipTextOf(blocks, '<PLAYER ACTION>').join('');
     for (const thinkingMode of MODES) {
-      const blocks = preview({ brackets: true }, PROMPTS, { thinkingMode });
-      const action = contextTextOf(blocks, 'action').join('');
-      expect(action).toContain('[keep the tide going out through this scene]');
-      expect(labels(blocks).includes('direction')).toBe(thinkingMode === 'off');
-      expect(contextTextOf(preview({ brackets: false }, PROMPTS, { thinkingMode }), 'action').join(''))
-        .not.toContain('[keep the tide');
+      const on = preview({ brackets: true }, PROMPTS, { thinkingMode });
+      const off = preview({ brackets: false }, PROMPTS, { thinkingMode });
+      expect(action(on)).toContain('[keep the tide going out through this scene]');
+      expect(action(off)).not.toContain('[keep the tide');
+      expect([labels(on).includes('direction'), labels(off).includes('direction')]).toEqual([true, false]);
     }
   });
 });

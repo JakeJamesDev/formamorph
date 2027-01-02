@@ -20,7 +20,6 @@ import { buildStyledValues } from '@/lib/sectionStyle';
 import { runsTile } from '@/lib/requestAnatomy';
 import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock, type SkillOutcome, type SkillOutcomeTable } from '@/lib/skillOutcomes';
 import { CLOCK_SCHEMA_FORMAT, CLOCK_TEXT_FORMAT, clockReadingSchema } from '@/lib/gameClock';
-import { modeSkipsMessage, type SkippableMessage } from '@/lib/narrationMessages';
 import { RAIN_WEATHER, TEST_PROMPTS, testInput } from './turnTestInputs';
 import { builtinStatTextPrompts, statTextFor } from '@/lib/statTextPrompts';
 import { createStatRequest, statRequestSchema } from '@/lib/statRequest';
@@ -409,19 +408,10 @@ describe('turn pass requests', () => {
       expect(request.maxTokens).toBeNull();
     });
 
-    it('applies the user template only with thinking off', () => {
-      expect(lastMessage('narration', {}, {}, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
-      for (const mode of ['precall', 'inline', 'staged'] as const) {
-        expect(lastMessage('narration', {}, {}, { thinkingMode: mode })).toContain('I read the notices.');
-        expect(lastMessage('narration', {}, {}, { thinkingMode: mode })).not.toContain('Player: ');
-      }
-    });
-
-    it('rides the OOC rider on bracket turns only, and only with thinking off', () => {
+    it('rides the OOC rider on bracket turns only', () => {
       const bracket = { action: 'I wait. [make her leave]', effectiveAction: 'I wait. [make her leave]' };
       expect(lastMessage('narration', bracket, {}, { thinkingMode: 'off' })).toBe('Player: I wait. [make her leave]\n\nOOC RIDER');
       expect(lastMessage('narration', {}, {}, { thinkingMode: 'off' })).not.toContain('OOC RIDER');
-      expect(lastMessage('narration', bracket, {}, { thinkingMode: 'staged' })).not.toContain('OOC RIDER');
       // An empty rider prompt adds nothing, even on a bracket turn.
       expect(
         lastMessage('narration', bracket, { prompts: { ...TEST_PROMPTS, oocDirective: '  ' } }, { thinkingMode: 'off' }),
@@ -435,7 +425,7 @@ describe('turn pass requests', () => {
         { facts: { kind: 'give', item: { key: 'coin', name: 'Coin' }, quantity: 3, to: { id: 'bram', name: 'Bram' } }, count: 1 },
       ];
 
-      it('ends the request with the wrapper and one line per told entry, with thinking off', () => {
+      it('ends the request with the wrapper and one line per told entry', () => {
         expect(lastMessage('narration', {}, { toldActions: told }, { thinkingMode: 'off' })).toBe(
           'Player: I read the notices.\n\nACTION LIST\n- Used Healing Potion ×2\n- Gave 3× Coin to Bram',
         );
@@ -448,12 +438,8 @@ describe('turn pass requests', () => {
         );
       });
 
-      it('adds nothing with no told entries, or with thinking on', () => {
+      it('adds nothing with no told entries', () => {
         expect(lastMessage('narration', {}, { toldActions: [] }, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
-        for (const mode of ['precall', 'inline', 'staged'] as const) {
-          const message = lastMessage('narration', {}, { toldActions: told }, { thinkingMode: mode });
-          expect([mode, message.includes('ACTION LIST'), message.includes('Healing Potion')]).toEqual([mode, false, false]);
-        }
       });
 
       it('sends the lines alone under the chip alone', () => {
@@ -492,7 +478,7 @@ describe('turn pass requests', () => {
     describe("the player's Effects", () => {
       const playerEffects = '- Fire Tonic (3 hours left): Warms the blood.\n- Poisoned: Venom works through the blood.';
 
-      it('ends the request with the Effects line and the player’s Effects, with thinking off', () => {
+      it('ends the request with the Effects line and the player’s Effects', () => {
         expect(lastMessage('narration', { playerEffects }, {}, { thinkingMode: 'off' })).toBe(`Player: I read the notices.\n\nEFFECTS\n${playerEffects}`);
       });
 
@@ -502,13 +488,9 @@ describe('turn pass requests', () => {
           .toBe(`Player: I read the notices.\n\nACTION LIST\n- Used Healing Potion\n\nEFFECTS\n${playerEffects}`);
       });
 
-      it('adds nothing when the player holds none, or with thinking on', () => {
+      it('adds nothing when the player holds none', () => {
         expect(lastMessage('narration', { playerEffects: '' }, {}, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
         expect(lastMessage('narration', {}, {}, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
-        for (const mode of ['precall', 'inline', 'staged'] as const) {
-          const message = lastMessage('narration', { playerEffects }, {}, { thinkingMode: mode });
-          expect([mode, message.includes('EFFECTS'), message.includes('Fire Tonic')]).toEqual([mode, false, false]);
-        }
       });
 
       it('sends the lines alone under the chip alone', () => {
@@ -539,7 +521,7 @@ describe('turn pass requests', () => {
     });
 
     it('rides the inline think directive in inline mode only', () => {
-      expect(lastMessage('narration', {}, {}, { thinkingMode: 'inline' })).toBe('I read the notices.\n\nPLAN INLINE');
+      expect(lastMessage('narration', {}, {}, { thinkingMode: 'inline' })).toBe('Player: I read the notices.\n\nPLAN INLINE');
       for (const thinkingMode of ['off', 'precall', 'staged'] as const) {
         expect(lastMessage('narration', { turnPlan: 'Scene: dusk.' }, {}, { thinkingMode })).not.toContain('PLAN INLINE');
       }
@@ -547,8 +529,8 @@ describe('turn pass requests', () => {
 
     it('attaches the turn plan as stage directions, after the action', () => {
       const withPlan = lastMessage('narration', { turnPlan: 'Scene: dusk.' }, {}, { thinkingMode: 'staged' });
-      expect(withPlan).toBe('I read the notices.\n\nTURN PLAN\nScene: dusk.');
-      expect(lastMessage('narration', {}, {}, { thinkingMode: 'staged' })).toBe('I read the notices.');
+      expect(withPlan).toBe('Player: I read the notices.\n\nTURN PLAN\nScene: dusk.');
+      expect(lastMessage('narration', {}, {}, { thinkingMode: 'staged' })).toBe('Player: I read the notices.');
     });
 
     it('sends the opening cue verbatim, and maps the legacy sentinel to the default cue', () => {
@@ -964,8 +946,6 @@ describe('the narration request anatomy', () => {
       ['direction', 'OOC RIDER'],
     ]);
     expect(finalRuns({}, { thinkingMode: 'off' }).some(([label]) => label === 'direction')).toBe(false);
-    // Thinking on: no user template and no rider, so the action stands alone as context.
-    expect(finalRuns(bracket, { thinkingMode: 'staged' })).toEqual([['action', 'I wait. [make her leave]']]);
   });
 
   it('marks the plan messages as their own editors, and names the message behind each chip', () => {
@@ -988,11 +968,9 @@ describe('the messages after the action, as the author writes them', () => {
   const PLANNED = ['precall', 'staged'] as const;
 
   it('follow in their fixed order', () => {
-    expect(sent('off')).toBe(
-      `Player: I wait. [it rains]\n\nOOC RIDER\n\nACTION LIST\n- Used Healing Potion\n\nEFFECTS\nChilled.\n\n${SKILLS}\n\nTURN PLAN\nBram waits.`,
-    );
-    expect(sent('inline')).toBe(`I wait. [it rains]\n\n${SKILLS}\n\nPLAN INLINE\n\nTURN PLAN\nBram waits.`);
-    for (const mode of PLANNED) expect(sent(mode)).toBe(`I wait. [it rains]\n\n${SKILLS}\n\nTURN PLAN\nBram waits.`);
+    const told = `Player: I wait. [it rains]\n\nOOC RIDER\n\nACTION LIST\n- Used Healing Potion\n\nEFFECTS\nChilled.\n\n${SKILLS}`;
+    expect(sent('inline')).toBe(`${told}\n\nPLAN INLINE\n\nTURN PLAN\nBram waits.`);
+    for (const mode of ['off', ...PLANNED] as const) expect(sent(mode)).toBe(`${told}\n\nTURN PLAN\nBram waits.`);
   });
 
   it.each([
@@ -1016,15 +994,6 @@ describe('the messages after the action, as the author writes them', () => {
     }
   });
 
-  it.each(MODES)('the message skips named for %s are the messages its request lacks', (mode) => {
-    const message = sent(mode);
-    const marks = { user: 'Player: ', direction: 'OOC RIDER', 'action-list': 'ACTION LIST', effects: 'EFFECTS' };
-    const texts = { user: TEST_PROMPTS.narrationUser, direction: TEST_PROMPTS.oocDirective, 'action-list': TEST_PROMPTS.actionList, effects: TEST_PROMPTS.effects };
-    for (const key of Object.keys(marks) as SkippableMessage[]) {
-      expect([key, modeSkipsMessage(mode, key, texts[key])]).toEqual([key, !message.includes(marks[key])]);
-    }
-  });
-
   it('sends nothing of a message whose chip has no data', () => {
     expect(lastMessage('narration', {}, { toldActions: [] }, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
   });
@@ -1033,7 +1002,6 @@ describe('the messages after the action, as the author writes them', () => {
     const texts = { actionList: 'Since then: <LISTED ACTIONS>', effects: 'Held: <HELD EFFECTS>', skills: 'Skills: <SKILLS>', turnPlan: 'Plan: <TURN PLAN>' };
     const input = { toldActions: [], prompts: { ...TEST_PROMPTS, ...texts } };
     expect(lastMessage('narration', {}, input, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
-    expect(lastMessage('narration', {}, input, { thinkingMode: 'precall' })).toBe('I read the notices.');
   });
 });
 

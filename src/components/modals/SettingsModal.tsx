@@ -27,7 +27,7 @@ import { useDevRoute } from '@/lib/devRouter';
 import { Row, CheckRow, Section, HintInfo, ValueSlider, SettingsNote } from '@/components/SettingsRows';
 import { MIN_EDITOR_AUTO_SAVE_IDLE_S, MAX_EDITOR_AUTO_SAVE_IDLE_S, EDITOR_AUTO_SAVE_IDLE_STEP_S } from '@/contexts/settingsDefaults';
 import { formatPause } from '@/lib/formatPause';
-import { settingsCopy, settingsButtons, settingsConfirms, settingsNotes, settingsOptions } from '@/components/modals/settingsCopy';
+import { settingsCopy, settingsButtons, settingsConfirms, settingsNotes } from '@/components/modals/settingsCopy';
 import { rowCopy } from '@/components/modals/settingsRowCopy';
 import TagField from '@/components/prompt/TagField';
 import { reasoningRuledOut, toolsSupported } from '@/lib/reasoningEffort';
@@ -69,8 +69,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectSeparator, SelectGroup, SelectLabel } from "@/components/ui/select";
 import PromptField from '../prompt/PromptField';
 import { PROMPT_KIND_VARIABLES, PROMPT_KIND_USER_VARIABLES, NOW_LINE_VARIABLES, ACTION_LIST_MESSAGE_VARIABLES, EFFECTS_MESSAGE_VARIABLES, SKILLS_MESSAGE_VARIABLES, TURN_PLAN_MESSAGE_VARIABLES, REPLY_FORMAT_CHIP, SKILLS_CHIP, type PromptVariable } from '@/lib/promptVariables';
-import { modeSkipsMessage, type SkippableMessage } from '@/lib/narrationMessages';
-import { MessageSkipNote } from './MessageSkipNote';
 import { numInput } from '@/lib/numInput';
 import { MAX_AUTOSAVE_SLOTS } from '@/lib/autosave';
 import { FieldError, Hint } from '@/components/ui/typography';
@@ -157,8 +155,6 @@ interface MessageFieldRow {
   def: string;
   variables?: PromptVariable[];
   vocabulary: typeof NO_VARIABLES_VOCABULARY;
-  /** The current Thinking mode leaves this message out. */
-  skipped?: boolean;
 }
 const NARRATION_VOCABULARY = promptVocabulary(PROMPT_KIND_VARIABLES.narration);
 
@@ -878,8 +874,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   const recallAvailable = activePromptTab === 'narration' && memoryDigests && sceneRecall;
   const messagesAvailable = activePromptTab === 'narration';
   const showingMessages = promptView === 'messages' && messagesAvailable;
-  const skipsMessage = (message: SkippableMessage, text: string) => modeSkipsMessage(thinkingMode, message, text);
-  const skipNote = <MessageSkipNote mode={settingsOptions().thinking.find(({ value }) => value === thinkingMode)?.label ?? ''} />;
   // The stacked fields the Messages view renders, each with its own reset.
   const messageFields: MessageFieldRow[] = [
     ...(recapAvailable ? [{
@@ -900,17 +894,17 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     {
       key: 'direction', ...settingsCopy().directionMessage,
       value: oocDirectivePrompt, set: setOocDirectivePrompt, def: styledDefaults.oocDirectivePrompt,
-      variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY, skipped: skipsMessage('direction', oocDirectivePrompt),
+      variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     },
     {
       key: 'action-list', ...settingsCopy().actionListMessage,
       value: actionListPrompt, set: setActionListPrompt, def: styledDefaults.actionListPrompt,
-      variables: ACTION_LIST_MESSAGE_VARIABLES, vocabulary: ACTION_LIST_MESSAGE_VOCABULARY, skipped: skipsMessage('action-list', actionListPrompt),
+      variables: ACTION_LIST_MESSAGE_VARIABLES, vocabulary: ACTION_LIST_MESSAGE_VOCABULARY,
     },
     {
       key: 'effects', ...settingsCopy().effectsMessage,
       value: effectsPrompt, set: setEffectsPrompt, def: styledDefaults.effectsPrompt,
-      variables: EFFECTS_MESSAGE_VARIABLES, vocabulary: EFFECTS_MESSAGE_VOCABULARY, skipped: skipsMessage('effects', effectsPrompt),
+      variables: EFFECTS_MESSAGE_VARIABLES, vocabulary: EFFECTS_MESSAGE_VOCABULARY,
     },
     {
       key: 'skills', ...settingsCopy().skillsMessage,
@@ -1613,7 +1607,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                           {/* Read before the template: when this message is sent is runtime-conditional,
                               so it can't be inferred from the field being visible. */}
                           <Hint className="italic">{f.sentWhen}</Hint>
-                          {f.skipped && skipNote}
                           <PromptField
                             value={f.value}
                             onChange={f.set}
@@ -1643,8 +1636,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
-                    // Below the editor, so the text holds still when typing a chip shows or hides the note.
-                    notice={showingUser && skipsMessage('user', narrationUserPrompt) && skipNote}
                   />
                 )}
               </TabsContent>

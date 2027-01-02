@@ -6,8 +6,8 @@
 //           the refusal rotates through not ready, cannot pay and not possible now.
 //   calm  — nothing calls for a Skill. Counts turns where a character uses one anyway.
 //   panel — the player used the Skill from the Skills tab before an action that does not name it. The request carries the
-//           told line (Thinking off only) and the block's "already used" row. Counts turns that show the use with its real
-//           result. A refusal is told only with Thinking off, so it plays only there. Not in the default sets.
+//           told line and the block's "already used" row. Counts turns that show the use with its real
+//           result. Not in the default sets.
 //   free  — the characters pick for themselves, each Skill rolled at 50%. Counts how often the pick was a hit.
 //
 // A judge model (server-pc's 31B, temperature 0) reads each passage, and each plan, and never sees the outcome or the arm.
@@ -239,8 +239,7 @@ const jobs: Job[] = modes.flatMap((mode) => [
   ...(sets.includes('calm') ? fixture.calm.flatMap((c) => [...toldArms, 'control'].flatMap((arm) => times(RUNS.calm.block).map((run): Job => ({ mode, arm, set: 'calm', c, run })))) : []),
   ...(sets.includes('free') ? fixture.free.flatMap((c) => toldArms.flatMap((arm) => times(RUNS.free.block).map((run): Job => ({ mode, arm, set: 'free', c, run })))) : []),
   ...(sets.includes('panel') ? fixture.panel.flatMap((c) => [
-    ...outcomes.filter((outcome) => outcome !== 'refused' || mode === 'off')
-      .flatMap((outcome) => toldArms.flatMap((arm) => times(RUNS.panel[outcome]).map((run): Job => ({ mode, arm, set: 'panel', c, outcome, run })))),
+    ...outcomes.flatMap((outcome) => toldArms.flatMap((arm) => times(RUNS.panel[outcome]).map((run): Job => ({ mode, arm, set: 'panel', c, outcome, run })))),
     ...times(RUNS.panel.control).map((run): Job => ({ mode, arm: 'control', set: 'panel', c, run })),
   ]) : []),
 ]);

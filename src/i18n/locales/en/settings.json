@@ -917,8 +917,7 @@
     "recreatesDeletedWorlds_other": "Re-creates {{count, number}} deleted bundled worlds at their latest version.",
     "noDismissedTutorials": "No tutorials have been dismissed yet.",
     "bringsBackTutorials_one": "Brings back {{count, number}} dismissed tutorial.",
-    "bringsBackTutorials_other": "Brings back {{count, number}} dismissed tutorials.",
-    "messageSkipped": "Not sent while Thinking is {{mode}}"
+    "bringsBackTutorials_other": "Brings back {{count, number}} dismissed tutorials."
   },
   "comfyWorkflowGuide": {
     "title": "Use a workflow you already have",

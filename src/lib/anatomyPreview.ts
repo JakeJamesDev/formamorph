@@ -75,8 +75,8 @@ export interface AnatomyPreviewSettings {
  * Which conditions this configuration can produce at all. The builder gates on this, so a caller asking
  * for a condition the settings rule out draws the request without it rather than a lie.
  *
- * These are the Recap and Recall editor surfaces' own availability conditions. Brackets and listed actions
- * are never gated: the riders answering them only with thinking off are the thing worth showing.
+ * These are the Recap and Recall editor surfaces' own availability conditions. Brackets, listed actions and
+ * held Effects are never gated: no setting rules them out.
  */
 export function anatomyToggleAvailability(
   settings: AnatomyPreviewSettings,

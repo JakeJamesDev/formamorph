@@ -407,7 +407,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const systemPrompt = resolveWorldPrompt(gameData.worldOverview, 'narration', settings.systemPrompt, declinedWorldPrompts);
     const narrationAnswerCap = narrationBudgetOf({ settings, aiSnapshot }).answerCap;
     const memoryLimit = settings.limitMemories ? settings.memoryLimit : null;
-    const tellsActionList = tellsList(thinkingMode, settings.actionListPrompt);
+    const tellsActionList = tellsList(settings.actionListPrompt);
     const effectiveNotes = turnReads.effectiveNotes(sentStore);
     const worldScriptsChangeChoices = scriptsChangeChoices({
       scripts: gameData.worldScripts, stats: gameData.stats, statGroups: gameData.statGroups, traits: gameData.traits,
@@ -454,7 +454,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const reachNow = () =>
       walkableDestinationEntries(named.here, named.locations, named.connections, (id) => inPlay.canEnter(currentLocation?.id, id));
     let reach = reachNow();
-    // A scripted turn plays canned narration. The narration pass rides the entries in the thinking-off lane only (Q10).
+    // A scripted turn plays canned narration. The narration pass sends the entries in every thinking mode.
     const told = script ? [] : toldActions(actionList);
     const planInput = {
       action,
@@ -1397,11 +1397,11 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     });
   };
 
-  /** Sends the action box, or the shown list entries when thinking off tells them (Q11, Q32). */
+  /** Sends the action box, or the shown list entries when the send tells them (Q11, Q32). */
   const handleSendAction = () => {
     const input = viewStore.get('playerInput').trim();
-    const { thinkingMode, actionListPrompt } = port.startValues().reads.settings;
-    const sendsEmpty = sendsEmptyBox(playStore.get('actionList'), thinkingMode, actionListPrompt);
+    const { actionListPrompt } = port.startValues().reads.settings;
+    const sendsEmpty = sendsEmptyBox(playStore.get('actionList'), actionListPrompt);
     // A scene render holds the turn as well as the input: the model and the image server share one card.
     if ((!input && !sendsEmpty) || playStore.get('isWaitingForAI') || viewStore.get('sceneImageJob')) return;
     void send(input, { attachments: viewStore.get('pendingAttachments') });

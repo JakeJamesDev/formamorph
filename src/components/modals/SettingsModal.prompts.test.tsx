@@ -299,16 +299,12 @@ describe('Settings → Prompts jumps', () => {
     expect(screen.getByText('Now Message')).toBeInTheDocument();
   });
 
-  it('lands on the Since Last Turn Message with thinking off, and draws no way to it where the mode skips it', () => {
-    localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
-    const { unmount } = openPrompts();
+  it.each(['off', 'inline'])('lands on the Since Last Turn Message with thinking %s', (mode) => {
+    localStorage.setItem('FORMAMORPH_thinkingMode', mode);
+    openPrompts();
     fireEvent.click(anatomyRun('Since Last Turn Message'));
     expect(screen.getByText('Since Last Turn Message')).toBeInTheDocument();
     expect(screen.getByText('Sent when Since Last Turn lists anything for the AI')).toBeInTheDocument();
-    unmount();
-    localStorage.setItem('FORMAMORPH_thinkingMode', 'inline');
-    openPrompts();
-    expect(screen.queryAllByRole('button').filter((b) => b.getAttribute('aria-label') === 'Open the Since Last Turn Message')).toEqual([]);
   });
 
   it('stacks the Recall Message with Scene Recall alone on, and leaves it out with Memory Summaries off', () => {

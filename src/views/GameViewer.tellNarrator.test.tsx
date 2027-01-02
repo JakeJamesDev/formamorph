@@ -7,7 +7,9 @@ import { bodyFixture } from '@/test/bodyFixture';
 
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
-import { defaultActionListPrompt } from '@/components/game/GamePrompts';
+import { presetStoreCodec } from '@/lib/promptPresets';
+import { buildStyledValues } from '@/lib/sectionStyle';
+import { defaultActionListPrompt, PROMPT_TEXT_DEFAULTS } from '@/components/game/GamePrompts';
 import type { Item, Placement, PlayerStat, Slot, World } from '@/types';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 
@@ -296,9 +298,38 @@ describe('regenerating a turn sent with a list (Q14, Q51)', () => {
   });
 });
 
-describe('when the list is not told', () => {
-  it('tells nothing with thinking on, needs a typed action, and marks the sent rows Only You (Q10, Q32)', async () => {
+describe('with Thinking on', () => {
+  it('tells the list from an empty box on Pages with precall', async () => {
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'precall');
+    await start();
+    fireEvent.change(box(), { target: { value: '' } });
+    await useTonic();
+    expect(sendButton()).toBeEnabled();
+    await send();
+    expect(lastMessagesWith(`${defaultActionListPrompt}\n- Used Tonic`)).toHaveLength(1);
+    const sent = await screen.findByRole('list', { name: 'Since Last Turn' });
+    expect(within(sent).getAllByRole('listitem').map((row) => row.textContent)).toEqual(['Used Tonic']);
+  });
+
+  it('tells the list from an empty Chat send with inline', async () => {
     localStorage.setItem('FORMAMORPH_thinkingMode', 'inline');
+    await startChat();
+    fireEvent.change(box(), { target: { value: '' } });
+    await useTonic();
+    await send();
+    expect(lastMessagesWith(`${defaultActionListPrompt}\n- Used Tonic`)).toHaveLength(1);
+    expect(Object.values(gameplay().sentActions).map((r) => r.told)).toEqual([true]);
+  });
+});
+
+describe('when the list is not told', () => {
+  beforeEach(() => {
+    localStorage.setItem('FORMAMORPH_promptPresets', presetStoreCodec.serialize({
+      activeId: 'mine', presets: [{ id: 'mine', name: 'Mine', style: 'markdown', values: { ...buildStyledValues(PROMPT_TEXT_DEFAULTS, 'markdown'), actionListPrompt: '' } }],
+    }));
+  });
+
+  it('needs a typed action, and marks the sent rows Only You (Q10, Q32)', async () => {
     await start();
     fireEvent.change(box(), { target: { value: '' } });
     await useTonic();
@@ -309,8 +340,7 @@ describe('when the list is not told', () => {
     expect(within(sent).getAllByRole('listitem').map((row) => row.textContent)).toEqual(['Used TonicOnly You']);
   });
 
-  it.each(['inline', 'precall'])('holds an empty Chat send with %s thinking, and tells nothing', async (mode) => {
-    localStorage.setItem('FORMAMORPH_thinkingMode', mode);
+  it('holds an empty Chat send', async () => {
     await startChat();
     fireEvent.change(box(), { target: { value: '' } });
     await useTonic();

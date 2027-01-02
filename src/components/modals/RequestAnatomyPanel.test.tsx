@@ -177,13 +177,12 @@ describe('RequestAnatomyPanel header', () => {
 describe('RequestAnatomyPanel preview', () => {
   it('draws the request under the settings it was handed, not a pinned configuration', () => {
     show({ thinkingMode: 'off' });
-    expect(screen.getAllByText(SOURCE_LABELS['user-template']).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(SOURCE_LABELS.direction).length).toBeGreaterThan(0);
+    expect(screen.queryByText(CONTEXT_LABELS['turn-plan'])).toBeNull();
     cleanup();
 
     show({ thinkingMode: 'precall' });
-    expect(screen.queryByText(SOURCE_LABELS['user-template'])).toBeNull();
-    expect(screen.queryByText(SOURCE_LABELS.direction)).toBeNull();
+    expect(screen.getAllByText(SOURCE_LABELS['user-template']).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(SOURCE_LABELS.direction).length).toBeGreaterThan(0);
     expect(screen.getAllByText(CONTEXT_LABELS['turn-plan']).length).toBeGreaterThan(0);
   });
 

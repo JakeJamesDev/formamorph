@@ -65,9 +65,12 @@ export function turnMaterial({ turn, scene, band, off }: PlanningCase): TurnMate
   };
 }
 
-/** The messages the app's own pass of a stage sends for this turn. */
+/** The Planning arms were run with the action alone before the plan. `planning-first-beat` has the line that the app sends. */
+export const ACTION_ALONE: Partial<TurnPrompts> = { narrationUser: '<PLAYER ACTION>', oocDirective: '' };
+
+/** The messages the app's own pass of a stage sends for this turn, with a Planning narration under ACTION_ALONE. */
 function appMessages(c: PlanningCase, stage: TurnStage, thinkingMode: 'off' | 'precall', { turnPlan = '', thinking = defaultThinkingPrompt } = {}): Message[] {
-  const input = turnInput(c, thinkingMode, { thinking });
+  const input = turnInput(c, thinkingMode, { thinking, ...(thinkingMode === 'precall' && ACTION_ALONE) });
   const [pass] = passesInStage(planTurn(input), stage);
   const built = pass.buildRequest(input, { ...turnMaterial(c), turnPlan });
   return [{ role: 'system', content: built.systemPrompt }, ...built.messages as Message[]];
@@ -210,7 +213,7 @@ const withoutPlan = (c: PlanningCase): Narration => ({ request: offRequest(c), p
 
 type Reply = Pick<HostedReply, 'text' | 'finish'>;
 
-/** The reply of a one-call planner arm as its narration request. Without a plan, arm 5 sends the Off request, and today's arms the bare action, as the app does. */
+/** The reply of a one-call planner arm as its narration request. Without a plan, arm 5 sends the Off request, and the other arms the action alone. */
 export function readPlanned(c: PlanningCase, arm: Exclude<PlannerArmId, 'planner-two'>, reply: Reply): Narration & { reading: Reading } {
   const cut = reply.finish === 'length';
   const raw = reply.text;

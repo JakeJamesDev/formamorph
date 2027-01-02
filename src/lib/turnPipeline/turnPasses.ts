@@ -2,7 +2,6 @@ import type { ChatMessage } from '@/types';
 import type { TurnPassRecord, TurnPassRequest, TurnPlanInput, TurnMaterial, TurnPassSubject } from './turnPlan';
 import type { StatText, StatTextPrompts } from '@/lib/statTextPrompts';
 import { renderPromptTemplateRuns, promptTemplatePieces } from '@/lib/promptTemplate';
-import { modeSkipsMessage, type SkippableMessage } from '@/lib/narrationMessages';
 import {
   EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_CHIP, ITEM_EFFECTS_CHIP, LAST_NARRATION_CHIP, LISTED_ACTIONS_CHIP, RECAP_CHIP, REPLY_FORMAT_CHIP,
   SKILL_EFFECTS_CHIP, SKILLS_CHIP, TURN_PLAN_CHIP,
@@ -672,7 +671,7 @@ export const narrationPass: TurnPassRecord<string> = {
   isDue: () => true,
   buildRequest: (input, material) => {
     // The opening turn sends the player's (editable) cue verbatim; the legacy "START GAME" sentinel maps
-    // to the cue this world opens on. Later turns send the bare action, matching the stored history shape.
+    // to the cue this world opens on. Later turns send the action as the stored history holds it.
     const actionText = narratedAction(input, material);
     const { prompts, settings: { thinkingMode } } = input;
     const told = input.toldActions?.length ? toldLines(input.toldActions, input.calendar) : '';
@@ -681,18 +680,15 @@ export const narrationPass: TurnPassRecord<string> = {
     const values = {
       [LISTED_ACTIONS_CHIP]: told, [HELD_EFFECTS_CHIP]: held, [SKILLS_CHIP]: skills, [TURN_PLAN_CHIP]: material.turnPlan,
     };
-    const sends = (message: SkippableMessage, template: string) => !modeSkipsMessage(thinkingMode, message, template);
     const message = (template: string, source: AnatomySource) => messagePieces(template, values, source);
     // The message is assembled as labeled pieces, so the Request Anatomy sidecar below cannot describe a
     // message the model isn't sent: the content IS the pieces joined. Each message goes out only with its data.
     const pieces: AnatomyPiece[] = [
-      ...(sends('user', prompts.narrationUser)
-        ? promptTemplatePieces(prompts.narrationUser, { ...values, '<PLAYER ACTION>': actionText }, { source: 'user-template', tokens: USER_CHIP_LABELS })
-        : [{ text: actionText, contextLabel: 'action' as const }]),
-      ...(hasOocDirective(actionText) && sends('direction', prompts.oocDirective) ? message(prompts.oocDirective, 'direction') : []),
-      ...(told && sends('action-list', prompts.actionList) ? message(prompts.actionList, 'action-list') : []),
-      ...(held && sends('effects', prompts.effects) ? message(prompts.effects, 'effects') : []),
-      // In every Thinking mode: without the Skills the narrator can only invent how one ends.
+      ...promptTemplatePieces(prompts.narrationUser, { ...values, '<PLAYER ACTION>': actionText }, { source: 'user-template', tokens: USER_CHIP_LABELS }),
+      ...(hasOocDirective(actionText) ? message(prompts.oocDirective, 'direction') : []),
+      ...(told ? message(prompts.actionList, 'action-list') : []),
+      ...(held ? message(prompts.effects, 'effects') : []),
+      // Without the Skills the narrator can only invent how one ends.
       ...(skills ? message(prompts.skills, 'skills') : []),
       // The plan messages come last, next to where the model writes. Small models follow them best there.
       ...(thinkingMode === 'inline' ? message(prompts.inlinePlan, 'inline-plan') : []),

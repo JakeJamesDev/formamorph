@@ -925,8 +925,7 @@
     "noDismissedTutorials": "Todavía no se ha descartado ningún tutorial.",
     "bringsBackTutorials_one": "Recupera {{count, number}} tutorial descartado.",
     "bringsBackTutorials_many": "Recupera {{count, number}} tutoriales descartados.",
-    "bringsBackTutorials_other": "Recupera {{count, number}} tutoriales descartados.",
-    "messageSkipped": "No se envía mientras Pensamiento está en {{mode}}"
+    "bringsBackTutorials_other": "Recupera {{count, number}} tutoriales descartados."
   },
   "comfyWorkflowGuide": {
     "title": "Usa un workflow que ya tengas",

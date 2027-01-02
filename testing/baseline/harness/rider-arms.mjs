@@ -133,7 +133,6 @@ export function applyLevers(arm, { sys, userRider, oocRider }) {
     u = swap(u, VOICE_TIGHT1, VOICE_ARMS[arm], `${arm}/user`);
   }
   // L1 ships in both slots. These drop one copy each, to find out whether the duplication earns itself.
-  // NOTE: the user rider is thinking-off only, so `l1useronly` is what the thinking modes already get.
   if (arm === "l1sysonly") u = swap(u, `\n\n${VOICE_TIGHT1}`, "", "l1sysonly/user");
   if (arm === "l1useronly") s = swap(s, ` ${VOICE_TIGHT1}`, "", "l1useronly/system");
   if (on("l2")) {

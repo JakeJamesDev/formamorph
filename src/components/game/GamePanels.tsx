@@ -725,7 +725,7 @@ export const MiddlePanelBody = ({
   const gameplayText = useGameplayText();
   const settings = useSettings();
   const { ttsHighlight, choicesEnabled, setChoicesEnabled, continueChoiceMode, statUpdatesEnabled, revealSpec, revealEasing, showReasoning, memoryDigests, setMemoryDigests, characterMentions } = settings;
-  const { thinkingMode, actionListPrompt, imageGenDisabled } = settings;
+  const { actionListPrompt, imageGenDisabled } = settings;
   const sceneImagesAvailable = !imageGenDisabled;
   // A scene render holds the next action too: the image has the graphics card until it's done.
   const disabled = (isWaitingForAI && !choicesReady) || sceneImageJob !== null;
@@ -753,7 +753,7 @@ export const MiddlePanelBody = ({
   });
   const chatLayout = useNarrationLayout() === 'chat';
   // Since Last Turn lists entries but would tell the AI none, so an empty action box cannot send (Q11, Q32).
-  const emptySendHeld = actionList.length > 0 && !sendsEmptyBox(actionList, thinkingMode, actionListPrompt);
+  const emptySendHeld = actionList.length > 0 && !sendsEmptyBox(actionList, actionListPrompt);
   // The narration fades out above the status strip while it shows.
   const statusShowing = Boolean(progressBar);
   const narrationFade = statusShowing ? NARRATION_FADE_UNDER_STRIP : NARRATION_FADE;

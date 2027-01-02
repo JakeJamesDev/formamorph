@@ -128,6 +128,7 @@ export const PARITY_PROMPTS: TurnPrompts = {
 
 // Historical replay uses the exact user templates that produced the recorded messages.
 const RECORDED_USER_PROMPTS: Partial<TurnPrompts> = {
+  narrationUser: '<PLAYER ACTION>',
   directorUser: `What just happened:
 <NARRATION>
 

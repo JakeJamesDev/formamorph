@@ -216,9 +216,9 @@ reads it with `readPlanned` from [`planning/run.ts`](planning/run.ts).
 | Arm | Planner call | What narration gets |
 |---|---|---|
 | `off` | none | What the app sends with Thinking off |
-| `planning-today` | What the app sends in Planning mode | The plan, as the app sends it |
+| `planning-today` | What the app sends in Planning mode | The action alone, then the plan. The app also sends its other messages |
 | `code-picked` | none | The `off` request, with up to two unused records offered after the action |
-| `planning-index` | Today's, with the index of the world's records | The plan, as the app sends it |
+| `planning-index` | Today's, with the index of the world's records | The same as `planning-today` |
 | `planner-new` | Its own prompt, over today's context blocks and the index | The action, the planned records in full, then the plan |
 | `planner-two` | Two: the **direction** call, then the **scene** call | The same as `planner-new` |
 

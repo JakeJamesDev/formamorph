@@ -242,10 +242,10 @@ On a wide screen, a button shows **Chips** and **Preview** side by side. When yo
 The **System Prompt** is the main text of the prompt. It tells the AI its job and holds the chips for the world, the scene and the story so far. Edit it in [the chip editor](Prompt-Chips#the-chip-editor).
 
 ### User Message
-<!-- keywords: last message, my action in the prompt, message not sent, user message skipped -->
+<!-- keywords: last message, my action in the prompt, user message in planning mode -->
 <!-- route: settingsPromptSurfaces.user -->
 
-The **User Message** is the last message of the request. It usually holds your action or the narration, and the task for this reply. While **Thinking** is **Inline**, **Planning** or **Staged**, **Narration** sends only your action in its place, and a note below the editor says so. To send its User Message in those modes too, add the **Skills** or **Turn Plan** chip to it.
+The **User Message** is the last message of the request. It usually holds your action or the narration, and the task for this reply. **Narration** sends its User Message in every **Thinking** mode.
 
 **Planning**, **Character**, **Storyboard** and **Diary** hold the story so far in chips, such as **Last Narration** and **Intentions**. A chip with nothing to send leaves out its label too. See [The Planning and Diary Chips](Prompt-Chips#the-planning-and-diary-chips).
 
@@ -260,15 +260,15 @@ The **User Message** is the last message of the request. It usually holds your a
 | **Recap Message** | **Memory Summaries** has condensed older turns. It asks for the story so far, and the summaries answer it. |
 | **Now Message** | At the end of the recap. It says where things stand now. |
 | **Recall Message** | **Scene Recall** brings back an old turn. It marks the scene as the past. |
-| **Direction Message** | Your action has text in `[square brackets]`, while **Thinking** is **Native**. It tells the AI the brackets are your direction as the author. |
-| **Since Last Turn Message** | **Since Last Turn** lists an action for the AI, while **Thinking** is **Native**. Its **Listed Actions** chip holds one line for each action. |
-| **Effects Message** | Your persona is under an Effect, while **Thinking** is **Native**. Its **Held Effects** chip holds one line for each Effect, with its name, time left, and what it does. |
+| **Direction Message** | Your action has text in `[square brackets]`. It tells the AI the brackets are your direction as the author. |
+| **Since Last Turn Message** | **Since Last Turn** lists an action for the AI. Its **Listed Actions** chip holds one line for each action. |
+| **Effects Message** | Your persona is under an Effect. Its **Held Effects** chip holds one line for each Effect, with its name, time left, and what it does. |
 | **Skills Message** | You or an entity here has a Skill. Its **Skills** chip holds each Skill with this turn's result. |
 | **Inline Plan Message** | **Thinking** is **Inline**. It asks the AI to plan before it writes. |
 | **Turn Plan Message** | **Thinking** is **Planning** or **Staged**, and the turn has a plan. Its **Turn Plan** chip holds the plan. |
 
 - **A plan message shows only in the thinking modes that send it.** Its text stays when you change the mode.
-- **A message the current mode skips has a note,** such as "Not sent while Thinking is Inline".
+- **Every other message goes out in every thinking mode,** when it has data.
 - **Without the Skills Message, the AI makes up how a Skill turns out.** You can also move the **Skills** or **Turn Plan** chip to the User Message and clear its field here.
 
 ### Options

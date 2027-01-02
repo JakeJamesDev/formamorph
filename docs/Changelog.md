@@ -64,6 +64,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Item Descriptions is now its own prompt in Settings, under Trackers.** It writes the description of each new item the story adds. Edit its text and options there, or clear it to turn it off. Your own presets start with a copy of their Inventory Updates options.
     - **The World Editor's ✨ description and summary buttons have prompts you can edit.** In Advanced mode, select the arrow beside a button. Change its text, endpoint and options there. They are saved in your active prompt preset.
     - **Edit the image tag prompt and its user message from the image tags button or Settings.** In Advanced mode, the button's arrow opens both. An empty prompt turns the button off.
+    - **Every Thinking mode now tells the AI what you did between turns.** Before, only **Native** did. Every mode also sends your Narration User Message, and the messages for your bracketed directions and your persona's Effects. Send works with an empty action box when **Since Last Turn** lists an action.
   - **Skills:**
     - **The log now says when an Effect dose was too weak to apply.** This covers items, Skills, and scripts. The stronger dose stays as it is.
     - **Emberwatch's Firebolt, Smite, Lay on Hands and Mend Wounds now grow with Mana or Faith.** At 50 they hit and heal as before. A game you already started gets the change.
@@ -89,6 +90,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The website has Steam terms of use and a Steam privacy policy.** They are at `/steam/terms` and `/steam/privacy`. Each page names its version, and no other page links to them.
   - **Request Anatomy:**
     - **The World Editor now shows the Anatomy of each custom prompt.** Select **Anatomy** above the prompt to see the whole request, with your world's data and unsaved edits.
+  - **Prompts:**
+    - **A new probe measures what the narration messages do in each Thinking Mode.** `thinking-messages-probe.cli.ts` plays the same turns with and without them. It counts directions, listed actions and Effects that reach the page, and plans the story leaves.
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
   - **The test suite now names each test file that got slower than its first five suite runs.** It is a file to time alone. More than 10 at once print one line. The recorded times moved to the git folder, so a dependency install keeps them.

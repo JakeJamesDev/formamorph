@@ -18,7 +18,6 @@ vi.mock('@/lib/embeddingWorkerClient', () => ({
 }));
 
 const SHIPPED = buildStyledValues(PROMPT_TEXT_DEFAULTS, 'markdown');
-const SKIPPED = /^Not sent while Thinking is/;
 
 /** Opens one of Narration's texts under `mode`, in a preset that holds `values` over the built-in text. */
 async function open(mode: ThinkingMode, surface: 'user' | 'messages', values: Partial<PromptValues> = {}) {
@@ -37,26 +36,19 @@ async function open(mode: ThinkingMode, surface: 'user' | 'messages', values: Pa
 }
 
 const PLAN_LABELS = ['Inline Plan Message', 'Turn Plan Message'];
-const SKIPPED_LABELS = ['Direction Message', 'Since Last Turn Message', 'Effects Message'];
-const ALL_LABELS = ['Recap Message', 'Now Message', 'Recall Message', ...SKIPPED_LABELS, 'Skills Message', ...PLAN_LABELS];
 
 beforeEach(() => { localStorage.clear(); });
 
 describe('the narration messages in Settings', () => {
   it.each([
-    ['off', [], []],
-    ['inline', ['Inline Plan Message'], SKIPPED_LABELS],
-    ['precall', ['Turn Plan Message'], SKIPPED_LABELS],
-    ['staged', ['Turn Plan Message'], SKIPPED_LABELS],
-  ] as const)('under %s, show the plan message that mode sends and mark the ones it skips', async (mode, plans, skips) => {
+    ['off', []],
+    ['inline', ['Inline Plan Message']],
+    ['precall', ['Turn Plan Message']],
+    ['staged', ['Turn Plan Message']],
+  ] as const)('under %s, show the plan message that mode sends', async (mode, plans) => {
     await open(mode, 'messages');
     expect(screen.getByText('Skills Message')).toBeInTheDocument();
     expect(PLAN_LABELS.filter((label) => screen.queryByText(label))).toEqual(plans);
-    // A note belongs to the last label above it.
-    const labels = ALL_LABELS.flatMap((label) => screen.queryAllByText(label));
-    const marked = screen.queryAllByText(SKIPPED).map((note) =>
-      labels.filter((label) => label.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1)?.textContent);
-    expect(marked).toEqual(skips);
   });
 
   it('keeps the text of a plan message that a mode change hides', async () => {
@@ -93,15 +85,5 @@ describe('the narration messages in Settings', () => {
   it('offers the Skills and Turn Plan chips in the user message', async () => {
     await open('off', 'user', { narrationUserPrompt: '<PLAYER ACTION>' });
     for (const name of ['Skills', 'Turn Plan']) expect(screen.getByRole('button', { name })).toBeEnabled();
-  });
-
-  it('marks the built-in user message as skipped while Thinking is Planning', async () => {
-    await open('precall', 'user');
-    expect(screen.getByText('Not sent while Thinking is Planning')).toBeInTheDocument();
-  });
-
-  it('does not mark a user message that holds the Turn Plan chip', async () => {
-    await open('precall', 'user', { narrationUserPrompt: '<PLAYER ACTION>\n\n<TURN PLAN>' });
-    expect(screen.queryByText(SKIPPED)).toBeNull();
   });
 });

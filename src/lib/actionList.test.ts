@@ -716,13 +716,12 @@ describe('a queued Skill in the Action List', () => {
     expect(line(burn)).toBe('Use Burn');
   });
 
-  it('sends an empty box when shown in a mode that tells the list, and not when hidden or with no Listed Actions chip in its message', () => {
+  it('sends an empty box when shown, and not when hidden or with no Listed Actions chip in its message', () => {
     const list = queueSkill<string>([], heal(), 'w1');
     const told = 'Since then:\n<LISTED ACTIONS>';
-    expect(sendsEmptyBox(list, 'off', told)).toBe(true);
-    expect(sendsEmptyBox(list, 'inline', told)).toBe(false);
-    expect(sendsEmptyBox(toggleHidden(list, 'w1'), 'off', told)).toBe(false);
-    for (const untold of [' ', 'Since then:']) expect(sendsEmptyBox(list, 'off', untold)).toBe(false);
+    expect(sendsEmptyBox(list, told)).toBe(true);
+    expect(sendsEmptyBox(toggleHidden(list, 'w1'), told)).toBe(false);
+    for (const untold of [' ', 'Since then:']) expect(sendsEmptyBox(list, untold)).toBe(false);
   });
 
   it('keeps waiting in its place while the landed entries land again after a stat re-roll', async () => {

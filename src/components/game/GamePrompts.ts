@@ -62,12 +62,11 @@ export function activeCharacterGuidance(enabled: boolean, limit: number): string
 // that sentinel as the opening narration's user message — a real instruction in the high-recency slot.
 export const OPENING_SCENE_CUE = `Begin the story: write the opening scene now. Establish where the player character is and what is happening around them, then stop on a concrete image, action, or line of dialogue. Do not ask the player what to do or list options - a separate step handles that.`;
 
-// The narration request's current-turn user message (thinking-off only; other modes send the bare
-// action). The first-beat clause riding after the action does two jobs: the player's own action lands
+// The narration request's current-turn user message, in every thinking mode. The first-beat clause riding after the action does two jobs: the player's own action lands
 // as spoken words rather than a restatement, and the character answers in their own voice — the NPC half
 // is the strongest dialogue lever measured on the hold gate (cloud ~3× participation incl. the first
-// full 50-turn hold; Cydonia 50/50). The same clause stays in the system prompt's closing contract for
-// the thinking modes, and having it in both places measured identical to user-slot-only. Evidence bar:
+// full 50-turn hold; Cydonia 50/50). The same clause stays in the system prompt's closing contract,
+// and having it in both places measured identical to user-slot-only. Evidence bar:
 // action-enactment-probe.mjs. Naming quoted sentences as the shape is what carries it - asking for "the
 // actual words" was satisfied by a restatement, and saying "in quotation marks" outright measured WORSE
 // than either. Cloud at 36 runs/arm: player speaks 31→67%, NPC participation 72→75% (no cost).
@@ -80,7 +79,7 @@ The player's action is the turn's first beat, written as it happens - an action 
 
 // The OOC channel: square-bracketed text in the player's action is authorial direction, not in-fiction
 // speech. The convention is defined once in the system prompt's Guidelines; this rider re-states it in
-// the high-recency user slot ON BRACKET TURNS ONLY (composed per-turn in GameViewer, thinking-off lane),
+// the high-recency user slot ON BRACKET TURNS ONLY (composed per turn by the narration pass),
 // so bracket-free turns are byte-identical to before and there is no standing attention cost. History
 // stores the bare action, so the rider never accumulates. Editable per preset (Settings → Prompts →
 // Narration → Messages). Evidence bar: ooc-probe.mjs.

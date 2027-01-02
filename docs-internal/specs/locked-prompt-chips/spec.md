@@ -73,6 +73,10 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 | Q38 | The World Editor Anatomy draws the text in the field, also while the prompt is unchecked, and the line that says it is off stays visible. A blank prompt draws the preset prompt that play sends. A click on a preset run shows a toast that names the preset, prompt and page. The Stats tab draws Stat Updates only, because a world's own stat prompt turns Stat Pick off. Its effects chips name every item and Skill that the Q35 warning counts, wherever they are. The rest is the opening scene (spec session, 2027-01-02) |
 | Q39 | The arrow of a generate button shows in the World Editor's Advanced mode only, because every other prompt editor is Advanced only. In Simple mode the button is the plain one of today, and the saved prompt still applies. The tip of an empty prompt then also says that the prompt is edited in Advanced mode. This covers the image tags button too (spec session, 2027-01-02) |
 | Q40 | The image tag prompt and its user message sit behind a System Prompt / User Message switch, in the dialog and in Settings. Each has its own Reset and Compare. While the prompt is empty, a scene image still sends its scene tag request, and characters and places without image tags of their own add none (spec session, 2027-01-02) |
+| Q41 | The user message, direction, actions and effects go out in Inline, Planning and Staged, as with Thinking off. An empty action box with listed actions can be sent in every mode. The editor note from story 24 is not built, because no mode skips a message. This is the user's decision after the Q4 test, 2027-01-02. The known cost: on Formamorph AI's model, the player says an invented line on most actions without speech, as happens today with Thinking off |
+| Q42 | In the World Editor, a Show Whole Request button in the field's toolbar replaces the Prompt \| Anatomy switch of ticket 11. With it on, the other parts of the request stand around the world's prompt. Edit shows chips and Preview shows values, so no second switch is needed. Settings keeps its Anatomy. The rest of Q38 holds. The user picked this from the [mock](mock-whole-request.html), option E, 2027-01-02 |
+| Q43 | With Show Whole Request on, each message is one card, then the JSON shape. The header gives the role and whose text it is: this world's prompt, the named preset, or the example story. Text that the app adds to the world's message shows read-only inside the same card, in send order. The parts have no source label chips or tints, but fixed app text stays dimmed. An untouched prompt names the preset in Edit and Preview. A blank one names the world in Edit and the preset in Preview (spec session, 2027-01-02) |
+| Q44 | The Values tab stays with Show Whole Request on: the world's card shows open values, and the other parts draw as in Edit. The whole request reads the editor's Placeholder rolls, one draw per Placeholder, and Reroll redraws every part (spec session, 2027-01-02) |
 
 ## User Stories
 
@@ -110,7 +114,7 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 21. As a player with Planning or Staged thinking, I want to edit the introduction to the turn plan, so that the narrator uses the plan the way I want.
 22. As a prompt author, I want the Skills block as a chip, so that I can see it and place it.
 23. As a player with a custom narration message, I want it sent in every thinking mode that the tests allow, so that changing the mode does not drop my text.
-24. As a player, I want the editor to say which of my messages the current thinking mode skips, so that I don't edit text that is never sent.
+24. As a player, I want the editor to say which of my messages the current thinking mode skips, so that I don't edit text that is never sent. (Not needed after Q41: no mode skips a message.)
 25. As a player who writes `[brackets]`, I want my direction message sent in every thinking mode that the tests allow, so that directing works the same everywhere.
 26. As a prompt author, I want the listed actions and the held effects as chips in their messages, so that clearing a message sends nothing.
 27. As a prompt author who moves the Skills or Turn Plan chip into the narration message, I want that message sent in every thinking mode, so that the text is never lost.
@@ -194,8 +198,7 @@ The mock is the approved look. Its labels, chip names, chip colors and warning t
 - They follow the user message in the order the app sends today: user message, Direction, Actions, Effects, Skills, Inline Plan, Turn Plan. The built-in request stays the same byte for byte, until Q4 changes a mode.
 - The Actions field holds the Listed Actions chip and the Effects field holds the Held Effects chip, each under the author's line. A field is sent only when the turn has actions or effects to list. An empty field sends nothing.
 - The Skills and Turn Plan chips are also offered in the user message. An author moves one by placing it there and clearing its field.
-- A mode that skips the user message still sends the Skills, Inline Plan and Turn Plan fields.
-- A user message that holds the Skills or Turn Plan chip is sent in every mode, also in a mode that loses the Q4 test. The editor note from story 24 does not show for it.
+- Every thinking mode sends the user message, direction, actions and effects (Q41).
 
 ### User messages
 
@@ -278,7 +281,7 @@ Placement and imports are high risk: measure coverage and prove each guard fails
 
 - Built-in requests that stay byte-equal need no probe. The parity suite is the evidence.
 - Q4 needs a narration probe for Inline, Planning and Staged. Each compares today's request with one that carries the user message, direction, actions and effects. It measures dialogue, adherence to the plan, adherence to a `[bracket]` direction, listed actions shown, and plan text that leaks onto the page. It includes turns with no direction and no actions as controls. The bar is Formamorph AI's model. The cloud default is reported.
-- That ticket ends with the numbers, and the user decides per mode (Q17). The losing modes keep today's request and get the editor note from story 24.
+- That ticket ends with the numbers, and the user decides per mode (Q17). All three modes won (Q41).
 
 ## Out of Scope
 

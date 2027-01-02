@@ -3,12 +3,10 @@
  * The caller takes and restores the snapshots; this module only holds them.
  */
 
-import type { ThinkingMode } from '@/contexts/SettingsContext';
 import type { GameState, ItemRef, PersonaRef, TurnSkillUse } from '@/types';
 import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
 import { fixedEnglish } from '@/lib/fixedEnglish';
-import { modeSkipsMessage } from '@/lib/narrationMessages';
 import { templateChipKeys } from '@/lib/promptTemplate';
 import { LISTED_ACTIONS_CHIP } from '@/lib/promptVariables';
 import type { BlockedChange, SkillChanges, StatMove } from '@/lib/skillRepeats';
@@ -311,7 +309,7 @@ export const toldLines = (told: readonly ToldAction[], calendar?: WorldCalendar)
 /** A sent entry. Only the newest turn's record keeps its snapshots (Q34). */
 export type SentAction<S> = Omit<ListedAction<S>, 'snapshots'> & { snapshots?: S[] };
 
-/** The list a turn was sent with. `told` is false when the send told the AI nothing: thinking not set to Native, or a scripted turn. */
+/** The list a turn was sent with. `told` is false when the send told the AI nothing: a message with no Listed Actions chip, or a scripted turn. */
 export interface SentActionList<S> {
   told: boolean;
   entries: SentAction<S>[];
@@ -487,12 +485,11 @@ export function listCounts<S>(list: ActionList<S>): { shown: number; hidden: num
 }
 
 /** Whether a send tells the shown entries (Q10). `message` is the Since Last Turn Message; without its chip it tells none. */
-export const tellsList = (thinkingMode: ThinkingMode, message: string): boolean =>
-  !modeSkipsMessage(thinkingMode, 'action-list', message) && templateChipKeys(message).has(LISTED_ACTIONS_CHIP);
+export const tellsList = (message: string): boolean => templateChipKeys(message).has(LISTED_ACTIONS_CHIP);
 
 /** Whether an empty action box can send: a shown entry, and a send that tells it (Q11, Q32). */
-export const sendsEmptyBox = <S>(list: ActionList<S>, thinkingMode: ThinkingMode, message: string): boolean =>
-  tellsList(thinkingMode, message) && listCounts(list).shown > 0;
+export const sendsEmptyBox = <S>(list: ActionList<S>, message: string): boolean =>
+  tellsList(message) && listCounts(list).shown > 0;
 
 const counted = (quantity: number, name: string) => (quantity > 1 ? fixedEnglish(`${quantity}× ${name}`) : name);
 

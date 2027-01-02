@@ -934,8 +934,7 @@
     "bringsBackTutorials_one": "Возвращает {{count, number}} скрытую подсказку.",
     "bringsBackTutorials_few": "Возвращает {{count, number}} скрытые подсказки.",
     "bringsBackTutorials_many": "Возвращает {{count, number}} скрытых подсказок.",
-    "bringsBackTutorials_other": "Возвращает {{count, number}} скрытой подсказки.",
-    "messageSkipped": "Не отправляется, пока для обдумывания выбрано «{{mode}}»"
+    "bringsBackTutorials_other": "Возвращает {{count, number}} скрытой подсказки."
   },
   "comfyWorkflowGuide": {
     "title": "Используйте свой Workflow",
