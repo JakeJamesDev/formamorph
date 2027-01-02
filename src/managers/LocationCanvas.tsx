@@ -32,7 +32,9 @@ import {
 } from '@/lib/routineMapEditing';
 import { CLEARS_ROUTINE_SELECTION, KEEPS_ROUTINE_SELECTION, useRoutineSelection } from '@/lib/routineSelection';
 import { LocationIcon } from '@/lib/elementIcons';
-import { useGameData } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorldPick, useDerivedWorld, useWorldActions, type DerivedWorld } from '@/contexts/authoredWorldStore';
+import type { GameDataActions } from '@/contexts/GameDataContext';
+import type { WorldSlices } from '@/lib/editorHistory';
 import FullscreenShell from '@/components/FullscreenShell';
 import { FloatingEdge } from '@/components/FloatingEdge';
 import { routineFlowEdge, toFlowEdge } from '@/lib/canvasEdges';
@@ -813,13 +815,13 @@ interface CanvasSession {
   setSelectedConnectionId: (id: string | null) => void;
 }
 
-type CanvasData = Pick<ReturnType<typeof useGameData>,
-  'locations' | 'setLocations' | 'connections' | 'setConnections' | 'placeholders' |
-  'placementLetters' | 'placeholderOwners'>
+type CanvasData = Pick<GameDataActions, 'setLocations' | 'setConnections'>
+  & Pick<WorldSlices, 'locations' | 'connections'>
+  & { placeholders: DerivedWorld['allPlaceholders']; placementLetters: DerivedWorld['placementLetters']; placeholderOwners: DerivedWorld['placeholderOwners'] }
   // The cast, for picking an entity on the full-screen canvas. A canvas without one has no entity card.
-  & Partial<Pick<ReturnType<typeof useGameData>, 'entities' | 'updateEntity'>>
+  & Partial<Pick<GameDataActions, 'updateEntity'> & Pick<WorldSlices, 'entities'>>
   // The Map Background's home. A canvas without one draws and offers none.
-  & Partial<Pick<ReturnType<typeof useGameData>, 'worldOverview' | 'updateWorldOverview' | 'addMedia'>>;
+  & Partial<Pick<GameDataActions, 'updateWorldOverview' | 'addMedia'> & Pick<WorldSlices, 'worldOverview'>>;
 
 export interface LocationCanvasInputs {
   data: CanvasData;
@@ -1876,10 +1878,21 @@ export const LocationCanvasWorkspace = (props: LocationCanvasInputs & CanvasReve
   );
 };
 
+const canvasReads = slicesToRead('locations', 'connections', 'entities', 'worldOverview');
+
 const LocationCanvas = (props: CanvasReveal & {
   selectedId: string | null; onSelect: (id: string) => void; entityPick?: EntityPick;
 }) => {
-  const data = useGameData();
+  // Never null here: `useDerivedWorld` below throws outside a world.
+  const world = useAuthoredWorldPick(canvasReads)!;
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const { setLocations, setConnections, updateEntity, updateWorldOverview, addMedia } = useWorldActions();
+  const data = useMemo(
+    () => ({ ...world, placeholders, placementLetters, placeholderOwners, setLocations, setConnections, updateEntity, updateWorldOverview, addMedia }),
+    [world, placeholders, placementLetters, placeholderOwners, setLocations, setConnections, updateEntity, updateWorldOverview, addMedia],
+  );
   const snap = useCanvasSnap();
   const grid = useCanvasGridVisible();
   const connectionStyle = useCanvasConnectionStyle();

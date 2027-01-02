@@ -559,9 +559,27 @@ Within one kind, the source lower in its own list wins. Each row names the other
 
 Choosing an action changes nothing until **Apply Updates**. **Cancel** applies none of it. If one world fails, it keeps the content it had and offers **Retry**.
 
-**Keep Mine remembers the revision you answered for.** That revision doesn't come back. The next revision asks again.
+An update removes blueprint chips from text that can't take them. A notice then says how many it removed.
+
+**Keep Mine remembers the revision you answered for.** **Check for Updates** doesn't ask about that revision again. The next revision asks again.
 
 **Update This World** opens when you choose **Update an existing copy** for a community world. It lists the linked copies the update would change, with the same four actions. A local replacement starts on **Keep Mine**, so the update keeps your edits.
+
+**Keep Mine** and **Unlink** also keep what the copy uses. When the new version of the world lacks any of these, the update adds them from your world:
+
+- The copy's images, sound, and Avatar.
+- The traits and stats the copy links to in **Blueprints**, with everything in a linked group.
+- The Skills the copy has, and the Effects they apply.
+- The Body the copy picks, with its slots and **Custom Image**.
+- The Skills, Effects, and Bodies its traits name, and what those use in turn.
+- The **Blueprints** stats those Skills and Effects cost or change.
+- The Placeholders the copy and those traits and stats use.
+
+If the new version already has one of these, your copy uses that one. The update doesn't add items, locations, or any trait or stat from outside **Blueprints**.
+
+If the new version has no Bodies, the update adds none, and your copy has no slots in that world. A copy set to **Default** uses the new version's first Body.
+
+A copy you kept with **Keep Mine** can be listed again in a later world update. This happens when your library item is gone or differs from the copy. It also happens when your library item didn't change as you chose **Keep Mine**. The row starts on **Keep Mine**. Choose **Update** to take the author's version.
 
 - **New Required Content** lists sources the author now requires. Each one downloads and links when you apply.
 - **No Longer Required** lists copies the author stopped requiring. Each one stays in your world as an independent copy.`,
@@ -618,7 +636,7 @@ Each copy with a missing source gets its own repair and its own **Apply**.
 
 | | |
 |---|---|
-| **Replace from Library** | The copy follows a different library item. |
+| **Replace from Library** | The copy follows a different library item and takes its content, Avatar, images and sound. |
 | **Unlink and Keep Content** | The copy becomes an independent copy. |
 | **Remove from World** | The copy is deleted from this world. |
 

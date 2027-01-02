@@ -53,3 +53,11 @@ describe('a stat code box’s analysis options', () => {
     expect(lookup.self().owners).toEqual(['Mara']);
   });
 });
+
+describe('the bodies and slots a box knows', () => {
+  it('leaves out one with no name', () => {
+    const names = cardWorldNames({ ...cardWorld, bodies: [{ id: 'wolf', name: 'Wolf' }, { id: 'blank', name: '' }], slots: [{ id: 'hand', name: 'Hand' }, { id: 'none', name: '' }] } as unknown as CodeCardWorld);
+    expect(names.bodies).toEqual([{ id: 'wolf', name: 'Wolf' }]);
+    expect(names.equipSlots).toEqual([{ id: 'hand', name: 'Hand' }]);
+  });
+});

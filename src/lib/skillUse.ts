@@ -4,21 +4,25 @@
  */
 import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
+import { effectStatRows } from '@/lib/effects';
 import { rowsByHolder, statOwnerOf, statRowOwnerOf, type ItemEffectWorld } from '@/lib/inventory/effects';
 import { settleInventory, type InventorySettleResult, type InventorySettleState, type InventorySettleWorld } from '@/lib/inventory/settle';
 import {
-  effectLog, settleModifiers, skillNoStatLine, type EffectApplication, type EffectWrite, type InstantSource, type InstantWrite, type ModifierSettleState,
+  effectLog, settleModifiers, skillNoStatLine, type EffectApplication, type EffectEvent, type EffectWrite, type InstantSource, type InstantWrite, type ModifierSettleState,
 } from '@/lib/modifierSettle';
-import { mapConditions } from '@/lib/requirementRows';
+import { mapConditions } from '@/lib/requirements';
 import { playedEntityIds } from '@/lib/scope';
 import { filledScriptsAt } from '@/lib/scripts';
 import { cooldownLeft, type SkillCooldownStart } from '@/lib/skillCooldowns';
 import { grantedSkillIds, type SkillGrantSources } from '@/lib/skillGrants';
+import type { BlockedChange } from '@/lib/skillRepeats';
 import { skillRoll } from '@/lib/skillRoll';
 import { skillChance, skillWhere } from '@/lib/skills';
-import { requirementOwnerOf, ruleStates, withRequirementOwner, type GateInput, type RowState } from '@/lib/traitGates';
+import { directedAmount, FLOAT_TOLERANCE, scaledAmount, scaledPower, type TermStatOf } from '@/lib/statTerms';
+import { statsOffFor, type StatGatesOff } from '@/lib/traitEffects';
+import { conditionOwnerOf, ruleStates, withConditionOwner, type GateInput, type RequirementState } from '@/lib/traitGates';
 import { entityStatTraitsInForce } from '@/lib/traitRuntime';
-import type { EntityStatValues, PersonaRef, Skill, SkillCooldowns, SkillRow } from '@/types';
+import type { AmountScale, Effect, EntityStatValues, PersonaRef, PlayerStat, PowerScale, Skill, SkillCooldowns, SkillEffectRow, SkillStatRow } from '@/types';
 
 /** The game as a Skill Use reads it. */
 export interface SkillPlay {
@@ -35,6 +39,8 @@ export interface SkillPlay {
   now: number;
   /** What a Condition reads. */
   gates: GateInput;
+  /** The stats that are off for a Stat Term. Absent = those off in `gates`. */
+  termStatsOff?: StatGatesOff;
   /** What can grant a Skill. */
   grants: SkillGrantSources;
 }
@@ -55,6 +61,12 @@ export interface HeldSkill {
   refusal: SkillRefusal | null;
 }
 
+/** An Effect a use does not apply to one holder. */
+export interface DroppedEffect {
+  holderId: string;
+  effectId: string;
+}
+
 /** What a use writes once its targets and outcome are known, before anything lands. */
 export interface SkillUseWrites {
   skill: Skill;
@@ -70,8 +82,12 @@ export interface SkillUseWrites {
   /** Each Remove Effects row, per holder. Empty on a miss, as the next two are. */
   removals: EffectWrite[];
   applications: EffectApplication[];
+  /** Each Effect not applied because its scaled power is 0. Empty on a miss. */
+  dropped: DroppedEffect[];
   /** The stat rows, one write per holder. */
   instants: InstantWrite[];
+  /** Each scaled stat result of 0, which writes nothing. Empty on a miss. */
+  blocked: BlockedChange[];
   /** Whether the Skill has a When Used script to queue, which runs on a miss too. */
   runsScript: boolean;
 }
@@ -139,23 +155,23 @@ export function targetsOf(user: SlotOwner, skill: Pick<Skill, 'target'>, chosen:
   }
 }
 
-/** Each Condition row of `skill` as `user` reads it. A Condition that names no owner reads the user. */
-export function skillConditionStates(user: SlotOwner, skill: Skill, play: SkillPlay): RowState[] {
+/** Each Requirement of `skill` as `user` reads it. A Condition that names no owner reads the user. */
+export function skillConditionStates(user: SlotOwner, skill: Skill, play: SkillPlay): RequirementState[] {
   if (!skill.requires?.length) return [];
   const owner = ownerIn(user, play);
   // The player's own Conditions read every played entity, as You does.
-  const rows = owner.kind === 'you'
-    ? mapConditions(skill.requires, (req) => (requirementOwnerOf(req) ? req : withRequirementOwner(req, YOU)))
+  const requirements = owner.kind === 'you'
+    ? mapConditions(skill.requires, (condition) => (conditionOwnerOf(condition) ? condition : withConditionOwner(condition, YOU)))
     : skill.requires;
-  return ruleStates(play.gates, holderIdOf(owner, play), rows, undefined, 'ui');
+  return ruleStates(play.gates, holderIdOf(owner, play), requirements, undefined, 'ui');
 }
 
 const conditionHolds = (user: SlotOwner, skill: Skill, play: SkillPlay): boolean =>
-  !skill.requires?.length || skillConditionStates(user, skill, play).some((row) => row.holds);
+  !skill.requires?.length || skillConditionStates(user, skill, play).some((requirement) => requirement.holds);
 
-/** The stat `user` pays `statId` from: the player's is a played entity's. `off` for a stat that is switched off. */
-export function skillCostStat(user: SlotOwner, statId: string, play: SkillPlay) {
-  const holderId = statRowOwnerOf(ownerIn(user, play), statId, statWorld(play), play.entityStats)!;
+/** `owner`'s stat as a cost or a Stat Term reads it: the player's is a played entity's. `off` for a stat that is switched off. */
+export function skillStat(owner: SlotOwner, statId: string, play: SkillPlay) {
+  const holderId = statRowOwnerOf(ownerIn(owner, play), statId, statWorld(play), play.entityStats)!;
   return {
     holderId,
     stat: play.entityStats[holderId]?.find((one) => one.id === statId),
@@ -163,19 +179,16 @@ export function skillCostStat(user: SlotOwner, statId: string, play: SkillPlay) 
   };
 }
 
-/** What float steps can add to a sum that should come out exact. */
-const ROUNDING = 1e-9;
-
 function costRefusal(user: SlotOwner, skill: Skill, play: SkillPlay): SkillRefusal | null {
   if (!skill.cost) return null;
   const { statId, amount } = skill.cost;
-  const { holderId, stat, off } = skillCostStat(user, statId, play);
+  const { holderId, stat, off } = skillStat(user, statId, play);
   const refused: Extract<SkillRefusal, { reason: 'cost' }> = { reason: 'cost', statId };
   if (!stat) return { ...refused, diagnostic: skillNoStatLine(skill.name, holderId, statId) };
   if (off) {
     return { ...refused, diagnostic: i18n.t(($) => $.game.modifierSettle.skillStatOff, { skill: skill.name, holder: holderId, stat: statId }) };
   }
-  return stat.value - amount >= stat.min - ROUNDING ? null : refused;
+  return stat.value - amount >= stat.min - FLOAT_TOLERANCE ? null : refused;
 }
 
 /** The first check that fails, in a fixed order: Where, target, Condition, cooldown, cost. */
@@ -195,30 +208,75 @@ export function usableSkills(user: SlotOwner, play: SkillPlay): HeldSkill[] {
   return heldSkills(owner, play).map((skill) => ({ skill, refusal: refusalOf(owner, skill, targetsOf(owner, skill, [owner], play).length > 0, play) }));
 }
 
-/** Stat id → summed amount for one facet's rows. */
-const amountsOf = (rows: readonly Extract<SkillRow, { kind: 'stat' }>[], facet: 'value' | 'max'): Record<string, number> | undefined => {
+/** One result of a stat row. */
+interface StatResult extends Pick<SkillStatRow, 'statId' | 'facet' | 'amount'> {
+  owner: SlotOwner;
+  /** The way a scaled result of 0 would have gone. Absent for any other result. */
+  blockedWay?: AmountScale['direction'];
+}
+
+/** The stat a Stat Term reads on `owner`; undefined for one it lacks or that is switched off. */
+function termStat(owner: SlotOwner, statId: string, play: SkillPlay): PlayerStat | undefined {
+  const { holderId, stat, off } = skillStat(owner, statId, play);
+  return (play.termStatsOff ? statsOffFor(play.termStatsOff, holderId).has(statId) : off) ? undefined : stat;
+}
+
+const readsTarget = (scale: PowerScale): boolean => scale.terms.some((term) => term.of === 'target');
+
+/** Reads each Stat Term of a use by `user` on `target`. */
+const termReader = (user: SlotOwner, target: SlotOwner, play: SkillPlay): TermStatOf =>
+  (term) => termStat(term.of === 'user' ? user : target, term.statId, play);
+
+/** The results of `row`. A scaled row works out one per target, or one in all when it acts on the user and reads no
+ *  target. */
+function statResults(row: SkillStatRow, user: SlotOwner, targets: readonly SlotOwner[], play: SkillPlay): StatResult[] {
+  const { statId, facet, amount, scale } = row;
+  const onUser = row.on === 'user';
+  if (!scale) return (onUser ? [user] : targets).map((owner) => ({ owner, statId, facet, amount }));
+  const once = onUser && !readsTarget(scale);
+  return (once ? [user] : targets).map((target) => {
+    const scaled = scaledAmount(amount, scale, termReader(user, target, play));
+    return { owner: onUser ? user : target, statId, facet, amount: scaled, ...(!scaled && { blockedWay: scale.direction }) };
+  });
+}
+
+/** The power `row` applies to `holder`, where a scaled 0 applies nothing. An On the User row with a target term takes
+ *  the strongest of its targets' results, so their order never matters. */
+function rowPower(row: SkillEffectRow, user: SlotOwner, holder: SlotOwner, targets: readonly SlotOwner[], play: SkillPlay): number | undefined {
+  const { on, power, scale } = row;
+  if (!scale) return power;
+  const readAt = on === 'user' && readsTarget(scale) ? targets : [holder];
+  return Math.max(...readAt.map((target) => scaledPower(power ?? 1, scale, termReader(user, target, play))));
+}
+
+/** Stat id → summed amount for one facet's changes. */
+const amountsOf = (rows: readonly StatResult[], facet: 'value' | 'max'): Record<string, number> | undefined => {
   const out: Record<string, number> = {};
   for (const row of rows) if (row.facet === facet) out[row.statId] = (out[row.statId] ?? 0) + row.amount;
   return Object.keys(out).length ? out : undefined;
 };
 
-/** What `user` using `skill` on `targets` writes when it turns out as `hit`. It checks nothing: the caller already did. */
+/** What `user` using `skill` on `targets` writes when it turns out as `hit`. It checks nothing: the caller already did.
+ *  Every Stat Term reads the stats in `play`, before the cost. */
 export function skillUseWrites(
   { user: asked, skill, targets, hit }: { user: SlotOwner; skill: Skill; targets: SlotOwner[]; hit: boolean }, play: SkillPlay,
 ): SkillUseWrites {
   const user = ownerIn(asked, play);
   const userId = holderIdOf(user, play);
   const source: InstantSource = { kind: 'skill', name: skill.name };
-  // A row on the user lands once, whatever the number of targets.
+  // An Effect or Remove Effects row on the user lands once, whatever the number of targets.
   const landing = hit ? skill.rows.flatMap((row) => (row.on === 'user' ? [user] : targets).map((owner) => ({ row, owner }))) : [];
-
-  const statRows = landing.flatMap(({ row, owner }) => (row.kind === 'stat' ? [{ row, owner }] : []));
+  const results = hit ? skill.rows.flatMap((row) => (row.kind === 'stat' ? statResults(row, user, targets, play) : [])) : [];
   const world = statWorld(play);
-  const instants = [...rowsByHolder(statRows, ({ row, owner }) => statRowOwnerOf(owner, row.statId, world, play.entityStats))]
-    .map(([holderId, own]): InstantWrite => {
-      const rows = own.map(({ row }) => row);
-      return { holderId, source, maxes: amountsOf(rows, 'max'), values: amountsOf(rows, 'value') };
-    });
+  const statHolderOf = ({ owner, statId }: StatResult) => statRowOwnerOf(owner, statId, world, play.entityStats);
+  const instants = [...rowsByHolder(results.filter((one) => !one.blockedWay), statHolderOf)]
+    .map(([holderId, own]): InstantWrite => ({ holderId, source, maxes: amountsOf(own, 'max'), values: amountsOf(own, 'value') }));
+  const doses = landing.flatMap(({ row, owner }) => (row.kind === 'effect' && row.effectId
+    ? [{ row, holderId: holderIdOf(owner, play), power: rowPower(row, user, owner, targets, play) }]
+    : []));
+  // Only a scaled row is dropped at power 0. A plain row keeps its power as it is.
+  const isDropped = ({ row, power }: (typeof doses)[number]) => !!row.scale && power === 0;
+  const dropped = new Map(doses.filter(isDropped).map(({ row, holderId }) => [`${holderId}\n${row.effectId}`, { holderId, effectId: row.effectId }]));
   return {
     skill, user, userId, targets, hit,
     ...(skill.cost && {
@@ -230,14 +288,29 @@ export function skillUseWrites(
       const holderId = holderIdOf(owner, play);
       return [row.pick.kind === 'effect' ? { kind: 'remove', holderId, effectId: row.pick.effectId } : { kind: 'removeTag', holderId, tag: row.pick.tag }];
     }),
-    applications: landing.flatMap(({ row, owner }) => (row.kind === 'effect' && row.effectId ? [{
-      holderId: holderIdOf(owner, play), effectId: row.effectId, from: userId,
-      ...(row.duration && { duration: row.duration }), ...(row.power !== undefined && { power: row.power }),
-    }] : [])),
+    applications: doses.filter((dose) => !isDropped(dose)).map(({ row, holderId, power }) => ({
+      holderId, effectId: row.effectId, from: userId,
+      ...(row.duration && { duration: row.duration }), ...(power !== undefined && { power }),
+    })),
+    dropped: [...dropped.values()],
     instants,
+    blocked: results.flatMap((one) => (
+      one.blockedWay ? [{ ownerId: statHolderOf(one), id: one.statId, facet: one.facet, direction: one.blockedWay }] : []
+    )),
     runsScript: filledScriptsAt(skill, 'used').length > 0,
   };
 }
+
+/** Every result of `use` that moved nothing: its scaled stat results at 0, then the value and max rows of each Effect it
+ *  dropped or left `unmoved`. */
+export const blockedChanges = (
+  use: SkillUseWrites, effects: readonly Effect[] = [], unmoved: readonly Pick<EffectApplication, 'holderId' | 'effectId'>[] = [],
+): BlockedChange[] => [
+  ...use.blocked,
+  ...[...use.dropped, ...unmoved].flatMap(({ holderId, effectId }) => effectStatRows(effects.find((one) => one.id === effectId)).flatMap(({ statId, facet, amount }) => (
+    amount && (facet === 'value' || facet === 'max') ? [{ ownerId: holderId, id: statId, facet, direction: directedAmount(amount).direction }] : []
+  ))),
+];
 
 /** What `user` using `skill` on `chosen` does, or why it can't. `roll` names the playthrough and the turn. `outcome`,
  *  the Test Bench's, decides the hit in place of the roll. */
@@ -272,10 +345,15 @@ export function landSkillUse(use: SkillUseWrites, state: InventorySettleState, w
   const rows = settleInventory(
     { ...state, modifiers: ledger, traits: { ...state.traits, entityStats }, applications: use.applications, instants: use.instants }, world,
   );
+  // The settle reads a power of 0 as full power, so a dropped Effect never reaches it and is reported here.
+  const droppedEvents = use.dropped.flatMap(({ holderId, effectId }): EffectEvent[] => {
+    const effect = world.effects?.find((one) => one.id === effectId);
+    return effect ? [{ kind: 'tooWeak', effectName: effect.name, holderId, ...(effect.hidden && { hidden: true as const }) }] : [];
+  });
   return {
     ...rows,
-    changes: [...settled.flatMap((done) => done.events), ...rows.changes],
-    log: [...settled.flatMap((done) => effectLog(done, world.resolve)), ...rows.log],
+    changes: [...settled.flatMap((done) => done.events), ...rows.changes, ...droppedEvents],
+    log: [...settled.flatMap((done) => effectLog(done, world.resolve)), ...rows.log, ...effectLog({ events: droppedEvents, playerDiagnostics: [] }, world.resolve)],
     notes: [...settled.flatMap((done) => done.diagnostics), ...rows.notes],
   };
 }

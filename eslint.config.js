@@ -11,6 +11,7 @@ import { elementIconImportRule } from './eslint/eslint.element-icon-import.js'
 import { fieldCaptionPropRule } from './eslint/eslint.field-caption-prop.js'
 import { literalGuardConfig } from './eslint/eslint.literal-guard.js'
 import { moduleBoundaryRule } from './eslint/eslint.module-boundary.js'
+import { noDirectIdbOpenRule } from './eslint/eslint.no-direct-idb-open.js'
 import { noNativeScrollerRule } from './eslint/eslint.no-native-scroller.js'
 import { noNativeTitleRule } from './eslint/eslint.no-native-title.js'
 import { noPinnedCommitRule } from './eslint/eslint.no-pinned-commit.js'
@@ -26,6 +27,7 @@ const formamorph = {
     'element-icon-import': elementIconImportRule,
     'field-caption-prop': fieldCaptionPropRule,
     'module-boundary': moduleBoundaryRule,
+    'no-direct-idb-open': noDirectIdbOpenRule,
     'no-native-scroller': noNativeScrollerRule,
     'no-native-title': noNativeTitleRule,
     'no-pinned-commit': noPinnedCommitRule,
@@ -37,6 +39,32 @@ const formamorph = {
 }
 
 const TESTS = ['**/*.test.{ts,tsx}']
+
+/** The game's files under `src/`, which read the whole world. Every other file is the editor's. */
+const GAME_WORLD_READERS = [
+  'components/game/',
+  'components/aiContext/AiContextDialogBody.tsx',
+  'views/GameViewer.tsx',
+  'views/EnterWorldFlow.tsx',
+  'views/CharacterCustomization.tsx',
+  'views/MainMenu.tsx',
+  'contexts/GameDataContext.tsx',
+  'contexts/GameplayContext.tsx',
+  'contexts/PlaceholderSessionContext.tsx',
+  'contexts/usePlayView.ts',
+  'lib/gameActions/',
+  'lib/saveWriter.ts',
+  'lib/useAvatarEdit.ts',
+  'lib/useInPlayWorld.ts',
+  'lib/useNarrationPrompt.ts',
+  'lib/usePlaceholderResolver.ts',
+  'lib/usePlayAvatars.ts',
+  'lib/usePlayOpening.ts',
+  'lib/useResolvedWorld.ts',
+  'lib/useViewedGates.ts',
+  'lib/useVrmSourceUrl.ts',
+  'test/',
+]
 
 // The Test Bench folder, plus each direct import of its rule pass that runs a regex, and the entity matcher its
 // trigger trace runs. A new such import belongs here.
@@ -72,7 +100,7 @@ export default tseslint.config(
   // 'android' is the native project; `cap sync` copies the built bundle into it.
   // `.claude/worktrees` holds other sessions' checkouts; each lints itself.
   // 'marketing' holds standalone packages with their own dependencies and scripts.
-  { ignores: ['dist', 'site-dist', 'out', 'coverage', 'release', 'docs-api', '.scratch', '.stryker-tmp', 'testing/open-speed/.build', 'testing/editor-speed/.build', 'android', '.claude/worktrees', 'marketing', 'worlds-wip'] },
+  { ignores: ['dist', 'site-dist', 'out', 'coverage', 'release', 'release-steam', 'docs-api', '.scratch', '.stryker-tmp', 'testing/open-speed/.build', 'testing/editor-speed/.build', 'android', '.claude/worktrees', 'marketing', 'worlds-wip'] },
   {
     files: ['*.config.js'],
     languageOptions: {
@@ -167,7 +195,7 @@ export default tseslint.config(
         },
         {
           module: 'version',
-          names: ['WORLD_STEPS', 'migrateEntryKeys', 'migrateEntityRequirementRows', 'migrateEntityMorphBindings', 'dropEntityStartLocation', 'migrateEntityRoutine', 'migrateEntityStatFields', 'migrateEntityStatScripts'],
+          names: ['WORLD_STEPS', 'migrateEntryKeys', 'migrateEntityRequirements', 'migrateEntityMorphBindings', 'dropEntityStartLocation', 'migrateEntityRoutine', 'migrateEntityStatFields', 'migrateEntityStatScripts'],
           except: ['lib/version.ts'],
           reason: STEP_REASON,
         },
@@ -196,12 +224,31 @@ export default tseslint.config(
           reason: STEP_REASON,
         },
         {
+          module: 'GameDataContext',
+          names: ['useGameData', 'useGameDataOptional'],
+          except: GAME_WORLD_READERS,
+          reason: 'an editor file reads single values from authoredWorldStore, so one change redraws only what shows it.',
+        },
+        {
+          module: 'authoredWorldStore',
+          names: ['useLiveWorldData'],
+          except: ['lib/testBench/useTestBench.ts', 'views/worldEditor/TourHost.tsx', 'components/authoringTour/InPlayPane.tsx', 'test/'],
+          reason: 'it redraws on every world change. Read single values; only the Test Bench run, the tour run and the In Game pane need the whole world.',
+        },
+        {
           module: 'bundledDocsIndex',
           dynamicOnly: ['lib/docs/loadDocsIndex.ts'],
           reason: 'only loadDocsIndex names it, through a dynamic import, which keeps the docs out of the start chunk.',
         },
       ],
     },
+  },
+  {
+    // The helper, the world library's own open, and the desktop reader's page code.
+    files: ['src/**/*.{ts,tsx}', 'site/**/*.{ts,tsx}', 'electron/**/*.{js,cjs,mjs}'],
+    ignores: ['**/*.test.{ts,tsx,mjs}', 'src/test/**', 'src/lib/idb.ts', 'src/lib/worldLibrary.ts', 'electron/profileMergeSource.cjs'],
+    plugins: { formamorph },
+    rules: { 'formamorph/no-direct-idb-open': 'error' },
   },
   {
     files: ['src/views/GameViewer.tsx', 'src/components/game/**/*.{ts,tsx}'],

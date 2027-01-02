@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { refuseReads } from '@/test/idbRefusal';
 import { loseFile } from '@/test/loseFile';
 import type { BackupSelection } from '@/lib/backupWrite';
+import type { MascotPreset } from '@/lib/formaquestion/mascotPresets';
 
 const download = vi.hoisted(() => ({ downloadBlob: vi.fn(async (_file: Blob, _name: string) => true) }));
 vi.mock('@/lib/downloadBlob', () => download);
@@ -13,7 +14,7 @@ vi.mock('@/lib/downloadBlob', () => download);
 vi.mock('@/lib/jsonFileWorkerUtils', async () => {
   const { runJsonFileOp } = await import('@/lib/jsonFileOps');
   return {
-    buildBackupInWorker: (selection: BackupSelection, exportedAt: string) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt }),
+    buildBackupInWorker: (selection: BackupSelection, exportedAt: string, mascots: readonly MascotPreset[]) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt, mascots }),
   };
 });
 const toasts = vi.hoisted(() => ({ toastError: vi.fn() }));
@@ -55,7 +56,7 @@ async function seed(library: { worlds?: string[]; saves?: string[]; avatars?: st
 }
 
 const openBackup = () =>
-  render(<TooltipProvider><BackupRestoreDialog open start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
+  render(<TooltipProvider><BackupRestoreDialog open autosaveEnabled autosavesKept={1} start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
 const saveButton = () => screen.getByRole('button', { name: 'Save backup' });
 
 let restoreReads = () => {};
@@ -121,7 +122,7 @@ describe('backing up a library with items the app can’t read', () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(toasts.toastError).toHaveBeenCalledWith(
       expect.anything(),
-      { headline: "Backup failed: The app can't read any of the items you selected." },
+      { headline: "Backup failed: The app can't back up any of the items you selected." },
     ));
     expect(download.downloadBlob).not.toHaveBeenCalled();
     expect(localStorage.getItem(BACKUP_REMINDER_KEY)).toBeNull();
@@ -149,7 +150,21 @@ describe('backing up a library with items the app can’t read', () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(toasts.toastError).toHaveBeenCalledWith(
       expect.anything(),
-      { headline: "Backup failed: The app can't read any of the items you selected." },
+      { headline: "Backup failed: The app can't back up any of the items you selected." },
+    ));
+    expect(download.downloadBlob).not.toHaveBeenCalled();
+  });
+
+  it('saves no file when the only save does not serialize', async () => {
+    await seed({});
+    await copySaveRecord({ id: 'huge', name: 'Turn 9000', currentState: { gameTime: 1n }, stateHistory: [] } as unknown as SaveRecord);
+    openBackup();
+    await screen.findByText('Turn 9000');
+
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(toasts.toastError).toHaveBeenCalledWith(
+      expect.anything(),
+      { headline: "Backup failed: The app can't back up any of the items you selected." },
     ));
     expect(download.downloadBlob).not.toHaveBeenCalled();
   });

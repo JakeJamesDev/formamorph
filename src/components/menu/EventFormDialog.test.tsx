@@ -3,6 +3,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { toast } from 'react-toastify';
 import { toastTexts } from '@/test/toastText';
 import { pickCalendarDay } from '@/test/calendar';
+// The form loads its calendar on first open; loaded here, that time is not the first test's.
+import '@/components/ui/date-calendar';
 import { EventFormDialog } from './EventFormDialog';
 import EventService from '@/services/EventService';
 import { daysFrom, serverEvent } from '@/test/serverEvents';

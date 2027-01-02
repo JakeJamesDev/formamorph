@@ -1,3 +1,4 @@
+import { PATREON_OFFERS_ENABLED, SELF_UPDATE_ENABLED } from '@/lib/featureFlags';
 import { i18n } from '@/i18n/instance';
 import { formatResetTime } from '@/lib/resetTime';
 import type { CantFit } from './hostedPromptCount';
@@ -49,7 +50,7 @@ export function cantFitText(subject: CantFitSubject, over: CantFit): string {
 
 const action = (kind: HostedAction, label: () => string): HostedStateAction => ({ kind, get label() { return label(); } });
 const recheck = () => action('recheck', () => i18n.t(($) => $.game.hostedCopy.checkAgain));
-const support = () => action('patreon', hostedSupportLabel);
+const support = () => (PATREON_OFFERS_ENABLED ? action('patreon', hostedSupportLabel) : null);
 const switchBack = () => action('switchBack', hostedSwitchBackLabel);
 
 /** The copy of a state, read in the UI Language of the call. */
@@ -72,13 +73,13 @@ function copyOf(state: HostedPresetState): HostedStateCopy | null {
     case 'locked':
       return { reason: i18n.t(($) => $.game.hostedCopy.reasons.locked), action: support() };
     case 'exhausted':
-      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.exhausted), action: switchBack(), extra: support() };
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.exhausted), action: switchBack(), extra: support() ?? undefined };
     case 'paused':
       return { reason: i18n.t(($) => $.game.hostedCopy.reasons.paused), action: recheck() };
     case 'unconfirmed':
       return { reason: hostedUnconfirmedReason(), action: recheck(), extra: switchBack() };
     case 'outdated':
-      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.outdated), action: action('update', () => i18n.t(($) => $.game.hostedCopy.update)) };
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.outdated), action: SELF_UPDATE_ENABLED ? action('update', () => i18n.t(($) => $.game.hostedCopy.update)) : null };
     case 'unavailable':
       return { reason: i18n.t(($) => $.game.hostedCopy.reasons.unavailable), action: recheck() };
   }

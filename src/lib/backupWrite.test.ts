@@ -20,7 +20,7 @@ import type { SaveRecord } from '@/types';
 
 const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
 
-async function seedStore(category: 'entities' | 'avatars', records: { id: string; [key: string]: unknown }[]) {
+async function seedStore(category: 'entities' | 'avatars' | 'statTemplates', records: { id: string; [key: string]: unknown }[]) {
   const target = STORE_TARGETS[category];
   const db = await target.open();
   const clear = db.transaction([target.store], 'readwrite');
@@ -29,6 +29,9 @@ async function seedStore(category: 'entities' | 'avatars', records: { id: string
   await target.write(db, records);
   db.close();
 }
+
+/** What a store holds and JSON cannot, as a record over the string limit cannot be JSON either. */
+const UNWRITABLE = 1n;
 
 const seedEntities = (records: { id: string; [key: string]: unknown }[]) => seedStore('entities', records);
 
@@ -63,7 +66,7 @@ describe('writeBackup', () => {
     expect(end).toEqual({ closed: true, aborted: undefined });
     expect(text()).toBe(JSON.stringify({
       formamorphBackup: 1, appVersion: __APP_VERSION__, exportedAt: EXPORTED_AT,
-      data: { worlds: [], saves: [save], entities: [mara, wren], dictionaries: [], avatars: [] },
+      data: { worlds: [], saves: [save], entities: [mara, wren], dictionaries: [], avatars: [], statTemplates: [], mascots: [], mascotImages: [] },
     }));
   });
 
@@ -248,6 +251,15 @@ describe('an Avatar in the backup', () => {
     expect(end.aborted).toBeDefined();
   });
 
+  it('is left out and counted when its record does not serialize, and the others stay', async () => {
+    await seedStore('avatars', [avatar('a1', 10), { ...avatar('huge', 11), note: UNWRITABLE }, avatar('a2', 12)]);
+    const { sink, text } = collector();
+
+    expect(await writeBackup({ avatars: new Set(['a1', 'huge', 'a2']) }, EXPORTED_AT, sink)).toEqual({ wrote: true, leftOut: 1 });
+
+    expect(idsIn(text())).toEqual(['a1', 'a2']);
+  });
+
   it('is left out and counted when its file stops reading partway, however many do', async () => {
     await seedStore('avatars', [avatar('cut1', 3 * MB), avatar('a1', 10), avatar('cut2', 2 * MB)]);
     loseFile([3 * MB, 2 * MB], 1);
@@ -323,6 +335,19 @@ describe('writeAutoBackup', () => {
     await clear(await initDB(), [STORE_NAME]);
     await seedWorlds([]);
     await seedStore('avatars', []);
+    await seedStore('statTemplates', []);
+  });
+
+  it('counts a Code Template as content of the player’s, and writes it', async () => {
+    const template = { id: 't1', name: 'Drain Hunger', code: 'return 1;' };
+    await seedStore('statTemplates', [template]);
+    expect(await libraryIsEmpty()).toBe(false);
+    expect(await probeAutoBackup()).toEqual({ hasContent: true, skipped: 0, wiped: false });
+    const { sink, text } = collector();
+
+    expect(await writeAutoBackup(EXPORTED_AT, sink)).toEqual({ wrote: true, skipped: 0 });
+
+    expect((JSON.parse(text()) as { data: { statTemplates: unknown[] } }).data.statTemplates).toEqual([template]);
   });
 
   it('holds the whole library except bundled worlds the player has not changed', async () => {
@@ -367,6 +392,29 @@ describe('writeAutoBackup', () => {
     restore();
 
     expect(idsIn(text())).toMatchObject({ entities: ['e1'], avatars: ['a1'] });
+  });
+
+  it('counts a row that does not serialize, and still writes the rest', async () => {
+    await seedEntities([{ id: 'e1' }]);
+    for (const [id, gameTime] of [['s1', 1], ['s2', UNWRITABLE], ['s3', 3]] as const) {
+      await copySaveRecord({ id, name: id, currentState: { gameTime }, stateHistory: [] } as unknown as SaveRecord);
+    }
+    const { sink, end, text } = collector();
+
+    expect(await writeAutoBackup(EXPORTED_AT, sink)).toEqual({ wrote: true, skipped: 1 });
+
+    expect(end.closed).toBe(true);
+    expect(idsIn(text())).toMatchObject({ entities: ['e1'], saves: ['s1', 's3'] });
+  });
+
+  it.each([
+    ['an entity', () => seedEntities([{ id: 'huge', note: UNWRITABLE }])],
+    ['a save', () => copySaveRecord({ id: 'huge', name: 'Huge', currentState: { gameTime: UNWRITABLE }, stateHistory: [] } as unknown as SaveRecord)],
+    ['an Avatar', () => seedStore('avatars', [{ ...avatar('huge'), note: UNWRITABLE }])],
+  ])('does not read a library as wiped when all it holds is %s that does not serialize', async (_, seed) => {
+    await seed();
+    expect(await probeAutoBackup()).toEqual({ hasContent: false, skipped: 1, wiped: false });
+    expect(await writeAutoBackup(EXPORTED_AT, collector().sink)).toEqual({ wrote: false, skipped: 1 });
   });
 
   it('does not count an Avatar with no file as unread, so it never makes every auto backup partial', async () => {

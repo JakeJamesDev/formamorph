@@ -24,7 +24,7 @@ import {
 } from '@codemirror/language';
 import { javascript } from '@codemirror/lang-javascript';
 import {
-  acceptCompletion, autocompletion, closeCompletion, completionStatus,
+  acceptCompletion, autocompletion, closeCompletion,
   type CompletionContext, type CompletionResult as CMCompletionResult,
 } from '@codemirror/autocomplete';
 import { forceLinting, linter, lintGutter, type Diagnostic } from '@codemirror/lint';
@@ -277,6 +277,10 @@ export interface CodeSession {
   setEntities: (entities: readonly CodeEntityNames[] | undefined) => void;
   /** The world's location code names, for completions after `locations`. */
   setLocations: (locations: readonly string[] | undefined) => void;
+  /** What the checks read beside the lists. */
+  setScope: (scope: CodeScope) => void;
+  /** The world's record lists, for completions on their maps and the name checks. */
+  setRecords: (records: CodeRecords) => void;
   /** The World Option names, checked after `options`. */
   setOptionNames: (names: readonly string[] | undefined) => void;
   setOpeningNames: (names: readonly string[] | undefined) => void;
@@ -286,7 +290,12 @@ export interface CodeSession {
   destroy: () => void;
 }
 
-export interface CodeSessionOptions {
+/** The record lists the analysis checks names against: items, Currencies, Effects, Skills, Bodies and Slots. */
+type CodeRecords = Pick<SurfaceAnalysisOptions, 'items' | 'currencies' | 'effects' | 'skills' | 'bodies' | 'equipSlots'>;
+
+type CodeScope = Pick<SurfaceAnalysisOptions, 'locationIds' | 'selfEntry' | 'offWorld'>;
+
+export interface CodeSessionOptions extends CodeRecords, CodeScope {
   doc: string;
   ariaLabel: string;
   placeholder?: string;
@@ -362,12 +371,14 @@ export function createCodeSession(options: CodeSessionOptions): CodeSession {
   let traits: readonly string[] | undefined = options.traits;
   let entities: readonly CodeEntityNames[] | undefined = options.entities;
   let locations: readonly string[] | undefined = options.locations;
+  let records: CodeRecords = { items: options.items, currencies: options.currencies, effects: options.effects, skills: options.skills, bodies: options.bodies, equipSlots: options.equipSlots };
   let optionNames: readonly string[] | undefined = options.optionNames;
+  let scope: CodeScope = { locationIds: options.locationIds, selfEntry: options.selfEntry, offWorld: options.offWorld };
   let openingNames: readonly string[] | undefined = options.openingNames;
 
   /** What the analysis reads the code against, as it stands now. */
   const analysisOptions = (): SurfaceAnalysisOptions => ({
-    surface, slots: options.slots, statNames, owner, ownerStatNames, selfName, placeholders, traits, entities, locations, optionNames, openingNames, lookup: options.lookup?.(),
+    surface, slots: options.slots, statNames, owner, ownerStatNames, selfName, placeholders, traits, entities, locations, ...records, ...scope, optionNames, openingNames, lookup: options.lookup?.(),
   });
 
   /** The one completion source. Everything it offers comes from the analysis module; nothing here knows
@@ -453,10 +464,11 @@ export function createCodeSession(options: CodeSessionOptions): CodeSession {
   ]);
 
   /** A dialog or full screen takes Escape on the document in the capture phase, ahead of the completion
-   *  keymap, so an open list takes it on the window first and stops it there. */
+   *  keymap, so an open list takes it on the window first and stops it there. The field has
+   *  `aria-controls` while a list shows. The completion status is `pending` for a moment after each keystroke. */
   const completionEscape = ViewPlugin.define((target) => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || completionStatus(target.state) !== 'active') return;
+      if (event.key !== 'Escape' || !target.contentDOM.hasAttribute('aria-controls')) return;
       if (!(event.target instanceof Node) || !target.contentDOM.contains(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
@@ -584,7 +596,17 @@ export function createCodeSession(options: CodeSessionOptions): CodeSession {
       relint();
     },
     setLocations(next) {
+      if (sameNames(next, locations)) return;
       locations = next;
+      relint();
+    },
+    setScope(next) {
+      scope = next;
+      relint();
+    },
+    setRecords(next) {
+      records = next;
+      relint();
     },
     setOptionNames(next) {
       if (next === optionNames) return;

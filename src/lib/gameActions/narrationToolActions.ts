@@ -19,13 +19,17 @@ import type { PlaythroughStore } from '@/lib/playthroughState';
 import { CHOICES_TEST_CHOICES, CHOICES_TEST_NARRATION, REVEAL_TEST_NARRATION, REVEAL_TEST_PROFILES, type RevealArrivalEvent } from '@/lib/revealTestScripts';
 import { parseSlashCommand } from '@/lib/slashCommands';
 import { narrationOf } from '@/lib/aiResponse';
-import { normalizeVisibleEntities } from '@/lib/sceneEntities';
+import { isIntroducedAfter } from '@/lib/adoptedIds';
+import { onlyHolderIn, storedUnder } from '@/lib/characterIds';
+import { normalizeVisibleEntities, sceneRowsUnder } from '@/lib/sceneEntities';
 import { pageAssistantIndex, pageCount, placeSnapshot } from '@/lib/turnHistory';
-import { parseTurnContent, parsedTurnById, turnMemory } from '@/lib/turnDigest';
-import { turnPage } from '@/lib/actionAttachments';
+import { parseTurnContent, parsedTurnById, serializeTurnContent, turnMemory } from '@/lib/turnDigest';
+import { pageTurnId, turnPage } from '@/lib/actionAttachments';
 import type { CandidateExclusions } from '@/lib/characterCandidates';
 import type { Entity } from '@/types';
 import { readEditedNarration } from '@/lib/turnPipeline/narrationReading';
+import type { OldNames } from '@/lib/oldNames';
+import { oldNamesFrom } from './oldNamesFrom';
 import type { FamilyShape } from './familyShape';
 import type { TurnTransport } from './turnTransport';
 import type { PlayContext } from './playContext';
@@ -94,7 +98,7 @@ export interface NarrationToolDeps {
   /** The turn transport, which sends every AI request. */
   transport: Pick<TurnTransport, 'sendAiRequest'>;
   play: PlayContext;
-  run: Pick<RunControl, 'runningTurn' | 'commandTimer' | 'commandRun'>;
+  run: Pick<RunControl, 'runningTurn' | 'commandTimer' | 'commandRun' | 'keptNames'>;
 }
 
 /** Speaks `text` with the busy flag and chunk progress set; false when no voice model is loaded. */
@@ -113,28 +117,44 @@ export const generateVoiceOver = async (deps: Pick<NarrationToolDeps, 'viewStore
 /** Meets each entity at `locationId` that `narration` names. Followers count as here before their move renders. `at` reads the cast and positions as of an earlier moment, such as a turn's start. */
 export const meetNamedOver = (
   deps: Pick<NarrationToolDeps, 'playStore' | 'play' | 'run'>, narration: string, locationId: string | null | undefined, at?: PlayReads,
+  /** The cast to find names in, in place of `at`'s own. */
+  named?: readonly Entity[],
 ) => {
   const { playStore, play, run } = deps;
   const reads = at ?? playReadsFrom(playStore.snapshot(), play, run);
-  const ids = introducedIds(narration, reads.allEntities(), [...reads.presentIdsAt(locationId), ...followerBook.currentFollowers(playStore)]);
+  const ids = introducedIds(narration, named ?? reads.allEntities(), [...reads.presentIdsAt(locationId), ...followerBook.currentFollowers(playStore)]);
   if (ids.length) playStore.set('metEntities', (met) => withMet(met, ids));
 };
 
 /**
  * Rebuilds the edited page's scene list in that page's snapshot, and in the live list when the page is the latest,
- * and returns the turn's participants. Discovered entities are left alone: a name the edit removed only leaves the list.
+ * and returns the turn's participants. A turn with saved ids gets an id for each name the edit adds, and both lists use
+ * its names. Discovered entities are left alone: a name the edit removed only leaves the list.
  */
 export const rescanSceneOver = (
-  playStore: PlaythroughStore, names: { entities: Entity[]; exclusions: CandidateExclusions }, page: number, narration: string,
+  playStore: PlaythroughStore, names: { entities: Entity[]; exclusions: CandidateExclusions; old?: OldNames }, page: number, narration: string,
 ): string[] => {
   const history = playStore.get('fullMessageHistory');
   const assistant = pageAssistantIndex(page, 2);
-  const hiddenEntityIds = parseTurnContent(history[assistant]?.content ?? '')?.hiddenEntityIds;
+  const { turnId, hiddenEntityIds, characterIds: ids } = parseTurnContent(history[assistant]?.content ?? '') ?? {};
   const priorNarration = history.slice(0, assistant).filter((m) => m.role === 'assistant').map((m) => narrationOf(m.content) ?? '').join('\n');
   const latest = page === pageCount(history.length);
   const idx = page - 1;
   const previousScene = latest ? playStore.get('visibleEntities') : normalizeVisibleEntities(playStore.get('gameStates')[idx]?.visibleEntities);
   const reading = readEditedNarration({ narration, priorNarration, ...names, previousScene, hiddenEntityIds });
+  if (ids) {
+    const introduced = playStore.get('discoveredEntities').filter(({ sourceTurnId }) => isIntroducedAfter(history, turnId, sourceTurnId));
+    const holderOf = onlyHolderIn(names.entities.filter(({ id }) => !introduced.some(({ entity }) => entity.id === id)));
+    const took = storedUnder(ids, reading.participants, holderOf);
+    // A row that stayed has the turn's name already; the prose can add its character again under the name of now.
+    const scene = sceneRowsUnder(took.ids, reading.visibleEntities, (name) => (previousScene.some((row) => row.name === name) ? undefined : holderOf(name)));
+    reading.participants = took.names;
+    reading.visibleEntities = scene.rows;
+    playStore.set('fullMessageHistory', (prev) => prev.map((message, at) => {
+      const turn = at === assistant ? parseTurnContent(message.content) : null;
+      return turn ? { ...message, content: serializeTurnContent({ ...turn, characterIds: scene.ids }) } : message;
+    }));
+  }
   // A page with no captured snapshot is left without one.
   playStore.set('gameStates', (prev) => (idx < prev.length ? placeSnapshot(prev, idx, { ...prev[idx], visibleEntities: reading.visibleEntities }) : prev));
   if (latest) playStore.set('visibleEntities', reading.visibleEntities);
@@ -145,12 +165,18 @@ export const rescanSceneOver = (
 export const rescanNarrationOver = (deps: Pick<NarrationToolDeps, 'playStore' | 'play' | 'run'>, page: number, narration: string): string[] => {
   const { playStore, play, run } = deps;
   const reads = playReadsFrom(playStore.snapshot(), play, run);
+  const state = playStore.snapshot();
+  const turnId = pageTurnId(state.fullMessageHistory, page);
+  const kept = turnId ? run.keptNames.current.get(turnId) : undefined;
+  const old = oldNamesFrom(state, play, run, reads.allEntities(), state.fullMessageHistory, kept);
   const participants = rescanSceneOver(
     playStore,
-    { entities: reads.allEntities(), exclusions: { ...reads.exclusions(), suppressed: playStore.get('suppressedCharacterNames') } },
+    { entities: reads.allEntities(), exclusions: { ...reads.exclusions(), suppressed: playStore.get('suppressedCharacterNames') }, old },
     page, narration,
   );
-  if (page === pageCount(playStore.get('fullMessageHistory').length)) meetNamedOver(deps, narration, playStore.get('currentLocation')?.id);
+  if (page === pageCount(playStore.get('fullMessageHistory').length)) {
+    meetNamedOver(deps, narration, playStore.get('currentLocation')?.id, undefined, [...reads.allEntities(), ...old.rowsIn(narration)]);
+  }
   return participants;
 };
 

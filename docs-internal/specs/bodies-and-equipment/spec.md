@@ -87,6 +87,7 @@ Slots, Bodies and the player's starting items move out of Overview. They go into
 | Q59 | (ticket 06) The base Body lives in the save keyed like trait picks ('' = the player slot). A persona change keeps it, as it keeps global traits |
 | Q60 | (ticket 06) A run that writes `body` reads the new Body at once; copies in a lost slot are not listed until the settle unequips them. A `body` write in a turn timing settles at once, as that timing's inventory writes do (ticket 06 landing; amends "settle at the turn commit") |
 | Q61 | (user ruling, at close) The pinned list row from ticket 03 is approved as a Design System pattern, with its Design System row and Rich Lists showcase sample |
+| Q62 | (user ruling, 2026-12-27) A world owns the Body pick on its copy of a linked entity, as it owns the Skill list (`skills` R25). Saving to the library leaves the pick out, and a library update never changes it. An exported entity file does not carry it either |
 
 ## User Stories
 

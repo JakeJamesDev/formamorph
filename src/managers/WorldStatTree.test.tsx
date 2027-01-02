@@ -155,6 +155,16 @@ describe('the refused-drop note', () => {
     return text;
   };
 
+  it('names the Condition that reads the stat, for each place it stays', () => {
+    const reader = { kind: 'requires' as const, trait: 'Smite' };
+    expect(noteFor({ reason: 'into-blueprints', name: 'Trust', reader }))
+      .toBe('Trust stays out of Blueprints, because Smite requires it. Remove that requirement first.Dismiss');
+    expect(noteFor({ reason: 'read', name: 'Trust', owner: null, reader }))
+      .toBe('Trust stays a world stat, because Smite requires it. Remove that requirement first.Dismiss');
+    expect(noteFor({ reason: 'read', name: 'Trust', owner: 'Mira', reader }))
+      .toBe("Trust stays Mira's stat, because Smite requires it. Remove that requirement first.Dismiss");
+  });
+
   it('says why the stat stays, for each reason', () => {
     expect(noteFor({ reason: 'read', name: 'Health', owner: null, reader: { kind: 'change', trait: 'Brave' } }))
       .toBe('Health stays a world stat, because Brave changes it. Remove that stat change first.Dismiss');
@@ -164,6 +174,18 @@ describe('the refused-drop note', () => {
       .toBe('Trust stays a world stat, because a script of Watcher reads it.Dismiss');
     expect(noteFor({ reason: 'read', name: 'Trust', owner: null, reader: { kind: 'readByWorld' } }))
       .toBe('Trust stays a world stat, because a world script reads it.Dismiss');
+    const holders = [
+      [{ kind: 'readByItem', item: 'Torch' }, 'the item Torch'],
+      [{ kind: 'readByEffect', effect: 'Poisoned' }, 'the Effect Poisoned'],
+      [{ kind: 'readBySkill', skill: 'Tracking' }, 'the Skill Tracking'],
+      [{ kind: 'readByTool', tool: 'Weigh' }, 'the World Tool Weigh'],
+    ] as const;
+    for (const [reader, holder] of holders) {
+      const because = `, because a script of ${holder} reads it.Dismiss`;
+      expect(noteFor({ reason: 'read', name: 'Trust', owner: null, reader })).toBe(`Trust stays a world stat${because}`);
+      expect(noteFor({ reason: 'read', name: 'Trust', owner: 'Bob', reader })).toBe(`Trust stays Bob's stat${because}`);
+      expect(noteFor({ reason: 'into-blueprints', name: 'Trust', reader })).toBe(`Trust stays out of Blueprints${because}`);
+    }
     expect(noteFor({ reason: 'duplicate', name: 'Trust', owner: 'Odette' })).toBe('Odette already has Trust.Dismiss');
     expect(noteFor({ reason: 'held', owner: 'Ash', held: { kind: 'inside', name: 'Social', group: 'Fear' } }))
       .toBe('Ash already links Social, which Fear holds.Dismiss');

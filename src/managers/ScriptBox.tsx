@@ -59,6 +59,10 @@ export interface ScriptBoxContext {
 const selfKindOf = (home: UnitHome): keyof typeof SCRIPT_SURFACES =>
   ('stat' in home ? 'stat' : 'trait' in home ? 'trait' : home.kind === 'item' || home.kind === 'effect' || home.kind === 'skill' ? home.kind : 'world');
 
+/** The record an item, Effect or Skill script belongs to. */
+const selfEntryOf = (home: UnitHome) =>
+  (home.kind === 'item' ? home.item : home.kind === 'effect' ? home.effect : home.kind === 'skill' ? home.skill : undefined);
+
 /** `world` with an entity Owner holding the stats the panel holds, so a library entity, which no world has,
  *  still runs with its `owner.stats`. */
 function withOwnerStats(world: OpeningFoldWorld, owner: CodeBoxOwner | null, ownerStats: Stat[]): OpeningFoldWorld {
@@ -133,9 +137,9 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
   );
   // The one build of this box's options: the editor and Test Code's problem count both read these.
   const analysis = useMemo(() => statBoxAnalysisOptions(names, {
-    selfName, surface: scriptSurface(SCRIPT_SURFACES[selfKind], timing),
+    selfName, selfEntry: selfEntryOf(home), surface: scriptSurface(SCRIPT_SURFACES[selfKind], timing),
     ...(owner && { owner: { kind: owner.kind, statNames: ownerStatNames } }), lookup: lookup?.(timing),
-  }), [names, selfName, selfKind, owner, ownerStatNames, lookup, timing]);
+  }), [names, selfName, home, selfKind, owner, ownerStatNames, lookup, timing]);
   const navigation = useCodeCardNavigation();
 
   // What the Variable menu's Owner group lists. An entity the editor has no names for, as in the library, still lists its stats.
@@ -236,10 +240,15 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
           locations={analysis.locations}
           optionNames={analysis.optionNames}
           openingNames={analysis.openingNames}
-          items={names.items}
-          currencies={names.currencies}
-          effects={names.effects}
-          skills={names.skills}
+          locationIds={analysis.locationIds}
+          selfEntry={analysis.selfEntry}
+          offWorld={analysis.offWorld}
+          items={analysis.items}
+          currencies={analysis.currencies}
+          effects={analysis.effects}
+          skills={analysis.skills}
+          bodies={analysis.bodies}
+          equipSlots={analysis.equipSlots}
           lookup={analysis.lookup}
           navigation={navigation}
           revealLine={reveal?.line}

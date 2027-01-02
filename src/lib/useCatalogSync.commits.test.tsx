@@ -7,7 +7,10 @@ import { installId } from './anonymousLikes';
 import type { WorldRecord } from '@/components/WorldDetails';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
-vi.mock('@/lib/featureFlags', () => ({ COMMUNITY_ENABLED: true }));
+vi.mock('@/lib/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/featureFlags')>()),
+  COMMUNITY_ENABLED: true,
+}));
 
 /** The cache, with a write that lands when the test says: a real IndexedDB write spans tasks. */
 const cache = vi.hoisted(() => ({

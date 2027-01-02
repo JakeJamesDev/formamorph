@@ -342,16 +342,17 @@ export function nativeReasoningSuppressed(mode: ThinkingMode, kind: AIRequestTyp
 export const PROMPT_REQUEST_KINDS = [
   'thinking', 'director', 'character', 'storyboard', 'narration', 'choices', 'statUpdates', 'locationChange',
   'moveCheck', 'narratedMove', 'entityLocation', 'summary', 'diary', 'discoverEntity', 'timePassed', 'openingTime', 'sceneTags',
-  'inventory', 'weather', 'statPick', 'itemPick', 'skillUses',
+  'inventory', 'weather', 'statPick', 'itemPick', 'skillUses', 'itemDescription',
+  'descriptionSummary', 'playerDescription', 'aiDescription',
 ] as const satisfies readonly AIRequestType[];
 
-export const EDITOR_REQUEST_KINDS = ['descriptionSummary', 'descriptionBridge', 'imageTags', 'help'] as const satisfies readonly EditorRequestType[];
+export const EDITOR_REQUEST_KINDS = ['imageTags', 'help'] as const satisfies readonly EditorRequestType[];
 
 /* eslint-enable no-restricted-syntax */
 export const ALL_REQUEST_KINDS = [...PROMPT_REQUEST_KINDS, ...EDITOR_REQUEST_KINDS] as const;
 
-/** The editor kinds that always send reasoning off. Help reads its own setting, which the help session puts in the snapshot. */
-const REASONING_OFF_KINDS: readonly AIRequestType[] = ['descriptionSummary', 'descriptionBridge', 'imageTags'];
+/** The kinds that always send reasoning off. Help reads its own setting, which the help session puts in the snapshot. */
+const REASONING_OFF_KINDS: readonly AIRequestType[] = ['imageTags'];
 // Fails to compile when a kind is added to the union but not to the list above.
 type _EveryKindListed = Exclude<LiveRequestType, (typeof ALL_REQUEST_KINDS)[number]> extends never ? true : never;
 const _everyKindListed: _EveryKindListed = true;

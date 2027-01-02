@@ -20,12 +20,17 @@ import WorldStorageService from '@/services/WorldStorageService';
 import type { Entity } from '@/types';
 
 import { toast } from 'react-toastify';
+import { toastError } from './linkToast';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
 vi.mock('react-toastify', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
+vi.mock('@/lib/linkToast', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/linkToast')>();
+  return { ...real, toastError: vi.fn(real.toastError) };
+});
 vi.mock('@/lib/needsVersion', async (importOriginal) => ({ ...await importOriginal<object>(), offerContentUpdate: vi.fn() }));
 
 const found: string[] = [];
@@ -120,6 +125,62 @@ describe('useComponentFileImport', () => {
     const library = await libraryItems('entity');
     expect(stored.entities[0].link?.libraryId).toBe(library[0].id);
     expect(stored.entities[0].aiDescription).toBe('From the file.');
+  });
+
+  describe('chips removed over several worlds', () => {
+    const chipped: Entity = {
+      id: 'file-content', name: 'Wren', aiDescription: 'Wears {{ph:garb:world:p1}}, speaks {{ph:tone:world:p2}}.',
+      sharedPlaceholders: [{ id: 'tone', name: 'Tone', values: [{ id: 'v', text: 'dry' }] }],
+    };
+    const tone = { id: 'tone', name: 'Tone', values: [{ id: 'v', text: 'dry' }] };
+
+    /** Two ticked worlds with a Blueprint the card's text names; the second asks about Tone unless it holds it. */
+    async function importIntoBoth(secondHasTone: boolean) {
+      for (const [n, hasTone] of [[1, true], [2, secondHasTone]] as const) {
+        await storeWorld(`w-${n}`, `World ${n}`, { sourceId: `listing-${n}` });
+        await WorldStorageService.updateWorldContent(`w-${n}`, (data) => ({
+          ...data,
+          placeholders: [{ id: 'garb', name: 'Garb', groupId: 'bp', values: [] }, ...(hasTone ? [tone] : [])],
+          placeholderGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+        }));
+      }
+      vi.mocked(toast.info).mockClear();
+      await open({ associations: [{ id: 'listing-1', name: 'World 1' }, { id: 'listing-2', name: 'World 2' }] }, chipped);
+      for (const box of await screen.findAllByRole('checkbox')) await userEvent.click(box);
+      await userEvent.click(screen.getByRole('button', { name: 'Import Entity' }));
+    }
+
+    it('says so once, with the count of all of them', async () => {
+      await importIntoBoth(true);
+
+      await waitFor(() => expect(toast.info).toHaveBeenCalled());
+      expect(toast.info).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('2'));
+    });
+
+    it('still says so for the worlds written when the last Connect step is canceled', async () => {
+      await importIntoBoth(false);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() => expect(toast.info).toHaveBeenCalledTimes(1));
+    });
+  });
+
+  it('names a world that fails, and still gives the other ticked world its copy', async () => {
+    await storeWorld('w-1', 'Gone World', { sourceId: 'listing-1' });
+    await storeWorld('w-2', 'Sedge Landing', { sourceId: 'listing-2' });
+    vi.mocked(toastError).mockClear();
+    await open({ associations: [{ id: 'listing-1', name: 'Gone World' }, { id: 'listing-2', name: 'Sedge Landing' }] });
+    for (const box of await screen.findAllByRole('checkbox')) await userEvent.click(box);
+    await WorldStorageService.deleteWorld('w-1');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Import Entity' }));
+
+    await waitFor(async () => {
+      const stored = await WorldStorageService.getWorldData('w-2') as { entities: Entity[] };
+      expect(stored.entities).toHaveLength(1);
+    });
+    expect(toastError).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({ headline: expect.stringContaining('Gone World') }));
   });
 
   it('gives a ticked world its copy when the listing lands before Import', async () => {

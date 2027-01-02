@@ -795,3 +795,58 @@ keep+sem minus keep is mostly `facts owed`: +0.9 (-0.6 to +2.4) without it.
 - **Separation is small.** Averaged over spans of 20 turns, `today` leaves out 14-24% of the memories in `court`, 12-22% in `orbital`, 4-6% in `harbor`. At turn 110 that is 12.9%, 10.9% and 4.4%.
 - **Stored bare-action chains (102, decide nothing).** No significant loss. Dialogue +0.3 (-0.5 to +1.2), on a level of 3%; recall +0.2; stale -0.8 (-3.4 to +1.7); repeated +0.0.
 - **Chains and one-off scripts** are in `.scratch/keep-every-memory/dialogue-and-played/` of the main checkout (untracked).
+
+### Retiring replaced memories by group (2026-12-26, cloud default and server-pc 31B QAT, free)
+
+**Question:** can code pick the older memories closest in meaning to a new one, and then keep only the latest, or ask a model which ones are over?
+
+**Setup.** For each new memory: the 5 closest older memories with similarity 0.55 or more. Two prompts must both name a memory before it goes (`both`).
+Prompts were tuned on `milestone-fixture.json` only. Marks set before scoring: under 2% of current facts lost, and at least 50% of finished memories retired.
+Probe: `memory-group-probe.cli.ts`. Hand labels for the long stories: `memory-group-gold.json`, made before any reply was read.
+
+| Test | Finished memories retired | Lost |
+|---|---|---|
+| Held-out set, cloud, 3 runs | 52/72 (72%) | 3/123 must-keeps (2.4%) |
+| Held-out set, 31B, 1 run | 17/24 (71%) | 0/41 must-keeps |
+| Four 480-turn stories, cloud, 2 runs | 64/76 (84%) | 188/410 current facts (46%) |
+| Four 480-turn stories, 31B, 1 run | 34/38 (89%) | 43/205 current facts (21%) |
+| Same stories, old selector | 33/38 (87%) | 50/205 (24%) |
+| Same stories, keep latest at 0.75 / 0.86 | 29/38 / 5/38 | 51/205 (25%) / 5/205 (2.4%) |
+
+- **Verdict: misses the mark.** The held-out set is short, so each memory meets few newer ones. In a long story each memory is judged again and again, and the errors add up.
+- **The strict count reads high.** A hand read of the 31B's losses found 18 of 143 distinct facts (13%) really gone. In the rest, the newer memory restates or settles the fact.
+- **A higher floor helps, but not enough.** Applied afterwards to the 31B's stored replies: 0.75 retires 20/38 and really loses 4/143 (2.8%); 0.8 retires 10/38 and loses 1/143 (0.7%).
+  No floor meets both marks. This was chosen after the result, so it decides nothing.
+- **All 6 mixed memories were retired** in every long run: half of each still held.
+- **Finding the group works.** The true older memory was among the 5 closest in 23 of 24 hand-labeled cases. The judgment is the weak part.
+- Of the 31B's 279 retirements, the passing-moments filter already catches 43.
+- **Cost:** about 1.2 short calls a turn, 735 tokens in and 10 out, 1.3 s a call on the 31B.
+- **Not tested:** whether the narration improves. Ranking a replaced memory lower: see the next section.
+- Runs: `memory-group/2026-12-26T07-51-12-093Z`, `07-54-32-730Z` (held-out), `07-54-35-715Z`, `07-57-17-432Z` (long). The baselines came from `.scratch/memory-groups/` (untracked).
+
+### Ranking replaced memories lower (2026-12-26, no model calls)
+
+**Question:** does a lower rank keep the gain of the section above without its losses?
+
+**Setup.** `memory-group-rank.cli.ts` replays the stored verdicts through the app's own list: limit 100, half relevance, memory filter. Four 480-turn stories.
+Marks set before scoring, each against today: current facts in the list fall by at most 2 points, and finished memories in the list fall by at least 50%.
+The hand labels stand in for a perfect judge. They cover only the 38 finished memories.
+
+| Replaced memory | 31B: current facts listed | 31B: finished listed | Cloud: current facts | Cloud: finished | Perfect judge: current facts | Perfect judge: finished |
+|---|---|---|---|---|---|---|
+| Today | 64.4% | 28.3% | 64.4% | 28.3% | 64.4% | 28.3% |
+| Relevance x0.5 | +1.5 pt | -10% | -1.0 pt | -8% | 0.0 pt | -16% |
+| Relevance x0.25 | +2.0 pt | -18% | -1.5 pt | -11% | +0.5 pt | -29% |
+| Relevance x0 | -4.9 pt | -43% | -15.1 pt | -46% | +0.5 pt | -61% |
+| Takes only a free place | -6.3 pt | -66% | -20.5 pt | -61% | +0.5 pt | -88% |
+| Removed | -6.3 pt | -79% | -20.5 pt | -80% | +0.5 pt | -100% |
+
+Finished = share of the finished memories that the list holds, over turns 100-479 with the turn's own action. Current facts = 205 questions (410 for the cloud's 2 runs).
+
+- **Verdict: no version meets both marks.** The mild ones are safe and do little. The strong ones lose facts.
+- **The idea has a low ceiling.** With a perfect judge, one more question of 205 finds its fact, and the list changes by under 2 of its 100 memories.
+- **Today's list already limits the harm.** When a question asks about a replaced fact, the list holds the old memory in 25 of 52 cases, and never without the new one.
+  The limit alone cuts finished memories to 15% from turn 260 on.
+- **The larger gap is the other way.** 36% of current facts are not in today's list when a question asks for them.
+- **Not tested:** whether the narration mixes up an old and a new memory that are both in the list.
+- Runs: `memory-group-rank/2026-12-26T15-38-35-383Z` (31B verdicts), `15-38-35-177Z` (cloud), `15-38-35-453Z` (hand labels).

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyUpdate, type LiveWorld } from './componentUpdateRun';
+import { applyUpdate } from './componentUpdateRun';
 import { blobHash } from './blobHash';
+import { openWorld } from '@/test/arrivedUpdate';
 import type { UpdateRow } from './componentUpdates';
 import type { LibrarySource } from './linkedContent';
 import type { Entity, WorldVrm } from '@/types';
@@ -44,43 +45,25 @@ beforeEach(() => {
 
 describe('applyUpdate with an Avatar pick', () => {
   it('embeds the Avatar in an open world and points the copy at it', async () => {
-    const written: Entity[] = [];
-    let vrmStore: Record<string, WorldVrm> | undefined;
-    const live: LiveWorld = {
-      items: [], options: [],
-      id: 'w1', name: 'Marsh', entities: [copy], dictionaries: [], placeholders: [], locations: [],
-      writeItem: (item) => written.push(item as Entity),
-      getVrmStore: () => vrmStore,
-      setVrmStore: (next) => { vrmStore = next; },
-      addPlaceholder: () => {},
-    };
+    const live = openWorld('w1', 'Marsh', { entities: [copy] });
 
     await applyUpdate(row, 'update', source, sourceData, [live]);
 
-    const [id, entry] = Object.entries(vrmStore ?? {})[0];
+    const [id, entry] = Object.entries(live.read().worldOverview?.vrmStore ?? {})[0];
     expect(entry).toMatchObject({ name: 'Grey Heron', hash: await blobHash(HERON) });
-    expect(written[0].vrmPick).toEqual({ kind: 'world', id });
+    expect(live.read().entities![0].vrmPick).toEqual({ kind: 'world', id });
   });
 
   it('embeds the Avatar once when one review updates two copies in the open world', async () => {
     const second = { ...copy, id: 'e2' };
-    const written: Entity[] = [];
-    let vrmStore: Record<string, WorldVrm> | undefined;
-    const live: LiveWorld = {
-      items: [], options: [],
-      id: 'w1', name: 'Marsh', entities: [copy, second], dictionaries: [], placeholders: [], locations: [],
-      writeItem: (item) => written.push(item as Entity),
-      getVrmStore: () => vrmStore,
-      setVrmStore: (next) => { vrmStore = next; },
-      addPlaceholder: () => {},
-    };
+    const live = openWorld('w1', 'Marsh', { entities: [copy, second] });
 
     await applyUpdate(row, 'update', source, sourceData, [live]);
     await applyUpdate({ ...row, itemId: 'e2' }, 'update', source, sourceData, [live]);
 
-    const ids = Object.keys(vrmStore ?? {});
+    const ids = Object.keys(live.read().worldOverview?.vrmStore ?? {});
     expect(ids).toHaveLength(1);
-    expect(written.map((e) => e.vrmPick)).toEqual([{ kind: 'world', id: ids[0] }, { kind: 'world', id: ids[0] }]);
+    expect(live.read().entities!.map((e) => e.vrmPick)).toEqual([{ kind: 'world', id: ids[0] }, { kind: 'world', id: ids[0] }]);
   });
 
   it('embeds the Avatar in a stored world', async () => {

@@ -109,7 +109,7 @@ The **Connection** section sets which server makes the images. The setup steps f
 
 | Setting | What it does |
 |---|---|
-| **Provider** | ComfyUI, InvokeAI, Automatic1111 / Forge, NovelAI, or an OpenAI-compatible service on the desktop app. **How to Set Up** shows the steps for the picked provider. |
+| **Provider** | ComfyUI, InvokeAI, Automatic1111 / Forge, NovelAI, or an OpenAI-compatible service on the desktop app. **How to Set Up** shows the steps for the picked provider. Changing the provider clears the preset's **API Token**. |
 | **Endpoint URL**, **API Token** | The image server address and its token |
 | **Model** | The checkpoint that makes the image. On ComfyUI it fills the workflow's `%ckpt%`. A workflow without `%ckpt%` loads its own model, and the row shows that model, grayed out. |
 
@@ -139,4 +139,15 @@ The **Image** section sets how each image is made.
 ## Tag Prompt
 <!-- route: settingsEndpoints.tagPrompt -->
 
-**Advanced.** Shows when **Enable Image Generation** is on. It is the prompt that your text model gets to turn a description into image tags. **Reset to Defaults** brings back the original text.
+**Advanced.** Shows when **Enable Image Generation** is on. Your text model gets these two texts to turn a description into image tags.
+
+| Field | What it holds |
+|---|---|
+| **System Prompt** | The instructions |
+| **User Message** | The message sent with them. The **Description** chip stands for the description. |
+
+**Reset** brings back the original text of the field you see. **Compare** shows your changes beside the original. Both texts are used with every preset.
+
+In Advanced mode, you can edit the same texts from the **Generate image tags** button: select its arrow, then **Edit Prompt**.
+
+An empty **System Prompt** turns the **Generate image tags** button off. [Scene images](Image-Generation#scene-images) then get no tags from descriptions.

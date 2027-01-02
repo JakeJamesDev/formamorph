@@ -7,7 +7,7 @@ import { DEFAULT_HELP_PRESET_ID, duplicateHelpPreset, editHelpPrompt, EMPTY_HELP
 import { HELP_PICK_SYSTEM_PROMPT, HELP_SYSTEM_PROMPT } from '@/lib/formaquestion/helpPrompt';
 import { defaultMascotRig } from '@/lib/formaquestion/mascot';
 import { helpSettingsCodec, helpSettingsOf } from '@/lib/formaquestion/helpSettings';
-import { addPreset, emptyStore, presetStoreCodec, PROMPT_TEXT_KEYS, type PromptValues } from '@/lib/promptPresets';
+import { addFullPreset, emptyStore, presetStoreCodec, PROMPT_TEXT_KEYS, type PromptValues } from '@/lib/promptPresets';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { helpAi } from '@/test/helpAiFixture';
 import { mascotStoreOf, openHelpSettings, VOICED_HELP_PROMPT } from '@/test/helpFixtures';
@@ -119,7 +119,7 @@ describe('the help preset on the device', () => {
 
   it('is its own list: a custom gameplay prompt preset in use changes no help text', async () => {
     const values = Object.fromEntries(PROMPT_TEXT_KEYS.map((key) => [key, 'Game text.'])) as PromptValues;
-    localStorage.setItem('FORMAMORPH_promptPresets', presetStoreCodec.serialize(addPreset(emptyStore, 'game', 'Game', values, 'markdown')));
+    localStorage.setItem('FORMAMORPH_promptPresets', presetStoreCodec.serialize(addFullPreset(emptyStore, 'game', { name: 'Game', values, style: 'markdown' })));
     const spy = stubRequests();
     await ask(spy, 'How do I add a trait?');
     expect(systemOf(spy, 0)).toBe(HELP_PICK_SYSTEM_PROMPT);

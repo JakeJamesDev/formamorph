@@ -6,7 +6,7 @@ import type { GateInput } from '@/lib/traitGates';
 import type { Placeholder } from '@/types';
 
 /** What a rule editor outside the trait panels reads: the gate input, the chip vocabulary, and whether
- *  requirements point only inside the entity (off-world). */
+ *  Conditions point only inside the entity (off-world). */
 export interface RuleSource {
   gateInput: GateInput;
   placeholders: readonly Placeholder[];

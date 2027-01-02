@@ -120,12 +120,16 @@ function blocksBetween(events, start, end) {
   };
 }
 
-/** Run `body` inside a trace and return its block numbers beside whatever `body` returns. */
+/** The CPU slowdown of the running pass. Only a measured step runs under it. */
+let throttle = 1;
+
+/** Run `body` inside a trace, under the throttle, and return its block numbers beside whatever `body` returns. */
 async function traced(page, cdp, body) {
   const events = [];
   const onData = (m) => events.push(...m.value);
   cdp.on('Tracing.dataCollected', onData);
   const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   await cdp.send('Tracing.start', {
     traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing'] },
     transferMode: 'ReportEvents',
@@ -138,6 +142,7 @@ async function traced(page, cdp, body) {
   } finally {
     // A failed step must still end the trace, or every later step fails to start one.
     await cdp.send('Tracing.end');
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await done;
     cdp.off('Tracing.dataCollected', onData);
   }
@@ -205,7 +210,7 @@ async function profiled(cdp, label, body) {
 }
 
 /** Resolve once the main thread has had no long task for `quietMs`. */
-const settle = (page, quietMs = 1000) => page.waitForFunction((q) => performance.now() - window.__bench.lastLong > q, quietMs, { timeout: 180_000, polling: 100 });
+const settle = (page, quietMs = 1000) => page.waitForFunction((q) => performance.now() - window.__bench.lastLong > q, quietMs, { timeout: 900_000, polling: 100 });
 
 const heapMb = async (cdp) => {
   await cdp.send('HeapProfiler.collectGarbage');
@@ -237,13 +242,17 @@ async function heapSnapshot(cdp, file) {
   return summarize(analyze(await loadSnapshot(file)));
 }
 
+/** The version the app opens its world library at, so a seed never asks for an older one. */
+const LIBRARY_VERSION = Number(/WORLD_LIBRARY_VERSION = (\d+)/.exec(await readFile(path.join(ROOT, 'src/lib/worldLibrary.ts'), 'utf8'))?.[1]);
+if (!LIBRARY_VERSION) throw new Error('no WORLD_LIBRARY_VERSION in src/lib/worldLibrary.ts');
+
 /** Write the bench world straight into the library store, the way an import leaves it. */
 async function seedWorld(page) {
-  await page.evaluate(async (id) => {
+  await page.evaluate(async ({ id, version }) => {
     const world = await (await fetch('/__bench/world.json')).json();
     world.id = id;
     const db = await new Promise((resolve, reject) => {
-      const q = indexedDB.open('worldsDB', 2);
+      const q = indexedDB.open('worldsDB', version);
       q.onupgradeneeded = () => {
         q.result.createObjectStore('worlds', { keyPath: 'id' });
         q.result.createObjectStore('worldMeta', { keyPath: 'id' });
@@ -263,7 +272,7 @@ async function seedWorld(page) {
       tx.onerror = tx.onabort = () => reject(tx.error);
     });
     db.close();
-  }, WORLD_ID);
+  }, { id: WORLD_ID, version: LIBRARY_VERSION });
 }
 
 async function installObservers(page) {
@@ -303,7 +312,8 @@ const STEPS = {
     return traced(page, cdp, async () => {
       const body = async () => {
         const t0 = Date.now();
-        await edit.click();
+        // The large world's first editor render can hold the main thread for minutes under throttle.
+        await edit.click({ timeout: 600_000 });
         await page.getByRole('tab', { name: 'Entities' }).first().waitFor({ timeout: 180_000 });
         const visibleMs = Date.now() - t0;
         await settle(page, 1500);
@@ -498,7 +508,7 @@ const STEPS = {
   },
 
   /** Bare put and get of the bench record on a blank page of the same origin: the structured-clone floor. */
-  async idb({ page, rate }) {
+  async idb({ page }) {
     const blank = await page.context().newPage();
     const cdp = await page.context().newCDPSession(blank);
     try {
@@ -514,7 +524,6 @@ const STEPS = {
           q.onerror = () => reject(q.error);
         });
       }, WORLD_ID);
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate });
       const put = () => blank.evaluate(async () => {
         const t0 = performance.now();
         const tx = window.__db.transaction('worlds', 'readwrite');
@@ -582,7 +591,7 @@ async function runThrottle(browser, base, rate) {
   if (HAS_BENCH) await seedWorld(page);
   await page.goto(base);
   if (HAS_BENCH) await page.getByText('Large Bench World', { exact: false }).first().waitFor({ timeout: 60_000 });
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+  throttle = rate;
   await settle(page, 2000);
   const results = {
     library: await page.evaluate(() => new Promise((resolve, reject) => {
@@ -600,15 +609,22 @@ async function runThrottle(browser, base, rate) {
   console.log(rate + 'x', 'menu', JSON.stringify(results));
   // Unthrottled: the snapshot reads the same heap and takes minutes at 6x.
   const snapshot = async (label) => {
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     const summary = await heapSnapshot(cdp, path.join(HERE, '.out', `${label}-${LIBRARY}-${rate}x.heapsnapshot`));
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
     console.log(rate + 'x', `${label} retainers`, JSON.stringify(summary, null, 2));
     return summary;
   };
   if (HEAP_SNAPSHOT) results.menuRetainers = await snapshot('menu');
   for (const [name, step] of Object.entries(STEPS)) {
-    if (!HAS_BENCH || (ONLY && !ONLY.includes(name))) continue;
+    if (!HAS_BENCH) continue;
+    if (ONLY && !ONLY.includes(name)) {
+      // Later steps work in the open editor, so an unmeasured `open` still runs, at full speed.
+      if (name === 'open') {
+        throttle = 1;
+        await step({ page, cdp, rate });
+        throttle = rate;
+      }
+      continue;
+    }
     try {
       results[name] = await step({ page, cdp, rate });
     } catch (e) {

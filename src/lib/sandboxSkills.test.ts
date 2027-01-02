@@ -22,7 +22,7 @@ function rowsAt(cooldowns: SkillCooldowns | undefined, authored: Skill[] = [mend
     stats: [], traits: [], disabledTraitIds: [], appliedValues: {}, ownedTraits: { hero: { chosen: ['gifted'] } }, entityStats: { hero: mana(8), wren: mana(2) },
   };
   const state: SandboxState = {
-    stats: [], enabled: {}, clock: { deltaHours: 0, elapsedHours: 0 }, skills: { authored, cooldowns, now: 10 },
+    stats: [], enabled: {}, clock: { deltaHours: 0, elapsedHours: 10 }, skills: { authored, cooldowns },
     ownerTraits: { acquired: [], disabledTraitIds: [], appliedValues: {}, ownedTraits: traits.ownedTraits, entities, library: [], world },
   };
   return heldSkillReader(state, traits, world)();

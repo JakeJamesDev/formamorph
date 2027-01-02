@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { DEFAULT_BACKGROUND, useLocationBackdrop, useMapBackdrop } from './useLocationBackdrop';
 import type { GateInput } from './traitGates';
-import type { GalleryImage, StatRequirement } from '@/types';
+import type { GalleryImage, StatCondition } from '@/types';
 
 type IndexMap = Record<string, number>;
 const state = vi.hoisted(() => ({ health: 50, override: undefined as string | undefined, picks: {} as IndexMap }));
@@ -43,8 +43,8 @@ vi.mock('./useMediaList', () => ({ useMediaList: () => ({
 
 beforeEach(() => { state.health = 50; state.override = undefined; state.picks = {}; });
 
-const hurt: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
-const when = (data: string, req: StatRequirement): GalleryImage => ({ data, requires: [{ all: [req] }] });
+const hurt: StatCondition = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
+const when = (data: string, condition: StatCondition): GalleryImage => ({ data, requires: [{ all: [condition] }] });
 const shown = ({ picture, mask }: { picture: unknown; mask: unknown }) => ({ picture, mask });
 
 describe('useLocationBackdrop', () => {

@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage, Entity, InventoryPassOp, RuntimeItem } from '@/types';
 import type { MentionReading } from '@/lib/coref/mentionReading';
@@ -42,6 +43,9 @@ const turn = ({ id, narration = `Narration of ${id}.`, summary, entities, diarie
 ];
 const historyOf = (...turns: Turn[]) => turns.flatMap(turn);
 
+/** The id of a character that a later turn introduced. */
+const LATER = 'later';
+
 interface Sent {
   request: TransportRequest;
   signal: AbortSignal;
@@ -53,7 +57,7 @@ interface Sent {
   rateLimit: () => Promise<void>;
 }
 
-const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise<void>((resolve) => { setImmediate(resolve); });
 
 function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
   let history = initial;
@@ -63,8 +67,9 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
   const uncommitted: Array<{ name: string; description: string }> = [];
   const gate = {
     busy: false, concurrent: false, memoryDigests: true,
-    describeCharacters: false, characterDiaries: false, entityNames: [] as string[], suppressedNames: [] as string[],
+    describeCharacters: false, describeItems: true, characterDiaries: false, entityNames: [] as string[], suppressedNames: [] as string[],
     runtimeItems: [] as readonly RuntimeItem[],
+    participants: namesAsStored,
     ...over,
   };
   const sent: Sent[] = [];
@@ -91,6 +96,7 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
   };
 
   const env: QueueEnv = {
+    isIntroducedAfter: (id) => id === LATER,
     send: (request) => new Promise<string>((resolve, reject) => {
       sent.push({
         request,
@@ -123,8 +129,9 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
       uncommitted.push({ name: target.name, description });
       dirty = true;
     },
+    adoptIds: (prev) => prev,
     describeItemRequest: (target) => ({
-      type: 'inventory', systemPrompt: 'ITEM', silent: true, attachTurnId: target.turnId,
+      type: 'itemDescription', systemPrompt: 'ITEM', silent: true, attachTurnId: target.turnId,
       messages: [{ role: 'user', content: `${target.name} | ${target.narration}` }],
     }),
     describeItem: (target, description) => {
@@ -519,7 +526,7 @@ describe('the due selectors', () => {
       rawTurn({ turnId: 't1', narration: 'Old.', entities: ['Goblin'] }),
       rawTurn({ turnId: 't2', narration: 'A mouse squeaks.', entities: ['Alice', 'Mouse'], locationId: 'loc-1' }),
     ];
-    expect(dueDiscoveries(history, ['Alice'])).toEqual([
+    expect(dueDiscoveries(history, ['Alice'], namesAsStored)).toEqual([
       { turnId: 't1', name: 'Goblin', narration: 'Old.', locationId: undefined },
       { turnId: 't2', name: 'Mouse', narration: 'A mouse squeaks.', locationId: 'loc-1' },
     ]);
@@ -527,7 +534,7 @@ describe('the due selectors', () => {
 
   it('skips a name a known one covers, variants included', () => {
     const history = [rawTurn({ turnId: 't1', narration: 'He nods.', entities: ['Aldric', 'Alice'] })];
-    expect(dueDiscoveries(history, ['Sergeant Aldric', 'Alice'])).toEqual([]);
+    expect(dueDiscoveries(history, ['Sergeant Aldric', 'Alice'], namesAsStored)).toEqual([]);
   });
 
   it('ignores turns without an id, without narration, or without participants', () => {
@@ -537,8 +544,8 @@ describe('the due selectors', () => {
       rawTurn({ turnId: 't3', narration: 'Quiet.', entities: [] }),
       rawTurn({ turnId: 't4', narration: 'Quiet.' }),
     ];
-    expect(dueDiscoveries(history, [])).toEqual([]);
-    expect(dueDiaries(history)).toEqual([]);
+    expect(dueDiscoveries(history, [], namesAsStored)).toEqual([]);
+    expect(dueDiaries(history, namesAsStored)).toEqual([]);
   });
 
   it('discovers a character on the first turn its clusters qualify (Q73)', () => {
@@ -562,7 +569,7 @@ describe('the due selectors', () => {
       t1: { model: 'small', version: 1, textHash: narrationHash(first), reading: { mentions: [], quotes: [] }, ...(clusters ? { clusters, clusterEntities: [null] } : {}) },
     });
     const firstDue = (readings: MentionReadingMap) =>
-      dueDiscoveries(history, [], readingNamesFor(true, readings, [], {}))[0];
+      dueDiscoveries(history, [], namesAsStored, readingNamesFor(true, readings, [], {}))[0];
     expect(firstDue(read([spans]))).toMatchObject({ turnId: 't1', name: 'Anthro Zorvak' });
     expect(firstDue(read())).toMatchObject({ turnId: 't2', name: 'Zorvak' });
     expect(firstDue({})).toMatchObject({ turnId: 't2', name: 'Zorvak' });
@@ -577,9 +584,9 @@ describe('the due selectors', () => {
     };
     const names = readingNamesFor(true, readings, [], {});
     const turns = (prior: string) => [rawTurn({ turnId: 't1', narration: prior, entities: [] }), rawTurn({ turnId: 't2', narration: now, entities: [] })];
-    expect(dueDiscoveries(turns(before), [], names).map((due) => due.name)).toEqual(['Zorvak']);
-    expect(dueDiscoveries(turns('The market was quiet.'), [], names)).toEqual([]);
-    expect(dueDiscoveries(turns(before), ['Zorvak'], names)).toEqual([]);
+    expect(dueDiscoveries(turns(before), [], namesAsStored, names).map((due) => due.name)).toEqual(['Zorvak']);
+    expect(dueDiscoveries(turns('The market was quiet.'), [], namesAsStored, names)).toEqual([]);
+    expect(dueDiscoveries(turns(before), ['Zorvak'], namesAsStored, names)).toEqual([]);
   });
 
   it('names a misspelling an earlier turn pooled as that turn\'s character', () => {
@@ -609,12 +616,28 @@ describe('the due selectors', () => {
       rawTurn({ turnId: 't1', narration: first, entities: [] }),
       rawTurn({ turnId: 't2', narration: second, entities: storedNames }),
     ];
-    expect(dueDiscoveries(history, [], readingNamesFor(true, readings, [], {})).map((due) => [due.turnId, due.name]))
+    expect(dueDiscoveries(history, [], namesAsStored, readingNamesFor(true, readings, [], {})).map((due) => [due.turnId, due.name]))
       .toEqual([['t1', 'Zorvak'], ['t2', 'Zorvak']]);
-    expect(dueDiscoveries(history, [], readingNamesFor(true, {}, [], {})).map((due) => [due.turnId, due.name]))
+    expect(dueDiscoveries(history, [], namesAsStored, readingNamesFor(true, {}, [], {})).map((due) => [due.turnId, due.name]))
       .toEqual([['t2', 'Zorvac']]);
     // Once discovered or deleted, the pooled name blocks the misspelling the name rule stored.
-    expect(dueDiscoveries(history, ['Zorvak'], readingNamesFor(true, readings, [], {}))).toEqual([]);
+    expect(dueDiscoveries(history, ['Zorvak'], namesAsStored, readingNamesFor(true, readings, [], {}))).toEqual([]);
+  });
+
+  it('takes a pooled spelling for the character that a stored spelling under it is', () => {
+    const history = [rawTurn({ turnId: 't1', narration: 'The Zorvac nods.', entities: ['Zorvac'] })];
+    const pooled = Object.assign(() => [], { spellings: () => new Map([['Zorvac', 'Zorvak']]) });
+    expect(dueDiscoveries(history, [], namesAsStored, pooled).map((due) => due.name)).toEqual(['Zorvak']);
+    const known = { ...namesAsStored, idOf: (name: string) => (name === 'Zorvac' ? 'guard' : undefined), isNew: (name: string) => name !== 'Zorvac' };
+    expect(dueDiscoveries(history, [], known, pooled)).toEqual([]);
+    const gone = { ...namesAsStored, isDeleted: (name: string) => name === 'Zorvac' };
+    expect(dueDiscoveries(history, [], gone, pooled)).toEqual([]);
+  });
+
+  it('asks one diary for a character that a turn names twice', () => {
+    const history = [rawTurn({ turnId: 't1', narration: 'Grumald nods.', entities: ['Grumald', 'Vexora', 'Thessaly'] })];
+    const participants = { ...namesAsStored, idOf: (name: string) => (name === 'Thessaly' ? 'baker' : 'guard') };
+    expect(dueDiaries(history, participants).map((due) => due.name)).toEqual(['Grumald', 'Thessaly']);
   });
 
   it('discovers both people of a cluster the model merged (Q76)', () => {
@@ -633,14 +656,14 @@ describe('the due selectors', () => {
     const stored = extractCharacterCandidates(stripQuotedSpeech(text), {});
     expect(stored).toEqual(['Tessaly']);
     const history = [rawTurn({ turnId: 't1', narration: text, entities: stored })];
-    expect(dueDiscoveries(history, [], readingNamesFor(true, readings, [], {})).map((due) => due.name).sort())
+    expect(dueDiscoveries(history, [], namesAsStored, readingNamesFor(true, readings, [], {})).map((due) => due.name).sort())
       .toEqual(['Tessaly', 'Zorvak']);
     // A link to a different name never takes a stored name's place.
     const crossLinked = Object.assign(() => [], { spellings: () => new Map([['Tessaly', 'Zorvak']]) });
-    expect(dueDiscoveries(history, [], crossLinked).map((due) => due.name)).toEqual(['Tessaly']);
+    expect(dueDiscoveries(history, [], namesAsStored, crossLinked).map((due) => due.name)).toEqual(['Tessaly']);
     // Nor does a known name linked to it block it.
     const knownLinked = Object.assign(() => [], { spellings: () => new Map([['Zorvak', 'Tessaly']]) });
-    expect(dueDiscoveries(history, ['Zorvak'], knownLinked).map((due) => due.name)).toEqual(['Tessaly']);
+    expect(dueDiscoveries(history, ['Zorvak'], namesAsStored, knownLinked).map((due) => due.name)).toEqual(['Tessaly']);
   });
 
   it('adds nobody for a pool that holds a discovered character', () => {
@@ -658,8 +681,8 @@ describe('the due selectors', () => {
     };
     const history = [rawTurn({ turnId: 't1', narration: text, entities: [] })];
     const names = readingNamesFor(true, readings, [], {});
-    expect(dueDiscoveries(history, [], names).map((due) => due.name)).toEqual(['Zorvac']);
-    expect(dueDiscoveries(history, ['Zorvak'], names)).toEqual([]);
+    expect(dueDiscoveries(history, [], namesAsStored, names).map((due) => due.name)).toEqual(['Zorvac']);
+    expect(dueDiscoveries(history, ['Zorvak'], namesAsStored, names)).toEqual([]);
   });
 
   it('lists a diary for every participant missing an entry, oldest turn first', () => {
@@ -668,7 +691,7 @@ describe('the due selectors', () => {
       rawTurn({ turnId: 't2', narration: 'Two.', entities: ['Kael', 'Mira'], diaries: { Kael: 'I watched.' } }),
       rawTurn({ turnId: 't3', narration: 'Three.', entities: ['Kael'] }),
     ];
-    expect(dueDiaries(history)).toEqual([
+    expect(dueDiaries(history, namesAsStored)).toEqual([
       { turnId: 't2', name: 'Mira', narration: 'Two.' },
       { turnId: 't3', name: 'Kael', narration: 'Three.' },
     ]);
@@ -677,7 +700,17 @@ describe('the due selectors', () => {
   it('never writes again an entry the player deleted, after a narration edit cleared it', () => {
     const history = [rawTurn({ turnId: 't1', narration: 'One.', entities: ['Kael', 'Mira'] })];
     const textEdits: TurnTextEdits = { t1: { diaries: { mira: { source: 'player', deleted: true } } } };
-    expect(dueDiaries(history, undefined, textEdits)).toEqual([{ turnId: 't1', name: 'Kael', narration: 'One.' }]);
+    expect(dueDiaries(history, namesAsStored, undefined, textEdits)).toEqual([{ turnId: 't1', name: 'Kael', narration: 'One.' }]);
+  });
+
+  it('knows a diary written or deleted under a name from before a rename', () => {
+    const nameNow = (name: string, turnId: string | undefined) => (turnId === 't1' && name === 'Kael' ? 'Orla' : name);
+    const history = [rawTurn({ turnId: 't1', narration: 'One.', entities: ['Kael', 'Mira'], diaries: { Kael: 'I watched.' } })];
+    expect(dueDiaries(history, { ...namesAsStored, nameNow: nameNow })).toEqual([{ turnId: 't1', name: 'Mira', narration: 'One.' }]);
+    const missing = [rawTurn({ turnId: 't1', narration: 'One.', entities: ['Kael'] })];
+    expect(dueDiaries(missing, { ...namesAsStored, nameNow: nameNow })).toEqual([{ turnId: 't1', name: 'Kael', narration: 'One.' }]);
+    const deleted: TurnTextEdits = { t1: { diaries: { Kael: { source: 'player', deleted: true } } } };
+    expect(dueDiaries(missing, { ...namesAsStored, nameNow: nameNow }, undefined, deleted)).toEqual([]);
   });
 
   it("sends a diary regenerate the pass's bracketed narration, and scrubs its reply", () => {
@@ -706,6 +739,18 @@ describe('diary after discover', () => {
     expect(h.diaryOf('t1', 'Mira')).toBe('I met the ferry hand.');
   });
 
+  it.each([
+    ['saves the character\'s id with the diary', 'mira', { Mira: 'mira' }],
+    ['saves no id for a character that a later turn introduced', LATER, {}],
+  ])('%s', async (_title, id, ids) => {
+    const history: ChatMessage[] = [{ role: 'user', content: 'wait' }, { role: 'assistant', content: JSON.stringify({ turnId: 't1', narration: 'Mira waves.', entities: ['Mira'], characterIds: {} }) }];
+    const h = host(history, { ...cast, describeCharacters: false, entityNames: ['Mira'], participants: { ...namesAsStored, idOf: () => id } });
+    h.render();
+    await h.sent[0].answer('I met the ferry hand.');
+    expect(h.diaryOf('t1', 'Mira')).toBe('I met the ferry hand.');
+    expect(parseTurnContent(h.history()[1].content)!.characterIds).toEqual(ids);
+  });
+
   it('writes a known entity\'s diary at once', () => {
     const h = host(historyOf({ id: 't1', entities: ['Odette'] }), { ...cast, entityNames: ['Odette'] });
     h.render();
@@ -716,6 +761,19 @@ describe('diary after discover', () => {
     const h = host(historyOf({ id: 't1', entities: ['Mira'] }), { ...cast, suppressedNames: ['Mira'] });
     h.render();
     expect(h.sent).toHaveLength(0);
+  });
+
+  it('discovers a longer name than a suppressed everyday one', () => {
+    const h = host(historyOf({ id: 't1', entities: ['Guard', 'Guard Vorn'] }), { ...cast, suppressedNames: ['Guard'] });
+    h.render();
+    expect(h.names()).toEqual(['discoverEntity:t1:Guard Vorn']);
+  });
+
+  it('discovers a name a re-roll replaced in another turn only', () => {
+    const history = historyOf({ id: 't1', entities: ['Mira'] }, { id: 't2', entities: ['Mira'] });
+    const h = host(history, { ...cast, keptNames: new Map([['t1', [{ id: 'gone', name: 'Mira' }]]]) });
+    h.render();
+    expect(h.names()).toEqual(['discoverEntity:t2:Mira']);
   });
 
   it('writes no diary for a name with Describe New Characters off', () => {
@@ -856,7 +914,7 @@ describe('describe item (Q148)', () => {
   it('describes a runtime item from the oldest turn that named it, writes it, and asks no more', async () => {
     const h = host(found, { memoryDigests: false, runtimeItems: [stone] });
     h.render();
-    expect(h.names()).toEqual(['inventory:t1:Odd Stone']);
+    expect(h.names()).toEqual(['itemDescription:t1:Odd Stone']);
     expect(h.sent[0].request.messages[0].content).toContain('smooth black pebble');
     await h.sent[0].answer('A smooth black pebble.');
     expect(h.gate.runtimeItems).toEqual([{ ...stone, description: 'A smooth black pebble.' }]);
@@ -867,6 +925,16 @@ describe('describe item (Q148)', () => {
     const h = host(found, { memoryDigests: false, runtimeItems: [{ ...stone, description: 'A rock.' }, { id: 'r2', name: 'Lost Coin' }] });
     h.render();
     expect(h.sent).toHaveLength(0);
+  });
+
+  it('sends nothing while item descriptions are off, and keeps the item', () => {
+    const h = host(found, { memoryDigests: false, describeItems: false, runtimeItems: [stone] });
+    h.render();
+    expect(h.sent).toHaveLength(0);
+    expect(h.gate.runtimeItems).toEqual([stone]);
+    h.gate.describeItems = true;
+    h.render();
+    expect(h.names()).toEqual(['itemDescription:t1:Odd Stone']);
   });
 
   it('sets aside an unusable reply and writes nothing', async () => {
@@ -904,7 +972,7 @@ describe('priority across the kinds', () => {
     h.render();
     await h.sent[0].answer(FERRY_HAND);
     await h.sent[1].answer('A smooth black pebble.');
-    expect(h.sent.map((s) => s.request.type)).toEqual(['discoverEntity', 'inventory', 'summary']);
+    expect(h.sent.map((s) => s.request.type)).toEqual(['discoverEntity', 'itemDescription', 'summary']);
   });
 
   it('runs discover, digest, then diary, one at a time, and nothing after', async () => {

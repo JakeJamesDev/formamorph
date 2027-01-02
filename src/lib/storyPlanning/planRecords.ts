@@ -31,7 +31,7 @@ export interface PlanRecord {
 /** The world's records in index order: places, the cast, then the lore that is on. `narration` is the story so far. */
 export function planRecords(scene: ChipScene, lore: readonly DictionaryEntry[], narration: string): PlanRecord[] {
   const { resolve, location } = scene;
-  const nearbyPlaceIds = new Set(nearbyPlaceList(location, scene.locations).map((l) => l.id));
+  const nearbyPlaceIds = new Set(nearbyPlaceList(location, scene.locations, scene.connections).map((l) => l.id));
   const persona = scene.persona?.source === 'world' ? { source: 'world' as const, entityId: scene.persona.entity.id } : undefined;
   const { lines, nearbyIds } = scenePresence(scene);
   const here = new Set(scene.presentIds);

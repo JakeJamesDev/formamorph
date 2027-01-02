@@ -3,12 +3,19 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { benchEditorWorld, clickFlask, clickOpenBench, renderWorldEditorBench } from '@/test/worldEditorBench';
 import { resetTutorials } from '@/lib/tutorials';
 import { reloadTourProgress } from '@/lib/authoringTour/progress';
+import { SurfaceLayer, SurfaceReporterContext } from '@/components/ui/surface';
+import { surfaceRegistry } from '@/lib/surface/surfaceRegistry';
 import type { World } from '@/types';
 
 /**
  * The Authoring Tour's In Game pane, driven through the real editor: what the player sees and what each
  * prompt reads for the current step, updated as the author types, and the dock it borrows from the Bench.
  */
+
+// The library's Node build never lays its panels out. The browser build does, as the app does.
+vi.mock('react-resizable-panels', () =>
+  // @ts-expect-error The library ships no types for its browser build.
+  import('../../node_modules/react-resizable-panels/dist/react-resizable-panels.browser.development.esm.js'));
 
 vi.mock('@/lib/authoringTour/tourImages', () => ({
   loadTourImage: async (name: string) => `data:image/webp;base64,${name}`,
@@ -39,8 +46,8 @@ const worldWith = (systemPrompt: string): World => benchEditorWorld({
   // A New World overview, which carries no readme or openings.
 } as unknown as Partial<World>);
 
-const startTour = async (world: World) => {
-  const view = renderWorldEditorBench(world, 'simple', { newWorld: true });
+const startTour = async (world: World, wrap?: Parameters<typeof renderWorldEditorBench>[3]) => {
+  const view = renderWorldEditorBench(world, 'simple', { newWorld: true }, wrap);
   const offer = await screen.findByRole('dialog', { name: 'Take the Authoring Tour?' });
   fireEvent.click(within(offer).getByRole('button', { name: 'Start Tour' }));
   await screen.findByRole('dialog', { name: 'World Name' });
@@ -72,6 +79,29 @@ beforeEach(() => {
   resetTutorials();
   reloadTourProgress();
   vi.clearAllMocks();
+});
+
+describe('In Game — what help reads', () => {
+  it('ranks the tour step over the open tab', async () => {
+    await startTour(worldWith(''), (tree) => (
+      <SurfaceReporterContext.Provider value={surfaceRegistry}>
+        <SurfaceLayer id="worldEditor" screen>{tree}</SurfaceLayer>
+      </SurfaceReporterContext.Provider>
+    ));
+    const rank = (ledger: string) => surfaceRegistry.get().tabs.findIndex((id) => id.startsWith(`${ledger}.`));
+    await waitFor(() => expect(rank('worldEditorTour')).toBeGreaterThan(-1));
+    expect(rank('worldEditor')).toBeGreaterThan(-1);
+    expect(rank('worldEditorTour')).toBeGreaterThan(rank('worldEditor'));
+  });
+});
+
+describe('In Game — the panes', () => {
+  const shares = () => Array.from(document.querySelectorAll('[data-panel-id^="editor-"]'), (panel) => panel.getAttribute('data-panel-size'));
+
+  it('splits the width evenly when the tour starts in an open editor', async () => {
+    await startTour(worldWith(''));
+    await waitFor(() => expect(shares()).toEqual(['33.3', '33.3', '33.3']));
+  });
 });
 
 describe('In Game — World Name', () => {

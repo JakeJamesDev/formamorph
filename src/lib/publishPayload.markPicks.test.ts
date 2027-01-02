@@ -3,7 +3,7 @@ import { worldPublishPayload } from './publishPayload';
 import { buildPublishBody } from './publishBody';
 import { worldMarkPicks } from './markPicks';
 import { APP_VERSION } from './version';
-import type { Entity, EntityGroup, GalleryLink, LayeredMediaEntry, MediaLayer, MediaList, Stat, StatRequirement, TraitRequirementRow, World } from '@/types';
+import type { Entity, EntityGroup, GalleryLink, LayeredMediaEntry, MediaLayer, MediaList, Stat, StatCondition, Requirement, World } from '@/types';
 
 // The real picker, wrapped so one test can make it throw.
 vi.mock('./markPicks', async (importOriginal) => {
@@ -14,8 +14,8 @@ vi.mock('./markPicks', async (importOriginal) => {
 // Fixtures carry only the fields the picker reads.
 const health = (value: number): Stat =>
   ({ id: 'health', name: 'Health', type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [] } as unknown as Stat);
-const below = (value: number): TraitRequirementRow[] =>
-  [{ all: [{ kind: 'stat', id: 'health', operator: '<', value, unit: 'raw' } satisfies StatRequirement] }];
+const below = (value: number): Requirement[] =>
+  [{ all: [{ kind: 'stat', id: 'health', operator: '<', value, unit: 'raw' } satisfies StatCondition] }];
 
 const image = (id: string) => ({ id, name: id, kind: 'image' as const, data: `data:${id}` });
 const layer = (id: string, variants: MediaLayer['variants']): MediaLayer => ({ id, name: id, variants });

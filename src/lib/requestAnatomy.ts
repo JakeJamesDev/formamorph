@@ -26,7 +26,10 @@ export type AnatomySource =
   | 'recall'
   | 'direction'
   | 'action-list'
-  | 'effects';
+  | 'effects'
+  | 'skills'
+  | 'inline-plan'
+  | 'turn-plan';
 
 /**
  * What produced a context run the app assembled. A run a chip produced is identified by its token instead
@@ -39,14 +42,9 @@ export type ContextLabel =
   | 'past-action'
   | 'past-narration'
   | 'action'
-  | 'mode-directive'
   | 'turn-plan'
   | 'narration'
-  | 'character-brief'
-  | 'diary-brief'
-  | 'intents'
   | 'scene-cast'
-  | 'reply-format'
   | 'placeholder'
   | 'listed-actions'
   | 'held-effects'
@@ -259,6 +257,9 @@ export const SOURCE_LABELS: Readonly<Record<AnatomySource, string>> = {
   get direction() { return i18n.t(($) => $.game.requestAnatomyLib.sources.direction); },
   get 'action-list'() { return i18n.t(($) => $.game.requestAnatomyLib.sources.actionList); },
   get effects() { return i18n.t(($) => $.game.requestAnatomyLib.sources.effects); },
+  get skills() { return i18n.t(($) => $.game.requestAnatomyLib.sources.skills); },
+  get 'inline-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.sources.inlinePlan); },
+  get 'turn-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.sources.turnPlan); },
 };
 
 /** What each assembled run is called on its chip — short and title-case, so a chip stays pill-sized. */
@@ -269,14 +270,9 @@ export const CONTEXT_LABELS: Readonly<Record<ContextLabel, string>> = {
   get 'past-action'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.pastAction); },
   get 'past-narration'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.pastNarration); },
   get action() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.action); },
-  get 'mode-directive'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.modeDirective); },
   get 'turn-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.turnPlan); },
   get narration() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.narration); },
-  get 'character-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.characterBrief); },
-  get 'diary-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.diaryBrief); },
-  get intents() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.intents); },
   get 'scene-cast'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.sceneCast); },
-  get 'reply-format'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.replyFormat); },
   get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.placeholder); },
   get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.listedActions); },
   get 'held-effects'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.heldEffects); },
@@ -292,14 +288,9 @@ export const CONTEXT_HINTS: Readonly<Record<ContextLabel, string>> = {
   get 'past-action'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.pastAction); },
   get 'past-narration'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.pastNarration); },
   get action() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.action); },
-  get 'mode-directive'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.modeDirective); },
   get 'turn-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.turnPlan); },
   get narration() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.narration); },
-  get 'character-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.characterBrief); },
-  get 'diary-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.diaryBrief); },
-  get intents() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.intents); },
   get 'scene-cast'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.sceneCast); },
-  get 'reply-format'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.replyFormat); },
   get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.placeholder); },
   get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.listedActions); },
   get 'held-effects'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.heldEffects); },

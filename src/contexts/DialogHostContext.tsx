@@ -15,7 +15,7 @@ import { useDevRoute, type DevRoute } from '@/lib/devRouter';
 import type { DevView } from '@/lib/devRoutes';
 import { settingsLanding, useSurfaceNav } from '@/lib/surface/useSurfaceOpenRequest';
 import { opensInHelpWindow, resolveSurface, stepTab, type SurfaceSteps } from '@/lib/surface/surfaceRoute';
-import type { TokenValues } from '@/lib/promptValues';
+import type { LivePreview } from '@/lib/previewValuePool';
 import type { ToolSnapshot } from '@/lib/tools/toolSnapshot';
 import { useSession } from '@/contexts/SessionContext';
 import { useCommunityCounts } from '@/contexts/CommunityCountsContext';
@@ -62,10 +62,10 @@ export interface ViewRequests {
 
 /** What the active view lends Settings. */
 export interface SettingsExtras {
-  /** The live prompt values, built when Settings asks. */
-  readPreviewValues?: () => TokenValues;
-  /** Calls the listener when what `readPreviewValues` builds may have changed. */
-  subscribePreviewValues?: (listener: () => void) => () => void;
+  /** The live prompt values and turn, built when Settings asks. */
+  readPreview?: () => LivePreview;
+  /** Calls the listener when what `readPreview` builds may have changed. */
+  subscribePreview?: (listener: () => void) => () => void;
   toolWorld?: () => ToolSnapshot;
 }
 
@@ -135,10 +135,10 @@ export function useViewRequests(view: DevView, requests: ViewRequests): void {
 /** Lends Settings the active view's extras while it is mounted. */
 export function useSettingsExtras(extras: SettingsExtras): void {
   const { setSettingsExtras } = useDialogHost();
-  const { readPreviewValues, subscribePreviewValues, toolWorld } = extras;
+  const { readPreview, subscribePreview, toolWorld } = extras;
   useEffect(
-    () => { setSettingsExtras({ readPreviewValues, subscribePreviewValues, toolWorld }); },
-    [setSettingsExtras, readPreviewValues, subscribePreviewValues, toolWorld],
+    () => { setSettingsExtras({ readPreview, subscribePreview, toolWorld }); },
+    [setSettingsExtras, readPreview, subscribePreview, toolWorld],
   );
   useEffect(() => () => setSettingsExtras(null), [setSettingsExtras]);
 }
@@ -178,6 +178,9 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
 
   // --- Settings ------------------------------------------------------------------------------------
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Settings mounts on its first open, since its body is costly to run while closed. It then stays, so it keeps its place.
+  const [settingsMounted, setSettingsMounted] = useState(false);
+  if (settingsOpen && !settingsMounted) setSettingsMounted(true);
   const [settingsTab, setSettingsTab] = useState<SettingsTabId | undefined>(undefined);
   const [endpointTab, setEndpointTab] = useState<string | undefined>(undefined);
   const [extras, setSettingsExtras] = useState<SettingsExtras | null>(null);
@@ -542,16 +545,16 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
           onOpenChange={setCorrectionsOpen}
           initialTab={nav.tab('corrections') ?? (devRoute?.modal === 'corrections' && isCorrectionsTab(devRoute.tab) ? devRoute.tab : undefined)}
         />
-        <ProfileMergeHost onMerged={onMerged} onPendingChange={setMergePending} held={startup.mergeHeld} />
+        <ProfileMergeHost onMerged={onMerged} onPendingChange={setMergePending} held={startup.mergeHeld} autosaveEnabled={settings.autosaveEnabled} autosavesKept={settings.autosaveSlots} />
         <LazyNamespaceGate namespaces={['settings']}>
-          <SettingsModal
+          {settingsMounted && <SettingsModal
             isOpen={settingsOpen}
             onOpenChange={(open) => {
               setSettingsOpen(open);
               if (!open) { setSettingsTab(undefined); setEndpointTab(undefined); }
             }}
-            readPreviewValues={extras?.readPreviewValues}
-            subscribePreviewValues={extras?.subscribePreviewValues}
+            readPreview={extras?.readPreview}
+            subscribePreview={extras?.subscribePreview}
             toolWorld={extras?.toolWorld}
             initialTab={settingsTab ?? asSettingsTab(devRoute?.tab)}
             initialEndpointTab={endpointTab}
@@ -562,7 +565,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
             onWorldsRestored={onWorldsRestored}
             onStartAuthoringTour={startTour}
             onOpenBackup={openBackup}
-          />
+          />}
         </LazyNamespaceGate>
         <AiSetupGate
           open={gateOpen}
@@ -584,7 +587,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
             onDecline={() => setOfferAnswer('declined')}
           />
         )}
-        <BackupRestoreDialog open={backupOpen} start={backupStart} onOpenChange={setBackupOpen} devSource={devBackups?.source} devSide={devBackupSide} />
+        <BackupRestoreDialog open={backupOpen} start={backupStart} onOpenChange={setBackupOpen} autosaveEnabled={settings.autosaveEnabled} autosavesKept={settings.autosaveSlots} devSource={devBackups?.source} devSide={devBackupSide} />
       </StateContext.Provider>
     </ActionsContext.Provider>
   );

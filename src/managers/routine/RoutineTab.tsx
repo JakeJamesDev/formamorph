@@ -19,7 +19,7 @@ import { useEntityRuleHost, useHostRuleText } from '@/components/editor/ImageRul
 import { DESTRUCTIVE_ROW_ACTION_HOVER } from '@/components/EditorRow';
 import { OptionSwitcher } from '@/components/SettingsRows';
 import { CHIP_BASE } from '@/components/Chip';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { useWorldHistoryStep } from '@/contexts/worldRecorder';
 import { chanceChipStyle, relativeChance } from '@/lib/chanceColor';
 import { holdsStartList } from '@/lib/customPersona';
@@ -110,7 +110,10 @@ const KEEP_ORIGIN = { keepOrigin: true };
 
 /** The world's locations as picker rows and display names, placeholders labeled. */
 export function usePlaceBook(): PlaceBook {
-  const { locations, placeholders, placementLetters, placeholderOwners } = useGameData();
+  const locations = useAuthoredWorld('locations');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
   return useMemo<PlaceBook>(() => {
     const names = { letters: placementLetters, owners: placeholderOwners };
     const nameOf = (id: string) => (id === PLAYER_START
@@ -137,7 +140,8 @@ export function RoutineTab({ entity, onChange, hereMark }: {
   hereMark?: string;
 }) {
   const { t } = useTranslation('editor');
-  const { locations, connections } = useGameData();
+  const locations = useAuthoredWorld('locations');
+  const connections = useAuthoredWorld('connections');
   const step = useWorldHistoryStep(KEEP_ORIGIN);
   const commit = (label: string, next: Entity) => step(label, () => onChange(next));
   const book = usePlaceBook();
@@ -354,9 +358,9 @@ function RoutineLevel({ entity, routine, level, book, commit, onChange, onShow, 
           {...fieldFrame('routines', routine.id, 'requires')}
         >
           <HostGateField
-            host={host} rows={routine.requires ?? []} label={t(($) => $.editor.routineTab.requires)} info={routineRequiresInfo()}
+            host={host} requirements={routine.requires ?? []} label={t(($) => $.editor.routineTab.requires)} info={routineRequiresInfo()}
             emptyLabel={empty ? undefined : t(($) => $.editor.routineTab.alwaysApplies)} warning={empty && emptyWarning()}
-            onChange={(rows) => commit(i18n.t(($) => $.editor.routineTab.history.changeRequires), withRoutineRequires(entity, routine.id, rows))}
+            onChange={(requirements) => commit(i18n.t(($) => $.editor.routineTab.history.changeRequires), withRoutineRequires(entity, routine.id, requirements))}
           />
         </div>
       )}

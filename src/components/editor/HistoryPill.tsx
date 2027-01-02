@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWorldHistory } from '@/contexts/worldRecorder';
 import { stepLabelParts } from '@/lib/editorHistoryLabels';
@@ -8,7 +8,7 @@ import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { HistoryControls, type HistoryView } from './HistoryControls';
 
 /** The app bar's history control over the open world: the split pill on desktop, one icon on mobile. */
-export function HistoryPill({ layout = 'pill', disabled = false }: { layout?: 'pill' | 'icon'; disabled?: boolean }) {
+export function HistoryPillBody({ layout = 'pill', disabled = false }: { layout?: 'pill' | 'icon'; disabled?: boolean }) {
   const { canUndo, canRedo, steps, cursor, saved, undo, redo, jump } = useWorldHistory();
   const { i18n } = useTranslation('editor');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the row labels, not an input
@@ -26,3 +26,4 @@ export function HistoryPill({ layout = 'pill', disabled = false }: { layout?: 'p
     />
   );
 }
+export const HistoryPill = memo(HistoryPillBody);

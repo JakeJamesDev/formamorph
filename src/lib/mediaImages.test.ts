@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Body, Item, MediaFileEntry, TraitRequirementRow, World, WorldOverview } from '@/types';
+import type { Body, Item, MediaFileEntry, Requirement, World, WorldOverview } from '@/types';
 import { fileEntries } from './mediaList';
 import { migrateWorld } from './version';
 import { coverData } from './mediaImages';
@@ -14,7 +14,7 @@ import { mediaUsage } from './mediaUsage';
 import type { GateInput, GateStatSet } from './traitGates';
 import { scoped } from './scope';
 
-const WOUNDED: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'wounded' }] }];
+const WOUNDED: Requirement[] = [{ all: [{ kind: 'trait', id: 'wounded' }] }];
 const ABC = 'data:image/png;base64,QUJD';
 const XYZ = 'data:image/png;base64,WFla';
 const PQR = 'data:image/png;base64,UFFS';

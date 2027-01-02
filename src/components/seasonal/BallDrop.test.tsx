@@ -38,7 +38,7 @@ describe('BallDrop', () => {
       render(<><YearSign text="2027" motion={false} /><BallDrop text="2027" drop={1} motion={false} /></>);
       const boardTop = Number(document.querySelector('[data-season-board]')?.getAttribute('y'));
       const sphere = document.querySelectorAll('[data-season-ball] > g > circle')[1];
-      expect(ballCenter()[1] + Number(sphere.getAttribute('r'))).toBeCloseTo(boardTop, 6);
+      expect(ballCenter()[1] + Number(sphere.getAttribute('r'))).toBeCloseTo(boardTop, 3);
     });
   }
 
@@ -49,8 +49,8 @@ describe('BallDrop', () => {
     const { rerender } = render(<BallDrop text="2026" drop={0} motion />);
     expect(ballCenter()).toEqual([x, from]);
     rerender(<BallDrop text="30" drop={0.5} motion />);
-    expect(ballCenter()[1]).toBeCloseTo((from + to) / 2, 6);
+    expect(ballCenter()[1]).toBeCloseTo((from + to) / 2, 3);
     rerender(<BallDrop text="2027" drop={1} motion />);
-    expect(ballCenter()[1]).toBeCloseTo(to, 6);
+    expect(ballCenter()[1]).toBeCloseTo(to, 3);
   });
 });

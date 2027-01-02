@@ -4,7 +4,7 @@ import editorCatalog from '@/i18n/locales/en/editor.json';
 import { QUOTE_SWATCHES } from '@/lib/coref/speakerPalette';
 import { blankItem } from '@/lib/items';
 import type {
-  Connection, Dictionary, DictionaryEntry, Effect, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, TraitRequirementRow, WorldOption,
+  Connection, Dictionary, DictionaryEntry, Effect, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, Requirement, WorldOption,
   WorldOverview,
   EffectModifierRow, Item, Opening, Skill, Stat, TraitRow,
 } from '@/types';
@@ -22,7 +22,7 @@ import { isSkip } from './skips';
 import { TRAIT_FIELDS } from './traitFields';
 import type { WorldIndexInput } from './worldLists';
 
-const CONDITION: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
+const CONDITION: Requirement[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
 
 const RULED = [{ data: 'data:,p', requires: CONDITION }];
 
@@ -1133,6 +1133,18 @@ describe('the Effect page', () => {
     expect(shown.split('**Used by:**\n')[1].split('\n\n')[0]).toBe('- Skill Bite (at power 2)');
   });
 
+  it('prints a scaled power of a Skill as its equation', () => {
+    const scale = { atLeast: 0.5, terms: [{ id: 't', of: 'user' as const, statId: 'gone', part: 'value' as const, multiplier: 0.5 }] };
+    const skill: Skill = { id: 'Bite', name: 'Bite', description: '', target: 'one', rows: [
+      { id: 'a', kind: 'effect', effectId: 'venom', scale },
+      { id: 'b', kind: 'effect', effectId: 'venom', power: -1, scale, duration: { kind: 'time', hours: 2 } },
+    ] };
+    expect(page({}, { skills: [skill] }).split('**Used by:**\n')[1].split('\n\n')[0].split('\n')).toEqual([
+      '- Skill Bite (at power 1 + 0.5 × a deleted stat of the user, at least 0.5)',
+      '- Skill Bite (at power -1 + 0.5 × a deleted stat of the user, at least 0.5, for 2 hours)',
+    ]);
+  });
+
   it('names the stack modes as the editor does', () => {
     const { refresh, extend, stack } = editorCatalog.effectManager.stackModes;
     expect(STACK_WORDS).toEqual({ refresh, extend, stack });
@@ -1179,6 +1191,25 @@ describe('the Skill page', () => {
       return 3;
       \`\`\`"
     `);
+  });
+
+  it('prints a scaled row as its equation, with its direction, limits and rounding', () => {
+    const skill: Skill = { id: 'mend', name: 'Mend', description: '', target: 'one', rows: [
+      { id: 'a', kind: 'stat', statId: 'grit', facet: 'value', amount: 20, scale: { direction: 'lower', atLeast: 1, atMost: 30, terms: [
+        { id: 't1', of: 'user', statId: 'grit', part: 'value', multiplier: 0.5 },
+        { id: 't2', of: 'target', statId: 'grit', part: 'max', multiplier: -0.25 },
+      ] } },
+      { id: 'b', on: 'user', kind: 'stat', statId: 'grit', facet: 'max', amount: -10, scale: { direction: 'raise', round: false, atMost: 9, terms: [
+        { id: 't3', of: 'target', statId: 'grit', part: 'missing', multiplier: 2 },
+        { id: 't4', of: 'user', statId: 'gone', part: 'percent', multiplier: 1 },
+      ] } },
+      { id: 'c', kind: 'effect', effectId: 'venom', duration: { kind: 'instant' }, scale: { terms: [{ id: 't5', of: 'user', statId: 'grit', part: 'value', multiplier: 2 }] } },
+    ] };
+    expect(pageOf(world({ skills: [skill] }), 'skill', 'mend').split('### Results\n')[1].split('\n')).toEqual([
+      '- On the target: Grit -(20 + 0.5 × Grit of the user - 0.25 × max Grit of the target), rounded to a whole number, at least 1 and at most 30',
+      '- On the user: Max Grit +(-10 + 2 × missing Grit of the target + 1 × a deleted stat percent of the user), not rounded, at most 9',
+      '- On the target: apply Effect Venom at power 1 + 2 × Grit of the user instantly',
+    ]);
   });
 
   it('reads a plain one as free, ready each turn, usable anywhere and sure to hit', () => {

@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { serializeTurnContent } from '@/lib/turnDigest';
@@ -51,7 +52,7 @@ const pick = (text: string, name: string) => {
 
 describe('memory changes in the Memory Manager', () => {
   it('saves an edit to the layer, and Revert returns the AI text', () => {
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     press('The party boarded the ferry.', 'Edit This Memory');
     fireEvent.change(screen.getByDisplayValue('The party boarded the ferry.'), { target: { value: 'We boarded at dusk.' } });
     fireEvent.click(screen.getByRole('button', { name: /Save/ }));
@@ -65,7 +66,7 @@ describe('memory changes in the Memory Manager', () => {
   });
 
   it('deletes a memory onto the layer, and Restore brings it back', () => {
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     pick('The party boarded the ferry.', 'Delete This Memory');
     expect(snapshot.textEdits).toEqual({ t2: { memory: { source: 'player', deleted: true } } });
 
@@ -76,7 +77,7 @@ describe('memory changes in the Memory Manager', () => {
 
   it('restores a deleted rewrite with the player’s text', () => {
     seed.textEdits = { t2: { memory: { text: 'We boarded at dusk.', source: 'player', deleted: true } } };
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: /^Deleted/ }));
     press('We boarded at dusk.', 'Restore This Memory');
     expect(snapshot.textEdits).toEqual({ t2: { memory: { text: 'We boarded at dusk.', source: 'player' } } });

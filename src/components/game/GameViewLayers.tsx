@@ -15,9 +15,11 @@ import { useLocationBackdrop, useMapBackdrop } from '@/lib/useLocationBackdrop';
 import { useViewedGates } from '@/lib/useViewedGates';
 import { useViewedPlaces } from '@/lib/useViewedPlaces';
 import { usePresence } from '@/lib/usePresence';
+import { useTurnParticipants } from '@/lib/useTurnParticipants';
 import { usePersonaNotice } from '@/lib/usePersonaNotice';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
-import { buildDiaries, readEntryCount } from '@/lib/diaryView';
+import { buildDiaries, diaryOf, readEntryCount } from '@/lib/diaryView';
+import type { CharacterRef } from '@/lib/turnParticipants';
 import { weatherView } from '@/lib/weatherView';
 import { isDaylight, type WeatherChange } from '@/lib/weather';
 import { isLayeredPicture } from '@/lib/layeredImages';
@@ -181,15 +183,18 @@ export function GameEntityDialog({ name, isOpen, onOpenChange, passQueue, onSave
   passQueue: BackgroundPassQueue | null;
   onSaveDescription: (entityId: string, text: string) => void;
   onRegenerate: (entity: Entity, signal: AbortSignal) => Promise<string | null | undefined>;
-  onOpenDiary: (name: string) => void;
+  onOpenDiary: (who: CharacterRef) => void;
 }) {
   const allEntities = useAllEntities();
   const { persona } = useResolvedWorld();
   const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const history = usePlaythroughSlice('fullMessageHistory');
   const turnTextEdits = usePlaythroughSlice('turnTextEdits');
+  const participants = useTurnParticipants(allEntities);
   // Read only while the popup is open, so a turn does not rebuild every diary.
-  const diaries = useMemo(() => (isOpen ? buildDiaries(history, turnTextEdits) : []), [isOpen, history, turnTextEdits]);
+  const diaries = useMemo(
+    () => (isOpen ? buildDiaries(history, turnTextEdits, participants) : []), [isOpen, history, turnTextEdits, participants],
+  );
   /** A regeneration waits behind the turn, a scene render and running passes, so it never contends with them for a single local GPU. */
   const subscribePasses = useCallback((listener: () => void) => passQueue?.subscribe(listener) ?? (() => {}), [passQueue]);
   const regenWaiting = useSyncExternalStore(subscribePasses, () => passQueue?.waiting() ?? false);
@@ -210,7 +215,7 @@ export function GameEntityDialog({ name, isOpen, onOpenChange, passQueue, onSave
         onSave: (text) => onSaveDescription(found.id, text),
         onRegenerate: (signal) => onRegenerate(found, signal),
       } : undefined}
-      diary={found ? { count: readEntryCount(diaries, found.name), onOpen: () => onOpenDiary(found.name) } : undefined}
+      diary={found ? { count: readEntryCount(diaries, found), onOpen: () => onOpenDiary(diaryOf(diaries, found) ?? found) } : undefined}
     />
   );
 }

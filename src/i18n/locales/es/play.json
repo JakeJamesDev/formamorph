@@ -347,7 +347,7 @@
     "notesNotRead": "El prompt <b>Narración</b> no tiene el chip <b>Notas</b>, así que la IA no lee estas notas. Agrega el chip en <b>Configuración</b> para enviarlas.",
     "notesPlaceholder": "Escribe notas que la IA lee en cada turno",
     "rewindTitle": "¿Retroceder hasta aquí?",
-    "rewindDescription": "La historia vuelve a este turno y elimina todos los turnos posteriores. Las estadísticas, tu lugar, los objetos y las entidades vuelven a como estaban en este turno. Esto no se puede deshacer.",
+    "rewindDescription": "La historia vuelve a este turno y elimina todos los turnos posteriores. Las estadísticas, tu lugar, los objetos y las entidades vuelven a como estaban en este turno. La acción que enviaste después de este turno vuelve al cuadro de acción y reemplaza lo que hayas escrito ahí. Esto no se puede deshacer.",
     "moreOptions": "Más opciones de narración",
     "exportStory": "Exportar historia",
     "choicesPreview": "Vista previa de opciones ({{command}})",

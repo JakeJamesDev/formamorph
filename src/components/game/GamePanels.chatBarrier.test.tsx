@@ -112,6 +112,14 @@ describe('Chat Action List tray', () => {
     expect(view.gameplay().sentActions).toEqual(sent);
   });
 
+  it.each([[false, false], [true, true]])('with an empty box and one listed action, hidden %s, has Send off %s', async (hidden, off) => {
+    renderMiddlePanel({}, {
+      turns: TURNS, settings: (s) => { chat(s); s.setThinkingMode('off'); }, seed: (g) => g.setActionList([{ ...LISTED, hidden }]),
+    });
+    await screen.findAllByRole('article');
+    expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(off);
+  });
+
   it('keeps Send enabled with an empty box and an empty list', async () => {
     renderMiddlePanel({}, { turns: TURNS, settings: chat });
     await screen.findAllByRole('article');

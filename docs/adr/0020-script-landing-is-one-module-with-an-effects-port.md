@@ -5,6 +5,8 @@
 
 **Amended 2026-12-16:** Each run will land through a short draft of the Playthrough Store, and the port will hold only effects outside the playthrough. This takes up the pure landing rejected below. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
 
+**Amended 2026-12-30:** "Share one order" will mean one settle. In every mode, a run's stats and traits will land once, then one settle will land its items, Effects and Body. Item and Effect calls will take effect in the order the Script made them. The live turn settles up to three times, and a later settle can undo what an earlier one moved. The chain will keep one list of item and Effect calls, so runs that merge keep their order.
+
 ## Context
 
 [ADR-0019](0019-turn-landing-is-one-module-with-an-effects-port.md) moved the turn's landing order out of the view. The script half stayed behind. The view still builds the state a Script Chain reads, and it still orders the writes a run leaves.

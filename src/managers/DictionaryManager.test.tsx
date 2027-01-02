@@ -4,8 +4,8 @@ import type { DictionaryEntry } from '@/types';
 import DictionaryManager from './DictionaryManager';
 
 const updateDictionaryEntry = vi.fn();
-vi.mock('@/contexts/DictionaryStoreContext', () => ({
-  useDictionaryStore: () => ({ updateDictionaryEntry }),
+vi.mock('@/contexts/dictionaryStoreHooks', () => ({
+  useDictionaryCalls: () => ({ updateDictionaryEntry }),
 }));
 // Both fields are Lexical editors, which jsdom can't run. The value body isn't under test here, but the
 // name field is — so it stands in as a real controlled input, keeping the typing these tests do genuine.

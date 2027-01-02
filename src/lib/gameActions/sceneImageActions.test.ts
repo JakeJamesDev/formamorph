@@ -4,9 +4,15 @@ import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState
 import type { PlayWorld } from '@/lib/playReads';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
 import type { TurnPlanInput } from '@/lib/turnPipeline/turnPlan';
-import type { ChatMessage, Entity, GameLocation } from '@/types';
+import type { BooleanWorldOption, ChatMessage, Entity, GameLocation } from '@/types';
+import { encodePlaceholderToken } from '@/lib/placeholders';
+import { buildStateSnapshot } from '@/lib/saveCodec';
+import { phValues } from '@/test/placeholderValues';
+import { waitSoon } from '@/test/waitSoon';
+import { loadedIds } from './loadIds';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
+import { endViewPlay } from './viewLifetimes';
 import {
   sceneImageOver, watchSceneImageQueue,
   type SceneImageSettings, type SceneNotice,
@@ -35,7 +41,7 @@ const turn = (turnId: string, entities: string[] = ['Mira'], sceneTags?: string)
 const settings = {
   imageGenDisabled: false, imageProvider: 'a1111', imageEndpoint: '', imageApiToken: '', imageModel: 'm', imagePositivePrompt: '', imageNegativePrompt: '',
   imageSteps: 20, imageCfg: 7, imageSampler: 's', imageAdetailer: false, imageWorkflow: '', imageInvokeEncoder: '', imageInvokeVae: '', imageInvokeBoard: '',
-  imageTagPrompt: '', imageCleanTags: true, imageLandscapeWidth: 832, imageLandscapeHeight: 512,
+  imageTagPrompt: 'List tags.', imageTagUserPrompt: '<SUBJECT DESCRIPTION>', imageCleanTags: true, imageLandscapeWidth: 832, imageLandscapeHeight: 512,
 } as unknown as SceneImageSettings;
 
 interface Gate { promise: Promise<string>; resolve: (value: string) => void }
@@ -45,7 +51,7 @@ const gate = (): Gate => {
   return { promise, resolve };
 };
 
-const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; waiting?: boolean } = {}) => {
+const setup = (options: { imageTagPrompt?: string; history?: ChatMessage[]; imageGenDisabled?: boolean; waiting?: boolean; world?: PlayWorld } = {}) => {
   const playStore = createPlaythroughStore({
     ...emptyPlaythrough(), currentLocation: harbor, isGameStarted: true, gameTime: 8,
     fullMessageHistory: options.history ?? turn('t1'), isWaitingForAI: options.waiting ?? false,
@@ -53,8 +59,8 @@ const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; w
   const viewStore = createGameViewStore();
   const { play, set } = createPlayContext();
   set({
-    gameData: {}, libraryPersona: { libraryPersona: null, personaPending: false }, placeholderSession: {}, listRunner: null, listLanding: {}, passQueue: null,
-    playWorld: world, playSession: { placeholders: [], rolls: { world: {} } }, narrationVerbatimTurns: 1, characterMentions: false,
+    gameData: { locations: [harbor] }, libraryPersona: { libraryPersona: null, personaPending: false }, placeholderSession: {}, listRunner: null, listLanding: {}, passQueue: null,
+    playWorld: options.world ?? world, playSession: { placeholders: options.world?.placeholders ?? [], rolls: { world: {} } }, narrationVerbatimTurns: 1, characterMentions: false,
     sceneSwitches: { timeContext: false, aiClock: false, startWeatherSet: false },
   } as unknown as PlayInputs);
   const run = createRunControl();
@@ -63,8 +69,9 @@ const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; w
   const jobsSeen: (string | null)[] = [];
   const drawn: { prompt: string; signal: AbortSignal }[] = [];
   const derived: string[] = [];
+  const live = { ...settings, imageGenDisabled: options.imageGenDisabled ?? false, imageTagPrompt: options.imageTagPrompt ?? settings.imageTagPrompt };
   const port = {
-    settings: () => ({ ...settings, imageGenDisabled: options.imageGenDisabled ?? false }),
+    settings: () => live,
     aiSnapshot: () => ({}) as never,
     sendAiRequest: vi.fn(async (request: { signal: AbortSignal }) => { tagRequests.push(request); jobsSeen.push(viewStore.get('sceneImageJob')); return 'smiling'; }),
     generateImage: vi.fn(async (_provider: unknown, params: { prompt: string }, opts: { signal: AbortSignal }) => {
@@ -81,10 +88,10 @@ const setup = (options: { history?: ChatMessage[]; imageGenDisabled?: boolean; w
     contextValues: () => ({}),
   };
   const family = sceneImageOver({ playStore, viewStore, play, run, reads, port: port as never });
-  return { playStore, viewStore, run, port, family, actions: family.actions, notices, tagRequests, jobsSeen, drawn, derived };
+  return { live, playStore, viewStore, play, run, port, family, actions: family.actions, notices, tagRequests, jobsSeen, drawn, derived };
 };
 
-const settled = (ctx: ReturnType<typeof setup>) => vi.waitFor(() => expect(ctx.viewStore.get('sceneImageJob')).toBeNull());
+const settled = (ctx: ReturnType<typeof setup>) => waitSoon(() => expect(ctx.viewStore.get('sceneImageJob')).toBeNull());
 const tagsOf = (ctx: ReturnType<typeof setup>, id = 't1') => {
   for (const message of ctx.playStore.get('fullMessageHistory')) {
     const parsed = message.role === 'assistant' ? parseTurnContent(message.content) : null;
@@ -97,7 +104,7 @@ describe('draw', () => {
   it('runs the tag pass, stores the composed line and adds the image under the turn', async () => {
     const ctx = setup();
     ctx.actions.onSceneImage();
-    await vi.waitFor(() => expect(ctx.playStore.get('sceneImages')).toEqual({ t1: ['data:image/png;base64,AAA'] }));
+    await waitSoon(() => expect(ctx.playStore.get('sceneImages')).toEqual({ t1: ['data:image/png;base64,AAA'] }));
     await settled(ctx);
     const line = tagsOf(ctx);
     expect(line).toContain('red hair');
@@ -109,10 +116,32 @@ describe('draw', () => {
     expect(ctx.viewStore.get('sceneImageProgress')).toBeNull();
   });
 
+  it('draws the character an older turn stored under a name they lost since', async () => {
+    const who = { id: 'who', name: 'Who', values: phValues(['Grumald', 'Vexora']) };
+    const guard = { ...mira, id: 'guard', name: encodePlaceholderToken({ id: 'who', mode: 'world', placementId: 'p-who' }) };
+    const pinned = (value: string) => [{ placeholderId: 'who', value }];
+    const renamed: BooleanWorldOption = {
+      id: 'renamed', name: 'Renamed', type: 'boolean', shownToPlayer: true, midGame: true, default: false, onPins: pinned('Vexora'), offPins: pinned('Grumald'),
+    };
+    const ctx = setup({
+      history: turn('t1', ['Grumald']),
+      world: { ...world, playEntities: [guard, wenna], options: [renamed], worldPlaceholders: [who], placeholders: [who] },
+    });
+    const then = { ...ctx.playStore.snapshot(), worldOptionValues: { renamed: false } };
+    ctx.playStore.set('gameStates', [buildStateSnapshot(then, { timestamp: 'then', gameplayText: '', currentPage: 1 })]);
+    ctx.playStore.set('worldOptionValues', { renamed: true });
+    // The last step of a load, which finds the old name in the page snapshot.
+    ctx.playStore.set('fullMessageHistory', loadedIds(ctx.playStore.snapshot(), ctx.play, ctx.run));
+    ctx.actions.onSceneImage();
+    await settled(ctx);
+    expect(tagsOf(ctx)).toContain('red hair');
+    expect(ctx.derived).toEqual([]);
+  });
+
   it('renders an explicit line verbatim and skips the tag pass', async () => {
     const ctx = setup();
     ctx.actions.onSceneImage('moonlit, harbor');
-    await vi.waitFor(() => expect(ctx.playStore.get('sceneImages').t1).toHaveLength(1));
+    await waitSoon(() => expect(ctx.playStore.get('sceneImages').t1).toHaveLength(1));
     expect(ctx.port.sendAiRequest).not.toHaveBeenCalled();
     expect(ctx.drawn[0]?.prompt).toBe('moonlit, harbor');
     expect(tagsOf(ctx)).toBe('moonlit, harbor');
@@ -121,7 +150,7 @@ describe('draw', () => {
   it('redraws from the line the turn stores', async () => {
     const ctx = setup({ history: turn('t1', ['Mira'], 'edited line') });
     ctx.actions.onSceneImage();
-    await vi.waitFor(() => expect(ctx.drawn).toHaveLength(1));
+    await waitSoon(() => expect(ctx.drawn).toHaveLength(1));
     expect(ctx.drawn[0]?.prompt).toBe('edited line');
     expect(ctx.port.sendAiRequest).not.toHaveBeenCalled();
   });
@@ -130,7 +159,7 @@ describe('draw', () => {
     const history = [...turn('t1'), ...turn('t2')];
     const ctx = setup({ history });
     ctx.actions.onSceneImage('x', 1);
-    await vi.waitFor(() => expect(ctx.playStore.get('sceneImages').t1).toHaveLength(1));
+    await waitSoon(() => expect(ctx.playStore.get('sceneImages').t1).toHaveLength(1));
     expect(ctx.playStore.get('sceneImages').t2).toBeUndefined();
   });
 
@@ -138,7 +167,7 @@ describe('draw', () => {
     const ctx = setup({ history: [...turn('t1'), ...turn('t2')] });
     ctx.viewStore.set('userPage', 1);
     ctx.actions.onSceneImage('x');
-    await vi.waitFor(() => expect(ctx.playStore.get('sceneImages').t1).toHaveLength(1));
+    await waitSoon(() => expect(ctx.playStore.get('sceneImages').t1).toHaveLength(1));
   });
 
   it('reports a failed render, logs it and clears the job', async () => {
@@ -146,7 +175,7 @@ describe('draw', () => {
     ctx.port.generateImage.mockRejectedValueOnce(new Error('boom'));
     ctx.actions.onSceneImage('x');
     await settled(ctx);
-    await vi.waitFor(() => expect(ctx.notices).toEqual([{ kind: 'failed', tagsOnly: false, error: expect.any(Error) }]));
+    await waitSoon(() => expect(ctx.notices).toEqual([{ kind: 'failed', tagsOnly: false, error: expect.any(Error) }]));
     expect(ctx.playStore.get('logEntries').map((e) => e.kind)).toEqual(['system']);
     expect(ctx.playStore.get('sceneImages')).toEqual({});
   });
@@ -156,7 +185,7 @@ describe('tags', () => {
   it('stores the line and stops before any image', async () => {
     const ctx = setup();
     ctx.actions.onSceneTags();
-    await vi.waitFor(() => expect(tagsOf(ctx)).toContain('smiling'));
+    await waitSoon(() => expect(tagsOf(ctx)).toContain('smiling'));
     await settled(ctx);
     expect(ctx.port.generateImage).not.toHaveBeenCalled();
     expect(ctx.playStore.get('sceneImages')).toEqual({});
@@ -165,18 +194,31 @@ describe('tags', () => {
   it('derives tags for an untagged subject, caches them for the game, and derives again on a tags-only re-roll', async () => {
     const ctx = setup({ history: turn('t1', ['Wenna']) });
     ctx.actions.onSceneImage();
-    await vi.waitFor(() => expect(ctx.drawn).toHaveLength(1));
+    await waitSoon(() => expect(ctx.drawn).toHaveLength(1));
     await settled(ctx);
     expect(ctx.derived).toEqual(['A tall sailor.']);
     expect(tagsOf(ctx)).toContain('sailor cap');
     expect(ctx.run.derivedSceneTags.current.get('wenna')).toBe('tall, sailor cap');
     ctx.actions.onSceneImage(undefined, 1);
-    await vi.waitFor(() => expect(ctx.drawn).toHaveLength(2));
+    await waitSoon(() => expect(ctx.drawn).toHaveLength(2));
     await settled(ctx);
     // The second draw reuses the stored line; no new derivation.
     expect(ctx.derived).toHaveLength(1);
     ctx.actions.onSceneTags();
-    await vi.waitFor(() => expect(ctx.derived).toHaveLength(2));
+    await waitSoon(() => expect(ctx.derived).toHaveLength(2));
+  });
+
+  it('sends the scene pass alone while the tag prompt is empty, and derives once it is filled', async () => {
+    const ctx = setup({ history: turn('t1', ['Wenna']), imageTagPrompt: '' });
+    ctx.actions.onSceneTags();
+    await waitSoon(() => expect(tagsOf(ctx)).toContain('smiling'));
+    await settled(ctx);
+    expect(ctx.port.buildImagePrompt).not.toHaveBeenCalled();
+    expect(ctx.run.derivedSceneTags.current.has('wenna')).toBe(false);
+    expect(ctx.notices).toEqual([]);
+    ctx.live.imageTagPrompt = 'List tags.';
+    ctx.actions.onSceneTags();
+    await waitSoon(() => expect(tagsOf(ctx)).toContain('sailor cap'));
   });
 
   it('leaves an untagged subject out and says so when the derivation fails', async () => {
@@ -184,7 +226,7 @@ describe('tags', () => {
     ctx.port.buildImagePrompt.mockRejectedValueOnce(new Error('cant'));
     ctx.actions.onSceneTags();
     await settled(ctx);
-    await vi.waitFor(() => expect(tagsOf(ctx)).toBeDefined());
+    await waitSoon(() => expect(tagsOf(ctx)).toBeDefined());
     expect(ctx.notices).toEqual([{ kind: 'subjectTagsFailed', error: expect.any(Error) }]);
     expect(tagsOf(ctx)).not.toContain('sailor');
   });
@@ -203,7 +245,7 @@ describe('gates', () => {
     const held = gate();
     ctx.port.sendAiRequest.mockImplementationOnce(() => held.promise);
     ctx.actions.onSceneTags();
-    await vi.waitFor(() => expect(ctx.port.sendAiRequest).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(ctx.port.sendAiRequest).toHaveBeenCalledTimes(1));
     const running = ctx.run.sceneImageAbort.current;
     ctx.actions.onSceneTags();
     ctx.actions.onSceneImage();
@@ -229,7 +271,7 @@ describe('cancel', () => {
       return held.promise;
     });
     ctx.actions.onSceneImage('x');
-    await vi.waitFor(() => expect(ctx.jobsSeen).toContain('image'));
+    await waitSoon(() => expect(ctx.jobsSeen).toContain('image'));
     ctx.actions.onCancelSceneImage();
     await settled(ctx);
     expect(ctx.run.sceneImageAbort.current?.signal.aborted).toBe(true);
@@ -242,7 +284,7 @@ describe('cancel', () => {
     const held = gate();
     ctx.port.sendAiRequest.mockImplementationOnce(() => held.promise);
     ctx.actions.onSceneImage();
-    await vi.waitFor(() => expect(ctx.viewStore.get('sceneImageJob')).toBe('tags'));
+    await waitSoon(() => expect(ctx.viewStore.get('sceneImageJob')).toBe('tags'));
     ctx.actions.onCancelSceneImage();
     held.resolve('late');
     await settled(ctx);
@@ -256,6 +298,58 @@ describe('cancel', () => {
     expect(ctx.run.pendingSceneImage.current).not.toBeNull();
     ctx.actions.onCancelSceneImage();
     expect(ctx.run.pendingSceneImage.current).toBeNull();
+  });
+});
+
+describe('a render that outlives its play', () => {
+  /** A draw whose render ignores the abort until the test ends it, as ComfyUI's waits do. */
+  const drawAcrossLoad = async () => {
+    const ctx = setup();
+    const renders: (Gate & { reject: (error: Error) => void; report: (p: { progress: number; preview?: string }) => void })[] = [];
+    ctx.port.generateImage.mockImplementation((_p, _params, opts) => {
+      let resolve!: (value: string) => void;
+      let reject!: (error: Error) => void;
+      const promise = new Promise<string>((res, rej) => { resolve = res; reject = rej; });
+      renders.push({ promise, resolve, reject, report: (opts as unknown as { onProgress: (p: { progress: number; preview?: string }) => void }).onProgress });
+      return promise;
+    });
+    ctx.actions.onSceneImage('old scene');
+    await waitSoon(() => expect(renders).toHaveLength(1));
+    // The load's order: the abort, then the reset.
+    ctx.actions.onCancelSceneImage();
+    endViewPlay(ctx.viewStore, ctx.run);
+    ctx.playStore.set('fullMessageHistory', turn('t2'));
+    ctx.actions.onSceneImage('new scene');
+    await waitSoon(() => expect(renders).toHaveLength(2));
+    return { ctx, old: renders[0], next: renders[1] };
+  };
+  const card = ({ viewStore }: ReturnType<typeof setup>) => [viewStore.get('sceneImageJob'), viewStore.get('sceneImageProgress'), viewStore.get('sceneImagePreview')];
+
+  it("leaves the loaded play's draw its progress, its preview and its Stop", async () => {
+    const { ctx, old, next } = await drawAcrossLoad();
+    next.report({ progress: 0.2, preview: 'new frame' });
+    old.report({ progress: 0.9, preview: 'old frame' });
+    expect(card(ctx)).toEqual(['image', 0.2, 'new frame']);
+
+    old.resolve('data:old');
+    await old.promise;
+    await new Promise((r) => setTimeout(r));
+    expect(card(ctx)).toEqual(['image', 0.2, 'new frame']);
+
+    next.resolve('data:new');
+    await settled(ctx);
+    expect(ctx.playStore.get('sceneImages')).toEqual({ t2: ['data:new'] });
+  });
+
+  it('reports no failure to the loaded play', async () => {
+    const { ctx, old } = await drawAcrossLoad();
+    const logged = ctx.playStore.get('logEntries');
+    old.reject(new Error('ComfyUI stopped responding'));
+    await old.promise.catch(() => {});
+    await new Promise((r) => setTimeout(r));
+    expect(ctx.notices).toEqual([]);
+    expect(ctx.playStore.get('logEntries')).toEqual(logged);
+    expect(ctx.viewStore.get('sceneImageJob')).toBe('image');
   });
 });
 
@@ -278,7 +372,7 @@ describe('a click made mid-turn', () => {
     expect(ctx.notices).toEqual([{ kind: 'queued', tagsOnly: false }]);
     expect(ctx.drawn).toEqual([]);
     ctx.playStore.set('isWaitingForAI', false);
-    await vi.waitFor(() => expect(ctx.playStore.get('sceneImages').t1).toHaveLength(1));
+    await waitSoon(() => expect(ctx.playStore.get('sceneImages').t1).toHaveLength(1));
     expect(ctx.drawn[0]?.prompt).toBe('queued line');
     expect(ctx.run.pendingSceneImage.current).toBeNull();
     off();
@@ -293,7 +387,7 @@ describe('a click made mid-turn', () => {
     await Promise.resolve();
     expect(ctx.drawn).toEqual([]);
     ctx.viewStore.set('sceneImageJob', null);
-    await vi.waitFor(() => expect(ctx.drawn).toHaveLength(1));
+    await waitSoon(() => expect(ctx.drawn).toHaveLength(1));
     off();
   });
 
@@ -303,7 +397,7 @@ describe('a click made mid-turn', () => {
     ctx.actions.onSceneImage('queued line');
     ctx.playStore.set('fullMessageHistory', []);
     ctx.playStore.set('isWaitingForAI', false);
-    await vi.waitFor(() => expect(ctx.run.pendingSceneImage.current).toBeNull());
+    await waitSoon(() => expect(ctx.run.pendingSceneImage.current).toBeNull());
     expect(ctx.drawn).toEqual([]);
     off();
   });

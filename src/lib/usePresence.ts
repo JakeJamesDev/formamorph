@@ -1,13 +1,15 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import type { DiscoveredEntity, GenericStates } from '@/types';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
+import { useContentKeyed } from '@/lib/keepEqualMap';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { computePresence, type Presence } from '@/lib/presence';
 import type { StrangerLabels } from '@/lib/locationContext';
 import { followerIds } from '@/lib/positionPlay';
 import { NO_HIDES } from '@/lib/entityHides';
 import { pageAssistantIndex } from '@/lib/turnHistory';
+import { useTurnParticipants } from '@/lib/useTurnParticipants';
 import { presencePositionsOf, presenceRuntimeOf, sceneTurnsOf } from '@/lib/playScene';
 import { useCorrectedReadings, useEntityFollowers, usePlayPage } from '@/contexts/usePlayView';
 
@@ -58,19 +60,13 @@ export function usePresence(viewedPage?: number): Presence {
   const locationId = snapshot?.locationId ?? currentLocation?.id;
   const personaEntity = persona?.entity ?? null;
 
+  const everyone = useMemo(() => [...cast, ...runtime], [cast, runtime]);
+  const participants = useTurnParticipants(everyone);
   // Presence reads only these turns, so a history write that leaves them equal must not rebuild it.
-  const sceneTurns = useContentKeyed(sceneTurnsOf(history, characterMentions, correctedReadings, [...cast, ...runtime]));
+  const sceneTurns = useContentKeyed(sceneTurnsOf(history, characterMentions, correctedReadings, everyone, participants));
 
   return useMemo(() => computePresence({
     entities: cast, runtime, positions, generics, hides, followers, locationId, locations, connections,
     persona: personaEntity, met, strangerAliases: aliases, turns: sceneTurns,
   }), [cast, runtime, positions, generics, hides, followers, locationId, locations, connections, personaEntity, met, aliases, sceneTurns]);
-}
-
-/** The previous value while the new one serializes the same. */
-function useContentKeyed<T>(value: T): T {
-  const kept = useRef<{ key: string; value: T } | null>(null);
-  const key = JSON.stringify(value);
-  if (kept.current?.key !== key) kept.current = { key, value };
-  return kept.current.value;
 }

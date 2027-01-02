@@ -63,9 +63,11 @@ describe('GenerateImageButton cancel', () => {
 
   it('swaps Generate for Stop while a run is in flight and aborts the provider signal', async () => {
     let seen: AbortSignal | undefined;
+    let saved: string | undefined;
     // Never settles on its own: only the Stop click can end this run.
     generateImage.mockImplementation((_p: unknown, _params: unknown, opts: { signal?: AbortSignal }) => {
       seen = opts.signal;
+      saved = (_params as { filePrefix?: string }).filePrefix;
       return new Promise((_resolve, reject) => {
         opts.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
       });
@@ -78,6 +80,8 @@ describe('GenerateImageButton cancel', () => {
     const stop = await screen.findByRole('button', { name: /Stop/ });
     expect(screen.queryByRole('button', { name: /^Generate$/ })).toBeNull();
     expect(seen?.aborted).toBe(false);
+    // Saved under the name of who it shows, with no world open.
+    expect(saved).toContain('Sedge');
 
     fireEvent.click(stop);
     expect(seen?.aborted).toBe(true);

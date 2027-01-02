@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGameData } from '../contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { weatherKindsOf } from '@/lib/weather';
 import { PanelTabContent, PanelTabs } from '@/components/ui/panel-tabs';
@@ -61,7 +61,13 @@ const EntityManager = ({
   focusField?: FocusFieldHint | null;
 }) => {
   const { t } = useTranslation('editor');
-  const { updateEntity, entities, entityGroups, placeholders, placementLetters, placeholderOwners, worldOverview } = useGameData();
+  const { updateEntity } = useWorldActions();
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = useDerivedWorld('placementLetters');
   const weatherKinds = weatherKindsOf(worldOverview);
   const { draft: editingEntity, setDraft, setField: handleChange } = useEditingDraft<Entity>(entity, updateEntity);
   const { advanced } = useEditorMode();

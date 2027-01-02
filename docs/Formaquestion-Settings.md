@@ -6,7 +6,7 @@
 
 To open it, select the **More Actions** icon button (⋮) in the Formaquestion title bar, then **Settings**. The window closes while the settings are open and opens again when you close them. It has five tabs: **General**, **Endpoint**, **Prompts**, **Tools** and **Mascot**.
 
-This device keeps each setting. The settings are not in a backup or an export.
+This device keeps each setting. A [backup](Saves-and-Backup#what-a-backup-holds) holds the Mascots you made or downloaded. The other settings are not in a backup or an export.
 
 
 ## How to Use a Different AI for Help
@@ -105,7 +105,7 @@ The game uses the same model. To delete it, use the **Semantic Model** row in [D
 **Default** is read-only, so your copy is the one you edit. Select **Compare** to see what a new release changed, or **Reset** to start again. Select **Preview** above a prompt to read it as your AI gets it. See [Prompts](#prompts).
 
 ## How to Change the Length of a Help Reply
-<!-- keywords: tokens, token limit, temperature, repetition penalty, shorter replies, longer answers, creative, sampler, search options, lookup options, custom checkbox, reply length, cut off answer -->
+<!-- keywords: tokens, token limit, temperature, repetition penalty, shorter replies, longer answers, creative, sampler, search options, lookup options, custom checkbox, reply length, cut off answer, reset options, undo option changes -->
 <!-- route: formaquestionSettings.prompts#preset -->
 
 1. Open the **Prompts** tab in **Formaquestion Settings**.
@@ -115,6 +115,7 @@ The game uses the same model. To delete it, use the **Semantic Model** row in [D
 
 - Each prompt has its own options for its own request. **Code**, **Editor World** and **Game World** have none: they go out with the answer request.
 - Clear a box to return that field to the value of **Default**.
+- **Reset** at the bottom right of **Options** clears all three boxes of that prompt, after it asks. Your text and the other prompts stay. The button is off while every box is clear.
 - The preset file carries the options. See [Prompts](#prompts).
 
 ## How to Add a Tool to Formaquestion
@@ -240,7 +241,7 @@ The **Prompts** tab holds the help prompts: the text that tells your AI how to a
 | **Game World** | Tells your AI how to answer about your story without spoilers. It goes after a question that sends parts of the world in a game |
 
 - **Default** is read-only. Its text comes from the app, so each release updates it.
-- **Duplicate & Edit** in the notice above a Default prompt makes a copy of the preset and opens it for edits. The **Duplicate** icon button beside the preset list does the same. Each icon button beside the list has a tooltip that reads its name. **Add New Preset…** in the list asks for a name first.
+- **Duplicate & Edit** in the notice above a Default prompt makes a copy of the preset and opens it for edits. The **Duplicate** icon button beside the preset list does the same. Each icon button beside the list has a tooltip that reads its name. **Add New Preset…** in the list asks for a name, then makes a preset with the text and options of **Default**.
 - A custom preset has **Rename**, **Reset** and **Delete** beside the list. On a narrow screen, they are in the **Preset Actions** menu. **Reset** returns every prompt and its options to the text of this release, after it asks. When you delete the preset in use, help goes back to **Default**.
 - **Reset** at the bottom right of a custom prompt returns that one prompt to the text of this release, after it asks. A custom preset does not get the updates of a release on its own.
 - **Compare**, beside **Reset**, opens a diff of your text against the text of this release. The button is off for a prompt that equals the default.

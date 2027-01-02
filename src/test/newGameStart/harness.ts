@@ -1,12 +1,14 @@
 // The New Game Actions family over real stores and a recording port. Nothing here mounts anything.
 import { trackRuntimeIds } from '@/lib/followerBook';
 import { playWorldOfStored } from '@/lib/gameActions/crossWorldLoad';
+import { parseSkills } from '@/lib/skills';
 import { newGameActionsOver } from '@/lib/gameActions/newGameActions';
 import { createPlayContext, type PlayInputs } from '@/lib/gameActions/playContext';
 import { createRunControl } from '@/lib/gameActions/runControl';
 import { createGameViewStore } from '@/lib/gameViewState';
 import { libraryPlaceholderSet, primeLibraryRolls, type LibraryCarrier } from '@/lib/libraryPlaceholders';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
+import { parseWorldTools } from '@/lib/tools/worldTools';
 import { migrateWorld } from '@/lib/version';
 import type { Dictionary, Entity, PlaceholderRolls, World } from '@/types';
 import { viewValuesOf, type NewGameRecording } from './recording';
@@ -60,7 +62,8 @@ function placeholderSessionOver(world: PlayInputs['playWorld'], before: Placehol
 /** One unmounted game on `raw`. `effects` lists every write outside the stores, in order. */
 export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlaythrough(), rolls = {}, followerBook = false, library = { persona: null, additions: [] } }: HostOptions = {}) {
   const world = migrateWorld(structuredClone(raw));
-  const playWorld = playWorldOfStored(world);
+  // The stored world's reader leaves the Skills out, as no load reads them; the turn does.
+  const playWorld: PlayInputs['playWorld'] = { ...playWorldOfStored(world), skills: parseSkills(world.skills) };
   const playStore = createPlaythroughStore(held);
   if (followerBook) trackRuntimeIds(playStore);
   const viewStore = createGameViewStore();
@@ -72,7 +75,7 @@ export function newGameHost(raw: World, { random = () => 0.5, held = emptyPlayth
   // The start reads the authored lists, which the play world holds under the same names.
   const rendered = () => set({
     gameData: {
-      ...playWorld, worldOverview: world.worldOverview, worldScripts: world.scripts ?? [], worldTools: [], entities: playWorld.playEntities,
+      ...playWorld, worldOverview: world.worldOverview, worldScripts: world.scripts ?? [], worldTools: parseWorldTools(world.tools), entities: playWorld.playEntities,
       effects: world.effects ?? [], worldId: world.id, supporterCopy: null, getWorldData: () => reads.world(),
     },
     libraryPersona: { libraryPersona: placeholderSession.library().persona, personaPending: false },

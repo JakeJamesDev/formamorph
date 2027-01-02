@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect } from 'vitest';
 import EntityStorageService, { type StoredEntityRecord } from '@/services/EntityStorageService';
-import { migrateCarriedPlaceholders, migrateEntityRequirementRows, migrateLibraryEntity, migrateWorld, type WorldStep } from './version';
+import { migrateCarriedPlaceholders, migrateEntityRequirements, migrateLibraryEntity, migrateWorld, type WorldStep } from './version';
 import { migrateEntityImages } from './entityImages';
 import { migrateGalleriesToMediaList, galleryView } from './mediaGallery';
 import { migrateSoundsToMediaList, resolveSound, type SoundValue } from './mediaSounds';
@@ -82,9 +82,9 @@ describe('the Library entity migration', () => {
     expect(migrateLibraryEntity(current)).toBe(current);
   });
 
-  it('keeps the reference of a current record through the requirement rows and the gallery', () => {
+  it('keeps the reference of a current record through the Requirements and the gallery', () => {
     const current = migrateLibraryEntity(oldEntity());
-    expect(migrateEntityRequirementRows(current)).toBe(current);
+    expect(migrateEntityRequirements(current)).toBe(current);
     expect(migrateEntityImages(current as Partial<Entity>)).toBe(current);
     const bare: Partial<Entity> = { id: 'e', name: 'Mara' };
     expect(migrateEntityImages(bare)).toBe(bare);

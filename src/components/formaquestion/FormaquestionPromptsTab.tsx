@@ -8,6 +8,7 @@ import { PanelShell } from '@/components/PanelShell';
 import { FULLSCREEN_CORNER_CLEAR } from '@/components/FullscreenShell';
 import { PresetHeader } from '@/components/presetHeader/PresetHeader';
 import PromptField from '@/components/prompt/PromptField';
+import { PromptOptionsReset } from '@/components/prompt/PromptOptionsReset';
 import { PromptResetCompare } from '@/components/prompt/PromptResetCompare';
 import { CompactSelectionRow } from '@/components/ui/compact-selection-row';
 import { Hint } from '@/components/ui/typography';
@@ -18,7 +19,7 @@ import { helpChipPreview, helpChipValues, helpChipVocabulary } from '@/lib/forma
 import { buildHelpPresetFile, helpPresetFileName, importHelpPresetFile, parseHelpPresetFile } from '@/lib/formaquestion/helpPresetFile';
 import {
   activeHelpPreset, DEFAULT_HELP_PRESET_ID, defaultHelpPresetName, deleteHelpPreset, duplicateHelpPreset, editHelpOptions, editHelpPrompt, isDefaultHelpPresetActive,
-  renameHelpPreset, resetHelpPreset, resetHelpPrompt, selectHelpPreset, type HelpPresetStore,
+  helpOptionSwitches, renameHelpPreset, resetHelpOptions, resetHelpPreset, resetHelpPrompt, selectHelpPreset, type HelpOptionSwitches, type HelpPresetStore,
 } from '@/lib/formaquestion/helpPresets';
 import { DEFAULT_HELP_PROMPTS, HELP_PROMPT_CHIPS, HELP_PROMPT_KEYS, isHelpRequestKey, type HelpPromptKey } from '@/lib/formaquestion/helpPrompt';
 import type { HelpSettings, HelpSettingsChange } from '@/lib/formaquestion/helpSettings';
@@ -64,7 +65,7 @@ type Pending = { kind: 'add' } | { kind: 'rename' } | null;
 /**
  * The Prompts tab: the shared preset header, and the prompts in a rail, each with Edit | Preview. Each prompt
  * that runs a request has an Options row; the Code rider goes out with the answer request. The Default preset shows its prompts read-only with a way to duplicate. A custom prompt
- * resets and compares to the default text from the footer, and the header resets the whole preset. A preset
+ * resets and compares to the default text from the footer, its Options reset there too, and the header resets the whole preset. A preset
  * exports to a help preset file, and a file imports as a new preset. Full screen lifts the whole tab.
  */
 export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onChange: (change: HelpSettingsChange) => void }) {
@@ -75,9 +76,14 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
   const [key, setKey] = useState<HelpPromptKey>('answer');
   const [showOptions, setShowOptions] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
-  const open = (next: HelpPromptKey, options: boolean) => { setKey(next); setShowOptions(options); };
+  // The boxes a player turned on or off, kept until the view or the preset changes, or a Reset.
+  const [switched, setSwitched] = useState<{ view: string; switches: HelpOptionSwitches } | null>(null);
+  const view = `${active.id}:${key}`;
+  const optionsKey = showOptions && isHelpRequestKey(key) ? key : null;
+  const switches = optionsKey && (switched?.view === view ? switched.switches : helpOptionSwitches(optionsKey, active.options[optionsKey]));
+  const open = (next: HelpPromptKey, options: boolean) => { setKey(next); setShowOptions(options); setSwitched(null); };
   const setStore = (next: HelpPresetStore) => onChange({ presets: next });
-  const duplicate = (name: string) => setStore(duplicateHelpPreset(store, active.id, randomUUID(), name));
+  const duplicate = () => setStore(duplicateHelpPreset(store, active.id, randomUUID(), copyName()));
   const copyName = () => i18n.t(($) => $.help.prompts.copyName, { name: active.name });
   const prompt = PROMPTS_COPY.prompts[key];
   const promptName = prompt.editorTitle;
@@ -113,12 +119,12 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
   };
 
   const presetActions = presetHeaderActions(readOnly, {
-    duplicate: () => duplicate(copyName()),
+    duplicate,
     rename: () => setPending({ kind: 'rename' }),
     import: () => fileRef.current?.click(),
     export: exportPreset,
     reset: {
-      run: () => setStore(resetHelpPreset(store, active.id)),
+      run: () => { setStore(resetHelpPreset(store, active.id)); setSwitched(null); },
       description: t(($) => $.help.prompts.resetBody, { name: active.name }),
     },
     delete: {
@@ -137,7 +143,11 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
         className={morph.contentInOverlay ? FULLSCREEN_CORNER_CLEAR : undefined}
         target={targetAttribute('formaquestionSettings.prompts', 'preset')}
         select={(
-          <Select value={active.id} onValueChange={(value) => (value === ADD_PRESET ? setPending({ kind: 'add' }) : setStore(selectHelpPreset(store, value)))}>
+          <Select value={active.id} onValueChange={(value) => {
+            if (value === ADD_PRESET) return setPending({ kind: 'add' });
+            setStore(selectHelpPreset(store, value));
+            setSwitched(null);
+          }}>
             <SelectTrigger aria-label={PROMPTS_COPY.preset.label} className="min-w-0 flex-1">
               <SelectValue />
             </SelectTrigger>
@@ -186,19 +196,25 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
           ))}
         </nav>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {showOptions && isHelpRequestKey(key) ? (
+          {optionsKey && switches ? (
             <RequestOptions
-              key={`${active.id}:${key}`}
-              prompt={key}
-              options={active.options[key]}
+              key={view}
+              prompt={optionsKey}
+              options={active.options[optionsKey]}
+              switches={switches}
+              onSwitchesChange={(next) => setSwitched({ view, switches: next })}
               readOnly={readOnly}
               readOnlyReason={readOnly ? PROMPTS_COPY.readOnly(active.name) : undefined}
-              onRequestEdit={() => duplicate(copyName())}
-              onChange={(change) => setStore(editHelpOptions(store, active.id, key, change))}
+              onRequestEdit={duplicate}
+              // A moved slider keeps its box on, also when it passes the default.
+              onChange={(change) => {
+                setStore(editHelpOptions(store, active.id, optionsKey, change));
+                setSwitched((held) => (held?.view === view ? held : { view, switches }));
+              }}
             />
           ) : (
             <PromptField
-              key={`${active.id}:${key}`}
+              key={view}
               label={prompt.label}
               ariaLabel={promptName}
               hint={prompt.hint}
@@ -208,7 +224,7 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
               previewValues={preview}
               readOnly={readOnly}
               readOnlyReason={readOnly ? PROMPTS_COPY.readOnly(active.name) : undefined}
-              onRequestEdit={() => duplicate(copyName())}
+              onRequestEdit={duplicate}
               fullscreen={morph.contentInOverlay}
               onRequestFullscreen={morph.toggle}
               className="min-h-0 flex-1"
@@ -229,12 +245,21 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
           surface="formaquestionCompare"
         />
       )}
+      {/* A box that is off holds the default value, so the boxes alone say whether anything changed. */}
+      {!readOnly && optionsKey && switches && (
+        <PromptOptionsReset
+          className="flex-shrink-0"
+          name={prompt.label}
+          disabled={!Object.values(switches).some(Boolean)}
+          onReset={() => { setStore(resetHelpOptions(store, active.id, optionsKey)); setSwitched(null); }}
+        />
+      )}
       <PresetNameDialog
         open={pending?.kind === 'add' || pending?.kind === 'rename'}
         mode={pending?.kind === 'rename' ? 'rename' : 'add'}
-        initialName={pending?.kind === 'rename' ? active.name : copyName()}
+        initialName={pending?.kind === 'rename' ? active.name : ''}
         onOpenChange={(open) => { if (!open) setPending(null); }}
-        onSubmit={(name) => (pending?.kind === 'rename' ? setStore(renameHelpPreset(store, active.id, name)) : duplicate(name))}
+        onSubmit={(name) => setStore(pending?.kind === 'rename' ? renameHelpPreset(store, active.id, name) : duplicateHelpPreset(store, DEFAULT_HELP_PRESET_ID, randomUUID(), name))}
       />
       </PanelShell>
     </div>

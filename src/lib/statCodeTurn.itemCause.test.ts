@@ -10,7 +10,7 @@ import { inPlayOwners } from './ownedTraitsInPlay';
 import { withPersonaEntry } from './persona';
 import { seedStatBases } from './traitRuntime';
 import { runItemScripts, stateInventory } from './statCodeTurn';
-import type { Entity, InventoryPassOp, Item, ItemInstance, ItemScriptTiming, PersonaRef, PlayerStat, TraitRequirementRow } from '@/types';
+import type { Entity, InventoryPassOp, Item, ItemInstance, ItemScriptTiming, PersonaRef, PlayerStat, Requirement } from '@/types';
 
 const gold: PlayerStat = {
   id: 'gold', name: 'Gold', type: 'number', description: '', min: 0, max: 10000, value: 0, regen: 0, descriptors: [],
@@ -157,8 +157,8 @@ describe('item event cause and parties', () => {
       expect(await goldAfter([ring], landed)).toBe(40);
     });
 
-    it('reads an unequip a requirement forced as rule', async () => {
-      const needs: TraitRequirementRow[] = [{ all: [{ kind: 'stat', id: 'strength', operator: '>=', value: 5, unit: 'raw' }] }];
+    it('reads an unequip Requirements forced as rule', async () => {
+      const needs: Requirement[] = [{ all: [{ kind: 'stat', id: 'strength', operator: '>=', value: 5, unit: 'raw' }] }];
       const ring = item('i-ring', 'Ring', ['unequipped'], { slotRule: { mode: 'either', slotIds: ['finger'] }, equipRequires: needs });
       const strength = (value: number) => ({ id: 'strength', name: 'Strength', value, min: 0, max: 10 } as PlayerStat);
       const traits = (value: number) => ({

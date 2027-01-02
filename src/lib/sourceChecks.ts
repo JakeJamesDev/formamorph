@@ -7,12 +7,9 @@
  */
 import { i18n } from '@/i18n/instance';
 import { formatList } from '@/i18n/formatLocale';
-import { applyLibraryUpdate, routinePlacesOf, unlink, type LibrarySource, type LinkableContent } from '@/lib/linkedContent';
+import { unlink, type LibrarySource, type LinkableContent } from '@/lib/linkedContent';
 import type { LibraryKind } from '@/lib/librarySources';
-import { traitWorldOf } from '@/lib/portableTraits';
-import { NO_MEDIA_HASHES, placeEntityMedia } from '@/lib/libraryMedia';
-import type { MediaHashes } from '@/lib/mediaList';
-import type { Dictionary, Entity, GameLocation, Item, MediaList, Placeholder, Stat, StatGroup, Trait, TraitGroup, WorldOption } from '@/types';
+import type { Dictionary, Entity } from '@/types';
 
 /**
  * What a check said about one source.
@@ -25,22 +22,10 @@ export type SourceCheckStatus = 'ok' | 'not_found' | 'unavailable';
 /** Listing id to what the check said about it. */
 export type SourceCheckResults = Readonly<Record<string, SourceCheckStatus>>;
 
-/** A world as this module reads and rewrites it: the two lists its copies live in, and the shared
- *  placeholder list a Replace resolves the incoming content's references against. */
+/** A world as this module reads and rewrites it: the two lists its copies live in. */
 export interface SourceCheckWorld {
   entities?: Entity[];
   dictionaries?: Dictionary[];
-  placeholders?: Placeholder[];
-  /** The world's locations, which a replacement's routine maps into. */
-  locations?: GameLocation[];
-  traits?: Trait[];
-  traitGroups?: TraitGroup[];
-  stats?: Stat[];
-  statGroups?: StatGroup[];
-  items?: Item[];
-  options?: WorldOption[];
-  /** Holds the Media List a replacement's pictures are placed in. */
-  worldOverview?: { mediaList?: MediaList };
 }
 
 /** One copy in a world that follows a published source. */
@@ -148,7 +133,8 @@ export const REPAIR_CHOICES = [
   { value: 'remove', get label() { return i18n.t(($) => $.game.sourceChecks.repair.remove); } },
 ] as const satisfies readonly { value: RepairAction; label: string }[];
 
-/** The library item a Replace picks, with the content behind it. */
+/** The library item a Replace picks, with the content behind it. It is the one way back from a republished source:
+ *  republishing mints a new identity, so nothing reconnects on its own. */
 export interface ReplacementPick {
   source: LibrarySource;
   data: LinkableContent;
@@ -174,10 +160,8 @@ function replacing<T extends { id: string }>(list: T[] | undefined, id: string, 
 }
 
 /**
- * The world after one repair.
+ * The world after one repair that needs no library item. Replace is an Update arrival, which the Bench runs.
  *
- * Replace rewrites the copy to the picked item's content and points it at that item, which is the one way
- * back from a republished source: republishing mints a new identity, so nothing reconnects on its own.
  * Unlink clears the record and keeps the content exactly as it is. Remove drops the copy.
  *
  * Returns the same world when nothing matched, so applying a repair twice equals applying it once.
@@ -185,12 +169,10 @@ function replacing<T extends { id: string }>(list: T[] | undefined, id: string, 
  * @param world - The world's content
  * @param copyId - The copy to repair
  * @param action - What to do about it
- * @param replacement - The picked library item, required by Replace and ignored by the others
- * @param mediaHashes - The hashes of the replacement's pictures, for placing them in the world's Media List
  * @returns The repaired world
  */
 export function applyRepair<T extends SourceCheckWorld>(
-  world: T, copyId: string, action: RepairAction, replacement?: ReplacementPick, mediaHashes: MediaHashes = NO_MEDIA_HASHES,
+  world: T, copyId: string, action: Exclude<RepairAction, 'replace'>,
 ): T {
   if (action === 'remove') {
     const entities = without(world.entities, copyId);
@@ -199,35 +181,8 @@ export function applyRepair<T extends SourceCheckWorld>(
     return { ...world, entities, dictionaries };
   }
 
-  if (action === 'unlink') {
-    const entities = replacing(world.entities, copyId, unlink);
-    const dictionaries = replacing(world.dictionaries, copyId, unlink);
-    if (entities === world.entities && dictionaries === world.dictionaries) return world;
-    return { ...world, entities, dictionaries };
-  }
-
-  if (!replacement) return world;
-  const shared = world.placeholders ?? [];
-  const added: Placeholder[] = [];
-  const listBefore = world.worldOverview?.mediaList;
-  let mediaList = listBefore;
-  const relink = <I extends LinkableContent>(item: I): I => {
-    const applied = applyLibraryUpdate(item, replacement.data as I, replacement.source, shared, routinePlacesOf(world.locations ?? []), traitWorldOf({ ...world, items: world.items, options: world.options }));
-    added.push(...applied.toAdd);
-    if ('entries' in applied.item) return applied.item;
-    const placed = placeEntityMedia(applied.item as Entity, mediaList, mediaHashes);
-    mediaList = placed.list;
-    return placed.entity as I;
-  };
-  const isBook = 'entries' in replacement.data;
-  const entities = isBook ? world.entities : replacing(world.entities, copyId, relink);
-  const dictionaries = isBook ? replacing(world.dictionaries, copyId, relink) : world.dictionaries;
+  const entities = replacing(world.entities, copyId, unlink);
+  const dictionaries = replacing(world.dictionaries, copyId, unlink);
   if (entities === world.entities && dictionaries === world.dictionaries) return world;
-  return {
-    ...world,
-    entities,
-    dictionaries,
-    ...(added.length ? { placeholders: [...shared, ...added] } : {}),
-    ...(mediaList !== listBefore ? { worldOverview: { ...world.worldOverview, mediaList } } : {}),
-  };
+  return { ...world, entities, dictionaries };
 }

@@ -13,12 +13,12 @@ import { defaultAction, needsReview, type UpdateAction } from '@/lib/componentUp
 import { i18n } from '@/i18n/instance';
 import { contentLinkState, type ContentLinkState } from '@/lib/contentLink';
 import { getDownloadState } from '@/lib/downloadState';
-import { unlink, type LinkableContent } from '@/lib/linkedContent';
-import { allPlaceholders, sharedPlaceholdersUsed } from '@/lib/placeholderHomes';
+import { NO_MEDIA_HASHES } from '@/lib/libraryMedia';
+import type { LinkableContent } from '@/lib/linkedContent';
+import { applyArrivals, type ArrivalReads, type ArrivalWorld, type ProtectedCopy } from '@/lib/worldArrival';
 import { componentKind, type DependencyRow, type InstalledSource } from '@/lib/worldDependencies';
 import type { LibraryKind } from '@/lib/librarySources';
-import type { ContentLink, Dictionary, Entity, EntityGroup, GameLocation, Placeholder } from '@/types';
-import { namedPlacesOf, withMembership } from '@/lib/entityPlaces';
+import type { ContentLink } from '@/types';
 
 /** What one row of the review is about. */
 export type WorldUpdateRowKind =
@@ -31,8 +31,7 @@ export type WorldUpdateRowKind =
 
 /** One consequence of updating the installed copy in place. */
 export interface WorldUpdateRow {
-  /** The listing the component follows. The row's identity: the world's own item ids are replaced by the
-   *  update, and the listing id is what survives it. */
+  /** The listing the component follows. */
   sourceId: string;
   name: string;
   rowKind: WorldUpdateRowKind;
@@ -42,6 +41,8 @@ export interface WorldUpdateRow {
   state?: ContentLinkState;
   /** The copy in the installed world. */
   itemId?: string;
+  /** The player declined a revision of this copy, and the next write would still replace it. */
+  declined?: boolean;
   /** The server could not resolve this source, so Apply cannot install it. */
   unavailable?: boolean;
 }
@@ -60,18 +61,8 @@ export interface HeldSource {
   sourceUpdatedAt?: string;
 }
 
-/** The slices of a world a linked copy lives in. A caller hands in a whole world; these are the parts read
- *  and rewritten. */
-export interface WorldContentSlices {
-  entities?: Entity[];
-  dictionaries?: Dictionary[];
-  placeholders?: Placeholder[];
-  entityGroups?: EntityGroup[];
-  locations?: GameLocation[];
-}
-
 /** Every copy in one world, with the library each came from. */
-function worldCopies(world: WorldContentSlices): { item: LinkableContent; kind: LibraryKind }[] {
+function worldCopies(world: ArrivalWorld): { item: LinkableContent; kind: LibraryKind }[] {
   return [
     ...(world.entities ?? []).map((item) => ({ item, kind: 'entity' as const })),
     ...(world.dictionaries ?? []).map((item) => ({ item, kind: 'dictionary' as const })),
@@ -95,6 +86,18 @@ function updateWouldMove(
   return needsReview(link, held.revision);
 }
 
+/** A row's identity. Two copies of one listing are two rows; only an added source has no copy yet. */
+export function worldUpdateRowKey(row: WorldUpdateRow): string {
+  return row.itemId ?? row.sourceId;
+}
+
+/** Whether the player declined a revision the next write would still replace their copy with.
+ *  `updateWouldMove` is false for it when the listing has not changed since. */
+function stillDeclined(link: ContentLink | undefined, held: HeldSource | undefined): boolean {
+  if (!link?.reviewedRevision) return false;
+  return link.reviewedRevision === link.sourceRevision || !held || held.revision !== link.sourceRevision;
+}
+
 /**
  * Everything updating this world in place would do to its linked components.
  *
@@ -107,7 +110,7 @@ function updateWouldMove(
  * @returns One row per consequence, the world's own copies first
  */
 export function buildWorldUpdateReview(
-  world: WorldContentSlices, dependencies: readonly DependencyRow[], held: readonly HeldSource[],
+  world: ArrivalWorld, dependencies: readonly DependencyRow[], held: readonly HeldSource[],
 ): WorldUpdateRow[] {
   const required = new Map(dependencies.map((row) => [row.id, row]));
   const heldById = new Map(held.flatMap((source) => (source.sourceId ? [[source.sourceId, source]] as const : [])));
@@ -128,8 +131,12 @@ export function buildWorldUpdateReview(
       itemId: item.id,
     };
     if (!dependency) rows.push({ ...base, rowKind: 'dropped' });
-    else if (updateWouldMove(dependency, heldById.get(sourceId), item.link)) {
-      rows.push({ ...base, rowKind: 'changed' });
+    else {
+      const source = heldById.get(sourceId);
+      const declined = stillDeclined(item.link, source);
+      if (declined || updateWouldMove(dependency, source, item.link)) {
+        rows.push({ ...base, rowKind: 'changed', ...(declined ? { declined } : {}) });
+      }
     }
   }
 
@@ -149,7 +156,19 @@ export function buildWorldUpdateReview(
     });
   }
 
-  return rows;
+  return titledByCopy(rows, world);
+}
+
+/** One listing can have several rows. Each is then titled with its copy's own name, so the player can tell
+ *  the answers apart. */
+function titledByCopy(rows: WorldUpdateRow[], world: ArrivalWorld): WorldUpdateRow[] {
+  const names = new Map(worldCopies(world).map(({ item }) => [item.id, item.name]));
+  const shared = new Set(rows.filter((row, at) => rows.findIndex((other) => other.sourceId === row.sourceId) !== at)
+    .map((row) => row.sourceId));
+  return rows.map((row) => {
+    const own = row.itemId && shared.has(row.sourceId) ? names.get(row.itemId) : undefined;
+    return own?.trim() ? { ...row, name: own } : row;
+  });
 }
 
 /** The action a row starts on. Only a changed row offers a choice; the other two describe what the update
@@ -157,55 +176,8 @@ export function buildWorldUpdateReview(
 export function defaultWorldUpdateAction(row: WorldUpdateRow): UpdateAction {
   if (row.rowKind === 'dropped') return 'unlink';
   if (row.rowKind === 'added') return 'update';
+  if (row.declined) return 'keep';
   return defaultAction(row.state ?? 'linked');
-}
-
-/** One component the update must not overwrite, and what happens to its record instead. */
-export interface ProtectedCopy {
-  sourceId: string;
-  action: 'keep' | 'unlink';
-  /** Where the run put the source in the library. Keep Mine rewrites the copy's record from it, so a copy
-   *  still follows the item even when the library stored it under a fresh id. */
-  installed?: InstalledSource;
-  /** The world no longer requires this source, so the author may have embedded their copy of it with no
-   *  record at all. Only such a copy is matched by name, because only such a copy has nothing else to
-   *  match on. A source still required always publishes a copy naming it. */
-  embedded?: boolean;
-}
-
-/** The protected copy's record after the player's answer. Keep Mine records the revision they declined, so
- *  the same one does not come back; Unlink clears the record and leaves the content alone. */
-function reviseCopy<T extends LinkableContent>(copy: T, chosen: ProtectedCopy): T {
-  if (chosen.action === 'unlink') return unlink(copy);
-  const installed = chosen.installed;
-  const link: ContentLink = {
-    ...copy.link,
-    ...(installed
-      ? { libraryId: installed.libraryId, sourceName: installed.name, reviewedRevision: installed.revision }
-      : {}),
-  };
-  return { ...copy, link };
-}
-
-/** The copy with references the new world does not have removed, so nothing points at a folder or a place
- *  the author deleted. A book carries neither, so it comes back untouched. */
-function settleInWorld(copy: Entity, groups: ReadonlySet<string>, locations: ReadonlySet<string>): Entity {
-  const settled = { ...copy };
-  if (settled.groupId && !groups.has(settled.groupId)) delete settled.groupId;
-  return settled.kind ? settled : withMembership(settled, namedPlacesOf(settled).filter((id) => locations.has(id)));
-}
-
-/** Put `kept` where the incoming list already holds this component: the copy following the same listing,
- *  else, for a dropped requirement alone, the copy the author embedded under the same name. A list holding
- *  neither gains it, so content the author removed outright is not lost. */
-function placeCopy<T extends LinkableContent>(list: T[], chosen: ProtectedCopy, kept: T): void {
-  const linked = list.findIndex((item) => item.link?.sourceId === chosen.sourceId);
-  const called = kept.name?.trim().toLowerCase();
-  const at = linked >= 0 || !chosen.embedded
-    ? linked
-    : list.findIndex((item) => !item.link?.sourceId && item.name?.trim().toLowerCase() === called);
-  if (at < 0) list.push(kept);
-  else list[at] = kept;
 }
 
 /**
@@ -215,9 +187,9 @@ function placeCopy<T extends LinkableContent>(list: T[], chosen: ProtectedCopy, 
  * not there to take, so the copy keeps the content it already has and the failure is reported instead.
  *
  * @param rows - The review's rows, which say which sources the world has stopped requiring
- * @param actions - The player's answer per listing, defaulting to each row's own
+ * @param actions - The player's answer per row key, defaulting to each row's own
  * @param installed - The sources this run placed in the library
- * @returns One entry per copy to protect
+ * @returns One entry per copy to protect; a row with no copy yet has none
  */
 export function protectedCopies(
   rows: readonly WorldUpdateRow[],
@@ -226,68 +198,33 @@ export function protectedCopies(
 ): ProtectedCopy[] {
   const landed = new Map(installed.map((source) => [source.sourceId, source]));
   return rows.flatMap((row) => {
-    const action = actions[row.sourceId] ?? defaultWorldUpdateAction(row);
+    const action = actions[worldUpdateRowKey(row)] ?? defaultWorldUpdateAction(row);
     const source = landed.get(row.sourceId);
-    if (action === 'update' && source) return [];
+    if (!row.itemId || (action === 'update' && source)) return [];
     const held = {
+      itemId: row.itemId,
       sourceId: row.sourceId,
       // eslint-disable-next-line i18next/no-literal-string -- held action ids
       action: action === 'unlink' ? ('unlink' as const) : ('keep' as const),
       ...(source ? { installed: source } : {}),
+      ...(!source && action === 'keep' ? { declines: true } : {}),
       ...(row.rowKind === 'dropped' ? { embedded: true } : {}),
     };
     return [held];
   });
 }
 
+/** A Keep brings nothing from the library, so there is nothing to load for it. */
+const NO_READS: ArrivalReads = { vrms: new Map(), vrmHashes: new Map(), mediaHashes: NO_MEDIA_HASHES };
+
 /**
  * The author's new world with every protected copy standing in for the version it publishes.
  *
- * The player's copy goes in whole — its own id, its own placeholders, its own content — because what the
- * review promised is that it survives unchanged. A shared placeholder its chips or pins reach that the new world
- * lacks is carried across under the same id, so those chips still resolve. A copy the author removed from
- * the world outright is put back rather than dropped: the row said the content is kept.
- *
  * @param incoming - The world content the update downloaded
- * @param previous - The installed copy's content, before the update
- * @param protectedCopies - The components the review protects, by listing
+ * @param previous - The installed copy's content before the update, in its current form
+ * @param protect - The copies the review protects
  * @returns The content to store
  */
-export function keepInstalledCopies<T extends WorldContentSlices>(
-  incoming: T, previous: WorldContentSlices, protect: readonly ProtectedCopy[],
-): T {
-  if (!protect.length) return incoming;
-
-  const pool = allPlaceholders(previous);
-  const groups = new Set((incoming.entityGroups ?? []).map((group) => group.id));
-  const locations = new Set((incoming.locations ?? []).map((location) => location.id));
-  const priorCopies = worldCopies(previous);
-
-  const entities = [...(incoming.entities ?? [])];
-  const dictionaries = [...(incoming.dictionaries ?? [])];
-  const shared = [...(incoming.placeholders ?? [])];
-  const sharedIds = new Set(shared.map((placeholder) => placeholder.id));
-
-  for (const chosen of protect) {
-    const prior = priorCopies.find(({ item }) => item.link?.sourceId === chosen.sourceId);
-    if (!prior) continue;
-    const revised = reviseCopy(prior.item, chosen);
-    const kept = 'entries' in revised ? revised : settleInWorld(revised, groups, locations);
-
-    for (const placeholder of sharedPlaceholdersUsed(kept, kept.placeholders ?? [], pool)) {
-      if (sharedIds.has(placeholder.id)) continue;
-      sharedIds.add(placeholder.id);
-      shared.push(placeholder);
-    }
-
-    if ('entries' in kept) placeCopy(dictionaries, chosen, kept);
-    else placeCopy(entities, chosen, kept);
-  }
-
-  return {
-    ...incoming,
-    entities,
-    dictionaries,
-    ...(shared.length ? { placeholders: shared } : {}),
-  };
+export function keepInstalledCopies<T extends ArrivalWorld>(incoming: T, previous: ArrivalWorld, protect: readonly ProtectedCopy[]): T {
+  return applyArrivals(incoming, protect.map((copy) => ({ ...copy, kind: 'keep' as const, previous })), NO_READS).world;
 }

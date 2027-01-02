@@ -5,6 +5,7 @@ import { isDesktop, DEFAULT_LOCAL_LLM_ENDPOINT } from '@/lib/imageGen/desktop';
 import { DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, HOSTED_ENDPOINT } from '../contexts/settingsDefaults';
 import { normalizeEndpointUrl } from './endpointUrl';
 import { HOSTED_CHAT_URL } from './hostedAi/hostedUrls';
+import { DEMO_AI_ENABLED } from './featureFlags';
 import {
   coerceEndpointSamplerOverrides,
   coerceEndpointMaxOutputOverride,
@@ -90,19 +91,22 @@ export const FORMAMORPH_AI_VALUES: TextEndpointValues = {
   samplerOverrides: hostedEndpointSamplerOverrides(),
 };
 
+/** Where a selection lands with no stored choice, or with a choice that is gone. */
+export const FALLBACK_TEXT_PRESET_ID = DEMO_AI_ENABLED ? DEFAULT_TEXT_PRESET_ID : BUILTIN_ENGINE_PRESET_ID;
+
 /** Whether an endpoint URL is the hosted service, in either the base or the completed spelling. */
 export function isHostedEndpoint(endpoint: string): boolean {
   return normalizeEndpointUrl(endpoint) === normalizeEndpointUrl(HOSTED_ENDPOINT);
 }
 
-/** The preset a stored id resolves to. A ghost id reads as the Default preset, whose values it gets. */
+/** The preset a stored id resolves to. A ghost id reads as the fallback preset, whose values it gets. */
 export function canonicalPresetId(store: TextEndpointPresetStore, id: string): string {
-  return isBuiltInPresetId(id) || store.presets.some((p) => p.id === id) ? id : DEFAULT_TEXT_PRESET_ID;
+  return isBuiltInPresetId(id) || store.presets.some((p) => p.id === id) ? id : FALLBACK_TEXT_PRESET_ID;
 }
 
 /** Whether a resolved endpoint is the Demo AI: the Default preset on the hosted service, never a user preset. */
 export function isDemoAI(resolved: { endpointId: string; endpoint: string }): boolean {
-  return resolved.endpointId === DEFAULT_TEXT_PRESET_ID && isHostedEndpoint(resolved.endpoint);
+  return DEMO_AI_ENABLED && resolved.endpointId === DEFAULT_TEXT_PRESET_ID && isHostedEndpoint(resolved.endpoint);
 }
 
 /** The Default preset's display name: the Demo AI on the hosted service, "Default" on a build that overrides it. */
@@ -115,9 +119,10 @@ export function builtinTextPresets(): { id: string; name: string }[] {
   const defaultPreset = { id: DEFAULT_TEXT_PRESET_ID, name: defaultPresetName() };
   // A build with no community server has no proxy to reach.
   const hosted = HOSTED_CHAT_URL ? [{ id: FORMAMORPH_AI_PRESET_ID, name: 'Formamorph AI' }] : [];
-  return isDesktop()
-    ? [{ id: BUILTIN_ENGINE_PRESET_ID, name: i18n.t(($) => $.game.textEndpointPresets.builtInEngine) }, defaultPreset, ...hosted]
-    : [defaultPreset, ...hosted];
+  const engine = { id: BUILTIN_ENGINE_PRESET_ID, name: i18n.t(($) => $.game.textEndpointPresets.builtInEngine) };
+  // A build with no Demo AI has no Default preset, and it is a desktop build.
+  if (!DEMO_AI_ENABLED) return [engine, ...hosted];
+  return isDesktop() ? [engine, defaultPreset, ...hosted] : [defaultPreset, ...hosted];
 }
 
 /** Whether `id` names Formamorph AI on this build. */
@@ -125,10 +130,12 @@ export function isFormamorphAiId(id: string): boolean {
   return id === FORMAMORPH_AI_PRESET_ID && HOSTED_CHAT_URL !== '';
 }
 
-/** A preset's display name. A ghost id takes the Default preset's name, as it resolves to the Default values. */
+/** A preset's display name. A ghost id takes the fallback preset's name, as it resolves to those values. */
 export function textPresetName(store: TextEndpointPresetStore, id: string): string {
-  return builtinTextPresets().find((b) => b.id === id)?.name
+  const builtins = builtinTextPresets();
+  return builtins.find((b) => b.id === id)?.name
     ?? store.presets.find((p) => p.id === id)?.name
+    ?? builtins.find((b) => b.id === FALLBACK_TEXT_PRESET_ID)?.name
     ?? defaultPresetName();
 }
 
@@ -147,8 +154,8 @@ export const DEFAULT_TEXT_ENDPOINT_VALUES: TextEndpointValues = {
   samplerOverrides: defaultEndpointSamplerOverrides(),
 };
 
-/** The initial store: no user presets, the Default built-in active. */
-export const emptyStore: TextEndpointPresetStore = { activeId: DEFAULT_TEXT_PRESET_ID, presets: [] };
+/** The initial store: no user presets, the fallback preset active. */
+export const emptyStore: TextEndpointPresetStore = { activeId: FALLBACK_TEXT_PRESET_ID, presets: [] };
 
 /** Layer a raw JSON entry over the built-in defaults, coercing each field by type (unknown keys ignored). */
 function coerceValues(rec: Record<string, unknown>): TextEndpointValues {
@@ -231,7 +238,7 @@ export const textEndpointPresetCodec: Codec<TextEndpointPresetStore> = {
       );
       const hostedMaxTokens = positiveInt(parsed.hostedMaxTokens);
       return {
-        activeId: parsed.activeId,
+        activeId: !DEMO_AI_ENABLED && parsed.activeId === DEFAULT_TEXT_PRESET_ID ? FALLBACK_TEXT_PRESET_ID : parsed.activeId,
         presets,
         defaultSamplerOverrides,
         defaultMaxOutputOverride,
@@ -259,7 +266,7 @@ export function isEngineActive(store: TextEndpointPresetStore): boolean {
 }
 
 /** The values behind a preset id: either built-in, or a user preset layered over the shipped defaults so a
- *  preset missing a future key falls back cleanly. An unknown id resolves to Default. */
+ *  preset missing a future key falls back cleanly. An unknown id resolves to the fallback preset. */
 export function valuesForId(store: TextEndpointPresetStore, id: string): TextEndpointValues {
   if (id === BUILTIN_ENGINE_PRESET_ID) return BUILTIN_ENGINE_VALUES;
   if (isFormamorphAiId(id)) return {
@@ -267,7 +274,7 @@ export function valuesForId(store: TextEndpointPresetStore, id: string): TextEnd
     maxOutputOverride: { enabled: true, value: store.hostedMaxTokens ?? FORMAMORPH_AI_VALUES.maxOutputOverride.value },
     samplerOverrides: coerceEndpointSamplerOverrides(store.hostedSamplerOverrides, hostedEndpointSamplerOverrides()),
   };
-  if (id === DEFAULT_TEXT_PRESET_ID) return {
+  if (id === DEFAULT_TEXT_PRESET_ID && DEMO_AI_ENABLED) return {
     ...DEFAULT_TEXT_ENDPOINT_VALUES,
     samplerOverrides: coerceEndpointSamplerOverrides(store.defaultSamplerOverrides),
   };
@@ -276,10 +283,10 @@ export function valuesForId(store: TextEndpointPresetStore, id: string): TextEnd
     ...DEFAULT_TEXT_ENDPOINT_VALUES,
     ...preset.values,
     samplerOverrides: coerceEndpointSamplerOverrides(preset.values.samplerOverrides),
-  } : valuesForId(store, DEFAULT_TEXT_PRESET_ID);
+  } : valuesForId(store, FALLBACK_TEXT_PRESET_ID);
 }
 
-/** The active preset's values. A ghost id lands on Default, the same defensive fallback as before. */
+/** The active preset's values. A ghost id lands on the fallback preset. */
 export function activeValues(store: TextEndpointPresetStore): TextEndpointValues {
   return valuesForId(store, store.activeId);
 }
@@ -303,11 +310,11 @@ export function renamePreset(store: TextEndpointPresetStore, id: string, name: s
   return { ...store, presets: store.presets.map((p) => (p.id === id ? { ...p, name } : p)) };
 }
 
-/** Remove a user preset; if it was active, fall back to the Default built-in. */
+/** Remove a user preset; if it was active, select the fallback preset. */
 export function deletePreset(store: TextEndpointPresetStore, id: string): TextEndpointPresetStore {
   return {
     ...store,
-    activeId: store.activeId === id ? DEFAULT_TEXT_PRESET_ID : store.activeId,
+    activeId: store.activeId === id ? FALLBACK_TEXT_PRESET_ID : store.activeId,
     presets: store.presets.filter((p) => p.id !== id),
   };
 }

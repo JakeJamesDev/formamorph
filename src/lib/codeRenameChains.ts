@@ -8,7 +8,8 @@
 
 import { javascriptLanguage } from '@codemirror/lang-javascript';
 import type { SyntaxNode } from '@lezer/common';
-import { MEDIA_MEMBER_KIND } from './mediaOverrides';
+import { filledScripts } from './scripts';
+import type { Stat } from '@/types';
 
 /** Every global a chain can hang off. */
 export type ChainRoot = 'stats' | 'placeholders' | 'traits' | 'owner' | 'entities' | 'persona' | 'dictionaries' | 'options' | 'effects' | 'skills';
@@ -110,32 +111,11 @@ const MEDIA_ROOTS: ReadonlySet<string> = new Set(['entities', 'persona', 'owner'
 // eslint-disable-next-line no-restricted-syntax -- sandbox path keys
 const NOT_MEDIA_PATHS: ReadonlySet<string> = new Set(['stats', 'traits', 'placeholders', 'memories', 'dictionaries']);
 
-/** The global the chain ending at `node` starts at, or null where a step leaves the media owners. */
-function mediaChainRoot(node: SyntaxNode | null, code: string): string | null {
-  let at = node;
-  while (at?.name === 'MemberExpression') {
-    const step = at.firstChild && memberRenameKey(at, at.firstChild, code);
-    if (step && NOT_MEDIA_PATHS.has(step.name)) return null;
-    at = at.firstChild;
-  }
-  return at?.name === 'VariableName' ? code.slice(at.from, at.to) : null;
-}
-
 /** Whether `node` is a step under a `layers` member: `<owner>.layers.<Layer>`. */
 const isLayerStep = (node: SyntaxNode | null, code: string): node is SyntaxNode => {
   const object = node?.name === 'MemberExpression' ? node.firstChild : null;
   return object?.name === 'MemberExpression' && !!object.firstChild && memberRenameKey(object, object.firstChild, code)?.name === 'layers';
 };
-
-/** The global a media member's chain starts at, or null where `node` is no media member of one. A Layer's
- *  `variant` takes an image's name too. */
-function mediaMemberRoot(node: SyntaxNode | null, code: string): string | null {
-  if (node?.name !== 'MemberExpression') return null;
-  const object = node.firstChild;
-  const key = object && memberRenameKey(node, object, code);
-  if (!key || !(Object.hasOwn(MEDIA_MEMBER_KIND, key.name) || (key.name === 'variant' && isLayerStep(object, code)))) return null;
-  return mediaChainRoot(object, code);
-}
 
 /** The media owner code names outright: an entity (a Generic copy included), a location, or an item's instance,
  *  by code name. Null where only a run could say whose it is. */
@@ -165,30 +145,17 @@ function subjectOf(root: string, [name, ...rest]: readonly (string | null)[]): M
   return root === 'items' && copy ? { kind: 'item', name } : null;
 }
 
-/** One Layer key a script spells under some `layers`, and whose it is where the code says. */
-export interface LayerNameReference {
-  key: CodeRenameKey;
-  subject: MediaSubject;
-  /** The reference as written, from its first name through the Layer key. */
-  text: string;
+/** The chain of names before `.layers` where `node` is a step under one. Null where it is none, or where a step
+ *  leaves the media owners. */
+export function layerStep(node: SyntaxNode, code: string): { root: string | null; steps: (string | null)[] } | null {
+  return isLayerStep(node, code) ? subjectChain(node.firstChild?.firstChild ?? null, code) : null;
 }
 
-/** Every Layer name a script spells as a key under a `layers` member: `entities.X.layers.Hat`,
- *  `layers["Hair (Back)"]`, or a local's `guard.layers.Helmet`. A computed Layer key is no key. */
-export function layerNameReferences(code: string): LayerNameReference[] {
-  if (!code || !code.includes('layers')) return [];
-  const found: { key: CodeRenameKey; chain: NonNullable<ReturnType<typeof subjectChain>>; text: string }[] = [];
-  const shadowed = new Set<string>();
-  const cursor = javascriptLanguage.parser.parse(code).cursor();
-  do {
-    if (cursor.type.name === 'VariableDefinition') shadowed.add(code.slice(cursor.from, cursor.to));
-    if (cursor.type.name !== 'MemberExpression' || !isLayerStep(cursor.node, code)) continue;
-    const layers = cursor.node.firstChild;
-    const key = layers && memberRenameKey(cursor.node, layers, code);
-    const chain = layers && subjectChain(layers.firstChild, code);
-    if (key && chain) found.push({ key, chain, text: code.slice(cursor.from, cursor.to) });
-  } while (cursor.next());
-  return found.map(({ key, chain, text }) => ({ key, text, subject: resolvedSubject(chain, shadowed) }));
+/** Whose `layers` the node `layers` is, where the code names the owner outright. `declared` holds the names the
+ *  script declares over. */
+export function layersOwner(layers: SyntaxNode, code: string, declared: ReadonlySet<string>): MediaSubject {
+  const chain = subjectChain(layers.firstChild, code);
+  return chain && resolvedSubject(chain, declared);
 }
 
 /** The owner a chain names, once the whole script shows which globals it declares over. */
@@ -219,71 +186,36 @@ export function namedImageWrites(code: string): { subject: NonNullable<MediaSubj
   });
 }
 
-/** The media member a plain string literal is assigned to or compared with, as the root it hangs off. */
-function mediaLiteralRoot(literal: SyntaxNode, code: string): string | null {
-  const parent = literal.parent;
-  const before = literal.prevSibling;
-  const after = literal.nextSibling;
-  if (parent?.name === 'AssignmentExpression') {
-    const op = before && code.slice(before.from, before.to);
-    return op === '=' || op === '??=' ? mediaMemberRoot(parent.firstChild, code) : null;
-  }
-  if (parent?.name !== 'BinaryExpression') return null;
-  const isEquality = (op: SyntaxNode | null) => !!op && op.name === 'CompareOp' && ['==', '===', '!=', '!=='].includes(code.slice(op.from, op.to));
-  if (isEquality(after)) return mediaMemberRoot(after?.nextSibling ?? null, code);
-  return isEquality(before) ? mediaMemberRoot(before?.prevSibling ?? null, code) : null;
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+
+/** The key names of each chain off `root` in any of the stat's scripts. */
+export const statCodeChains = (stat: Stat, root: ChainRoot): string[][] =>
+  filledScripts(stat).flatMap((script) => codeRenameChains(script.code, root)).map((chain) => chain.map((key) => key.name));
+
+/** `text` as a literal in `quote`, which reads back as `text`. */
+export function quotedText(quote: string, text: string): string {
+  const escaped = text.replaceAll('\\', '\\\\').replaceAll(quote, `\\${quote}`);
+  // A backtick literal also opens an interpolation at `${`.
+  return `${quote}${quote === '`' ? escaped.replaceAll('${', '\\${') : escaped}${quote}`;
 }
 
-/**
- * Every Media Entry name a script spells as a literal: assigned to a media member (`entities.X.image = "Name"`)
- * or compared with one on either side of `==`, `===`, `!=` or `!==`. A computed name, a template string, and a
- * literal beside a member of the author's own variable are no key.
- */
-export function mediaNameKeys(code: string): CodeRenameKey[] {
-  if (!code) return [];
-  const found: { root: string; key: CodeRenameKey }[] = [];
-  const shadowed = new Set<string>();
-  const cursor = javascriptLanguage.parser.parse(code).cursor();
-  do {
-    if (cursor.type.name === 'VariableDefinition') shadowed.add(code.slice(cursor.from, cursor.to));
-    if (cursor.type.name !== 'String') continue;
-    const root = mediaLiteralRoot(cursor.node, code);
-    const text = root && stringText(cursor.node, code);
-    if (root && text) {
-      found.push({
-        root, key: { name: text.name, keyFrom: cursor.from, keyTo: cursor.to, quote: text.quote, optional: false, objectTo: cursor.from, memberTo: cursor.to },
-      });
-    }
-  } while (cursor.next());
-  return found.filter(({ root }) => MEDIA_ROOTS.has(root) && !shadowed.has(root)).map(({ key }) => key);
+/** One stretch of code and what replaces it. */
+export interface CodeSplice {
+  from: number;
+  to: number;
+  insert: string;
 }
 
-/** The place `location.move("<name>")` names when `literal` is its first argument, as a key to rewrite. */
-export function locationMoveKey(literal: SyntaxNode, code: string): CodeRenameKey | null {
-  const args = literal.parent;
-  const call = args?.name === 'ArgList' ? args.parent : null;
-  const callee = call?.name === 'CallExpression' ? call.firstChild : null;
-  const object = callee?.name === 'MemberExpression' ? callee.firstChild : null;
-  // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name
-  const method = callee?.getChild('PropertyName');
-  if (!args || object?.name !== 'VariableName' || code.slice(object.from, object.to) !== 'location') return null;
-  // The first argument follows the `(`. Nodes are made per read, so the match is by place.
-  if (!method || code.slice(method.from, method.to) !== 'move' || args.firstChild?.nextSibling?.from !== literal.from) return null;
-  const text = stringText(literal, code);
-  return text && { name: text.name, keyFrom: literal.from, keyTo: literal.to, quote: text.quote, optional: false, objectTo: literal.from, memberTo: literal.to };
-}
+/** `code` with every splice applied. Back to front, so an earlier splice keeps a later one's offsets. */
+export const spliced = (code: string, edits: readonly CodeSplice[]): string =>
+  [...edits]
+    .sort((a, b) => b.from - a.from)
+    .reduce((out, edit) => out.slice(0, edit.from) + edit.insert + out.slice(edit.to), code);
 
-/** Every place named by a `location.move("<name>")` call in `code`, in source order. A computed name is no key, and
- *  where the author declares a `location` of their own none of its calls is the sandbox's. */
-export function locationMoveKeys(code: string): CodeRenameKey[] {
-  if (!code.includes('location')) return [];
-  const found: CodeRenameKey[] = [];
-  const cursor = javascriptLanguage.parser.parse(code).cursor();
-  do {
-    if (cursor.type.name === 'VariableDefinition' && code.slice(cursor.from, cursor.to) === 'location') return [];
-    if (cursor.type.name !== 'String') continue;
-    const key = locationMoveKey(cursor.node, code);
-    if (key) found.push(key);
-  } while (cursor.next());
-  return found;
+/** What one key becomes: the key alone where the author's form survives, the whole member expression where
+ *  a dot form has to become a bracket to hold a name no identifier can spell. */
+export function rewrittenKey(key: CodeRenameKey, newName: string): CodeSplice {
+  if (key.quote) return { from: key.keyFrom, to: key.keyTo, insert: quotedText(key.quote, newName) };
+  if (IDENTIFIER.test(newName)) return { from: key.keyFrom, to: key.keyTo, insert: newName };
+  return { from: key.objectTo, to: key.memberTo, insert: `${key.optional ? '?.' : ''}[${quotedText("'", newName)}]` };
 }

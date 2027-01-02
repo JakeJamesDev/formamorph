@@ -238,31 +238,11 @@ export const unplayedEntities = (
   id, name, type, pronouns, traits: traits.map((trait) => ({ name: trait.name, enabled: false, acquired: false })), placeholders: owners.get(id),
 }));
 
-/** Whose trait maps hold one trait: the world's `traits`, the persona's, and each entity's by code name. */
-export interface TraitOwnerMaps {
-  world: boolean;
-  persona: boolean;
-  entities: readonly string[];
-}
-
-/** Whose trait maps hold a trait, as the editor reads the world: the world's own `traits` when it is a world
- *  trait, each entity whose set holds it owned or linked, and `persona` when one of those can be played. */
-export function traitOwnerMaps(world: OwnerWorld, placeholders: readonly Placeholder[], traitId: string): TraitOwnerMaps {
-  const codeNameOf = (trait: Trait, entity: Entity) =>
-    statCodeName(authoredTraitName(trait, entity, world.traits), withOwnPlaceholders(placeholders, entity));
-  const entityOwners = resolveOwners(world, undefined).owners.flatMap((owner) => (owner.entity ? [{ entity: owner.entity, traits: owner.traits }] : []));
-  const owning = entityOwners.flatMap(({ entity, traits }) => {
-    const trait = traits.find((t) => t.id === traitId);
-    return trait ? [{ entity, trait }] : [];
-  });
-  const playable = owning.find(({ entity }) => canBePlayer(entity));
-  const oldName = playable && codeNameOf(playable.trait, playable.entity);
-  // Another playable entity owning a different trait under the old name may be the one played.
-  const sharedName = entityOwners.some(({ entity, traits }) => canBePlayer(entity)
-    && traits.some((trait) => trait.id !== traitId && codeNameOf(trait, entity) === oldName));
-  return {
-    world: world.traits.some((trait) => trait.id === traitId),
-    persona: !!playable && !sharedName,
-    entities: owning.map(({ entity }) => statCodeName(entity.name, withOwnPlaceholders(placeholders, entity))),
-  };
+/** Each entity's traits by entity id, owned and linked, under the code names its trait map keys them by. */
+export function ownedTraitNames(world: OwnerWorld, placeholders: readonly Placeholder[]): ReadonlyMap<string, readonly { id: string; name: string }[]> {
+  return new Map(resolveOwners(world, undefined).owners.flatMap(({ entity, traits }) => {
+    if (!entity) return [];
+    const named = withOwnPlaceholders(placeholders, entity);
+    return [[entity.id, traits.map((trait) => ({ id: trait.id, name: statCodeName(authoredTraitName(trait, entity, world.traits), named) }))] as const];
+  }));
 }

@@ -11,7 +11,7 @@ interface DevRouter {
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 const trait = (id: string, name: string, extra: Record<string, unknown> = {}) => ({ id, name, statChanges: [], ...extra });
-// Long names, so a row of four Conditions wraps in the trait panel.
+// Long names, so a Requirement of four Conditions wraps in the trait panel.
 const LONG = ['The Oath of the Burning Dawn', 'The Covenant of Quiet Waters', 'The Pact of the Hollow Crown', 'The Vow of the Last Lantern'];
 const many = Array.from({ length: 24 }, (_, i) => trait(`t${i}`, `Trait ${String(i).padStart(2, '0')}`));
 
@@ -53,7 +53,7 @@ const WORLD = {
 
 const stat = (id: string, name: string) => ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] });
 
-// A trait whose rows read a global stat, an entity's stat and each World Option type.
+// A trait whose Requirements read a global stat, an entity's stat and each World Option type.
 const NUMBERS_WORLD = {
   id: 'e2e-requires-numbers',
   worldOverview: { name: 'E2E Numbers', description: '', author: '' },
@@ -99,7 +99,7 @@ async function openTrait(page: Page, name: string, world: unknown = WORLD) {
   await openWorld(page, 'traits', world);
   await page.getByRole('dialog').getByText(name, { exact: true }).first().click();
   await page.getByRole('tab', { name: 'Availability' }).click();
-  await page.locator('[data-requirement-row]').first().waitFor();
+  await page.locator('[data-requirement]').first().waitFor();
 }
 
 const boxes = async (locator: Locator) => {
@@ -114,7 +114,7 @@ const boxes = async (locator: Locator) => {
 test.describe('Requires sentences', () => {
   test('a Condition that does not fit starts the next line, its "and" left on the line above', async ({ page }) => {
     await openTrait(page, 'Smite');
-    const row = page.locator('[data-requirement-row]').first();
+    const row = page.locator('[data-requirement]').first();
     const clauses = row.locator('[data-clause]');
     const rects = await boxes(clauses);
     expect(rects).toHaveLength(4);
@@ -123,7 +123,7 @@ test.describe('Requires sentences', () => {
     for (const r of rects) expect(r.height).toBeLessThan(lineHeight * 1.5);
     const wrapped = rects.findIndex((r, i) => i > 0 && r.y > rects[i - 1].y + lineHeight / 2);
     expect(wrapped).toBeGreaterThan(0);
-    // The wrapped box starts its line at the row's left edge, and the box above ends in "and".
+    // The wrapped box starts its line at the Requirement's left edge, and the box above ends in "and".
     const paragraph = await row.locator('p').boundingBox();
     expect(Math.abs(rects[wrapped].x - paragraph!.x)).toBeLessThan(2);
     expect((await clauses.nth(wrapped - 1).textContent())?.trim()).toMatch(/ and$/);
@@ -134,7 +134,7 @@ test.describe('Requires sentences', () => {
     test.setTimeout(180_000);
     // Rally sits on Albus and requires Mira's Squire, so every owner choice keeps a subject.
     await openTrait(page, 'Rally');
-    const row = page.locator('[data-requirement-row]').first();
+    const row = page.locator('[data-requirement]').first();
 
     const measure = async (token: RegExp) => {
       await row.getByRole('button', { name: token }).click();
@@ -177,7 +177,7 @@ test.describe('Requires sentences', () => {
   test('a selection in the comparison list never moves or resizes its six choices', async ({ page }) => {
     test.setTimeout(120_000);
     await openTrait(page, 'Smite', NUMBERS_WORLD);
-    const row = page.locator('[data-requirement-row]').first();
+    const row = page.locator('[data-requirement]').first();
     const options = page.getByRole('option');
     const read = async () => {
       await options.first().waitFor();

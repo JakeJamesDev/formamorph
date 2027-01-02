@@ -4,6 +4,7 @@ import { createPlayReads, type PlayState, type PlayWorld } from '@/lib/playReads
 import * as followerBook from '@/lib/followerBook';
 import { routedLandTarget, storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
+import { latestOf } from '@/lib/turnPipeline/runningTurn';
 
 import { createActionListRunner, type ActionListRunner } from '@/lib/actionListRunner';
 import { preloadEnginesFor } from '@/lib/sandboxPreload';
@@ -30,6 +31,11 @@ import { saveEffectsOver } from "@/lib/saveWriter";
 import { watchBetweenTurnsCleanup } from "@/lib/gameActions/betweenTurnsCleanup";
 import type { GameActions } from "@/lib/gameActions/gameActions";
 import { playReadsFrom } from "@/lib/gameActions/playReadsFrom";
+import { isIntroducedAfter, withAdoptedIds } from '@/lib/adoptedIds';
+import { spokenName } from '@/lib/characterIds';
+import { adoptingCastFrom } from '@/lib/gameActions/heldCastFrom';
+import { turnParticipantsFrom } from '@/lib/gameActions/turnParticipantsFrom';
+import { refOn, type CharacterRef } from '@/lib/turnParticipants';
 import { gameSnapshotsOver } from "@/lib/gameActions/gameSnapshots";
 import { watchChangeDots, type ChangeDotsWatch } from "@/lib/gameActions/changeDotsWatch";
 import { RUN_SLICES, slicesExcept } from "@/lib/gameActions/storeWatch";
@@ -88,6 +94,7 @@ import { characterMentions, useCharacterMentionsState } from "@/lib/coref/charac
 import { createStreamingQuoteReader, type ReadQuotes } from "@/lib/coref/streamingQuotes";
 
 import { useScriptPromptListener } from "@/lib/useScriptPromptListener";
+import { playSignalOf } from "@/lib/gameActions/runControl";
 import type { TTSModalHandle } from "../components/game/TTSModal";
 // Loaded on first TTS open: the Kokoro client and its phoneme step stay out of the startup chunk.
 const TTSModal = lazy(() => import("../components/game/TTSModal"));
@@ -134,18 +141,19 @@ import {
   BackdropPager, GameBackdrop, GameEntityDialog, GameLocationDialog, GameMentionReadingDevDialog, GameReadme, GameSoundtrack,
   GameStrangerDialog, PersonaNotice, TurnMentionReader,
 } from "@/components/game/GameViewLayers";
-import { type TokenValues } from "../lib/promptValues";
+import type { LivePreview } from "../lib/previewValuePool";
 import { useBaselineTestHook } from "../lib/baselineTestHook";
 import {
   diaryPass,
   discoverEntityPass,
+  itemDescriptionPass,
   summaryPass,
 } from "../lib/turnPipeline/turnPasses";
 import {
   createBackgroundPassQueue,
   type BackgroundPassKind, type BackgroundPassQueue, type DiaryTarget, type DigestTarget,
 } from "../lib/backgroundPassQueue/backgroundPassQueue";
-import { describeItemRequest, withItemDescription } from "@/lib/inventory/describe";
+import { withItemDescription, type DescribeItemTarget } from "@/lib/inventory/describe";
 
 
 
@@ -253,12 +261,11 @@ export const GameViewerView = ({
   const runControl = useRunControl();
   const play = usePlayContext();
   const {
-    abortController: abortControllerRef, playController: playControllerRef,
+    abortController: abortControllerRef,
     sceneImageAbort: sceneImageAbortRef, runningTurn: runningTurnRef, reroll: rerollRef,
     tellTurn: tellTurnRef,
   } = runControl;
-  // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
-  const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, [playControllerRef]);
+  const playSignal = useCallback(() => playSignalOf(runControl), [runControl]);
   const { t } = useTranslation(['play', 'shared', 'game']);
   // Names are read through the play reads at call time — that is what keeps one name from resolving
   // differently per use site. The two `authored*` collections are the exception, and only for *seeding
@@ -463,13 +470,14 @@ export const GameViewerView = ({
   ]);
   const playSession = useMemo(() => ({ placeholders, rolls: sessionRolls }), [placeholders, sessionRolls]);
   const sceneSwitches = useMemo(() => ({ timeContext, aiClock, startWeatherSet }), [timeContext, aiClock, startWeatherSet]);
-  /** The derived reads over `state`. A run of a turn reads the Options the turn was sent with (Q44). */
+  /** The derived reads over `state`. During a turn they read its latest Options and weather. */
   const playReadsOf = useCallback((state: PlayState) => createPlayReads(state, playWorld, {
     libraryPersona, session: playSession, verbatimTurns: narrationVerbatimTurns, characterMentions: settings.characterMentions, switches: sceneSwitches,
     gates: play.gates,
     // Read at each use, so reads kept from a render see the turn running now.
-    get sentOptions() { return runningTurnRef.current?.reads.options ?? undefined; },
-  }), [playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches, runningTurnRef, play]);
+    latest: () => latestOf(runningTurnRef.current),
+    participants: (cast) => turnParticipantsFrom(state, play, runControl, cast),
+  }), [playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches, runningTurnRef, runControl, play]);
   // Names resolve when a callout shows, under the pins of that moment.
   const resolveNow = useCallback((text: string) => readsNow().names().text(text), [readsNow]);
   const { announce: announceCallouts } = useModifierCalloutHost(resolveNow, (holderId, statId) =>
@@ -834,7 +842,7 @@ export const GameViewerView = ({
   const [memoriesRequest, setMemoriesRequest] = useState<MemoriesRequest | null>(null);
   const clearMemoriesRequest = useCallback(() => setMemoriesRequest(null), []);
   /** Opens Memories from anywhere in the game, on a character's diary when `diary` names one. */
-  const openMemories = useCallback((target: { diary?: string } = {}) => {
+  const openMemories = useCallback((target: { diary?: string | CharacterRef } = {}) => {
     setMemoriesRequest({ key: randomUUID(), ...target });
     if (isMobile) setMobilePanel('character');
     // eslint-disable-next-line i18next/no-literal-string -- a panel tab id, not text
@@ -1021,13 +1029,13 @@ export const GameViewerView = ({
   // show between turns — those fall through to the shared pool's samples rather than to a second set of
   // placeholder strings kept here, so the two copies can't disagree.
   // Its identity changes with the inputs the values build from, so an open preview reads again.
-  const readPreviewValues = useCallback(
-    (): TokenValues => turnReads.contextValues(),
+  const readPreview = useCallback(
+    (): LivePreview => ({ values: turnReads.contextValues(), turn: turnReads.previewTurn() }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the deps are the change signal; the module reads them itself
     [turnReads, playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches, declinedWorldPrompts],
   );
-  const subscribePreviewValues = useCallback((listener: () => void) => playStore.subscribe(listener), [playStore]);
-  useSettingsExtras({ readPreviewValues, subscribePreviewValues, toolWorld: snapshots.toolWorld });
+  const subscribePreview = useCallback((listener: () => void) => playStore.subscribe(listener), [playStore]);
+  useSettingsExtras({ readPreview, subscribePreview, toolWorld: snapshots.toolWorld });
   useHelpWorldSource(snapshots.helpToolWorld, snapshots.helpAuthoredWorld, {
     lean: 'game', game: snapshots.helpGameWorld, supporterCopy: () => supporterCopy, carriedSupporterCopy: () => playStore.get('carriedSupporterCopy'),
   });
@@ -1053,6 +1061,16 @@ export const GameViewerView = ({
   const buildDiscoverRequestRef = useRef(buildDiscoverRequest);
   buildDiscoverRequestRef.current = buildDiscoverRequest;
 
+  /** The description request for one item the story added, attached to the turn that added it. */
+  const buildDescribeItemRequest = (target: DescribeItemTarget) => itemDescriptionPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), {
+    ...emptyTurnMaterial({ action: "", effectiveAction: "", turnId: target.turnId, baseCtx: {}, destinations: [] }),
+    ctx: turnReads.contextValues(),
+    narration: target.narration,
+    subject: { name: target.name },
+  });
+  const buildDescribeItemRequestRef = useRef(buildDescribeItemRequest);
+  buildDescribeItemRequestRef.current = buildDescribeItemRequest;
+
   /** The digest request for one stored turn, attached to that turn. */
   const buildDigestRequest = (target: DigestTarget) => summaryPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), {
     ...emptyTurnMaterial({
@@ -1063,17 +1081,20 @@ export const GameViewerView = ({
   const buildDigestRequestRef = useRef(buildDigestRequest);
   buildDigestRequestRef.current = buildDigestRequest;
 
-  /** The diary request for one participant of a stored turn. It sends the entity's text as it stands,
+  /** The diary request for one participant of a stored turn, under the name its narration uses. It sends the entity's text as it stands,
    *  resolved with its owner; a name no entity backs carries none. */
   const buildDiaryRequest = (target: DiaryTarget) => {
     const at = readsNow();
     const allEntities = at.allEntities();
     const { resolveEntityText } = at.resolvers();
-    const found = findEntityByCharacterName(target.name, allEntities);
+    const participants = at.participants();
+    const character = target.character ?? refOn(participants, target.name, target.turnId);
+    const byName = () => (participants.isDeleted(target.name, target.turnId) ? undefined : findEntityByCharacterName(character.name, allEntities));
+    const found = character.id === undefined ? byName() : allEntities.find((entity) => entity.id === character.id);
     return diaryPass.buildRequest(turnReads.standalonePassInput(playStore.getSnapshot()), {
       ...emptyTurnMaterial({ action: "", effectiveAction: "", turnId: target.turnId, baseCtx: turnReads.contextValues(), destinations: [] }),
       narration: target.narration,
-      subject: { name: target.name, entity: found && resolveEntityTexts([found], resolveEntityText)[0] },
+      subject: { name: character.id === undefined ? target.name : spokenName(target.name, character.name), entity: found && resolveEntityTexts([found], resolveEntityText)[0] },
     });
   };
   const buildDiaryRequestRef = useRef(buildDiaryRequest);
@@ -1145,7 +1166,8 @@ export const GameViewerView = ({
       autosave: autosaveTurn,
       drainStatDeltas,
       dropStatDeltas,
-      dismissCommandPreview: narrationTools.onDismissCommandPreview,
+      stopCommandPreview: narrationTools.onDismissCommandPreview,
+      resetReveal: narrationToolsPort.reveal.reset,
       voiceOver: async (text) => { await generateVoiceOver({ viewStore, port: narrationToolsPort }, text); },
       prompts: playPrompts,
       reportWeather,
@@ -1250,7 +1272,7 @@ export const GameViewerView = ({
       discoverRequest: (target) => buildDiscoverRequestRef.current({
         name: target.name, turnId: target.turnId, firstPassage: target.narration,
       }),
-      describeItemRequest,
+      describeItemRequest: (target) => buildDescribeItemRequestRef.current(target),
       describeItem: (target, description) => setRuntimeItems((prev) => withItemDescription(prev, target.runtimeItemId, description)),
       diaryRequest: (target) => buildDiaryRequestRef.current(target),
       setHistory: setFullMessageHistory,
@@ -1264,11 +1286,15 @@ export const GameViewerView = ({
             : [...prev, { entity, locationId, sourceTurnId: target.turnId }],
         );
       },
+      isIntroducedAfter: (id, turnId) => isIntroducedAfter(
+        playStore.get('fullMessageHistory'), turnId, playStore.get('discoveredEntities').find(({ entity }) => entity.id === id)?.sourceTurnId,
+      ),
+      adoptIds: (history) => withAdoptedIds(history, adoptingCastFrom(playStore.getSnapshot(), play, runControl)),
       session: () => passSessionRef.current,
     });
     setPassQueue(queue);
     return () => queue.dispose();
-  }, [setFullMessageHistory, setDiscoveredEntities, setRuntimeItems, sendAiRequest]);
+  }, [setFullMessageHistory, setDiscoveredEntities, setRuntimeItems, sendAiRequest, playStore, play, runControl]);
   const setPassesRunning = useGameViewSetter('passesRunning');
   useLayoutEffect(() => {
     setPassesRunning(passQueue?.running() ?? NO_PASSES);
@@ -1291,7 +1317,7 @@ export const GameViewerView = ({
     const state = playStore.getSnapshot();
     if (!state.isWaitingForAI) settledHistoryRef.current = state.fullMessageHistory;
     return [
-      settledHistoryRef.current, state.isWaitingForAI, viewStore.get('sceneImageJob'), state.runtimeItems, ...slicesExcept(state, RUN_SLICES),
+      settledHistoryRef.current, state.isWaitingForAI, viewStore.get('sceneImageJob'), viewStore.get('idsPending'), state.runtimeItems, ...slicesExcept(state, RUN_SLICES),
       play.read(),
     ];
   }, () => {
@@ -1300,22 +1326,25 @@ export const GameViewerView = ({
     const { allEntities, readingNames, memoryNarration } = mentionNamesNow();
     passQueue?.update({
       history: settledHistory,
-      busy: state.isWaitingForAI || viewStore.get('sceneImageJob') !== null,
+      busy: state.isWaitingForAI || viewStore.get('sceneImageJob') !== null || viewStore.get('idsPending'),
       concurrent: concurrentTurnRequests,
       latestTurnFirst: awaitsModel,
       memoryDigests,
       describeCharacters,
+      describeItems: itemDescriptionPass.isDue(turnReads.standalonePassInput(state)),
       // Diaries are read only by the staged character pass.
       characterDiaries: characterDiaries && thinkingMode === "staged",
       entityNames: allEntities.map((e) => e.name),
       suppressedNames: state.suppressedCharacterNames,
+      keptNames: runControl.keptNames.current,
+      participants: turnParticipantsFrom(state, play, runControl, allEntities),
       runtimeItems: state.runtimeItems,
       readingNames,
       memoryNarration,
       textEdits: state.turnTextEdits,
     });
     turnWork.notify();
-  }, [passQueue, awaitsModel, turnReads, concurrentTurnRequests, memoryDigests, describeCharacters, characterDiaries, thinkingMode, settings.characterMentions]);
+  }, [passQueue, awaitsModel, turnReads, play, runControl, concurrentTurnRequests, memoryDigests, describeCharacters, settings.itemDescriptionPrompt, characterDiaries, thinkingMode, settings.characterMentions]);
   // DEV-only: expose window.__baseline for the test harness; its settle waits behind the pass queue's watch, which reads a settled turn.
   useBaselineTestHook(sendGameAction, runControl, viewStore, playStore);
 
@@ -1363,6 +1392,7 @@ export const GameViewerView = ({
     }
     const state = playStore.getSnapshot();
     const { fullMessageHistory, turnTextEdits } = state;
+    const participants = readsNow().participants();
     const wanted = new Map<string, string>(); // vector key → text to embed
     if (indexesMemories) {
       for (const { summary } of turnReads.parseEffectiveTurns(state, fullMessageHistory)) {
@@ -1375,7 +1405,7 @@ export const GameViewerView = ({
         if (m.role !== "assistant") continue;
         const parsed = parseTurnContent(m.content);
         if (!parsed) continue;
-        for (const text of Object.values(turnDiaries(parsed, turnTextEdits))) {
+        for (const { text } of turnDiaries(parsed, turnTextEdits, participants)) {
           const t = text?.trim();
           if (t && t.toLowerCase() !== "nothing notable") wanted.set(vectorKey(t), t);
         }
@@ -1433,7 +1463,8 @@ export const GameViewerView = ({
     const fallback = selectRegenFallback({ characterDiaries, memoryDigests });
     // Read at start: a pass that ran first may have written the digests and diaries this reads.
     const history = playStore.get('fullMessageHistory');
-    const appearances = collectAppearances(history, name, record?.sourceTurnId, playStore.get('turnTextEdits'));
+    const participants = readsNow().participants();
+    const appearances = collectAppearances(history, entity, participants, record?.sourceTurnId, playStore.get('turnTextEdits'));
 
     // The closest memories rank against who the character is now.
     const queryVec = await embedForRewrite({
@@ -1449,7 +1480,7 @@ export const GameViewerView = ({
       appearances,
       sourceTurnId: record?.sourceTurnId,
       fallback,
-      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, name, -1, playStore.get('turnTextEdits')) : undefined,
+      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, entity, -1, playStore.get('turnTextEdits'), participants) : undefined,
       semantic: queryVec && { queryVec, vectorsByKey: embedVectorsRef.current },
     });
 
@@ -1464,7 +1495,7 @@ export const GameViewerView = ({
     });
     if (signal.aborted) return null;
     return cleanDiscoveredDescription(response ?? "", name) || null;
-  }, [characterDiaries, memoryDigests, playStore, sendAiRequest]);
+  }, [characterDiaries, memoryDigests, playStore, readsNow, sendAiRequest]);
 
   const regenerateDiscoveredDescription = useCallback(
     async (entity: Entity, signal: AbortSignal): Promise<string | null | undefined> => {
@@ -1535,7 +1566,7 @@ export const GameViewerView = ({
     setSelectedStranger({ entityId, label });
   }, []);
   const closeStranger = useCallback(() => setSelectedStranger(null), []);
-  const openDiary = useCallback((name: string) => openMemories({ diary: name }), [openMemories]);
+  const openDiary = useCallback((diary: CharacterRef) => openMemories({ diary }), [openMemories]);
   const fireWeather = useCallback((kind: WeatherKind) => fireWeatherRef.current(kind), []);
   const openLocation = useCallback(() => setIsLocationModalOpen(true), []);
   const openTTS = useCallback(() => setIsTTSModalOpen(true), []);
@@ -1649,6 +1680,9 @@ export const GameViewerView = ({
         passSessionRef.current += 1;
         passQueue?.abort();
       },
+      stopCommandPreview: narrationTools.onDismissCommandPreview,
+      resetReveal: narrationToolsPort.reveal.reset,
+      stopReadAloud: () => ttsModalRef.current?.stop(),
       clearStatDeltas: statDeltas.clear,
       rebaseDots: rebaseRightDots,
       placeCast,

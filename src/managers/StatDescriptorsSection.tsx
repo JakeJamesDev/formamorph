@@ -16,8 +16,8 @@ import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { PlaceholderNameField } from '@/components/prompt/PlaceholderField';
 import { PinPopoverButton } from '@/components/editor/PinPopoverButton';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
-import { useStatEditorWorld } from '@/lib/useStatEditorWorld';
+import { usePinWorld } from '@/contexts/usePinWorld';
+import { useStatEditorText } from '@/lib/useStatEditorWorld';
 import { useEditorMode } from '@/lib/editorMode';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { activeDescriptor } from '@/lib/statContext';
@@ -173,9 +173,9 @@ export const StatDescriptorsSection = ({
   onRemoveDescriptor, onUnitChange, ownerId, linkId,
 }: StatDescriptorsSectionProps) => {
   const { t } = useTranslation('editor');
-  const { placeholders, placementLetters, placeholderOwners } = useStatEditorWorld();
+  const { placeholders, placementLetters, placeholderOwners } = useStatEditorText();
   // Off world, a pin has no rival placements to read.
-  const world = useGameDataOptional();
+  const world = usePinWorld();
   const { advanced } = useEditorMode();
   // The bar and the tips are text surfaces: a chip reads there by its name and letter, as it does in a row.
   const chipText = (text: string) => labelPlaceholders(text, placeholders, { letters: placementLetters, owners: placeholderOwners });

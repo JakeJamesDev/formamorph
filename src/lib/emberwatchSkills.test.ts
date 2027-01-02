@@ -35,11 +35,13 @@ const healthOf = (session: SkillBenchSession, name: string) => {
   const { value, min, max, regen } = session.game.traits.entityStats![idOf(name)].find((stat) => stat.id === 'health')!;
   return { value, min, max, regen };
 };
-const withHealth = (session: SkillBenchSession, name: string, value: number): SkillBenchSession => {
+const statOf = (session: SkillBenchSession, name: string, statId: string) => session.game.traits.entityStats![idOf(name)].find((stat) => stat.id === statId)!;
+const withStat = (session: SkillBenchSession, name: string, statId: string, value: number): SkillBenchSession => {
   const { traits } = session.game;
-  const own = traits.entityStats![idOf(name)].map((stat) => (stat.id === 'health' ? { ...stat, value } : stat));
+  const own = traits.entityStats![idOf(name)].map((stat) => (stat.id === statId ? { ...stat, value } : stat));
   return { ...session, game: { ...session.game, traits: { ...traits, entityStats: { ...traits.entityStats, [idOf(name)]: own } } } };
 };
+const withHealth = (session: SkillBenchSession, name: string, value: number) => withStat(session, name, 'health', value);
 const effectsOn = (session: SkillBenchSession, name: string) => (session.game.modifiers[idOf(name)] ?? []).flatMap(({ origin, endsAt }: ModifierCopy) =>
   (origin.kind === 'effect' ? [[world.effects!.find((effect) => effect.id === origin.effectId)!.name, endsAt]] : []));
 
@@ -72,6 +74,25 @@ it('gives everyone but the Cold Lights one Health, so a Skill can land on anyone
   const { entities } = playStatWorld({ stats: world.stats, statGroups: world.statGroups ?? [], entities: world.entities });
   const counts = Object.fromEntries(entities.map((entity) => [entity.name, (entity.stats ?? []).filter((stat) => stat.id === 'health').length]));
   expect(Object.keys(counts).filter((name) => counts[name] !== 1)).toEqual(['Cold Lights']);
+});
+
+describe('Emberwatch Skills that grow with a stat', () => {
+  // Low is the Skill's cost, the least it can be used with. Full is the max with starting gear: Albus is a Paladin, Hesk a Cleric, Corvin a Wizard.
+  it.each([
+    ['Smite', 'Albus', 'faith', 50, [[15, -18], [50, -25], [160, -47]]],
+    ['Lay on Hands', 'Albus', 'faith', 50, [[20, 24], [50, 30], [160, 52]]],
+    ['Mend Wounds', 'Mother Hesk', 'faith', 70, [[10, 17], [50, 25], [70, 29], [150, 45]]],
+    ['Firebolt', 'Corvin Vale', 'mana', 50, [[10, -12], [50, -20], [140, -38]]],
+  ] as const)('scales %s with %s', async (skill, user, statId, starting, amounts) => {
+    // Health 70 on the Wight's 150 leaves room for the largest heal and the largest wound, so neither is cut off.
+    const base = withHealth(play('Albus'), 'The Barrow Wight', 70);
+    const { value, max } = statOf(base, user, statId);
+    expect([value, max]).toEqual([starting, amounts.at(-1)![0]]);
+    for (const [at, change] of amounts) {
+      const after = await use(withStat(base, user, statId, at), skill, { userId: idOf(user), targetId: idOf('The Barrow Wight') });
+      expect([at, healthOf(after, 'The Barrow Wight').value - 70]).toEqual([at, change]);
+    }
+  });
 });
 
 describe('Emberwatch Skills in play', () => {

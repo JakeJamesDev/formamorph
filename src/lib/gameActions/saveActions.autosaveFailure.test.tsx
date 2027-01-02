@@ -8,7 +8,7 @@ import { GameDataProvider } from '@/contexts/GameDataContext';
 import { PlaceholderSessionProvider } from '@/contexts/PlaceholderSessionContext';
 import { STORE_NAME } from '@/components/modals/dbUtils';
 import { showErrorDetails } from '@/lib/errorDetails';
-import { failWritesOnQuota } from '@/test/quotaAbort';
+import { failWritesOnQuota, failWritesWith } from '@/test/quotaAbort';
 import { useTestGameplay, type TestGameplay } from '@/test/testGameplay';
 import { SaveActionsHost } from '@/test/saveActionsHost';
 
@@ -44,17 +44,6 @@ const Probe = ({ expose }: { expose: (g: TestGameplay) => void }) => {
   return null;
 };
 
-/** Every put into the saves store throws `error`, as a store that rejects writes does. */
-function failWritesWith(error: Error): () => void {
-  const proto = IDBObjectStore.prototype;
-  const realPut = proto.put;
-  proto.put = function put(this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
-    if (this.name === STORE_NAME) throw error;
-    return realPut.apply(this, args);
-  };
-  return () => { proto.put = realPut; };
-}
-
 /** The visible text of a toast.error call's content. */
 const toastText = (call: number): string => {
   const content = toastError.mock.calls[call][0];
@@ -78,7 +67,7 @@ describe('a failed autosave', () => {
 
   it('shows a written line with the cause in View Details on any other error', async () => {
     const live = mount();
-    restore = failWritesWith(new Error('the disk exploded'));
+    restore = failWritesWith(STORE_NAME, new Error('the disk exploded'));
     await act(async () => { await live().autosaveGame(); });
 
     expect(toastError).toHaveBeenCalledTimes(1);
@@ -93,7 +82,7 @@ describe('a failed autosave', () => {
 
   it.each([
     ['a quota error', () => failWritesOnQuota(STORE_NAME)],
-    ['any other error', () => failWritesWith(new Error('boom'))],
+    ['any other error', () => failWritesWith(STORE_NAME, new Error('boom'))],
   ])('never claims that manual saves still work after %s', async (_name, fail) => {
     const live = mount();
     restore = fail();
@@ -123,7 +112,7 @@ describe('a failed autosave', () => {
 describe('a failed manual save', () => {
   it('keeps its own message and shows no autosave line', async () => {
     const live = mount();
-    restore = failWritesWith(new Error('boom'));
+    restore = failWritesWith(STORE_NAME, new Error('boom'));
     let ok = true;
     await act(async () => { ok = await live().saveGame('slot'); });
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
 import { i18n } from '@/i18n/instance';
 import { toastError } from '@/lib/linkToast';
@@ -73,7 +73,7 @@ export function useComponentUpdates(live?: LiveWorld[]) {
 
   // The editor rebuilds `live` on every keystroke, so the check reads it rather than depending on it.
   const liveRef = useRef(live);
-  useEffect(() => { liveRef.current = live; });
+  liveRef.current = live;
 
   const checkForUpdates = useCallback(async (kind: LibraryKind, libraryId: string) => {
     try {
@@ -181,26 +181,31 @@ export function useComponentUpdates(live?: LiveWorld[]) {
     });
   }, [mounted]);
 
-  const updateDialog: ReactNode = (
-    <UpdateAvailableDialog
-      source={review?.source ?? null}
-      sourceData={review?.sourceData ?? null}
-      rows={review?.rows ?? []}
-      live={live}
-      incoming={review?.incoming}
-      onClose={() => {
-        setReview(null);
-        review?.onClosed?.();
-      }}
-    />
-  );
+  // Rebuilt only for what the dialogs show, so a host's edit redraws no closed dialog.
+  const liveNames = review ? live?.map((world) => `${world.id}:${world.name}`).join('|') : undefined;
+  const updateDialog: ReactNode = useMemo(() => {
+    void liveNames;
+    return (
+      <UpdateAvailableDialog
+        source={review?.source ?? null}
+        sourceData={review?.sourceData ?? null}
+        rows={review?.rows ?? []}
+        live={liveRef.current}
+        incoming={review?.incoming}
+        onClose={() => {
+          setReview(null);
+          review?.onClosed?.();
+        }}
+      />
+    );
+  }, [review, liveNames]);
 
-  const dialogs: ReactNode = (
+  const dialogs: ReactNode = useMemo(() => (
     <>
       {updateDialog}
       <ReplaceLibraryItemDialog ask={ask} onClose={() => setAsk(null)} />
     </>
-  );
+  ), [updateDialog, ask]);
 
   return { checkForUpdates, reviewImportedFile, updateDialog: dialogs };
 }

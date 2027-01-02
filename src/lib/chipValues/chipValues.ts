@@ -136,7 +136,7 @@ export function chipValues(scene: ChipScene): ValueLookup {
       '': (opts) => buildLocationContext(location, opts),
       sublocations: (opts) => buildSublocationsContext(location, locations, opts),
       parent: (opts) => buildParentLocationContext(location, locations, opts),
-      reachable: (opts) => buildReachableLocationsContext(location, locations, opts),
+      reachable: (opts) => buildReachableLocationsContext(location, locations, connections, opts),
       destinations: (opts) => buildDestinationsContext(location, locations, connections, opts, scene.canEnter),
       selected: (opts) => selectedLocationContext(scene, opts),
     })],
@@ -332,8 +332,12 @@ interface RosterTiers {
 }
 
 /** The ids of `records` that the scene's action or narration names. */
-const mentionedIds = ({ mention }: ChipScene, records: readonly Entity[]): string[] =>
-  (mention ? [...namedRecordIds(mention.action, records), ...namedRecordIds(mention.narration, records)] : []);
+const mentionedIds = ({ mention }: ChipScene, records: readonly Entity[]): string[] => {
+  if (!mention) return [];
+  const ids = new Set(records.map((e) => e.id));
+  const rows = [...records, ...(mention.former ?? []).filter((e) => ids.has(e.id))];
+  return [...namedRecordIds(mention.action, rows), ...namedRecordIds(mention.narration, rows)];
+};
 
 /** The Roster's tiers cut to `listedIds`, whoever a relationship pulls in, and whoever the turn names. */
 function involvedTierIds(scene: ChipScene, roster: RosterTiers, listedIds: readonly string[], pulledIds: readonly string[]): RosterTiers {
@@ -415,7 +419,7 @@ const isEmptyScope = (text: string) => !text || text === NONE_PLACEHOLDER;
  *  summary marked not here. With no selection, Current at the token's options, then Sub and Reachable as
  *  summaries (names under Name content) marked not here. */
 function selectedLocationContext(scene: ChipScene, opts: ContextOpts): string {
-  const { location, locations, selection } = scene;
+  const { location, locations, connections, selection } = scene;
   if (selection) {
     const others = selection.records.flatMap((r) => {
       const place = r.kind === 'location' && r.id !== location?.id ? locations.find((l) => l.id === r.id) : undefined;
@@ -423,7 +427,7 @@ function selectedLocationContext(scene: ChipScene, opts: ContextOpts): string {
     });
     const selectedIds = new Set(selection.records.map((r) => r.id));
     const leftOut = selection.oneLiners
-      ? nearbyPlaceList(location, locations).filter((l) => l.id !== location?.id && !selectedIds.has(l.id)).map((l) => ({ ...l, aiSummary: oneLineSummary(l) }))
+      ? nearbyPlaceList(location, locations, connections).filter((l) => l.id !== location?.id && !selectedIds.has(l.id)).map((l) => ({ ...l, aiSummary: oneLineSummary(l) }))
       : [];
     const parts = [
       buildLocationContext(location, { format: opts.format }),
@@ -436,7 +440,7 @@ function selectedLocationContext(scene: ChipScene, opts: ContextOpts): string {
   return textOf(joinScopeRuns([
     buildLocationContext(location, opts),
     buildSublocationsContext(location, locations, outerOpts),
-    buildReachableLocationsContext(location, locations, outerOpts),
+    buildReachableLocationsContext(location, locations, connections, outerOpts),
   ].map((part) => runs(part)), opts));
 }
 

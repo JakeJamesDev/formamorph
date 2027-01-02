@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { ItemIconPicker } from '@/components/ItemIconPicker';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { fieldFrame } from '@/lib/historyField';
@@ -16,7 +16,8 @@ export const itemIconInfo = (): string => i18n.t(($) => $.editor.itemIconField.i
 /** What an item shows on the doll and in rows. Auto stores nothing, so picking it removes the value. */
 export function ItemIconField({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) {
   const { t } = useTranslation('editor');
-  const { slots, placeholders } = useGameData();
+  const slots = useAuthoredWorld('slots');
+  const placeholders = useDerivedWorld('allPlaceholders');
   const labelId = useId();
   const withLabels = (text: string) => labelPlaceholders(text, placeholders);
   return (

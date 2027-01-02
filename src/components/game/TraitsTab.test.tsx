@@ -334,7 +334,7 @@ describe('a gated trait in play', () => {
     expect(screen.getByRole('checkbox', { name: 'Switch on Paladin' })).toBeEnabled();
   });
 
-  it('opens once its requirement is held, saying what unlocked it', () => {
+  it('opens once its Condition is held, saying what unlocked it', () => {
     renderTraits(TRAITS, [], ['t-paladin']);
     openDisabled('Global');
     expect(screen.getByRole('checkbox', { name: 'Switch on Plate Armor' })).toBeEnabled();
@@ -427,7 +427,7 @@ describe('entity nodes in the traits tab', () => {
     expect(view.props.onToggleTrait).toHaveBeenCalledWith('t-tamed', false, 'e-ash', 'Ash');
   });
 
-  it('locks an owned trait whose requirement the player lacks', () => {
+  it('locks an owned trait whose Condition the player lacks', () => {
     withAsh();
     fireEvent.click(within(section('Ash')).getByRole('button', { name: /^Disabled/ }));
     expect(screen.getByRole('checkbox', { name: 'Switch on Loyal' })).toBeDisabled();
@@ -802,7 +802,7 @@ describe('a Hidden trait', () => {
     expect(screen.queryByText(/Lost Name/)).toBeNull();
   });
 
-  it('opens a trait with no line when only a Hidden requirement holds', () => {
+  it('opens a trait with no line when only a Hidden Condition holds', () => {
     renderTraits(TRAITS, GROUPS, ['t-paladin', 't-lost', 't-bond', 't-omen']);
     openDisabled('Global');
     expect(screen.getByRole('checkbox', { name: 'Switch on Veil' })).toBeEnabled();

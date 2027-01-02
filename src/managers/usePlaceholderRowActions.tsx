@@ -1,9 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderCalls, usePlaceholderCopiesInUse, usePlaceholderLists, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { isUntouchedCopy } from '@/lib/blueprintCopies';
 import { remintPlaceholderDef } from '@/lib/placeholders';
 import { placeholderOwnerRef, type PlaceholderHome, type PlaceholderOwnerRef } from '@/lib/placeholderHomes';
@@ -34,6 +34,35 @@ export interface PlaceholderRowRules {
   removeBlocked?: string;
 }
 
+/** Holds the placeholder waiting on a delete, so asking redraws the dialog and nothing around it. */
+function PlaceholderDeleteDialog({ askRef, onRemove }: {
+  askRef: Ref<(row: PlaceholderTreeRow) => void>;
+  onRemove: (id: string, parentId: string | null) => void;
+}) {
+  const { t } = useTranslation('editor');
+  const placeholders = usePlaceholders();
+  const [pendingDelete, setPendingDelete] = useState<PlaceholderTreeRow | null>(null);
+  useImperativeHandle(askRef, () => setPendingDelete, []);
+  // What goes with it, which the confirmation names.
+  const doomed = useMemo(
+    () => (pendingDelete ? ownedDescendants(placeholders, pendingDelete.placeholder.id) : []),
+    [placeholders, pendingDelete],
+  );
+  return (
+    <ConfirmDialog
+      open={!!pendingDelete}
+      onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+      title={t(($) => $.editor.usePlaceholderRowActions.deleteTitle, { name: pendingDelete?.placeholder.name ?? '' })}
+      description={t(($) => $.editor.usePlaceholderRowActions.deleteAlsoOwns, { names: formatList(doomed.map((p) => p.name), 'unit') })}
+      onConfirm={() => {
+        if (pendingDelete) onRemove(pendingDelete.placeholder.id, pendingDelete.holderId);
+        setPendingDelete(null);
+      }}
+      onCancel={() => setPendingDelete(null)}
+    />
+  );
+}
+
 /**
  * The actions a placeholder row offers wherever it is drawn: delete (with the confirmation that names what
  * goes with it), remove a reference, and duplicate. `dialog` is the confirmation; the caller renders it.
@@ -45,13 +74,11 @@ export function usePlaceholderRowActions({ selectedId, onSelect, openDuplicate }
   openDuplicate?: (rowId: string, sourceId: string) => void;
 }) {
   const { t } = useTranslation('editor');
-  const { placeholders, setPlaceholders, removePlaceholder, lists, copiesInUse } = usePlaceholderStore();
-  // The placeholder a delete is waiting on, held so the confirmation can name what goes with it.
-  const [pendingDelete, setPendingDelete] = useState<PlaceholderTreeRow | null>(null);
-  const doomed = useMemo(
-    () => (pendingDelete ? ownedDescendants(placeholders, pendingDelete.placeholder.id) : []),
-    [placeholders, pendingDelete],
-  );
+  const placeholders = usePlaceholders();
+  const lists = usePlaceholderLists();
+  const copiesInUse = usePlaceholderCopiesInUse();
+  const { setPlaceholders, removePlaceholder } = usePlaceholderCalls();
+  const askRef = useRef<(row: PlaceholderTreeRow) => void>(null);
 
   /** Delete a placeholder, plus the value its parent placeholder held it through — a value pointing at something just
    *  deleted on purpose is a red `?` nobody asked for. A top-level row has no parent placeholder and only goes itself. */
@@ -73,7 +100,7 @@ export function usePlaceholderRowActions({ selectedId, onSelect, openDuplicate }
     }
     // Nothing else goes with it, so there is nothing to warn about.
     if (!ownedDescendants(placeholders, placeholder.id).length) remove(placeholder.id, holderId);
-    else setPendingDelete(node);
+    else askRef.current?.(node);
   };
 
   const duplicate = (row: PlaceholderTreeRow) => {
@@ -128,19 +155,7 @@ export function usePlaceholderRowActions({ selectedId, onSelect, openDuplicate }
     };
   };
 
-  const dialog: ReactNode = (
-    <ConfirmDialog
-      open={!!pendingDelete}
-      onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
-      title={t(($) => $.editor.usePlaceholderRowActions.deleteTitle, { name: pendingDelete?.placeholder.name ?? '' })}
-      description={t(($) => $.editor.usePlaceholderRowActions.deleteAlsoOwns, { names: formatList(doomed.map((p) => p.name), 'unit') })}
-      onConfirm={() => {
-        if (pendingDelete) remove(pendingDelete.placeholder.id, pendingDelete.holderId);
-        setPendingDelete(null);
-      }}
-      onCancel={() => setPendingDelete(null)}
-    />
-  );
+  const dialog: ReactNode = <PlaceholderDeleteDialog askRef={askRef} onRemove={remove} />;
 
   return { rowRules, dialog };
 }

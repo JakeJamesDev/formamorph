@@ -11,7 +11,7 @@ import { resolveEntityTexts } from '@/lib/resolveWorldNames';
 import { addSceneImage, removeSceneImage, sceneDrawTags, setSceneTags } from '@/lib/sceneImages';
 import { composeSceneTags, pickSceneCast, splitTags, stripPlaces, type SceneCharacter } from '@/lib/sceneTags';
 import { pageAssistantIndex, pageOn, MESSAGES_PER_PAGE } from '@/lib/turnHistory';
-import { parseTurnContent } from '@/lib/turnDigest';
+import { parseTurnContent, participantsNow } from '@/lib/turnDigest';
 import { sceneTagsPass } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial, type TurnPlanInput } from '@/lib/turnPipeline/turnPlan';
 import type { FamilyShape } from './familyShape';
@@ -37,7 +37,7 @@ type Settings = ReturnType<typeof useSettings>;
 /** The settings the family reads: the image provider's own and the tag pass's. */
 export type SceneImageSettings = Parameters<typeof buildImageRequest>[0] & Pick<
   Settings,
-  'imageGenDisabled' | 'imageTagPrompt' | 'imageCleanTags' | 'imageProvider' | 'imageModel' | 'imageLandscapeWidth' | 'imageLandscapeHeight'
+  'imageGenDisabled' | 'imageTagPrompt' | 'imageTagUserPrompt' | 'imageCleanTags' | 'imageProvider' | 'imageModel' | 'imageLandscapeWidth' | 'imageLandscapeHeight'
 >;
 
 /** A request the tag pass sends. */
@@ -129,12 +129,14 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
     if (cached !== undefined && !fresh) return cached;
     const description = (subject.aiDescription || subject.playerDescription || subject.description || '').trim();
     if (!description) return '';
+    const settings = port.settings();
+    // An empty tag prompt sends nothing. Nothing is cached, so a filled prompt tags this subject later.
+    if (!settings.imageTagPrompt) return cached ?? '';
     try {
       // The name is left out: sent one, the model answers with it, and no image model knows a person's name.
-      const settings = port.settings();
       const tags = await port.buildImagePrompt(
         { description, kind },
-        { snapshot: port.aiSnapshot(), tagPrompt: settings.imageTagPrompt, cleanTags: settings.imageCleanTags, signal },
+        { snapshot: port.aiSnapshot(), tagPrompt: settings.imageTagPrompt, userPrompt: settings.imageTagUserPrompt, cleanTags: settings.imageCleanTags, signal },
       );
       const cleaned = scrub ? scrub(tags) : tags;
       derived.set(subject.id, cleaned);
@@ -197,6 +199,8 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
   /** Draws one turn. Tag writes go through the turn id; the image write is guarded by the abort signal. */
   const runJob = async (job: SceneJob): Promise<void> => {
     const { turnId, signal } = job;
+    // A load or a newer draw takes the card over; a provider can still report after its abort.
+    const holdsCard = () => run.sceneImageAbort.current?.signal === signal;
     viewStore.set('sceneImageProgress', null);
     viewStore.set('sceneImagePreview', null);
     try {
@@ -223,6 +227,7 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
         ...opts,
         signal,
         onProgress: (p) => {
+          if (!holdsCard()) return;
           viewStore.set('sceneImageProgress', p.progress);
           // The live frame the local providers stream, so the picture is visibly forming.
           if (p.preview) viewStore.set('sceneImagePreview', p.preview);
@@ -231,13 +236,15 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
       if (signal.aborted) return;
       playStore.set('sceneImages', (prev) => addSceneImage(prev, turnId, dataUrl));
     } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return;
+      if (signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
       port.notify({ kind: 'failed', tagsOnly: !!job.tagsOnly, error });
       logSystem(job.tagsOnly ? i18n.t(($) => $.play.gameView.log.sceneTagsFailed) : i18n.t(($) => $.play.gameView.log.sceneImageFailed));
     } finally {
-      viewStore.set('sceneImageJob', null);
-      viewStore.set('sceneImageProgress', null);
-      viewStore.set('sceneImagePreview', null);
+      if (holdsCard()) {
+        viewStore.set('sceneImageJob', null);
+        viewStore.set('sceneImageProgress', null);
+        viewStore.set('sceneImagePreview', null);
+      }
     }
   };
 
@@ -246,8 +253,9 @@ export const sceneImageOver = (deps: SceneImageDeps): SceneImageFamily => {
     const stored = playStore.get('fullMessageHistory').find((m) => m.role === 'assistant' && parseTurnContent(m.content)?.turnId === turnId);
     const turn = stored ? parseTurnContent(stored.content) : null;
     if (!turn) return null;
+    const past = reads().participants();
     return {
-      turnId, narration: turn.narration ?? '', participants: turn.entities ?? [], locationId: turn.locationId, playerInFrame: turn.playerInFrame,
+      turnId, narration: turn.narration ?? '', participants: participantsNow(turn, past), locationId: turn.locationId, playerInFrame: turn.playerInFrame,
       tagsOnly: opts.tagsOnly, tags: sceneDrawTags(opts, turn.sceneTags),
     };
   };

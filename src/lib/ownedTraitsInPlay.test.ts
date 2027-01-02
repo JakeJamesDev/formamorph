@@ -495,7 +495,7 @@ describe('the library entities in play', () => {
     expect(inPlayLibrary(world, persona, addedCharacters(discovered)).map((e) => e.id)).toEqual(['lib-wren', 'copy-moss']);
   });
 
-  it("binds the library persona's and the added characters' requirements to the world by name", () => {
+  it("binds the library persona's and the added characters' Conditions to the world by name", () => {
     const [wren, moss] = inPlayLibrary(world, persona, [added]);
     expect(wren.traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }]);
     expect(moss.traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }]);

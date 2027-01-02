@@ -47,12 +47,21 @@ export function mergeWorldWrites(earlier: WorldWrites | undefined, later: WorldW
   };
 }
 
-/** `writes` without their Effect writes; undefined when nothing else is left. */
-export function withoutEffects(writes: WorldWrites | undefined): WorldWrites | undefined {
-  if (!writes?.effects) return writes;
-  const { effects: _landed, ...rest } = writes;
+/** `writes` without those under `key`; undefined when nothing else is left. */
+function without(writes: WorldWrites | undefined, key: keyof WorldWrites): WorldWrites | undefined {
+  if (writes?.[key] === undefined) return writes;
+  const { [key]: _landed, ...rest } = writes;
   return Object.keys(rest).length ? rest : undefined;
 }
+
+/** `writes` without their Effect writes. */
+export const withoutEffects = (writes: WorldWrites | undefined) => without(writes, 'effects');
+
+/** `writes` without the weather they set. */
+export const withoutWeather = (writes: WorldWrites | undefined) => without(writes, 'weather');
+
+/** `writes` without the minutes they advanced. */
+export const withoutMinutes = (writes: WorldWrites | undefined) => without(writes, 'minutes');
 
 /** The base Bodies `writes` set, by owner key; the last write to an owner wins. Undefined when it sets none. */
 export function baseWritesOf(writes: WorldWrites | undefined): Record<string, BodyPick> | undefined {

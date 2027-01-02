@@ -817,6 +817,22 @@ describe('pinSourcesOfKind — what the add and re-aim pickers offer', () => {
   });
 });
 
+describe('PIN_KINDS — the source kinds the Add picker lists', () => {
+  it('names every kind when its module loads before the catalog starts', async () => {
+    vi.resetModules();
+    try {
+      const { i18n } = await import('@/i18n/instance');
+      const { PIN_KINDS } = await import('./placeholderPins');
+      expect(i18n.isInitialized).toBeFalsy();
+      await import('@/test/i18nSetup');
+      expect(PIN_KINDS.map((k) => k.label)).toEqual(['Stat Descriptor', 'Location', 'Trait', 'World Option', 'Placeholder Value']);
+      expect(PIN_KINDS.every((k) => k.empty)).toBe(true);
+    } finally {
+      vi.resetModules();
+    }
+  });
+});
+
 describe('pins on blueprints — only blueprint-side sources name a blueprint, and none names a copy', () => {
   const garb: Placeholder = {
     id: 'garb', name: 'Garb', groupId: 'bp',

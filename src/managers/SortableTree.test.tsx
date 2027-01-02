@@ -53,6 +53,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
     removeEntityGroup: vi.fn(),
   }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 
 const NAMES = ['Ada', 'Bram', 'Cyn', 'Dov', 'Eli', 'Fay'];
 

@@ -42,7 +42,7 @@ const turnOf = (effect: Effect, over: Partial<FlatStatCodeTurn> = {}): StatCodeT
     { id: 'mira', stats: [grit(50)], enabled: {}, previous: [], regenApplied: {} },
     { id: 'rook', stats: [grit(20)], enabled: {}, previous: [], regenApplied: {} },
   ],
-  effects: { authored: [effect], ledger: { mira: [{ copyId: 'c', origin: { kind: 'effect' as const, effectId: 'poison' }, startedAt: 0, values: {} }] }, now: 3 },
+  effects: { authored: [effect], ledger: { mira: [{ copyId: 'c', origin: { kind: 'effect' as const, effectId: 'poison' }, startedAt: 0, values: {} }] } },
   statNameOf: (s) => s.name, traitNameOf: (t) => t.name, timing: 'eachTurn', ...over,
 });
 
@@ -84,7 +84,7 @@ describe('runEffectTick', () => {
 
   it('lists an Effect write its self verb makes, to land through the settle', async () => {
     const out = await run(poison('self.remove(owner);'), { kind: 'entity', id: 'rook' });
-    expect(out.result?.worldWrites?.effects).toEqual([{ kind: 'remove', effectId: 'poison', holder: { kind: 'entity', id: 'rook' } }]);
+    expect(out.result?.worldWrites?.effects).toEqual([{ kind: 'remove', effectId: 'poison', holder: { kind: 'entity', id: 'rook' }, itemCallsBefore: 0 }]);
   });
 
   it('runs one Effect\'s scripts in their order, stored order without one', async () => {

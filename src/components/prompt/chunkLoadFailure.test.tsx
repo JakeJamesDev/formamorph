@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { CodeArea } from './CodeArea';
 import { HighlightedCode } from './HighlightedCode';
 import { STAT_CODE_SURFACE } from '@/lib/statCodeSurface';
+import { waitSoon } from '@/test/waitSoon';
 
 /**
  * Both chunks load on demand, so a dropped connection fails the import. The plain text stays, and the
@@ -23,14 +24,14 @@ describe('a code chunk that fails to load', () => {
   it('leaves the plain text field in place of the editor', async () => {
     render(<CodeArea value="return 1;" onChange={() => {}} ariaLabel="Stat code" surface={STAT_CODE_SURFACE} />);
 
-    await vi.waitFor(() => expect(failedLoads()).toHaveLength(1));
+    await waitSoon(() => expect(failedLoads()).toHaveLength(1));
     expect(screen.getByRole('textbox', { name: 'Stat code' })).toHaveValue('return 1;');
   });
 
   it('leaves highlighted code as plain text', async () => {
     render(<HighlightedCode code="return 1;" />);
 
-    await vi.waitFor(() => expect(failedLoads()).toHaveLength(1));
+    await waitSoon(() => expect(failedLoads()).toHaveLength(1));
     expect(screen.getByText('return 1;').tagName).toBe('PRE');
   });
 });

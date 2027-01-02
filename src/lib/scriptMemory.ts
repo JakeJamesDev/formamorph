@@ -3,7 +3,8 @@
 
 import type { AITurnResult } from '@/types';
 import type { MemoryNote } from './memoryOverrides';
-import { keepingTurns, nameKey, type NamedWrite } from './namedMemories';
+import { nameKey } from './nameKey';
+import { keepingTurns, type NamedWrite } from './namedMemories';
 import { isScriptPinOf, nextPinIndex, pinId, pinIndexOf, pinsOfTurn } from './scriptPins';
 import { fieldsWith, remadeWrites, undoMemory, type MemoryFields, type MemoryRowChange, type RowState } from './memoryUndo';
 import type { MemoryWrite, WorldWrites } from './statCodeExecutor';

@@ -3,6 +3,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { currentCustomMascots } from '@/components/formaquestion/useHelpSettings';
 import { i18n } from '@/i18n/instance';
 import { probeAutoBackupInWorker, writeAutoBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { toastError } from '@/lib/linkToast';
@@ -23,6 +24,7 @@ function readFailure(): BackupFailure | null {
         message: stored.message,
         ...(stored.deleting === true && { deleting: true }),
         ...(typeof stored.skipped === 'number' && { skipped: stored.skipped }),
+        ...(typeof stored.interrupted === 'number' && { interrupted: stored.interrupted }),
       }
       : null;
   } catch {
@@ -103,7 +105,8 @@ export function getAutoBackup(): AutoBackup | null {
       bridge: platform.key,
       autoBackup: createAutoBackup({
         target: platform.make(),
-        build: writeAutoBackupInWorker,
+        // Read here, so each attempt takes the Mascots of its own moment.
+        build: (exportedAt, sink, leaveOut) => writeAutoBackupInWorker(exportedAt, sink, leaveOut, currentCustomMascots()),
         probe: probeAutoBackupInWorker,
         now: Date.now,
         failures: { read: readFailure, write: writeFailure },

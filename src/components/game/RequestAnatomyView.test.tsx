@@ -43,6 +43,18 @@ describe('RequestAnatomyView', () => {
     expect(within(region('Messages')).queryByText(/You are the narrator/)).toBeNull();
   });
 
+  it('shows the JSON shape in its own region after the messages, with nothing in it to click', () => {
+    const schema = { type: 'object' as const, properties: { Calm: { type: 'integer' as const } }, required: ['Calm'], additionalProperties: false as const };
+    const { container, rerender } = render(<RequestAnatomyView blocks={BLOCKS} responseSchema={{ name: 'stats', schema }} mode="chips" onJump={() => {}} />);
+    const shape = region('JSON Reply Shape');
+    expect(shape.querySelector('pre')!.textContent).toBe(JSON.stringify(schema, null, 2));
+    expect(within(shape).getByText('Sent as a request setting, not a message')).toBeInTheDocument();
+    expect(within(shape).queryAllByRole('button')).toEqual([]);
+    expect([...container.querySelectorAll('section')].at(-1)).toBe(shape);
+    rerender(<RequestAnatomyView blocks={BLOCKS} mode="chips" />);
+    expect(screen.queryByRole('heading', { name: 'JSON Reply Shape' })).toBeNull();
+  });
+
   it('names each authored run by the editor that owns it', () => {
     render(<RequestAnatomyView blocks={BLOCKS} mode="resolved" />);
     for (const label of ['System Prompt', 'Recap Message', 'Now Message']) {
@@ -444,6 +456,21 @@ describe('RequestAnatomyView chip jumps', () => {
     expect(await screen.findByText('Show this chip in the System Prompt')).toBeVisible();
   });
 
+  it.each([
+    ['skills', '<SKILLS>', 'Skills Message'], ['inline-plan', '<SKILLS>', 'Inline Plan Message'], ['turn-plan', '<TURN PLAN>', 'Turn Plan Message'],
+  ] as const)('names the field of a %s run and of its chip', async (source, chip, field) => {
+    const blocks = [block('user', [{ text: 'Keep to this: ', source }, { text: 'Bram waits.', source, chip }])];
+    const tipOf = async (mode: 'chips' | 'resolved', text: string) => {
+      const { unmount } = render(<RequestAnatomyView blocks={blocks} mode={mode} type="narration" onJump={() => {}} />, { wrapper: TooltipProvider });
+      await userEvent.hover(screen.getAllByText(text)[0]);
+      const tip = (await screen.findAllByText(new RegExp(`the ${field}`)))[0].textContent;
+      unmount();
+      return tip;
+    };
+    expect(await tipOf('resolved', 'Keep to this:')).toContain(field);
+    expect(await tipOf('chips', chip === '<SKILLS>' ? 'Skills' : 'Turn Plan')).toBe(`Show this chip in the ${field}`);
+  });
+
   it('is reachable and activatable from the keyboard', () => {
     const jumps: unknown[] = [];
     render(<RequestAnatomyView blocks={BLOCKS} mode="chips" type="narration" onJump={(t) => jumps.push(t)} />);
@@ -456,24 +483,24 @@ describe('RequestAnatomyView chip jumps', () => {
 
   it('sends an assembled chip to the anatomy of the prompt that wrote its content', async () => {
     const jumps: unknown[] = [];
-    const blocks = [block('user', [{ text: 'the plan', contextLabel: 'turn-plan' }])];
+    const blocks = [block('user', [{ text: 'what happened', contextLabel: 'condensed' }])];
     render(<RequestAnatomyView blocks={blocks} mode="chips" type="narration" onJump={(t) => jumps.push(t)} />, { wrapper: TooltipProvider });
-    const chip = screen.getByRole('button', { name: CONTEXT_LABELS['turn-plan'] });
+    const chip = screen.getByRole('button', { name: CONTEXT_LABELS.condensed });
     await userEvent.hover(chip);
-    expect(await screen.findByText(/open the Planning prompt/)).toBeVisible();
+    expect(await screen.findByText(/open the Summaries prompt/)).toBeVisible();
     fireEvent.click(chip);
     // No surface: the destination is that prompt's hub, not one of its editors.
-    expect(jumps).toEqual([{ tab: 'thinking' }]);
+    expect(jumps).toEqual([{ tab: 'summary' }]);
   });
 
   it('leaves an assembled chip nobody wrote inert', () => {
     const blocks = [block('user', [
       { text: 'I take the map.', contextLabel: 'action' },
       { text: '\n\n', glue: true },
-      { text: 'plan on', contextLabel: 'mode-directive' },
+      { text: 'The dock is damp.', contextLabel: 'past-narration' },
     ])];
     render(<RequestAnatomyView blocks={blocks} mode="chips" type="narration" onJump={() => {}} />);
-    for (const label of ['action', 'mode-directive'] as const) {
+    for (const label of ['action', 'past-narration'] as const) {
       expect(screen.getByText(CONTEXT_LABELS[label]).closest('button')).toBeNull();
     }
   });

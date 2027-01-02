@@ -52,7 +52,10 @@ describe('a clipped name', () => {
     const realStyle = window.getComputedStyle.bind(window);
     const style = vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
       const computed = realStyle(el);
-      return new Proxy(computed, { get: (target, key) => (key === 'lineHeight' ? '20px' : Reflect.get(target, key)) });
+      return new Proxy(computed, { get: (target, key) => {
+        const value: unknown = key === 'lineHeight' ? '20px' : Reflect.get(target, key);
+        return typeof value === 'function' ? value.bind(target) : value;
+      } });
     });
     try {
       setup();

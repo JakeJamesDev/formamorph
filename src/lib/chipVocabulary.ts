@@ -1,7 +1,7 @@
 import { randomUUID } from "@/lib/uuid";
 import { i18n } from '@/i18n/instance';
 import { createContext, useMemo } from 'react';
-import { usePlaceholderStoreOptional } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderCallsOptional, usePlaceholderListsSelect, usePlaceholderStoreOwner, usePlaceholderStoreOwners } from '@/contexts/placeholderStoreHooks';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
 import {
   chipPathName, EMPTY_LETTERS, foldSeparators, labelPlaceholders, ownerPrefix, OWNER_NAME_SEPARATOR,
@@ -265,12 +265,12 @@ export function promptVocabulary(palette: PromptVariable[]): ChipVocabulary {
     },
     header: (t) => {
       const v = variableForToken(t);
-      return v ? splitToken(t)?.header ?? '' : null;
+      return v && !v.wholeText ? splitToken(t)?.header ?? '' : null;
     },
     setHeader: (t, header) => {
       const v = variableForToken(t);
       const parts = splitToken(t);
-      if (!parts || !v) return t;
+      if (!parts || !v || v.wholeText) return t;
       return joinToken({ ...parts, header });
     },
     headerBoundaries: (t) => {
@@ -630,14 +630,32 @@ export function placeholderVocabulary(
   };
 }
 
-/** The entity or book `ownerId` names in `lists`, kept by identity while its id and name hold, so a
- *  keystroke elsewhere in the world does not rebuild every chip field's vocabulary. */
-export function useOwnerScope(lists: PlaceholderHomesWorld | undefined, ownerId: string | undefined): PlaceholderOwnerRef | undefined {
-  const found = lists && ownerId ? placeholderOwnerRef(lists, ownerId) : undefined;
-  const kind = found?.kind;
-  const id = found?.id;
-  const name = found?.name;
-  return useMemo(() => (kind && id && name !== undefined ? { kind, id, name } : undefined), [kind, id, name]);
+/** The entity or book `ownerId` names in the bound store's lists, kept by identity while its id and name hold, so
+ *  a keystroke elsewhere in the world neither redraws the field nor rebuilds its vocabulary. */
+export function useOwnerScope(ownerId: string | undefined): PlaceholderOwnerRef | undefined {
+  const key = usePlaceholderListsSelect((lists) => {
+    const found = ownerId ? placeholderOwnerRef(lists, ownerId) : undefined;
+    return found && JSON.stringify([found.kind, found.id, found.name]);
+  });
+  return useMemo(() => {
+    if (!key) return undefined;
+    const [kind, id, name] = JSON.parse(key) as [PlaceholderOwnerRef['kind'], string, string];
+    return { kind, id, name };
+  }, [key]);
+}
+
+// One walk for each state of the lists, however many fields ask.
+const blueprintKeys = new WeakMap<PlaceholderHomesWorld, string>();
+const blueprintKey = (lists: PlaceholderHomesWorld): string => {
+  let key = blueprintKeys.get(lists);
+  if (key === undefined) blueprintKeys.set(lists, key = JSON.stringify([...blueprintIds(lists)]));
+  return key;
+};
+
+/** The world's blueprint ids, kept by identity while they hold, or undefined where the store has no lists. */
+export function useBlueprintIds(): ReadonlySet<string> | undefined {
+  const key = usePlaceholderListsSelect(blueprintKey);
+  return useMemo(() => (key === undefined ? undefined : new Set(JSON.parse(key) as string[])), [key]);
 }
 
 /**
@@ -657,30 +675,29 @@ export function usePlaceholderChipVocabulary(
    *  vocabulary serves no one field (the palette strip), so it refuses no blueprint. */
   { builtins = false, trait, anyField = false }: { builtins?: boolean; trait?: { owned: boolean }; anyField?: boolean } = {},
 ): ChipVocabulary {
-  const store = usePlaceholderStoreOptional();
+  const calls = usePlaceholderCallsOptional();
   const letters = usePlacementLetters();
-  const onRename = store?.updatePlaceholder;
-  const onCreate = store?.addPlaceholder;
-  const owners = store?.owners;
-  const lists = store?.lists;
-  const groups = lists?.placeholderGroups;
-  const setPlaceholders = store?.setPlaceholders;
+  const onRename = calls?.updatePlaceholder;
+  const onCreate = calls?.addPlaceholder;
+  const owners = usePlaceholderStoreOwners();
+  const groups = usePlaceholderListsSelect((lists) => lists.placeholderGroups);
+  const setPlaceholders = calls?.setPlaceholders;
   const onPromote = useMemo(
     () => setPlaceholders && ((id: string) => setPlaceholders((prev) => promotePlaceholder(prev, id))),
     [setPlaceholders],
   );
-  const scope = useOwnerScope(lists, ownerId);
+  const scope = useOwnerScope(ownerId);
   const traitOwned = trait?.owned;
-  const blueprints = useMemo(() => (lists ? blueprintIds(lists) : NO_IDS), [lists]);
-  const refusesBlueprints = useMemo(() => {
-    if (!lists || anyField) return false;
+  const blueprints = useBlueprintIds() ?? NO_IDS;
+  const refusesBlueprints = !!usePlaceholderListsSelect((lists) => {
+    if (anyField) return false;
     // An owner that is no entity or book is a placeholder: these are its values.
-    const field: ChipField = ownerId && !scope ? { kind: 'values', placeholderId: ownerId }
+    const field: ChipField = ownerId && !placeholderOwnerRef(lists, ownerId) ? { kind: 'values', placeholderId: ownerId }
       : traitOwned !== undefined ? { kind: 'trait', owned: traitOwned } : { kind: 'text' };
     return !acceptsBlueprintChips(field, lists);
-  }, [lists, ownerId, scope, traitOwned, anyField]);
+  });
   // Off-world, the store says whose item it is; a field naming another owner (a value list) is not its.
-  const bound = store?.owner;
+  const bound = usePlaceholderStoreOwner();
   const ownerKind = scope?.kind ?? (bound && (!ownerId || ownerId === bound.id) ? bound.kind : undefined);
   return useMemo(
     () => placeholderVocabulary(placeholders, {

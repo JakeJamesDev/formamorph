@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { locationImages, migrateLocationImages } from './locationImages';
 import { migrateWorld } from './version';
-import type { GalleryImage, TraitRequirementRow } from '@/types';
+import type { GalleryImage, Requirement } from '@/types';
 
-const HURT: TraitRequirementRow[] = [{ all: [{ kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'percent' }] }];
+const HURT: Requirement[] = [{ all: [{ kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'percent' }] }];
 
 describe('locationImages', () => {
   it('reads the gallery, wrapping data strings and dropping blanks', () => {

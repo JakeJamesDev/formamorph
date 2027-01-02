@@ -10,22 +10,8 @@ import {
   type MergeItem,
   type MergeProgress,
 } from './engine';
-import { appendedSaveOrders, importedSave } from './saveOrder';
+import { appendedSaveOrders } from './saveOrder';
 import type { SaveMeta } from '@/lib/saveOrdering';
-import type { SaveRecord } from '@/types';
-
-describe('importedSave', () => {
-  const record = (isAutosave?: boolean) => ({ id: 's', name: 's', ...(isAutosave ? { isAutosave } : {}) }) as unknown as SaveRecord;
-
-  it('lands a new AppData autosave as an ordinary save', () => {
-    expect(importedSave(record(true), undefined).isAutosave).toBeUndefined();
-  });
-
-  it("keeps the folder copy's autosave flag on a replaced save", () => {
-    expect(importedSave(record(false), record(true)).isAutosave).toBe(true);
-    expect(importedSave(record(true), record(false)).isAutosave).toBeUndefined();
-  });
-});
 
 const OLD = '2026-01-01T00:00:00.000Z';
 const NEW = '2026-06-01T00:00:00.000Z';

@@ -301,7 +301,7 @@ While Size or Soft Edge changes, its value shows over the slider. On a touch scr
 | **AI-Facing Summary** | Only in prompt slots that ask for the short form |
 | **Player-Facing Description** | Only with scene images on, when **Image Tags** and the **AI-Facing Description** are both blank: the AI turns it into image tags |
 | **Image Tags** | Not to the text AI. Sent to the image generator for [scene images](Image-Generation#scene-images). |
-| Nesting | As the **Sublocations** and **Reachable Locations** blocks, and the parent's name in the default *Now you are at* line |
+| Nesting and Connections | As the **Sublocations** and **Reachable Locations** blocks, and the parent's name in the default *Now you are at* line. **Reachable Locations** lists each place one step away. |
 | **Travel Hint** | Yes, beside the place it leads to, when that place is one step away |
 | **Known Here** | Yes, in the **Entities** block of the default narration prompt. See [Entities](#entities). |
 | Background image, ambient sound, the starting checkbox | Never |
@@ -312,7 +312,7 @@ The default prompt gives the **narrator** the current location in full. It gives
 
 > 💡 **The player reads only the Player-Facing Description, and the AI reads only the AI-Facing fields.** Put a secret in the AI-Facing Description.
 
-**Generate summary** beside **AI-Facing Summary** writes a draft from your AI-Facing Description. It is a ✨ icon button, and its tooltip reads "Generate summary from the description". **Generate player-facing description** and **Generate AI-facing description**, ✨ icon buttons beside the two descriptions, draft each one from the other. A blank summary is fine. The game uses the full description in its place.
+**Generate summary** beside **AI-Facing Summary** writes a draft from your AI-Facing Description. It is a ✨ icon button, and its tooltip reads "Generate summary from the description". **Generate player-facing description** and **Generate AI-facing description**, ✨ icon buttons beside the two descriptions, draft each one from the other. In **Advanced** mode, the arrow beside each button opens its prompt. See [How to Change What a Button Writes](World-Editor-Entities#how-to-change-what-a-button-writes). A blank summary is fine. The game uses the full description in its place.
 
 ## Entities
 <!-- keywords: who is here, npcs in room, assign characters, populate, residents, occupants, put npc here -->

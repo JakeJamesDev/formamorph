@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, it, expect } from 'vitest';
 import type { AITurnResult, ChatMessage } from '@/types';
 import { dueDigests } from './backgroundPassQueue/backgroundPassQueue';
@@ -126,9 +127,9 @@ describe('collectCharacterDiary', () => {
       ...pair('a2', { turnId: 't2', diaries: { Mira: 'I fled.' } }),
       ...pair('a3', { turnId: 't3', diaries: { Mira: 'I hid.' } }),
     ];
-    expect(collectCharacterDiary(history, 'Mira', 5, undefined)).toEqual(['I waved.', 'I fled.', 'I hid.']);
-    expect(collectCharacterDiary(history, 'Mira', 2, undefined)).toEqual(['I fled.', 'I hid.']); // last 2
-    expect(collectCharacterDiary(history, 'Kael', 5, undefined)).toEqual(['I watched.']);
+    expect(collectCharacterDiary(history, 'Mira', 5, undefined, namesAsStored)).toEqual(['I waved.', 'I fled.', 'I hid.']);
+    expect(collectCharacterDiary(history, 'Mira', 2, undefined, namesAsStored)).toEqual(['I fled.', 'I hid.']); // last 2
+    expect(collectCharacterDiary(history, 'Kael', 5, undefined, namesAsStored)).toEqual(['I watched.']);
   });
 
   it('matches the name case-insensitively and skips turns without an entry', () => {
@@ -137,7 +138,7 @@ describe('collectCharacterDiary', () => {
       ...pair('a2', { turnId: 't2' }), // no diaries at all
       ...pair('a3', { turnId: 't3', diaries: { Kael: 'I watched.' } }), // different character
     ];
-    expect(collectCharacterDiary(history, 'mira', 5, undefined)).toEqual(['I waved.']);
+    expect(collectCharacterDiary(history, 'mira', 5, undefined, namesAsStored)).toEqual(['I waved.']);
   });
 
   it('skips a "nothing notable" entry (it carries no memory)', () => {
@@ -145,12 +146,12 @@ describe('collectCharacterDiary', () => {
       ...pair('a1', { turnId: 't1', diaries: { Mira: 'nothing notable' } }),
       ...pair('a2', { turnId: 't2', diaries: { Mira: 'I fled.' } }),
     ];
-    expect(collectCharacterDiary(history, 'Mira', 5, undefined)).toEqual(['I fled.']);
+    expect(collectCharacterDiary(history, 'Mira', 5, undefined, namesAsStored)).toEqual(['I fled.']);
   });
 
   it('returns empty when the character has no entries', () => {
     const history = [...pair('a1', { turnId: 't1', diaries: { Kael: 'I watched.' } })];
-    expect(collectCharacterDiary(history, 'Mira', 5, undefined)).toEqual([]);
+    expect(collectCharacterDiary(history, 'Mira', 5, undefined, namesAsStored)).toEqual([]);
   });
 });
 
@@ -165,18 +166,18 @@ describe('recentParticipants', () => {
       ...turn(['Dean Wolfram', 'Sarah']),
       ...turn(['Dean Wolfram', 'Sarah']),
     ];
-    expect(recentParticipants(history, 3)).toEqual(['Dean Wolfram', 'Sarah']);
+    expect(recentParticipants(history, 3, namesAsStored)).toEqual(['Dean Wolfram', 'Sarah']);
   });
 
   it('orders most-recent turn first and unions across the window', () => {
     const history = [...turn(['Older']), ...turn(['Newer'])];
-    expect(recentParticipants(history, 2)).toEqual(['Newer', 'Older']);
+    expect(recentParticipants(history, 2, namesAsStored)).toEqual(['Newer', 'Older']);
   });
 
   it('honors the window and skips turns with no recorded participants', () => {
     const history = [...turn(['Outside']), ...turn(['Inside'])];
-    expect(recentParticipants(history, 1)).toEqual(['Inside']);
-    expect(recentParticipants([...turn(undefined), ...turn(['Only'])], 1)).toEqual(['Only']);
+    expect(recentParticipants(history, 1, namesAsStored)).toEqual(['Inside']);
+    expect(recentParticipants([...turn(undefined), ...turn(['Only'])], 1, namesAsStored)).toEqual(['Only']);
   });
 });
 
@@ -185,7 +186,7 @@ describe('recentSceneTurns', () => {
 
   it('keeps the last turns oldest first, with each one’s place, and counts a turn with no participants', () => {
     const history = [...turn(['Gone'], 'a'), ...turn(['Older'], 'a'), ...turn(undefined, 'b'), ...turn(['Newer'])];
-    expect(recentSceneTurns(history, 3)).toEqual([
+    expect(recentSceneTurns(history, 3, namesAsStored)).toEqual([
       { participants: ['Older'], locationId: 'a' }, { participants: [], locationId: 'b' }, { participants: ['Newer'] },
     ]);
   });

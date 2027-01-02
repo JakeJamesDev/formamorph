@@ -17,10 +17,12 @@ import { hintsLinked, travelHintFieldKey, withHint, withLink } from '@/lib/conne
 import { connectionLegs } from '@/lib/locationGraph';
 import { homeKey, worldScriptEntries, type ScriptEdit } from '@/lib/worldScripts';
 import { draftProblems } from '@/lib/tools/toolDraft';
+import { hasSyntaxError } from '@/lib/codeTreeNames';
+import { CURRENCIES_ID, EQUIPMENT_ID } from '@/views/worldEditor/tabs/items/rules';
 import { toolNameProblemText } from '@/lib/tools/toolValidation';
 import type {
-  Connection, Dictionary, Effect, EffectGroup, Entity, EntityGroup, GameLocation, Item, ItemGroup, Opening, Placeholder, PlaceholderGroup, Script, Skill, SkillGroup, Stat, StatGroup, Tool,
-  Trait, TraitGroup, WorldOverview,
+  Body, Connection, Currency, Dictionary, Effect, EffectGroup, Entity, EntityGroup, GameLocation, Item, ItemGroup, Opening, Placeholder, PlaceholderGroup, Script, Skill, SkillGroup, Slot, Stat,
+  StatGroup, Tool, Trait, TraitGroup, WorldOption, WorldOverview,
 } from '@/types';
 
 /**
@@ -70,12 +72,18 @@ export interface SearchTarget {
    *  editor is edited as chips, and an entry often repeats its item's name verbatim — so which of the two
    *  a hit belongs to cannot be read off the text. */
   inChipList: boolean;
+  /** The card of a pinned Items entry that holds this field, which a navigation opens. */
+  row?: EditorRow;
+  /** Whether the field is script code, so a replace that breaks its syntax is counted apart. */
+  script?: boolean;
   /** The notice line when the field's own checks reject `next`, or null; a replace leaves a rejected field as it is.
    *  `written` holds the text this pass already wrote, keyed `itemKey#fieldKey`. */
   refuses?: (next: string, written?: ReadonlyMap<string, string>) => string | null;
   value: string;
   write: (next: string) => void;
 }
+
+export type EditorRow = { kind: 'currency' | 'body' | 'equipSlot'; id: string };
 
 export interface SearchOptions {
   matchCase: boolean;
@@ -153,6 +161,16 @@ export interface SearchSources {
   /** The Tools tab, when the host edits it. */
   tools?: Tool[];
   updateTool?: (tool: Tool) => void;
+  /** The Items tab's Currencies and Equipment Settings entries, when the host edits them. */
+  currencies?: Currency[];
+  updateCurrency?: (currency: Currency) => void;
+  bodies?: Body[];
+  updateBody?: (body: Body) => void;
+  slots?: Slot[];
+  updateSlot?: (slot: Slot) => void;
+  /** The Options tab, when the host edits it. */
+  worldOptions?: WorldOption[];
+  updateWorldOption?: (option: WorldOption) => void;
 }
 
 /** `updateDictionaryEntry` matches by entry id across books, so the entry alone is the whole argument. */
@@ -174,6 +192,7 @@ const TAB = {
   placeholders: 'placeholders',
   scripts: 'scripts',
   tools: 'tools',
+  options: 'options',
 } as const;
 /* eslint-enable no-restricted-syntax */
 
@@ -209,7 +228,7 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
   const labeled = (name: string | undefined, fallback: string) =>
     untitled(labelPlaceholders(name ?? '', src.placeholders ?? [], { letters, owners }), fallback);
 
-  type Where = Pick<SearchTarget, 'tab' | 'itemId' | 'itemLabel' | 'chipCapable' | 'blueprintChips'>;
+  type Where = Pick<SearchTarget, 'tab' | 'itemId' | 'itemLabel' | 'chipCapable' | 'blueprintChips' | 'row'>;
 
   /** `where` for a field of a Chip Field record; the table says whether the box takes a chip. */
   const chipField = <K extends ChipRecordKind>(
@@ -227,11 +246,11 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       fieldLabel: string,
       value: string | undefined,
       set: (record: T, next: string) => T,
-      { inChipList = false, refuses }: Pick<SearchTarget, 'refuses'> & { inChipList?: boolean } = {},
+      { inChipList = false, refuses, script }: Pick<SearchTarget, 'refuses' | 'script'> & { inChipList?: boolean } = {},
     ) => {
       if (!value) return;
       targets.push({
-        ...where, fieldKey, fieldLabel, value, itemKey, record, inChipList, ...(refuses && { refuses }),
+        ...where, fieldKey, fieldLabel, value, itemKey, record, inChipList, ...(refuses && { refuses }), ...(script && { script }),
         applyTo: (draft, next) => set(draft as T, next),
         commit: (draft) => commit(draft as T),
         write: (next) => commit(set(record, next)),
@@ -256,6 +275,14 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     return { add, addEach };
   }
 
+  /** A replace leaves code it would stop the grammar reading; code that was broken already can still change. */
+  const scriptRefusal = (code: string, item: string) => ({
+    script: true,
+    refuses: (next: string) => (hasSyntaxError(next) && !hasSyntaxError(code)
+      ? i18n.t(($) => $.editor.editorFindBar.skippedScript, { item })
+      : null),
+  });
+
   /** A stored script's name and code, as fields of the record that holds its list. `at` prefixes the field
    *  key, and `nested` captions it as a Script field, where the record has fields of its own. */
   function addScript<T extends { scripts?: Script[] }>(
@@ -268,7 +295,7 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     // eslint-disable-next-line i18next/no-literal-string -- record field key
     add(where, `${at.key}name`, nameCaption, script.name, (r, v) => set(r, { name: v }));
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add(where, `${at.key}code`, codeCaption, script.code, (r, v) => set(r, { code: v }));
+    add(where, `${at.key}code`, codeCaption, script.code, (r, v) => set(r, { code: v }), scriptRefusal(script.code, where.itemLabel));
   }
 
   // ── Overview ──────────────────────────────────────────────────────────────
@@ -394,6 +421,37 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     // eslint-disable-next-line i18next/no-literal-string -- record field key
     add({ ...where, chipCapable: false }, 'name', i18n.t(($) => $.editor.entityGroupManager.groupName), group.name, (r, v) => ({ ...r, name: v }));
   });
+
+  // ── Equipment Settings and Currencies ──────────────────────────────────────
+  // Pinned entries of the Items tab, in the order their panels list them.
+  function addNamedRows<T extends SearchRecord & { id: string; name: string }>(
+    records: T[] | undefined, update: ((record: T) => void) | undefined,
+    { prefix, itemId, rowKind, fallback, caption }: { prefix: string; itemId: string; rowKind: EditorRow['kind']; fallback: string; caption: string },
+  ) {
+    if (!update) return;
+    (records ?? []).forEach((record) => {
+      const where = {
+        tab: TAB.items, itemId, itemLabel: labeled(record.name, fallback), chipCapable: false, row: { kind: rowKind, id: record.id },
+      };
+      const { add } = bind(`${prefix}:${record.id}`, record, update);
+      // eslint-disable-next-line i18next/no-literal-string -- record field key
+      add(where, 'name', caption, record.name, (r, v) => ({ ...r, name: v }));
+    });
+  }
+  /* eslint-disable i18next/no-literal-string -- record key prefixes and row kinds */
+  addNamedRows(src.slots, src.updateSlot, {
+    prefix: 'slot', itemId: EQUIPMENT_ID, rowKind: 'equipSlot',
+    fallback: i18n.t(($) => $.editor.worldSearch.untitled.slot), caption: i18n.t(($) => $.editor.slotsSection.slotName),
+  });
+  addNamedRows(src.bodies, src.updateBody, {
+    prefix: 'body', itemId: EQUIPMENT_ID, rowKind: 'body',
+    fallback: i18n.t(($) => $.editor.worldSearch.untitled.body), caption: i18n.t(($) => $.editor.bodiesSection.name),
+  });
+  addNamedRows(src.currencies, src.updateCurrency, {
+    prefix: 'currency', itemId: CURRENCIES_ID, rowKind: 'currency',
+    fallback: i18n.t(($) => $.editor.worldSearch.untitled.currency), caption: i18n.t(($) => $.editor.currenciesEditor.currencyName),
+  });
+  /* eslint-enable i18next/no-literal-string */
 
   // ── Items ─────────────────────────────────────────────────────────────────
   const updateItem = src.updateItem;
@@ -589,8 +647,9 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
     const where = { tab: TAB.placeholders, itemId: ph.id, itemLabel: labeled(ph.name, i18n.t(($) => $.editor.worldSearch.untitled.placeholder)) };
     // eslint-disable-next-line i18next/no-literal-string -- record identity key
     const { add, addEach } = bind(`placeholder:${ph.id}`, ph, src.updatePlaceholder);
+    // A Copy is named by its Blueprint.
     // eslint-disable-next-line i18next/no-literal-string -- record field key
-    add(chipField(where, 'placeholder', 'name'), 'name', i18n.t(($) => $.editor.placeholderManager.name), ph.name, (r, v) => ({ ...r, name: v }));
+    if (!ph.blueprintId) add(chipField(where, 'placeholder', 'name'), 'name', i18n.t(($) => $.editor.placeholderManager.name), ph.name, (r, v) => ({ ...r, name: v }));
     // Each value edits its own text; the record's id stays, so its weight and its trait pins follow it and
     // there is nothing to carry across.
     // `?? []` throughout: hand-edited world JSON can omit the field the type calls required, and the scan
@@ -642,7 +701,7 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       // eslint-disable-next-line i18next/no-literal-string -- record field key
       add(where, 'name', i18n.t(($) => $.editor.scriptsSection.name), script.name, set('name'));
       // eslint-disable-next-line i18next/no-literal-string -- record field key
-      add(where, 'code', i18n.t(($) => $.editor.worldSearch.code), script.code, set('code'));
+      add(where, 'code', i18n.t(($) => $.editor.worldSearch.code), script.code, set('code'), scriptRefusal(script.code, where.itemLabel));
     });
   }
 
@@ -673,6 +732,35 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       });
     });
   }
+
+  // ── World Options ─────────────────────────────────────────────────────────
+  /* eslint-disable i18next/no-literal-string -- record identity and field keys */
+  const updateWorldOption = src.updateWorldOption;
+  if (updateWorldOption) {
+    (src.worldOptions ?? []).forEach((option) => {
+      const where = {
+        tab: TAB.options, itemId: option.id, itemLabel: labeled(option.name, i18n.t(($) => $.editor.worldSearch.untitled.option)), chipCapable: false,
+      };
+      const { add } = bind(`option:${option.id}`, option, updateWorldOption);
+      add(where, 'name', i18n.t(($) => $.editor.useWorldOptionsAdapter.name), option.name, (r, v) => ({ ...r, name: v }));
+      add(where, 'playerDescription', i18n.t(($) => $.editor.useWorldOptionsAdapter.playerDescription), option.playerDescription,
+        (r, v) => ({ ...r, playerDescription: v || undefined }));
+      if (option.type !== 'choice' && option.type !== 'preset') return;
+      const withValue = (r: WorldOption, i: number, change: { name?: string; description?: string }): WorldOption =>
+        (r.type === 'choice' || r.type === 'preset'
+          ? { ...r, values: r.values.map((value, j) => (j === i ? { ...value, ...change } : value)) } as WorldOption
+          : r);
+      (option.values ?? []).forEach((value, i) => {
+        add(where, `values[${i}].name`, i18n.t(($) => $.editor.useWorldOptionsAdapter.valueNameNumbered, { number: i + 1 }), value.name,
+          (r, v) => withValue(r, i, { name: v }));
+        if (!('description' in value)) return;
+        const label = value.name || i18n.t(($) => $.editor.useWorldOptionsAdapter.valueNumbered, { number: i + 1 });
+        add(where, `values[${i}].description`, i18n.t(($) => $.editor.useWorldOptionsAdapter.descriptionNamed, { label }), value.description,
+          (r, v) => withValue(r, i, { description: v }));
+      });
+    });
+  }
+  /* eslint-enable i18next/no-literal-string */
 
   return targets;
 }
@@ -767,6 +855,8 @@ export interface ReplaceSummary {
   chips: number;
   /** Hits left alone because their field's own checks reject the replaced text. */
   refused: number;
+  /** Hits left alone because the replaced text would break a script's syntax. */
+  brokeScript: number;
 }
 
 /** True where `insert` would put a blueprint chip into a field that refuses one. */
@@ -790,7 +880,7 @@ export function replaceAll(
   onWrite?: (target: SearchTarget, next: string) => void,
 ): ReplaceSummary {
   const byTarget = new Map<SearchTarget, SearchMatch[]>();
-  const summary: ReplaceSummary = { replaced: 0, fields: 0, skipped: 0, skippedFields: [], chips: 0, refused: 0 };
+  const summary: ReplaceSummary = { replaced: 0, fields: 0, skipped: 0, skippedFields: [], chips: 0, refused: 0, brokeScript: 0 };
   for (const match of matches) {
     if (match.chip) {
       summary.chips += 1;
@@ -815,7 +905,8 @@ export function replaceAll(
       next = spliceText(next, hit.start, hit.end, insertFor(target) ?? '');
     }
     if (target.refuses?.(next, written)) {
-      summary.refused += hits.length;
+      if (target.script) summary.brokeScript += hits.length;
+      else summary.refused += hits.length;
       continue;
     }
     written.set(writtenKey(target.itemKey, target.fieldKey), next);

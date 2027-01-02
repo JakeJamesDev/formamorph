@@ -133,9 +133,9 @@ describe('the Item Pick request', () => {
     expect(pick?.textFallback).toBeUndefined();
   });
 
-  it('renders the preset prompts it is given, with the action and the narration, and the format after them', async () => {
-    const { pick } = await run({ pick: '{"changes":[]}', prompts: { itemPick: 'MY SPOTTER', itemPickUser: 'Did: <PLAYER ACTION> / Saw: <NARRATION>' } });
-    expect(pick?.systemPrompt).toBe(`MY SPOTTER${ITEM_PICK_FORMAT}`);
+  it('renders the preset prompts it is given, with the action and the narration, and the format where its chip sits', async () => {
+    const { pick } = await run({ pick: '{"changes":[]}', prompts: { itemPick: 'MY SPOTTER\n\n<REPLY FORMAT>\nBe brief.', itemPickUser: 'Did: <PLAYER ACTION> / Saw: <NARRATION>' } });
+    expect(pick?.systemPrompt).toBe(`MY SPOTTER\n\n${ITEM_PICK_FORMAT}\nBe brief.`);
     expect(pick?.messages.at(-1)?.content).toBe(`Did: I buy the key. / Saw: ${NARRATION}`);
   });
 });

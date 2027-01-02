@@ -2,7 +2,7 @@
 // (a single plain-text paragraph of text / line breaks / chips), plus the offset math the markdown toolbar
 // needs. Kept out of the component so the tricky parts are unit-testable against a headless editor.
 import {
-  $getRoot, $getSelection, $isRangeSelection, $createRangeSelection, $setSelection,
+  $getRoot, $getSelection, $isRangeSelection, $createRangeSelection, type RangeSelection, $setSelection,
   $createParagraphNode, $createTextNode, $createLineBreakNode,
   $isElementNode, $isTextNode, $isLineBreakNode,
   type LexicalNode, type ElementNode,
@@ -86,6 +86,17 @@ export function pointAtOffset(
   return { key: para.getKey(), offset: children.length, type: 'element' };
 }
 
+/** Selects a range of the flat string in `para`. */
+function $selectFlatRange(para: ElementNode, start: number, end: number): RangeSelection {
+  const from = pointAtOffset(para, start);
+  const to = pointAtOffset(para, end);
+  const range = $createRangeSelection();
+  range.anchor.set(from.key, from.offset, from.type);
+  range.focus.set(to.key, to.offset, to.type);
+  $setSelection(range);
+  return range;
+}
+
 /**
  * Apply a markdown toolbar action to the current selection. Must run inside `editor.update`. Reads the
  * editor as a flat string, runs the pure transform, rebuilds, then restores the selection the transform
@@ -105,12 +116,7 @@ export function $applyMarkdownAction(parse: ChipVocabulary['parse'], action: Mar
   buildEditorState(edit.value, parse);
   const rebuilt = $getRoot().getFirstChild();
   if (!$isElementNode(rebuilt)) return;
-  const from = pointAtOffset(rebuilt, edit.selectionStart);
-  const to = pointAtOffset(rebuilt, edit.selectionEnd);
-  const range = $createRangeSelection();
-  range.anchor.set(from.key, from.offset, from.type);
-  range.focus.set(to.key, to.offset, to.type);
-  $setSelection(range);
+  $selectFlatRange(rebuilt, edit.selectionStart, edit.selectionEnd);
 }
 
 /** The caret's offset within `serializeRoot()`'s flat string, or null when there is no range selection.
@@ -136,11 +142,22 @@ export function $replaceFlatRange(
   buildEditorState(value.slice(0, start) + insert + value.slice(end), parse);
   const rebuilt = $getRoot().getFirstChild();
   if (!$isElementNode(rebuilt)) return;
-  const point = pointAtOffset(rebuilt, start + insert.length);
-  const range = $createRangeSelection();
-  range.anchor.set(point.key, point.offset, point.type);
-  range.focus.set(point.key, point.offset, point.type);
-  $setSelection(range);
+  $selectFlatRange(rebuilt, start + insert.length, start + insert.length);
+}
+
+/**
+ * `$replaceFlatRange` without the rebuild: the nodes outside the range stay mounted, so the field keeps its
+ * height and its scroll position. Must run inside `editor.update`.
+ */
+export function $spliceFlatRange(
+  parse: ChipVocabulary['parse'], start: number, end: number, insert: string,
+): void {
+  const para = $getRoot().getFirstChild();
+  if (!$isElementNode(para)) return;
+  const range = $selectFlatRange(para, start, end);
+  const holder = $createParagraphNode();
+  appendSegments(holder, insert, parse);
+  range.insertNodes(holder.getChildren());
 }
 
 /** How many unanswered edits a field remembers; a host lagging further than this reads as an outside change. */

@@ -2,7 +2,8 @@
 import { FACET_LABEL } from '@/lib/inventory/effects';
 import { ITEM_WHEN_PROMPT_LABEL } from '@/lib/items';
 import { EFFECT_PANEL_TABS, type EffectPanelTab } from '@/views/effectPanelTabs';
-import type { Effect, EffectModifierRow, EffectRow, Entity, Item, ItemModifierRow, Skill, SkillRow, Trait, TraitRow } from '@/types';
+import { effectGivers } from '@/lib/recordSources';
+import type { Effect, EffectRow } from '@/types';
 import { block, fact, flag, rows, text, variantText, type FieldTable, type VariantTables } from './fieldTable';
 import { actsOnce, bodyWord, durationWord, powerWord, skillWord, spanWord, traitWord } from './modifierText';
 import type { PageContext } from './pageContext';
@@ -35,33 +36,18 @@ function stackText({ stackMode, maxCopies }: Effect): string {
   return stackMode === 'stack' && maxCopies !== undefined ? `${word}, up to ${maxCopies} copies` : word;
 }
 
-const applies = (effectId: string) => <R extends TraitRow | ItemModifierRow | SkillRow>(row: R): row is R & EffectModifierRow =>
-  row.kind === 'effect' && row.effectId === effectId;
-
-const itemGivers = (effectId: string, items: readonly Item[]): string[] => items.flatMap((item) =>
-  item.modifiers.filter(applies(effectId)).map((row) =>
-    `Item ${item.name}${parenthetical(ITEM_WHEN_PROMPT_LABEL[row.when], powerWord(row), actsOnce(row) && row.duration ? spanWord(row.duration) : undefined)}`));
-
-const traitGivers = (effectId: string, traits: readonly Trait[], owner?: string): string[] => traits.flatMap((trait) =>
-  trait.modifiers.filter(applies(effectId)).map((row) => `Trait ${trait.name}${owner ? ` of ${owner}` : ''}${parenthetical(powerWord(row))}`));
-
-/** The rows a Link overrides on the traits it brings; the rows it reads live are the original's. */
-const linkGivers = (effectId: string, entity: Entity, { traitName }: PageContext): string[] => (entity.traitLinks ?? []).flatMap((link) =>
-  Object.entries(link.overrides ?? {}).flatMap(([id, { modifiers }]) => (modifiers?.value ?? []).filter(applies(effectId))
-    .map((row) => `Trait ${traitName(id)}, linked on ${entity.name}${parenthetical(powerWord(row))}`)));
-
-const skillGivers = (effectId: string, skills: readonly Skill[]): string[] => skills.flatMap((skill) =>
-  skill.rows.filter(applies(effectId)).map((row) => `Skill ${skill.name}${parenthetical(powerWord(row), row.duration && spanWord(row.duration))}`));
-
-/** Each row that gives the Effect: items, Skills, world traits, then each entity's own traits and Link overrides. */
+/** Each row that gives the Effect, as its page words it. */
 function giversOf({ id }: Effect, page: PageContext): string[] {
-  const { world } = page;
-  return [
-    ...itemGivers(id, world.items ?? []),
-    ...skillGivers(id, world.skills ?? []),
-    ...traitGivers(id, world.traits),
-    ...world.entities.flatMap((entity) => [...traitGivers(id, entity.traits ?? [], entity.name), ...linkGivers(id, entity, page)]),
-  ];
+  return effectGivers(id, page.world).map((giver) => {
+    const power = powerWord(giver.row, page);
+    switch (giver.kind) {
+      case 'item': return `Item ${giver.item.name}${parenthetical(ITEM_WHEN_PROMPT_LABEL[giver.row.when], power,
+        actsOnce(giver.row) && giver.row.duration ? spanWord(giver.row.duration) : undefined)}`;
+      case 'skill': return `Skill ${giver.skill.name}${parenthetical(power, giver.row.duration && spanWord(giver.row.duration))}`;
+      case 'trait': return `Trait ${giver.trait.name}${giver.entity ? ` of ${giver.entity.name}` : ''}${parenthetical(power)}`;
+      case 'linkedTrait': return `Trait ${page.traitName(giver.traitId)}, linked on ${giver.entity.name}${parenthetical(power)}`;
+    }
+  });
 }
 
 export const EFFECT_FIELDS: FieldTable<Effect, EffectPanelTab> = {

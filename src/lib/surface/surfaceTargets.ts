@@ -47,7 +47,7 @@ export const SURFACE_TARGETS = {
   'formaquestionSettings.tools': ['new-tool'],
   'formaquestionSettings.mascot': ['mask'],
   'settings.tools': ['share-tools'],
-  'settingsEndpoints.image': ['enable-image-generation'],
+  'settingsEndpoints.image': ['enable-image-generation', 'api-token'],
   'settingsPromptSurfaces.options': ['prompt-endpoint'],
 } as const satisfies Partial<Record<SurfaceId, readonly string[]>>;
 /* eslint-enable no-restricted-syntax */

@@ -10,6 +10,7 @@ import { isSemanticModelTold } from '@/lib/firstTimeFlowStore';
 import { setMenuCornerSlot } from '@/lib/menuCornerSlot';
 import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
 import { pastClickGuard } from '@/test/clickGuard';
+import { passTime, useMovingClock } from '@/test/fakeClock';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { funnelPosts } from '@/test/funnelPosts';
 import { renderMainMenu } from '@/test/mainMenu';
@@ -42,9 +43,12 @@ const open = () => renderMainMenu({}, { children: <Root /> });
 const notice = () => screen.queryByRole('region', { name: 'Semantic Model' });
 const findNotice = () => screen.findByRole('region', { name: 'Semantic Model' });
 /** Time for the device read and any card that would follow it. */
-const settle = (ms = 150) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+const settle = (ms = 150) => passTime(ms);
 
 let device: FakeEmbeddingDevice;
+
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => {
   localStorage.clear();

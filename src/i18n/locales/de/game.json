@@ -1077,6 +1077,17 @@
       "generate": "Beschreibung für die KI generieren"
     }
   },
+  "helperPrompt": {
+    "title": "Prompt „{{label}}“",
+    "savedIn": "Gespeichert in der Voreinstellung {{name}}",
+    "promptTab": "Prompt",
+    "editPrompt": "Prompt bearbeiten",
+    "empty": "Der Prompt für diese Schaltfläche ist leer",
+    "emptySimple": "Der Prompt für diese Schaltfläche ist leer. Bearbeite ihn im erweiterten Modus.",
+    "imageTagPrompt": "Prompt für Bild-Tags",
+    "imageTagUserMessage": "Benutzernachricht für Bild-Tags",
+    "savedForAll": "Wird mit jeder Voreinstellung verwendet"
+  },
   "attachImages": {
     "label": "Bilder anhängen"
   },
@@ -1615,6 +1626,7 @@
       "sceneTags": "Szenen-Tags werden generiert…",
       "itemPick": "Gegenstandsauswahl wird generiert…",
       "inventory": "Inventar-Updates werden generiert…",
+      "itemDescription": "Gegenstandsbeschreibungen werden generiert…",
       "response": "Antwort wird generiert…"
     },
     "waitingForAnswer": "Warte auf deine Antwort…"
@@ -1634,7 +1646,10 @@
       "recall": "Abruf-Nachricht öffnen",
       "direction": "Regie-Nachricht öffnen",
       "actionList": "Nachricht „Seit dem letzten Zug“ öffnen",
-      "effects": "Effekt-Nachricht öffnen"
+      "effects": "Effekt-Nachricht öffnen",
+      "skills": "Fähigkeiten-Nachricht öffnen",
+      "inlinePlan": "Inline-Plan-Nachricht öffnen",
+      "turnPlan": "Zugplan-Nachricht öffnen"
     },
     "showChip": {
       "systemTemplate": "Diesen Chip im System-Prompt anzeigen",
@@ -1644,7 +1659,10 @@
       "recall": "Diesen Chip in der Abruf-Nachricht anzeigen",
       "direction": "Diesen Chip in der Regie-Nachricht anzeigen",
       "actionList": "Diesen Chip in der Nachricht „Seit dem letzten Zug“ anzeigen",
-      "effects": "Diesen Chip in der Effekt-Nachricht anzeigen"
+      "effects": "Diesen Chip in der Effekt-Nachricht anzeigen",
+      "skills": "Diesen Chip in der Fähigkeiten-Nachricht anzeigen",
+      "inlinePlan": "Diesen Chip in der Inline-Plan-Nachricht anzeigen",
+      "turnPlan": "Diesen Chip in der Zugplan-Nachricht anzeigen"
     },
     "contextJump": {
       "narration": "{{hint}}. Klicke, um den Prompt „Erzählung“ zu öffnen.",
@@ -1654,6 +1672,7 @@
       "statupdates": "{{hint}}. Klicke, um den Prompt „Statuswert-Änderungen“ zu öffnen.",
       "itempick": "{{hint}}. Klicke, um den Prompt „Gegenstandsauswahl“ zu öffnen.",
       "inventory": "{{hint}}. Klicke, um den Prompt „Inventar-Updates“ zu öffnen.",
+      "itemdescription": "{{hint}}. Klicke, um den Prompt „Gegenstandsbeschreibungen“ zu öffnen.",
       "location": "{{hint}}. Klicke, um den Prompt „Ortswechsel: Aktion“ zu öffnen.",
       "movecheck": "{{hint}}. Klicke, um den Prompt „Ortswechsel: Prüfung“ zu öffnen.",
       "narratedmove": "{{hint}}. Klicke, um den Prompt „Ortswechsel: Erzählung“ zu öffnen.",
@@ -1673,7 +1692,9 @@
     "systemPromptHint": "Wird zuerst gesendet, als ein Block, der die Regeln der KI festlegt",
     "noSystemPrompt": "Diese Anfrage hatte keinen System-Prompt.",
     "messages": "Nachrichten",
-    "messagesHint": "Das Gespräch, das die KI fortsetzt"
+    "messagesHint": "Das Gespräch, das die KI fortsetzt",
+    "jsonShape": "JSON-Antwortform",
+    "jsonShapeHint": "Wird als Einstellung der Anfrage gesendet, nicht als Nachricht"
   },
   "toolRounds": {
     "failure": {
@@ -2472,8 +2493,8 @@
     "unreadable_one": "Die App kann {{count, number}} Element in deiner Bibliothek nicht lesen. Die Sicherung lässt es aus.",
     "unreadable_other": "Die App kann {{count, number}} Elemente in deiner Bibliothek nicht lesen. Die Sicherung lässt sie aus.",
     "saved": "Sicherung gespeichert. Bewahre die Datei an einem sicheren Ort auf.",
-    "savedWithout_one": "Sicherung ohne {{count, number}} Element gespeichert, das die App nicht lesen konnte. Bewahre die Datei an einem sicheren Ort auf.",
-    "savedWithout_other": "Sicherung ohne {{count, number}} Elemente gespeichert, die die App nicht lesen konnte. Bewahre die Datei an einem sicheren Ort auf.",
+    "savedWithout_one": "Sicherung ohne {{count, number}} Element gespeichert, das die App nicht sichern konnte. Bewahre die Datei an einem sicheren Ort auf.",
+    "savedWithout_other": "Sicherung ohne {{count, number}} Elemente gespeichert, die die App nicht sichern konnte. Bewahre die Datei an einem sicheren Ort auf.",
     "empty": "Diese Sicherung ist leer, daher gibt es nichts wiederherzustellen.",
     "selectRestore": "Wähle aus, was wiederhergestellt werden soll. Ein Element mit der Markierung <tag>vorhanden</tag> ist bereits gespeichert. Aktiviere <strong>Vorhandene überschreiben</strong> für seine Gruppe, um es zu ersetzen.",
     "restored": "Sicherung wiederhergestellt. Wird neu geladen…",
@@ -2628,6 +2649,11 @@
     "customPromptsDescription_other": "Diese Welt schreibt die folgenden Prompts um. Text, den sie zum Standard-Prompt <added>hinzugefügt</added> hat, ist eingefärbt, und Text, den sie <removed>entfernt</removed> hat, ist durchgestrichen. Um deine eigenen zu verwenden, deaktiviere <strong>Prompts dieser Welt verwenden</strong> im Fenster der Welt."
   },
   "promptEditor": {
+    "optionsReset": {
+      "hint": "Setzt diese Optionen auf ihre Standardwerte zurück",
+      "title": "{{name}}-Optionen zurücksetzen",
+      "confirm": "Die Optionen für {{name}} auf ihre Standardwerte zurücksetzen? Du kannst das nicht rückgängig machen."
+    },
     "resetCompare": {
       "resetLabel": "Zurücksetzen",
       "resetHint": "Setzt diesen Text auf den Standard dieser Version zurück",
@@ -2763,6 +2789,13 @@
       "affixTip": "Nur enthalten, wenn {{name}} einen Wert hat",
       "rename": "{{label}} umbenennen"
     },
+    "missingChipNotice": {
+      "replyFormat": "Dieser Prompt hat keinen Chip <strong>Antwortformat</strong>. Die KI antwortet dann womöglich so, dass das Spiel die Antwort nicht lesen kann.",
+      "itemEffects": "Dieser Prompt hat keinen Chip <strong>Gegenstandseffekte</strong>. Die KI zählt die Statuswertänderungen eines Gegenstands dann womöglich doppelt.",
+      "skillEffects": "Dieser Prompt hat keinen Chip <strong>Fähigkeitseffekte</strong>. Die KI zählt die Statuswertänderungen einer Fähigkeit dann womöglich doppelt.",
+      "skills": "Dieser Prompt hat keinen Chip <strong>Fähigkeiten</strong>. Die KI weiß dann nicht, welche Fähigkeiten sie melden kann.",
+      "add": "{{label}} hinzufügen"
+    },
     "readOnly": {
       "mark": "Schreibgeschützt",
       "label": "Schreibgeschützt",
@@ -2819,8 +2852,6 @@
     "other": "Sonstiges",
     "editor": {
       "help": "Hilfe",
-      "descriptionSummary": "Beschreibungszusammenfassung",
-      "descriptionBridge": "Beschreibungsbrücke",
       "imageTags": "Bild-Tags"
     },
     "groups": {
@@ -3048,8 +3079,6 @@
     "dictionaries": "Wörterbücher",
     "avatars": "Avatare",
     "statTemplates": "Statuswert-Vorlagen",
-    "mascotImages": "Maskottchenbilder",
-    "imageNumbered": "Bild {{number, number}}",
     "localModels": "Lokale Modelle",
     "settings": "Einstellungen und Anmeldung",
     "modelFolder": "Modellordner",
@@ -3424,7 +3453,8 @@
     "moveCheckSuggest": "Wird nach der Erzählung gesendet. „Ortswechsel: Erzählung“ folgt, außer die Antwort ist Nein.",
     "narratedMove": "Wird nach „Ortswechsel: Prüfung“ gesendet, außer deren Antwort ist Nein. Der Ortswechsel gilt vor dem Rest des Zugs.",
     "locationSuggest": "Wird nach „Ortswechsel: Prüfung“ gesendet, außer deren Antwort ist Nein. Der Ortswechsel wird angeboten, und du entscheidest, ob du ihn annimmst.",
-    "entityLocation": "Wird einmal mit der Ortsanfrage gesendet, für jede Entität, die dir folgen kann. Dieses Beispiel ist {{name}}."
+    "entityLocation": "Wird einmal mit der Ortsanfrage gesendet, für jede Entität, die dir folgen kann. Dieses Beispiel ist {{name}}.",
+    "entityLocationLive": "Wird einmal mit der Ortsanfrage gesendet, für jede Entität, die dir folgen kann."
   },
   "crashReport": {
     "stoppedWorking": "Formamorph funktioniert nicht mehr."
@@ -3465,6 +3495,9 @@
   },
   "dictionaryTree": {
     "untitled": "Unbenannt"
+  },
+  "downloadRetry": {
+    "tryingAgain": "Der Download wurde unterbrochen. Neuer Versuch …"
   },
   "fetchCatalogContent": {
     "stalled": "Der Download wurde unterbrochen. {{seconds, number}} Sekunden lang kamen keine Daten an. Versuch es erneut.",
@@ -3564,14 +3597,14 @@
     "failedDiskFull": "Die automatische Sicherung deiner Daten ist fehlgeschlagen, weil die Festplatte voll ist.",
     "failedNoAccess": "Die automatische Sicherung deiner Daten ist fehlgeschlagen, weil die App nicht im Sicherungsordner speichern kann.",
     "failedDelete": "Eine alte automatische Sicherung konnte nicht gelöscht werden. Deine neueste Sicherung ist sicher.",
-    "failedSkipped_one": "Die automatische Sicherung konnte {{count, number}} Element nicht lesen und hat es ausgelassen.",
-    "failedSkipped_other": "Die automatische Sicherung konnte {{count, number}} Elemente nicht lesen und hat sie ausgelassen."
+    "failedSkipped_one": "Die automatische Sicherung hat {{count, number}} Element ausgelassen, das die App nicht sichern konnte.",
+    "failedSkipped_other": "Die automatische Sicherung hat {{count, number}} Elemente ausgelassen, die die App nicht sichern konnte."
   },
   "backup": {
     "notJson": "Keine gültige JSON-Datei.",
     "notBackup": "Diese Datei ist kein Formamorph-Backup.",
     "damaged": "Diese Sicherungsdatei ist beschädigt oder unvollständig.",
-    "nothingRead": "Die App kann keines der ausgewählten Elemente lesen.",
+    "nothingRead": "Die App kann keines der ausgewählten Elemente sichern.",
     "categories": {
       "worlds": "Welten",
       "saves": "Spielstände",
@@ -3656,8 +3689,9 @@
   "blueprintChips": {
     "removedByPasteOne": "Vorlagen-Chips gehören nur in Eigenschaftstexte der Welt sowie in Vorlagen- und Kopiewerte. Beim Einfügen ist einer verloren gegangen.",
     "removedByPaste": "Vorlagen-Chips gehören nur in Eigenschaftstexte der Welt sowie in Vorlagen- und Kopiewerte. Beim Einfügen sind {{lost, number}} verloren gegangen.",
-    "removedByImportOne": "Vorlagen-Chips gehören nur in Eigenschaftstexte der Welt sowie in Vorlagen- und Kopiewerte. Beim Import ist einer verloren gegangen.",
-    "removedByImport": "Vorlagen-Chips gehören nur in Eigenschaftstexte der Welt sowie in Vorlagen- und Kopiewerte. Beim Import sind {{lost, number}} verloren gegangen."
+    "removedFromNewContentOne": "Formamorph hat einen Vorlagen-Chip aus dem neuen Inhalt entfernt. Vorlagen-Chips funktionieren nur in Eigenschaftstexten der Welt sowie in Vorlagen- und Kopiewerten.",
+    "removedFromNewContent_one": "Formamorph hat {{count, number}} Vorlagen-Chip aus dem neuen Inhalt entfernt. Vorlagen-Chips funktionieren nur in Eigenschaftstexten der Welt sowie in Vorlagen- und Kopiewerten.",
+    "removedFromNewContent_other": "Formamorph hat {{count, number}} Vorlagen-Chips aus dem neuen Inhalt entfernt. Vorlagen-Chips funktionieren nur in Eigenschaftstexten der Welt sowie in Vorlagen- und Kopiewerten."
   },
   "localModels": {
     "tiers": {
@@ -3769,7 +3803,14 @@
       "entry": "Eintrag",
       "location": "Ort",
       "parameter": "Parameter",
-      "slot": "Slot"
+      "slot": "Slot",
+      "worldOption": "Weltoption",
+      "currency": "Währung",
+      "effect": "Effekt",
+      "item": "Gegenstand",
+      "skill": "Fähigkeit",
+      "body": "Körper",
+      "equipSlot": "Slot"
     },
     "scoped": {
       "global": {
@@ -3799,6 +3840,36 @@
       "weeks": "{{amount}} pro Erzählwoche"
     },
     "noOwners": "Keine Besitzer",
+    "sameName": {
+      "stat_one": "{{count, number}} Statuswert",
+      "stat_other": "{{count, number}} Statuswerte",
+      "trait_one": "{{count, number}} Eigenschaft",
+      "trait_other": "{{count, number}} Eigenschaften",
+      "placeholder_one": "{{count, number}} Platzhalter",
+      "placeholder_other": "{{count, number}} Platzhalter",
+      "entity_one": "{{count, number}} Entität",
+      "entity_other": "{{count, number}} Entitäten",
+      "dictionary_one": "{{count, number}} Wörterbuch",
+      "dictionary_other": "{{count, number}} Wörterbücher",
+      "entry_one": "{{count, number}} Eintrag",
+      "entry_other": "{{count, number}} Einträge",
+      "location_one": "{{count, number}} Ort",
+      "location_other": "{{count, number}} Orte",
+      "worldOption_one": "{{count, number}} Weltoption",
+      "worldOption_other": "{{count, number}} Weltoptionen",
+      "currency_one": "{{count, number}} Währung",
+      "currency_other": "{{count, number}} Währungen",
+      "effect_one": "{{count, number}} Effekt",
+      "effect_other": "{{count, number}} Effekte",
+      "item_one": "{{count, number}} Gegenstand",
+      "item_other": "{{count, number}} Gegenstände",
+      "skill_one": "{{count, number}} Fähigkeit",
+      "skill_other": "{{count, number}} Fähigkeiten",
+      "body_one": "{{count, number}} Körper",
+      "body_other": "{{count, number}} Körper",
+      "equipSlot_one": "{{count, number}} Slot",
+      "equipSlot_other": "{{count, number}} Slots"
+    },
     "rows": {
       "type": "Typ",
       "range": "Bereich",
@@ -3821,7 +3892,34 @@
       "present": "Anwesend",
       "stat": "Statuswert",
       "canPlay": "Spielbar",
-      "triggerKeywords": "Auslöse-Schlüsselwörter"
+      "triggerKeywords": "Auslöse-Schlüsselwörter",
+      "sameName": "Gleicher Name",
+      "default": "Standard",
+      "step": "Schrittweite",
+      "shownToPlayer": "Sichtbar für Spieler",
+      "changeableDuringPlay": "Im Spiel änderbar",
+      "items": "Gegenstände",
+      "duration": "Dauer",
+      "whenAppliedAgain": "Bei erneuter Anwendung",
+      "separateBySource": "Nach Quelle aufteilen",
+      "tags": "Tags",
+      "hidden": "Verborgen",
+      "comesFrom": "Stammt von",
+      "value": "Wert",
+      "slots": "Slots",
+      "bodies": "Körper",
+      "itemsThatFit": "Passende Gegenstände",
+      "uses": "Nutzungen",
+      "whenEmpty": "Wenn leer",
+      "state": "Zustand",
+      "stackable": "Stapelbar",
+      "bound": "Gebunden",
+      "target": "Ziel",
+      "cost": "Kosten",
+      "cooldown": "Abklingzeit",
+      "where": "Wo",
+      "successChance": "Erfolgschance",
+      "results": "Ergebnisse"
     },
     "aiOnly": "Nur KI",
     "aiAndPlayer": "KI und Spieler",
@@ -3839,7 +3937,70 @@
     "statScoped": "{{name}} ({{kind}})",
     "libraryPersonaNote": "Unter einer Bibliotheks-Persona liest du die eigene Persona über entities[...]",
     "ownerEmpty": "Im Skript eines globalen Statuswerts leer. Schreibzugriffe darüber werden ignoriert.",
-    "declaredOnLine": "Deklariert in Zeile {{line}}"
+    "declaredOnLine": "Deklariert in Zeile {{line}}",
+    "no": "Nein",
+    "optionTypes": {
+      "choice": "Option",
+      "boolean": "An oder Aus",
+      "number": "Zahl"
+    },
+    "currencyTypes": {
+      "stat": "Statuswert",
+      "items": "Gegenstände",
+      "name": "Nur Name"
+    },
+    "durations": {
+      "instant": "Sofort"
+    },
+    "stackModes": {
+      "extend": "Verlängern",
+      "stack": "Stapeln",
+      "stackUpTo_one": "Stapeln, bis zu {{count, number}} Kopie",
+      "stackUpTo_other": "Stapeln, bis zu {{count, number}} Kopien"
+    },
+    "sources": {
+      "item": "Gegenstand {{name}}",
+      "skill": "Fähigkeit {{name}}",
+      "trait": "Eigenschaft {{name}}",
+      "traitOf": "Eigenschaft {{name}} von {{owner}}",
+      "deletedTraitOf": "Gelöschtes Merkmal von {{owner}}",
+      "effect": "Effekt {{name}}",
+      "entity": "Entität {{name}}",
+      "location": "Ort {{name}}",
+      "you": "Du",
+      "world": "Welt",
+      "unnamedValue": "Wert {{number}}",
+      "withOption": "{{holder}} (Weltoption {{name}}: {{value}})"
+    },
+    "bodyChange": "Körper {{name}}",
+    "noBody": "Kein Körper",
+    "results": {
+      "scaled": "{{result}}, skaliert",
+      "removeEffect": "Effekt {{name}} entfernen",
+      "removeTag": "Jeden Effekt mit dem Tag „{{tag}}“ entfernen",
+      "onUser": "Beim Anwender: {{result}}"
+    },
+    "slotModes": {
+      "either": "Einer von {{names}}",
+      "all": "Alle von {{names}}"
+    },
+    "whenEmpty": {
+      "becomes": "Wird zu {{name}}",
+      "changesState": "Zustand wechselt zu {{state}}"
+    },
+    "timedChange": "{{when}}: {{change}}",
+    "skillTargets": {
+      "self": "Der Anwender",
+      "one": "Eine Entität",
+      "allies": "Alle Verbündeten",
+      "enemies": "Alle Gegner",
+      "everyone": "Alle Entitäten hier"
+    },
+    "skillWheres": {
+      "combat": "Kampf",
+      "outOfCombat": "Außerhalb des Kampfes"
+    },
+    "slotCapacity": "{{name}} ×{{capacity, number}}"
   },
   "importReport": {
     "outletEntries": "Outlet-Einträge",
@@ -5466,6 +5627,8 @@
       "playerAction": "Spieleraktion",
       "narration": "Erzählung",
       "subject": "Motiv",
+      "subjectDetails": "Motivdetails",
+      "subjectDescription": "Beschreibung",
       "time": "Zeit",
       "weather": "Wetter",
       "inFrame": "Im Bild",
@@ -5473,7 +5636,25 @@
       "laterMaterial": "Späteres Material",
       "moveOptions": "Ortswechsel-Optionen",
       "moveState": "Ortswechsel-Status",
-      "language": "Sprache"
+      "language": "Sprache",
+      "replyFormat": "Antwortformat",
+      "itemEffects": "Gegenstandseffekte",
+      "skillEffects": "Fähigkeitseffekte",
+      "equipmentSlots": "Ausrüstungsslots",
+      "skills": "Fähigkeiten",
+      "turnPlan": "Zugplan",
+      "listedActions": "Aufgelistete Aktionen",
+      "heldEffects": "Aktive Effekte",
+      "item": "Gegenstand",
+      "recap": "Rückblick",
+      "lastNarration": "Letzte Erzählung",
+      "characterIdentity": "Charakteridentität",
+      "characterStats": "Charakter-Statuswerte",
+      "characterDiary": "Charaktertagebuch",
+      "characterStance": "Charakterhaltung",
+      "directorScene": "Szene",
+      "intentions": "Absichten",
+      "othersPresent": "Weitere Anwesende"
     },
     "rows": {
       "statDetail": "Statuswert-Details",
@@ -5495,7 +5676,7 @@
       "parent": "Übergeordnet",
       "parentHelp": "Sendet den umgebenden Ort oder nichts auf der obersten Ebene",
       "reachable": "Erreichbar",
-      "reachableHelp": "Sendet den umgebenden Ort und seine Nachbarn",
+      "reachableHelp": "Sendet die Orte, die einen Schritt entfernt sind, ohne die Unterorte",
       "destinations": "Ziele",
       "destinationsHelp_one": "Sendet jeden Ort, an den die Geschichte den Spieler bringen kann, bis zu {{count, number}} Schritt entfernt, mit den Orten auf dem Weg",
       "destinationsHelp_other": "Sendet jeden Ort, an den die Geschichte den Spieler bringen kann, bis zu {{count, number}} Schritte entfernt, mit den Orten auf dem Weg",
@@ -5508,7 +5689,7 @@
       "inSub": "In Unterorten",
       "inSubHelp": "Sendet die Entitäten in den direkten Unterorten",
       "reachable": "Erreichbar",
-      "reachableHelp": "Sendet die Entitäten im umgebenden Ort und seinen Nachbarn",
+      "reachableHelp": "Sendet die Entitäten an nahen Orten, ohne die Unterorte",
       "known": "Bekannt",
       "knownHelp": "Sendet die Zusammenfassungen der Entitäten, deren „Bekannt in“ diesen Ort abdeckt",
       "inScene": "In der Szene",
@@ -5986,6 +6167,7 @@
     "noEffect": "Kein Effekt {{id}}",
     "started": "{{name}} begonnen",
     "ended": "{{name}} beendet",
+    "tooWeak": "{{name}} war zu schwach, um zu wirken",
     "change": "{{stat}} {{amount}}",
     "named": "{{name}}: {{change}}"
   },
@@ -6040,12 +6222,17 @@
       "statupdates": "Statuswert-Änderungen",
       "itempick": "Gegenstandsauswahl",
       "inventory": "Inventar-Updates",
+      "itemdescription": "Gegenstandsbeschreibungen",
       "location": "Ortswechsel: Aktion",
       "movecheck": "Ortswechsel: Prüfung",
       "narratedmove": "Ortswechsel: Erzählung",
       "entitylocation": "Ortswechsel der Entitäten",
       "summary": "Zusammenfassungen",
       "milestone": "Meilenstein-Auswahl",
+      "descriptionSummary": "Zusammenfassung für die KI",
+      "playerDescription": "Beschreibung für Spieler",
+      "aiDescription": "Beschreibung für die KI",
+      "descriptionBridge": "Beschreibungsbrücke",
       "timepassed": "Uhr",
       "timeopening": "Einstieg",
       "weather": "Wetter",
@@ -6064,6 +6251,7 @@
       "statupdates": "Liest, was passiert ist, und hält fest, welche Statuswerte sich dadurch geändert haben",
       "itempick": "Nennt die Gegenstände und das Geld, die sich in diesem Zug geändert haben. Wenn es keine gibt, wird „Inventar-Updates“ nicht gesendet.",
       "inventory": "Liest, was passiert ist, und hält fest, wer einen Gegenstand erhalten, verloren, bewegt, benutzt oder gefunden hat",
+      "itemdescription": "Schreibt für jeden neuen Gegenstand der Geschichte eine Beschreibung in einem Satz",
       "location": "Entscheidet, ob dich deine Aktion an einen neuen Ort bringt",
       "movecheck": "Entscheidet, ob die Erzählung dich von deinem Ort weggebracht hat. Wenn nicht, wird „Ortswechsel: Erzählung“ nicht gesendet.",
       "narratedmove": "Entscheidet, an welchem Ort du nach der Erzählung bist",
@@ -6299,7 +6487,9 @@
     "noEffect": "{{label}}: kein Effekt {{effect}}"
   },
   "traitMoveReaders": {
-    "entityTrait": "{{trait}} von {{entity}}"
+    "entityTrait": "{{trait}} von {{entity}}",
+    "image": "Bild {{number}} von {{owner}}",
+    "mapImage": "{{map}}, Bild {{number}}"
   },
   "traitRuntime": {
     "switchLog": {
@@ -6550,6 +6740,9 @@
   "useLibraryLinking": {
     "couldNotReadUpdatedImages": "Die aktualisierten Bilder konnten nicht gelesen werden.",
     "couldNotReadAvatarLibrary": "Deine Avatar-Bibliothek konnte nicht gelesen werden.",
+    "placedOneAvatar": "Ein Avatar aus deiner Bibliothek gehört jetzt zu dieser Welt, sodass andere Spieler ihn sehen können.",
+    "placedAvatars_one": "{{count, number}} Avatar aus deiner Bibliothek gehört jetzt zu dieser Welt, sodass andere Spieler ihn sehen können.",
+    "placedAvatars_other": "{{count, number}} Avatare aus deiner Bibliothek gehören jetzt zu dieser Welt, sodass andere Spieler sie sehen können.",
     "updatedOneCopy": "Formamorph hat eine verknüpfte Kopie aus deiner Bibliothek aktualisiert.",
     "updatedCopies_one": "Formamorph hat {{count, number}} verknüpfte Kopie aus deiner Bibliothek aktualisiert.",
     "updatedCopies_other": "Formamorph hat {{count, number}} verknüpfte Kopien aus deiner Bibliothek aktualisiert.",
@@ -6870,7 +7063,10 @@
       "recall": "Abruf-Nachricht",
       "direction": "Regie-Nachricht",
       "actionList": "Nachricht „Seit dem letzten Zug“",
-      "effects": "Effekt-Nachricht"
+      "effects": "Effekt-Nachricht",
+      "skills": "Fähigkeiten-Nachricht",
+      "inlinePlan": "Inline-Plan-Nachricht",
+      "turnPlan": "Zugplan-Nachricht"
     },
     "contextLabels": {
       "condensed": "Erinnerungsrückblick",
@@ -6879,14 +7075,9 @@
       "pastAction": "Vergangene Aktion",
       "pastNarration": "Vergangene Erzählung",
       "action": "Deine Aktion",
-      "modeDirective": "Modusanweisung",
       "turnPlan": "Zugplan",
       "narration": "Erzählung",
-      "characterBrief": "Charakterbriefing",
-      "diaryBrief": "Tagebuchbriefing",
-      "intents": "Absichten",
       "sceneCast": "Szenenbesetzung",
-      "replyFormat": "Antwortformat",
       "placeholder": "Platzhalter",
       "listedActions": "Seit dem letzten Zug",
       "heldEffects": "Deine Effekte"
@@ -6898,14 +7089,9 @@
       "pastAction": "Deine Aktion in einem der letzten Züge",
       "pastNarration": "Die Erzählung, die darauf antwortete, Wort für Wort",
       "action": "Deine Aktion, so wie du sie eingegeben hast",
-      "modeDirective": "Die Anweisung, die dein Denkmodus hinzufügt",
       "turnPlan": "Der Plan, den dieser Zug vor dem Schreiben bekam",
       "narration": "Die Erzählung, die dieser Zug erzeugt hat",
-      "characterBrief": "Wer dieser Charakter ist, woran er sich erinnert und wo die Szene ihn zurückließ",
-      "diaryBrief": "Wer schreibt und über welchen Zug",
-      "intents": "Was jeder Charakter laut eigener Aussage in diesem Zug will",
       "sceneCast": "Wer auf diesem Bild zu sehen ist",
-      "replyFormat": "Die Antwortzeilen, aus denen die Antwort gelesen wird",
       "placeholder": "Ein Platzhalter der Welt, so wie dieser Spieldurchlauf ihn liest",
       "listedActions": "Was du seit deinem letzten Zug außerhalb des Aktionsfelds getan hast",
       "heldEffects": "Die Effekte, die gerade auf deiner Persona liegen"

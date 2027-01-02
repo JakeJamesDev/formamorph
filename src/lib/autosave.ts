@@ -1,5 +1,6 @@
 import type { SaveRecord } from '@/types';
 import { i18n } from '@/i18n/instance';
+import { savedTime, slotsKept } from '@/lib/autosaveLimit';
 
 /**
  * The id of the existing autosave slot for a world, or undefined if none yet. Matches by `worldId` when the
@@ -21,10 +22,9 @@ export const MAX_AUTOSAVE_SLOTS = 20;
 
 /** A world's autosaves, oldest first by their saved time. */
 function worldAutosaves(records: SaveRecord[], worldName: string | null, worldId?: string): SaveRecord[] {
-  const time = (r: SaveRecord) => Date.parse(r.currentState?.timestamp ?? '') || 0;
   return records
     .filter((r) => r.isAutosave && (worldId ? r.worldId === worldId : (r.currentState?.worldName ?? null) === worldName))
-    .sort((a, b) => time(a) - time(b));
+    .sort((a, b) => savedTime(a) - savedTime(b));
 }
 
 /** The turn a save was taken after: one per player-and-narrator message pair, as GameplayContext pages them. */
@@ -45,7 +45,7 @@ export function autosavesToTrim(
   turn?: number,
 ): string[] {
   const saves = worldAutosaves(records, worldName, worldId);
-  const keep = Math.max(1, Math.floor(slots));
+  const keep = slotsKept(slots);
   const newest = saves.at(-1);
   const replaced = newest && turn !== undefined && saveTurn(newest) === turn ? [newest] : [];
   const rest = replaced.length ? saves.slice(0, -1) : saves;

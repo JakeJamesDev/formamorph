@@ -9,7 +9,7 @@ import { loadMediaLookup } from '@/lib/libraryMedia';
 import type { Entity, GameLocation, Item, MediaList, Placeholder, PlaceholderGroup, Stat, StatGroup, SupporterCopyMarker, Trait, TraitGroup, WorldOption, WorldVrmStore } from '@/types';
 
 /** What a world save hands over: its content, the combined placeholder pool its chips point at, its
- *  locations, which an entity's membership is named against, and its traits, which owned trait requirements
+ *  locations, which an entity's membership is named against, and its traits, which owned trait Conditions
  *  are named against. */
 export interface WorldToWriteBack extends WorldContent {
   /** The writing world's id, which a marked item's source world must match. */

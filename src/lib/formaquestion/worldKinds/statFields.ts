@@ -1,5 +1,6 @@
 /** How a stat reads on its page. */
 import { rowAmountShown, rowPerText } from '@/lib/regenUnits';
+import { statAuthoredStart } from '@/lib/statDescriptorGeometry';
 import { STAT_PANEL_TABS, type StatPanelTab } from '@/views/statPanelTabs';
 import type { Stat } from '@/types';
 import { colorBindingsText, morphBindingsText } from './appearanceText';
@@ -26,13 +27,13 @@ export const STAT_FIELDS: FieldTable<Stat, StatPanelTab> = {
     type: fact('details', 'Type', (stat) => stat.type),
     min: fact('details', 'Min', (stat) => stat.min),
     max: fact('details', 'Max', (stat) => stat.max),
-    starting: fact('details', 'Base Value', (stat) => stat.starting ?? stat.value ?? stat.min),
-    value: { in: 'starting' },
+    value: fact('details', 'Base Value', statAuthoredStart),
+    starting: skip('The editor and a new game read the Base Value from `value`'),
     regen: fact('details', 'Regen', (stat) => (stat.regen ? `${rowAmountShown(regenRow(stat))}${rowPerText(regenRow(stat))}` : undefined)),
     regenUnit: { in: 'regen' },
     hidden: flag('details', 'Hidden', (stat) => stat.hidden),
     description: text('details', 'Description', (stat) => stat.description),
-    enabledWhen: block('details', (stat, page) => `**Enabled:** ${page.conditions.rows(page.conditions.statHost(stat.id, page.entityHolding(stat)), stat.enabledWhen)}`),
+    enabledWhen: block('details', (stat, page) => `**Enabled:** ${page.conditions.requirements(page.conditions.statHost(stat.id, page.entityHolding(stat)), stat.enabledWhen)}`),
     noIncrease: limit("Don't Increase", (stat) => stat.noIncrease),
     noIncreaseMax: limit("Don't Increase Max", (stat) => stat.noIncreaseMax, true),
     noDecrease: limit("Don't Decrease", (stat) => stat.noDecrease),

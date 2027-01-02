@@ -87,6 +87,21 @@ const NARRATION_ONLY = {
   memoryDigests: false, characterDiaries: false, describeCharacters: false,
 } as const;
 
+describe('an On Call run whose landing waits', () => {
+  it('has its writes among the calls while it waits, as a Stop saves them then', async () => {
+    let end = () => {};
+    let started = () => {};
+    const waits = new Promise<void>((resolve) => { end = resolve; });
+    const landing = new Promise<void>((resolve) => { started = resolve; });
+    const wt = openWorldToolTurn([roll], onCallRunner(() => ({ turn: turnState(), land: () => { started(); return waits; } })));
+    const call = wt.executor(async () => ({ text: '' }))(roll, '{}', new AbortController().signal);
+    await landing;
+    expect(wt.calls()[0].writes).toBeDefined();
+    end();
+    await call;
+  });
+});
+
 /**
  * Plays one turn through `runTurn`, its narration request through the Request Transport and a scripted stream
  * that answers `rounds` in order, with the world's Tools run by a fresh World Tool turn. Each On Call run lands on

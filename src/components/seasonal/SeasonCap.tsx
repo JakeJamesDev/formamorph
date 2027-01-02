@@ -11,7 +11,8 @@ const CAP_BUMP = 44;
 const SETTLE_TICK_MS = 500;
 
 const CapsOn = createContext(false);
-const CapDepth = createContext(0);
+/** The snow depth on the ground now, settling with motion; 0 outside a season. */
+export const CapDepth = createContext(0);
 
 /** True while the season dresses surfaces with caps. */
 export function useSeasonCaps(): boolean {

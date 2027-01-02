@@ -44,7 +44,7 @@ describe('the gate note\'s warnings', () => {
       mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       writeFileSync(path.join(root, file), text);
     };
-    git('init', '--quiet', '-b', 'main');
+    git('init', '--quiet', '-b', 'ticket'); // the gate server's store has no main
     write('.gitignore', 'node_modules\n*.log\n');
     write('package.json', '{}\n');
     write('vitest.config.mjs', "export default { test: { globals: true, projects: [{ extends: true, test: { name: 'node', include: ['**/*.test.ts'], environment: 'node' } }] } };\n");
@@ -70,29 +70,31 @@ describe('the gate note\'s warnings', () => {
       expect.stringMatching(/^New test over budget: .* src\/slow\.test\.ts > added$/),
       expect.stringMatching(/^Slower than usual: .* src\/slow\.test\.ts > slower$/),
     ]);
+    expect(note).toMatchObject({ newTestFiles: ['src/slow.test.ts'], newTestFileCount: 1 });
   }, 60_000);
 
   // The first run of the file is slow and one test times out, so the gate reruns it; the rerun's sleeps differ.
-  const RERUN = [
+  // The tests sleep side by side, so a run takes as long as its longest one.
+  const rerun = (secondMs) => [
     "import { appendFileSync, existsSync } from 'node:fs';",
     "const first = !existsSync('seen.log');",
     "appendFileSync('seen.log', 'run');",
     "const sleep = (ms) => new Promise((r) => setTimeout(r, ms));",
-    "it('slow once', async () => { await sleep(first ? 1000 : 0); });",
-    "it('slow twice', async () => { await sleep(first ? 600 : 3000); }, 30_000);",
-    "it('hangs once', async () => { await sleep(first ? 30_000 : 0); }, 1500);",
+    "it.concurrent('slow once', async () => { await sleep(first ? 600 : 0); });",
+    `it.concurrent('slow twice', async () => { await sleep(first ? 400 : ${secondMs}); }, 30_000);`,
+    "it.concurrent('hangs once', async () => { await sleep(first ? 30_000 : 0); }, 1000);",
   ].join('\n');
 
   it('holds only the rerun\'s verdict on a rerun test, judged on the history from before the run', () => {
     // Four runs: the first run adds the fifth, and the test must still count as new in the rerun.
-    const { status, stdout, note } = warned(RERUN, { [KEY('slow twice')]: [9000, 9000, 9000, 9000] });
+    const { status, stdout, note } = warned(rerun(2000), { [KEY('slow twice')]: [9000, 9000, 9000, 9000] });
     expect(status).toBe(0);
     expect(stdout).toContain('Green alone');
     expect(note.warnings).toEqual([expect.stringMatching(/^New test over budget: [1-9]\.\d s idle, .* > slow twice$/)]);
   }, 60_000);
 
   it('names no new test in the rerun of a checkout with no history', () => {
-    const { status, stdout, note } = warned(RERUN, {});
+    const { status, stdout, note } = warned(rerun(1000), {});
     expect(status).toBe(0);
     expect(stdout).toContain('Green alone');
     expect(note).not.toHaveProperty('warnings');
@@ -102,6 +104,7 @@ describe('the gate note\'s warnings', () => {
     const { status, note } = warned(sleeps('quick', 0), { [KEY('quick')]: [1, 1, 1, 1, 1] });
     expect(status).toBe(0);
     expect(note).not.toHaveProperty('warnings');
+    expect(note).not.toHaveProperty('newTestFiles');
   }, 60_000);
 });
 

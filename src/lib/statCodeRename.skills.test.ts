@@ -7,10 +7,10 @@ const mend = (code: string) => ({ id: 'mend', name: 'Mend', scripts: [script('u'
 const plan = (input: Omit<CodeRenameInput, 'otherNames' | 'stats'>) => planCodeRename({ stats: [], otherNames: [], ...input });
 
 describe('a rename and Skills', () => {
-  it('rewrites a Skill\u2019s name where a script reads the table, and leaves compared text alone', () => {
+  it('rewrites a Skill\u2019s name where a script reads the table and where it compares it', () => {
     const code = 'if (skills.Fire.id || skills["Fire"].name === "Fire") {}';
     const found = plan({ root: 'skills', oldName: 'Fire', newName: 'Fire Ball', skills: [mend(code)] });
-    expect(found?.edits[0].scripts).toEqual({ u: `if (skills['Fire Ball'].id || skills["Fire Ball"].name === "Fire") {}` });
+    expect(found?.edits[0].scripts).toEqual({ u: `if (skills['Fire Ball'].id || skills["Fire Ball"].name === "Fire Ball") {}` });
   });
 
   it('rewrites the traits and Effects a Skill\u2019s script names', () => {

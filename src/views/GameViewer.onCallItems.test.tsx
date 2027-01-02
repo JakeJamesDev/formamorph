@@ -263,7 +263,7 @@ describe('Regenerate Choices', () => {
     await waitFor(() => expect(gameplay().choices).toEqual(['Swim across', 'Wait', 'Held 1']));
   });
 
-  it('checks an equip’s requirement against the turn’s stats, not the state the turn ended on', async () => {
+  it('checks an equip’s Requirements against the turn’s stats, not the state the turn ended on', async () => {
     const sword = item('sword', 'Sword', {
       slotRule: { mode: 'either', slotIds: ['hand'] },
       equipRequires: [{ all: [{ kind: 'stat', id: 'vigor', operator: '>=', value: 90, unit: 'raw' }] }],

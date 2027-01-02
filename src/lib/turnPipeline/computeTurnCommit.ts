@@ -5,7 +5,9 @@ import { mergeWorldWrites } from '@/lib/worldWrites';
 import type { ClockReading, WorldCalendar } from '@/lib/gameClock';
 import { FLAT_HOURS_PER_TURN, readingHours } from '@/lib/gameClock';
 import { materializeDiscoveredEntity } from '@/lib/runtimeCharacters';
-import { sameCharacterName } from '@/lib/entityMatch';
+import { withIdsFor, withNameOf } from '@/lib/characterIds';
+import { isNameAmong, sameCharacterName } from '@/lib/entityMatch';
+import type { OldNames } from '@/lib/oldNames';
 import { randomUUID } from '@/lib/uuid';
 import type { FoundSkillUse, SkillScene } from '@/lib/skillPass';
 import type { parseStatUpdates } from '@/lib/statChanges';
@@ -67,8 +69,14 @@ export interface TurnCommitContext {
   /** What this turn's code wrote to the location, the clock and the cast before the commit. Each field beats
    *  the pass that answers it (Q13, Q15). */
   codeWrites?: WorldWrites;
-  /** Names a code discovery leaves alone: every entity's, and the ones the player deleted. Absent ⇒ none. */
+  /** Names a code discovery leaves alone: every entity's. Absent ⇒ none. */
   heldNames?: readonly string[];
+  /** The names characters had before a rename in this turn. A `discover` of one adds nobody. */
+  formerNames?: readonly string[];
+  /** The old and deleted names. A `discover` of one adds nobody. */
+  oldNames?: OldNames;
+  /** Who the turn's participants and diaries can name, for the ids it saves. */
+  cast: readonly Pick<Entity, 'id' | 'name'>[];
   /** Entity id → the name its diary entries go under, for the code's `diary` lines. */
   diaryNames?: Readonly<Record<string, string>>;
   /** The turn's Script World Tool calls, in call order. */
@@ -224,6 +232,7 @@ export function computeTurnCommit({ result, plan, context }: TurnCommitInput): T
     ...(statAsks ? { statAsks } : {}),
     turnId: material.turnId,
     entities: context.participants,
+    characterIds: withIdsFor({}, [...context.participants, ...Object.keys(diaries)], context.cast),
     ...(context.hiddenEntityIds?.length ? { hiddenEntityIds: [...context.hiddenEntityIds] } : {}),
     ...(context.locationId !== undefined ? { locationId: context.locationId } : {}),
     ...(context.notes ? { notes: context.notes } : {}),
@@ -328,7 +337,8 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
   if (minutes !== undefined) {
     turnHours = minutes / 60;
     turn = { ...turn, timeDelta: turnHours };
-    clock = { ...clock, deltaHours: turnHours, elapsedHours: (clock.elapsedHours ?? 0) - (clock.deltaHours ?? 0) + turnHours };
+    // A later advance adds to these.
+    clock = { ...clock, deltaHours: turnHours, advancedHours: turnHours, elapsedHours: (clock.elapsedHours ?? 0) - (clock.deltaHours ?? 0) + turnHours };
   }
   // A script's set replaces the pass's answer, and the nightfall rule reads the final weather at the turn's end,
   // so a set of Bright Sun that ends at night is Clear. A world whose weather cannot change keeps none.
@@ -337,7 +347,8 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
   }
 
   const newEntityId = context.newEntityId ?? randomUUID;
-  const held = (name: string) => [...context.heldNames ?? [], ...context.knownDiscoveredNames].some((known) => sameCharacterName(known, name));
+  const held = (name: string) => [...context.heldNames ?? [], ...context.knownDiscoveredNames].some((known) => sameCharacterName(known, name))
+    || isNameAmong(name, context.formerNames ?? []) || !!context.oldNames?.isTaken(name);
   let entities = turn.entities ?? [];
   for (const { name, description } of writes.discover ?? []) {
     if (held(name)) continue;
@@ -355,8 +366,8 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
 }
 
 /**
- * `turn` with the memory and diary lines of `writes` after the ones it holds, diary lines keyed by the entity
- * names `diaryNames` gives. The same turn when `writes` adds no line.
+ * `turn` with the memory and diary lines of `writes` after the ones it holds. A diary line goes under the name the turn
+ * has for its entity, else the one `diaryNames` gives. The same turn when `writes` adds no line.
  */
 export function withCodeLines(
   turn: AITurnResult, writes: WorldWrites | undefined, diaryNames?: Readonly<Record<string, string>>,
@@ -366,11 +377,15 @@ export function withCodeLines(
   if (writes?.memory?.length) out = { ...out, codeMemory: [...turn.codeMemory ?? [], ...writes.memory] };
   if (writes?.diary?.length) {
     const codeDiaries: Record<string, string[]> = { ...turn.codeDiaries };
+    let ids = turn.characterIds;
     for (const { entity, line } of writes.diary) {
-      const name = diaryNames?.[entity] ?? entity;
+      const now = diaryNames?.[entity] ?? entity;
+      const under = ids && withNameOf(ids, entity, now);
+      ids = under?.ids;
+      const name = under?.name ?? now;
       codeDiaries[name] = [...codeDiaries[name] ?? [], line];
     }
-    out = { ...out, codeDiaries };
+    out = { ...out, codeDiaries, ...(ids && { characterIds: ids }) };
   }
   return out;
 }

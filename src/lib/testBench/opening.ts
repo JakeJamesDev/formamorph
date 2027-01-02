@@ -512,8 +512,8 @@ export function buildOpening(
   });
 
   // Why a closed start is closed, as its author reads it: the Conditions that fail, hidden ones included, never the Locked text.
-  const closedLine = (id: string, { locationId, rows }: ClosedStart): string => {
-    const failed = rows.map((row) => ({ ...row, conditions: row.conditions.filter((c) => !c.holds) }));
+  const closedLine = (id: string, { locationId, requirements }: ClosedStart): string => {
+    const failed = requirements.map((requirement) => ({ ...requirement, conditions: requirement.conditions.filter((c) => !c.holds) }));
     if (locationId === id) return resolve(requiresLine(failed, { revealHidden: true }) ?? '');
     const parent = (authored.locations ?? []).find((l) => l.id === locationId)?.name ?? locationId;
     const rule = ruleText(failed.map((row) => row.conditions.map((c) => c.clause)));

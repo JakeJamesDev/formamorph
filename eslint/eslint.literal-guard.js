@@ -72,8 +72,11 @@ export const PROMPT_COPY = [
   'src/lib/storyPlanning/{recordIndex,planRecords,fullRecords,planReply,hiddenNames}.ts',
 ]
 
-/** Script rewrites, sandbox source and record field paths: every string in them is code. */
-export const CODE_TEXT = ['src/lib/{chipFields,chipWorld,placeholderScriptUses}.ts', 'src/lib/tools/toolTextMigration.ts', 'src/lib/{statCodeExecutor,statWriteReaders,sandboxRules}.ts']
+/**
+ * Script rewrites, sandbox source and record field paths, and the welcome intros' shaders, fonts and paint: every
+ * string in them is code.
+ */
+export const CODE_TEXT = ['src/components/intro/**/*.ts', 'src/lib/{chipFields,chipWorld,placeholderScriptUses}.ts', 'src/lib/tools/toolTextMigration.ts', 'src/lib/{statCodeExecutor,statWriteReaders,sandboxRules}.ts']
 
 /**
  * Sample worlds behind the chip preview and the Tool Try It, and sample turns that editor runs and the reveal
@@ -177,6 +180,8 @@ const DEVELOPER_CALLEES = [
   't', 'i18n(ext)?\\.\\w+', 'useTranslation', 'getFixedT', 'fixedEnglish',
   // Why a panel reports no open item to Formaquestion, for developers (src/lib/formaquestion/worldKinds/skips.ts).
   'temporarySkip',
+  // Why a list of fields leaves one out, for developers (src/lib/formaquestion/worldKinds/skips.ts).
+  'skip',
   // A failed Script landing's console label; the player sees the toast's catalog sentence (src/lib/chainFailure.ts).
   'reportChainFailure', 'landsNothing',
   // Logging and thrown developer errors.
@@ -191,7 +196,7 @@ const DEVELOPER_CALLEES = [
   '(local|session)Storage\\.\\w+', 'getItem', 'setItem', 'removeItem',
   'includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith', 'split', 'replace(All)?', 'match(All)?', 'search', 'padStart', 'padEnd',
   'JSON\\.\\w+', 'RegExp', 'URL', 'URLSearchParams', 'DOMException', 'Intl\\.\\w+', 'Symbol', 'Symbol\\.for', 'fetch\\w*', 'matchMedia',
-  'Object\\.getOwnPropertyDescriptor', 'fieldPath', 'getData',
+  'Object\\.getOwnPropertyDescriptor', 'fieldPath', 'fieldFrame', 'fieldHolds', 'getData',
   // Analytics step ids.
   'sendFunnelStep',
   // A request's query parameters.

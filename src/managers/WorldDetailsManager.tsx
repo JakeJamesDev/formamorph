@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorld, useAuthoredWorldPick, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useSettings } from '@/contexts/SettingsContext';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Checkbox } from "@/components/ui/checkbox";
@@ -10,9 +10,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PanelTabContent, PanelTabs, type PanelTab } from "@/components/ui/panel-tabs";
 import PromptField from "@/components/prompt/PromptField";
 import PlaceholderField from "@/components/prompt/PlaceholderField";
+import { MissingEffectsChipNotice } from "@/components/prompt/MissingChipNotice";
+import { missingEffectsChips } from "@/lib/missingEffectsChips";
 import { plainVocabulary } from "@/lib/chipVocabulary";
 import { PROMPT_KIND_VARIABLES, variableForToken } from "@/lib/promptVariables";
 import { authoredChipScene } from "@/lib/chipValues/authoredScene";
+import { useEditorPreviewRolls } from "@/contexts/EditorPreviewRollsContext";
+import { allPinRows } from "@/lib/placeholderPins";
+import { worldPreviewTurn } from "@/lib/worldPreviewTurn";
+import { WorldWholeRequest } from "./WorldWholeRequest";
 import { chipValues } from "@/lib/chipValues/chipValues";
 import { composePreviewValues, languagePreviewValue } from "@/lib/previewValuePool";
 import { layerValues, omitValues } from "@/lib/promptValues";
@@ -23,9 +29,10 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { HintInfo } from "@/components/SettingsRows";
 import {
   clearWorldPromptOverride, hasWorldPrompt, setWorldPromptOverride, storedWorldPrompt, worldPromptEnabled,
-  WORLD_PROMPT_KINDS, type WorldPromptKind,
+  SHIPPED_PROMPT_DEFAULTS, WORLD_PROMPT_KINDS, type WorldPromptKind,
 } from "@/lib/worldPrompt";
-import type { OverviewPanelTab, OverviewPlace } from '@/views/overviewPanelTabs';
+import { WORLD_ANATOMY_ROUTES, type OverviewPanelTab, type OverviewPlace } from '@/views/overviewPanelTabs';
+import { useDevRoute } from '@/lib/devRouter';
 import type { FieldReveal } from '@/views/useHistoryReveal';
 import { overviewFocus } from '@/lib/formaquestion/sharedFocus';
 import { fieldFrame, fieldPath } from '@/lib/historyField';
@@ -107,14 +114,16 @@ const PanelFooter = ({ status, onReset }: { status: PromptStatus; onReset?: () =
 // eslint-disable-next-line no-restricted-syntax -- chip tokens, not text
 const SAMPLE_ONLY_CHIPS = new Set(['<NOTES>', '<TIME>']);
 
+const promptSlices = slicesToRead('worldOverview', 'stats', 'statGroups', 'locations', 'connections', 'entities', 'traits', 'traitGroups', 'dictionaries', 'items', 'placements', 'slots', 'bodies', 'currencies', 'options', 'skills', 'effects');
+
 const CustomPromptsSection = ({ kind, onKindChange }: {
   kind: WorldPromptKind;
   onKindChange: (kind: WorldPromptKind) => void;
 }) => {
-  const {
-    worldOverview, updateWorldOverview, stats, statGroups, locations, connections, entities, traits, traitGroups, dictionaries,
-    placeholders, items, placements, slots, bodies, currencies, options: worldOptions,
-  } = useGameData();
+  const world = useAuthoredWorldPick(promptSlices)!;
+  const { worldOverview } = world;
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateWorldOverview } = useWorldActions();
   const { t } = useTranslation('editor');
   const {
     paragraphLimit, maxTokens, markdownOutput, activeSectionStyle, limitActiveCharacters, activeCharacterLimit,
@@ -125,27 +134,46 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
   // The world being edited, previewed as its own opening scene — the author reads their entities and their
   // location, not a stand-in's. Tokens only a turn can fill (the action, the narration, who is speaking)
   // fall through to the shared samples, exactly as they do for a live game between turns.
+  const rolls = useEditorPreviewRolls();
+  const pinRows = useMemo(
+    () => allPinRows({ traits: world.traits, locations: world.locations, stats: world.stats, options: world.options, placeholders }),
+    [world.traits, world.locations, world.stats, world.options, placeholders],
+  );
+  const stored = storedWorldPrompt(worldOverview, kind);
+  // The opening scene and the prompt are one draw of the editor's preview rolls, so a Placeholder reads alike
+  // in every part of the request and in the field, and Reroll redraws them all.
+  const opening = useMemo(() => rolls.fill(placeholders, pinRows, (resolve) => {
+    const scene = authoredChipScene({ ...world, placeholders }, {
+      resolve: (text) => resolve(text),
+      resolveEntity: (entity, text) => resolve(text, entity),
+    });
+    return {
+      authored: omitValues(chipValues(scene), (key) => SAMPLE_ONLY_CHIPS.has(variableForToken(key)?.token ?? '')),
+      turn: worldPreviewTurn(world, scene),
+      // Play sends the preset's prompt for a blank one.
+      prompt: stored?.trim() ? resolve(stored) : undefined,
+    };
+  }), [rolls, world, placeholders, pinRows, stored]);
   const previewValues = useMemo(
-    () => {
-      const authored = omitValues(chipValues(authoredChipScene({
-        worldOverview, stats, statGroups, locations, connections, entities, traits, traitGroups, dictionaries, placeholders,
-        items, placements, slots, bodies, currencies, options: worldOptions,
-      })), (key) => SAMPLE_ONLY_CHIPS.has(variableForToken(key)?.token ?? ''));
-      return composePreviewValues(
-        {
-          paragraphLimit, maxTokens, markdownOutput, sectionStyle: activeSectionStyle,
-          limitActiveCharacters, activeCharacterLimit, language,
-        },
-        authored,
-      );
-    },
+    () => composePreviewValues(
+      {
+        paragraphLimit, maxTokens, markdownOutput, sectionStyle: activeSectionStyle,
+        limitActiveCharacters, activeCharacterLimit, language,
+      },
+      opening.authored,
+      opening.turn,
+    ),
     [
       paragraphLimit, maxTokens, markdownOutput, activeSectionStyle, limitActiveCharacters, activeCharacterLimit,
       language,
-      worldOverview, stats, statGroups, locations, connections, entities, traits, traitGroups, dictionaries, placeholders,
-      items, placements, slots, bodies, currencies, worldOptions,
+      opening,
     ],
   );
+  const [wholeRequest, setWholeRequest] = useState(false);
+  const devSubtab = useDevRoute()?.subtab;
+  useEffect(() => {
+    if (import.meta.env.DEV && devSubtab && devSubtab in WORLD_ANATOMY_ROUTES) setWholeRequest(true);
+  }, [devSubtab]);
   const [resetKind, setResetKind] = useState<WorldPromptKind | null>(null);
 
   // The prompt each tab tracks: what the game would send right now, preset pins and all — not the shipped
@@ -167,9 +195,15 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
     setResetKind(null);
   };
 
-  const stored = storedWorldPrompt(worldOverview, kind);
   const enabled = worldPromptEnabled(worldOverview, kind);
   const lines = kindLines(kind);
+  // The choices prompt's language chip names itself in the directive, so its preview says
+  // "choices" where the pool's default says "narration".
+  const kindValues = kind === 'choices'
+    ? layerValues(previewValues, languagePreviewValue('choices', language))
+    : previewValues;
+  const missingChips = kind === 'statUpdates' ? missingEffectsChips(worldOverview, world) : [];
+  const status: PromptStatus = stored?.trim() ? (enabled ? 'used' : 'unchecked') : (enabled ? 'unwritten' : 'blank');
 
   return (
     <div className="space-y-2">
@@ -229,20 +263,33 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
         placeholders={placeholders}
         promptChips={{
           variables: PROMPT_KIND_VARIABLES[PROMPT_KIND_VARIABLE_KEY[kind]],
-          // The choices prompt's language chip names itself in the directive, so its preview says
-          // "choices" where the pool's default says "narration".
-          previewValues: kind === 'choices'
-            ? layerValues(previewValues, languagePreviewValue('choices', language))
-            : previewValues,
+          previewValues: kindValues,
           sampleData: t(($) => $.editor.worldDetailsManager.sampleTurn),
         }}
         ariaLabel={lines.fieldLabel}
         resizable
+        notice={missingChips.map((chip) => (
+          <MissingEffectsChipNotice key={chip} chip={chip} shipped={SHIPPED_PROMPT_DEFAULTS.statUpdates} />
+        ))}
+        wholeRequest={{
+          on: wholeRequest,
+          onToggle: () => setWholeRequest((on) => !on),
+          // Any part can read any of them, and some are read only as the cards draw.
+          onReroll: placeholders.length ? () => rolls.reroll(placeholders.map((p) => p.id), placeholders) : undefined,
+          draw: ({ editor, showEditor }) => (
+            <WorldWholeRequest
+              kind={kind}
+              text={opening.prompt}
+              untouched={stored === undefined}
+              values={kindValues}
+              turn={opening.turn}
+              editor={editor}
+              onShowPrompt={showEditor}
+            />
+          ),
+        }}
       />
-      <PanelFooter
-        status={stored?.trim() ? (enabled ? 'used' : 'unchecked') : (enabled ? 'unwritten' : 'blank')}
-        onReset={stored === undefined ? undefined : () => setResetKind(kind)}
-      />
+      <PanelFooter status={status} onReset={stored === undefined ? undefined : () => setResetKind(kind)} />
 
       <ConfirmDialog
         open={resetKind !== null}
@@ -277,7 +324,9 @@ const ReadmeSection = ({ focusField, fieldReveal }: {
   fieldReveal?: FieldReveal | null;
 }) => {
   const { t } = useTranslation('editor');
-  const { worldOverview, updateWorldOverview, placeholders } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateWorldOverview } = useWorldActions();
   // Opens on the Introduction, except for a world that only has the older Gameplay readme — an author
   // whose readme is on the other tab would otherwise be met by an empty field where their text used to be.
   const [tab, setTab] = useState<ReadmeTab>(() =>
@@ -348,7 +397,9 @@ const WorldDetailsManager = ({ focusField, fieldReveal, place, onPlaceChange, ta
   tabs: readonly (PanelTab & { value: OverviewPanelTab })[];
 }) => {
   const { t } = useTranslation('editor');
-  const { worldOverview, updateWorldOverview, placeholders } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateWorldOverview } = useWorldActions();
   // The description shows in the library, before a playthrough exists — so placeholders can never be rolled
   // for it. No chip family here: any `{{ph…}}` an old world carries stays inert text, exactly as it'd read.
   const plainVocab = useMemo(() => plainVocabulary(), []);

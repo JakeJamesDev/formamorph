@@ -1,14 +1,16 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDocsIndex, type DocsIndex } from '@/lib/docs/docsIndex';
 import { NARROW_WIDTH, WIDE_WIDTH } from '@/lib/formaquestion/windowBox';
 import { openDocs } from '@/lib/formaquestion/docsOpener';
+import { useWorldIndexWarmup } from '@/lib/formaquestion/helpWorld';
 
 // The AI settings come from the app's providers. No test here asks a question.
 vi.mock('./useHelpAi', () => import('@/test/idleHelpAi'));
 import { storeFramedWindow, storeWindowBox } from '@/test/helpFixtures';
 import { Formaquestion } from './Formaquestion';
+import { changeHelpSettings } from './useHelpSettings';
 
 const PAGES = {
   Home: '# 🏠 Home\n\nWelcome. Read [Stats](Stats#the-panel) first.\n',
@@ -36,6 +38,8 @@ const SIDEBAR = '- [Home](Home)\n- [Stats](Stats)\n- [Traits](Traits)\n';
 const fixtureIndex = () => createDocsIndex({ pages: PAGES, sidebar: SIDEBAR });
 const loadFixture = () => Promise.resolve(fixtureIndex());
 
+/** Long enough for jsdom's own frame timer, which the fake clock counts too, to end. */
+const FRAME_MS = 20;
 const helpTab = () => screen.queryByRole('button', { name: 'Help' });
 const helpWindow = () => screen.queryByRole('dialog', { name: 'Formaquestion' });
 const pressF1 = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'F1' });
@@ -77,6 +81,37 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('the World Index of an open world', () => {
+  const world = vi.fn(() => ({
+    worldOverview: { name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [] },
+    stats: [], locations: [], entities: [], traits: [], dictionaries: [], items: [],
+  }));
+  const settled = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+  beforeEach(() => world.mockClear());
+
+  it('builds ahead only while the window is open', async () => {
+    renderHook(() => useWorldIndexWarmup(world, { restMs: 0 }));
+    await settled();
+    expect(world).not.toHaveBeenCalled();
+    await openWindow();
+    await waitFor(() => expect(world).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Close Formaquestion' }));
+    world.mockClear();
+    renderHook(() => useWorldIndexWarmup(world, { restMs: 0 }));
+    await settled();
+    expect(world).not.toHaveBeenCalled();
+  });
+
+  it('builds nothing ahead with Read the World off', async () => {
+    changeHelpSettings({ readWorld: false });
+    renderHook(() => useWorldIndexWarmup(world, { restMs: 0 }));
+    await openWindow();
+    await settled();
+    expect(world).not.toHaveBeenCalled();
+  });
 });
 
 describe('opening and closing', () => {
@@ -644,8 +679,10 @@ describe('unmount', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close Formaquestion' }));
     // The window waits for its close animation, on a timed backstop.
     expect(helpWindow()).not.toBeNull();
+    vi.advanceTimersByTime(FRAME_MS);
     expect(vi.getTimerCount()).toBe(1);
     view.unmount();
+    vi.advanceTimersByTime(FRAME_MS);
     expect(vi.getTimerCount()).toBe(0);
   });
 

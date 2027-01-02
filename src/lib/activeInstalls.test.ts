@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const flags = vi.hoisted(() => ({ available: true }));
 vi.mock('@/lib/apiBase', () => ({ API_BASE_URL: 'https://api.test/api' }));
-vi.mock('@/lib/hostedAi/hostedUrls', () => ({
-  get HOSTED_AI_AVAILABLE() { return flags.available; },
+vi.mock('@/lib/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/featureFlags')>()),
+  get USAGE_REPORTS_ENABLED() { return flags.available; },
 }));
 
 type Lib = typeof import('@/lib/activeInstalls');
@@ -155,7 +156,7 @@ describe('createDailySender', () => {
     expect(localStorage.getItem(likes.INSTALL_STORAGE_KEY)).toBeNull();
   });
 
-  it('sends nothing in a build without a community server', async () => {
+  it('sends nothing in a build with usage reports off', async () => {
     flags.available = false;
     await sender()();
     expect(sends()).toHaveLength(0);

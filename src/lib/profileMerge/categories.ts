@@ -5,6 +5,7 @@
  */
 import { i18n } from '@/i18n/instance';
 import type { SaveRecord } from '@/types';
+import { autosaveMark, autosavesOverLimit, timestampTime, type AutosaveMark } from '@/lib/autosaveLimit';
 import { getAllReadable } from '@/lib/idb';
 import { isUnchangedDefaultWorld } from '@/lib/defaultWorlds';
 import { libraryRevision } from '@/lib/linkedContent';
@@ -13,13 +14,14 @@ import { getAllSaveRecords, getOrder, getSaveRecord, copySaveRecord, setOrder } 
 import { openWorldLibrary, readAllWorldMeta } from '@/lib/worldLibrary';
 import type { IdRecord } from '@/lib/backupIndex';
 import type { SaveMeta } from '@/lib/saveOrdering';
-import type { MergeCategory, MergeItem } from './engine';
+import { sourceIsNewer, type MergeCategory, type MergeItem } from './engine';
 import type { ProfileMergeBridge, SourceSummary } from './bridge';
 import { appendedSaveOrders, importedSave } from './saveOrder';
 import { modelFolderCategory, settingsCategory } from './settings';
 import { readRecord, sourceItems, textOr } from './sourceRead';
 import { localStoreCategories } from './localCategories';
 import { modelsCategory } from './modelsCategory';
+import { mascotsCategory } from './mascotsCategory';
 import { MERGE_KEYS } from './keys';
 
 type LibraryKey = typeof MERGE_KEYS.worlds | typeof MERGE_KEYS.entities | typeof MERGE_KEYS.dictionaries;
@@ -104,7 +106,22 @@ async function appendImportedSaves(added: MergeItem[]): Promise<void> {
   for (const order of orders) await setOrder(order.key, order.ids);
 }
 
-function savesCategory(bridge: ProfileMergeBridge): MergeCategory {
+const summaryMark = (summary: SourceSummary): AutosaveMark | undefined => (summary.autosave
+  ? { worldId: summary.worldId, worldName: summary.worldName ?? null, time: timestampTime(summary.timestamp) }
+  : undefined);
+
+/** The folder's saves as the merge leaves them: an autosave it replaces takes the AppData copy's time. */
+function afterReplace(target: MergeItem[], source: MergeItem[]): MergeItem[] {
+  const theirs = new Map(source.map((item) => [item.id, item] as const));
+  return target.map((mine) => {
+    const item = theirs.get(mine.id);
+    return mine.autosave && item && sourceIsNewer(item, mine)
+      ? { ...mine, autosave: { ...mine.autosave, time: timestampTime(item.stamp) } }
+      : mine;
+  });
+}
+
+function savesCategory(bridge: ProfileMergeBridge, autosavesKept: number): MergeCategory {
   return {
     key: MERGE_KEYS.saves,
     label: labelOf(MERGE_KEYS.saves),
@@ -115,8 +132,10 @@ function savesCategory(bridge: ProfileMergeBridge): MergeCategory {
       label: textOr(record.name, record.id),
       stamp: saveTimestamp(record),
       size: 0,
+      autosave: autosaveMark(record),
     })),
-    source: () => sourceItems(bridge, MERGE_KEYS.saves, (summary) => summary.timestamp),
+    source: () => sourceItems(bridge, MERGE_KEYS.saves, (summary) => summary.timestamp, undefined, summaryMark),
+    idsOverLimit: (source, target) => autosavesOverLimit(afterReplace(target, source), source, autosavesKept),
     copy: async (item) => {
       // The AppData profile wrote this record as a SaveRecord; the read boundary migrates its shape on load.
       const record = (await readRecord(bridge, MERGE_KEYS.saves, item.id)) as unknown as SaveRecord;
@@ -126,15 +145,16 @@ function savesCategory(bridge: ProfileMergeBridge): MergeCategory {
   };
 }
 
-/** The categories this build merges. */
-export function mergeCategories(bridge: ProfileMergeBridge): MergeCategory[] {
+/** The categories this build merges. `autosavesKept` is the Autosaves Kept setting, which limits the autosaves that come over. */
+export function mergeCategories(bridge: ProfileMergeBridge, autosavesKept: number): MergeCategory[] {
   return [
     settingsCategory(bridge),
     modelFolderCategory(bridge),
     libraryCategory(bridge, MERGE_KEYS.dictionaries),
     libraryCategory(bridge, MERGE_KEYS.entities),
     libraryCategory(bridge, MERGE_KEYS.worlds),
-    savesCategory(bridge),
+    savesCategory(bridge, autosavesKept),
+    mascotsCategory(bridge),
     ...localStoreCategories(bridge),
     modelsCategory(bridge),
   ];

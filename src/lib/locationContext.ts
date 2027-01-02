@@ -141,10 +141,10 @@ export function presenceOneLinerRuns(
 }
 
 /** The places the Sub and Reachable location scopes list from `current`, each once. */
-export function nearbyPlaceList(current: MaybeLocation, locations: GameLocation[]): GameLocation[] {
+export function nearbyPlaceList(current: MaybeLocation, locations: GameLocation[], connections: Connection[]): GameLocation[] {
   if (!current) return [];
   const kids = locations.filter((l) => (l.parentId ?? null) === current.id);
-  return [...new Map([...kids, ...reachableLocations(current, locations)].map((l) => [l.id, l])).values()];
+  return [...new Map([...kids, ...reachableLocations(current, locations, connections)].map((l) => [l.id, l])).values()];
 }
 
 /**
@@ -622,21 +622,19 @@ export function buildDestinationsContext(
 }
 
 /**
- * The locations reachable from the current one without going deeper: the containing location first, then its
- * siblings (the parent's other children). The parent is what makes nesting two-way — without it a sub-location
- * with no children and no siblings has nowhere to go and the player is stranded there.
+ * The places one move from the current location without going deeper: the containing location first, then its
+ * other children and the places a Connection leads to. Sub-locations are the `sublocations` scope's. A locked
+ * place stays: only `destinations`, the router's list, drops it.
  */
-function reachableLocations(current: GameLocation, locations: GameLocation[]): GameLocation[] {
-  const parentId = current.parentId ?? null;
-  if (parentId === null) return []; // top-level → no containing region → nothing reachable
-  const parent = locations.find((l) => l.id === parentId);
-  const siblings = locations.filter((l) => l.id !== current.id && (l.parentId ?? null) === parentId);
-  return parent ? [parent, ...siblings] : siblings; // a parentId pointing at nothing leaves just the siblings
+function reachableLocations(current: GameLocation, locations: GameLocation[], connections: Connection[]): GameLocation[] {
+  const places = navigableDestinations(current, locations, connections).filter((l) => l.parentId !== current.id);
+  const isParent = (l: GameLocation) => l.id === current.parentId;
+  return [...places.filter(isParent), ...places.filter((l) => !isParent(l))];
 }
 
 /**
  * Serialize the single location that contains the current one, for the `<LOCATION|parent>` chip. Narrower
- * than `reachable` (which is the parent *plus* its other children) because a sentence naming where you are
+ * than `reachable` (every place one move away) because a sentence naming where you are
  * usually wants only the containing place: "the kitchen, inside the Old Mill". Returns `N/A` at the top
  * level, so an affixed placement disappears rather than trailing a dangling preposition.
  */
@@ -740,16 +738,17 @@ export function knownEntityRuns(
 
 /**
  * Serialize the locations reachable from the current one for the `<LOCATION|reachable>` chip — one line each
- * (`name: <summary>` / `- **name:** <summary>`), containing location first. Returns `N/A` when the location is
- * top-level (no parent).
+ * (`name: <summary>` / `- **name:** <summary>`), containing location first. Returns `N/A` when no place is one
+ * move away.
  */
 export function buildReachableLocationsContext(
   current: MaybeLocation,
   locations: GameLocation[],
+  connections: Connection[],
   opts: LocationListOpts = {},
 ): string {
   if (!current) return NONE_PLACEHOLDER;
-  const reachable = reachableLocations(current, locations);
+  const reachable = reachableLocations(current, locations, connections);
   if (reachable.length === 0) return NONE_PLACEHOLDER;
   return buildLocationList(reachable, opts);
 }

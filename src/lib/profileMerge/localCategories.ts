@@ -1,13 +1,12 @@
 /**
- * The merge categories for Avatars, Stat Templates and Mascot Images. Avatars follow newer wins by library
- * revision; stat templates and Mascot images have no stamps and copy only what the folder lacks.
+ * The merge categories for Avatars and Code Templates. Avatars follow newer wins by
+ * library revision; Code Templates have no stamps and copy only what the folder lacks.
  */
 import { i18n } from '@/i18n/instance';
 import { libraryRevision } from '@/lib/linkedContent';
 import { LEGACY_DEFAULT_AVATAR_ID } from '@/lib/defaultAvatar';
 import { wrappedAvatar, type FlatAvatar } from '@/lib/flatAvatar';
 import { readTemplate } from '@/lib/statCodeTemplates';
-import { listMascotImageIds, putMascotImage } from '@/lib/formaquestion/mascotImageStore';
 import modelStorageService, { type StoredModelRecord } from '@/services/ModelStorageService';
 import { listUserTemplates, saveUserTemplate } from '@/services/StatTemplateStorageService';
 import type { MergeCategory } from './engine';
@@ -61,27 +60,8 @@ function statTemplatesCategory(bridge: ProfileMergeBridge): MergeCategory {
   };
 }
 
-function mascotImagesCategory(bridge: ProfileMergeBridge): MergeCategory {
-  return {
-    key: MERGE_KEYS.mascotImages,
-    label: i18n.t(($) => $.game.profileMergeCopy.mascotImages),
-    stamped: false,
-    unit: 'items',
-    target: async () => (await listMascotImageIds()).map((id) => ({ id, label: id, size: 0 })),
-    source: async () => (await sourceItems(bridge, MERGE_KEYS.mascotImages, () => undefined))
-      .map((item, index) => ({ ...item, label: i18n.t(($) => $.game.profileMergeCopy.imageNumbered, { number: index + 1 }) })),
-    copy: async (item) => {
-      // Narrowed below: the reader sends whatever the AppData store holds.
-      const { blob } = (await readRecord(bridge, MERGE_KEYS.mascotImages, item.id)) as unknown as { blob?: unknown };
-      if (!(blob instanceof Blob)) throw new Error(i18n.t(($) => $.game.profileMergeCopy.fileMissing));
-      await putMascotImage(item.id, blob);
-    },
-  };
-}
-
 /** The categories that live in their own databases beside the library stores. */
 export const localStoreCategories = (bridge: ProfileMergeBridge): MergeCategory[] => [
   statTemplatesCategory(bridge),
-  mascotImagesCategory(bridge),
   avatarsCategory(bridge),
 ];

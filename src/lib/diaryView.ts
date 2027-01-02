@@ -1,10 +1,11 @@
 /**
- * Every character's diary as the player reads it in Memories: one diary per name, in order of first
+ * Every character's diary as the player reads it in Memories: one diary per character, in order of first
  * appearance, each entry with the player's changes from the text edit layer applied.
  */
+import { refOf, refOn, sameCharacter, type CharacterRef, type TurnParticipants } from '@/lib/turnParticipants';
 import type { ChatMessage } from '@/types';
 import { diaryHoldsMemory, parseTurnContent } from '@/lib/turnDigest';
-import { diaryKey, sameDiary, type TextSource, type TurnTextEdits } from '@/lib/turnTextEdits';
+import type { TextSource, TurnTextEdits } from '@/lib/turnTextEdits';
 
 export interface DiaryEntry {
   /** Unique across every diary: the turn id and the name as stored on the turn. */
@@ -28,9 +29,8 @@ export interface DiaryEntry {
   scriptLines: string[];
 }
 
-export interface Diary {
-  /** The first spelling seen; names match without case. */
-  name: string;
+/** One character's diary. Its name is the first spelling seen; names match without case. */
+export interface Diary extends CharacterRef {
   entries: DiaryEntry[];
 }
 
@@ -44,10 +44,13 @@ export function diaryCounts(diary: Diary): { read: number; hidden: number } {
   return { read, hidden: diary.entries.length - read };
 }
 
-/** How many entries the AI reads in the diary kept under `name`; 0 when there is none. */
-export function readEntryCount(diaries: readonly Diary[], name: string): number {
-  const key = diaryKey(name);
-  const diary = diaries.find((d) => diaryKey(d.name) === key);
+/** The diary of `who`: by id where both have one, else by name. */
+export const diaryOf = (diaries: readonly Diary[], who: string | CharacterRef): Diary | undefined =>
+  diaries.find((diary) => sameCharacter(diary, refOf(who)));
+
+/** How many entries the AI reads in the diary of `who`; 0 when there is none. */
+export function readEntryCount(diaries: readonly Diary[], who: string | CharacterRef): number {
+  const diary = diaryOf(diaries, who);
   return diary ? diaryCounts(diary).read : 0;
 }
 
@@ -65,9 +68,10 @@ export function visibleDiaryEntries(
   });
 }
 
-/** Every diary in the history, in order of first appearance, entries oldest first. */
-export function buildDiaries(history: readonly ChatMessage[], layer: TurnTextEdits | undefined): Diary[] {
-  const diaries = new Map<string, Diary>();
+/** Every diary in the history, in order of first appearance, entries oldest first. `participants` files each entry under
+ *  its character's current name; the entry itself keeps the name its turn stored. */
+export function buildDiaries(history: readonly ChatMessage[], layer: TurnTextEdits | undefined, participants: TurnParticipants): Diary[] {
+  const diaries: Diary[] = [];
   let turnNumber = 0;
   for (const message of history) {
     if (message.role !== 'assistant') continue;
@@ -75,6 +79,8 @@ export function buildDiaries(history: readonly ChatMessage[], layer: TurnTextEdi
     if (!parsed?.turnId) continue;
     turnNumber++;
     const { turnId } = parsed;
+    const ownerOf = (name: string) => refOn(participants, name, turnId);
+    const sameOwner = (a: string, b: string) => sameCharacter(ownerOf(a), ownerOf(b));
     const written = parsed.diaries ?? {};
     const scripted = parsed.codeDiaries ?? {};
     const edits = layer?.[turnId]?.diaries ?? {};
@@ -85,7 +91,7 @@ export function buildDiaries(history: readonly ChatMessage[], layer: TurnTextEdi
       if (edits[name].deleted && !(name in written)) names.push(name);
     }
     for (const name of Object.keys(scripted)) {
-      if (!names.some((known) => sameDiary(known, name))) names.push(name);
+      if (!names.some((known) => sameOwner(known, name))) names.push(name);
     }
     for (const name of names) {
       const ai = written[name]?.trim() ?? '';
@@ -93,7 +99,7 @@ export function buildDiaries(history: readonly ChatMessage[], layer: TurnTextEdi
       const rewrite = edit?.text === undefined ? undefined : { text: edit.text.trim(), source: edit.source };
       const text = rewrite?.text ?? ai;
       const scriptLines = Object.entries(scripted)
-        .filter(([key]) => sameDiary(key, name))
+        .filter(([key]) => sameOwner(key, name))
         .flatMap(([, lines]) => lines);
       const entry: DiaryEntry = {
         key: `${turnId}|${name}`,
@@ -107,10 +113,13 @@ export function buildDiaries(history: readonly ChatMessage[], layer: TurnTextEdi
         quiet: !text || !diaryHoldsMemory(text),
         scriptLines,
       };
-      const diary = diaries.get(diaryKey(name));
-      if (diary) diary.entries.push(entry);
-      else diaries.set(diaryKey(name), { name: name.trim(), entries: [entry] });
+      const owner = ownerOf(name);
+      const diary = diaryOf(diaries, owner);
+      if (diary) {
+        diary.id ??= owner.id;
+        diary.entries.push(entry);
+      } else diaries.push({ ...owner, name: owner.name.trim(), entries: [entry] });
     }
   }
-  return [...diaries.values()];
+  return diaries;
 }

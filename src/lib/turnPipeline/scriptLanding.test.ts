@@ -74,7 +74,7 @@ describe('the playthrough read', () => {
 });
 
 describe('the inventory step', () => {
-  it('settles a script’s inventory write, so a stat write that breaks an equip requirement unequips the item', async () => {
+  it('settles a script’s inventory write, so a stat write that breaks an Equip Condition unequips the item', async () => {
     const live = livePlaythrough([strength(6)], [worn]);
     const { turn } = assembleScriptRun(authoredData(scripts('stats.Strength.value = 4; items.Gem.give(persona);')), live, input);
     const out = await runStatCodeTurn(turn);
@@ -83,7 +83,7 @@ describe('the inventory step', () => {
     expect(out.worldWrites?.inventory?.filter((op) => op.kind === 'unequip')).toEqual([{ kind: 'unequip', instanceId: 'c-sword' }]);
   });
 
-  it('leaves the item equipped while the requirement holds', async () => {
+  it('leaves the item equipped while the Requirements hold', async () => {
     const live = livePlaythrough([strength(6)], [worn]);
     const { turn } = assembleScriptRun(authoredData(scripts('stats.Strength.value = 5; items.Gem.give(persona);')), live, input);
     const out = await runStatCodeTurn(turn);

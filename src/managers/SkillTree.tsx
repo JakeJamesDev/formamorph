@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { applySkillDrop, skillDropDepth, visibleSkillRows, type FlatSkillNode } from '@/lib/skillGroupTree';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
 import { chipInput } from './chipInput';
@@ -21,7 +21,10 @@ const SkillTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveSkill,
   /** The text at the end of a Skill's row. */
   skillMeta: (skill: Skill) => ReactNode;
 }) => {
-  const { skills, skillGroups, setSkills, setSkillGroups, placeholders } = useGameData();
+  const skills = useAuthoredWorld('skills');
+  const skillGroups = useAuthoredWorld('skillGroups');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { setSkills, setSkillGroups } = useWorldActions();
 
   const counts = useMemo(
     () => childCounts([...skillGroups.map((g) => g.parentId), ...skills.map((l) => l.groupId)]),

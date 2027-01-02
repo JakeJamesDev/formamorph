@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, it, expect } from 'vitest';
 import {
   selectRegenFallback,
@@ -56,28 +57,46 @@ describe('collectAppearances', () => {
   ];
 
   it('collects only the turns this character took part in, chronological', () => {
-    expect(collectAppearances(history, 'Grey Mouse').map((a) => a.turnId)).toEqual(['t1', 't3']);
+    expect(collectAppearances(history, 'Grey Mouse', namesAsStored).map((a) => a.turnId)).toEqual(['t1', 't3']);
   });
 
   it('excludes the introducing turn, which rides the message separately', () => {
-    expect(collectAppearances(history, 'Grey Mouse', 't1').map((a) => a.turnId)).toEqual(['t3']);
+    expect(collectAppearances(history, 'Grey Mouse', namesAsStored, 't1').map((a) => a.turnId)).toEqual(['t3']);
+  });
+
+  it('leaves out the turns of a character who had the name before', () => {
+    const nameNow = (name: string, turnId: string | undefined) => (turnId === 't1' && name === 'Grey Mouse' ? 'Old Mouse' : name);
+    expect(collectAppearances(history, 'Grey Mouse', { ...namesAsStored, nameNow: nameNow }).map((a) => a.turnId)).toEqual(['t3']);
+    expect(collectAppearances(history, 'Old Mouse', { ...namesAsStored, nameNow: nameNow }).map((a) => a.turnId)).toEqual(['t1']);
+  });
+
+  it('goes by the id where both have one, and leaves out the turns of a deleted character', () => {
+    const named = { ...namesAsStored, idOf: (_name: string, turnId: string | undefined) => (turnId === 't1' ? 'mouse' : 'other') };
+    expect(collectAppearances(history, { id: 'mouse', name: 'Sarah' }, named).map((a) => a.turnId)).toEqual(['t1']);
+    const gone = { ...namesAsStored, isDeleted: (_name: string, turnId: string | undefined) => turnId === 't1' };
+    expect(collectAppearances(history, 'Grey Mouse', gone).map((a) => a.turnId)).toEqual(['t3']);
+  });
+
+  it('goes by the name on a turn that has no id for it', () => {
+    const named = { ...namesAsStored, idOf: (_name: string, turnId: string | undefined) => (turnId === 't1' ? 'mouse' : undefined) };
+    expect(collectAppearances(history, { id: 'mouse', name: 'Grey Mouse' }, named).map((a) => a.turnId)).toEqual(['t1', 't3']);
   });
 
   it('carries the digest when the turn has one, and leaves it undefined otherwise', () => {
-    const [first, third] = collectAppearances(history, 'Grey Mouse');
+    const [first, third] = collectAppearances(history, 'Grey Mouse', namesAsStored);
     expect(first.summary).toBeUndefined();
     expect(third.summary).toBe('The mouse fled.');
   });
 
   it('reads a memory the player rewrote as rewritten, and drops one the player deleted', () => {
     const rewritten = withMemoryText({}, 't3', 'The mouse hid in the mill.', 'player');
-    expect(collectAppearances(history, 'Grey Mouse', 't1', rewritten).map((a) => a.summary)).toEqual(['The mouse hid in the mill.']);
-    expect(collectAppearances(history, 'Grey Mouse', 't1', withMemoryDeleted({}, 't3', true)).map((a) => a.summary)).toEqual([undefined]);
+    expect(collectAppearances(history, 'Grey Mouse', namesAsStored, 't1', rewritten).map((a) => a.summary)).toEqual(['The mouse hid in the mill.']);
+    expect(collectAppearances(history, 'Grey Mouse', namesAsStored, 't1', withMemoryDeleted({}, 't3', true)).map((a) => a.summary)).toEqual([undefined]);
   });
 
   it('matches a name variant, so a coined name and its short form are one character', () => {
     const variant = [turn({ turnId: 'x', narration: 'n', entities: ['Sergeant Aldric'] })];
-    expect(collectAppearances(variant, 'Aldric').map((a) => a.turnId)).toEqual(['x']);
+    expect(collectAppearances(variant, 'Aldric', namesAsStored).map((a) => a.turnId)).toEqual(['x']);
   });
 });
 
@@ -139,7 +158,7 @@ describe('selectSemanticAppearances', () => {
 
 describe('buildRegenContext', () => {
   /** The mouse, whom turn `t1` introduced. */
-  const mouseIn = (history: ChatMessage[]) => ({ history, sourceTurnId: 't1', appearances: collectAppearances(history, 'Grey Mouse', 't1') });
+  const mouseIn = (history: ChatMessage[]) => ({ history, sourceTurnId: 't1', appearances: collectAppearances(history, 'Grey Mouse', namesAsStored, 't1') });
   const history = [
     turn({ turnId: 't1', narration: 'She stepped from the reeds.', entities: ['Grey Mouse'] }),
     turn({ turnId: 't2', narration: 'She stole the ration tin.', entities: ['Grey Mouse'], summary: 'The mouse stole food.' }),

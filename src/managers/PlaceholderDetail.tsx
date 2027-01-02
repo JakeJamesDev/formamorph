@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderCalls, usePlaceholderLists, usePlaceholderStoreOwners, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { useDevRoute } from '@/lib/devRouter';
 import { placeholderOwnerRef, type PlaceholderOwnerRef } from '@/lib/placeholderHomes';
 import { ownerIdOfNode } from '@/lib/placeholderScopes';
@@ -51,6 +51,14 @@ export interface PlaceholderDetailParts {
   fills: boolean;
 }
 
+/** The open copy's footer alone, for a host that draws it apart from the pane. Null for any other selection. */
+export function usePlaceholderCopyFooter(selectedId: string | null, onSelect: (id: string) => void): ReactNode {
+  const placeholders = usePlaceholders();
+  const copy = useMemo(() => placeholderSelection(placeholders, selectedId)?.row.placeholder, [placeholders, selectedId]);
+  const blueprint = copy?.blueprintId ? placeholders.find((p) => p.id === copy.blueprintId) : undefined;
+  return copy && blueprint ? <PlaceholderCopyFooter copy={copy} onEditBlueprint={() => onSelect(blueprint.id)} /> : null;
+}
+
 /**
  * Picks the detail pane for a placeholder selection: a group, an owner node, a copy over its blueprint, or
  * the placeholder manager. Groups and owner nodes resolve only through a store that carries the world's
@@ -59,7 +67,10 @@ export interface PlaceholderDetailParts {
 export function usePlaceholderDetail({
   selectedId, onSelect, onOpenOwner, ownerName, carriedBlueprints, tab: hostTab, onTabChange: onHostTabChange,
 }: PlaceholderDetailProps): PlaceholderDetailParts {
-  const { placeholders, lists, setLists, owners } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
+  const lists = usePlaceholderLists();
+  const owners = usePlaceholderStoreOwners();
+  const { setLists } = usePlaceholderCalls();
   const owner = useMemo(() => {
     const ownerId = selectedId && lists ? ownerIdOfNode(selectedId) : null;
     return ownerId && lists ? placeholderOwnerRef(lists, ownerId) ?? null : null;

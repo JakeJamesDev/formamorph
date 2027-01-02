@@ -1,25 +1,25 @@
 import { describe, it, expect } from 'vitest';
-import type { Entity, GalleryImage, Stat, TraitRequirement, TraitRequirementRow } from '@/types';
+import type { Entity, GalleryImage, Stat, Condition, Requirement } from '@/types';
 import { buildEntityCardData, importCharacterFile, parseEntityCardData } from './entityFile';
 import { embedEntityCard } from './entityCard';
 import { bytesToDataUrl } from './imageOptim';
 import { adoptOwnedTraits, bindOwnedRules, bindOwnedTraits, comparableOwnedTraits, SELF_ENTITY, type TraitWorld } from './portableTraits';
 import { remintOwnedTraits } from './ownedTraits';
-import { conditionsOf } from './requirementRows';
+import { conditionsOf } from './requirements';
 import { contentMatchesSource } from './linkedContent';
 
 const S = (id: string, name: string): Stat => ({ id, name, type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [] });
-const row = (...all: TraitRequirement[]): TraitRequirementRow[] => [{ all }];
+const requirement = (...all: Condition[]): Requirement[] => [{ all }];
 
 const A = 'data:image/webp;base64,AAAA';
 const B = 'data:image/webp;base64,BBBB';
 const C = 'data:image/webp;base64,CCCC';
 
-const hurt: TraitRequirement = { kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' };
-const knight: TraitRequirement = { kind: 'trait', id: 't-knight' };
-const paladin: TraitRequirement = { kind: 'trait', id: 'w-paladin', owner: { kind: 'you' } };
+const hurt: Condition = { kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' };
+const knight: Condition = { kind: 'trait', id: 't-knight' };
+const paladin: Condition = { kind: 'trait', id: 'w-paladin', owner: { kind: 'you' } };
 // A global stat Condition names no owner; a You one binds among the played entity's stats (Q33).
-const rage: TraitRequirement = { kind: 'stat', id: 'w-rage', operator: '>=', value: 80, unit: 'raw', not: true };
+const rage: Condition = { kind: 'stat', id: 'w-rage', operator: '>=', value: 80, unit: 'raw', not: true };
 
 const wren = (images: GalleryImage[]): Entity => ({
   id: 'wren', name: 'Wren',
@@ -53,10 +53,10 @@ function fakeWebp(): Uint8Array {
 }
 
 describe('a character card’s Enabled gate', () => {
-  const gated = (enabledWhen: TraitRequirementRow[]): Entity => ({ ...wren([{ data: A }]), enabledWhen });
+  const gated = (enabledWhen: Requirement[]): Entity => ({ ...wren([{ data: A }]), enabledWhen });
 
   it('round-trips through the card, an outward Condition named and bound by name, an own one by id', () => {
-    const carried = throughText(gated(row(paladin, hurt)), A);
+    const carried = throughText(gated(requirement(paladin, hurt)), A);
     expect(conditionsOf(carried.enabledWhen)).toEqual([{ ...paladin, name: 'Paladin' }, hurt]);
     const elsewhere: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] };
     expect(conditionsOf(bindOwnedTraits(carried, elsewhere).enabledWhen).map((r) => r.id)).toEqual(['n-paladin', 'hp']);
@@ -69,25 +69,25 @@ describe('a character card’s Enabled gate', () => {
   });
 
   it('follows the copy’s own trait to its fresh id when the entity is duplicated', () => {
-    const copy = remintOwnedTraits(gated(row(knight)));
+    const copy = remintOwnedTraits(gated(requirement(knight)));
     const [ownTrait] = copy.traits ?? [];
     expect(ownTrait.id).not.toBe('t-knight');
     expect(conditionsOf(copy.enabledWhen)).toEqual([{ ...knight, id: ownTrait.id }]);
   });
 
   it('tells a copy whose gate differs from its source', () => {
-    const a = comparableOwnedTraits(gated(row(knight)));
-    const b = comparableOwnedTraits(gated(row(hurt)));
+    const a = comparableOwnedTraits(gated(requirement(knight)));
+    const b = comparableOwnedTraits(gated(requirement(hurt)));
     expect(a.enabledWhen).not.toEqual(b.enabledWhen);
   });
 });
 
 describe('a character card’s stat Enabled gates', () => {
-  const gatedHp = (enabledWhen: TraitRequirementRow[]): Entity => ({ ...wren([{ data: A }]), stats: [{ ...S('hp', 'Health'), enabledWhen }] });
+  const gatedHp = (enabledWhen: Requirement[]): Entity => ({ ...wren([{ data: A }]), stats: [{ ...S('hp', 'Health'), enabledWhen }] });
   const hpGate = (entity: Entity) => entity.stats?.find((s) => s.id === 'hp')?.enabledWhen;
 
   it('round-trips through the card, an outward Condition named and bound by name, an own one by id', () => {
-    const carried = throughText(gatedHp(row(paladin, knight)), A);
+    const carried = throughText(gatedHp(requirement(paladin, knight)), A);
     expect(conditionsOf(hpGate(carried))).toEqual([{ ...paladin, name: 'Paladin' }, knight]);
     const elsewhere: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] };
     expect(conditionsOf(hpGate(bindOwnedTraits(carried, elsewhere))).map((r) => r.id)).toEqual(['n-paladin', 't-knight']);
@@ -99,7 +99,7 @@ describe('a character card’s stat Enabled gates', () => {
   });
 
   it('follows the copy’s own trait to its fresh id when the entity is duplicated', () => {
-    const copy = remintOwnedTraits(gatedHp(row(knight)));
+    const copy = remintOwnedTraits(gatedHp(requirement(knight)));
     const [ownTrait] = copy.traits ?? [];
     expect(conditionsOf(hpGate(copy))).toEqual([{ ...knight, id: ownTrait.id }]);
   });
@@ -112,36 +112,36 @@ describe('a character card’s gallery', () => {
   });
 
   it('round-trips every image’s rule through a card file, slot 0’s riding beside the extras', async () => {
-    const entity = wren([{ data: A, requires: row(hurt) }, { data: B, requires: row(knight) }, { data: C }]);
+    const entity = wren([{ data: A, requires: requirement(hurt) }, { data: B, requires: requirement(knight) }, { data: C }]);
     const json = JSON.stringify(buildEntityCardData(entity, [], {}, undefined, home));
     const bytes = embedEntityCard(fakeWebp(), json, { w: 4, h: 4 });
     const { entity: imported } = await importCharacterFile(new File([bytes], 'wren.webp', { type: 'image/webp' }));
 
     const card = JSON.parse(json);
-    expect(card.primaryImageRequires).toEqual(row(hurt));
-    expect(card.extraImages).toEqual([{ data: B, requires: row(knight) }, { data: C }]);
+    expect(card.primaryImageRequires).toEqual(requirement(hurt));
+    expect(card.extraImages).toEqual([{ data: B, requires: requirement(knight) }, { data: C }]);
     expect(imported.images).toEqual([
-      { data: bytesToDataUrl(bytes, 'image/webp'), requires: row(hurt) },
-      { data: B, requires: row(knight) },
+      { data: bytesToDataUrl(bytes, 'image/webp'), requires: requirement(hurt) },
+      { data: B, requires: requirement(knight) },
       { data: C },
     ]);
   });
 
   it('writes no slot 0 field when slot 0 carries no rule', () => {
-    expect(buildEntityCardData(wren([{ data: A }, { data: B, requires: row(knight) }]))).not.toHaveProperty('primaryImageRequires');
+    expect(buildEntityCardData(wren([{ data: A }, { data: B, requires: requirement(knight) }]))).not.toHaveProperty('primaryImageRequires');
   });
 
-  it('reads an image’s rule as the card reads a trait’s: a malformed Condition and the row it empties drop', () => {
+  it('reads an image’s rule as the card reads a trait’s: a malformed Condition and the Requirement it empties drop', () => {
     const parsed = parseEntityCardData({
       formamorphKind: 'entity', name: 'X',
       primaryImageRequires: [{ all: [{ kind: 'mood', id: 'x' }] }],
-      extraImages: [{ data: B, requires: [{ all: [knight, { kind: 'stat', id: 'hp', operator: '=>', value: 1, unit: 'raw' }] }] }, { requires: row(knight) }],
+      extraImages: [{ data: B, requires: [{ all: [knight, { kind: 'stat', id: 'hp', operator: '=>', value: 1, unit: 'raw' }] }] }, { requires: requirement(knight) }],
     }, A);
-    expect(parsed.images).toEqual([{ data: A }, { data: B, requires: row(knight) }]);
+    expect(parsed.images).toEqual([{ data: A }, { data: B, requires: requirement(knight) }]);
   });
 
   it('names an outward Condition on the way out and binds it by name on the way in (Q29)', () => {
-    const carried = throughText(wren([{ data: A, requires: row(paladin, rage) }]), A);
+    const carried = throughText(wren([{ data: A, requires: requirement(paladin, rage) }]), A);
     expect(conditionsOf(carried.images?.[0].requires)).toEqual([{ ...paladin, name: 'Paladin' }, { ...rage, name: 'Rage' }]);
 
     const world = (traitId: string, statId: string): TraitWorld => ({
@@ -153,27 +153,27 @@ describe('a character card’s gallery', () => {
   });
 
   it('keeps a Condition on the entity’s own trait or stat by id', () => {
-    const carried = throughText(wren([{ data: A, requires: row(knight, hurt) }]), A);
-    expect(bindOwnedTraits(carried, home).images?.[0].requires).toEqual(row(knight, hurt));
+    const carried = throughText(wren([{ data: A, requires: requirement(knight, hurt) }]), A);
+    expect(bindOwnedTraits(carried, home).images?.[0].requires).toEqual(requirement(knight, hurt));
   });
 
   it('carries "playing as" the entity itself to the copy it becomes', () => {
-    const self: TraitRequirement = { kind: 'playingAs', id: 'wren' };
-    const card = buildEntityCardData(wren([{ data: A }, { data: B, requires: row(self) }]), [], {}, undefined, home);
-    expect(card.extraImages?.[0].requires).toEqual(row({ ...self, id: SELF_ENTITY, name: 'Wren' }));
+    const self: Condition = { kind: 'playingAs', id: 'wren' };
+    const card = buildEntityCardData(wren([{ data: A }, { data: B, requires: requirement(self) }]), [], {}, undefined, home);
+    expect(card.extraImages?.[0].requires).toEqual(requirement({ ...self, id: SELF_ENTITY, name: 'Wren' }));
     const copy = { ...parseEntityCardData(JSON.parse(JSON.stringify(card)), A), id: 'copy' };
     expect(conditionsOf(bindOwnedTraits(copy, home).images?.[1].requires)[0].id).toBe('copy');
   });
 
   it('follows the entity’s own trait when its ids are minted fresh', () => {
-    const reminted = remintOwnedTraits(wren([{ data: A, requires: row(knight, paladin) }]));
+    const reminted = remintOwnedTraits(wren([{ data: A, requires: requirement(knight, paladin) }]));
     const knightId = reminted.traits?.[0].id;
     expect(knightId).not.toBe('t-knight');
     expect(conditionsOf(reminted.images?.[0].requires).map((r) => r.id)).toEqual([knightId, 'w-paladin']);
   });
 
   it('re-points the rule when a world already holds the entity’s trait ids', () => {
-    const carried = throughText(wren([{ data: A, requires: row(knight) }]), A);
+    const carried = throughText(wren([{ data: A, requires: requirement(knight) }]), A);
     const taken: TraitWorld = { ...home, entities: [{ id: 'other', name: 'Other', traits: [{ id: 't-knight', name: 'Knight', modifiers: [] }] }] };
     const added = adoptOwnedTraits(carried, taken);
     expect(conditionsOf(added.images?.[0].requires)[0].id).toBe(added.traits?.[0].id);
@@ -184,14 +184,14 @@ describe('a character card’s gallery', () => {
     const away: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] };
     // Both sides bind to the copy's world first, so an owner that world drops (Q19) cannot tell them apart.
     const copy = (images: GalleryImage[]) => comparableOwnedTraits(bindOwnedRules(throughText(wren(images), A), away));
-    const local = comparableOwnedTraits(bindOwnedTraits(throughText(wren([{ data: A, requires: row(paladin) }]), A), away));
-    expect(local).toEqual(copy([{ data: A, requires: row(paladin) }]));
-    expect(local).not.toEqual(copy([{ data: A, requires: row({ ...paladin, not: true }) }]));
+    const local = comparableOwnedTraits(bindOwnedTraits(throughText(wren([{ data: A, requires: requirement(paladin) }]), A), away));
+    expect(local).toEqual(copy([{ data: A, requires: requirement(paladin) }]));
+    expect(local).not.toEqual(copy([{ data: A, requires: requirement({ ...paladin, not: true }) }]));
     expect(comparableOwnedTraits(wren([{ data: A }]))).not.toHaveProperty('images');
   });
 
   it('reads a world copy of a trait-less entity as matching its library source when only the rule’s ids differ', () => {
-    const plain: Entity = { id: 'bo', name: 'Bo', images: [{ data: A, requires: row(paladin) }] };
+    const plain: Entity = { id: 'bo', name: 'Bo', images: [{ data: A, requires: requirement(paladin) }] };
     const source = throughText(plain, A);
     const away: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] };
     const copy = bindOwnedTraits(source, away);

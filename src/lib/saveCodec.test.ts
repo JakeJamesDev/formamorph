@@ -8,9 +8,10 @@ import { autosaveName } from '@/lib/autosave';
 import { READABLE_FORMATS, withStoredFormat } from '@/lib/contentFormat';
 import { entityStatDeltas } from '@/lib/entityStats';
 import {
-  buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, KEPT_ON_LOAD, liveValuesOf, loadedStoreState, SNAPSHOT_SLICES, stateSlicesOf,
+  buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, KEPT_ON_LOAD, liveValuesOf, loadedStoreState, SNAPSHOT_SLICES, stateAtSend, stateSlicesOf,
   type DecodedSave, type FlattenSave, type LiveStateValues, type PerSaveValues, type SaveWorld, type SaveWrite,
 } from '@/lib/saveCodec';
+import { DamagedSaveError, packSave } from '@/lib/savePack';
 import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import { OPENING_STAND_IN } from '@/lib/turnPipeline/turnPasses';
@@ -335,6 +336,20 @@ describe('the Save Codec reports what a load did as notices', () => {
   });
 });
 
+describe('the Save Codec loads a packed record', () => {
+  const { record, world } = ENVELOPE_FIXTURES.envelope;
+
+  it('as the save it was packed from', async () => {
+    const saveWorld = saveWorldOf(world);
+    expectDecodedAs('envelope', await decodeSave(packSave(record), saveWorld, noFlatten), saveWorld);
+  });
+
+  it('only when its history is whole', async () => {
+    const damaged = { ...packSave(record), packedHistory: [{ n: 3 }] };
+    await expect(decodeSave(damaged, saveWorldOf(world), noFlatten)).rejects.toThrow(DamagedSaveError);
+  });
+});
+
 describe('the Save Codec round-trips a playthrough', () => {
   it('keeps the hidden ids of a stored turn, and reads a turn without them as nobody hidden', async () => {
     const turn = (turnId: string, extra: Partial<AITurnResult>) =>
@@ -470,7 +485,7 @@ describe('a load sets the store whole', () => {
     const next = loadedStoreState(live, playthrough, locations);
     // A new slice fails here until a save field, a per-save value, a load reset or KEPT_ON_LOAD classes it.
     expect(Object.keys(next).sort()).toEqual(storeSlices);
-    expect(keptLive(next)).toEqual(['contextMemoryIds', 'earlyGo', 'isWaitingForAI', 'rehydratedMemoryIds', 'runtimeCharacterIds', 'traitCascade']);
+    expect(keptLive(next)).toEqual(['contextMemoryIds', 'isWaitingForAI', 'rehydratedMemoryIds', 'runtimeCharacterIds', 'traitCascade']);
   });
 
   it('clears the bar deltas and the Effect time, and keeps the trait cascade banner showing', async () => {
@@ -506,6 +521,23 @@ describe('a load sets the store whole', () => {
     const nested: GameState = { ...snapshotOf(FULL_PLAYTHROUGH), gameStates: [snapshotOf({})] };
     const locations = FULL_PLAYTHROUGH.currentLocation ? [FULL_PLAYTHROUGH.currentLocation] : [];
     expect(Object.keys(stateSlicesOf(nested, locations)).sort()).toEqual([...SNAPSHOT_SLICES].sort());
+  });
+});
+
+describe('the state a turn was sent from', () => {
+  const at = (gameTime: number) => ({ gameTime }) as GameState;
+  const turns = ['t1', 't2'].flatMap((turnId) => [
+    { role: 'user' as const, content: 'I wait.' }, { role: 'assistant' as const, content: serializeTurnContent({ narration: 'Text.', turnId } as AITurnResult) },
+  ]);
+  const state = { ...emptyPlaythrough(), fullMessageHistory: turns, gameStates: [at(1), at(2)] };
+
+  it('is the end of the turn before it', () => {
+    expect(stateAtSend(state, 2)).toEqual(at(1));
+  });
+
+  it('holds the listed actions the player sent with it', () => {
+    const sentActions = { t2: { list: [], told: true, after: { state: at(5), persona: null } } } as unknown as PlaythroughState['sentActions'];
+    expect(stateAtSend({ ...state, sentActions }, 2)).toEqual(at(5));
   });
 });
 

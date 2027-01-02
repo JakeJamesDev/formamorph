@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runTestCode, type StatCodeWorld } from './statCodeTestRun';
 import { editorPromptRun } from './editorScriptPrompts';
 import type { Item, Stat, Trait } from '@/types';
+import { waitSoon } from '@/test/waitSoon';
 
 const health: Stat = { id: 'h', name: 'Health', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
 const brave: Trait = { id: 'b', name: 'Brave', modifiers: [], groupId: 'g' };
@@ -102,7 +103,7 @@ describe('Test Code with a prompt', () => {
   it('waits on the run’s choice row and completes with the pick', async () => {
     const prompts = editorPromptRun();
     const running = runTestCode('if (player.confirm("Drink?")) stats.Health.value = 80;', 'after', { kind: 'world' }, world, { prompts: prompts.host });
-    await vi.waitFor(() => expect(prompts.store.pending()).toHaveLength(1));
+    await waitSoon(() => expect(prompts.store.pending()).toHaveLength(1));
     prompts.store.answer(prompts.store.pending()[0].id, true);
     const report = await running;
     expect(report.error).toBeNull();
@@ -112,7 +113,7 @@ describe('Test Code with a prompt', () => {
   it('fails as canceled when the run closes, and keeps no write', async () => {
     const prompts = editorPromptRun();
     const running = runTestCode('stats.Health.value = 5; player.confirm("Drink?");', 'after', { kind: 'world' }, world, { prompts: prompts.host });
-    await vi.waitFor(() => expect(prompts.store.pending()).toHaveLength(1));
+    await waitSoon(() => expect(prompts.store.pending()).toHaveLength(1));
     prompts.close();
     const report = await running;
     expect(report.error).toMatch(/closed the prompt/);

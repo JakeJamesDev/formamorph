@@ -44,6 +44,7 @@ vi.mock('@/contexts/GameDataContext', () => {
   });
   return { useGameData: world, useGameDataOptional: world };
 });
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 // Neither the chip field nor the morph picker is under test; both pull in editors this test has no use for.
 vi.mock('@/components/prompt/PlaceholderField', () => ({
   PlaceholderNameField: (props: { value: string; ariaLabel?: string }) => (

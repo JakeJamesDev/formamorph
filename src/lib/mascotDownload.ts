@@ -3,7 +3,7 @@ import { deleteMascotImage } from '@/lib/formaquestion/mascotImageStore';
 import { mascotCardName, parseMascotCardData } from '@/lib/formaquestion/mascotCard';
 import { storeMascotCard } from '@/lib/formaquestion/mascotCardFile';
 import {
-  putDownloadedMascot, uniqueMascotName, unreferencedMascotImages, type MascotPresetStore,
+  putMascotPreset, uniqueMascotName, unreferencedMascotImages, type MascotPresetStore,
 } from '@/lib/formaquestion/mascotPresets';
 import { mascotImageIds } from '@/lib/formaquestion/mascotRigEdits';
 
@@ -50,7 +50,7 @@ export function mascotLibraryTarget(
       const current = access.read();
       const held = current.mascots.find((mascot) => mascot.id === id);
       const others = { ...current, mascots: current.mascots.filter((mascot) => mascot.id !== id) };
-      const next = putDownloadedMascot(current, {
+      const next = putMascotPreset(current, {
         id,
         name: uniqueMascotName(others, mascotCardName(card, listingName)),
         rig,

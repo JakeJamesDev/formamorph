@@ -109,7 +109,7 @@ describe.each(carriers)('links through %s', (_name, carry) => {
     expect(owner.traits.map((t) => t.mode)).toEqual([undefined, 'hidden', undefined]);
   });
 
-  it('rebind a named-scope requirement by owner name', async () => {
+  it('rebind a named-scope Condition by owner name', async () => {
     const adopted = adoptOwnedTraits(await carry(mira), elsewhere);
     expect(adopted.traits![0].requires).toEqual([
       { all: [{ kind: 'trait', id: 'n-smite', name: 'Smite', owner: { kind: 'entity', id: 'n-albus', name: 'Albus' } }] },

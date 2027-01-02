@@ -1,20 +1,20 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { useDictionaryCalls } from '@/contexts/dictionaryStoreHooks';
 
-/**
- * Asks before it deletes a dictionary and its entries, and clears the selection when it held that book.
- * The caller renders `dialog`.
- */
-export function useRemoveBook({ selectedId, onSelect }: {
+type Selection = {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-}): { ask: (bookId: string) => void; dialog: ReactNode } {
+};
+
+/** Holds the book waiting on a delete, so asking redraws the dialog and nothing around it. */
+function RemoveBookDialog({ askRef, selectedId, onSelect }: Selection & { askRef: Ref<(bookId: string) => void> }) {
   const { t } = useTranslation('editor');
-  const { removeDictionary } = useDictionaryStore();
+  const { removeDictionary } = useDictionaryCalls();
   const [bookToDelete, setBookToDelete] = useState<string | null>(null);
-  const dialog = (
+  useImperativeHandle(askRef, () => setBookToDelete, []);
+  return (
     <ConfirmDialog
       open={!!bookToDelete}
       onOpenChange={(open) => !open && setBookToDelete(null)}
@@ -26,5 +26,14 @@ export function useRemoveBook({ selectedId, onSelect }: {
       }}
     />
   );
-  return { ask: setBookToDelete, dialog };
+}
+
+/**
+ * Asks before it deletes a dictionary and its entries, and clears the selection when it held that book.
+ * The caller renders `dialog`.
+ */
+export function useRemoveBook({ selectedId, onSelect }: Selection): { ask: (bookId: string) => void; dialog: ReactNode } {
+  const askRef = useRef<(bookId: string) => void>(null);
+  const ask = useCallback((bookId: string) => askRef.current?.(bookId), []);
+  return { ask, dialog: <RemoveBookDialog askRef={askRef} selectedId={selectedId} onSelect={onSelect} /> };
 }

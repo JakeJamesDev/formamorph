@@ -1,12 +1,18 @@
 import { heldPersonaPick, readPersonaPick } from './libraryPersona';
+import { onceIdsFilled } from './loadIds';
 import { playReadsFrom } from './playReadsFrom';
+import { replacedNamesOf, replacedOver } from './oldNamesFrom';
+import { turnParticipantsFrom } from './turnParticipantsFrom';
 import { presentEntitiesOf, turnReadsOver } from './turnReads';
+import { playSignalOf } from './runControl';
 import type { SendOptions, TurnActionsDeps } from './turnActions';
+import { endViewTurn } from './viewLifetimes';
 import { i18n } from '@/i18n/instance';
-import { latestTurnAttachments, pageTurnId } from '@/lib/actionAttachments';
+import { latestTurnAttachments, pageTurnId, turnAttachments } from '@/lib/actionAttachments';
 import { type ActionSnapshot, reopenSent, usedSkillsOf } from '@/lib/actionList';
 import { parseChoices } from '@/lib/choices';
 import { gateCastOf, type PlayState } from '@/lib/playReads';
+import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { offStatsOf } from '@/lib/inPlayGates';
 import { statEffectItems } from '@/lib/inventory';
 import { NO_ITEM_REDOS } from '@/lib/inventory/edit';
@@ -19,7 +25,7 @@ import type { TokenValues } from '@/lib/promptValues';
 import { setLiveReasoning } from '@/lib/reasoningStreamStore';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { pruneDiscoveredToHistory } from '@/lib/runtimeCharacters';
-import { stateBeforePageOne } from '@/lib/saveCodec';
+import { stateAtSend, stateBeforePageOne } from '@/lib/saveCodec';
 import { pruneSceneImages } from '@/lib/sceneImages';
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
@@ -28,7 +34,7 @@ import { playedSideOf } from '@/lib/starvation';
 import { playGateInput, type GateMoment } from '@/lib/statGates';
 import { readStatResponse, type StatRequestSnapshot, type StatRequestTarget } from '@/lib/statRequest';
 import { activeStatEnabled, enabledStats } from '@/lib/traitEffects';
-import { pageOneNarration, parseTurnContent, recentParticipants } from '@/lib/turnDigest';
+import { pageOneNarration, parseTurnContent, participantsNow, recentParticipants } from '@/lib/turnDigest';
 import {
   MESSAGES_PER_PAGE, canRegenerate, lastTurnAction, markPrunedTurns, markRegeneratedTurn, pageAssistantIndex, pageCount, pageOn,
   regenerateState, rollbackState, sliceHistoryToPage,
@@ -82,7 +88,7 @@ export const turnRerollsOver = (
   const readsNow = () => readsOf(target.state());
   /** The reads over the committed store, which a draft's writes have not reached. */
   const committedReads = () => readsOf(playStore.snapshot());
-  const playSignal = () => (run.playController.current ??= new AbortController()).signal;
+  const playSignal = () => playSignalOf(run);
   const settings = () => port.startValues().reads.settings;
   const currentPage = () => pageOn(playStore.get('fullMessageHistory').length, viewStore.get('userPage'));
 
@@ -96,10 +102,7 @@ export const turnRerollsOver = (
     return sentListOf(state, pageCount(state.fullMessageHistory.length));
   };
   /** The state a re-roll of the turn on `page` starts from: the state at send, its listed actions applied (Q53). */
-  const preTurnStateOf = (page: number) => {
-    const state = playStore.snapshot();
-    return sentListOf(state, page)?.after?.state ?? regenerateState(state.gameStates, stateBeforePageOne(state), page);
-  };
+  const preTurnStateOf = (page: number) => stateAtSend(playStore.snapshot(), page);
 
   // Drops the discarded turns' discoveries, scene images and Redo; suppressed names stay whole.
   const rewindHistoryToPage = (page: number) => {
@@ -108,15 +111,21 @@ export const turnRerollsOver = (
     playStore.set('discoveredEntities', (prev) => pruneDiscoveredToHistory(prev, rewound));
     playStore.set('sceneImages', (prev) => pruneSceneImages(prev, rewound));
     playStore.set('itemRedos', NO_ITEM_REDOS);
+    run.replacedNames.current = null;
     // The live thought belongs to a discarded turn; the now-latest turn shows its own saved one.
     setLiveReasoning({ text: '', ms: 0, active: false });
   };
 
   /** Drops the turn on `page` for a re-roll; the restored state is the caller's. */
-  const rewindForReroll = (page: number) => {
+  const rewindForReroll = (page: number, before: PlayState) => {
     // A render aimed at the dropped turn would finish into a dead turn id, and share the graphics card with the re-send.
     port.cancelSceneImage();
+    // Read from the state before the restore, which still knows whom the dropped turn introduced.
+    const turnId = pageTurnId(before.fullMessageHistory, page);
+    // A second re-roll keeps what the first one kept: its turn no longer holds those names.
+    const names = [...(turnId ? run.keptNames.current.get(turnId) ?? [] : []), ...replacedNamesOf(before, turnId)];
     rewindHistoryToPage(page - 1);
+    run.replacedNames.current = replacedOver(names, playStore.get('fullMessageHistory'), playSignal());
     viewStore.set('debugTurns', (prev) => markRegeneratedTurn(prev));
   };
 
@@ -133,26 +142,47 @@ export const turnRerollsOver = (
     return true;
   };
 
+  /** Restores over an emptied reveal; a restore that fails leaves the narration text as it was. */
+  const restoreOverReveal = (restore: () => boolean): boolean => {
+    const shown = getGameplayText();
+    port.resetReveal();
+    if (restore()) return true;
+    setGameplayText(shown);
+    return false;
+  };
+
   /** Rolls back to `page` (a Chat bubble's own turn), or to the viewed page. */
   const handleRollback = (page = currentPage()) => {
     const state = playStore.snapshot();
     if (page >= pageCount(state.fullMessageHistory.length)) return;
     const targetState = rollbackState(state.gameStates, page);
     // The live narration and notes stay: the snapshot's predate the player's edits since. The history is sliced instead.
-    if (!targetState || !port.restoreState(targetState)) return;
-    // The list's snapshots postdate the turn rolled back to.
-    playStore.set('actionList', []);
+    if (!targetState) return;
+    // The action and images that followed `page`, read before the history is cut and the images are pruned (Q5).
+    const nextAction = lastTurnAction(sliceHistoryToPage(state.fullMessageHistory, page + 1, MESSAGES_PER_PAGE)) ?? '';
+    const nextImages = turnAttachments(state.actionAttachments, pageTurnId(state.fullMessageHistory, page + 1));
+    // Both before the restore: each can write the narration text.
+    port.stopCommandPreview();
+    if (!restoreOverReveal(() => port.restoreState(targetState))) return;
     // A render in flight would land its image under a discarded turn id.
     port.cancelSceneImage();
     rewindHistoryToPage(page);
-    viewStore.set('userPage', null);
     // The rolled-back turn's own notes seed the scratchpad; a turn that froze none falls back to the snapshot's.
     const notes = parseTurnContent(state.fullMessageHistory[pageAssistantIndex(page, MESSAGES_PER_PAGE)]?.content ?? '')?.notes;
     playStore.set('playerNotes', notes ?? targetState.playerNotes ?? '');
     logTo(playStore, i18n.t(($) => $.play.gameView.log.rewoundToTurn, { turn: page }), 'system', state.gameTime);
     // States after the page stay, for a later redo; only the AI-context entries are marked.
-    viewStore.set('debugTurns', (prev) => markPrunedTurns(prev, page));
+    const discarded = new Set(state.fullMessageHistory.slice(page * MESSAGES_PER_PAGE)
+      .flatMap((m) => (m.role === 'assistant' && parseTurnContent(m.content)?.turnId) || []));
+    viewStore.set('debugTurns', (prev) => markPrunedTurns(prev, discarded));
     family.cleanupBetweenTurns();
+    // After the cleanup, which reads the unlanded list and the redo turn.
+    endViewTurn(viewStore, run);
+    // The list's snapshots postdate the turn rolled back to, and an unsent turn's list does not come back (Q8).
+    playStore.set('actionList', []);
+    // Last, so it wins over typed text and over anything the cleanup put back.
+    viewStore.set('playerInput', nextAction);
+    viewStore.set('pendingAttachments', nextImages);
   };
 
   /** Sends now, or once the next render committed when what the play context reads changed: the start weather or the
@@ -170,15 +200,17 @@ export const turnRerollsOver = (
   const reopenRegenerate = (state: PlayState, page: number, action: string): boolean => {
     const turnId = pageTurnId(state.fullMessageHistory, page);
     const reopened = reopenSent(sentListOf(state, page));
-    if (!turnId || !reopened || !restoreSendState(reopened.restore)) return false;
+    if (!turnId || !reopened) return false;
+    port.stopCommandPreview();
+    if (!restoreOverReveal(() => restoreSendState(reopened.restore))) return false;
     playStore.set('actionList', reopened.list);
     playStore.set('sentActions', ({ [turnId]: _reopened, ...rest }) => rest);
     viewStore.set('pendingAttachments', latestTurnAttachments(state.actionAttachments, state.fullMessageHistory));
-    rewindForReroll(page);
+    rewindForReroll(page, state);
     viewStore.set('playerInput', action);
-    // The turn before is the latest one now, so the panels follow it and their buttons work.
-    viewStore.set('userPage', null);
     family.cleanupBetweenTurns();
+    // The turn before is the latest one now, so the panels follow it and their buttons work.
+    endViewTurn(viewStore, run);
     return true;
   };
 
@@ -193,10 +225,14 @@ export const turnRerollsOver = (
     const redraw = port.redrawOpening(pick);
     if (redraw?.keepsPageOne || (redraw?.narration && redraw.text === pageOneNarration(history))) return;
     const weatherBefore = port.startWeatherSet();
-    if (!port.restoreState(previousState)) return;
+    port.stopCommandPreview();
+    // An Opening Action waits for Send, so no send empties the reveal.
+    const waitsForSend = !!redraw && !redraw.narration;
+    const restore = () => port.restoreState(previousState);
+    if (!(waitsForSend ? restoreOverReveal(restore) : restore())) return;
     const personaChanged = restorePersona(persona);
     playStore.set('actionList', []);
-    rewindForReroll(1);
+    rewindForReroll(1, state);
     if (!redraw) {
       resend(weatherBefore, action, { resentAttachments: latestTurnAttachments(state.actionAttachments, history), regenerate: true }, personaChanged);
       return;
@@ -210,6 +246,7 @@ export const turnRerollsOver = (
     }
     viewStore.set('playerInput', box);
     family.cleanupBetweenTurns();
+    endViewTurn(viewStore, run);
   };
 
   /** Regenerates page one as the persona it was sent as, or as the current one when that persona is gone. */
@@ -249,9 +286,10 @@ export const turnRerollsOver = (
     const previousState = regenerateState<GameState>(state.gameStates, null, page);
     if (!previousState) return;
     const weatherBefore = port.startWeatherSet();
+    port.stopCommandPreview();
     if (!port.restoreState(previousState)) return;
     playStore.set('actionList', []);
-    rewindForReroll(page);
+    rewindForReroll(page, state);
     // The notes scratchpad stays: on the latest page it is at least as fresh as the message's frozen notes.
     // The images are read before the rewind's cleanup drops them.
     resend(weatherBefore, action, {
@@ -371,7 +409,10 @@ export const turnRerollsOver = (
     hasOpeningSetup: () => !!playStore.get('openingRecord').setup,
     rerolledAction: (action) =>
       action !== OPENING_STAND_IN ? action.trim() : playStore.get('openingAction') ?? OPENING_STAND_IN,
-    queuedMoves: () => latestSentList()?.moves ?? [],
+    queuedChanges: () => {
+      const { moves = [], blocked = [] } = latestSentList() ?? {};
+      return { moves, blocked };
+    },
     inSceneBeforeTurn: (...args) => readsNow().inSceneBeforeTurn(...args),
     strangerLabels: (...args) => readsNow().strangerLabels(...args),
     positionWorldAt: (now, playerAt) => liveReads.positionWorldAt(playStore.snapshot(), now, playerAt),
@@ -384,8 +425,8 @@ export const turnRerollsOver = (
     runClock: () => run.runningTurn.current?.reads.clock ?? playStore.get('gameTime'),
     inventoryPass: (ops, location, owners, base, from, world, gates) =>
       family.inventoryPass().over(ops, location, owners, base, from, world, [], gates)?.moved ?? null,
-    skillUses: (uses, base, from, world) => {
-      const settled = family.skillUses().over(uses, base, from, world);
+    skillUses: (uses, base, from, world, gates) => {
+      const settled = family.skillUses().over(uses, base, from, { gated: world, sent: gates.sent });
       return settled && { state: settled.state, items: heldItemsOf(settled.left) };
     },
     playedSideFor: (global, owned, resolveName) => {
@@ -430,9 +471,12 @@ export const turnRerollsOver = (
           const askPins = optionValues && reads.pinsFor(target.state().codePins, { optionValues }).world;
           const resolve = askPins ? (text: string) => pins.resolveFor(askPins, text) : pins.resolvePH;
           const askedStats = resolveStatNames(asked.globalStats ?? [], resolve);
+          const { entities } = liveReads.liveScene(null, codeView);
+          const past = turnParticipantsFrom(target.state(), play, run, entities);
+          const tookPart = participantsNow(prev, past);
           const snapshotOf = (picked?: readonly StatRequestTarget[]) => liveReads.statRequestFor(playStore.snapshot(),
             enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
-            presentEntitiesOf(splitParticipants(prev.entities ?? [], liveReads.liveScene(null, codeView).entities, []).diary),
+            presentEntitiesOf(splitParticipants(tookPart, entities, []).diary),
             owners, { statsOff: gates.sent, resolve, picked },
           );
           const snapshot = snapshotOf();
@@ -525,8 +569,10 @@ export const turnRerollsOver = (
       };
       run.choicesReroll.current = reroll;
       const history = playStore.get('fullMessageHistory');
-      const presentNames = new Set([...(prev.entities ?? []), ...recentParticipants(history, IN_SCENE_TURNS - 1)]);
-      const sceneEntities = committedReads().allEntities().filter((e) => presentNames.has(e.name));
+      const cast = committedReads().allEntities();
+      // The window's newest turn is the one drawn again.
+      const presentNames = new Set(recentParticipants(history, IN_SCENE_TURNS - 1, committedReads().participants()));
+      const sceneEntities = cast.filter((e) => presentNames.has(e.name));
       try {
         const response = await requestChoices(
           liveReads.contextValues(),
@@ -571,5 +617,14 @@ export const turnRerollsOver = (
     });
   };
 
-  return { handleRollback, handleRegenerate, handleRegenerateChoices, handleRegenerateStats, turnReplayPort };
+  /** `action`, waiting until the loaded turns have their ids. A turn that starts first takes its place. */
+  const afterIds = (action: (page?: number) => void) => (page?: number) => {
+    if (!viewStore.get('idsPending')) action(page);
+    else onceIdsFilled(viewStore, () => { if (port.mounted() && !playStore.get('isWaitingForAI')) action(page); });
+  };
+
+  return {
+    handleRollback: afterIds(handleRollback), handleRegenerate: afterIds(handleRegenerate),
+    handleRegenerateChoices: afterIds(handleRegenerateChoices), handleRegenerateStats: afterIds(handleRegenerateStats), turnReplayPort,
+  };
 };

@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { useDictionaries, useDictionaryCalls } from '@/contexts/dictionaryStoreHooks';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Hint } from '@/components/ui/typography';
 import { useEditorMode } from '@/lib/editorMode';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
 import { statCodeName } from '@/lib/statCodeNames';
 import { useRenameField } from '@/lib/useCodeRename';
 import type { Dictionary, Placeholder } from '@/types';
@@ -17,11 +17,12 @@ const EMPTY_PLACEHOLDERS: Placeholder[] = [];
 /** What a book is: its Name, with the rename offer, its Description, and Enabled in Advanced mode. */
 const DictionaryBookFields = ({ book, showEnabled = true }: { book: Dictionary; showEnabled?: boolean }) => {
   const { t } = useTranslation('editor');
-  const { updateDictionary, dictionaries } = useDictionaryStore();
+  const { updateDictionary } = useDictionaryCalls();
+  const dictionaries = useDictionaries();
   const { advanced } = useEditorMode();
   // A book that owns placeholders is a node of the `placeholders` map, so a rename moves the owner segment
   // of every path through it. The map keys that segment through `statCodeName`, so the offer reads it so too.
-  const placeholders = useGameDataOptional()?.placeholders ?? EMPTY_PLACEHOLDERS;
+  const placeholders = useDerivedWorldOptional('allPlaceholders') ?? EMPTY_PLACEHOLDERS;
   const rename = useRenameField({
     root: 'placeholders',
     value: book.name,

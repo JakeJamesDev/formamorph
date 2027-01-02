@@ -3,6 +3,7 @@ import { authHeaders } from './authRequest';
 import { codedResponseError, readFailure, responseError } from './responseError';
 import { kindParam, type CatalogKindQuery } from '@/lib/catalogKinds';
 import { API_BASE_URL } from '@/lib/apiBase';
+import { downloadContent } from '@/lib/fetchCatalogContent';
 import type { PublishPayload } from '@/lib/publishPayload';
 import { PUBLISH_LIMITS, publishLimitRefusal } from '@/lib/publishLimits';
 import { buildPublishBodyInWorker } from '@/lib/jsonFileWorkerUtils';
@@ -571,7 +572,7 @@ class WorldStorageService {
    *  stored copy's `sourceHash`. Runs every launch (cheap when nothing changed). A world is left untouched if
    *  it holds the player's content (`holdsPlayerContent`), since that diverges from the bundled default, or if
    *  they deleted it — absent alone can't be trusted to mean "never seeded", so a deleted default carries a
-   *  tombstone and stays gone even when the bundled copy changes.
+   *  tombstone and stays gone even when the bundled copy changes. A stored default loses its tombstone.
    *  `bundled` is `bundledWorlds`, passed in so this module never bundles the worlds.
    *  `libraryHasEntity: false` holds back a `needsLibraryEntity` world that isn't stored yet; omitted, nothing is held back.
    *  Returns the ids that failed to load plus the display names auto-updated in place. */
@@ -581,8 +582,8 @@ class WorldStorageService {
     { libraryHasEntity = true }: { libraryHasEntity?: boolean } = {},
   ): Promise<DefaultWorldSyncResult> {
     await this.ensureInitialized();
-    const deleted = readDeletedDefaultWorlds();
-    defaultWorlds = defaultWorlds.filter((w) => !deleted.has(w.id));
+    // Tombstones before ids: a world deleted between the two reads keeps its tombstone.
+    const marked = readDeletedDefaultWorlds();
     // Metadata by id: only the bundled defaults are compared, and only the fields named here.
     const [stored, worldIds] = await Promise.all([
       Promise.all(defaultWorlds.map((w) => readWorldMeta(this.db!, w.id))),
@@ -591,6 +592,11 @@ class WorldStorageService {
     const byId = new Map<string, Pick<WorldMetaRecord, 'dirty' | 'downloadedAt' | 'sourceHash'>>(
       stored.filter((w): w is WorldMetaRecord => !!w).map((w) => [w.id, w]),
     );
+    // A restore stores a tombstoned default again; a merge can copy a tombstone over a stored one.
+    for (const id of worldIds) if (marked.has(id)) forgetDeletedDefaultWorld(id);
+    // Read again, so a default deleted during the reads is not seeded.
+    const deleted = readDeletedDefaultWorlds();
+    defaultWorlds = defaultWorlds.filter((w) => !deleted.has(w.id));
     // A stored world without readable metadata may hold edits, so a reseed could overwrite them.
     const unknown = new Set(worldIds.filter((id) => !byId.has(id)));
     defaultWorlds = defaultWorlds.filter((w) => !unknown.has(w.id));
@@ -1272,10 +1278,9 @@ class WorldStorageService {
    * @param sourceId - The required source's listing id
    */
   async fetchDependencyContent(worldId: string, sourceId: string): Promise<unknown> {
-    const body = await this.fetchRelationship<{ contentData?: unknown }>(
-      `/worlds/${worldId}/dependencies/${sourceId}/content`, 'Failed to download this source',
-    );
-    return body?.contentData;
+    return downloadContent(`/worlds/${worldId}/dependencies/${sourceId}/content`, () => {}, {
+      fallback: i18n.t(($) => $.shared.useDownloadCoordinator.sourceFailed),
+    });
   }
 
   /**

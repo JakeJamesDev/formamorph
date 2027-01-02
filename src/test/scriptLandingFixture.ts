@@ -9,7 +9,7 @@ import { withPersonaEntry } from '@/lib/persona';
 import { silentPrompts } from '@/lib/scriptPrompts';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import { bodyFixture } from '@/test/bodyFixture';
-import type { Entity, Item, ItemInstance, PersonaRef, PlayerStat, Script, Slot, Trait, TraitRequirementRow, WorldOption } from '@/types';
+import type { Entity, Item, ItemInstance, PersonaRef, PlayerStat, Script, Slot, Trait, Requirement, WorldOption } from '@/types';
 
 export const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 1000, value: 0, regen: 0, descriptors: [],
@@ -22,7 +22,7 @@ export const rook: Entity = { id: 'rook', name: 'Rook', traits: [] };
 export const asMira: PersonaRef = { source: 'world', entityId: 'mira' };
 export const bold: Trait = { id: 'bold', name: 'Bold', modifiers: [] };
 
-const needs = (statId: string, value: number): TraitRequirementRow[] =>
+const needs = (statId: string, value: number): Requirement[] =>
   [{ all: [{ kind: 'stat', id: statId, operator: '>=', value, unit: 'raw' }] }];
 const hand: Slot = { id: 'hand', name: 'Hand' };
 export const humanoid = bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand' }] });
@@ -42,8 +42,10 @@ export const lit: WorldOption = { id: 'lit', name: 'Lanterns Lit', type: 'boolea
 export const scripts = (...codes: string[]): Script[] => codes.map((code, i) => ({ id: `after${i}`, timing: 'after', code }));
 
 /** The fixture world's gates over `instances`. */
-export const traitWorld = (instances: readonly ItemInstance[], traits: Trait[] = [bold], worldItems: Item[] = items): TraitWorld => {
-  const entered = [...withPersonaEntry([rook, mira], asMira, undefined)];
+export const traitWorld = (
+  instances: readonly ItemInstance[], traits: Trait[] = [bold], worldItems: Item[] = items, worldEntities: Entity[] = [rook, mira],
+): TraitWorld => {
+  const entered = [...withPersonaEntry(worldEntities, asMira, undefined)];
   return {
     traits, groups: [], entities: entered, persona: asMira, items: worldItems, itemInstances: instances, options: [lit],
     ...inPlayOwners({ traits, traitGroups: [], entities: entered }, asMira, []),
@@ -53,7 +55,7 @@ export const traitWorld = (instances: readonly ItemInstance[], traits: Trait[] =
 export const authoredData = (worldScripts: Script[] = [], over: Partial<AuthoredData> = {}): AuthoredData => ({
   traits: [bold], stats: [strength(0)], statEntities: [], entities: { world: [rook, mira], library: [] },
   scripts: worldScripts, scriptTab: { scripts: worldScripts, stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [] },
-  placeholders: { placeholders: [], rolls: {} }, locations: [], connections: [], mediaList: undefined, music: undefined, weather: undefined,
+  placeholders: { placeholders: [], rolls: {} }, locations: [], authoredLocations: over.locations ?? [], connections: [], mediaList: undefined, music: undefined, weather: undefined,
   items, slots: [hand], effects: undefined, skills: undefined, currencies: [], placements: [],
   inventoryWorld: { items, slots: [hand], bodies: [humanoid, serpent], entities: [] },
   ...over,
@@ -83,7 +85,7 @@ export function livePlaythrough(stats: PlayerStat[], instances: readonly ItemIns
     memories: [], notes: 'Rook owes me.', turn: { action: 'wait', number: 3, narration: '', choices: [] }, opening: null,
     // No one placed: the places are not under test.
     places: { positions: {}, genericPositions: {}, followers: [], waiting: [], routineNow: {} } as unknown as PlaythroughRead['places'],
-    generics: undefined, effectNow: 0, skillCooldowns: {}, discovered: [], worldOptionValues: {}, persona: asMira,
+    generics: undefined, skillCooldowns: {}, discovered: [], worldOptionValues: {}, persona: asMira,
     optionsNow: () => ({}), gatedWorld,
     // Each Code Pin as the world pin of its id; no owner copies, so the binders pass through.
     pinsFor: (codePins) => {
@@ -99,10 +101,10 @@ export function livePlaythrough(stats: PlayerStat[], instances: readonly ItemIns
 }
 
 /** The fixture world's land reads over `state`: its trait state and items as the store holds them. */
-export function fixtureLandReads(state: PlayState, over: { items?: Item[]; effects?: AuthoredData['effects']; traits?: Trait[] } = {}): LandReads {
+export function fixtureLandReads(state: PlayState, over: { items?: Item[]; effects?: AuthoredData['effects']; traits?: Trait[]; entities?: Entity[] } = {}): LandReads {
   const worldItems = over.items ?? items;
   const bodies = { items: worldItems, slots: [hand], bodies: [humanoid, serpent], entities: [] };
-  const gatedWorld = () => traitWorld(state.itemInstances, over.traits, worldItems);
+  const gatedWorld = () => ({ ...traitWorld(state.itemInstances, over.traits, worldItems, over.entities), optionValues: state.worldOptionValues });
   const settleWorldOf = (world: TraitWorld) => ({ items: worldItems, effects: over.effects, traits: world, bodies });
   const traitState = () => traitStateFrom(state, state.globalStats, state.globalTraits);
   const liveItems = () => liveItemsOf(state);

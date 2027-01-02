@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Copy, Plus, TriangleAlert, X } from 'lucide-react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,8 @@ import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
 import { WorldInput } from '@/components/editor/WorldField';
 import { useCardCollapse } from '@/lib/cardCollapse';
+import { clearEquipmentReveal, useEquipmentReveal } from '@/lib/equipmentReveal';
+import { useLanding } from '@/lib/surface/useLanding';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
 import { fieldFrame } from '@/lib/historyField';
 import { bodyBoxLabel, bodyLabel, bodyUsedBy, entryCapacity } from '@/lib/bodies';
@@ -28,6 +30,8 @@ import { wholeCount } from '@/lib/items';
 import { BodyLayoutEditor } from '@/managers/BodyLayoutEditor';
 import { randomUUID } from '@/lib/uuid';
 import type { Body, BodyEntry, Slot } from '@/types';
+import { useRenameField } from '@/lib/useCodeRename';
+import { statCodeName } from '@/lib/statCodeNames';
 
 /** The ⓘ body beside Bodies. */
 // eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
@@ -38,13 +42,31 @@ const sameName = (a: string, b: string) => a.trim() !== '' && a.trim().toLowerCa
 // An entry list is its own drag boundary, so an entry never leaves its Body.
 const ENTRY_LIST_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
 
+const bodyRow = (id: string): HTMLElement | null =>
+  [...document.querySelectorAll<HTMLElement>('[data-body-id]')].find((row) => row.dataset.bodyId === id) ?? null;
+
 /** The world's Bodies in order, as expandable rows: a name, a layout and slot entries with a capacity. The first is the Default. */
 const BodiesSection = () => {
   const { t } = useTranslation(['editor', 'shared']);
-  const { bodies, setBodies, removeBody, slots, entities, traits, items, effects } = useGameData();
+  const bodies = useAuthoredWorld('bodies');
+  const slots = useAuthoredWorld('slots');
+  const entities = useAuthoredWorld('entities');
+  const traits = useAuthoredWorld('traits');
+  const items = useAuthoredWorld('items');
+  const effects = useAuthoredWorld('effects');
+  const { setBodies, removeBody } = useWorldActions();
   const [pending, setPending] = useState<{ body: Body; text: string } | null>(null);
   const collapse = useCardCollapse(bodies.map((b) => b.id));
   const [snap, setSnap] = useBodyLayoutSnap();
+  const reveal = useEquipmentReveal();
+  const land = useLanding(bodyRow);
+  const { open } = collapse;
+  useEffect(() => {
+    if (reveal?.kind !== 'body') return;
+    open(reveal.id);
+    if (!reveal.keepFocus) land(reveal.id);
+    clearEquipmentReveal();
+  }, [reveal, open, land]);
 
   const write = (next: Body) => setBodies(bodies.map((b) => (b.id === next.id ? next : b)));
   const add = () => setBodies([...bodies, newBody(randomUUID(), i18n.t(($) => $.editor.bodiesSection.newBody))]);
@@ -84,6 +106,7 @@ const BodiesSection = () => {
                 >
                   <BodyFields
                     body={body}
+                    bodies={bodies}
                     duplicate={bodies.some((other) => other.id !== body.id && sameName(other.name, body.name))}
                     slots={slots}
                     onChange={write}
@@ -140,7 +163,7 @@ function SortableBody({ body, isDefault, slots, expanded, onToggle, onDuplicate,
     : summary || t(($) => $.editor.bodiesSection.noSlots);
   return (
     // The node wraps the row and its fields, so an expanded Body moves as one piece.
-    <div ref={setNodeRef} style={dragStyle(drag)}>
+    <div ref={setNodeRef} style={dragStyle(drag)} data-body-id={body.id}>
       <EditorRow
         gripProps={{ ...attributes, ...listeners }}
         selected={false}
@@ -164,8 +187,9 @@ function SortableBody({ body, isDefault, slots, expanded, onToggle, onDuplicate,
 }
 
 /** The expanded fields of a Body: its name, its layout and its slot entries in order. Selecting a box selects its row, and the reverse. */
-function BodyFields({ body, duplicate, slots, onChange, snap, onSnap }: {
+function BodyFields({ body, bodies, duplicate, slots, onChange, snap, onSnap }: {
   body: Body;
+  bodies: readonly Body[];
   duplicate: boolean;
   slots: readonly Slot[];
   onChange: (next: Body) => void;
@@ -175,6 +199,10 @@ function BodyFields({ body, duplicate, slots, onChange, snap, onSnap }: {
   const { t } = useTranslation('editor');
   const label = bodyLabel(body);
   const nameId = `body-name-${body.id}`;
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const rename = useRenameField({
+    root: 'bodies', value: body.name, siblings: bodies, ownId: body.id, codeNameOf: (name) => statCodeName(name, placeholders),
+  });
   const byId = new Map(slots.map((slot) => [slot.id, slot]));
   const [picked, setPicked] = useState<BoxRef | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
@@ -197,7 +225,8 @@ function BodyFields({ body, duplicate, slots, onChange, snap, onSnap }: {
     <div className="grid gap-3 rounded-b-md border border-t-0 border-border p-3">
       <div className="grid gap-1">
         <Label htmlFor={nameId}>{t(($) => $.editor.bodiesSection.name)}</Label>
-        <WorldInput id={nameId} value={body.name} onChange={(e) => onChange({ ...body, name: e.target.value })} />
+        <WorldInput id={nameId} value={body.name} onChange={(e) => onChange({ ...body, name: e.target.value })}
+          onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }} />
         {duplicate && (
           <p role="status" className="flex items-start gap-1 text-helper text-warning">
             <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />

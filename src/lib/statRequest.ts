@@ -34,6 +34,10 @@ export interface StatRequestTarget {
   key: string;
   /** The key beside it that holds the change to its maximum. */
   maxKey: string;
+  /** Its value when the request was built, whole. */
+  reading: number;
+  /** Its minimum to its maximum. */
+  range: number;
 }
 
 export interface StatRequestSnapshot {
@@ -109,9 +113,9 @@ function keyedParts(parts: readonly OwnerPart[]) {
   return parts.map((part) => {
     const start = at;
     at += part.stats.length;
-    const targets: StatRequestTarget[] = part.stats.map(({ id, name }, i) => ({
+    const targets: StatRequestTarget[] = part.stats.map(({ id, name, value, min, max }, i) => ({
       id, name, plainName: plainNames[start + i], ownerId: part.id, ownerKey: part.ownerKey, key: keys[start + i],
-      maxKey: maxKeyOf(keys[start + i]),
+      maxKey: maxKeyOf(keys[start + i]), reading: Math.round(value), range: max - min,
     }));
     // The chip names each stat by its key, so a numbered key is the name the reply sees.
     const keyed = part.stats.map((stat, i) => ({ ...stat, name: keys[start + i] }));
@@ -201,10 +205,12 @@ const fixedObject = (properties: Record<string, ResponseSchemaNode>): ResponseSc
   ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 
 /** The fixed reply shape: every owner, and under it every stat's change beside its max change, all
- *  required. A bare signed number per key keeps the sign the model writes. */
+ *  required. A bare signed number per key keeps the sign the model writes. The global stats come first, so a
+ *  reply that stops at an owner its prompt never showed still holds them. */
 export function statRequestSchema(snapshot: StatRequestSnapshot): ResponseSchema {
   const owners = new Map<string, Record<string, ResponseSchemaNode>>();
-  for (const target of snapshot.targets) {
+  const globalsFirst = [...snapshot.targets].sort((a, b) => Number(a.ownerId !== null) - Number(b.ownerId !== null));
+  for (const target of globalsFirst) {
     const stats = owners.get(target.ownerKey) ?? {};
     stats[target.key] = integerNode();
     stats[target.maxKey] = integerNode();
@@ -233,6 +239,30 @@ function jsonReply(raw: string): Record<string, unknown> | null | undefined {
   } catch {
     return null;
   }
+}
+
+/** One owner opening, one owner closing, or one key with a number that something follows. */
+const CUT_REPLY_PART = /("(?:[^"\\]|\\.)*")\s*:\s*(?:(\{)|(-?\d+(?:\.\d+)?)(?=[\s,}]))|\}/g;
+
+/** A schema reply the length cap cut, as a whole reply of the value changes it finished. `text` keeps its
+ *  trailing whitespace, which shows its last number is whole. Maximums, a change wider than its stat's range and
+ *  a change that only repeats the stat's reading are left out. A complete reply, or one with nothing to keep,
+ *  comes back as it is. */
+export function repairCutStatReply(text: string, snapshot: StatRequestSnapshot): string {
+  if (jsonReply(text) !== null) return text;
+  const kept = new Map<string, Record<string, number>>();
+  let ownerKey: string | null = null;
+  for (const [part, quoted, opens, number] of text.matchAll(CUT_REPLY_PART)) {
+    if (part === '}') { ownerKey = null; continue; }
+    let key: string;
+    try { key = JSON.parse(quoted) as string; } catch { continue; }
+    if (opens) { ownerKey = key; continue; }
+    const target = snapshot.targets.find((candidate) => candidate.ownerKey === ownerKey && candidate.key === key);
+    const change = Number(number);
+    if (!target || Math.abs(change) > target.range || (change !== 0 && change === target.reading)) continue;
+    kept.set(target.ownerKey, { ...kept.get(target.ownerKey), [key]: change });
+  }
+  return kept.size ? JSON.stringify(Object.fromEntries(kept)) : text;
 }
 
 const whole = (n: unknown): number | null => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : null);

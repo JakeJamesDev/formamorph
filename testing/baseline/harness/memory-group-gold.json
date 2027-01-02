@@ -1,0 +1,17 @@
+{
+  "comment": "Hand labels, set before any model reply was read (2026-12-26). finished: summary index that is over by a later summary, by long story. mixed: a later summary replaces one fact in it and another still holds, so it must stay.",
+  "finished": {
+    "noir": [9, 12, 44, 10, 22, 55, 68, 110],
+    "wasteland": [16, 35, 203, 26, 171, 283, 370, 395, 433, 7, 6],
+    "village": [10, 44, 64, 405, 30, 28, 29, 55, 56],
+    "gothic": [26, 48, 10, 43, 91, 185, 310, 343, 281, 445]
+  },
+  "mixed": { "noir": [], "wasteland": [8, 109], "village": [38, 24, 140, 57], "gothic": [] },
+  "endedComment": "The summary index that ended each finished memory, in the same order (hand labels, 2026-12-26, set before the ranking test was scored).",
+  "ended": {
+    "noir": [118, 158, 240, 310, 150, 330, 345, 126],
+    "wasteland": [98, 119, 235, 40, 214, 357, 400, 400, 435, 404, 447],
+    "village": [118, 158, 185, 435, 150, 120, 120, 205, 205],
+    "gothic": [143, 109, 201, 45, 104, 190, 311, 385, 407, 446]
+  }
+}

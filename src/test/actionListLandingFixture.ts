@@ -3,6 +3,7 @@
  * interface. The play reads are the real ones over a small world; the effects record their calls. No world script
  * runs.
  */
+import { namesAsStored } from '@/lib/turnParticipants';
 import { actionItemKey } from '@/lib/actionList';
 import { actionListOver } from '@/lib/actionListLanding';
 import { createActionListRunner, type ActionListRunner } from '@/lib/actionListRunner';
@@ -61,6 +62,7 @@ const world: PlayWorld = {
 const playContext: PlayContext = {
   libraryPersona: null, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
   switches: { timeContext: false, aiClock: false, startWeatherSet: false },
+  participants: () => namesAsStored,
 };
 
 /** One turn at the harbor whose narration names Rook, so he is in scene. */

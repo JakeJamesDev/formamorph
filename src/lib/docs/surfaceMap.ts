@@ -39,7 +39,7 @@ export const SURFACE_EXCLUSIONS: Partial<Record<SurfaceId, SurfaceExclusionReaso
       ...tabsOf('adminPanelModeration')],
     'staff',
   ),
-  ...excludeAll(['designSystem', 'modifierDisplay', ...tabsOf('modifierDisplay'), 'mentionReading', 'scriptPrompt', ...tabsOf('scriptPrompt'), ...tabsOf('gameViewerAttach'), ...tabsOf('gameViewerAllowance'), ...tabsOf('worldEditorHistory'), ...tabsOf('whatsNew'), ...tabsOf('correctionPick'), 'cantFit', 'cantFitNoLink', 'cantFitOpening', 'cantFitOpeningNoLink', 'cantFitLocation', 'cantFitLocationNoLink', 'cantFitEngine', 'cantFitEndpoint'], 'dev'),
+  ...excludeAll(['designSystem', 'modifierDisplay', ...tabsOf('modifierDisplay'), 'mentionReading', 'scriptPrompt', ...tabsOf('scriptPrompt'), ...tabsOf('gameViewerAttach'), ...tabsOf('gameViewerAllowance'), ...tabsOf('worldEditorHistory'), ...tabsOf('whatsNew'), ...tabsOf('correctionPick'), ...tabsOf('worldPromptAnatomy'), 'cantFit', 'cantFitNoLink', 'cantFitOpening', 'cantFitOpeningNoLink', 'cantFitLocation', 'cantFitLocationNoLink', 'cantFitEngine', 'cantFitEndpoint'], 'dev'),
   ...excludeAll(DEV_PANE_MODALS, 'dev'),
 };
 
@@ -158,6 +158,8 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   'settings.prompts': { page: 'Prompts', anchor: '-prompts' },
   settingsCompare: { page: 'Prompts', anchor: '-prompts' },
   chipOptions: { page: 'Prompt-Chips', anchor: 'chip-options' },
+  helperPrompt: { page: 'World-Editor-Entities', anchor: 'how-to-change-what-a-button-writes' },
+  helperPromptCompare: { page: 'World-Editor-Entities', anchor: 'how-to-change-what-a-button-writes' },
   worldPrompts: { page: 'Prompts', anchor: 'world-prompts-and-the-diff-viewer' },
   ...Object.fromEntries(tabsOf('settingsPrompts').map((id) => [id, THE_PROMPTS])),
   'settingsPromptPreset.overview': { page: 'Prompts', anchor: 'the-overview' },

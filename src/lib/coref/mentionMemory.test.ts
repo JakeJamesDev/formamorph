@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage, Entity } from '@/types';
 import { serializeTurnContent, recentSceneTurns } from '@/lib/turnDigest';
@@ -61,7 +62,7 @@ describe('In Scene from a reading', () => {
   const presenceWith = (names?: ReturnType<typeof readingNamesFor>) => computePresence({
     entities: CAST, runtime: [], positions: {}, generics: {}, hides: {}, followers: [], locationId: 'mill',
     locations: [{ id: 'mill', parentId: null }], connections: [], persona: null, met: [], strangerAliases: {},
-    turns: recentSceneTurns(history, 3, names),
+    turns: recentSceneTurns(history, 3, namesAsStored, names),
   });
 
   it('puts a pronoun-only stranger In Scene and leaves it unmet, under its Stranger Name', () => {
@@ -157,12 +158,12 @@ describe('a reading of a turn that hid an entity', () => {
   const discovering = readingNamesFor(true, readings, CAST, {})!;
 
   it('adds it to no scene turn', () => {
-    expect(recentSceneTurns(history, 3, names)[0].participants).toEqual([]);
+    expect(recentSceneTurns(history, 3, namesAsStored, names)[0].participants).toEqual([]);
   });
 
   it.each([['the diary', names], ['the discover', discovering]])('gives %s pass nothing for it', (_pass, readingNames) => {
-    expect(dueDiaries(history, readingNames)).toEqual([]);
-    expect(dueDiscoveries(history, [], readingNames)).toEqual([]);
+    expect(dueDiaries(history, namesAsStored, readingNames)).toEqual([]);
+    expect(dueDiscoveries(history, [], namesAsStored, readingNames)).toEqual([]);
   });
 
   it('adds an entity the turn did not hide', () => {

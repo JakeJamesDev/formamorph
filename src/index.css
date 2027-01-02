@@ -1318,10 +1318,15 @@ b {
   caret-color: hsl(var(--foreground));
   outline: none;
 }
-/* Seasonal overlay colors, mixed from the theme. Both layer roots and each cap carry an attribute, so all resolve them. */
+/* Seasonal overlay colors, mixed from the theme. Both layer roots, each cap and text over snow carry an attribute, so all resolve them. */
 [data-season-layer],
+[data-season-on-snow],
+[data-season-on-page],
 [data-season-cap-snow] {
   --season-snow: color-mix(in oklab, hsl(var(--primary)) 10%, white);
+  --season-on-snow: color-mix(in oklab, hsl(var(--primary)) 10%, black);
+  /* Info text over the trees, whose gray is as light as plain info in light mode. */
+  --season-info: color-mix(in oklab, hsl(var(--info)) 30%, hsl(var(--foreground)));
   --season-flake: color-mix(in oklab, hsl(var(--primary)) 65%, hsl(var(--foreground)));
   --season-shade: color-mix(in oklab, hsl(var(--foreground)) 55%, hsl(var(--primary)));
   --season-shade-alpha: 0.2;

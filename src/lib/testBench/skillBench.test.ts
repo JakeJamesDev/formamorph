@@ -78,11 +78,41 @@ describe('a use in the Bench', () => {
     expect(from).toEqual(before);
   });
 
+  it('works out an amount that reads a stat, from what the use before left', async () => {
+    const terms = [{ id: 't', of: 'user' as const, statId: 'mana', part: 'value' as const, multiplier: 0.5 }];
+    const drain = skill('drain', 'Drain', { target: 'one', cost: { statId: 'mana', amount: 2 }, rows: [vigor(0, { scale: { direction: 'lower', terms } })] });
+    const data = await after(world([drain]), { targetId: 'bram' }, 2);
+    // The newest use is first.
+    expect(data.uses.map((use) => use.changes[1].lines)).toEqual([['Drain: Vigor -2'], ['Drain: Vigor -3']]);
+  });
+
   it('builds each use on the one before until the cost runs out', async () => {
     const data = await after(world([mend]), {}, 5);
     expect(data.uses.map((use) => use.turn)).toEqual([3, 2, 1]);
     expect(data.userStats).toBe('Vigor 10/10, Mana 0/10');
     expect(data.refusal).toBe('Wren doesn’t have enough Mana');
+  });
+
+  it('says a weaker dose was too weak, and not that the held Effect now lasts', async () => {
+    const venom: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'time', hours: 3 }, modifiers: [] };
+    const dose = (id: string, power: number) => skill(id, id, { rows: [row({ kind: 'effect', effectId: 'venom', power })] });
+    const from = world([dose('strong', 2), dose('weak', 1)], { effects: [venom] });
+    let session = await sessionAfterUse(start(from), { skillId: 'strong' }, host);
+    session = await sessionAfterUse(session, { skillId: 'weak' }, host);
+    expect(buildSkillBench(session, {}).uses[0].changes).toEqual([{ holderId: 'wren', name: 'Wren', lines: ['Venom was too weak to apply'] }]);
+  });
+
+  it('shows an Effect dropped at power 0, beside the renewal the same use still gets', async () => {
+    const venom: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'time', hours: 3 }, modifiers: [] };
+    const dose = row({ kind: 'effect', effectId: 'venom' });
+    // A stat no one has, so the base of 0 is the whole power.
+    const nothing = (effectId: string) => row({ kind: 'effect', effectId, power: 0, scale: { terms: [{ id: 't', of: 'user', statId: 'gone', part: 'value', multiplier: 1 }] } });
+    // A second Effect with the same name must not count against the first one's renewal.
+    const from = world([skill('hold', 'hold', { rows: [dose] }), skill('both', 'both', { rows: [dose, nothing('venom'), nothing('namesake')] })], { effects: [venom, { ...venom, id: 'namesake' }] });
+    let session = await sessionAfterUse(start(from), { skillId: 'hold' }, host);
+    session = await sessionAfterUse(session, { skillId: 'both' }, host);
+    const [{ lines }] = buildSkillBench(session, {}).uses[0].changes;
+    expect(lines).toEqual(['Venom was too weak to apply', 'Venom was too weak to apply', expect.stringMatching(/Venom.*3 hours/)]);
   });
 
   it('starts the cooldown, on a miss too', async () => {

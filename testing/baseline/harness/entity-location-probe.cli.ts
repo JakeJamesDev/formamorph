@@ -41,6 +41,7 @@ import {
 import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity, GameLocation } from '@/types';
+import { SENT_PROMPTS, withSentChips } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -140,7 +141,7 @@ interface PromptModule { prompt: string; userPrompt?: string; TURN_PASSES?: Turn
 const load = async (file: string) => (file ? await import(pathToFileURL(path.resolve(file)).href) as PromptModule : null);
 const baseModule = await load(basePath);
 const controlModule = await load(controlPath);
-const inputWith = (entityLocation: string, entityLocationUser = defaultEntityLocationUserPrompt) => testInput(
+const inputWith = (entityLocation: string, entityLocationUser = SENT_PROMPTS.entityLocationUserPrompt) => testInput(
   { prompts: { ...TEST_PROMPTS, entityLocation, entityLocationUser } },
   { thinkingMode: 'off', entityLocationTextPass: false },
 );
@@ -149,8 +150,9 @@ const inputWith = (entityLocation: string, entityLocationUser = defaultEntityLoc
 interface Arm { name: string; passes: readonly TurnPassRecord[]; input: TurnPlanInput }
 const arms: Arm[] = [
   { name: 'batch', passes: TURN_PASSES, input: inputWith(defaultEntityLocationPrompt) },
-  ...(baseModule ? [{ name: 'base', passes: TURN_PASSES, input: inputWith(baseModule.prompt, baseModule.userPrompt) }] : []),
-  ...(controlModule?.TURN_PASSES ? [{ name: 'control', passes: controlModule.TURN_PASSES, input: inputWith(controlModule.prompt, controlModule.userPrompt) }] : []),
+  ...(baseModule ? [{ name: 'base', passes: TURN_PASSES, input: inputWith(baseModule.prompt, baseModule.userPrompt && withSentChips('entityLocationUserPrompt', baseModule.userPrompt)) }] : []),
+  // A control's own records decide whether the Reply Format chip has a value, so its text gets no chip from here.
+  ...(controlModule?.TURN_PASSES ? [{ name: 'control', passes: controlModule.TURN_PASSES, input: inputWith(controlModule.prompt, controlModule.userPrompt ?? defaultEntityLocationUserPrompt) }] : []),
 ];
 const passOf = (arm: Arm, id: TurnPassId) => {
   const record = arm.passes.find((p) => p.id === id);

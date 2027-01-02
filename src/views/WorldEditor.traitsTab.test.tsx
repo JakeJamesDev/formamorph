@@ -220,7 +220,7 @@ describe('the trait panel and the editor mode', () => {
   });
 });
 
-describe('a requirement that opens an entity', () => {
+describe('a Condition that opens an entity', () => {
   const WORLD: World = benchEditorWorld({
     entities: [
       { id: 'resident', name: 'Odd Wick', playerDescription: 'The lamp-keeper.', aiDescription: 'Keeps the lamps.', locations: ['harbor'] },
@@ -418,8 +418,8 @@ describe('owned traits and the Entities tab', () => {
     });
   });
 
-  describe('requirements across owners', () => {
-    it('reads a world requirement on an owned trait by name, and opens it', async () => {
+  describe('Conditions across owners', () => {
+    it('reads a world Condition on an owned trait by name, and opens it', async () => {
       renderWorldEditorBench(WORLD, 'advanced');
       openTab(/Traits/);
       fireEvent.click(treeRow('Wild')!);

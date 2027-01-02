@@ -1,6 +1,6 @@
 # 06: Trial: Existing Tests
 
-Status: ready-for-human
+Status: done
 Blocked by: 05
 Recommended model: Claude Opus 5.6 (`claude-opus-5-6`)
 Reasoning effort: medium

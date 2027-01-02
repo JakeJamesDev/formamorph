@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useWheelScroll } from "@/lib/useWheelScroll";
 
@@ -20,7 +20,29 @@ export function SuggestionList({ items, active, onPick, onHover, label, classNam
   label?: (item: string) => ReactNode;
   className?: string;
 }) {
-  const scroller = useWheelScroll<HTMLDivElement>();
+  const wheel = useWheelScroll<HTMLDivElement>();
+  const box = useRef<HTMLDivElement | null>(null);
+  const scroller = useCallback((el: HTMLDivElement | null) => { box.current = el; wheel(el); }, [wheel]);
+  const hovered = useRef(-1);
+  // The highlighted row stays in view. A hovered row is left alone, so the list never moves under the pointer.
+  useLayoutEffect(() => {
+    if (hovered.current === active) return;
+    hovered.current = -1;
+    const list = box.current;
+    const row = list?.children[active];
+    if (!list || !row) return;
+    const reveal = () => {
+      const view = list.getBoundingClientRect();
+      const at = row.getBoundingClientRect();
+      if (at.top < view.top) list.scrollTop -= view.top - at.top;
+      else if (at.bottom > view.bottom) list.scrollTop += at.bottom - view.bottom;
+    };
+    reveal();
+    // A caller that floats the list sets its size after it mounts.
+    const sized = new ResizeObserver(reveal);
+    sized.observe(list);
+    return () => sized.disconnect();
+  }, [active]);
   return (
     <div
       ref={scroller}
@@ -35,7 +57,8 @@ export function SuggestionList({ items, active, onPick, onHover, label, classNam
           // under a row Tab focused anyway.
           tabIndex={-1}
           onMouseDown={(e) => { e.preventDefault(); onPick(s); }}
-          onMouseEnter={() => onHover(i)}
+          // A move, not an enter: a list that opens or changes under a resting pointer must keep its highlight.
+          onMouseMove={() => { if (i === active) return; hovered.current = i; onHover(i); }}
           className={cn("flex w-full items-center rounded-sm px-2 py-1.5 text-label text-left", i === active && "bg-accent text-accent-foreground")}
         >
           {label ? label(s) : s}

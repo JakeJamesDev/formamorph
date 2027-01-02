@@ -6,7 +6,7 @@ import { useListAdd } from '@/components/listToolbarHooks';
 import { MENU_ROW } from '@/components/menuRow';
 import { DrillSlide, type SlideFrom } from '@/components/DrillSlide';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { EFFECT_PRESETS, type EffectPreset } from '@/lib/effectPresets';
 import { useStatOwners } from './ItemEffectsFields';
 import { MENU_ROW_NAME, MenuLevel } from './OwnerPicker';
@@ -28,7 +28,7 @@ export function EffectsAddMenu({ onAddGroup, onAddEffect, onAddPreset }: {
 }) {
   const { t } = useTranslation('editor');
   const { add } = useListAdd();
-  const { placeholders } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
   const { owners } = useStatOwners();
   const [preset, setPreset] = useState<EffectPreset | null>(null);
   const [from, setFrom] = useState<SlideFrom>(null);

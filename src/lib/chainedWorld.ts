@@ -3,12 +3,14 @@ import type { SandboxState } from './statCodeTurn';
 import { chainEntityWrites } from './entityFollowing';
 import { isGeneric, isUnique } from './entityKind';
 import { sameCharacterName } from './entityMatch';
-import { dayAndHour, daypart, FLAT_HOURS_PER_TURN } from './gameClock';
+import { advancedStatClock, clockHours, dayAndHour, daypart } from './gameClock';
+import { retimeCopies } from './modifierSettle';
 import { startsMet } from './presence';
 import { materializeDiscoveredEntity } from './runtimeCharacters';
 import { baseWritesOf } from './worldWrites';
 import { isScriptPinOf, pinId } from './scriptPins';
-import { nameKey, namedId } from './namedMemories';
+import { nameKey } from './nameKey';
+import { namedId } from './namedMemories';
 
 /** The id a turn's own digest row carries when the state names no turn. */
 // eslint-disable-next-line no-restricted-syntax -- a row id
@@ -48,13 +50,13 @@ export function withWorldWrites(state: SandboxState, writes: WorldWrites | undef
   const place = writes.location === undefined ? undefined : places?.locations.find((at) => at.id === writes.location);
   if (places && place) next = { ...next, places: { ...places, location: { id: place.id, name: place.name } } };
 
-  // Each advance moves the turn's end and its length together, so `previous` keeps the turn's start.
   if (writes.minutes !== undefined) {
-    const { clock } = next;
-    const delta = clock.deltaHours ?? FLAT_HOURS_PER_TURN;
-    const advanced = (clock.advancedHours ?? 0) + writes.minutes / 60;
-    // The advances replace the turn's own duration, as the commit lands them.
-    next = { ...next, clock: { ...clock, advancedHours: advanced, deltaHours: advanced, elapsedHours: (clock.elapsedHours ?? delta) - delta + advanced } };
+    const { effects } = next;
+    const clock = advancedStatClock(next.clock, writes.minutes);
+    // A copy that starts or refreshes at the turn's end moves with it, as the landing moves it (R32).
+    const ledger = effects?.ledger && effects.before
+      ? retimeCopies(effects.ledger, effects.before, clockHours(next.clock), clockHours(clock), effects.authored) : effects?.ledger;
+    next = { ...next, clock, ...(effects && { effects: { ...effects, ledger } }) };
   }
 
   // A later script reads the weather an earlier one set.
@@ -63,7 +65,7 @@ export function withWorldWrites(state: SandboxState, writes: WorldWrites | undef
   if (writes.memory?.length || writes.pins?.length || writes.namedWrites?.length || writes.memoryWrites?.length) {
     let rows = next.memories ?? [];
     const turnId = next.turn?.id ?? FALLBACK_TURN_ID;
-    const timestamp = next.clock.elapsedHours ?? next.clock.deltaHours ?? FLAT_HOURS_PER_TURN;
+    const timestamp = clockHours(next.clock);
     const { day, hour } = dayAndHour(timestamp, next.clock.calendar);
     const row = (id: string, text: string, custom: boolean): SandboxMemory => ({
       id, turn: next.turn?.number ?? 0, timestamp, day, daypart: daypart(hour, next.clock.calendar), text, custom,
@@ -95,7 +97,7 @@ export function withWorldWrites(state: SandboxState, writes: WorldWrites | undef
     const known = [...ownerTraits.entities ?? [], ...ownerTraits.library ?? []];
     let discovered = [...ownerTraits.discovered ?? []];
     for (const { name, description } of described) {
-      if (known.some((held) => sameCharacterName(held.name, name))) continue;
+      if (known.some((held) => sameCharacterName(held.name, name)) || state.ignoresDiscover?.(name)) continue;
       const entity = materializeDiscoveredEntity(name, description ?? '', name.trim());
       const at = discovered.findIndex((held) => sameCharacterName(held.name, name));
       // Only a character an earlier script of the chain made takes a new description.

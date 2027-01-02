@@ -96,6 +96,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
     placeholders: noPlaceholders,
   }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 
 const at = (id: string) => locations.find((l) => l.id === id)!;
 /** Every closed row's header. */

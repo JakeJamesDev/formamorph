@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { planDirective } from '@/components/game/GamePrompts';
+import { planDirective } from '../sent-prompts';
 import { matchNames } from '@/lib/entityMatch';
 import { sanitizePlanForReveal } from '@/lib/stagedPlanning';
 import { planTurn } from '@/lib/turnPipeline/planTurn';
 import { runTurn, type TurnRequestAdapter } from '@/lib/turnPipeline/turnRunner';
 import { worldContext } from '../capturedTurns';
-import { offeredNarration, plannerRequest, readDirection, readPlanned, readScene, recordsOf, runArm, requestProblems, sceneRequest, turnInput, turnMaterial, type Call } from './arms';
+import { ACTION_ALONE, offeredNarration, plannerRequest, readDirection, readPlanned, readScene, recordsOf, runArm, requestProblems, sceneRequest, turnInput, turnMaterial, type Call } from './arms';
 import { storyCases, type PlanningCase, type Story } from './cases';
 import type { HostedReply } from './hosted';
 import { DIRECTION_CLOSING, SCENE_CLOSING, indexBlock, NEW_CLOSING, REWRITTEN_CLOSING } from './prompts';
@@ -27,7 +27,7 @@ const reply = (text: string, over: Partial<HostedReply> = {}): HostedReply => ({
 const last = (request: { messages: readonly { content: unknown }[] }) => String(request.messages.at(-1)?.content);
 const bodies = (messages: readonly { role: string; content: unknown }[]) => messages.map(({ role, content }) => ({ role, content }));
 
-/** The planner and narration requests the app's own turn runner sends for this turn. */
+/** The planner and narration requests the app's own turn runner sends for this turn, with Planning's narration under ACTION_ALONE. */
 async function appTurn(mode: 'off' | 'precall', planned = '') {
   const sent: Record<string, { role: string; content: unknown }[]> = {};
   const request: TurnRequestAdapter = async (r) => {
@@ -37,7 +37,7 @@ async function appTurn(mode: 'off' | 'precall', planned = '') {
   // GameViewer adds this after the planning pass, inline. Neither probe world has a Stranger Name, so its lookup of those is left out.
   const reveal = (raw: string) => sanitizePlanForReveal(raw, (name) => matchNames(readText(c.turn.past), [name]).length > 0, { otherNames: c.scene.entities.map((e) => e.name) });
   await runTurn({
-    plan: planTurn(turnInput(c, mode)), material: turnMaterial(c), request, signal: new AbortController().signal,
+    plan: planTurn(turnInput(c, mode, mode === 'precall' ? ACTION_ALONE : {})), material: turnMaterial(c), request, signal: new AbortController().signal,
     advance: (event) => (event.at === 'pass' && event.outcomes[0].id === 'thinking' && event.outcomes[0].raw ? { turnPlan: reveal(event.outcomes[0].raw) } : undefined),
   });
   return sent;
@@ -71,7 +71,7 @@ describe('arms 1 and 2', () => {
     expect(requestProblems(c)).toEqual([]);
   });
 
-  it("today's Planning sends what the app sends, the plan filter included", async () => {
+  it("today's Planning sends what the app sends around the action alone, the plan filter included", async () => {
     const app = await appTurn('precall', PLAN);
     const { request, planner: [step] } = await run('planning-today', PLAN);
     expect(bodies(step.request.messages)).toEqual(app.thinking);

@@ -34,7 +34,7 @@ const PinRow = memo(function PinRow({ pin, index, rows, placeholders, vocabulary
         className="min-w-0 px-3"
       />
       <PinValueField pin={pin} placeholders={placeholders} vocabulary={vocabulary} onChange={(next) => onSet(index, next)} />
-      <Button variant="ghost" size="icon" aria-label={t(($) => $.editor.placeholderPinRows.removePin)} onClick={() => onRemove(index)}>
+      <Button variant="ghost" size="icon" className="shrink-0" aria-label={t(($) => $.editor.placeholderPinRows.removePin)} onClick={() => onRemove(index)}>
         <Trash2 className="h-4 w-4" />
       </Button>
     </div>

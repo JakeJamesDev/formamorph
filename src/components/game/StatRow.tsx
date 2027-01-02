@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
 import type { PlayerStat } from '@/types';
-import { statBarFrame, bandOrigin, formatStatDelta } from '@/lib/statBar';
+import { statBarFrame, fillEndPct, bandOrigin, formatStatDelta } from '@/lib/statBar';
 import { activeDescriptor } from '@/lib/statContext';
 import { statFieldStep, statFieldText } from '@/lib/statValueField';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
@@ -28,7 +28,7 @@ function useSnapped(key: string, snap: boolean): boolean {
 /**
  * A stat bar with an animated +/- change band. One shared mechanism covers every case (an AI-computed
  * change, paging between turns, and a band draining on submit): the accent fill slides from the turn's
- * previous value to its current value, and a colored band (`bg-success` gain / `bg-destructive` loss) is
+ * previous value toward its current value, and a colored band (`bg-success` gain / `bg-destructive` loss) is
  * painted over the [prev, cur] region on top. `delta` is the signed change the band represents (`cur − prev`);
  * `draining` collapses last turn's band back toward the current value on submit (accent unmoved), leaving a
  * clean bar before the next turn grows. Geometry is the pure `statBarFrame`; under reduced-motion everything
@@ -44,19 +44,20 @@ const StatBar = ({ value, min, max, delta, draining, animKey, snap }: {
   // The band always spans the turn's previous value (`value − delta`) to its current value, whether it's
   // growing in or draining away; only the animation and the accent's motion differ.
   const frame = statBarFrame(value - delta, value, min, max);
+  const fillPct = fillEndPct(frame, draining);
   const key = `${value}-${delta}-${animKey ?? ''}`;
   const snapped = useSnapped(`${key}-${draining}`, snap);
   const reduce = usePrefersReducedMotion() || snapped;
   return (
     <div className="relative h-4 w-full overflow-hidden rounded-full bg-secondary">
       <div
-        // Accent slides prev→cur on a grow; on a drain the value is unchanged so it holds at its width.
+        // The accent slides from prev on a grow. On a drain it holds at the current value.
         key={`fill-${key}`}
         className={`absolute inset-y-0 left-0 bg-primary ${!reduce && !draining ? 'stat-fill-slide' : ''}`}
         style={{
-          width: `${frame.curPct}%`,
+          width: `${fillPct}%`,
           ['--fill-from']: `${frame.prevPct}%`,
-          ['--fill-to']: `${frame.curPct}%`,
+          ['--fill-to']: `${fillPct}%`,
         } as React.CSSProperties}
       />
       {frame.hasBand && !(reduce && draining) && (

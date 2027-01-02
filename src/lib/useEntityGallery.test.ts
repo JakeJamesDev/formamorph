@@ -6,7 +6,7 @@ import type { GateInput } from './traitGates';
 import type { Picture } from './layeredImages';
 import { usePlaythroughStoreOptional } from '@/contexts/GameplayContext';
 import type { PlaythroughStore } from './playthroughState';
-import type { GalleryImage, GameLocation, GenericStates, MediaOverrides, StatRequirement } from '@/types';
+import type { GalleryImage, GameLocation, GenericStates, MediaOverrides, StatCondition } from '@/types';
 
 type IndexMap = Record<string, number>;
 const state = vi.hoisted(() => ({
@@ -60,7 +60,7 @@ function livePlay(play: { overrides?: MediaOverrides; generics?: GenericStates; 
 beforeEach(() => { state.index = {}; state.health = 50; livePlay({ overrides: {}, generics: {}, here: undefined }); });
 
 const three = { id: 'sedge', images: [{ data: 'a' }, { data: 'b' }, { data: 'c' }] };
-const hurt: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
+const hurt: StatCondition = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
 const whenHurt = (data: string): GalleryImage => ({ data, requires: [{ all: [hurt] }] });
 /** The middle image shows only while Sedge is hurt. */
 const gated = { id: 'sedge', images: [{ data: 'a' }, whenHurt('wounded'), { data: 'c' }] };

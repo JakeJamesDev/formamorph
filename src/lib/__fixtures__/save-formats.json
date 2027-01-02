@@ -22,6 +22,7 @@
     { "format": 15, "signal": "Modifier ledger", "save": { "version": "3.9.1", "currentState": { "modifiers": { "hero": [{ "copyId": "c", "origin": { "kind": "effect", "effectId": "e" }, "startedAt": 0, "values": {} }] } }, "stateHistory": [] } },
     { "format": 15, "signal": "trait rows in a saved trait", "save": { "currentState": { "globalTraits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] }, "stateHistory": [] } },
     { "format": 16, "signal": "an entity's Skills in a saved cast", "save": { "currentState": { "discoveredEntities": [{ "entity": { "id": "e", "name": "Wren", "skills": ["k"] } }] }, "stateHistory": [] } },
-    { "format": 16, "signal": "Skill cooldowns", "save": { "currentState": { "skillCooldowns": { "hero": { "k": 12 } } }, "stateHistory": [] } }
+    { "format": 16, "signal": "Skill cooldowns", "save": { "currentState": { "skillCooldowns": { "hero": { "k": 12 } } }, "stateHistory": [] } },
+    { "format": 16, "signal": "packed history", "save": { "currentState": { "globalStats": [] }, "stateHistory": null, "packedHistory": [] } }
   ]
 }

@@ -13,8 +13,8 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock('./dbUtils', () => db);
 
-const serializeJsonBlob = vi.hoisted(() => vi.fn());
-vi.mock('../../lib/jsonFileWorkerUtils', () => ({ serializeJsonBlob, terminateWorker: vi.fn() }));
+const serializeSaveBlob = vi.hoisted(() => vi.fn());
+vi.mock('../../lib/jsonFileWorkerUtils', () => ({ serializeSaveBlob, terminateWorker: vi.fn() }));
 vi.mock('@/lib/downloadBlob', () => ({ downloadBlob: vi.fn() }));
 const worldMeta = vi.hoisted(() => ({ rows: [] as { id: string; name: string; supporterCopy?: unknown }[] }));
 vi.mock('../../services/WorldStorageService', () => ({
@@ -33,7 +33,7 @@ const save: SaveRecord = {
 beforeEach(() => {
   Object.values(toast).forEach((f) => f.mockClear());
   Object.values(db).forEach((f) => f.mockReset());
-  serializeJsonBlob.mockReset();
+  serializeSaveBlob.mockReset();
   db.getAllSaveRecords.mockResolvedValue([save]);
   db.getOrder.mockResolvedValue([]);
   db.migrateLegacySaves.mockResolvedValue(undefined);
@@ -66,7 +66,7 @@ describe('importing saves', () => {
   };
 
   it('points a backup to Restore', async () => {
-    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } };
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [], statTemplates: [], mascots: [], mascotImages: [] } };
     await importSave(new File([JSON.stringify(backup)], 'formamorph-backup-2026-09-10.json', { type: 'application/json' }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
@@ -166,26 +166,15 @@ describe('saves in a newer format', () => {
     expect(onLoad).not.toHaveBeenCalled();
   });
 
-  it('exports a locked save with the format it needs, so it stays refused', async () => {
-    db.getAllSaveRecords.mockResolvedValue([newer]);
-    serializeJsonBlob.mockResolvedValue(new Blob());
+  it('exports a save without the fields that only this device uses', async () => {
+    db.getAllSaveRecords.mockResolvedValue([{ ...newer, isAutosave: true }]);
+    serializeSaveBlob.mockResolvedValue(new Blob());
     await renderDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Export save “Harbor Night”' }));
 
-    await waitFor(() => expect(serializeJsonBlob).toHaveBeenCalledTimes(1));
-    expect(serializeJsonBlob.mock.calls[0][0]).toMatchObject({ formamorphKind: 'save', format: SAVE_FORMAT + 1 });
-  });
-
-  it('exports a save with the three standard fields and no stored version', async () => {
-    serializeJsonBlob.mockResolvedValue(new Blob());
-    await renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Export save “Harbor Night”' }));
-
-    await waitFor(() => expect(serializeJsonBlob).toHaveBeenCalledTimes(1));
-    const written = serializeJsonBlob.mock.calls[0][0] as Record<string, unknown>;
-    expect(written).toMatchObject({ formamorphKind: 'save', format: 1, appVersion: APP_VERSION, name: 'Harbor Night' });
-    expect('version' in written).toBe(false);
-    expect('id' in written).toBe(false);
+    await waitFor(() => expect(serializeSaveBlob).toHaveBeenCalledTimes(1));
+    const { id: _id, ...content } = newer;
+    expect(serializeSaveBlob.mock.calls[0][0]).toEqual(content);
   });
 });
 
@@ -229,7 +218,7 @@ describe('save failures', () => {
   });
 
   it('toasts a failed export and ends the busy state', async () => {
-    serializeJsonBlob.mockRejectedValue(new Error('worker crashed'));
+    serializeSaveBlob.mockRejectedValue(new Error('worker crashed'));
     await renderDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Export save “Harbor Night”' }));
 
@@ -254,10 +243,10 @@ describe('Supporter Copy saves', () => {
   const exportButton = () => screen.getByRole('button', { name: 'Export save “Harbor Night”' });
 
   it('exports a save of a plain world', async () => {
-    serializeJsonBlob.mockResolvedValue(new Blob(['{}']));
+    serializeSaveBlob.mockResolvedValue(new Blob(['{}']));
     await renderDialog();
     fireEvent.click(exportButton());
-    await waitFor(() => expect(serializeJsonBlob).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(serializeSaveBlob).toHaveBeenCalledTimes(1));
   });
 
   it('shows Export disabled with the reason for a save of a Supporter Copy', async () => {
@@ -267,7 +256,7 @@ describe('Supporter Copy saves', () => {
     await waitFor(() => expect(exportButton()).toHaveAttribute('aria-disabled', 'true'));
     fireEvent.click(exportButton());
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(serializeJsonBlob).not.toHaveBeenCalled();
+    expect(serializeSaveBlob).not.toHaveBeenCalled();
   });
 
   it('keeps Export disabled for a stamped save after its world is removed', async () => {
@@ -281,6 +270,6 @@ describe('Supporter Copy saves', () => {
     await waitFor(() => expect(exportButton()).toHaveAttribute('aria-disabled', 'true'));
     fireEvent.click(exportButton());
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(serializeJsonBlob).not.toHaveBeenCalled();
+    expect(serializeSaveBlob).not.toHaveBeenCalled();
   });
 });

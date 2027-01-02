@@ -17,7 +17,7 @@ const AUTHORED = [
 ];
 
 describe('a UI Language change', () => {
-  it('shows a locked trait’s requirement in the traits tab in the new UI Language with no data change', async () => {
+  it('shows a locked trait’s Requirements in the traits tab in the new UI Language with no data change', async () => {
     renderRightPanel({}, {
       turns: [{ action: 'look around', narration: 'The yard is quiet.', turnId: 't1' }],
       world: { traits: AUTHORED },

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MapPinOff, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { ListDetailBack } from '@/components/ui/list-detail';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint } from '@/components/ui/typography';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { focusOn, useHelpFocus, type HelpFocus } from '@/lib/formaquestion/helpFocus';
 import { DETAILS_FOCUS } from '@/lib/formaquestion/sharedFocus';
 import { treeGuides } from '@/components/treeGuides';
@@ -25,7 +25,7 @@ import {
 } from '@/lib/openings';
 import {
   entityOwnerKey, entityPickChoices, foldKey, locationOwnerKey, locationPicker, openingsTabOwners, openingsTabRows,
-  resolveOwnerKey, WORLD_OWNER_KEY, type OpeningsTabOwner, type OwnerKind,
+  resolveOwnerKey, WORLD_OWNER_KEY, type OpeningsSearchFolds, type OpeningsTabOwner, type OwnerKind,
 } from '@/lib/openingsTab';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { cn } from '@/lib/utils';
@@ -67,53 +67,75 @@ function noStartTip(kind: Exclude<OwnerKind, 'world'>): string {
   }
 }
 
-/**
- * The World Editor's Openings tab: This World and every location and entity with openings, in their own
- * nesting, beside the selected owner's openings. With nothing selected, desktop shows This World. A search
- * keeps an owner whose name or opening text matches. A parent folds its rows away; a search has its own folds.
- * Neither moves the selection.
- */
-export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse, shown, defaultToWorld, onOpenEntity, onOpenLocation }: {
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
+type OpeningsSelection = { selectedId: string | null; onSelect: (id: string | null) => void };
+
+/** The owner list's search and folds. The caller holds the search's own folds, so they outlast the tab. */
+export type OpeningsListOptions = OpeningsSelection & {
   search: ListSearch;
   /** The owner list's folded groups, held by the World Editor for the visit. */
   collapse: TreeCollapse;
-  /** The Openings tab is the open one. */
-  shown: boolean;
+  searchFolds: OpeningsSearchFolds;
+  setSearchFolds: (next: OpeningsSearchFolds) => void;
+};
+
+export type OpeningsDetailOptions = {
+  selectedId: string | null;
+  /** The search text, typed and trimmed. */
+  typed: string;
   /** Holds This World while nothing is selected: the desktop split always has a pane to fill. */
   defaultToWorld: boolean;
   /** Opens that entity's Openings tab. */
   onOpenEntity: (entityId: string) => void;
   /** Opens that location's Openings tab. */
   onOpenLocation: (locationId: string) => void;
-}): ListEditorParts {
-  const {
-    worldOverview, updateWorldOverview, entities, entityGroups, updateEntity, locations, updateLocation, connections, placeholders,
-    placementLetters, placeholderOwners,
-  } = useGameData();
-  const { t } = useTranslation('editor');
-  // Folded groups live in the World Editor's per-tab store, so they outlast a tab switch.
-  const [searchFolds, setSearchFolds] = useState<{ query: string; collapsed: ReadonlySet<string> }>({ query: '', collapsed: NONE_COLLAPSED });
-  // Memoized: the World Editor renders this hook on every tab, and the view walks every entity's schedule.
-  const view = useMemo(
+  /** Off while the pane is drawn but its tab is hidden. */
+  shown?: boolean;
+};
+
+function useOpeningsView() {
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const entities = useAuthoredWorld('entities');
+  const locations = useAuthoredWorld('locations');
+  const connections = useAuthoredWorld('connections');
+  // Memoized: the view walks every entity's schedule.
+  return useMemo(
     () => openingsEditorView({ overview: worldOverview, entities, locations, connections }),
     [worldOverview, entities, locations, connections],
   );
-  const weatherKinds = weatherKindsOf(worldOverview);
+}
+
+/** The listed owners, with the selected one's row even while it has no opening. */
+function useOpeningsOwners(selectedId: string | null) {
+  const entities = useAuthoredWorld('entities');
+  const locations = useAuthoredWorld('locations');
+  const view = useOpeningsView();
+  const resolved = selectedId ? resolveOwnerKey(selectedId, locations, entities) : null;
+  const owners = openingsTabOwners(view, resolved && selectedId ? { key: selectedId, owner: resolved } : null);
+  return { view, owners, resolved };
+}
+
+function useOpeningsNames() {
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
   const names: ListSearchNames = { placeholders, letters: placementLetters, owners: placeholderOwners };
   const label = (name: string) => labelPlaceholders(name, placeholders, { letters: placementLetters, owners: placeholderOwners });
+  return { names, label };
+}
+
+// A key no owner answers to any more (a deleted location or entity) falls back to This World.
+const heldOwnerKey = (selectedId: string | null, found: boolean, defaultToWorld: boolean) =>
+  (found ? selectedId : defaultToWorld || !!selectedId ? WORLD_OWNER_KEY : null);
+
+function useOpeningsTree(selectedId: string | null, { search, collapse, searchFolds, setSearchFolds }: Omit<OpeningsListOptions, keyof OpeningsSelection>) {
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const locations = useAuthoredWorld('locations');
+  const { view, owners, resolved } = useOpeningsOwners(selectedId);
+  const { names } = useOpeningsNames();
   const typed = search.typed;
   const textMatches = (rows: EditorOpeningRow[]) => rows.some((row) => matchesListSearch(row.opening.text, typed, names));
   const matches = (name: string, rows: EditorOpeningRow[]) => !typed || matchesListSearch(name, typed, names) || textMatches(rows);
-
-  // A key no owner answers to any more (a deleted location or entity) falls back to This World.
-  const resolved = selectedId ? resolveOwnerKey(selectedId, locations, entities) : null;
-  const ownerGone = !!selectedId && !resolved;
-  useEffect(() => { if (ownerGone) onSelect(WORLD_OWNER_KEY); }, [ownerGone, onSelect]);
-
-  const heldKey = resolved && selectedId ? selectedId : defaultToWorld || ownerGone ? WORLD_OWNER_KEY : null;
-  const owners = openingsTabOwners(view, resolved && selectedId ? { key: selectedId, owner: resolved } : null);
   // A search opens on every match and folds on its own; new text opens them all again.
   const searchFolded = searchFolds.query === typed ? searchFolds.collapsed : NONE_COLLAPSED;
   const searchCollapse: TreeCollapse = {
@@ -123,13 +145,79 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   };
   const shownCollapse = typed ? searchCollapse : collapse;
   const rowsArgs = { owners, locations, entities, entityGroups, matches };
-  const rows = openingsTabRows({ ...rowsArgs, collapsed: shownCollapse.value.collapsed });
-  const openRows = openingsTabRows({ ...rowsArgs, matches: () => true, collapsed: NONE_COLLAPSED });
-  const parentsOf = (tree: typeof rows) => tree.flatMap((row) => (row.kind !== 'rule' && row.parent ? [foldKey(row)] : []));
+  return { view, owners, resolved, typed, rowsArgs, shownCollapse };
+}
+
+type OpeningsRows = ReturnType<typeof openingsTabRows>;
+
+/** Whether two selections draw the same toolbar: only an owner the list adds a row for changes it. */
+export function useSameOpeningsToolbar() {
+  const view = useOpeningsView();
+  return useCallback((held: string | null, next: string | null) => {
+    const listed = openingsTabOwners(view, null);
+    return (!held || listed.has(held)) && (!next || listed.has(next));
+  }, [view]);
+}
+
+/** The Openings toolbar: search, the + menu and Collapse All. It draws no row. */
+export function useWorldOpeningsToolbar({ selectedId, onSelect, ...options }: OpeningsListOptions): ListEditorParts['toolbar'] {
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const locations = useAuthoredWorld('locations');
+  const { updateEntity, updateLocation } = useWorldActions();
+  const { t } = useTranslation('editor');
+  const { view, rowsArgs, shownCollapse } = useOpeningsTree(selectedId, options);
   // Collapse All acts on the parents the list shows: every one, or the search result's.
-  const parentKeys = parentsOf(typed ? openingsTabRows({ ...rowsArgs, collapsed: NONE_COLLAPSED }) : openRows);
+  const parentKeys = openingsTabRows({ ...rowsArgs, collapsed: NONE_COLLAPSED })
+    .flatMap((row) => (row.kind !== 'rule' && row.parent ? [foldKey(row)] : []));
+  // The + offers what the tab doesn't list with no search (Q7, Q21).
+  const listedKeys = new Set(openingsTabOwners(view, null).keys());
+  const addMenu = (
+    <OpeningsAddMenu
+      locations={locationPicker(locations, (id) => listedKeys.has(locationOwnerKey(id)))}
+      entityChoices={entityPickChoices(entityGroups, entities, (id) => listedKeys.has(entityOwnerKey(id)))}
+      onPickLocation={(l) => { updateLocation({ ...l, ...addOpening(l) }); onSelect(locationOwnerKey(l.id)); }}
+      onPickEntity={(id) => {
+        const entity = entities.find((e) => e.id === id);
+        if (!entity) return;
+        updateEntity({ ...entity, ...addOpening(entity) });
+        onSelect(entityOwnerKey(id));
+      }}
+    />
+  );
+
+  const toolbar: ListEditorParts['toolbar'] = (className, extras) => (
+    <ListSearchToolbar
+      className={className}
+      search={options.search}
+      placeholder={t(($) => $.editor.useWorldOpeningsEditor.searchOpenings)}
+      add={{ label: t(($) => $.editor.useWorldOpeningsEditor.addToOpenings), menu: addMenu }}
+      after={(
+        <>
+          {/* The search keeps the tree, so the button stays enabled while it has text. */}
+          <TreeCollapseAllButton collapse={{ noun: 'groups', parents: parentKeys, state: shownCollapse }} shown />
+          {extras?.after}
+        </>
+      )}
+      target={extras?.target}
+    >
+      {extras?.children}
+    </ListSearchToolbar>
+  );
+  return toolbar;
+}
+
+/** The Openings tab's owner list: This World, then every location and entity with openings, in their own nesting. */
+export function useWorldOpeningsList({ selectedId, onSelect, defaultToWorld, ...options }: OpeningsListOptions & { defaultToWorld: boolean }): ReactNode {
+  const { t } = useTranslation('editor');
+  const { resolved, typed, rowsArgs, shownCollapse } = useOpeningsTree(selectedId, options);
+  const { label } = useOpeningsNames();
+  const { collapse } = options;
+  const heldKey = heldOwnerKey(selectedId, !!resolved, defaultToWorld);
+  const displayName = useOwnerName();
+  const rows: OpeningsRows = openingsTabRows({ ...rowsArgs, collapsed: shownCollapse.value.collapsed });
   // The fold keys of every group above the selected owner.
-  const above = selectedId ? groupsAbove(openRows, selectedId) : null;
+  const above = selectedId ? groupsAbove(openingsTabRows({ ...rowsArgs, matches: () => true, collapsed: NONE_COLLAPSED }), selectedId) : null;
   const aboveRef = useRef(above);
   aboveRef.current = above;
   // Effect deps: the reveal reruns when the owner's ancestry changes, not on every render.
@@ -147,20 +235,6 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
     if (!next.delete(key)) next.add(key);
     return { ...was, collapsed: next };
   });
-  const held = heldKey ? owners.get(heldKey) : undefined;
-  // A location or entity is the open item here; This World, or no selection, is the World details.
-  const heldFocus = (): HelpFocus | undefined => {
-    if (!held) return undefined;
-    const { location, entity } = held.group;
-    if (location) return focusOn('location', location, placeholders);
-    return entity ? focusOn('entity', entity, placeholders) : DETAILS_FOCUS;
-  };
-  useHelpFocus(shown ? heldFocus() : undefined);
-
-  const displayName = (owner: OpeningsTabOwner) => (owner.kind === 'world'
-    ? t(($) => $.editor.useWorldOpeningsEditor.thisWorld)
-    : label(owner.name) || (owner.kind === 'location' ? t(($) => $.editor.useWorldOpeningsEditor.unnamedLocation) : t(($) => $.editor.useWorldOpeningsEditor.unnamedEntity)));
-
   const noStartIcon = (kind: OwnerKind, className?: string) => kind !== 'world' && (
     <span role="img" aria-label={t(($) => $.editor.useWorldOpeningsEditor.noStartingLocation)} className={cn('inline-flex shrink-0', className)}>
       <MapPinOff className="h-3.5 w-3.5" aria-hidden />
@@ -206,7 +280,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   // The rule only splits locations from entities, so the guides run over the rows around it.
   const treeRows = ownedRows.flatMap((row) => (row.kind === 'rule' ? [] : [row]));
   const guidesOf = new Map(treeGuides(treeRows.map((row) => row.depth)).map((g, i) => [foldKey(treeRows[i]), g]));
-  const list = (
+  return (
     <div>
       <EditorRowList className={cn(anyOwned && 'mb-1 border-b pb-1')}>
         {worldRow?.kind === 'owner' && ownerRow(worldRow.owner, 0)}
@@ -244,6 +318,30 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
       {typed && !anyOwned && <Hint className="p-2">{t(($) => $.editor.useWorldOpeningsEditor.nothingElseMatches, { typed })}</Hint>}
     </div>
   );
+}
+
+/** The selected owner's pane. `held` is whether there is one. */
+export function useWorldOpeningsDetail({
+  selectedId, typed, defaultToWorld, onOpenEntity, onOpenLocation, shown = true,
+}: OpeningsDetailOptions): { detail: ReactNode; held: boolean } {
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateWorldOverview, updateEntity, updateLocation } = useWorldActions();
+  const { t } = useTranslation('editor');
+  const { view, owners, resolved } = useOpeningsOwners(selectedId);
+  const { names, label } = useOpeningsNames();
+  const displayName = useOwnerName();
+  const weatherKinds = weatherKindsOf(worldOverview);
+  const heldKey = heldOwnerKey(selectedId, !!resolved, defaultToWorld);
+  const held = heldKey ? owners.get(heldKey) : undefined;
+  // A location or entity is the open item here; This World, or no selection, is the World details.
+  const heldFocus = (): HelpFocus | undefined => {
+    if (!held) return undefined;
+    const { location, entity } = held.group;
+    if (location) return focusOn('location', location, placeholders);
+    return entity ? focusOn('entity', entity, placeholders) : DETAILS_FOCUS;
+  };
+  useHelpFocus(shown ? heldFocus() : undefined);
 
   const patchOwner = (owner: OpeningsTabOwner, patch: OpeningOwner) => {
     const { location, entity } = owner.group;
@@ -290,48 +388,48 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
     </OwnerPane>
   ) : null;
 
-  // The + offers what the tab doesn't list with no search (Q7, Q21).
-  const listedKeys = new Set(openingsTabOwners(view, null).keys());
-  const addMenu = (
-    <OpeningsAddMenu
-      locations={locationPicker(locations, (id) => listedKeys.has(locationOwnerKey(id)))}
-      entityChoices={entityPickChoices(entityGroups, entities, (id) => listedKeys.has(entityOwnerKey(id)))}
-      onPickLocation={(l) => { updateLocation({ ...l, ...addOpening(l) }); onSelect(locationOwnerKey(l.id)); }}
-      onPickEntity={(id) => {
-        const entity = entities.find((e) => e.id === id);
-        if (!entity) return;
-        updateEntity({ ...entity, ...addOpening(entity) });
-        onSelect(entityOwnerKey(id));
-      }}
-    />
-  );
+  return { detail, held: !!held };
+}
 
+function useOwnerName() {
+  const { t } = useTranslation('editor');
+  const { label } = useOpeningsNames();
+  return (owner: OpeningsTabOwner) => (owner.kind === 'world'
+    ? t(($) => $.editor.useWorldOpeningsEditor.thisWorld)
+    : label(owner.name) || (owner.kind === 'location' ? t(($) => $.editor.useWorldOpeningsEditor.unnamedLocation) : t(($) => $.editor.useWorldOpeningsEditor.unnamedEntity)));
+}
+
+/**
+ * The World Editor's Openings tab as one set of parts, its search folds held here: the owners in their own
+ * nesting, beside the selected owner's openings. With nothing selected, desktop shows This World. A search
+ * keeps an owner whose name or opening text matches. A parent folds its rows away; a search has its own folds.
+ * Neither moves the selection.
+ */
+export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse, shown, defaultToWorld, onOpenEntity, onOpenLocation }: {
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  search: ListSearch;
+  collapse: TreeCollapse;
+  /** The Openings tab is the open one. */
+  shown: boolean;
+  defaultToWorld: boolean;
+  onOpenEntity: (entityId: string) => void;
+  onOpenLocation: (locationId: string) => void;
+}): ListEditorParts {
+  const [searchFolds, setSearchFolds] = useState<OpeningsSearchFolds>({ query: '', collapsed: NONE_COLLAPSED });
+  const options = { selectedId, onSelect, search, collapse, searchFolds, setSearchFolds };
+  const toolbar = useWorldOpeningsToolbar(options);
+  const list = useWorldOpeningsList({ ...options, defaultToWorld });
+  const { detail, held } = useWorldOpeningsDetail({ selectedId, typed: search.typed, defaultToWorld, onOpenEntity, onOpenLocation, shown });
   return {
     search,
-    toolbar: (className, extras) => (
-      <ListSearchToolbar
-        className={className}
-        search={search}
-        placeholder={t(($) => $.editor.useWorldOpeningsEditor.searchOpenings)}
-        add={{ label: t(($) => $.editor.useWorldOpeningsEditor.addToOpenings), menu: addMenu }}
-        after={(
-          <>
-            {/* The search keeps the tree, so the button stays enabled while it has text. */}
-            <TreeCollapseAllButton collapse={{ noun: 'groups', parents: parentKeys, state: shownCollapse }} shown />
-            {extras?.after}
-          </>
-        )}
-        target={extras?.target}
-      >
-        {extras?.children}
-      </ListSearchToolbar>
-    ),
+    toolbar,
     list,
     detail,
     footer: undefined,
     fills: false,
     ownsSlot: false,
-    showDetail: !!held,
+    showDetail: held,
     onBack: () => onSelect(null),
   };
 }

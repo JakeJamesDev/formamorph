@@ -20,7 +20,7 @@ Making a blueprint or a link needs Advanced mode. Stats share the same model: se
 
 The item is now a blueprint. The player never picks it directly. Entities get it only through [links](#links).
 
-> ⚠️ **Blueprints refuses an item that something outside it reads.** That is a requirement that names the item, or a script that reads it by name. A note names the first one. Remove it, then drag again.
+> ⚠️ **Blueprints refuses an item when something outside it would lose it.** That is a requirement on the item or its group, anywhere in the world, or a script that reads it by name. A note names the first one. Remove it, then drag again.
 
 ## How to Link to a Blueprint
 <!-- keywords: give to entity, assign, share, attach, reuse, template, npc class, apply to characters, same perk several npcs, hand out, drag onto character, tick boxes -->

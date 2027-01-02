@@ -7,7 +7,7 @@ import { outputReserve, trimToLastSentence } from '@/lib/outputLength';
 import { promptTokensWithin } from '@/lib/turnBanding';
 import { toDebugEndpoint } from '@/lib/promptEndpoints';
 import type { RequestAnatomy } from '@/lib/requestAnatomy';
-import { readStatResponse, type StatRequestSnapshot } from '@/lib/statRequest';
+import { readStatResponse, repairCutStatReply, type StatRequestSnapshot } from '@/lib/statRequest';
 import { snapshotToolExecutor, toolsOfferedTo } from '@/lib/tools/toolOffer';
 import type { ToolSnapshot } from '@/lib/tools/toolSnapshot';
 import { recordParityRequest, recordParityResponse } from '@/lib/turnPipeline/parityRecorder';
@@ -263,9 +263,14 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
 
     const raw = content.trim();
     context.noteReasoningReply(spec.target, reasoningText, raw, spec.reasoningLevel ?? null);
-    let text = stripReasoning(content).trim();
-    // A narration cut at the token cap ends on its last complete sentence. Other replies are data.
-    if (requestType === 'narration' && finishReason === LENGTH_FINISH_REASON) text = trimToLastSentence(text);
+    let text = stripReasoning(content);
+    // A narration cut at the token cap ends on its last complete sentence, and a stat reply on its last complete
+    // change. Other replies are data.
+    if (finishReason === LENGTH_FINISH_REASON) {
+      if (requestType === 'narration') text = trimToLastSentence(text.trim());
+      else if (statRequest && responseSchema) text = repairCutStatReply(text, statRequest);
+    }
+    text = text.trim();
     recordParityResponse(paritySeq, raw);
 
     if (captured) sink({

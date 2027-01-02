@@ -24,7 +24,7 @@ To link an independent copy to an item you already have, open the copy's menu. S
 4. For each world, pick **Update**, **Use Author's**, **Keep Mine** or **Unlink**.
 5. Select **Apply Updates**.
 
-A linked copy of your own item also updates the next time you open its world.
+A linked copy of your own item also updates the next time you open its world. If you edit the copy before its update finishes loading, the copy keeps your edit.
 
 ## How to Publish Linked Content
 <!-- keywords: required, dependencies, include, share, upload, entities with world, bundle together, prerequisites, ship characters along, pack lorebooks in, hidden from store, refused retry, requirements list -->
@@ -153,14 +153,32 @@ If a world is behind it, **Update Available** lists one row per world, with the 
 
 An entity's routine comes from the library item too: its **Starts**, their schedule rows, and **Can Also Go**. Each place moves to the location you connected it to in this world. A place with no connection here is left out. An update replaces routine edits you made in the world, so **View Changes** lists **Starts** and **Can Also Go** with this world's location names.
 
+An update removes [blueprint chips](World-Editor-Placeholders#blueprint-chips) from text that can't take them. A notice then says how many it removed.
+
 Choosing an action changes nothing until **Apply Updates**. **Cancel** applies none of it. If one world fails, it keeps the content it had and offers **Retry**. Every other world keeps its result.
 
 > [!NOTE]
-> **Keep Mine remembers the revision you answered for.** That revision does not come back. The next revision of the library item asks again.
+> **Keep Mine remembers the revision you answered for.** **Check for Updates** does not ask about that revision again. The next revision of the library item asks again.
 
 ### Update This World
 
 Choosing **Update an existing copy** on a community world opens **Update This World** before anything is written. It lists the linked copies the update would change, each with the same actions. A local replacement starts on **Keep Mine**, so the update keeps your edits. When there is nothing to review, the world updates with no review.
+
+**Keep Mine** and **Unlink** also keep what the copy uses. When the new version of the world lacks any of these, the update adds them from your world:
+
+- The copy's images, sound, and Avatar.
+- The traits and stats the copy links to in **Blueprints**, with everything in a linked group.
+- The Skills the copy has, and the Effects they apply.
+- The Body the copy picks, with its slots and **Custom Image**.
+- The Skills, Effects, and Bodies its traits name, and what those use in turn.
+- The **Blueprints** stats those Skills and Effects cost or change.
+- The Placeholders the copy and those traits and stats use.
+
+If the new version already has one of these, your copy uses that one. The update doesn't add items, locations, or any trait or stat from outside **Blueprints**.
+
+If the new version has no Bodies, the update adds none, and your copy has no slots in that world. A copy set to **Default** uses the new version's first Body.
+
+A copy you kept with **Keep Mine** can be listed again in a later world update. This happens when your library item is gone or differs from the copy. It also happens when your library item didn't change as you chose **Keep Mine**. The row starts on **Keep Mine**. Choose **Update** to take the author's version.
 
 | Section | What is in it | What Apply Updates does |
 |---|---|---|
@@ -291,7 +309,7 @@ Each copy with a missing source gets its own repair, with one **Apply** per copy
 
 | Repair | Result |
 |---|---|
-| **Replace from Library** | The copy follows a different library item. |
+| **Replace from Library** | The copy follows a different library item. It takes that item's content, Avatar, images and sound. |
 | **Unlink and Keep Content** | The copy becomes an independent copy with its content untouched. |
 | **Remove from World** | The copy is deleted from this world. |
 

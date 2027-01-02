@@ -24,6 +24,7 @@ vi.mock('@capacitor/filesystem', () => ({
 vi.mock('react-toastify', () => ({ toast: { error: bridge.toast } }));
 
 import { toastTexts } from '@/test/toastText';
+import { waitSoon } from '@/test/waitSoon';
 import { downloadBlob } from './downloadBlob';
 
 beforeEach(() => {
@@ -38,7 +39,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const exported = () => vi.waitFor(() => expect(bridge.remove).toHaveBeenCalledOnce());
+const exported = () => waitSoon(() => expect(bridge.remove).toHaveBeenCalledOnce());
 
 describe('downloadBlob', () => {
   it('keeps browser downloads on the browser path', () => {
@@ -95,7 +96,7 @@ describe('downloadBlob', () => {
   it('removes the partial file and opens no picker when a later chunk fails', async () => {
     bridge.append.mockRejectedValue(new Error('Disk full'));
     downloadBlob(new Blob([new Uint8Array(4 * 2 ** 20)]), 'backup.json.gz');
-    await vi.waitFor(() => expect(bridge.toast).toHaveBeenCalledOnce());
+    await waitSoon(() => expect(bridge.toast).toHaveBeenCalledOnce());
     expect(bridge.save).not.toHaveBeenCalled();
     expect(bridge.remove).toHaveBeenCalledWith({ path: bridge.write.mock.calls[0][0].path, directory: 'CACHE' });
   });
@@ -110,17 +111,17 @@ describe('downloadBlob', () => {
     let finish: () => void = () => {};
     bridge.save.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({ saved: true }); }));
     downloadBlob(new Blob(['first']), 'same.json');
-    await vi.waitFor(() => expect(bridge.save).toHaveBeenCalledOnce());
+    await waitSoon(() => expect(bridge.save).toHaveBeenCalledOnce());
     expect(bridge.remove).not.toHaveBeenCalled();
     bridge.save.mockRejectedValueOnce(new Error('Finish the current file export first'));
     downloadBlob(new Blob(['second']), 'same.json');
-    await vi.waitFor(() => expect(bridge.toast).toHaveBeenCalledOnce());
+    await waitSoon(() => expect(bridge.toast).toHaveBeenCalledOnce());
     const [first, second] = bridge.write.mock.calls.map(([options]) => options.path);
     expect(first).not.toBe(second);
     expect(bridge.remove).toHaveBeenCalledWith({ path: second, directory: 'CACHE' });
     expect(bridge.remove).not.toHaveBeenCalledWith({ path: first, directory: 'CACHE' });
     finish();
-    await vi.waitFor(() => expect(bridge.remove).toHaveBeenCalledTimes(2));
+    await waitSoon(() => expect(bridge.remove).toHaveBeenCalledTimes(2));
   });
 
   it('cleans up quietly when the player cancels the native picker, and says nothing was saved', async () => {
@@ -133,21 +134,21 @@ describe('downloadBlob', () => {
   it('reports native write failures and still cleans up', async () => {
     bridge.save.mockRejectedValue(new Error('Provider denied writing'));
     expect(await downloadBlob(new Blob(['{}']), 'world.json')).toBe(false);
-    await vi.waitFor(() => expect(toastTexts(bridge.toast)).toEqual(['Could not save world.json.View Details →']));
+    await waitSoon(() => expect(toastTexts(bridge.toast)).toEqual(['Could not save world.json.View Details →']));
     expect(bridge.remove).toHaveBeenCalledOnce();
   });
 
   it('reports staging failures without opening the picker', async () => {
     bridge.write.mockRejectedValue(new Error('Disk full'));
     downloadBlob(new Blob(['{}']), 'world.json');
-    await vi.waitFor(() => expect(bridge.toast).toHaveBeenCalledOnce());
+    await waitSoon(() => expect(bridge.toast).toHaveBeenCalledOnce());
     expect(bridge.save).not.toHaveBeenCalled();
   });
 
   it('does not turn a saved file into a failure when cache cleanup fails', async () => {
     bridge.remove.mockRejectedValue(new Error('Cache unavailable'));
     downloadBlob(new Blob(['{}']), 'world.json');
-    await vi.waitFor(() => expect(console.warn).toHaveBeenCalledOnce());
+    await waitSoon(() => expect(console.warn).toHaveBeenCalledOnce());
     expect(bridge.toast).not.toHaveBeenCalled();
   });
 
@@ -156,7 +157,7 @@ describe('downloadBlob', () => {
       this.dispatchEvent(new ProgressEvent('error'));
     });
     downloadBlob(new Blob(['{}']), 'world.json');
-    await vi.waitFor(() => expect(bridge.toast).toHaveBeenCalledOnce());
+    await waitSoon(() => expect(bridge.toast).toHaveBeenCalledOnce());
     expect(bridge.write).not.toHaveBeenCalled();
   });
 });

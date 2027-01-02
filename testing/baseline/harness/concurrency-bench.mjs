@@ -62,7 +62,7 @@ const fill = (tpl) =>
 
 // The full post-narration batch as it fires in concurrent mode with everything on (Staged + digests +
 // diaries): choices + stats + location + memory summary + N character diaries + 1 discover. Each carries its
-// real system + user prompt and the app's token caps. Diary/discover user messages mirror buildDiaryUserMessage
+// real system + user prompt and the app's token caps. Diary/discover user messages mirror defaultDiaryUserPrompt
 // / the discover payload shape closely enough for realistic token counts.
 const diaryUser = (name) =>
   `You are ${name}.\nWho you are: A soft-voiced debt collector with hard eyes and a hidden knife.\n\nAccount of what just happened (in it, "you" means the player character, not you - you appear as ${name}):\n${NARRATION}\n\nAs ${name}, write my own diary entry now - one or two sentences, first person ("I" = ${name}).`;

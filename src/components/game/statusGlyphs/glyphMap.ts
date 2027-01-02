@@ -52,9 +52,11 @@ export const REQUEST_STATUS: Record<LiveRequestType, RequestStatus> = {
   sceneTags: { kind: 'sceneTags', get name() { return REQUEST_LABELS.sceneTags; }, glyph: 'sparkles' },
   itemPick: { kind: 'itemPick', get name() { return REQUEST_LABELS.itemPick; }, glyph: 'sparkles' },
   inventory: { kind: 'inventory', get name() { return REQUEST_LABELS.inventory; }, glyph: 'sparkles' },
+  itemDescription: { kind: 'itemDescription', get name() { return REQUEST_LABELS.itemDescription; }, glyph: 'sparkles' },
   skillUses: { kind: 'skillUses', get name() { return REQUEST_LABELS.skillUses; }, glyph: 'sparkles' },
   descriptionSummary: { kind: 'descriptionSummary', get name() { return responseName(); }, glyph: 'sparkles' },
-  descriptionBridge: { kind: 'descriptionBridge', get name() { return responseName(); }, glyph: 'sparkles' },
+  playerDescription: { kind: 'playerDescription', get name() { return responseName(); }, glyph: 'sparkles' },
+  aiDescription: { kind: 'aiDescription', get name() { return responseName(); }, glyph: 'sparkles' },
   imageTags: { kind: 'imageTags', get name() { return responseName(); }, glyph: 'sparkles' },
   help: { kind: 'help', get name() { return responseName(); }, glyph: 'sparkles' },
 };
@@ -95,9 +97,11 @@ export function requestLabel(status: RequestStatus): string {
     case 'sceneTags': return i18n.t(($) => $.game.requestStatus.generating.sceneTags);
     case 'itemPick': return i18n.t(($) => $.game.requestStatus.generating.itemPick);
     case 'inventory': return i18n.t(($) => $.game.requestStatus.generating.inventory);
+    case 'itemDescription': return i18n.t(($) => $.game.requestStatus.generating.itemDescription);
     case 'skillUses': return i18n.t(($) => $.game.requestStatus.generating.skillUses);
     case 'descriptionSummary':
-    case 'descriptionBridge':
+    case 'playerDescription':
+    case 'aiDescription':
     case 'imageTags':
     case 'help':
     case null:
@@ -116,5 +120,5 @@ export const BACKGROUND_PASS_STATUS: Record<BackgroundPassKind, { readonly label
   digest: { get label() { return i18n.t(($) => $.game.backgroundPass.digest); }, glyph: REQUEST_STATUS.summary.glyph },
   diary: { get label() { return i18n.t(($) => $.game.backgroundPass.diary); }, glyph: REQUEST_STATUS.diary.glyph },
   discover: { get label() { return i18n.t(($) => $.game.backgroundPass.discover); }, glyph: REQUEST_STATUS.discoverEntity.glyph },
-  describeItem: { get label() { return i18n.t(($) => $.game.backgroundPass.describeItem); }, glyph: REQUEST_STATUS.inventory.glyph },
+  describeItem: { get label() { return i18n.t(($) => $.game.backgroundPass.describeItem); }, glyph: REQUEST_STATUS.itemDescription.glyph },
 };

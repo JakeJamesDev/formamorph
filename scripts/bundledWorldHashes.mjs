@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { contentHash } from '../src/lib/contentHash.ts'
 import { shipsLossless } from './shipBundledWorlds.mjs'
-import { strippedWorldText } from './stripSeededWorlds.mjs'
+import { strippedWorldFile, VIRTUAL } from './stripSeededWorlds.mjs'
 
 const HASH_QUERY = '?raw&world-hash'
 const WORLD_HASH = /[\\/]defaultworlds[\\/][^\\/?]+\.json\?raw&world-hash$/
@@ -21,8 +21,7 @@ export function bundledWorldHashes(shippedText) {
 
   const textOf = async (file) => {
     if (building && !shipsLossless()) return shippedText(file)
-    const source = readFileSync(file, 'utf8')
-    return !building && process.env.VITEST ? strippedWorldText(source) : source
+    return !building && process.env.VITEST ? strippedWorldFile(file) : readFileSync(file, 'utf8')
   }
 
   return {
@@ -31,9 +30,14 @@ export function bundledWorldHashes(shippedText) {
     configResolved(config) {
       building = config.command === 'build'
     },
+    async resolveId(source, importer) {
+      if (building || !process.env.VITEST || !importer || !WORLD_HASH.test(source)) return null
+      const resolved = await this.resolve(source, importer, { skipSelf: true })
+      return resolved && VIRTUAL + resolved.id
+    },
     async load(id) {
       if (!WORLD_HASH.test(id)) return null
-      const file = id.slice(0, -HASH_QUERY.length)
+      const file = id.slice(id.startsWith(VIRTUAL) ? VIRTUAL.length : 0, -HASH_QUERY.length)
       this.addWatchFile(file)
       return `export default ${JSON.stringify(contentHash(await textOf(file)))}`
     },

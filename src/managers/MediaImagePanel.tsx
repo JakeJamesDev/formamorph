@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Meta } from '@/components/ui/typography';
+import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { ImageRuleEditor, LOCATION_RULE_HOST, useEntityRuleHost } from '@/components/editor/ImageRuleCog';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { formatMediaBytes, mediaParentKey, totalBytes, type MediaItem, type MediaParent } from '@/lib/mediaIndex';
 import { mediaParentSpec } from '@/lib/mediaParents';
 import ModelStorageService from '@/services/ModelStorageService';
-import type { Entity, Placeholder, TraitRequirementRow } from '@/types';
+import type { Entity, Placeholder, Requirement } from '@/types';
 import { EntityImageWidget } from './EntityFields';
 import { ImageGallery, ImageTags } from './ImageTagsField';
 import { LocationImageField } from './LocationImageField';
@@ -70,7 +71,10 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
   onSelect: (id: string) => void;
 }) {
   const { t } = useTranslation('editor');
-  const { entities, editEntity, locations, updateLocation, worldOverview, updateWorldOverview, addMedia } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const locations = useAuthoredWorld('locations');
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const { editEntity, updateLocation, updateWorldOverview, addMedia } = useWorldActions();
   const map = useMapBackground({ worldOverview, updateWorldOverview, addMedia, locations });
   const isMap = parent.kind === 'map';
   const { setRules } = useMediaItemActions();
@@ -81,7 +85,7 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
   const editField = (field: string, value: unknown) => {
     if (entity) editEntity(entity.id, (e) => ({ ...e, [field]: value }));
   };
-  const setRule = (rows: TraitRequirementRow[]) => { if (item) setRules(item, rows); };
+  const setRule = (requirements: Requirement[]) => { if (item) setRules(item, requirements); };
   const entityHost = useEntityRuleHost(entity?.id);
   const hostKind = mediaParentSpec(parent.kind).ruleHost;
   const ruleHost = hostKind === 'location' ? LOCATION_RULE_HOST : hostKind === 'entity' ? entityHost : undefined;
@@ -89,13 +93,15 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
   return (
     <div className="space-y-4" data-media-panel={item?.id ?? ''} data-media-image-panel={mediaParentKey(parent)}>
       <div className="space-y-1">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <h2 className="min-w-0 truncate text-title font-semibold"><PlaceholderText text={parent.name} placeholders={placeholders} /></h2>
-          <Meta className="tabular-nums">
-            {t(($) => $.editor.mediaImagePanel.imagesSize, { count: images.length, size: formatMediaBytes(totalBytes(images)) })}
-          </Meta>
-          <span className="ml-auto"><GoToButton parent={parent} placeholders={placeholders} onGoTo={onGoTo} /></span>
-        </div>
+        <ListDetailFirstRow align="center">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h2 className="min-w-0 truncate text-title font-semibold"><PlaceholderText text={parent.name} placeholders={placeholders} /></h2>
+            <Meta className="tabular-nums">
+              {t(($) => $.editor.mediaImagePanel.imagesSize, { count: images.length, size: formatMediaBytes(totalBytes(images)) })}
+            </Meta>
+            <span className="ml-auto"><GoToButton parent={parent} placeholders={placeholders} onGoTo={onGoTo} /></span>
+          </div>
+        </ListDetailFirstRow>
         {entity && <PickedAvatar entity={entity} avatar={avatar} onSelect={onSelect} />}
       </div>
 
@@ -139,7 +145,7 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
           </MediaFacts>
           {/* The gallery's slot owns Import, Choose and removal (Q45). */}
           <MediaActionRow item={item} placeholders={placeholders} />
-          {ruleHost && item.galleryIndex !== undefined && <ImageRuleEditor host={ruleHost} rows={item.rules ?? []} onChange={setRule} />}
+          {ruleHost && item.galleryIndex !== undefined && <ImageRuleEditor host={ruleHost} requirements={item.rules ?? []} onChange={setRule} />}
         </div>
       )}
     </div>

@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HISTORY_FILE } from './slowTestReporter.mjs';
+import { historyPlace, readHistory } from './slowTestHistory.mjs';
 import { mergeResults, readResults } from './testResults.mjs';
 import { rerunAllowed, rerunRecords, retryableFiles } from './testRetry.mjs';
 
@@ -25,20 +25,21 @@ const FAILED_CAP = 20;
 export const capLines = (lines, cap = FAILED_CAP) => (lines.length > cap ? [...lines.slice(0, cap), `  … and ${lines.length - cap} more`] : lines);
 
 /**
- * Runs vitest, reruns timeout-only files alone once, and records the rerun; a rerun it cannot record is red. The `also`
- * files the run did not report run in one more call. `results` and `rerunGreen`, the tests a rerun turned green, cover
- * both calls; `selectionResults` the first only. `warnings` holds the slow-test reporter's rows; a rerun's verdict on a
- * test replaces the first run's.
+ * Runs vitest, then reruns timeout-only files alone once; a rerun it cannot record is red. `also` files that the run did
+ * not report get one more call. `results`, `rerunGreen` and `warnings` cover every call, `selectionResults` the first only.
  */
-export function runTests(args, { cwd = process.cwd(), env = process.env, also = [] } = {}) {
+export function runTests(args, { cwd = process.cwd(), env = process.env, also = [], base = '' } = {}) {
   const reportDir = mkdtempSync(path.join(os.tmpdir(), 'run-tests-'));
   const outcomeFile = path.join(reportDir, 'outcome.json');
   const loadFile = path.join(reportDir, 'load.json');
   const warningsFile = path.join(reportDir, 'warnings.json');
   // Each call adds to the history, so the reporter judges them all against a copy from before the first.
   const historyFile = path.join(reportDir, 'history.json');
-  const history = readText(path.resolve(cwd, HISTORY_FILE));
-  if (history) writeFileSync(historyFile, history);
+  try {
+    writeFileSync(historyFile, JSON.stringify(readHistory(historyPlace(cwd))));
+  } catch {
+    // Without a copy, the reporter judges against no history.
+  }
   const vitestRun = (vitestArgs, name) => {
     const report = path.join(reportDir, name);
     rmSync(outcomeFile, { force: true });
@@ -47,9 +48,9 @@ export function runTests(args, { cwd = process.cwd(), env = process.env, also = 
     const { status } = spawnSync(
       process.execPath,
       [vitest, ...vitestArgs, ...reporters, '--reporter=junit', `--outputFile.junit=${report}`],
-      { stdio: 'inherit', cwd, env: { ...env, RUN_TESTS_OUTCOME: outcomeFile, RUN_TESTS_LOAD: loadFile, RUN_TESTS_WARNINGS: warningsFile, RUN_TESTS_HISTORY: historyFile } },
+      { stdio: 'inherit', cwd, env: { ...env, RUN_TESTS_OUTCOME: outcomeFile, RUN_TESTS_LOAD: loadFile, RUN_TESTS_WARNINGS: warningsFile, RUN_TESTS_HISTORY: historyFile, RUN_TESTS_BASE: base } },
     );
-    const warned = readJson(warningsFile) ?? { ran: [], rows: [] };
+    const warned = readJson(warningsFile) ?? { ran: [], rows: [], newFiles: [] };
     return { status: status ?? 1, junit: readText(report), outcome: readJson(outcomeFile), load: readJson(loadFile), warned };
   };
   /** One vitest call and its timeout rerun. */
@@ -79,7 +80,8 @@ export function runTests(args, { cwd = process.cwd(), env = process.env, also = 
     }
     const again = new Set(rerun?.warned.ran);
     const warnings = [...first.warned.rows.filter(({ test }) => !again.has(test)), ...(rerun?.warned.rows ?? [])];
-    return { status, lostLog, rerunGreen, warnings, results: readResults(first, rerun) };
+    const newFiles = [...first.warned.newFiles, ...(rerun?.warned.newFiles ?? [])];
+    return { status, lostLog, rerunGreen, warnings, newFiles, results: readResults(first, rerun) };
   };
   const selection = runWithRerun(args, '');
   const named = also.filter((file) => !selection.results.reported.includes(file));
@@ -93,7 +95,8 @@ export function runTests(args, { cwd = process.cwd(), env = process.env, also = 
   // A null lostLog means a lost log with no path, so `??` would skip it.
   const lostLog = selection.lostLog !== undefined ? selection.lostLog : extra?.lostLog;
   if (status !== 0) console.log(failureBlock(results, status, lostLog));
-  return { status, results, warnings: [...selection.warnings, ...(extra?.warnings ?? [])], selectionResults: selection.results, rerunGreen: [...selection.rerunGreen, ...(extra?.rerunGreen ?? [])] };
+  const newFiles = [...new Set([...selection.newFiles, ...(extra?.newFiles ?? [])])].sort();
+  return { status, results, warnings: [...selection.warnings, ...(extra?.warnings ?? [])], newFiles, selectionResults: selection.results, rerunGreen: [...selection.rerunGreen, ...(extra?.rerunGreen ?? [])] };
 }
 
 /** The last lines of a red run: a count and one line per failed test, or one line that names why none failed. */

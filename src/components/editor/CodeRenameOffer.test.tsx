@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Effect, Entity, Item, Placeholder, Script, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
+import type { Effect, Entity, Item, Placeholder, Script, Skill, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
+import { placeholderOwners } from '@/lib/placeholderHomes';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { statCodeName } from '@/lib/statCodeNames';
-import type { RenamedStat } from '@/lib/statCodeRename';
+import type { CodeRenameSubject, RenamedStat } from '@/lib/statCodeRename';
 import { statLinkState } from '@/lib/statLinks';
 import { useCodeRenameOffer, useRenameField } from '@/lib/useCodeRename';
 import { CodeRenameProvider } from './CodeRenameOffer';
@@ -17,9 +18,10 @@ const stat = (id: string, name: string, code: string): Stat =>
 
 const store: {
   stats: Stat[]; statGroups: StatGroup[]; traits: Trait[]; traitGroups: TraitGroup[]; entities: Entity[]; placeholders: Placeholder[];
-  worldScripts: Script[]; worldTools: Tool[]; items: Item[]; effects: Effect[]; rerender: () => void;
+  worldScripts: Script[]; worldTools: Tool[]; items: Item[]; effects: Effect[]; skills: Skill[]; rerender: () => void;
+  bodies: { id: string; name: string }[]; slots: { id: string; name: string }[];
 } = {
-  stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [], worldScripts: [], worldTools: [], items: [], effects: [], rerender: () => {},
+  stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [], worldScripts: [], worldTools: [], items: [], effects: [], skills: [], bodies: [], slots: [], rerender: () => {},
 };
 
 vi.mock('@/contexts/GameDataContext', () => ({
@@ -33,6 +35,15 @@ vi.mock('@/contexts/GameDataContext', () => ({
     worldTools: store.worldTools,
     items: store.items,
     effects: store.effects,
+    skills: store.skills,
+    bodies: store.bodies,
+    slots: store.slots,
+    placeholders: store.placeholders,
+    placeholderOwners: placeholderOwners({ entities: store.entities }),
+    updateSkill: (next: Skill) => {
+      store.skills = store.skills.map((entry) => (entry.id === next.id ? next : entry));
+      store.rerender();
+    },
     updateEffect: (next: Effect) => {
       store.effects = store.effects.map((entry) => (entry.id === next.id ? next : entry));
       store.rerender();
@@ -63,9 +74,10 @@ vi.mock('@/contexts/GameDataContext', () => ({
     },
   }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 
 /** A name field reduced to what the offer reads: a value, and the commit handlers the real fields wire. */
-const NameField = ({ root, initial, otherNames, chips, renamed }: {
+const NameField = ({ root, initial, otherNames, chips, renamed, subject, copies }: {
   root: 'stats' | 'placeholders' | 'traits' | 'locations';
   initial: string;
   otherNames: string[];
@@ -73,13 +85,21 @@ const NameField = ({ root, initial, otherNames, chips, renamed }: {
   chips?: boolean;
   /** The stat the field names, as the stat panel passes it. */
   renamed?: RenamedStat;
+  /** The placeholder node the field names, as the placeholder panel passes it. */
+  subject?: CodeRenameSubject;
+  /** The stored names of the edited Blueprint placeholder's Copies, by id. */
+  copies?: Record<string, string>;
 }) => {
   const [value, setValue] = useState(initial);
   // The hook takes the whole sibling list and the id being edited; the cases name the other entries, so
   // this one stands in as the entry those belong beside.
   const siblings = useMemo(
-    () => [{ id: 'self', name: initial }, ...otherNames.map((name, i) => ({ id: `other${i}`, name }))],
-    [initial, otherNames],
+    () => [
+      { id: 'self', name: initial },
+      ...otherNames.map((name, i) => ({ id: `other${i}`, name })),
+      ...Object.entries(copies ?? {}).map(([id, name]) => ({ id, name, blueprintId: 'self' })),
+    ],
+    [initial, otherNames, copies],
   );
   const rename = useRenameField({
     root,
@@ -88,6 +108,7 @@ const NameField = ({ root, initial, otherNames, chips, renamed }: {
     ownId: 'self',
     codeNameOf: chips ? (name) => statCodeName(name, store.placeholders) : undefined,
     stat: renamed,
+    subject,
   });
   return (
     <input
@@ -132,6 +153,8 @@ async function renameTo(next: string) {
 
 beforeEach(() => {
   store.placeholders = [];
+  store.bodies = [];
+  store.slots = [];
   store.statGroups = [];
   store.traits = [];
   store.traitGroups = [];
@@ -140,6 +163,7 @@ beforeEach(() => {
   store.worldTools = [];
   store.items = [];
   store.effects = [];
+  store.skills = [];
   store.stats = [
     stat('a', 'Health', 'return stats.Health.value * 2;'),
     stat('b', 'Stamina', `return stats['Health'].max - 1;`),
@@ -221,6 +245,31 @@ describe('the rename offer', () => {
     expect(overriddenCodeAt(link)).toBe('stats.Vigor.value = 2;');
     // The rename rewrote the Blueprint too, so the override's snapshot moved with it and stays current.
     expect(link?.blueprint).toEqual(after('stats.Vigor.value = 1;'));
+  });
+
+  it('keeps the new name in every World Tool that reads it', async () => {
+    store.stats = [];
+    store.worldTools = ['one', 'two'].map((id) => scriptWorldTool(id, id, 'return traits.Brave;'));
+    render(<Harness root="traits" initial="Brave" otherNames={[]} />);
+    const user = await renameTo('Bold');
+
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.worldTools.map(({ handler }) => handler.kind === 'script' && handler.code)).toEqual(['return traits.Bold;', 'return traits.Bold;']);
+  });
+
+  it('counts and rewrites an entity’s own script in a trait rename, on that entity alone', async () => {
+    const own = (code: string) => ({ ...stat('rage', 'Rage', code) });
+    store.stats = [];
+    store.entities = [
+      { id: 'bram', name: 'Bram', stats: [own('return traits.Brave.enabled;')] },
+      { id: 'ash', name: 'Ash', stats: [own('return 0;')] },
+    ];
+    render(<Harness root="traits" initial="Brave" otherNames={[]} />);
+    const user = await renameTo('Bold');
+
+    expect(screen.getByText(/The code of 1 stat names the trait “Brave” 1 time\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.entities.map((entity) => codeAt(entity.stats?.[0]))).toEqual(['return traits.Bold.enabled;', 'return 0;']);
   });
 
   it('rewrites a world script that alone names the renamed stat', async () => {
@@ -311,7 +360,7 @@ describe('the rename offer', () => {
     render(<Harness root="stats" initial="Gale" otherNames={[]} renamed={{ id: 'g', entityId: 'ann' }} />);
     const user = await renameTo('Gust');
 
-    expect(screen.getByText(/Another entity that can hold the item also has a stat named “Gale”/)).toBeInTheDocument();
+    expect(screen.getByText(/Something else in this world is also named “Gale”/)).toBeInTheDocument();
     expect(screen.getByText('Item “Torch”, line 1')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Update Code' }));
@@ -329,6 +378,16 @@ describe('the rename offer', () => {
     expect(store.effects[0].scripts).toEqual([{ id: 't', timing: 'eachTurn', code: 'stats.Gust.value -= 1;' }]);
   });
 
+  it('carries a stat rename into a Skill script', async () => {
+    store.stats = [stat('g', 'Gale', '')];
+    store.skills = [{ id: 'mend', name: 'Mend', description: '', target: 'self', rows: [], scripts: [{ id: 'u', timing: 'used', code: 'stats.Gale.value -= 1;' }] }];
+    render(<Harness root="stats" initial="Gale" otherNames={[]} renamed={{ id: 'g' }} />);
+    const user = await renameTo('Gust');
+
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.skills[0].scripts).toEqual([{ id: 'u', timing: 'used', code: 'stats.Gust.value -= 1;' }]);
+  });
+
   it('asks about an Effect script’s owner key when another holder has a stat of the old name', async () => {
     store.stats = [];
     store.entities = [
@@ -339,7 +398,7 @@ describe('the rename offer', () => {
     render(<Harness root="stats" initial="Gale" otherNames={[]} renamed={{ id: 'g', entityId: 'ann' }} />);
     const user = await renameTo('Gust');
 
-    expect(screen.getByText(/Another entity that can hold the Effect also has a stat named “Gale”/)).toBeInTheDocument();
+    expect(screen.getByText(/Something else in this world is also named “Gale”/)).toBeInTheDocument();
     expect(screen.getByText('Effect “Venom”, line 1')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Update Code' }));
@@ -461,6 +520,64 @@ describe('the rename offer', () => {
     await user.click(screen.getByRole('button', { name: 'Update Code' }));
     expect(codeOf('a')).toBe(`placeholders.Temper.pin('calm'); return self.value;`);
     expect(store.worldScripts[0].code).toBe(`placeholders.Temper.pin('calm');`);
+  });
+
+  it.each([
+    ['slots', 'persona.items[0].equip("Iron Hook");'],
+    ['bodies', 'persona.body = "Iron Hook";'],
+  ] as const)('carries a placeholder rename to a name of one of the %s that holds its chip', async (list, code) => {
+    const token = encodePlaceholderToken({ id: 'self', mode: 'world', placementId: 'pl1' });
+    store.placeholders = [{ id: 'self', name: 'Iron', values: [] } as unknown as Placeholder];
+    store[list] = [{ id: 'held', name: `${token} Hook` }];
+    store.worldScripts = [{ id: 'w1', timing: 'start', code }];
+    render(<Harness root="placeholders" initial="Iron" otherNames={[]} subject={{ kind: 'placeholder', id: 'self' }} />);
+    const user = await renameTo('Alloy');
+
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.worldScripts[0].code).toBe(code.replace('Iron', 'Alloy'));
+  });
+
+  it('offers the scripts that name a Copy, by the name the Copy was stored under', async () => {
+    store.placeholders = [{ id: 'self', name: 'Cape', values: [] }, { id: 'copy', name: 'Cape', values: [], blueprintId: 'self' }] as unknown as Placeholder[];
+    store.entities = [{ id: 'mara', name: 'Mara', placeholders: [{ id: 'copy', name: 'Cape', values: [], blueprintId: 'self' }] }] as Entity[];
+    store.worldScripts = [{ id: 'w1', timing: 'start', code: 'return entities.Mara.placeholders.Cloak;' }];
+    render(<Harness root="placeholders" initial="Coat" otherNames={[]} subject={{ kind: 'placeholder', id: 'self' }} copies={{ copy: 'Cloak' }} />);
+    const user = await renameTo('Cape');
+
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.worldScripts[0].code).toBe('return entities.Mara.placeholders.Cape;');
+  });
+
+  it.each([
+    ['one new name for every row', ['Metal Sword'], 'items["Metal Sword"];', 'Something else in this world is also named “Metal Sword”, so this reference may name either one. Check it to update to “Alloy Sword”.'],
+    ['two new names', ['Metal Sword', 'Metal Axe'], 'items["Metal Sword"];\nitems["Metal Axe"];', 'Other things in this world also have these names, so these references may name either one. Check the ones to update.'],
+  ])('names the whole name in each row, with %s', async (_case, plain, code, lead) => {
+    const token = encodePlaceholderToken({ id: 'self', mode: 'world', placementId: 'pl1' });
+    store.placeholders = [{ id: 'self', name: 'Alloy', values: [] } as unknown as Placeholder];
+    store.items = plain.flatMap((name, i) => [
+      { ...item, id: `chip${i}`, name: `${token} ${name.split(' ')[1]}` }, { ...item, id: `plain${i}`, name },
+    ]);
+    store.worldScripts = [{ id: 'w1', timing: 'start', code }];
+    render(<Harness root="placeholders" initial="Metal" otherNames={[]} subject={{ kind: 'placeholder', id: 'self' }} />);
+    await renameTo('Alloy');
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent(lead);
+    for (const name of plain) expect(dialog).toHaveTextContent(`“${name}” becomes “${name.replace('Metal', 'Alloy')}”`);
+  });
+
+  it('names no name in the lead when the rows differ, after a sure count too', async () => {
+    const token = encodePlaceholderToken({ id: 'self', mode: 'world', placementId: 'pl1' });
+    store.placeholders = [{ id: 'self', name: 'Alloy', values: [] } as unknown as Placeholder];
+    store.items = ['Metal Sword', 'Metal Axe'].flatMap((name, i) => [
+      { ...item, id: `chip${i}`, name: `${token} ${name.split(' ')[1]}` }, { ...item, id: `plain${i}`, name },
+    ]);
+    store.worldScripts = [{ id: 'w1', timing: 'start', code: 'placeholders.Metal;\nitems["Metal Sword"];\nitems["Metal Axe"];' }];
+    render(<Harness root="placeholders" initial="Metal" otherNames={[]} subject={{ kind: 'placeholder', id: 'self' }} />);
+    await renameTo('Alloy');
+
+    expect(screen.getByRole('alertdialog'))
+      .toHaveTextContent('Other things in this world also have these names. These references may name one of those instead.');
   });
 
   it('compares a chip-bearing stat name the way code reads it', async () => {

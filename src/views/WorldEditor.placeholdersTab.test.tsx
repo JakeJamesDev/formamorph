@@ -70,6 +70,17 @@ const openTab = () => {
 beforeEach(() => { localStorage.clear(); });
 
 
+describe('a copy opened on the Placeholders tab', () => {
+  it('offers Edit Blueprint under the pane, which opens the blueprint', () => {
+    openTab();
+    searchPlaceholders('Garb');
+    fireEvent.click(screen.getByRole('button', { name: 'Select Molly.Class Garb' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Blueprint' }));
+    // The blueprint holds its own values; a copy of it shows none of these.
+    expect(screen.getByText('a tabard')).toBeInTheDocument();
+  });
+});
+
 describe('a Placeholders selection whose row is gone, on mobile', () => {
   let restore: () => void;
   beforeEach(() => { restore = asMobile(); });

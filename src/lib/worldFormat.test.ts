@@ -3,6 +3,8 @@ import fixtures from './__fixtures__/world-formats.json';
 import { WORLD_FORMAT, WORLD_FORMATS, detectWorldFormat } from './worldFormat';
 import { migrateWorld } from './version';
 import { stampContent } from './contentFormat';
+import { joinToken } from './promptVariables';
+import { ITEM_EFFECTS_NOTE, SKILL_EFFECTS_NOTE } from './lockedChips';
 
 const { cases } = fixtures as { cases: Array<{ format: number; signal: string; world: Record<string, unknown> }> };
 
@@ -51,6 +53,20 @@ describe('the world detector', () => {
       'if (args.targets[0].skills.length) stats.Health.value = 1;',
       'let a\nif (skills.Mend.id) a = 1',
     ])('finds the read in: %s', (code) => { expect(formatOf(code)).toBe(16); });
+  });
+
+  it('puts a custom stat prompt with either shipped note on format 16, and one without an effects chip on its lower format', () => {
+    const formatOf = (statUpdatesPrompt: string) => detectWorldFormat({ worldOverview: { name: 'W', promptOverrides: { statUpdatesPrompt } } });
+    for (const note of [ITEM_EFFECTS_NOTE, SKILL_EFFECTS_NOTE]) expect(formatOf(`Track.${note}`)).toBe(16);
+    for (const text of ['Track.', 'Track. <STATS DESCRIPTION> <EFFECTS>', 'Skip the ITEM EFFECTS.']) expect(formatOf(text)).toBe(1);
+  });
+
+  it('puts a prompt whose chip holds a quote on format 16, and the same chip without one on its lower format', () => {
+    const formatOf = (pre: string) => detectWorldFormat({
+      worldOverview: { name: 'W', promptOverrides: { systemPrompt: `Tell it. ${joinToken({ base: '<PERSONA>', variantId: 'name', pre })}` } },
+    });
+    expect(formatOf('Known as "the Stray": ')).toBe(16);
+    expect(formatOf('Known as the Stray:\n\\ ')).toBe(1);
   });
 
   it('ignores the macro inside embedded image data', () => {

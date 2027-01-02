@@ -1,4 +1,17 @@
-import { createContext, useContext, type Dispatch, type SetStateAction, type ReactNode } from 'react';
+import { useMemo, type Dispatch, type SetStateAction, type ReactNode } from 'react';
+import {
+  CallsContext,
+  ListContext,
+  OwnersContext,
+  ListsContext,
+  ListsSourceContext,
+  HasListsContext,
+  CopiesContext,
+  ScopeContext,
+  OwnerContext,
+  usePlaceholderCalls,
+} from '@/contexts/placeholderStoreHooks';
+import type { SliceStore } from '@/lib/sliceStore';
 import type {
   PlaceholderHome, PlaceholderHomesWorld, PlaceholderOwnerRef, PlaceholderOwners, PlaceholderSlices,
 } from '@/lib/placeholderHomes';
@@ -30,6 +43,9 @@ export interface PlaceholderStore {
   /** The world's lists, for the tab that draws an owner node per entity or book and moves records between
    *  them. Absent on a store bound to one list. */
   lists?: PlaceholderHomesWorld;
+  /** `lists` as a live source, so a reader of one fact about them redraws only when that fact changes. Absent,
+   *  the reader redraws with each new `lists`. */
+  listsSource?: ListsSource;
   /** Entity id → the blueprints it needs a copy of. A needed copy can't be deleted: the copy sync would bring
    *  it straight back, untouched. Absent where no traits reach the list. */
   copiesInUse?: ReadonlyMap<string, ReadonlySet<string>>;
@@ -41,6 +57,13 @@ export interface PlaceholderStore {
   /** The entity or book an off-world store edits, so its fields know whose they are with no world lists. */
   owner?: Pick<PlaceholderOwnerRef, 'kind' | 'id'>;
 }
+
+/** The world's lists as they stand when read. */
+export type ListsSource = Pick<SliceStore<PlaceholderHomesWorld>, 'getSnapshot' | 'subscribe'>;
+
+/** A store's writes. Their identity holds while the store's own functions hold theirs. */
+export type PlaceholderCalls = Pick<PlaceholderStore,
+  'setPlaceholders' | 'addPlaceholder' | 'updatePlaceholder' | 'removePlaceholder' | 'placedIds' | 'setLists'>;
 
 /** Build a {@link PlaceholderStore} over any `[value, setValue]` pair — the single source of the CRUD, so both
  *  the world-bound store and the library's isolated adapter derive their mutators the same way. */
@@ -61,22 +84,46 @@ export function placeholderStore(
   };
 }
 
-const PlaceholderStoreContext = createContext<PlaceholderStore | null>(null);
-
-/** Access the scoped placeholder store; throws if used outside a `PlaceholderStoreProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
-export const usePlaceholderStore = (): PlaceholderStore => {
-  const store = useContext(PlaceholderStoreContext);
-  if (!store) throw new Error('usePlaceholderStore must be used within a PlaceholderStoreProvider');
-  return store;
+/** Provides a `PlaceholderStore` to the placeholder-editing widgets below it; null hides the one above. */
+export const PlaceholderStoreProvider = ({ value, children }: { value: PlaceholderStore | null; children: ReactNode }) => {
+  const { setPlaceholders, addPlaceholder, updatePlaceholder, removePlaceholder, placedIds, setLists } = value ?? {};
+  const calls = useMemo<PlaceholderCalls | null>(
+    () => (setPlaceholders && addPlaceholder && updatePlaceholder && removePlaceholder
+      ? { setPlaceholders, addPlaceholder, updatePlaceholder, removePlaceholder, placedIds, setLists }
+      : null),
+    [setPlaceholders, addPlaceholder, updatePlaceholder, removePlaceholder, placedIds, setLists],
+  );
+  return (
+    <CallsContext.Provider value={calls}>
+      <ListContext.Provider value={value?.placeholders ?? null}>
+        <OwnersContext.Provider value={value?.owners}>
+          <ListsContext.Provider value={value?.lists}>
+            <ListsSourceContext.Provider value={value?.listsSource ?? null}>
+              <HasListsContext.Provider value={!!value?.lists}>
+                <CopiesContext.Provider value={value?.copiesInUse}>
+                  <ScopeContext.Provider value={value?.scope}>
+                    <OwnerContext.Provider value={value?.owner}>{children}</OwnerContext.Provider>
+                  </ScopeContext.Provider>
+                </CopiesContext.Provider>
+              </HasListsContext.Provider>
+            </ListsSourceContext.Provider>
+          </ListsContext.Provider>
+        </OwnersContext.Provider>
+      </ListContext.Provider>
+    </CallsContext.Provider>
+  );
 };
 
-/** The store if one is bound, `null` otherwise — for widgets that also render outside an editor, where a
- *  placeholder is only ever displayed and there is nothing to write back to. */
-// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
-export const usePlaceholderStoreOptional = (): PlaceholderStore | null => useContext(PlaceholderStoreContext);
-
-/** Provides a `PlaceholderStore` to the placeholder-editing widgets below it; null hides the one above. */
-export const PlaceholderStoreProvider = ({ value, children }: { value: PlaceholderStore | null; children: ReactNode }) => (
-  <PlaceholderStoreContext.Provider value={value}>{children}</PlaceholderStoreContext.Provider>
-);
+/** The store above, narrowed to one owner's list: its trees draw that owner's rows, and a create lands there. */
+export const PlaceholderScopeProvider = ({ scope, children }: { scope: PlaceholderHome; children: ReactNode }) => {
+  const calls = usePlaceholderCalls();
+  const scoped = useMemo<PlaceholderCalls>(
+    () => ({ ...calls, addPlaceholder: (placeholder) => calls.addPlaceholder(placeholder, scope) }),
+    [calls, scope],
+  );
+  return (
+    <CallsContext.Provider value={scoped}>
+      <ScopeContext.Provider value={scope}>{children}</ScopeContext.Provider>
+    </CallsContext.Provider>
+  );
+};

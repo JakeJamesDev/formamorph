@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
+import { waitSoon } from '@/test/waitSoon';
 import { getVectors, putVector } from './embeddingCache';
 import { EMBEDDING_MODEL_FILES, embeddingFileUrl } from './embeddingModelFiles';
 import { embeddingModelState, IDLE_EMBEDDING_MODEL, subscribeEmbeddingModelState } from './embeddingModelState';
@@ -23,7 +24,7 @@ afterEach(async () => {
 });
 
 /** Waits until the worker has been asked for this many loads. */
-const loadsPosted = (count: number) => vi.waitFor(() => expect(device.loads()).toBe(count));
+const loadsPosted = (count: number) => waitSoon(() => expect(device.loads()).toBe(count));
 
 describe('embedTexts', () => {
   beforeEach(async () => {
@@ -297,7 +298,7 @@ describe('what MiniLM left on the device', () => {
 
     device.finish();
     await load;
-    await vi.waitFor(async () => {
+    await waitSoon(async () => {
       expect([...device.cached].sort()).toEqual([...OTHER_FILES, ...ALL_FILES].sort());
       expect(await keysHeld()).toEqual([...KEPT_KEYS].sort());
     });
@@ -306,7 +307,7 @@ describe('what MiniLM left on the device', () => {
   it('goes as well when the new model opens from the browser cache', async () => {
     device.cached.push(...ALL_FILES);
     await openCachedEmbeddingModel('help');
-    await vi.waitFor(async () => {
+    await waitSoon(async () => {
       expect(device.cached.filter((key) => MINILM_FILES.includes(key))).toEqual([]);
       expect(await keysHeld()).toEqual([...KEPT_KEYS].sort());
     });
@@ -333,6 +334,6 @@ describe('what MiniLM left on the device', () => {
     await load;
     expect(isEmbeddingModelReady()).toBe(true);
     expect(embeddingModelState()).toEqual({ ...IDLE_EMBEDDING_MODEL, ready: true });
-    await vi.waitFor(async () => expect(await keysHeld()).toEqual([...KEPT_KEYS].sort()));
+    await waitSoon(async () => expect(await keysHeld()).toEqual([...KEPT_KEYS].sort()));
   });
 });

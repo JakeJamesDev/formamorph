@@ -3,7 +3,9 @@ import {
   buildSharedPreset, serializeSharedJson, serializeSharedCode, parseSharedJson, parseSharedCode,
   SHARE_KIND, SHARE_CODE_PREFIX,
 } from './promptPresetShare';
-import type { PromptValues } from './promptPresets';
+import { addFullPreset, emptyStore, presetStoreCodec, type PromptValues } from './promptPresets';
+import { joinToken, splitToken } from './promptVariables';
+import { COMPLETE_PRESET } from '@/test/completePreset';
 
 const APP = '2.1.0';
 const values = { systemPrompt: 'You are the narrator — vivid, tight.', choicesPrompt: 'List "quoted" options.' } as unknown as PromptValues;
@@ -35,6 +37,20 @@ describe('share round-trip', () => {
     expect(r.preset!.values.systemPrompt).toBe('em—dash, “quotes”, café');
   });
 
+  it('keeps a chip’s Prepend and Append through a save, a file and a code: quotes, backslashes and line breaks', () => {
+    const affixes = { pre: '\n\nKnown as "the Stray" (C:\\notes\\new):\r\n\t', post: '\\"\n' };
+    const text = `Mine.\n${joinToken({ base: '<LAST NARRATION>', ...affixes })}\nGo.`;
+    const preset = { ...base, values: { ...values, characterUserPrompt: text } as PromptValues };
+    const saved = presetStoreCodec.parse(presetStoreCodec.serialize(addFullPreset(emptyStore, 'p1', preset))).presets[0];
+    const shared = buildSharedPreset({ ...saved, style: base.style }, APP);
+    for (const r of [parseSharedJson(serializeSharedJson(shared), APP), parseSharedCode(serializeSharedCode(shared), APP)]) {
+      expect(r.warnings).toEqual([]);
+      const read = r.preset!.values.characterUserPrompt;
+      expect(read).toBe(text);
+      expect(splitToken(read.slice('Mine.\n'.length, -'\nGo.'.length))).toMatchObject(affixes);
+    }
+  });
+
   it('code parses even without the prefix', () => {
     const code = serializeSharedCode(buildSharedPreset(base, APP)).slice(SHARE_CODE_PREFIX.length);
     expect(parseSharedCode(code, APP).ok).toBe(true);
@@ -42,6 +58,13 @@ describe('share round-trip', () => {
 });
 
 describe('buildSharedPreset', () => {
+  it('shares exactly these fields of a preset', () => {
+    const { formamorphKind: _k, format: _f, appVersion: _v, ...fields } = buildSharedPreset(COMPLETE_PRESET as Parameters<typeof buildSharedPreset>[0], APP);
+    expect(Object.keys(fields)).toEqual([
+      'name', 'style', 'values', 'samplers', 'reasoning', 'reasoningBudget', 'maxOutput', 'attachments', 'verbatim', 'overview', 'enabledTools',
+    ]);
+  });
+
   it('omits empty tuning maps', () => {
     const s = buildSharedPreset({ name: 'Text Only', style: 'markdown', values, samplers: {}, reasoning: {}, reasoningBudget: {}, verbatim: {} }, APP);
     expect(s.samplers).toBeUndefined();

@@ -1,6 +1,22 @@
 import net from 'node:net';
 import { afterEach } from 'vitest';
 
+// jsdom has no AnimationEvent. React checks for one as it loads, and without it listens for the prefixed name.
+if (typeof window !== 'undefined' && typeof window.AnimationEvent === 'undefined') {
+  window.AnimationEvent = class extends Event {
+    readonly animationName: string;
+    readonly elapsedTime: number;
+    readonly pseudoElement: string;
+
+    constructor(type: string, init: AnimationEventInit = {}) {
+      super(type, init);
+      this.animationName = init.animationName ?? '';
+      this.elapsedTime = init.elapsedTime ?? 0;
+      this.pseudoElement = init.pseudoElement ?? '';
+    }
+  };
+}
+
 // Node-environment suites never render, so they skip loading these two.
 const testingLibrary = typeof window === 'undefined' ? undefined : await import('@testing-library/react');
 if (testingLibrary) await import('@testing-library/jest-dom/vitest'); // augments Vitest's expect with DOM matchers
@@ -57,10 +73,9 @@ if (typeof globalThis.IntersectionObserver === 'undefined') {
   };
 }
 
-// jsdom doesn't implement matchMedia either; anything reading a media query (useIsMobile, the theme's
-// contrast check) needs it just to render. Reports "no match", i.e. the desktop/light branch — a test that
-// cares about the other branch stubs its own, which still overrides this.
-if (typeof window !== 'undefined' && typeof window.matchMedia === 'undefined') {
+// jsdom matches a media query against its own 1024 by 768 window. This matches nothing, so a
+// render doesn't depend on that size. A test that needs a match stubs its own.
+if (typeof window !== 'undefined') {
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
@@ -73,32 +88,7 @@ if (typeof window !== 'undefined' && typeof window.matchMedia === 'undefined') {
   })) as unknown as typeof window.matchMedia;
 }
 
-// jsdom's Blob predates `arrayBuffer()` and doesn't implement it; every browser we target (and Electron's
-// Chromium) has had it since 2019. FileReader is jsdom's supported path to the same bytes.
-if (typeof Blob !== 'undefined' && typeof Blob.prototype.arrayBuffer === 'undefined') {
-  Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob): Promise<ArrayBuffer> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as ArrayBuffer);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsArrayBuffer(this);
-    });
-  };
-}
-
-// Same gap for `text()`: the worker reads an imported file with it.
-if (typeof Blob !== 'undefined' && typeof Blob.prototype.text === 'undefined') {
-  Blob.prototype.text = function text(this: Blob): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsText(this);
-    });
-  };
-}
-
-// Same gap for `stream()`: a restore decompresses a picked backup with it.
+// jsdom's Blob has no `stream()`. A restore decompresses a picked backup with it.
 if (typeof Blob !== 'undefined' && typeof Blob.prototype.stream === 'undefined') {
   Blob.prototype.stream = function stream(this: Blob): ReadableStream<Uint8Array<ArrayBuffer>> {
     return new ReadableStream({
@@ -128,52 +118,26 @@ if (typeof Element !== 'undefined' && typeof Element.prototype.scrollIntoView ==
   Element.prototype.scrollIntoView = () => {};
 }
 
-// jsdom has no PointerEvent constructor, so a dispatched pointer event falls back to a bare Event and
-// drops the coordinates with it — a drag then reads `clientX: undefined` and computes NaN. A mouse event
-// carries exactly the fields a pointer one needs on top of it.
-if (typeof window !== 'undefined' && typeof window.PointerEvent === 'undefined') {
-  class PointerEventStub extends MouseEvent {
-    pointerId: number;
-    pointerType: string;
-    isPrimary: boolean;
-
-    constructor(type: string, init: PointerEventInit = {}) {
-      super(type, init);
-      this.pointerId = init.pointerId ?? 0;
-      this.pointerType = init.pointerType ?? '';
-      this.isPrimary = init.isPrimary ?? false;
-    }
-  }
-
-  window.PointerEvent = PointerEventStub as unknown as typeof window.PointerEvent;
-}
-
-// jsdom implements no Pointer Capture either, and Radix's Select asks the pointer target whether it holds
-// capture before it will open — without these a click on any Select throws instead of opening its list.
-if (typeof Element !== 'undefined' && typeof Element.prototype.hasPointerCapture === 'undefined') {
+// jsdom knows one mouse, pointer 1, and throws on a capture for any other. Tests drag with touches too.
+if (typeof Element !== 'undefined') {
   Element.prototype.hasPointerCapture = () => false;
   Element.prototype.setPointerCapture = () => {};
   Element.prototype.releasePointerCapture = () => {};
 }
 
-// A browser's computed style is live; jsdom's is a snapshot. Radix Presence holds one from mount and reads the
-// exit animation from it on close, so a snapshot shows no exit and every sheet would skip its closing state.
+// Accessible names put a space between elements unless their `display` is inline. A flex row's items are never
+// inline in a browser, but without the stylesheet jsdom calls every span inline and joins "Mira" and "You".
 if (typeof window !== 'undefined') {
-  const snapshot = window.getComputedStyle.bind(window);
-  window.getComputedStyle = (element, pseudo) => {
-    // Reads in the same task share the first snapshot: a full recompute per property dominates render-heavy tests.
-    const first = snapshot(element, pseudo);
-    let sameTask = true;
-    queueMicrotask(() => { sameTask = false; });
-    return new Proxy(first, {
-      get: (_stale, key) => {
-        const fresh = sameTask ? first : snapshot(element, pseudo);
-        const value: unknown = Reflect.get(fresh, key);
-        return typeof value === 'function' ? value.bind(fresh) : value;
-      },
-    });
+  const read = window.CSSStyleDeclaration.prototype.getPropertyValue;
+  window.CSSStyleDeclaration.prototype.getPropertyValue = function getPropertyValue(property) {
+    const value = read.call(this, property);
+    return property === 'display' && value === 'inline' ? '' : value;
   };
 }
+
+// jsdom's matrix throws on a percent, which its computed `transform` keeps: with no layout, nothing resolves it.
+// Without a matrix, code reads the inline transform instead.
+if (typeof window !== 'undefined') Reflect.deleteProperty(globalThis, 'DOMMatrixReadOnly');
 
 // Node's object-URL store rejects anything but its own Blob, and these tests hand it other values.
 // The upload path makes one to show the file being converted without handing an <img> the multi-megabyte

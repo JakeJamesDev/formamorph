@@ -191,7 +191,7 @@ Switching to Simple mode doesn't remove anything. The hidden fields keep their v
 <!-- keywords: swap text for chip, keyboard shortcuts, skip to next result, turn word into variable, undo a swap, confirm bulk change, shift+enter -->
 <!-- route: replaceAll -->
 
-A search covers the **Overview**, **Entities**, **Items**, **Locations**, **Traits**, **Stats**, **Effects**, **Skills**, **Dictionary**, **Placeholders**, **Scripts** and **Tools** tabs, on each one the current mode shows. The **Media** tab holds no text of its own, so a search skips it. A search matches chips by their label, name or values.
+A search covers the **Overview**, **Entities**, **Items**, **Locations**, **Traits**, **Stats**, **Effects**, **Skills**, **Dictionary**, **Placeholders**, **Scripts**, **Tools** and **Options** tabs, on each one the current mode shows. On the **Items** tab, that includes the names of Currencies, Bodies and Slots. The **Media** tab holds no text of its own, so a search skips it. A search matches chips by their label, name or values.
 
 - **Enter** goes to the next match. **Shift+Enter** goes to the previous one. **Esc** clears the search, or closes the bar on mobile.
 - On desktop, **Show options and replace** opens the full bar over the top of the editor. **Collapse to search** folds it back and keeps your search. **Close Search** clears your search and folds the bar back.
@@ -201,6 +201,7 @@ A search covers the **Overview**, **Entities**, **Items**, **Locations**, **Trai
 - A chip can't be replaced as text. Change it in its Chip Options.
 - A field that can't hold a chip is skipped when you replace text with a placeholder.
 - A placeholder value is skipped when the chip would make that placeholder contain itself.
+- A script is skipped when the new text would cause a syntax error in it. A script that already has one can still change.
 - A Tool's name is skipped when the new name isn't one **Save Tool** accepts. That includes a name another Tool already has, or just took in the same **Replace all**.
 
 In Advanced mode, the replace row can put a placeholder chip in place of text. Select the swap button, then pick a placeholder in **Choose Placeholder**.

@@ -1,21 +1,32 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildAnatomyHub, anatomyToggleAvailability,
+  buildAnatomyHub, anatomyToggleAvailability, replyFormatPreviewValue, skillsPreviewValue, userMessagePreviewValues,
   type AnatomyConditions, type AnatomyPreviewPrompts, type AnatomyPreviewSettings,
 } from './anatomyPreview';
 import { runsTile, type AnatomyBlock } from './requestAnatomy';
-import { composePreviewValues, SAMPLE_PREVIEW_VALUES, SAMPLE_TURN } from './previewValuePool';
+import { composePreviewValues, SAMPLE_PREVIEW_TURN, SAMPLE_PREVIEW_VALUES, SAMPLE_TURN, type PreviewTurn } from './previewValuePool';
 import { PARITY_PROMPTS } from './turnPipeline/parityTestInputs';
-import { allGroupedTabs } from './promptGroups';
+import { allGroupedTabs, type PromptTab } from './promptGroups';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { buildStyledValues } from './sectionStyle';
 import { builtinStatTextPrompts } from './statTextPrompts';
 import { renderPromptTemplate } from './promptTemplate';
 import { PROMPT_TEXT_KEYS } from './promptPresets';
 import {
+  ACTION_LIST_MESSAGE_VARIABLES, EFFECTS_MESSAGE_VARIABLES, PROMPT_KIND_USER_VARIABLES, PROMPT_KIND_VARIABLES, SKILLS_MESSAGE_VARIABLES,
+  TURN_PLAN_MESSAGE_VARIABLES, type PromptKind, type PromptVariable,
+} from './promptVariables';
+import { resolveChipJump } from './promptJump';
+import { entityMovesSchema, ITEM_PICK_SCHEMA, statPickSchema } from './turnPipeline/turnPasses';
+import { inventoryPassSchema } from './inventory/pass';
+import { skillPassSchema } from './skillPass';
+import { weatherPassSchema } from './weatherPass';
+import { statRequestSchema } from './statRequest';
+import { CLOCK_SCHEMA_FORMAT, clockReadingSchema, type WorldCalendar } from './gameClock';
+import {
   defaultSystemPrompt, defaultNarrationUserPrompt, defaultRecapUserPrompt,
   defaultNowLinePrompt, defaultRehydrateUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
-  INLINE_THINKING_DIRECTIVE,
+  defaultInlinePlanPrompt,
   PROMPT_TEXT_DEFAULTS,
 } from '@/components/game/GamePrompts';
 
@@ -57,10 +68,11 @@ const hub = (
   over: Partial<AnatomyConditions> = {},
   prompts = PROMPTS,
   settingsOver: Partial<AnatomyPreviewSettings> = {},
+  turn?: PreviewTurn,
 ) => {
   // The Player Move: Action prompt is sent only while Auto mode applies moves.
   const settings = { ...SETTINGS, locationAutoApply: tab === 'location', ...settingsOver };
-  return buildAnatomyHub(tab, prompts, valuesFor(settings), { ...ALL_ON, ...over }, settings);
+  return buildAnatomyHub(tab, prompts, valuesFor(settings), { ...ALL_ON, ...over }, settings, turn);
 };
 
 /** The narration hub's single request, which most of this suite is about. */
@@ -167,11 +179,12 @@ describe('the narration hub', () => {
     }
   });
 
-  it('shows all seven editor surfaces with every condition on', () => {
+  it('shows every message the mode sends with every condition on', () => {
+    expect(chipsIn(preview())).toEqual(expect.arrayContaining(['<LISTED ACTIONS>', '<HELD EFFECTS>', '<SKILLS>']));
     expect(new Set(labels(preview()))).toEqual(
       new Set([
         'system-template', 'user-template', 'recap', 'now', 'recall', 'direction', 'action-list', 'effects',
-        'condensed', 'recalled', 'past-action', 'past-narration', 'listed-actions', 'held-effects',
+        'condensed', 'recalled', 'past-action', 'past-narration',
       ]),
     );
   });
@@ -180,10 +193,10 @@ describe('the narration hub', () => {
     const blocks = preview();
     expect(textOf(blocks, 'recap')).toEqual([defaultRecapUserPrompt]);
     expect(textOf(blocks, 'recall')).toEqual([defaultRehydrateUserPrompt]);
-    // A join belongs to the run before it, so each rider is checked where it ends the message.
-    expect(textOf(preview({ listedActions: false, heldEffects: false }), 'direction')).toEqual([defaultOocDirectivePrompt]);
-    expect(textOf(blocks, 'action-list')).toEqual([`${defaultActionListPrompt}\n`]);
-    expect(textOf(blocks, 'effects')).toEqual([`${defaultEffectsPrompt}\n`]);
+    // A join belongs to the run before it, so the direction ends with the blank line before the next message.
+    expect(textOf(blocks, 'direction')).toEqual([`${defaultOocDirectivePrompt}\n\n`]);
+    expect(textOf(blocks, 'action-list')[0]).toBe(`${defaultActionListPrompt}\n`);
+    expect(textOf(blocks, 'effects')[0]).toBe(`${defaultEffectsPrompt}\n`);
     // The now-line is a template, so what lands is its render against this world's values.
     expect(textOf(blocks, 'now')).toEqual([expect.stringContaining('Now you are at')]);
     expect(textOf(blocks, 'system-template').join('')).toContain('You are the narrator stage');
@@ -249,20 +262,16 @@ describe('the narration hub', () => {
 });
 
 describe('the narration hub under the Thinking mode the player runs', () => {
-  it('sends the user template and the direction rider only with thinking off', () => {
-    for (const thinkingMode of MODES) {
-      const has = labels(preview({}, PROMPTS, { thinkingMode }));
-      const expected = thinkingMode === 'off';
-      expect(has.includes('user-template')).toBe(expected);
-      expect(has.includes('direction')).toBe(expected);
-    }
+  it.each(MODES)('draws the user, direction, actions and effects messages in %s', (thinkingMode) => {
+    const [last] = preview({}, PROMPTS, { thinkingMode }).slice(-1);
+    expect(labels([last])).toEqual(expect.arrayContaining(['user-template', 'direction', 'action-list', 'effects']));
   });
 
-  it('shows the inline mode its own directive, and no other mode that directive', () => {
+  it('shows the inline mode its own plan message, and no other mode that message', () => {
     const inline = preview({}, PROMPTS, { thinkingMode: 'inline' });
-    expect(contextTextOf(inline, 'mode-directive')).toEqual([INLINE_THINKING_DIRECTIVE]);
+    expect(textOf(inline, 'inline-plan')).toEqual([defaultInlinePlanPrompt]);
     for (const thinkingMode of ['off', 'precall', 'staged'] as const) {
-      expect(labels(preview({}, PROMPTS, { thinkingMode }))).not.toContain('mode-directive');
+      expect(labels(preview({}, PROMPTS, { thinkingMode }))).not.toContain('inline-plan');
     }
   });
 
@@ -278,14 +287,14 @@ describe('the narration hub under the Thinking mode the player runs', () => {
     }
   });
 
-  it('rides the bracket on the action in every mode, answered by the Direction rider only in off', () => {
+  it('rides the bracket on the action in every mode, answered by the Direction rider', () => {
+    const action = (blocks: AnatomyBlock[]) => chipTextOf(blocks, '<PLAYER ACTION>').join('');
     for (const thinkingMode of MODES) {
-      const blocks = preview({ brackets: true }, PROMPTS, { thinkingMode });
-      const action = contextTextOf(blocks, 'action').join('');
-      expect(action).toContain('[keep the tide going out through this scene]');
-      expect(labels(blocks).includes('direction')).toBe(thinkingMode === 'off');
-      expect(contextTextOf(preview({ brackets: false }, PROMPTS, { thinkingMode }), 'action').join(''))
-        .not.toContain('[keep the tide');
+      const on = preview({ brackets: true }, PROMPTS, { thinkingMode });
+      const off = preview({ brackets: false }, PROMPTS, { thinkingMode });
+      expect(action(on)).toContain('[keep the tide going out through this scene]');
+      expect(action(off)).not.toContain('[keep the tide');
+      expect([labels(on).includes('direction'), labels(off).includes('direction')]).toEqual([true, false]);
     }
   });
 });
@@ -397,7 +406,7 @@ const SYSTEM_TEMPLATE: Record<string, string> = {
   storyboard: 'storyboard', choices: 'choices', statpick: 'statPick', statupdates: 'statUpdates', itempick: 'itemPick',
   location: 'locationChange', movecheck: 'moveCheck', narratedmove: 'narratedMove', entitylocation: 'entityLocation', summary: 'summary', diary: 'diary',
   timepassed: 'timePassed', timeopening: 'openingTime', weather: 'weather', scenetags: 'sceneTags',
-  discover: 'discoverEntity', inventory: 'inventory', skilluses: 'skillUses',
+  discover: 'discoverEntity', inventory: 'inventory', skilluses: 'skillUses', itemdescription: 'itemDescription',
 };
 
 /** The same prompts with one template swapped for a marker that still carries a chip, so both the authored
@@ -407,8 +416,7 @@ const withMarker = (tab: string, marker: string): AnatomyPreviewPrompts => {
   const value = `${marker} <WORLD DESCRIPTION>`;
   return key === 'system'
     ? { ...PROMPTS, system: value }
-    // Authored text sits in a user preset, which sends its own stat prompt on the text pass too.
-    : { ...PROMPTS, turn: { ...PROMPTS.turn, [key]: value, ...(key === 'statUpdates' && { statText: { system: null, user: null } }) } };
+    : { ...PROMPTS, turn: { ...PROMPTS.turn, [key]: value } };
 };
 
 describe('every prompt in the rail has a hub', () => {
@@ -440,6 +448,21 @@ describe('every prompt in the rail has a hub', () => {
 
   it.each(TABS)('names the request kind %s belongs to', (tab) => {
     for (const request of hub(tab)) expect(request.type).toBeTruthy();
+  });
+});
+
+describe('the chips that hold a note', () => {
+  it.each([
+    ['statpick', '<ITEM EFFECTS>'], ['statpick', '<SKILL EFFECTS>'],
+    ['statupdates', '<ITEM EFFECTS>'], ['statupdates', '<SKILL EFFECTS>'],
+    ['inventory', '<EQUIPMENT SLOTS>'],
+  ])('show the editor preview’s example in the %s hub: %s', (tab, chip) => {
+    const example = SAMPLE_PREVIEW_VALUES(chip)!;
+    expect(example.trim()).not.toBe('');
+    const [shown, ...more] = chipTextOf(hub(tab)[0].blocks, chip);
+    expect(more).toEqual([]);
+    expect(shown).toContain(example);
+    expect(shown.length).toBeGreaterThan(example.length);
   });
 });
 
@@ -533,5 +556,211 @@ describe('the hub and the editor Preview tell one story', () => {
 
   it('describes the subject with the words the sample turn owns', () => {
     expect(text('character')).toContain(SAMPLE_TURN.character.summary);
+  });
+});
+
+describe('the planning and Diary messages in the hubs', () => {
+  const TABS = ['thinking', 'character', 'storyboard', 'diary'] as const;
+  const userOf = (tab: string, over: Partial<AnatomyPreviewSettings> = {}, prompts = PROMPTS) => hub(tab, {}, prompts, over)[0].blocks.at(-1)!;
+  const valuesIn = (tab: string, over: Partial<AnatomyPreviewSettings> = {}) => {
+    const settings = { ...SETTINGS, ...over };
+    return userMessagePreviewValues(tab, 'user', PROMPTS, valuesFor(settings), settings);
+  };
+
+  it.each(TABS)('%s: draws every chip the message offers, and nothing the template does not hold', (tab) => {
+    const user = userOf(tab);
+    const offered = PROMPT_KIND_USER_VARIABLES[tab]!.map(({ token }) => token);
+    expect(user.runs.every(({ source }) => source === 'user-template')).toBe(true);
+    for (const token of offered) expect([token, chipTextOf([user], token).join('').trim()]).not.toEqual([token, '']);
+  });
+
+  it.each(TABS)('%s: its editor shows the text the hub shows, and its System editor leaves the chips alone', (tab) => {
+    const values = valuesIn(tab);
+    const user = userOf(tab);
+    for (const [token, value] of Object.entries(values)) expect([token, chipTextOf([user], token)[0].includes(value)]).toEqual([token, true]);
+    expect(renderPromptTemplate(PROMPTS.turn[`${tab}User`], values)).toBe(user.content);
+    expect(userMessagePreviewValues(tab, 'system', PROMPTS, valuesFor(SETTINGS), SETTINGS)).toEqual({});
+  });
+
+  it('shows no recap in the Planning editor with Memory Summaries off, as the request sends none', () => {
+    expect(valuesIn('thinking')['<STORY RECAP>']).toContain('The traveler asked Wren about');
+    expect(valuesIn('thinking', { memoryDigests: false })['<STORY RECAP>']).toBe('');
+  });
+
+  it('keeps the editor values when the author deleted a chip, so it reads right when they add it back', () => {
+    const without = { ...PROMPTS, turn: { ...PROMPTS.turn, characterUser: 'Say what you want.' } };
+    expect(userOf('character', {}, without).content).toBe('Say what you want.');
+    expect(userMessagePreviewValues('character', 'user', without, valuesFor(SETTINGS), SETTINGS)).toEqual(valuesIn('character'));
+  });
+});
+
+describe('the Reply Format chip in the hubs', () => {
+  const CHIP = '<REPLY FORMAT>';
+  const TABS = [
+    ['statpick', 'system', 'user'], ['itempick', 'system', 'user'], ['inventory', 'user', 'system'], ['skilluses', 'user', 'system'],
+    ['timepassed', 'user', 'system'], ['weather', 'user', 'system'], ['entitylocation', 'user', 'system'],
+  ] as const;
+
+  it.each(TABS)('%s: draws the format as its chip, and only its %s editor shows the same text', (tab, holder, other) => {
+    const [request] = hub(tab);
+    const [drawn, ...more] = chipTextOf(request.blocks, CHIP);
+    expect(more).toEqual([]);
+    expect(drawn.trim()).not.toBe('');
+    expect(replyFormatPreviewValue(tab, holder, PROMPTS, SETTINGS)).toEqual({ [CHIP]: drawn });
+    // The request sends a chip pasted into the other text as its raw tag, so that editor must not fill it in.
+    expect(replyFormatPreviewValue(tab, other, PROMPTS, SETTINGS)).toEqual({});
+  });
+
+  it('shows the JSON format of the Clock, not the one for an endpoint that refused JSON', () => {
+    expect(chipTextOf(hub('timepassed')[0].blocks, CHIP)).toEqual([CLOCK_SCHEMA_FORMAT]);
+  });
+
+  it('keeps the editor text when the author deleted the chip, so it reads right when they add it back', () => {
+    const without = { ...PROMPTS, turn: { ...PROMPTS.turn, weatherUser: '<NARRATION>' } };
+    expect(chipTextOf(hub('weather', {}, without)[0].blocks, CHIP)).toEqual([]);
+    expect(replyFormatPreviewValue('weather', 'user', without, SETTINGS)).toEqual(replyFormatPreviewValue('weather', 'user', PROMPTS, SETTINGS));
+  });
+
+  it('shows the example Skill as a list of names in the Skill Updates hub, and with its result for the Director', () => {
+    const [names] = hub('skilluses').flatMap(({ blocks }) => chipTextOf(blocks, '<SKILLS>'));
+    const [outcomes] = hub('director').flatMap(({ blocks }) => chipTextOf(blocks, '<SKILLS>'));
+    expect(names).toBe(skillsPreviewValue('skilluses')['<SKILLS>']);
+    expect(outcomes).toContain('Holds the ferry level through rough water.');
+    expect(names).not.toBe(outcomes);
+  });
+
+  it('gives a prompt without the chip no value', () => {
+    expect(replyFormatPreviewValue('choices', 'system', PROMPTS, SETTINGS)).toEqual({});
+  });
+});
+
+describe('every chip a prompt offers shows in its hub', () => {
+  // Every offered chip is placed in the text that offers it, so a new chip with no value in the hub fails here.
+  const holding = (variables: readonly PromptVariable[]) => variables.map(({ token }) => token).join('\n');
+  const shownIn = (tab: string, prompts: AnatomyPreviewPrompts, thinkingMode: ThinkingMode = 'off') =>
+    hub(tab, {}, prompts, { thinkingMode, timeContext: true, language: 'French', paragraphLimit: 'auto' })[0];
+  const check = (tab: PromptTab, source: string, variables: readonly PromptVariable[], prompts: AnatomyPreviewPrompts, thinkingMode?: ThinkingMode) => {
+    const request = shownIn(tab, prompts, thinkingMode);
+    for (const { token } of variables) {
+      const runs = request.blocks.flatMap((b) => b.runs.filter((r) => r.chip === token && r.source === source).map((r) => b.content.slice(r.start, r.end)));
+      expect([tab, token, runs.join('').trim() !== '']).toEqual([tab, token, true]);
+      expect(resolveChipJump(source as Parameters<typeof resolveChipJump>[0], request.type, token)).toMatchObject({ tab, chip: token });
+    }
+  };
+
+  it.each(DRAWN_TABS.filter((tab): tab is PromptTab & PromptKind => tab in PROMPT_KIND_VARIABLES))('%s, in its System Prompt', (tab) => {
+    const variables = PROMPT_KIND_VARIABLES[tab];
+    const key = SYSTEM_TEMPLATE[tab];
+    const prompts = key === 'system' ? { ...PROMPTS, system: holding(variables) } : { ...PROMPTS, turn: { ...PROMPTS.turn, [key]: holding(variables) } };
+    check(tab, 'system-template', variables, prompts);
+  });
+
+  it.each(DRAWN_TABS.filter((tab): tab is PromptTab & PromptKind => tab in PROMPT_KIND_USER_VARIABLES))('%s, in its User Message', (tab) => {
+    // The example note has no later material, and that chip is an ordinary one.
+    const variables = PROMPT_KIND_USER_VARIABLES[tab]!.filter(({ token }) => token !== '<LATER MATERIAL>');
+    const key = tab === 'narration' ? 'narrationUser' : `${SYSTEM_TEMPLATE[tab]}User`;
+    check(tab, 'user-template', variables, { ...PROMPTS, turn: { ...PROMPTS.turn, [key]: holding(variables) } }, 'precall');
+  });
+
+  it.each([
+    ['skills', SKILLS_MESSAGE_VARIABLES, 'off'], ['turn-plan', TURN_PLAN_MESSAGE_VARIABLES, 'precall'],
+    // A planning mode tells these two in the plan, so its narration request sends neither default message.
+    ['action-list', ACTION_LIST_MESSAGE_VARIABLES, 'off'], ['effects', EFFECTS_MESSAGE_VARIABLES, 'off'],
+  ] as const)('narration, in its %s message', (field, variables, mode) => {
+    check('narration', field, variables, PROMPTS, mode);
+    for (const { token } of variables) expect(resolveChipJump(field, 'narration', token)).toMatchObject({ surface: 'messages', field });
+  });
+});
+
+describe('the JSON shape in the hubs', () => {
+  const { statRequest, slots, skills, weather, moves } = SAMPLE_PREVIEW_TURN;
+  const SHAPES: Partial<Record<string, unknown>> = {
+    statupdates: statRequestSchema(statRequest), statpick: statPickSchema(statRequest), itempick: ITEM_PICK_SCHEMA,
+    inventory: inventoryPassSchema(slots), skilluses: skillPassSchema(skills), entitylocation: entityMovesSchema(moves),
+    timepassed: clockReadingSchema(), weather: weatherPassSchema(weather.offered),
+  };
+
+  it.each(DRAWN_TABS)('%s: carries the schema its request sends, or none', (tab) => {
+    const requests = hub(tab);
+    expect(requests.length).toBeGreaterThan(0);
+    for (const { responseSchema } of requests) expect(responseSchema).toEqual(SHAPES[tab]);
+  });
+
+  it('draws the Stat Updates request that sends the JSON shape, with the Skill note its editor shows', () => {
+    const builtin = { ...PROMPTS, turn: { ...PROMPTS.turn, statText: builtinStatTextPrompts('markdown') } };
+    const [note] = chipTextOf(hub('statupdates', {}, builtin)[0].blocks, '<SKILL EFFECTS>');
+    expect(note).toContain('it gets 0 here');
+    expect(note).not.toContain('it stays off the list here');
+  });
+});
+
+describe('the hubs in a running game', () => {
+  const live: PreviewTurn = {
+    ...SAMPLE_PREVIEW_TURN,
+    slots: ['Left Claw', 'Tail'],
+    present: [{ entity: { id: 'mara', name: 'Mara', aiSummary: 'A bell founder.' }, stats: 'Calm: 4/10' }, { entity: { id: 'oskar', name: 'Oskar' }, stats: '' }],
+    moves: [
+      { name: 'Mara', entity: { id: 'mara', name: 'Mara' }, moveClock: 600 }, { name: 'Oskar', entity: { id: 'oskar', name: 'Oskar' }, moveClock: 600 },
+    ],
+  };
+  const inGame = (tab: string, turn: PreviewTurn = live) => hub(tab, {}, PROMPTS, {}, turn);
+  const FORMAT = '<REPLY FORMAT>';
+
+  it("shows the game's slots in the Inventory Updates format, and the example's outside a game", () => {
+    const slots = (turn?: PreviewTurn) => chipTextOf(hub('inventory', {}, PROMPTS, {}, turn)[0].blocks, '<EQUIPMENT SLOTS>').join('');
+    expect(slots(live)).toContain('Left Claw, Tail');
+    expect(slots()).toContain(SAMPLE_TURN.slots.join(', '));
+    expect(replyFormatPreviewValue('inventory', 'user', PROMPTS, SETTINGS, live)[FORMAT]).toBe(chipTextOf(inGame('inventory')[0].blocks, FORMAT)[0]);
+  });
+
+  it('leaves the slot rules out of a world without slots, as the request does', () => {
+    const [bare] = chipTextOf(inGame('inventory', { ...live, slots: [] })[0].blocks, FORMAT);
+    const [withSlots] = chipTextOf(inGame('inventory')[0].blocks, FORMAT);
+    expect(bare).not.toBe(withSlots);
+    expect(bare.length).toBeLessThan(withSlots.length);
+  });
+
+  it('names the present entities in the Entity Move format, and the example outside a game', () => {
+    const format = (turn?: PreviewTurn) => chipTextOf(hub('entitylocation', {}, PROMPTS, {}, turn)[0].blocks, FORMAT).join('');
+    for (const name of ['Mara', 'Oskar']) {
+      expect(format(live)).toContain(name);
+      expect(format()).not.toContain(name);
+    }
+    expect(format()).toContain('Wren');
+    expect(format(live)).not.toContain('Wren');
+    expect(inGame('entitylocation')[0].caption).toBe('Sent once with the location request, for every entity that can follow you.');
+    expect(hub('entitylocation')[0].caption).toContain('This example is Wren.');
+  });
+
+  it('draws the Character and Storyboard requests for who is present', () => {
+    expect(inGame('character')[0].caption).toBe('This example is Mara.');
+    expect(chipTextOf(inGame('character')[0].blocks, '<CHARACTER IDENTITY>').join('')).toContain('A bell founder.');
+    expect(chipTextOf(inGame('storyboard')[0].blocks, '<OTHERS PRESENT>').join('')).toContain('Oskar');
+  });
+
+  it("tells a clock set back in the daypart of the game's own calendar", () => {
+    const told = [{ facts: { kind: 'clock' as const, from: 6, to: 4 }, count: 1 }];
+    const line = (calendar?: WorldCalendar) => hub('narration', { listedActions: true }, PROMPTS, {}, { ...live, toldActions: told, calendar })
+      .flatMap(({ blocks }) => chipTextOf(blocks, '<LISTED ACTIONS>')).join('');
+    expect(line({ startHour: 18 })).toContain('it is night, 2 hours earlier');
+    expect(line()).toContain('it is midday, 2 hours earlier');
+  });
+
+  it('draws the example request where the game would send none', () => {
+    const nobody = { ...live, present: [], moves: [], skills: [], statRequest: { ...live.statRequest, targets: [] } };
+    expect(inGame('character', nobody)[0].caption).toBe('This example is Wren.');
+    expect(inGame('entitylocation', nobody)).toHaveLength(1);
+    expect(inGame('skilluses', nobody)).toHaveLength(1);
+    expect(inGame('statupdates', nobody)).toHaveLength(1);
+    // The Director request goes out without Skills, so its chip stays empty.
+    expect(chipTextOf(inGame('director', nobody)[0].blocks, '<SKILLS>').join('').trim()).toBe('');
+  });
+
+  it("fills Chip Options and the Preview tab from the game's turn", () => {
+    const pool = composePreviewValues({
+      paragraphLimit: 'none', maxTokens: 800, markdownOutput: true, sectionStyle: 'markdown', limitActiveCharacters: false, activeCharacterLimit: 3, language: 'English',
+    }, undefined, { ...live, statItems: ['Brass Bell'], heldEffects: 'Soaked' });
+    expect([pool('<EQUIPMENT SLOTS>'), pool('<ITEM EFFECTS>'), pool('<HELD EFFECTS>'), pool('<CHARACTER NAME>')])
+      .toEqual(['Left Claw, Tail', 'Brass Bell', 'Soaked', 'Mara']);
   });
 });

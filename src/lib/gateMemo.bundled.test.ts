@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import { createGateMemo } from './gateMemo';
 import { createPlayReads, type PlayContext, type PlayState, type PlayWorld } from './playReads';
@@ -6,15 +7,15 @@ import { playStatWorld } from './statLinks';
 import { storeLandTarget } from './turnPipeline/landTarget';
 import { migrateWorld } from './version';
 import type { InPlayWorld } from './inPlayWorld';
-import type { Entity, GameLocation, PersonaRef, PlayerStat, Stat, Trait, TraitRequirementRow, World } from '@/types';
+import type { Entity, GameLocation, PersonaRef, PlayerStat, Stat, Trait, Requirement, World } from '@/types';
 
 const raws = import.meta.glob<string>('@/defaultworlds/*.json', { query: '?raw', import: 'default', eager: true });
 const WORLDS = Object.entries(raws).map(([path, raw]) => ({ id: path.slice(path.lastIndexOf('/') + 1, -'.json'.length), raw }));
 
-const row = (...all: TraitRequirementRow['all']): TraitRequirementRow[] => [{ all }];
+const requirement = (...all: Requirement['all']): Requirement[] => [{ all }];
 // The test's own traits: a pick, and an Automatic trait gated on it, whose gate every evaluation reads.
 const mark: Trait = { id: 'gm-mark', name: 'Mark', modifiers: [], playerToggle: true };
-const echo: Trait = { id: 'gm-echo', name: 'Echo', modifiers: [], mode: 'alwaysOn', requires: row({ kind: 'trait', id: 'gm-mark' }) };
+const echo: Trait = { id: 'gm-echo', name: 'Echo', modifiers: [], mode: 'alwaysOn', requires: requirement({ kind: 'trait', id: 'gm-mark' }) };
 
 /** One write of the scripted turn, landed as one land step, the way a run's writes land. */
 interface Step {
@@ -40,12 +41,12 @@ function gatedWorld(world: World): GatedWorld {
   const globalStat = resolved.stats[0];
   const holder = others.find((e) => e.stats?.length);
   const above = (stat: Stat) => ({ operator: '>' as const, value: (stat.min + stat.max) / 2, unit: 'raw' as const });
-  const gates: TraitRequirementRow[][] = [
-    row({ kind: 'trait', id: 'gm-mark' }),
-    row({ kind: 'trait', id: 'gm-echo', not: true }),
-    row({ kind: 'time', dayparts: ['night', 'dawn'] }),
-    ...(globalStat ? [row({ kind: 'stat', id: globalStat.id, ...above(globalStat) })] : []),
-    ...(holder ? [row({ kind: 'stat', id: holder.stats![0].id, owner: { kind: 'entity', id: holder.id }, ...above(holder.stats![0]) })] : []),
+  const gates: Requirement[][] = [
+    requirement({ kind: 'trait', id: 'gm-mark' }),
+    requirement({ kind: 'trait', id: 'gm-echo', not: true }),
+    requirement({ kind: 'time', dayparts: ['night', 'dawn'] }),
+    ...(globalStat ? [requirement({ kind: 'stat', id: globalStat.id, ...above(globalStat) })] : []),
+    ...(holder ? [requirement({ kind: 'stat', id: holder.stats![0].id, owner: { kind: 'entity', id: holder.id }, ...above(holder.stats![0]) })] : []),
   ];
   const playEntities: Entity[] = resolved.entities.map((e) => {
     const at = others.indexOf(e);
@@ -69,11 +70,11 @@ function gatedWorld(world: World): GatedWorld {
   // A world of one place locks its start: a Lock reads locked even where the player stands.
   const locked = rest[1] ?? start;
   const locations = world.locations.map((l) => {
-    if (l === rest[0]) return { ...l, enabledWhen: row({ kind: 'weather', kinds: ['rain'] }) };
-    if (l === locked) return { ...l, unlockedWhen: row({ kind: 'trait', id: 'gm-mark' }) };
+    if (l === rest[0]) return { ...l, enabledWhen: requirement({ kind: 'weather', kinds: ['rain'] }) };
+    if (l === locked) return { ...l, unlockedWhen: requirement({ kind: 'trait', id: 'gm-mark' }) };
     return l;
   });
-  const statGated = resolved.stats.map((s, i) => (i === 0 ? { ...s, enabledWhen: row({ kind: 'trait', id: 'gm-echo' }) } : s));
+  const statGated = resolved.stats.map((s, i) => (i === 0 ? { ...s, enabledWhen: requirement({ kind: 'trait', id: 'gm-echo' }) } : s));
   return {
     play: {
       traits: [...world.traits, mark, echo], traitGroups: world.traitGroups ?? [], locations, connections: world.connections ?? [],
@@ -90,6 +91,7 @@ function gatedWorld(world: World): GatedWorld {
 }
 
 const context: PlayContext = {
+  participants: () => namesAsStored,
   libraryPersona: null, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
   switches: { timeContext: false, aiClock: false, startWeatherSet: false },
 };

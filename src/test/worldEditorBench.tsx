@@ -6,7 +6,9 @@
  */
 import type { ComponentProps, ReactNode } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
+import { holdClock, passTime } from '@/test/fakeClock';
+import { TUTORIAL_APPEAR_DELAY_MS } from '@/lib/tutorials';
 import { GameDataProvider, type useGameData } from '@/contexts/GameDataContext';
 import { useWorldHistory, useWorldHistoryMoves } from '@/contexts/worldRecorder';
 import { writeEditorMode, type EditorMode } from '@/lib/editorMode';
@@ -104,6 +106,22 @@ export const openEditorTab = (name: RegExp) => {
 export const openAddFromLibrary = (kind: 'dictionary' | 'entity') => {
   fireEvent.click(screen.getByRole('button', { name: kind === 'dictionary' ? 'Add to Dictionary' : 'Add to Entities' }));
   fireEvent.click(screen.getByRole('button', { name: 'Add From Library…' }));
+};
+
+/** Mounts the bench on a held clock, for a test that next calls `findFirstTip`. The test restores real timers. */
+export const renderOnHeldClock: typeof renderWorldEditorBench = (...args) => {
+  holdClock();
+  return renderWorldEditorBench(...args);
+};
+
+/** The first tutorial note of a held mount: absent one millisecond early, then there. The clock then moves. */
+export const findFirstTip = async (name: string) => {
+  await passTime(TUTORIAL_APPEAR_DELAY_MS - 1);
+  expect(screen.queryByRole('dialog', { name })).toBeNull();
+  await passTime(1);
+  const tip = screen.getByRole('dialog', { name });
+  vi.setTimerTickMode('interval');
+  return tip;
 };
 
 /** The editor's mode select, in the desktop app bar or the mobile header. */

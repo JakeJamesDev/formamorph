@@ -44,7 +44,7 @@ async function run({ reply = FOUND, table = tableOf(HIT), concurrent = true, set
   });
   const commit = computeTurnCommit({
     result, plan,
-    context: { participants: [], locationId: 'dock', discoveryLocationId: 'dock', knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 10 },
+    context: { participants: [], cast: [], locationId: 'dock', discoveryLocationId: 'dock', knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 10 },
   });
   if (!commit) throw new Error(`The turn did not finish: ${result.status}`);
   return { sent, pass: sent.find((request) => request.type === 'skillUses'), commit };

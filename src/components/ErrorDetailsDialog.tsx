@@ -54,7 +54,7 @@ export function ErrorDetailsHost() {
         </pre>
         <DialogFooter>
           {/* Bug reports live on the community server. */}
-          {COMMUNITY_ENABLED && (
+          {COMMUNITY_ENABLED && !entry?.noReport && (
             <Button variant="outline" onClick={reportBug}>
               <Bug className="mr-2 h-4 w-4" />
               {t(($) => $.game.errorDetails.reportBug)}

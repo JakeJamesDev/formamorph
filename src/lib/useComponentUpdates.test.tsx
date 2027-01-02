@@ -6,6 +6,7 @@ import { useComponentUpdates } from './useComponentUpdates';
 import type { LiveWorld } from '@/lib/componentUpdateRun';
 import EntityStorageService from '@/services/EntityStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
+import { openWorld } from '@/test/arrivedUpdate';
 import type { ContentLink, Entity } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
@@ -241,26 +242,32 @@ describe('Check for Updates', () => {
   it('writes the open world through the editor rather than to storage', async () => {
     await seedLibraryItem('r2');
     await seedWorld('w-open', 'Open World', [{ id: 'copy-live', name: 'Sedge' }]);
-    const writeItem = vi.fn();
-    const live: LiveWorld = {
-      items: [], options: [],
-      id: 'w-open',
-      name: 'Open World',
-      entities: [copy({ libraryId: LIBRARY_ID, sourceRevision: 'r1' }, { id: 'copy-live' })],
-      dictionaries: [],
-      placeholders: [], locations: [],
-      writeItem,
-      addPlaceholder: vi.fn(),
-    };
+    const live = openWorld('w-open', 'Open World', { entities: [copy({ libraryId: LIBRARY_ID, sourceRevision: 'r1' }, { id: 'copy-live' })] });
     render(<Host live={live} />);
 
     check();
     await screen.findByText('Open World');
     fireEvent.click(screen.getByRole('button', { name: 'Apply Updates' }));
 
-    await waitFor(() => expect(writeItem).toHaveBeenCalledTimes(1));
-    expect(writeItem.mock.calls[0][0]).toMatchObject({ aiDescription: "The author's latest." });
+    await waitFor(() => expect(live.read().entities![0]).toMatchObject({ aiDescription: "The author's latest." }));
     expect((await storedEntities('w-open'))[0].link).toBeUndefined();
+  });
+
+  it('applies through the open world as it is passed now, renamed behind the open review', async () => {
+    await seedLibraryItem('r2');
+    await seedWorld('w-open', 'Open World', [{ id: 'copy-live', name: 'Sedge' }]);
+    const world = () => openWorld('w-open', 'Open World', { entities: [copy({ libraryId: LIBRARY_ID, sourceRevision: 'r1' }, { id: 'copy-live' })] });
+    const before = world();
+    const after = { ...world(), name: 'Renamed World' };
+    const view = render(<Host live={before} />);
+    check();
+    await screen.findByRole('dialog');
+
+    view.rerender(<Host live={after} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Updates' }));
+
+    await waitFor(() => expect(after.read().entities![0]).toMatchObject({ aiDescription: "The author's latest." }));
+    expect(before.read().entities![0]).toMatchObject({ aiDescription: 'What this world holds.' });
   });
 
   it('cancels without applying anything', async () => {

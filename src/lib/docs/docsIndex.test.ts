@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createDocsIndex, HUB_PAGE_COUNT, otherPagesLinked, SECTION_CHAR_LIMIT } from './docsIndex';
 import { SECTION_CUT_MARKER } from './sectionParts';
 
@@ -36,6 +36,16 @@ function fixtureIndex(extra: Record<string, string> = {}) {
 }
 
 describe('Docs Index contents', () => {
+  it('places each page without a search of the sidebar, keeping the first of two listings', () => {
+    const pages = Object.fromEntries(['A', 'B', 'C'].map((page) => [page, `# ${page}\n\nText.`]));
+    const search = vi.spyOn(Array.prototype, 'indexOf');
+    const index = createDocsIndex({ pages, sidebar: '[C](C)\n[B](B)\n[C](C)' });
+    const sidebarSearches = search.mock.contexts.filter((list) => Array.isArray(list) && list.join() === 'C,B,C').length;
+    search.mockRestore();
+    expect(sidebarSearches).toBe(0);
+    expect(index.contents().map((entry) => entry.page)).toEqual(['C', 'B', 'A']);
+  });
+
   it('splits a page at # and ## with wiki anchor ids, keeping ### and fenced lines inside', () => {
     const traits = fixtureIndex().contents().find((p) => p.page === 'Traits');
     expect(traits).toEqual({

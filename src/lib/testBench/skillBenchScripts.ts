@@ -2,6 +2,7 @@
  * The scripts one use in the Skills instrument fires, landed on the instrument's own game through play's Script
  * Landing: what the use's rows set off, then its When Used scripts, then what those writes set off in turn.
  */
+import { namesAsStored } from '@/lib/turnParticipants';
 import type { SlotOwner } from '@/lib/bodies';
 import { drawnOpeningSourcesOf, resolveDrawnOpening, sandboxOpeningOf } from '@/lib/drawnOpening';
 import type { ItemScriptEvent } from '@/lib/inventory';
@@ -113,6 +114,7 @@ export async function runBenchScripts(
   const session: PlayContext['session'] = { placeholders: playWorld.placeholders, rolls: rollsOf(playWorld) };
   const playContext: PlayContext = {
     libraryPersona: null, session, verbatimTurns: 0, characterMentions: false, switches: { timeContext: true, aiClock: true, startWeatherSet: true },
+    participants: () => namesAsStored,
   };
   const persona = lensPersonaRef(lens.persona?.id ?? null);
   const { traits } = game;
@@ -145,7 +147,7 @@ export async function runBenchScripts(
       opening: sandboxOpeningOf(resolveDrawnOpening(world.benchOpening, drawnOpeningSourcesOf(world)), (text, owner) =>
         (owner ? resolvers.resolveEntityText(owner, text) : resolvers.resolvePH(text))),
       places: scriptPlaces(book, reads.positionWorld(now, state.currentLocation?.id)), generics: book.generics,
-      effectNow: state.gameTime, discovered: [], pinsFor: reads.pinsFor, ...resolvers, prompts: () => host.prompts,
+      discovered: [], pinsFor: reads.pinsFor, ...resolvers, prompts: () => host.prompts,
     }, { source: 'liveBase', base, ...(traitWorld && { worldOverride: traitWorld }) }, () => null);
     const run = assembleScriptRun(authoredDataOf(reads, playWorld, world.scripts), read, { before: stats, afterAsks: stats, asks: [], clock, timing });
     return { ...run, turn: { ...run.turn, onRun: ({ home, timing: at }, outcome) => { runs.push({ home, timing: at, outcome }); } } };

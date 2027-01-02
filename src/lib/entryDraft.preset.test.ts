@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyPreset, emptyEntryDraft, entryDefaults, matchPreset, type EntryDraft, type EntryTraitWorld, type PresetPlaces } from './entryDraft';
 import { entryWorldOf } from '@/test/setupWorld';
-import type { Entity, GameLocation, PresetRow, PresetValue, PresetWorldOption, Trait, TraitGroup, TraitRequirementRow, WorldOption } from '@/types';
+import type { Entity, GameLocation, PresetRow, PresetValue, PresetWorldOption, Trait, TraitGroup, Requirement, WorldOption } from '@/types';
 
 const SIZE: WorldOption = {
   id: 'size', name: 'Size', type: 'choice', shownToPlayer: true, midGame: false,
@@ -119,7 +119,7 @@ describe('matchPreset', () => {
 describe('applyPreset trait rows', () => {
   const group = (id: string, extra: Partial<TraitGroup> = {}): TraitGroup => ({ id, name: id, parentId: null, ...extra });
   const groups = [group('race', { minPicks: 1, maxPicks: 1 }), group('bg', { minPicks: 1, maxPicks: 1 }), group('perks', { maxPicks: 2 })];
-  const not = (id: string): TraitRequirementRow => ({ all: [{ kind: 'trait', id, not: true }] });
+  const not = (id: string): Requirement => ({ all: [{ kind: 'trait', id, not: true }] });
   const t = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
   const rootTraits: Trait[] = [
     t('elf', { groupId: 'race', isDefault: true }), t('orc', { groupId: 'race' }),
@@ -267,7 +267,7 @@ describe('matchPreset trait rows', () => {
 });
 
 describe('applyPreset persona and location rows', () => {
-  const playingAs = (id: string): TraitRequirementRow => ({ all: [{ kind: 'playingAs', id }] });
+  const playingAs = (id: string): Requirement => ({ all: [{ kind: 'playingAs', id }] });
   const person = (id: string, extra: Partial<Entity> = {}): Entity =>
     ({ id, name: id, playerDescription: '', aiDescription: '', aiSummary: '', ...extra });
   // The knight starts at the keep, and only the knight can take the squire trait or swear its oath.

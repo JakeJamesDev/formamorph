@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, it, expect } from 'vitest';
 import { changes } from '@/test/memoryChanges';
 import type { ChatMessage } from '@/types';
@@ -44,7 +45,7 @@ async function recall(query: string, memory: ToolMemorySource | null): Promise<M
 }
 
 const source = (turns: TurnSpec[], verbatimFloor = 0, overrides: MemoryOverrides | null = null): ToolMemorySource =>
-  ({ history: history(turns), overrides, verbatimFloor });
+  ({ participants: namesAsStored, history: history(turns), overrides, verbatimFloor });
 
 describe('the recall catalog Tool', () => {
   it('is a locked lookup of the memories source by one required query, offered to narration only', () => {
@@ -79,6 +80,12 @@ describe('recall, lexical', () => {
     expect(await recall('lantern promise', memory)).toEqual([
       { turn: 1, kind: 'diary', character: 'Bell', text: 'I promised the ferryman my lantern.' },
     ]);
+  });
+
+  it('names the character by the name they have now', async () => {
+    const memory = source([{ diaries: { Bell: 'I promised the ferryman my lantern.' } }]);
+    const storedName = (name: string, turnId: string | undefined) => (name === 'Bell' && turnId === 't1' ? 'Orla' : name);
+    expect((await recall('lantern', { ...memory, participants: { ...namesAsStored, nameNow: storedName } })).map((m) => m.character)).toEqual(['Orla']);
   });
 
   it('skips the turns inside the verbatim floor and keeps the newest turn outside it', async () => {
@@ -160,8 +167,8 @@ describe('recall, lexical', () => {
   it('no longer finds a turn the player rolled back', async () => {
     const turns: TurnSpec[] = [{ summary: 'The storm broke.' }, { summary: 'Wren sank the boat.' }];
     const played = history(turns);
-    expect(await recall('boat', { history: played, overrides: null, verbatimFloor: 0 })).toHaveLength(1);
-    expect(await recall('boat', { history: played.slice(0, -2), overrides: null, verbatimFloor: 0 })).toEqual([]);
+    expect(await recall('boat', { participants: namesAsStored, history: played, overrides: null, verbatimFloor: 0 })).toHaveLength(1);
+    expect(await recall('boat', { participants: namesAsStored, history: played.slice(0, -2), overrides: null, verbatimFloor: 0 })).toEqual([]);
   });
 });
 

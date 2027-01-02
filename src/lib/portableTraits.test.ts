@@ -4,15 +4,15 @@ import {
 } from './portableTraits';
 import { migrateEntityTraitRows } from './traitRowMigration';
 import { NO_ACTIVE, gateStates } from './traitGates';
-import { conditionsOf } from './requirementRows';
+import { conditionsOf } from './requirements';
 import { traitOwners } from './ownedTraits';
-import type { Entity, ItemRequirement, Trait, TraitGroup, TraitRequirement } from '@/types';
+import type { Entity, ItemCondition, Trait, TraitGroup, Condition } from '@/types';
 
 const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const group = (id: string, name: string): TraitGroup => ({ id, name, parentId: null });
 
 /** A persona whose owned traits point inside itself, at the world, and at itself as a persona. */
-const ash = (requires: TraitRequirement[] = []): Entity => ({
+const ash = (requires: Condition[] = []): Entity => ({
   id: 'ash', name: 'Ash', persona: true,
   traitGroups: [group('g-bond', 'Bond')],
   traits: [
@@ -30,7 +30,7 @@ const origin: TraitWorld = {
   entities: [{ id: 'aldric', name: 'Sir Aldric', persona: true }],
 };
 
-const OUTWARD: TraitRequirement[] = [
+const OUTWARD: Condition[] = [
   { kind: 'trait', id: 'w-paladin' },
   { kind: 'group', id: 'w-class' },
   { kind: 'playingAs', id: 'aldric' },
@@ -40,7 +40,7 @@ const OUTWARD: TraitRequirement[] = [
 const oathOf = (e: Pick<Entity, 'traits'>) => conditionsOf(e.traits!.find((t) => t.name === 'Oath')!.requires);
 
 describe('portableOwnedTraits', () => {
-  it('keeps inward requirements by id and names every outward one, playing-as included', () => {
+  it('keeps inward Conditions by id and names every outward one, playing-as included', () => {
     const out = portableOwnedTraits(ash(OUTWARD), origin);
     expect(out.traits!.find((t) => t.id === 't-pack')!.requires).toEqual([
       { all: [{ kind: 'trait', id: 't-tamed' }] }, { all: [{ kind: 'group', id: 'g-bond' }] },
@@ -53,7 +53,7 @@ describe('portableOwnedTraits', () => {
     ]);
   });
 
-  it("names a requirement on another entity's owned trait", () => {
+  it("names a Condition on another entity's owned trait", () => {
     const world = { ...origin, entities: [{ id: 'wolf', name: 'Wolf', traits: [trait('w-loyal', { name: 'Loyal' })] }] };
     expect(oathOf(portableOwnedTraits(ash([{ kind: 'trait', id: 'w-loyal' }]), world))).toEqual([
       { kind: 'trait', id: 'w-loyal', name: 'Loyal' },
@@ -82,7 +82,7 @@ const target = (extra: Partial<TraitWorld> = {}): TraitWorld => ({
 const carried = () => ({ ...ash(), ...portableOwnedTraits(ash(OUTWARD), origin), id: 'copy' });
 
 describe('bindOwnedTraits', () => {
-  it('rebinds each outward requirement to the one target carrying its name', () => {
+  it('rebinds each outward Condition to the one target carrying its name', () => {
     expect(oathOf(bindOwnedTraits(carried(), target()))).toEqual([
       { kind: 'trait', id: 'n-paladin', name: 'Paladin' },
       { kind: 'group', id: 'n-class', name: 'Class' },
@@ -93,7 +93,7 @@ describe('bindOwnedTraits', () => {
 
   it('drops a stored owner from a Condition that names a global item, and keeps one that names an entity item (Q19)', () => {
     const wolf = { id: 'n-wolf', name: 'Wolf', traits: [trait('n-loyal', { name: 'Loyal' })] };
-    const ownerOf = (req: TraitRequirement) => req.kind === 'playingAs' ? undefined : req.owner;
+    const ownerOf = (condition: Condition) => condition.kind === 'playingAs' ? undefined : condition.owner;
     const hold = { kind: 'entity' as const, id: 'n-wolf', name: 'Wolf' };
     const entity = ash([
       { kind: 'trait', id: 'w-paladin', name: 'Paladin', owner: { kind: 'you' } },
@@ -105,7 +105,7 @@ describe('bindOwnedTraits', () => {
     expect(oathOf(bound).map((r) => r.id)).toEqual(['n-paladin', 'n-class', 'n-loyal']);
   });
 
-  it('keeps inward requirements on the entity itself', () => {
+  it('keeps inward Conditions on the entity itself', () => {
     const bound = bindOwnedTraits(carried(), target());
     expect(bound.traits!.find((t) => t.id === 't-pack')!.requires).toEqual([
       { all: [{ kind: 'trait', id: 't-tamed' }] }, { all: [{ kind: 'group', id: 'g-bond' }] },
@@ -117,7 +117,7 @@ describe('bindOwnedTraits', () => {
     expect(oathOf(bindOwnedTraits(carried(), home))![0]).toEqual({ kind: 'trait', id: 'w-paladin', name: 'Paladin' });
   });
 
-  it('leaves a requirement with no match unresolved, locked, and showing its stored name', () => {
+  it('leaves a Condition with no match unresolved, locked, and showing its stored name', () => {
     const bound = bindOwnedTraits(carried(), target({ traits: [], traitGroups: [], entities: [] }));
     expect(oathOf(bound)!.slice(0, 3)).toEqual([
       { kind: 'trait', id: '', name: 'Paladin' },
@@ -128,10 +128,10 @@ describe('bindOwnedTraits', () => {
       ...traitOwners({ traits: [], traitGroups: [], entities: [bound] }), active: NO_ACTIVE, entities: [], persona: { source: 'none' },
     }).owners[bound.id]!.get('t-oath')!;
     expect(gate.unlocked).toBe(false);
-    expect(gate.rows.flatMap((row) => row.conditions).map((c) => c.clause).slice(0, 3)).toEqual(['Ash has Paladin', 'Ash has a trait in Class', 'the player is Sir Aldric']);
+    expect(gate.requirements.flatMap((requirement) => requirement.conditions).map((c) => c.clause).slice(0, 3)).toEqual(['Ash has Paladin', 'Ash has a trait in Class', 'the player is Sir Aldric']);
   });
 
-  it('leaves a requirement whose name two targets carry unresolved', () => {
+  it('leaves a Condition whose name two targets carry unresolved', () => {
     const world = target({
       traits: [trait('a', { name: 'Paladin' })],
       entities: [
@@ -171,7 +171,7 @@ describe('adoptOwnedTraits', () => {
     expect(adopted.traits!.map((t) => t.id)).toEqual(['t-tamed', 't-pack', 't-oath']);
   });
 
-  it('gives fresh ids when one collides with the world, and inward requirements follow', () => {
+  it('gives fresh ids when one collides with the world, and inward Conditions follow', () => {
     const world = target({ entities: [...target().entities, { id: 'twin', name: 'Ash', traits: [trait('t-tamed', { name: 'Tamed' })] }] });
     const adopted = adoptOwnedTraits(carried(), world);
     const ids = new Set([...adopted.traits!, ...adopted.traitGroups!].map((i) => i.id));
@@ -185,7 +185,7 @@ describe('adoptOwnedTraits', () => {
     expect(oathOf(adopted)![3]).toEqual({ kind: 'playingAs', id: 'copy', name: 'Ash' });
   });
 
-  it('keeps every requirement of an entity written before names were stored, when the world holds its targets', () => {
+  it('keeps every Condition of an entity written before names were stored, when the world holds its targets', () => {
     const legacy: Entity = { ...ash([{ kind: 'trait', id: 'n-paladin' }, { kind: 'group', id: 'n-class' }]), id: 'copy' };
     const adopted = adoptOwnedTraits(legacy, target());
     expect(adopted.traits).toEqual(legacy.traits);
@@ -395,7 +395,7 @@ describe('comparableOwnedTraits with links', () => {
 });
 
 describe('Not Conditions on owned traits', () => {
-  const NOT: TraitRequirement[] = [
+  const NOT: Condition[] = [
     { kind: 'trait', id: 'w-paladin', not: true },
     { kind: 'playingAs', id: 'ash', not: true },
     { kind: 'trait', id: 't-tamed', owner: { kind: 'entity', id: 'ash' }, not: true },
@@ -411,15 +411,15 @@ describe('Not Conditions on owned traits', () => {
   });
 
   it('tells a Not Condition apart from a plain one on the same target', () => {
-    for (const req of NOT) {
-      const { not: _, ...plain } = req;
-      expect(comparableOwnedTraits(ash([req]))).not.toEqual(comparableOwnedTraits(ash([plain as TraitRequirement])));
+    for (const condition of NOT) {
+      const { not: _, ...plain } = condition;
+      expect(comparableOwnedTraits(ash([condition]))).not.toEqual(comparableOwnedTraits(ash([plain as Condition])));
     }
   });
 
   it('tells item Conditions apart by State and identity, ignoring State case', () => {
-    const item = (extra: Partial<ItemRequirement> = {}): TraitRequirement => ({ kind: 'item', id: 'lamp', status: 'owned', ...extra });
-    const of = (req: TraitRequirement) => comparableOwnedTraits(ash([req]));
+    const item = (extra: Partial<ItemCondition> = {}): Condition => ({ kind: 'item', id: 'lamp', status: 'owned', ...extra });
+    const of = (condition: Condition) => comparableOwnedTraits(ash([condition]));
     expect(of(item({ state: 'lit' }))).not.toEqual(of(item()));
     expect(of(item({ identity: 'identified' }))).not.toEqual(of(item({ identity: 'unidentified' })));
     expect(of(item({ state: ' Lit ' }))).toEqual(of(item({ state: 'lit' })));

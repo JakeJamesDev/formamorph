@@ -1,9 +1,9 @@
 import { i18n } from '@/i18n/instance';
 import { randomUUID } from "@/lib/uuid";
 import type {
-  Base64Data, BlueprintOverride, VrmPick, WorldVrmStore, EmbeddedLayeredImage, Entity, GalleryImage, Opening, PortableLayered, Placeholder, PlaceholderPin, LibraryDetails, RequirementOwner, Stat, StatComparison, TraitRow, ItemStatFacet, StatGroup,
+  Base64Data, BlueprintOverride, VrmPick, WorldVrmStore, EmbeddedLayeredImage, Entity, GalleryImage, Opening, PortableLayered, Placeholder, PlaceholderPin, LibraryDetails, ConditionOwner, Stat, StatComparison, TraitRow, ItemStatFacet, StatGroup,
   StatLink, Trait, TraitGroup, TraitMode, Script, MorphPin, ColorPin,
-  TraitLink, TraitLinkOverrides, TraitRequirement, TraitRequirementRow,
+  TraitLink, TraitLinkOverrides, Condition, Requirement,
 } from '@/types';
 import { SCRIPT_TIMINGS } from './scripts';
 import { COLOR_CHANNELS } from './avatarLook';
@@ -32,11 +32,11 @@ import { isEmbeddedLayered, mapVariants, readPortableLayered } from './portableL
 import { fetchAsDataUrl, isRemoteImage } from './imageSource';
 import { morphCardImage } from './morphArtCanvas';
 import { portableOwnedStats, type OwnedStatFields } from './portableStats';
-import { SELF_ENTITY, portableEnabledGate, portableImages, portableLinkGates, portableOwnedTraits, portableStatGates, type TraitWorld } from './portableTraits';
+import { SELF_ENTITY, portableGates, portableOwnedTraits, type TraitWorld } from './portableTraits';
 import { parseSkillIds, skillIdsField } from './skills';
 import { carriedBlueprints } from './blueprintTravel';
-import { mapConditions, notFlag } from './requirementRows';
-import { withEntityRules } from './entityRules';
+import { notFlag } from './requirements';
+import { mapGates } from './gates';
 import { daypartSet, isDaypart } from './gameClock';
 import { isWeatherKind, weatherKindSet } from './weather';
 import { isQuoteSwatch } from './coref/speakerPalette';
@@ -74,13 +74,13 @@ export interface EntityCardData {
    *  rules holds data-URL strings here. */
   extraImages?: (GalleryImage | EmbeddedLayeredImage)[];
   /** The primary's Visibility rule, which has no other home since the primary travels as the card's pixels. */
-  primaryImageRequires?: TraitRequirementRow[];
+  primaryImageRequires?: Requirement[];
   /** The primary's Media Entry name, for the same reason. */
   primaryImageName?: string;
   /** The primary's rig when it is a Layered Image. The card's pixels then show only its default look (Q12). */
   primaryLayered?: PortableLayered;
   /** The entity's Enabled gate. */
-  enabledWhen?: TraitRequirementRow[];
+  enabledWhen?: Requirement[];
   /** The entity's own placeholders, as they are (see lib/placeholders). A card with no
    *  `sharedPlaceholders` carries everything its chips use here, and reads it all as owned. */
   placeholders?: Placeholder[];
@@ -91,7 +91,7 @@ export interface EntityCardData {
   /** The entity's own openings and their weights (see lib/openings). Import mints fresh ids for both. */
   openings?: Opening[];
   openingWeights?: Record<string, number>;
-  /** The entity's owned traits and groups (see lib/portableTraits). A requirement out of the entity also
+  /** The entity's owned traits and groups (see lib/portableTraits). A Condition out of the entity also
    *  stores its target's name, so a receiving world can bind it. */
   traits?: Trait[];
   traitGroups?: TraitGroup[];
@@ -119,7 +119,7 @@ export interface EntityCardData {
  *  `available` is the placeholder pool to resolve the entity's used chips from — the world's combined list
  *  for a world entity, or the entity's own carried pool for a library one. `links` is what the card says
  *  about its source and the worlds it suits; a card written without it says nothing about either. `world` is
- *  the world a world entity's requirements point into, for their names. `media` is a world entity's Media List,
+ *  the world a world entity's Conditions point into, for their names. `media` is a world entity's Media List,
  *  which its gallery links resolve against. */
 export function buildEntityCardData(
   entity: PortableEntity,
@@ -134,10 +134,9 @@ export function buildEntityCardData(
   const blueprints = portablePlaceholders(carriedBlueprints(entity, available, world?.blueprints));
   // The blueprints' values reach shared placeholders too.
   const shared = portablePlaceholders(sharedPlaceholdersUsed(entity, [...owned, ...blueprints], available));
-  const [primary, ...extras] = portableImages(entity, world, media);
-  const enabledWhen = portableEnabledGate(entity, world);
-  const gatedStats = portableStatGates(entity, world);
-  const linked = portableLinkGates(entity, world);
+  const portable = portableGates(entity, world, media);
+  const [primary, ...extras] = (portable.images ?? []).filter((link): link is GalleryImage | EmbeddedLayeredImage => !('mediaId' in link));
+  const { enabledWhen } = portable;
   const body = {
     name: entity.name,
     ...(libraryDetails?.author ? { author: libraryDetails.author } : {}),
@@ -155,16 +154,15 @@ export function buildEntityCardData(
     ...(extras.length ? { extraImages: extras } : {}),
     ...(primary?.requires?.length ? { primaryImageRequires: primary.requires } : {}),
     ...(primary && isEmbeddedLayered(primary) ? { primaryLayered: primary.layered } : primary?.name ? { primaryImageName: primary.name } : {}),
-    ...(enabledWhen ? { enabledWhen } : {}),
+    ...(enabledWhen?.length ? { enabledWhen } : {}),
     ...(owned.length ? { placeholders: owned } : {}),
     ...(shared.length ? { sharedPlaceholders: shared } : {}),
     ...(blueprints.length ? { blueprints } : {}),
     ...(entity.openings?.length ? { openings: entity.openings } : {}),
     ...(entity.openings?.length && entity.openingWeights && Object.keys(entity.openingWeights).length
       ? { openingWeights: entity.openingWeights } : {}),
-    ...portableOwnedTraits(linked, world),
-    ...portableOwnedStats(linked, world),
-    ...(gatedStats ? { stats: gatedStats } : {}),
+    ...portableOwnedTraits(portable, world),
+    ...portableOwnedStats(portable, world),
     ...skillIdsField(entity.skills ?? []),
     ...(links.source ? { source: links.source } : {}),
     ...(links.associations?.length ? { associations: links.associations } : {}),
@@ -216,15 +214,15 @@ function parseEntityCard(raw: unknown, pixels?: Base64Data): { entity: Entity; o
     ? (obj.tags as unknown[]).filter((t): t is string => typeof t === 'string' && !!t.trim())
     : [];
   const extras = Array.isArray(obj.extraImages) ? (obj.extraImages as unknown[]).flatMap(cardImage) : [];
-  const primaryRows = Array.isArray(obj.primaryImageRequires) ? cardRows(obj.primaryImageRequires) : [];
+  const primaryRequirements = Array.isArray(obj.primaryImageRequires) ? cardRequirementList(obj.primaryImageRequires) : [];
   const primaryName = typeof obj.primaryImageName === 'string' && obj.primaryImageName.trim() ? { name: obj.primaryImageName } : {};
-  const primaryRule = primaryRows.length ? { requires: primaryRows } : {};
+  const primaryRule = primaryRequirements.length ? { requires: primaryRequirements } : {};
   // A layered primary rebuilds from its rig; the pixels are only its default look (Q12).
   const rig = cardLayered(obj.primaryLayered);
   const primary: (GalleryImage | EmbeddedLayeredImage)[] = rig ? [{ layered: rig, ...primaryRule }]
     : pixels ? [{ data: pixels, ...primaryName, ...primaryRule }] : [];
   const images = [...primary, ...extras];
-  const enabledWhen = Array.isArray(obj.enabledWhen) ? cardRows(obj.enabledWhen) : [];
+  const enabledWhen = Array.isArray(obj.enabledWhen) ? cardRequirementList(obj.enabledWhen) : [];
   const openings = Array.isArray(obj.openings) ? (obj.openings as unknown[]).flatMap(cardOpening) : [];
   const weights = obj.openingWeights && typeof obj.openingWeights === 'object' && !Array.isArray(obj.openingWeights)
     ? Object.fromEntries(Object.entries(obj.openingWeights as Record<string, unknown>)
@@ -264,11 +262,10 @@ function parseEntityCard(raw: unknown, pixels?: Base64Data): { entity: Entity; o
 /** The entity with each Opening Condition on its own Openings following their fresh ids. */
 function withSelfOpeningIds(entity: Entity, ids: ReadonlyMap<string, string>): Entity {
   if (!ids.size) return entity;
-  const follow = (req: TraitRequirement): TraitRequirement => (req.kind === 'opening'
-    ? { ...req, openings: req.openings.map((k) => (k.ownerId === SELF_ENTITY ? { ...k, openingId: ids.get(k.openingId) ?? k.openingId } : k)) }
-    : req);
-  const traits = entity.traits?.map((t) => (t.requires ? { ...t, requires: mapConditions(t.requires, follow) } : t));
-  return withEntityRules(traits ? { ...entity, traits } : entity, follow);
+  const follow = (condition: Condition): Condition => (condition.kind === 'opening'
+    ? { ...condition, openings: condition.openings.map((k) => (k.ownerId === SELF_ENTITY ? { ...k, openingId: ids.get(k.openingId) ?? k.openingId } : k)) }
+    : condition);
+  return mapGates('entity', entity, follow);
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -277,7 +274,7 @@ const hasIdAndName = (v: unknown): v is Record<string, unknown> & { id: string; 
 
 const nameOf = (raw: Record<string, unknown>) => (typeof raw.name === 'string' && raw.name ? { name: raw.name } : {});
 
-function cardOwner(raw: unknown): { owner?: RequirementOwner } {
+function cardOwner(raw: unknown): { owner?: ConditionOwner } {
   if (!isRecord(raw)) return {};
   if (raw.kind === 'you') return { owner: { kind: 'you' } };
   return raw.kind === 'entity' && typeof raw.id === 'string' ? { owner: { kind: 'entity', id: raw.id, ...nameOf(raw) } } : {};
@@ -287,7 +284,7 @@ function cardOwner(raw: unknown): { owner?: RequirementOwner } {
 const STAT_COMPARISONS: Record<StatComparison, true> = { '>': true, '<': true, '>=': true, '<=': true, '=': true, '≠': true };
 const isStatComparison = (v: unknown): v is StatComparison => typeof v === 'string' && Object.hasOwn(STAT_COMPARISONS, v);
 
-function cardRequirement(raw: unknown): TraitRequirement[] {
+function cardCondition(raw: unknown): Condition[] {
   if (isRecord(raw) && raw.kind === 'time') {
     const dayparts = Array.isArray(raw.dayparts) ? daypartSet(raw.dayparts.filter(isDaypart)) : [];
     return dayparts.length ? [{ kind: 'time', dayparts, ...notFlag(raw.not) }] : [];
@@ -331,20 +328,20 @@ function cardRequirement(raw: unknown): TraitRequirement[] {
   return [{ kind: raw.kind, id: raw.id, ...nameOf(raw), ...cardOwner(raw.owner), ...not }];
 }
 
-/** A carried rig with each Variant rule read as card rows; null when it is no rig. */
+/** A carried rig with each Variant rule read as card Requirements; null when it is no rig. */
 function cardLayered(raw: unknown): PortableLayered | null {
   const rig = raw === undefined ? null : readPortableLayered(raw);
   return rig && mapVariants(rig, ({ requires, ...variant }) => {
-    const rows = requires ? cardRows(requires) : [];
-    return rows.length ? { ...variant, requires: rows } : variant;
+    const requirements = requires ? cardRequirementList(requires) : [];
+    return requirements.length ? { ...variant, requires: requirements } : variant;
   });
 }
 
-/** One carried gallery slot: a data-URL string, a rig, or an image whose rule reads as the card's rows do. */
+/** One carried gallery slot: a data-URL string, a rig, or an image whose rule reads as the card's Requirements do. */
 function cardImage(raw: unknown): (GalleryImage | EmbeddedLayeredImage)[] {
   if (typeof raw === 'string') return raw ? [{ data: raw }] : [];
   if (!isRecord(raw)) return [];
-  const requires = Array.isArray(raw.requires) ? cardRows(raw.requires) : [];
+  const requires = Array.isArray(raw.requires) ? cardRequirementList(raw.requires) : [];
   const rig = cardLayered(raw.layered);
   if (rig) return [{ layered: rig, ...(requires.length ? { requires } : {}) }];
   if (typeof raw.data !== 'string' || !raw.data) return [];
@@ -352,10 +349,10 @@ function cardImage(raw: unknown): (GalleryImage | EmbeddedLayeredImage)[] {
   return [{ data: raw.data, ...name, ...(requires.length ? { requires } : {}) }];
 }
 
-/** The card's Requirement Rows; a row left with no Condition is dropped. */
-function cardRows(raw: unknown[]): TraitRequirementRow[] {
+/** The card's Requirements; a Requirement left with no Condition is dropped. */
+function cardRequirementList(raw: unknown[]): Requirement[] {
   return raw.flatMap((entry) => {
-    const all = isRecord(entry) && Array.isArray(entry.all) ? entry.all.flatMap(cardRequirement) : [];
+    const all = isRecord(entry) && Array.isArray(entry.all) ? entry.all.flatMap(cardCondition) : [];
     return all.length ? [{ all }] : [];
   });
 }
@@ -408,7 +405,7 @@ const TRAIT_MODES: Record<TraitMode, true> = { alwaysOn: true, hidden: true };
 const isTraitMode = (v: unknown): v is TraitMode => typeof v === 'string' && Object.hasOwn(TRAIT_MODES, v);
 const cardMode = (v: unknown) => (v === 'optional' || isTraitMode(v) ? v : undefined);
 const cardList = <T>(read: (raw: unknown[]) => T[]) => (v: unknown) => (Array.isArray(v) ? read(v) : undefined);
-const cardRequirements = cardList(cardRows);
+const cardRequirements = cardList(cardRequirementList);
 
 const isScriptTiming = (v: unknown): v is (typeof SCRIPT_TIMINGS)[number] => (SCRIPT_TIMINGS as readonly unknown[]).includes(v);
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -491,7 +488,7 @@ function cardOwnedTraits(obj: Record<string, unknown>): Pick<Entity, 'traits' | 
       ...(t.isDefault === true ? { isDefault: true } : {}),
       ...(t.playerToggle === true ? { playerToggle: true } : {}),
       ...listField('placeholderPins', t.placeholderPins, cardPins),
-      ...listField('requires', t.requires, cardRows),
+      ...listField('requires', t.requires, cardRequirementList),
       ...(mode ? { mode } : {}),
       ...listField('scripts', t.scripts, cardScripts),
       ...listField('morphPins', t.morphPins, cardMorphPins),
@@ -521,13 +518,13 @@ function cardOwnedTraits(obj: Record<string, unknown>): Pick<Entity, 'traits' | 
  *  as an entity with none. */
 function cardOwnedStats(obj: Record<string, unknown>): OwnedStatFields {
   const { stats: s, statGroups: g, statLinks: l } = obj as OwnedStatFields;
-  // Each stat's Enabled rows are kept to the Conditions a card can hold, as the entity's own are.
+  // Each stat's Enabled Requirements are kept to the Conditions a card can hold, as the entity's own are.
   const gated = s?.map((stat) => {
     const raw: unknown = stat.enabledWhen;
     if (raw === undefined) return stat;
     const { enabledWhen: _raw, ...rest } = stat;
-    const rows = Array.isArray(raw) ? cardRows(raw) : [];
-    return rows.length ? { ...rest, enabledWhen: rows } : rest;
+    const requirements = Array.isArray(raw) ? cardRequirementList(raw) : [];
+    return requirements.length ? { ...rest, enabledWhen: requirements } : rest;
   });
   return { ...(gated ? { stats: gated } : {}), ...(g ? { statGroups: g } : {}), ...(l ? { statLinks: l } : {}) };
 }

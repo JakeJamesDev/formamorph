@@ -163,8 +163,11 @@ describe('origin report: placement and honesty', () => {
   it('reports every Entities, Persona and Stats spelling the sample can render', () => {
     for (const base of ['<ENTITIES>', '<PERSONA>', '<STATS DESCRIPTION>']) {
       const axes = variableAxes(variableForToken(base)!);
+      // Every set of up to three options from different axes: all of them together is over 100,000 spellings.
       let ids: string[][] = [[]];
-      for (const axis of axes) ids = ids.flatMap((picked) => axis.options.map((opt) => (opt.id ? [...picked, opt.id] : picked)));
+      for (const axis of axes) {
+        ids = ids.flatMap((picked) => [picked, ...(picked.length < 3 ? axis.options.flatMap((opt) => (opt.id ? [[...picked, opt.id]] : [])) : [])]);
+      }
       for (const picked of ids) {
         const token = joinToken({ base, variantId: picked.join('.') || undefined });
         const rendered = resolveTokenRuns(token, values);

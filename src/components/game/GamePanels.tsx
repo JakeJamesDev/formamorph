@@ -5,6 +5,8 @@ import { changeModelUse, embeddingModelControls } from '@/lib/embeddingModelUse'
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
 import { useGameView, useGameViewSetter } from '@/contexts/useGameViewSlice';
+import { useGameViewStore } from '@/contexts/GameViewStoreContext';
+import { onceIdsFilled } from '@/lib/gameActions/loadIds';
 import { useGameActions } from '@/contexts/GameActionsContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { ClockWait } from './ClockWait';
@@ -24,6 +26,7 @@ import { clearTurnDerived, parseTurnContent } from '@/lib/turnDigest';
 import { mergingClockFrom, sendsEmptyBox } from '@/lib/actionList';
 import { useInventorySettle } from './useInventorySettle';
 import { useAllEntities } from '@/lib/useAllEntities';
+import { useTurnParticipants } from '@/lib/useTurnParticipants';
 import { useNarrationPrompt } from '@/lib/useNarrationPrompt';
 import { narrationOf } from '@/lib/aiResponse';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
@@ -50,7 +53,7 @@ import { SentActions } from './ActionListTray';
 import { StatsActions } from './StatsActions';
 import { bubbleActions, choicesActions, playerBubbleActions, withEndpoints } from '@/lib/bubbleActions';
 import { useEndpointTip, withEndpointLine } from '@/lib/useEndpointTip';
-import { MESSAGES_PER_PAGE, pageAssistantIndex, pageMessages, rewriteTurnAction } from '@/lib/turnHistory';
+import { pageCount, MESSAGES_PER_PAGE, pageAssistantIndex, pageMessages, rewriteTurnAction } from '@/lib/turnHistory';
 import { copyWithToast } from '@/lib/clipboard';
 import { useLiveReasoning } from '@/lib/reasoningStreamStore';
 import { useAutoGrowTextarea } from '@/lib/useAutoGrowTextarea';
@@ -206,6 +209,7 @@ export const LeftPanelBody = ({ rowStart, rowEnd, onEntityClick, onStrangerClick
   const { t } = useTranslation('play');
   const { onRegenerateMemory, onRegenerateDiary } = useGameActions().narrationTools;
   const entities = useAllEntities();
+  const participants = useTurnParticipants(entities);
   const placesNotes = templateChipKeys(useNarrationPrompt()).has('<NOTES>');
   // The authored cast, separate from the `entities` prop (authored + runtime-discovered).
   // Resolved, not the authored context: a chip-bearing name compared against a resolved scene name would
@@ -516,7 +520,7 @@ export const LeftPanelBody = ({ rowStart, rowEnd, onEntityClick, onStrangerClick
           </div>
         </TabsContent>
         <TabsContent value="memory" className="flex-grow overflow-hidden min-h-[100px]">
-          <MemoryPanel onRegenerateMemory={onRegenerateMemory} onRegenerateDiary={onRegenerateDiary} memoriesRequest={memoriesRequest} onMemoriesOpened={onMemoriesOpened} />
+          <MemoryPanel onRegenerateMemory={onRegenerateMemory} onRegenerateDiary={onRegenerateDiary} memoriesRequest={memoriesRequest} onMemoriesOpened={onMemoriesOpened} participants={participants} />
         </TabsContent>
         <TabsContent value="logs" className="flex-grow overflow-hidden min-h-[100px]">
           <ScrollArea className="h-[calc(100%-1rem)]">
@@ -711,15 +715,17 @@ export const MiddlePanelBody = ({
   const actionAttachments = usePlaythroughSlice('actionAttachments');
   const sentActions = usePlaythroughSlice('sentActions');
   const scriptTells = usePlaythroughSlice('scriptTells');
+  const playStore = usePlaythroughStore();
+  const viewStore = useGameViewStore();
   const {
     fullMessageHistory: setFullMessageHistory,
     turnTextEdits: setTurnTextEdits,
     actionAttachments: setActionAttachments,
-  } = usePlaythroughStore().setters;
+  } = playStore.setters;
   const gameplayText = useGameplayText();
   const settings = useSettings();
   const { ttsHighlight, choicesEnabled, setChoicesEnabled, continueChoiceMode, statUpdatesEnabled, revealSpec, revealEasing, showReasoning, memoryDigests, setMemoryDigests, characterMentions } = settings;
-  const { thinkingMode, imageGenDisabled } = settings;
+  const { actionListPrompt, imageGenDisabled } = settings;
   const sceneImagesAvailable = !imageGenDisabled;
   // A scene render holds the next action too: the image has the graphics card until it's done.
   const disabled = (isWaitingForAI && !choicesReady) || sceneImageJob !== null;
@@ -747,7 +753,7 @@ export const MiddlePanelBody = ({
   });
   const chatLayout = useNarrationLayout() === 'chat';
   // Since Last Turn lists entries but would tell the AI none, so an empty action box cannot send (Q11, Q32).
-  const emptySendHeld = actionList.length > 0 && !sendsEmptyBox(actionList, thinkingMode);
+  const emptySendHeld = actionList.length > 0 && !sendsEmptyBox(actionList, actionListPrompt);
   // The narration fades out above the status strip while it shows.
   const statusShowing = Boolean(progressBar);
   const narrationFade = statusShowing ? NARRATION_FADE_UNDER_STRIP : NARRATION_FADE;
@@ -830,6 +836,57 @@ export const MiddlePanelBody = ({
   // Each request-sending action names where it goes.
   const endpointTip = useEndpointTip();
   const [editTarget, setEditTarget] = useState<{ kind: 'narration' | 'action'; page: number; text: string; turnId?: string } | null>(null);
+  /** Writes the player's edit of the story on `page`. */
+  const saveStoryEdit = (page: number, text: string) => {
+    // Only the most recent page drives the live gameplay text (used by TTS, etc.).
+    const stored = playStore.get('fullMessageHistory');
+    if (page === pageCount(stored.length)) setGameplayText(text);
+    // Update the message in history for the edited page
+    const messageIndex = (page - 1) * 2 + 1; // +1 for assistant message
+    // Only a stored narration turn is rescanned, so its participants and scene list stay in step.
+    const participants = stored[messageIndex]?.role === 'assistant' ? onRescanNarration(page, text) : [];
+    setFullMessageHistory(prev => {
+      const updatedHistory = [...prev];
+      let editedTurnId: string | undefined;
+      if (messageIndex < updatedHistory.length) {
+        const message = updatedHistory[messageIndex];
+        if (message.role === 'assistant') {
+          const content = parseTurnContent(message.content);
+          if (content) {
+            editedTurnId = content.turnId;
+            updatedHistory[messageIndex] = {
+              role: 'assistant',
+              content: JSON.stringify({
+                ...content,
+                narration: text,
+                entities: participants
+              })
+            };
+          } else {
+            // If parsing fails, create new content object
+            updatedHistory[messageIndex] = {
+              role: 'assistant',
+              content: JSON.stringify({
+                narration: text,
+                choices: choices,
+                stat_changes: [],
+                entities: participants
+              })
+            };
+          }
+        }
+      }
+      // Editing the narration invalidates this turn's memory digest + character diaries (both
+      // derive from the old text); drop them so the drainers rebuild from the edit. The player's
+      // rewrites of that turn go too, since they describe prose that no longer exists; deletes stay.
+      if (editedTurnId) {
+        const cleared = editedTurnId;
+        setTurnTextEdits((edits) => withoutTurnText(edits, cleared));
+        return clearTurnDerived(updatedHistory, cleared, { diaries: true }) ?? updatedHistory;
+      }
+      return updatedHistory;
+    });
+  };
   const [rewindPage, setRewindPage] = useState<number | null>(null);
   const actionsFor = (turn: ChatBubbleTurn) => {
     const page = turn.index + 1;
@@ -1218,53 +1275,9 @@ export const MiddlePanelBody = ({
                 if (turnId) setActionAttachments((prev) => setTurnAttachments(prev, turnId, images));
                 return;
               }
-              // Only the most recent page drives the live gameplay text (used by TTS, etc.).
-              if (page === totalPages) setGameplayText(text);
-              // Update the message in history for the edited page
-              const messageIndex = (page - 1) * 2 + 1; // +1 for assistant message
-              // Only a stored narration turn is rescanned, so its participants and scene list stay in step.
-              const participants = fullMessageHistory[messageIndex]?.role === 'assistant' ? onRescanNarration(page, text) : [];
-              setFullMessageHistory(prev => {
-                const updatedHistory = [...prev];
-                let editedTurnId: string | undefined;
-                if (messageIndex < updatedHistory.length) {
-                  const message = updatedHistory[messageIndex];
-                  if (message.role === 'assistant') {
-                    const content = parseTurnContent(message.content);
-                    if (content) {
-                      editedTurnId = content.turnId;
-                      updatedHistory[messageIndex] = {
-                        role: 'assistant',
-                        content: JSON.stringify({
-                          ...content,
-                          narration: text,
-                          entities: participants
-                        })
-                      };
-                    } else {
-                      // If parsing fails, create new content object
-                      updatedHistory[messageIndex] = {
-                        role: 'assistant',
-                        content: JSON.stringify({
-                          narration: text,
-                          choices: choices,
-                          stat_changes: [],
-                          entities: participants
-                        })
-                      };
-                    }
-                  }
-                }
-                // Editing the narration invalidates this turn's memory digest + character diaries (both
-                // derive from the old text); drop them so the drainers rebuild from the edit. The player's
-                // rewrites of that turn go too, since they describe prose that no longer exists; deletes stay.
-                if (editedTurnId) {
-                  const cleared = editedTurnId;
-                  setTurnTextEdits((edits) => withoutTurnText(edits, cleared));
-                  return clearTurnDerived(updatedHistory, cleared, { diaries: true }) ?? updatedHistory;
-                }
-                return updatedHistory;
-              });
+              // A story edit names characters, so it waits for the ids of a loading save's turns. It writes the game's
+              // stores alone, so it outlives this panel, and the store drops it when the game unmounts.
+              onceIdsFilled(viewStore, () => saveStoryEdit(page, text));
             }}
           />
           {/* The footer. The status strip floats above it, so a request starting or ending moves nothing. */}
@@ -1511,11 +1524,11 @@ export const RightPanelBody = ({
     [ownerWorld, personaRef, traitLibrary, viewOwnedTraits, cast, persona],
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the clauses' words, not an input
-  const { world: gateWorld, states: traitGates } = React.useMemo(() => listedGatesOf(viewed, listedOwners), [viewed, listedOwners, i18n.language]);
+  const { listedWorld, gateWorld, states: traitGates } = React.useMemo(() => listedGatesOf(viewed, listedOwners), [viewed, listedOwners, i18n.language]);
   const statEnabled = React.useMemo(() => activeStatEnabled(globalStats, statsOffFor(viewed.offStats, null)), [globalStats, viewed.offStats]);
   const { statBreakdownsOf, bodySourceOf, traitSourcesOf, effectRowsOf, playerHolders } = useModifierBreakdowns();
   const calloutOf = useStatCallouts();
-  const traitSourceOf = React.useMemo(() => traitSourcesOf(viewed.traitState, gateWorld), [traitSourcesOf, viewed, gateWorld]);
+  const traitSourceOf = React.useMemo(() => traitSourcesOf(viewed.traitState, listedWorld), [traitSourcesOf, viewed, listedWorld]);
   const globalBreakdowns = React.useMemo(
     () => statBreakdownsOf(GLOBAL_STATS_HOLDER, globalStats, ownerStatTraitSources(viewed.traitState, gateWorld, null), gateWorld),
     [statBreakdownsOf, globalStats, viewed, gateWorld],
@@ -1641,7 +1654,7 @@ export const RightPanelBody = ({
 
   /** One owner's stat rows, under its own groups. Keyed by owner, so a pick starts every row's band flash fresh. */
   const ownerStatRows = (owner: StatPanelOwner) => {
-    const breakdowns = statBreakdownsOf(owner.entity.id, owner.rows, ownerStatTraitSources(viewed.traitState, gateWorld, owner.entity.id), gateWorld);
+    const breakdowns = statBreakdownsOf(owner.entity.id, owner.rows, ownerStatTraitSources(viewed.traitState, listedWorld, owner.entity.id), listedWorld);
     return (
     <StatGroupSections
       key={owner.entity.id}

@@ -1,7 +1,7 @@
 # 💾 Saves and Backup
 <!-- keywords: cloud sync, stored locally, uploaded to server, data safety, persistence, keep my stuff -->
 
-A save keeps one game's progress. A backup keeps your worlds, saves, library entities, library dictionaries and Avatars in one file. Formamorph keeps all of it on your device. It sends an item to a server only when you publish it.
+A save keeps one game's progress. A backup keeps your worlds, saves, library entities, library dictionaries, Avatars, Code Templates and Mascots in one file. Formamorph keeps all of it on your device. It sends an item to a server only when you publish it.
 
 > To start a new game instead, see [Starting a Game](Starting-a-Game).
 
@@ -37,6 +37,8 @@ A save from a world that is not on this device does not load from the main menu.
 3. On the save's row, select the **Export save** button.
 
 You get a `.json` file with the save's name. On Android, choose a folder in the **Save As** sheet. See [Save Exports to a Folder](Install-on-Android#-save-exports-to-a-folder).
+
+Formamorph 3.12 and older can't use the file. Update Formamorph on the other device first. See [Save Files in Older Versions](#save-files-in-older-versions).
 
 ## How to Import a Save
 <!-- keywords: upload, open file, transfer, move, bring in, another device, json, load from disk, received, sync, phone to pc, add playthrough, from friend, multiple at once -->
@@ -75,6 +77,7 @@ About the files:
 - An auto backup holds the same data as a backup you make, without the default worlds you haven't changed.
 - The app keeps your last 2 auto backups. To keep more, or to turn them off, change [**Auto Backups Kept**](Settings#backup).
 - If an auto backup fails, the app tells you once and keeps the files you have. **Settings** > **Data** shows the reason.
+- If the app closes or crashes during an auto backup, the next try waits an hour. Each time in a row doubles the wait, up to a day. **Settings** > **Data** says that the backup didn't finish.
 
 To get your data back, select **Restore** in the **Data** tab of **Settings**, then select an auto backup. See [How to Restore a Backup](#how-to-restore-a-backup). No auto backup starts while a restore runs.
 
@@ -108,6 +111,8 @@ The web version can't make auto backups, so a card on the main menu reminds you 
 The name of a backup file ends in `.json.gz`, or in `.json` if an older version made it.
 
 Restore adds to what you have. It never erases an item that is not in the backup.
+
+Each world gets back only its newest autosaves, up to [**Autosaves Kept**](Settings#saves). Autosaves you already have count too. The older ones show grayed out, and you can't select them. To restore more, turn on **Autosave** if it's off, raise **Autosaves Kept**, then open the backup again.
 
 ## How to Update the Desktop App
 <!-- keywords: new version, upgrade, latest, download, patch, install, mac, windows, out of date, outdated, auto updater, newer release, dmg, pc client, linux -->
@@ -147,6 +152,8 @@ A save holds the full story and a copy of each turn, so **Rewind to Here** still
 
 Autosaves are not in this list. You cannot save over them.
 
+**Import** works as it does in **Load Game**, so Formamorph 3.12 and older can't use a newer save file here either. See [Save Files in Older Versions](#save-files-in-older-versions).
+
 ## The Load Game Dialog
 <!-- keywords: erase a slot, rename, world not installed, wrong world, old version, compatibility, convert, reorder, game time, remove old -->
 <!-- route: menu -->
@@ -185,6 +192,17 @@ Unsaved progress is lost each time a game closes.
 Saves from older versions of Formamorph load too. Formamorph converts a save in the oldest format when you load it. A message shows while that runs. If the conversion fails, the game still loads what it can, and the **Logs** tab says *(with conversion errors)*.
 
 A save the browser can't read stays stored but doesn't show in the list. Your other saves load and autosave as usual.
+
+### Save Files in Older Versions
+
+Formamorph 3.12 and older can't use a save file from a newer version. Update Formamorph, then import the file again.
+
+| Version that imports the file | What happens |
+|---|---|
+| 3.10 to 3.12 | It shows *This save requires a Formamorph update.* |
+| 2.2 to 3.9 | It doesn't import the file. The file isn't damaged. |
+
+Formamorph 2.1 and older import the file, but the save doesn't work there.
 
 ## Autosave
 <!-- keywords: automatic, forgot, crash, closed tab, lost progress, recover, disable, auto tag, browser closed -->
@@ -226,11 +244,11 @@ A stored world can get damaged on disk. Formamorph hides it, and your other worl
 
 The **Back Up** and **Restore** buttons in the **Data** tab of **Settings** open it on the main menu. It opens over **Settings**. **Cancel** closes it.
 
-**Back Up** lists what you have in up to five groups: **Worlds**, **Saves**, **Entities**, **Dictionaries** and **Avatars**. A group shows only when it has items. Each group has a checkbox that selects all of its items, and a count of the items you selected. **Save backup** is off when nothing is selected.
+**Back Up** lists what you have in up to seven groups: **Worlds**, **Saves**, **Entities**, **Dictionaries**, **Avatars**, **Code Templates** and **Mascots**. A group shows only when it has items. Each group has a checkbox that selects all of its items, and a count of the items you selected. **Save backup** is off when nothing is selected.
 
 If the app can't read some of your items, for example because a file on your device is damaged, a red line counts them above the list. They aren't in the list, and the backup leaves them out. The app still saves everything else.
 
-The last step counts every item that the app couldn't read. That number can be higher than the first one, because the app opens each item you selected only when it saves the backup. If it can read none of them, it shows an error and saves no file. An older backup can still have those items. See [How to Restore a Backup](#how-to-restore-a-backup).
+The last step counts every item that the app couldn't back up. Either the app couldn't read the item, or the item is too large. That number can be higher than the first one, because the app opens each item you selected only when it saves the backup. If it can back up none of them, it shows an error and saves no file. An older backup can still have those items. See [How to Restore a Backup](#how-to-restore-a-backup).
 
 **Restore** asks for a backup first, then shows the groups that it holds. In the web version, you select a file. In the desktop app and the Android app, you select from a list of your auto backups, newest first, with the date and size of each. **Choose a File** opens a backup from anywhere else.
 
@@ -239,11 +257,20 @@ Below the list, you see the backup folder. After you reinstall the Android app, 
 | Control | What it does |
 |---|---|
 | **exists** tag | Marks an item that is already on this device. A default world you haven't changed gets no tag when the backup holds a copy you changed or downloaded, and the restore replaces it. |
-| **Overwrite existing** | Replaces the group's existing items. Shows only in a group with **exists** items. When it is clear, the restore skips those items. |
+| **Overwrite existing** | Replaces the group's existing items. Shows only in a group with **exists** items. When it is clear, the restore skips those items. A Mascot it skips still gets back any image that is missing on this device. |
 | **World images**, **Entity images** | Choose **Keep as-is**, **Optimize** or **Downscale** for the images the restore writes |
 | **Restore** | Writes the selected items, then reloads the app |
 
 A file that is not a Formamorph backup shows *This file is not a Formamorph backup.* A `.json.gz` file that did not copy or download in full shows *This backup file is damaged or incomplete.* Copy or download it again.
+
+Formamorph 3.12 and older can restore a newer backup, but its saves don't load there:
+
+| Version that restores the backup | What happens to its saves |
+|---|---|
+| 3.10 to 3.12 | **Load Game** shows them with **Update Required** |
+| 3.9 and older | They show in **Load Game** but don't load |
+
+Update Formamorph, and the restored saves load. You don't need to restore the backup again.
 
 ### What a Backup Holds
 
@@ -256,6 +283,8 @@ A backup is one `.json.gz` file: JSON text, compressed with gzip. Formamorph rea
 | Library entities | Downloaded AI models |
 | Library dictionaries | Copies of linked images, and other caches |
 | Avatars you added, with their files | The order of the **Load Game** list |
+| Code Templates you saved | Code Templates that come with the app |
+| [Mascots](Formaquestion-Mascot) you made or downloaded, with their images | Morphie, Supporter Mascots and the other Formaquestion settings |
 
 A backup is larger with Avatars in it, because each one adds its whole file. To move one Avatar alone, see [How to Export an Avatar](Avatars#how-to-export-an-avatar).
 
@@ -280,7 +309,7 @@ On Windows and Linux, copy the whole folder to move your data to a new place.
 <!-- keywords: everything gone, empty library, lost everything, wiped, reinstalled, newest auto backup, offer, startup, deleted avatars came back -->
 <!-- route: restoreOffer -->
 
-In the desktop app and the Android app, **Restore Your Data?** opens at startup if your worlds, saves and library items are gone and there is an auto backup in the folder. It shows the date and size of the newest one.
+In the desktop and Android apps, **Restore Your Data?** opens at startup when your data is gone. Your worlds, saves, library items and Code Templates must all be gone, and the folder must hold an auto backup. The dialog shows the date and size of the newest one. Mascots don't count: it opens even if you still have some.
 
 - **Restore Backup** opens that backup in [the Backup & Restore dialog](#the-backup--restore-dialog), so you can choose what to restore. If the file is damaged, you get the list of your auto backups instead.
 - **Not Now** closes it. It opens again the next time you start the app, until you have something in your library.
@@ -305,9 +334,27 @@ On Windows, starting the `Formamorph.exe` inside the `app` folder keeps your dat
 | **Not Now** | Closes the dialog. It opens again the next time you start Formamorph. |
 | **Don't Merge** | Closes the dialog for good. |
 
-The merge covers worlds, saves, entities, dictionaries, Avatars, stat templates, Mascot images, settings, sign-in, your model folder choice and local models. For an Avatar both copies hold, the newer one stays. Stat templates, Mascot images, settings and the model folder choice carry no age, so the merge adds only the ones you lack. Local models move into your model folder last, since they're the largest.
+The merge covers:
 
-When the merge finishes, the dialog lists what it added, replaced and kept, and any item it couldn't bring over, with the reason. If it brought over settings, select **Restart** so they take effect. Imported saves go to the end of each world's save list as ordinary saves. The copy in AppData stays, except for local models, which move. If the merge stops partway, it's offered again on the next start.
+- Worlds, saves, entities and dictionaries
+- Avatars and Code Templates
+- Mascots you made or downloaded, with their images
+- Settings, sign-in and your model folder choice
+- Local models
+
+For an Avatar both copies hold, the newer one stays. Code Templates, Mascots, settings and the model folder choice carry no age, so the merge adds only the ones you lack. Local models move into your model folder last, since they're the largest.
+
+A Mascot you already have keeps your version and gets back any image it lacks. The dialog counts that Mascot as **new**. Your active Mascot doesn't change.
+
+If you merged in an earlier version, the dialog opens once more with only **Mascots**, when there is one to bring.
+
+Merged autosaves stay autosaves. The merge counts each world's autosaves in both copies together. It brings over only those among the newest, up to [**Autosaves Kept**](Settings#saves). It doesn't delete any autosave. Under the list, the dialog says how many won't be merged. To merge more:
+
+1. Select **Not Now**. After a merge, the dialog doesn't offer them again.
+2. In [Settings](Settings#saves), turn on **Autosave** if it's off, then raise **Autosaves Kept**.
+3. Restart Formamorph. The dialog opens again and uses the new number.
+
+When the merge finishes, the dialog lists what it added, replaced and kept, and any item it couldn't bring over, with the reason. If it brought over settings, select **Restart** so they take effect. Imported saves go to the end of each world's save list. The copy in AppData stays, except for local models, which move. If the merge stops partway, it's offered again on the next start.
 
 ## App Updates
 <!-- keywords: release notes, whats new, changelog, stable or beta, check manually, forced to, rollback, failed to start, current version, web reload -->

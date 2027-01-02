@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent } from '@testing-library/react';
 import {
-  HISTORY_FIELD_ATTRIBUTE, fieldFrame, fieldOf, fieldPath, findHistoryField, watchFieldInUse,
+  HISTORY_FIELD_ATTRIBUTE, fieldFrame, fieldHolds, fieldOf, fieldPath, findHistoryField, watchFieldInUse,
 } from '@/lib/historyField';
 
 /** A field's identity is read from its frame, found again by name, and followed through focus. */
@@ -55,6 +55,38 @@ describe('findHistoryField', () => {
     vi.spyOn(hidden, 'getClientRects').mockReturnValue([] as unknown as DOMRectList);
     vi.spyOn(shown, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
     expect(findHistoryField(document, 'name')).toBe(shown);
+  });
+
+  it('prefers the copy in a popover over the one that opened it', () => {
+    const under = frame('rows/a/amount');
+    const popover = document.createElement('div');
+    popover.setAttribute('data-radix-popper-content-wrapper', '');
+    const over = frame('rows/a/amount');
+    popover.append(over);
+    document.body.append(popover);
+    for (const each of [under, over]) vi.spyOn(each, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    expect(findHistoryField(document, 'rows/a/amount')).toBe(over);
+  });
+
+  it('skips the copy in a popover that is closing', () => {
+    const under = frame('rows/a/amount');
+    const popover = document.createElement('div');
+    popover.setAttribute('data-radix-popper-content-wrapper', '');
+    const content = document.createElement('div');
+    content.setAttribute('data-state', 'closed');
+    content.append(frame('rows/a/amount'));
+    popover.append(content);
+    document.body.append(popover);
+    expect(findHistoryField(document, 'rows/a/amount')).toBe(under);
+  });
+
+  it('falls back to the frame that holds the path, only while the field has none', () => {
+    const holder = frame('rows/a/amount');
+    Object.entries(fieldHolds('rows', 'a', 'scale')).forEach(([name, value]) => holder.setAttribute(name, value));
+    expect(findHistoryField(document, 'rows/a/scale/terms/t/multiplier')).toBe(holder);
+    expect(findHistoryField(document, 'rows/a/scaled')).toBeNull();
+    const own = frame('rows/a/scale/terms/t/multiplier');
+    expect(findHistoryField(document, 'rows/a/scale/terms/t/multiplier')).toBe(own);
   });
 });
 

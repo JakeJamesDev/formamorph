@@ -6,17 +6,27 @@ import { UserProfileContext } from '@/contexts/userProfileStore';
 import { parseNotices, SUMMARY_SECTION } from '@/lib/noticesFormat';
 import { CreditsDialog } from './CreditsDialog';
 
-vi.mock('@/lib/featureFlags', () => ({ COMMUNITY_ENABLED: false }));
+vi.hoisted(() => { vi.stubEnv('VITE_ENABLE_COMMUNITY', 'false'); });
 
 const NOTICES = readFileSync('THIRD-PARTY-NOTICES.md', 'utf8');
 const entries = parseNotices(NOTICES).filter((entry) => entry.section !== SUMMARY_SECTION);
 const software = entries.find((entry) => entry.section === 'Components and license texts')!;
 
+// Three real entries of each section, and the one a test opens. The tests of the whole file serve NOTICES.
+const FEW = [...new Set(entries.map((entry) => entry.section))].map((section) => [
+  `## ${section}`,
+  ...entries.filter((entry) => entry.section === section)
+    .filter((entry, i) => i < 3 || entry.name === 'LLVM OpenMP')
+    .map((entry) => `### ${entry.name}\n\n${entry.text}`),
+].join('\n\n')).join('\n\n');
+let served = FEW;
+
 const noticeReads = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('THIRD-PARTY-NOTICES.md')).length;
 const openLicenses = () => fireEvent.mouseDown(screen.getByRole('tab', { name: 'Licenses' }));
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(NOTICES, { status: 200 })));
+  served = FEW;
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(served, { status: 200 })));
   render(
     <AgeGateProvider>
       <UserProfileContext.Provider value={{ openProfile: vi.fn(), setListingOpener: vi.fn() }}>
@@ -54,6 +64,7 @@ describe('the Licenses tab', () => {
   });
 
   it('lists Bundled Assets, then Standards, then Software, with Game Icons and CMUdict', async () => {
+    served = NOTICES;
     openLicenses();
     const panel = await screen.findByRole('tabpanel');
     await within(panel).findByRole('heading', { name: 'Software' });
@@ -68,6 +79,7 @@ describe('the Licenses tab', () => {
   });
 
   it('shows every entry of the real file: each one named and non-empty, none in a section the tab drops', async () => {
+    served = NOTICES;
     expect(entries.every((entry) => entry.name !== '' && entry.text !== '')).toBe(true);
     openLicenses();
     const panel = await screen.findByRole('tabpanel');

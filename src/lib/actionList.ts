@@ -3,12 +3,14 @@
  * The caller takes and restores the snapshots; this module only holds them.
  */
 
-import type { ThinkingMode } from '@/contexts/SettingsContext';
 import type { GameState, ItemRef, PersonaRef, TurnSkillUse } from '@/types';
 import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
 import { fixedEnglish } from '@/lib/fixedEnglish';
-import type { StatMove } from '@/lib/skillRepeats';
+import { templateChipKeys } from '@/lib/promptTemplate';
+import { LISTED_ACTIONS_CHIP } from '@/lib/promptVariables';
+import type { BlockedChange, SkillChanges, StatMove } from '@/lib/skillRepeats';
+import { STAT_TERM_DIRECTIONS } from '@/lib/statTerms';
 import { booleanValueLabel } from '@/lib/worldOptions';
 import { clampClockEdit, daypartAt, formatSpan, sameStoryMinute, type WorldCalendar } from '@/lib/gameClock';
 
@@ -307,7 +309,7 @@ export const toldLines = (told: readonly ToldAction[], calendar?: WorldCalendar)
 /** A sent entry. Only the newest turn's record keeps its snapshots (Q34). */
 export type SentAction<S> = Omit<ListedAction<S>, 'snapshots'> & { snapshots?: S[] };
 
-/** The list a turn was sent with. `told` is false when the send told the AI nothing: thinking not set to Native, or a scripted turn. */
+/** The list a turn was sent with. `told` is false when the send told the AI nothing: a message with no Listed Actions chip, or a scripted turn. */
 export interface SentActionList<S> {
   told: boolean;
   entries: SentAction<S>[];
@@ -317,6 +319,8 @@ export interface SentActionList<S> {
   before?: S;
   /** What the queued Skills' own rows moved, which a stat re-roll does not count again (R51). Newest turn only. */
   moves?: StatMove[];
+  /** The queued Skills' results of 0, which a stat re-roll does not move either. Newest turn only. Absent = none. */
+  blocked?: BlockedChange[];
 }
 
 /** Sent lists by turn id. */
@@ -327,7 +331,7 @@ export type SentActionMap<S> = Record<string, SentActionList<S>>;
  * dropped (Q34). `uses` is what the queued Skills' landing leaves. An empty list records nothing.
  */
 export function recordSent<S>(
-  map: SentActionMap<S>, turnId: string, list: readonly SentAction<S>[], told: boolean, after?: S, uses?: { before: S; moves: StatMove[] },
+  map: SentActionMap<S>, turnId: string, list: readonly SentAction<S>[], told: boolean, after?: S, uses?: { before: S; changes: SkillChanges },
 ): SentActionMap<S> {
   const next: SentActionMap<S> = {};
   for (const [id, sent] of Object.entries(map)) {
@@ -335,7 +339,13 @@ export function recordSent<S>(
       ? { told: sent.told, entries: sent.entries.map(({ snapshots: _dropped, ...entry }) => entry) }
       : sent;
   }
-  if (list.length > 0) next[turnId] = { told, entries: [...list], ...(after !== undefined ? { after } : {}), ...(uses && { before: uses.before, moves: uses.moves }) };
+  if (list.length > 0) {
+    next[turnId] = {
+      told, entries: [...list], ...(after !== undefined ? { after } : {}),
+      ...(uses && { before: uses.before, moves: [...uses.changes.moves] }),
+      ...(uses?.changes.blocked.length && { blocked: [...uses.changes.blocked] }),
+    };
+  }
   return next;
 }
 
@@ -402,6 +412,12 @@ const isStatMove = (value: unknown): value is StatMove => {
   return !!v && (v.ownerId === null || isText(v.ownerId)) && isText(v.id) && Number.isFinite(v.value) && Number.isFinite(v.max);
 };
 
+const isBlockedChange = (value: unknown): value is BlockedChange => {
+  const v = value as Partial<BlockedChange> | null;
+  return !!v && (v.ownerId === null || isText(v.ownerId)) && isText(v.id) && (v.facet === 'value' || v.facet === 'max')
+    && (STAT_TERM_DIRECTIONS as readonly unknown[]).includes(v.direction);
+};
+
 /** The sent lists a save holds, read back. A save is a file the player can edit, so malformed entries are
  *  left out. Absent ⇒ none. With `isSnapshot`, an entry with a malformed snapshot keeps none. */
 export function restoreSent<S>(raw: unknown, isSnapshot?: (value: unknown) => value is S): SentActionMap<S> {
@@ -418,6 +434,7 @@ export function restoreSent<S>(raw: unknown, isSnapshot?: (value: unknown) => va
     restored[turnId] = {
       told: v.told, entries, ...(kept(v.after) && { after: v.after }), ...(kept(v.before) && { before: v.before }),
       ...(Array.isArray(v.moves) && { moves: v.moves.filter(isStatMove) }),
+      ...(Array.isArray(v.blocked) && { blocked: v.blocked.filter(isBlockedChange) }),
     };
   }
   return restored;
@@ -454,6 +471,7 @@ export function mapSentSnapshots<S, T>(sent: SentActionMap<S>, map: (snapshot: S
       ...(list.after !== undefined ? { after: map(list.after) } : {}),
       ...(list.before !== undefined ? { before: map(list.before) } : {}),
       ...(list.moves && { moves: list.moves }),
+      ...(list.blocked && { blocked: list.blocked }),
       entries: list.entries.map(({ snapshots, ...entry }) => (snapshots ? { ...entry, snapshots: snapshots.map(map) } : entry)),
     };
   }
@@ -466,12 +484,12 @@ export function listCounts<S>(list: ActionList<S>): { shown: number; hidden: num
   return { shown: list.length - hidden, hidden };
 }
 
-/** Whether a send tells the shown entries: the thinking-off lane only (Q10). */
-export const tellsList = (thinkingMode: ThinkingMode): boolean => thinkingMode === 'off';
+/** Whether a send tells the shown entries (Q10). `message` is the Since Last Turn Message; without its chip it tells none. */
+export const tellsList = (message: string): boolean => templateChipKeys(message).has(LISTED_ACTIONS_CHIP);
 
 /** Whether an empty action box can send: a shown entry, and a send that tells it (Q11, Q32). */
-export const sendsEmptyBox = <S>(list: ActionList<S>, thinkingMode: ThinkingMode): boolean =>
-  tellsList(thinkingMode) && listCounts(list).shown > 0;
+export const sendsEmptyBox = <S>(list: ActionList<S>, message: string): boolean =>
+  tellsList(message) && listCounts(list).shown > 0;
 
 const counted = (quantity: number, name: string) => (quantity > 1 ? fixedEnglish(`${quantity}× ${name}`) : name);
 

@@ -7,7 +7,7 @@ The bundled worlds in `src/defaultworlds/` hold lossless, full-size art. Every p
 | Build | Bundled worlds |
 |---|---|
 | `npm run build` (web), `scripts/buildAndroid.mjs`, the desktop builds | Downscaled |
-| `FORMAMORPH_LOSSLESS_WORLDS=1 npm run build` (a future Steam build) | Lossless source files |
+| `FORMAMORPH_LOSSLESS_WORLDS=1 npm run build` (the Steam build sets this itself) | Lossless source files |
 | Dev server, tests, the world probe | Lossless source files |
 
 Each production build prints a size table: every world's source size, its shipped size, and the total.

@@ -6,7 +6,7 @@ import { settleInventory, type ItemScriptEvent, type ItemUse } from '@/lib/inven
 import type { InventorySettleResult } from '@/lib/inventory/settle';
 import { sumDeltas } from '@/lib/statChanges';
 import { deltasAdded } from '@/lib/statDeltaState';
-import type { EffectCodeWrite } from '@/lib/modifierSettle';
+import type { ScriptCall } from '@/lib/inventory/scriptCalls';
 import { withOwnedRecorded, type RecordOwned } from '@/lib/ownedTraitState';
 import type { PlaythroughState } from '@/lib/playthroughState';
 import type { PlayState } from '@/lib/playReads';
@@ -41,23 +41,24 @@ export function writeTraitState(step: SliceAccess<PlaythroughState>, recordOwned
 /** The story time a settle over `state` reads. */
 export const settleNow = (state: PlayState) => state.effectTime ?? state.gameTime;
 
-/** `instances` settled over `live` (absent ⇒ the step's trait state) and written, `previous` naming the items whose
+/** `instances` settled over the step's trait state and written, `previous` naming the items whose
  *  grants leave. The caller fires the switch scripts the commit settled. */
 export function commitItemInstances(
   step: LandStep, reads: LandReads, effects: PlayEffects,
   instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[],
-  live: TraitRuntimeState = reads.traitState(), baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[],
-  effectWrites?: readonly EffectCodeWrite[],
+  baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[],
+  calls?: readonly ScriptCall[], keepMisfits?: boolean, because: CascadeReason = { kind: 'itemChange' },
 ): ItemCommit {
+  const live = reads.traitState();
   const world = reads.gatedWorld();
   const held = reads.liveItems();
   const settled = settleInventory(
     {
       instances, runtimeItems: step.state.runtimeItems, previous, traits: live, ledger: held.effects, modifiers: held.modifierCopies, itemUses,
       now: settleNow(step.state), bodies: held.bodies,
-      ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }), ...(effectWrites && { effectWrites }),
+      ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }), ...(calls && { calls }),
     },
-    reads.settleWorldOf(world),
+    { ...reads.settleWorldOf(world), keepMisfits },
   );
   if (settled.traits !== live) writeTraitState(step, reads.recordOwned, settled.traits);
   step.set('itemInstances', [...settled.instances]);
@@ -66,7 +67,7 @@ export function commitItemInstances(
   step.set('bodies', settled.bodies);
   for (const line of [...lines, ...settled.log, ...settled.bodyLog]) effects.log(line);
   effects.callouts(settled.changes);
-  step.set('traitCascade', settled.cascadeNames.length ? { off: settled.cascadeNames, because: { kind: 'itemChange' } } : null);
+  step.set('traitCascade', settled.cascadeNames.length ? { off: settled.cascadeNames, because } : null);
   return { events: settled.events, from: live, to: settled.traits, world };
 }
 

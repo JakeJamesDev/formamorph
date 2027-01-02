@@ -1,9 +1,11 @@
 // Must load before the storage singleton, whose first use opens IndexedDB.
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { affectedCopies, applyUpdate, type LiveWorld } from './componentUpdateRun';
+import { affectedCopies, applyUpdate } from './componentUpdateRun';
 import WorldStorageService from '@/services/WorldStorageService';
 import type { LibrarySource } from '@/lib/linkedContent';
+import { openWorld } from '@/test/arrivedUpdate';
+import { blueprintWorld, PNG } from '@/test/worldArrivalKinds';
 import type { ContentLink, Dictionary, Entity, Placeholder } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
@@ -76,16 +78,7 @@ describe('affectedCopies', () => {
     // The editor holds a link the last save did not, so storage still shows the copy unlinked.
     await storeWorld('w-open', 'Open World', [{ id: 'copy-live', name: 'Sedge' }]);
     await storeWorld('w-other', 'Other World', [copy({ libraryId: 'lib-1', sourceRevision: 'r1' })]);
-    const live: LiveWorld = {
-      items: [], options: [],
-      id: 'w-open',
-      name: 'Open World',
-      entities: [copy({ libraryId: 'lib-1', sourceRevision: 'r1' }, { id: 'copy-live' })],
-      dictionaries: [],
-      placeholders: [], locations: [],
-      writeItem: vi.fn(),
-      addPlaceholder: vi.fn(),
-    };
+    const live = openWorld('w-open', 'Open World', { entities: [copy({ libraryId: 'lib-1', sourceRevision: 'r1' }, { id: 'copy-live' })] });
 
     expect((await affectedCopies(source, [live])).map((row) => row.worldName))
       .toEqual(['Open World', 'Other World']);
@@ -127,7 +120,7 @@ describe('applyUpdate', () => {
     expect(await affectedCopies(source)).toEqual([]);
   });
 
-  it("binds the updated copy's owned trait requirements to the stored world", async () => {
+  it("binds the updated copy's owned trait Conditions to the stored world", async () => {
     await storeWorld('w-1', 'Sedge Landing', [copy({ libraryId: 'lib-1', sourceRevision: 'r1' })]);
     await WorldStorageService.updateWorldContent('w-1', (data) => ({ ...data, traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }] }));
     const [row] = await affectedCopies(source);
@@ -206,23 +199,12 @@ describe('applyUpdate', () => {
 
   it('writes the open world through the editor rather than to storage', async () => {
     await storeWorld('w-open', 'Open World', [{ id: 'copy-live', name: 'Sedge' }]);
-    const writeItem = vi.fn();
-    const live: LiveWorld = {
-      items: [], options: [],
-      id: 'w-open',
-      name: 'Open World',
-      entities: [copy({ libraryId: 'lib-1', sourceRevision: 'r1' }, { id: 'copy-live' })],
-      dictionaries: [],
-      placeholders: [], locations: [],
-      writeItem,
-      addPlaceholder: vi.fn(),
-    };
+    const live = openWorld('w-open', 'Open World', { entities: [copy({ libraryId: 'lib-1', sourceRevision: 'r1' }, { id: 'copy-live' })] });
     const [row] = await affectedCopies(source, [live]);
 
     await applyUpdate(row, 'update', source, sourceData(), [live]);
 
-    expect(writeItem).toHaveBeenCalledTimes(1);
-    expect(writeItem.mock.calls[0][0]).toMatchObject({ id: 'copy-live', aiDescription: "The author's latest." });
+    expect(live.read().entities![0]).toMatchObject({ id: 'copy-live', aiDescription: "The author's latest." });
     // Storage still holds what the last world save wrote.
     expect((await storedEntities('w-open'))[0].link).toBeUndefined();
   });
@@ -236,5 +218,36 @@ describe('applyUpdate', () => {
 
     const data = await WorldStorageService.getWorldData('w-1') as { placeholders: Placeholder[] };
     expect(data.placeholders.map((p) => p.name)).toEqual(['Tide']);
+  });
+
+  it("removes a Blueprint chip from a stored copy's text, and says how many it removed", async () => {
+    await storeWorld('w-1', 'Sedge Landing', [copy({ libraryId: 'lib-1', sourceRevision: 'r1' })]);
+    const { placeholders, placeholderGroups } = blueprintWorld();
+    await WorldStorageService.updateWorldContent('w-1', (data) => ({ ...data, placeholders, placeholderGroups }));
+    const [row] = await affectedCopies(source);
+
+    expect(await applyUpdate(row, 'update', source, sourceData({ aiDescription: 'Wears {{ph:w-garb:world:p1}}.' }))).toBe(1);
+    expect((await storedEntities('w-1'))[0].aiDescription).toBe('Wears .');
+  });
+
+  it('keeps an edit the open world takes while files load', async () => {
+    const live = openWorld('w-open', 'Open World', {
+      entities: [copy({ libraryId: 'lib-1', sourceRevision: 'r1' }), { id: 'other', name: 'Ash' }], worldOverview: { mediaList: {} },
+    });
+    const [row] = await affectedCopies(source, [live]);
+    const updating = applyUpdate(row, 'update', source, sourceData({ images: [{ data: PNG }] }), [live]);
+    live.write({ ...live.read(), entities: live.read().entities!.map((e) => (e.id === 'other' ? { ...e, name: 'Ash the Elder' } : e)) });
+    await updating;
+
+    expect(live.read().entities!.map((e) => [e.name, e.aiDescription])).toEqual([['Sedge', "The author's latest."], ['Ash the Elder', undefined]]);
+  });
+
+  it('leaves the world as it was when a file cannot be read', async () => {
+    const live = openWorld('w-open', 'Open World', { entities: [copy({ libraryId: 'lib-1', sourceRevision: 'r1' })], worldOverview: { mediaList: {} } });
+    const before = live.read();
+    const [row] = await affectedCopies(source, [live]);
+
+    await expect(applyUpdate(row, 'update', source, sourceData({ images: [{ data: 'data:image/png;base64,!!!' }] }), [live])).rejects.toThrow();
+    expect(live.read()).toBe(before);
   });
 });

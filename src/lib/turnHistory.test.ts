@@ -16,7 +16,7 @@ import {
 } from './turnHistory';
 
 // Stand-in for the AI-context DebugTurn — carries the flags plus an identifying field.
-type Turn = { action: string; regenerated?: boolean; pruned?: boolean };
+type Turn = { action: string; turnId?: string; regenerated?: boolean; pruned?: boolean };
 
 // Snapshots saved after turns 1, 2, 3 (i.e. pages 1, 2, 3).
 const states = ['s1', 's2', 's3'];
@@ -151,14 +151,14 @@ describe('markRegeneratedTurn', () => {
 });
 
 describe('markPrunedTurns', () => {
-  it('flags every turn after the page rolled back to', () => {
-    const turns: Turn[] = [{ action: '1' }, { action: '2' }, { action: '3' }, { action: '4' }];
-    const out = markPrunedTurns(turns, 2); // rolled back to page 2 → discard turns 3 and 4
-    expect(out.map((t) => Boolean(t.pruned))).toEqual([false, false, true, true]);
+  it('flags the discarded turns wherever they sit, and no turn without an id', () => {
+    const turns: Turn[] = [{ action: '1', turnId: 'a' }, { action: '2' }, { action: '3', turnId: 'c' }, { action: '4', turnId: 'd' }];
+    const out = markPrunedTurns(turns, new Set(['a', 'd']));
+    expect(out.map((t) => Boolean(t.pruned))).toEqual([true, false, false, true]);
   });
   it('does not mutate the input', () => {
-    const turns: Turn[] = [{ action: '1' }, { action: '2' }];
-    markPrunedTurns(turns, 1);
+    const turns: Turn[] = [{ action: '1', turnId: 'a' }, { action: '2', turnId: 'b' }];
+    markPrunedTurns(turns, new Set(['b']));
     expect(turns.every((t) => !('pruned' in t))).toBe(true);
   });
 });

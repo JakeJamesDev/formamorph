@@ -18,6 +18,8 @@ export const PROMPT_SAMPLER_PINS: Partial<Record<AIRequestType, Partial<Record<P
   itemPick: { temperature: 0.2, repetitionPenalty: 1 },
   // An extraction: it lists what the narration did to items, and a penalty would reword the item names it echoes.
   inventory: { temperature: 0.1, repetitionPenalty: 1 },
+  // One plain sentence that keeps to what the passage shows.
+  itemDescription: { temperature: 0.1, repetitionPenalty: 1 },
   // An extraction too: it names Skills from a closed list and echoes the names of whom they reached.
   skillUses: { temperature: 0.1, repetitionPenalty: 1 },
   locationChange: { temperature: 0.15 },
@@ -35,8 +37,9 @@ export const PROMPT_SAMPLER_PINS: Partial<Record<AIRequestType, Partial<Record<P
   imageTags: { temperature: 0.3 },
   // The editor's buttons re-roll on a second click, so they sit above 0.
   descriptionSummary: { temperature: 0.3 },
-  // A faithful rewrite the author reads as prose; 0 gives flat, near-identical phrasing on our tiers.
-  descriptionBridge: { temperature: 0.6 },
+  // Faithful rewrites the author reads as prose; 0 gives flat, near-identical phrasing on our tiers.
+  playerDescription: { temperature: 0.6 },
+  aiDescription: { temperature: 0.6 },
   thinking: { temperature: 0.4, repetitionPenalty: 1 },
   // A help answer copies steps and control names from the docs: near-deterministic, and no penalty, since
   // a penalty rewords the names a step repeats.

@@ -1,19 +1,28 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { TTSModalHandle } from '@/components/game/TTSModal';
+import type { NarrationEvent } from '@/lib/aiRequest/narrationStream';
+import type { CastNames } from '@/lib/castNames';
+import type { DirectorCastMember } from '@/lib/stagedPlanning';
 import type { TransportFailure } from '@/lib/aiRequest/requestTransport';
 import { createGameViewStore } from '@/lib/gameViewState';
+import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import type { CantFitLanding } from '@/lib/hostedAi/cantFitTurn';
+import { oldNamesOf } from '@/lib/oldNames';
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
 import type { PlayWorld } from '@/lib/playReads';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
+import { getLiveReasoning, setLiveReasoning } from '@/lib/reasoningStreamStore';
 import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnChrome';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
 import { startRunningTurn } from '@/lib/turnPipeline/runningTurn';
 import { sseFrame, sseResponse, sseTokens, textSnapshot, textTarget } from '@/test/aiTextFixtures';
-import type { ChatMessage, GameLocation } from '@/types';
+import { statCodeTurnOf } from '@/test/statCodeTurnFixture';
+import { waitSoon } from '@/test/waitSoon';
+import type { ChatMessage, Entity, GameLocation, Script } from '@/types';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { createRunControl } from './runControl';
-import { turnTransportOver, type TransportSettings, type TurnFailureNotice } from './turnTransport';
+import { turnTransportOver, type TransportSettings, type TurnFailureNotice, type TurnTransportDeps } from './turnTransport';
+import { endViewPlay } from './viewLifetimes';
 
 // The turn end waits out the action row's open time; these tests read the release, not the timing.
 beforeAll(() => setTurnChromeEnterMsForTests(0));
@@ -50,7 +59,21 @@ const hanging = (frames: string[], signal: AbortSignal | null | undefined): Resp
   return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
 };
 
-const setup = (options: { history?: ChatMessage[]; voiceLoaded?: boolean } = {}) => {
+/** What the turn's During AI Output scripts run over. */
+const outputCode = (code: string) => {
+  const script: Script = { id: 'out', timing: 'output', code };
+  return {
+    turn: statCodeTurnOf({
+      stats: [], enabled: {}, previous: [], asks: [], regenApplied: {}, clock: {}, worldScripts: [script],
+      ownerTraits: { acquired: [], disabledTraitIds: [], appliedValues: {}, world: { traits: [], groups: [] } },
+      statNameOf: (s) => s.name, traitNameOf: (t) => t.name,
+      media: { entries: [{ id: 'm-harbor', name: 'Harbor', kind: 'image' }], overrides: {}, defaults: () => ({}) },
+    }),
+    assembly: {},
+  } as unknown as ReturnType<TurnTransportDeps['statCode']['prepareTurnStartCode']>;
+};
+
+const setup = (options: { history?: ChatMessage[]; voiceLoaded?: boolean; outputScript?: string } = {}) => {
   const playStore = createPlaythroughStore({
     ...emptyPlaythrough(), currentLocation: harbor, isGameStarted: true, fullMessageHistory: options.history ?? committedTurn('t0'),
     choices: ['Wait'],
@@ -77,10 +100,15 @@ const setup = (options: { history?: ChatMessage[]; voiceLoaded?: boolean } = {})
     streamCancel: () => effects.push('read:cancel'),
   } as unknown as TTSModalHandle;
   const fade = {
-    push: () => {}, finish: (text: string) => effects.push(`fade:finish:${text}`), reset: () => effects.push('fade:reset'),
+    push: (text: string) => { setGameplayText(text); }, finish: (text: string) => effects.push(`fade:finish:${text}`),
+    reset: () => {
+      effects.push('fade:reset');
+      setGameplayText('');
+    },
     drained: () => Promise.resolve(),
   };
   const crawl = { push: () => {}, finish: () => {}, reset: () => {} };
+  let onNarration: (event: NarrationEvent) => void = () => {};
   let fetchImpl: typeof fetch = () => Promise.resolve(sseResponse([]));
   const settings = (): TransportSettings => ({
     settings: textSnapshot(target), resolveEndpoint: () => target, tools: [], worldTools: [], enabledTools: {}, toolsEnabled: false,
@@ -91,12 +119,15 @@ const setup = (options: { history?: ChatMessage[]; voiceLoaded?: boolean } = {})
     settings,
     reveal: () => ({ fade, crawl, paced: true }),
     readAloud: () => readAloud,
-    quoteReading: () => {},
+    quoteReading: (event: NarrationEvent) => {
+      onNarration(event);
+      if (event.type === 'canceled') effects.push('quotes:cancel');
+    },
     showFailure: (failure: TransportFailure, landing: CantFitLanding) => failures.push({ failure, landing }),
     notify: (notice: TurnFailureNotice) => notices.push(notice),
     mounted: () => true,
   };
-  const transport = turnTransportOver({ playStore, viewStore, play, run, statCode: { prepareTurnStartCode: () => null }, port });
+  const transport = turnTransportOver({ playStore, viewStore, play, run, statCode: { prepareTurnStartCode: () => (options.outputScript ? outputCode(options.outputScript) : null) }, port });
   // The transport reads the scripted fetch through the request; tests swap it per call.
   const send = (over: Partial<Parameters<typeof transport.sendAiRequest>[0]> = {}) => transport.sendAiRequest({
     systemPrompt: 'You narrate.', messages: [{ role: 'user', content: 'go' }], type: 'narration', fetchImpl, ...over,
@@ -104,6 +135,7 @@ const setup = (options: { history?: ChatMessage[]; voiceLoaded?: boolean } = {})
   return {
     playStore, viewStore, run, transport, effects, failures, notices, discarded, port, send,
     respond: (impl: typeof fetch) => { fetchImpl = impl; },
+    hearNarration: (listener: typeof onNarration) => { onNarration = listener; },
   };
 };
 
@@ -216,6 +248,35 @@ describe('turn transport', () => {
     expect(t.failures[0].landing).toEqual({ subject: { kind: 'location', name: 'Harbor' }, benchTab: 'aiContext', locationId: 'harbor' });
   });
 
+  it('lists a renamed character while the reply still uses the old name', async () => {
+    const t = setup();
+    startTurn(t);
+    const vexora = { id: 'guard', name: 'Vexora' } as Entity;
+    t.run.sceneListContext.current = {
+      cast: null, prior: '', names: { current: { characters: [vexora] }, former: { characters: [] } } as unknown as CastNames, // only the two character lists are read
+      old: oldNamesOf([{ id: 'guard', name: 'Grumald' }], { named: [vexora], isHeld: (id) => id === 'guard' }, [vexora]),
+    };
+    t.respond(() => Promise.resolve(sseResponse(sseTokens(['Grumald lifts the lantern. ']))));
+
+    await t.send();
+
+    expect(t.playStore.get('visibleEntities').map(({ name }) => name)).toEqual(['Vexora']);
+  });
+
+  it('lists no deleted character from the reply as it streams', async () => {
+    const t = setup();
+    startTurn(t);
+    const nobody = { current: { characters: [] }, former: { characters: [] } } as unknown as CastNames; // only the two character lists are read
+    t.run.sceneListContext.current = {
+      cast: [{ name: 'Grumald' }, { name: 'Mira' }] as DirectorCastMember[], prior: '', names: nobody, old: oldNamesOf([], { named: [], isHeld: () => false }, [], ['Grumald']),
+    };
+    t.respond(() => Promise.resolve(sseResponse(sseTokens(['Grumald and Mira lift the lantern. ']))));
+
+    await t.send();
+
+    expect(t.playStore.get('visibleEntities').map(({ name }) => name)).toEqual(['Mira']);
+  });
+
   it('on a Stop mid-stream cancels read-aloud and the reveal, and neither settles the narration nor releases the choices', async () => {
     const t = setup();
     startTurn(t);
@@ -229,14 +290,120 @@ describe('turn transport', () => {
 
     const sent = t.send({ signal: controller.signal });
     await midStream;
-    await vi.waitFor(() => expect(t.effects).toContain('read:The tide turns.'));
+    await waitSoon(() => expect(t.effects).toContain('read:The tide turns.'));
     const beforeStop = t.effects.length;
     controller.abort();
     await sent.catch(() => '');
 
-    expect(t.effects.slice(beforeStop)).toEqual(['fade:reset', 'read:cancel']);
+    expect(t.effects.slice(beforeStop)).toEqual(['quotes:cancel', 'fade:reset', 'read:cancel']);
     expect(t.viewStore.get('narrationSettled')).toBe(false);
     expect(t.playStore.get('choices')).toEqual(['Wait']);
     expect(t.run.choicesHeld.current).toBe(true);
+  });
+});
+
+describe('a stream that outlives its play', () => {
+  const savedHistory = committedTurn('saved');
+  const savedScene = [{ name: 'Saved' }] as never;
+
+  /** The load's writes and aborts that a stream can meet, in the load's order. The save action tests run the real load. */
+  const loadOver = (t: ReturnType<typeof setup>, turn: AbortController) => {
+    t.playStore.set('fullMessageHistory', savedHistory);
+    t.playStore.set('visibleEntities', savedScene);
+    t.playStore.set('choices', ['Saved choice']);
+    t.run.playController.current?.abort();
+    turn.abort();
+    endViewPlay(t.viewStore, t.run);
+    setLiveReasoning({ text: '', ms: 0, active: false });
+    setGameplayText('The save.');
+  };
+  const expectSaved = (t: ReturnType<typeof setup>) => {
+    expect(getGameplayText()).toBe('The save.');
+    expect(t.playStore.get('fullMessageHistory')).toBe(savedHistory);
+    expect(t.playStore.get('visibleEntities')).toBe(savedScene);
+    expect(t.playStore.get('choices')).toEqual(['Saved choice']);
+    expect(t.viewStore.get('liveShows')).toEqual([]);
+    expect(t.viewStore.get('isRevealingNarration')).toBe(false);
+    expect(getLiveReasoning().text).toBe('');
+    expect(t.run.heldChoices.current).toBeNull();
+  };
+
+  it('stops its read-aloud and quotes as the play ends, and its cancel leaves the loaded narration', async () => {
+    const t = setup();
+    startTurn(t);
+    const turn = new AbortController();
+    t.respond((_url, init) => Promise.resolve(hanging([sseFrame({ content: 'The tide turns. ' }), sseFrame({ content: 'A bell' })], init?.signal)));
+    const sent = t.send({ signal: turn.signal });
+    await waitSoon(() => expect(t.effects).toContain('read:The tide turns.'));
+    const before = t.effects.length;
+    loadOver(t, turn);
+    expect(t.effects.slice(before)).toEqual(['quotes:cancel', 'read:cancel']);
+    await sent;
+    expect(t.effects.slice(before)).toEqual(['quotes:cancel', 'read:cancel']);
+    expectSaved(t);
+  });
+
+  it.each([
+    ['narration', { content: 'The tide turns. A' }],
+    ['reasoning', { content: '<think>Plan the storm' }],
+  ])('drops the %s that arrived with its last delta', async (_name, late) => {
+    const t = setup();
+    startTurn(t);
+    const turn = new AbortController();
+    let loaded = false;
+    // The load lands between two events of one network chunk.
+    t.hearNarration((event) => {
+      if (event.type !== 'display' || loaded) return;
+      loaded = true;
+      queueMicrotask(() => loadOver(t, turn));
+    });
+    t.respond((_url, init) => Promise.resolve(hanging([sseFrame({ content: '\n' }) + sseFrame(late)], init?.signal)));
+    await t.send({ signal: turn.signal });
+    expect(loaded).toBe(true);
+    expectSaved(t);
+  });
+
+  it('hears nothing of the play end once its request is over', async () => {
+    const t = setup();
+    startTurn(t);
+    t.respond(() => Promise.resolve(sseResponse(sseTokens(['One line.']))));
+    await t.send();
+    t.effects.length = 0;
+    t.run.playController.current!.abort();
+    expect(t.effects).toEqual([]);
+  });
+
+  it('drops the choices that arrived with its last delta', async () => {
+    const t = setup();
+    const turn = new AbortController();
+    let loaded = false;
+    t.playStore.subscribe(() => {
+      if (loaded) return;
+      loaded = true;
+      queueMicrotask(() => loadOver(t, turn));
+    });
+    t.respond((_url, init) => Promise.resolve(hanging([sseFrame({ content: '1. Board the boat\n' }) + sseFrame({ content: '2. Walk home\n' })], init?.signal)));
+    await t.send({ type: 'choices', signal: turn.signal });
+    expect(loaded).toBe(true);
+    expectSaved(t);
+  });
+
+  it('drops the sentences and images its During AI Output scripts still work on', async () => {
+    const t = setup({ outputScript: 'narration.sentence = narration.sentence.toUpperCase(); player.show("Harbor");' });
+    const running = startTurn(t);
+    const turn = new AbortController();
+    t.respond(() => Promise.resolve(sseResponse(sseTokens(['The tide turns. ', 'A bell rings.']))));
+    const sent = t.send({ signal: turn.signal });
+    // The whole reply is in, and the first sentence's script still runs.
+    await new Promise<void>((resolve) => {
+      t.viewStore.subscribe(() => { if (t.viewStore.get('debugTurns')[0]?.requests[0]?.response) resolve(); });
+    });
+    expect(t.effects).toEqual(['fade:reset', 'read:start']);
+    const output = running.carried.output!.run;
+    loadOver(t, turn);
+    expect(await sent).toBe('The tide turns. A bell rings.');
+    await waitSoon(() => expect(output.shows()).not.toEqual([]));
+    expect(t.effects).toEqual(['fade:reset', 'read:start', 'quotes:cancel', 'read:cancel']);
+    expectSaved(t);
   });
 });

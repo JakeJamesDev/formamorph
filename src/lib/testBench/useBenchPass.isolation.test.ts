@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { WorldOverview } from '@/types';
 import { withoutStackFrames } from '@/test/stackFrames';
+import { waitSoon } from '@/test/waitSoon';
 import { createBenchReplier } from './benchPass';
 import { BENCH_CHECK_FAILED, type Finding, type RuleWorld } from './rules';
 import { useBenchPass } from './useBenchPass';
@@ -26,7 +27,7 @@ describe('the in-thread pass', () => {
   it('gives the same failure findings as the worker pass', async () => {
     // jsdom has no Worker, so the hook runs the pass in-thread.
     const { result } = renderHook(() => useBenchPass(world));
-    await vi.waitFor(() => expect(result.current.findings).not.toBeNull());
+    await waitSoon(() => expect(result.current.findings).not.toBeNull());
 
     const inThread = failureShape(result.current.findings!);
     const inWorker = failureShape(createBenchReplier()(world).findings!);

@@ -41,6 +41,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
     entities: world.entities, entityGroups: [], locations: world.locations, placeholders,
   }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 // The Lexical editor isn't under test: a test drives an edit through the same `onChange` the real field fires.
 const fieldProps = vi.hoisted(() => ({ byLabel: {} as Record<string, Record<string, unknown>> }));
 vi.mock('@/components/prompt/PlaceholderField', () => ({

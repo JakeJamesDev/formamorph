@@ -716,10 +716,12 @@ describe('a queued Skill in the Action List', () => {
     expect(line(burn)).toBe('Use Burn');
   });
 
-  it('sends an empty box when shown with thinking off, and not when hidden', () => {
+  it('sends an empty box when shown, and not when hidden or with no Listed Actions chip in its message', () => {
     const list = queueSkill<string>([], heal(), 'w1');
-    expect(sendsEmptyBox(list, 'off')).toBe(true);
-    expect(sendsEmptyBox(toggleHidden(list, 'w1'), 'off')).toBe(false);
+    const told = 'Since then:\n<LISTED ACTIONS>';
+    expect(sendsEmptyBox(list, told)).toBe(true);
+    expect(sendsEmptyBox(toggleHidden(list, 'w1'), told)).toBe(false);
+    for (const untold of [' ', 'Since then:']) expect(sendsEmptyBox(list, untold)).toBe(false);
   });
 
   it('keeps waiting in its place while the landed entries land again after a stat re-roll', async () => {
@@ -752,14 +754,16 @@ describe('a queued Skill in the Action List', () => {
   it('reads a sent use back with its result, its state from before and its moves', () => {
     const isText = (value: unknown): value is string => typeof value === 'string';
     const move = { ownerId: 'mara', id: 'health', value: 5, max: 0 };
-    const sent = { t1: { told: true, entries: [sentSkill('hit')], after: 'after', before: 'before', moves: [move] } };
+    const block = { ownerId: 'mara', id: 'health', facet: 'value', direction: 'lower' };
+    const sent = { t1: { told: true, entries: [sentSkill('hit')], after: 'after', before: 'before', moves: [move], blocked: [block] } };
     expect(restoreSent(JSON.parse(JSON.stringify(sent)), isText)).toEqual(sent);
-    const damaged = restoreSent({ t1: { ...sent.t1, before: 7, moves: [move, { id: 'health' }] }, t2: { told: true, entries: [sentSkill('won' as never)] } }, isText);
-    expect(damaged).toEqual({ t1: { told: true, entries: sent.t1.entries, after: 'after', moves: [move] } });
+    const damaged = restoreSent({ t1: { ...sent.t1, before: 7, moves: [move, { id: 'health' }], blocked: [block, { ...block, direction: 'down' }, { ...block, facet: 'min' }, null] }, t2: { told: true, entries: [sentSkill('won' as never)] } }, isText);
+    expect(damaged).toEqual({ t1: { told: true, entries: sent.t1.entries, after: 'after', moves: [move], blocked: [block] } });
   });
 
   it('leaves an older turn no state from before its uses', () => {
-    const first = recordSent<string>({}, 't1', [sentSkill('hit')], true, 'after', { before: 'before', moves: [] });
+    const first = recordSent<string>({}, 't1', [sentSkill('hit')], true, 'after', { before: 'before', changes: { moves: [], blocked: [] } });
+    expect(first.t1).not.toHaveProperty('blocked');
     expect(recordSent(first, 't2', [], true).t1).toEqual({ told: true, entries: [sentSkill('hit')] });
   });
 });

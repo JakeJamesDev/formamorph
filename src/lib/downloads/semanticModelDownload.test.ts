@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
+import { waitSoon } from '@/test/waitSoon';
 import { EMBEDDING_MODEL_BYTES, EMBEDDING_MODEL_URLS } from '@/lib/embeddingModelFiles';
 import { embeddingModelNeeds, needsEmbeddingModel, type EmbeddingModelSettings } from '@/lib/embeddingModelNeeds';
 import { embeddingModelState, subscribeEmbeddingModelState } from '@/lib/embeddingModelState';
@@ -27,7 +28,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-const until = (check: () => void) => vi.waitFor(check, { interval: 2 });
+const until = (check: () => void) => waitSoon(check);
 const loads = (count: number) => until(() => expect(device.loads()).toBe(count));
 /** Gives what must not happen the time to happen. */
 const quiet = () => new Promise((resolve) => { setTimeout(resolve, 30); });

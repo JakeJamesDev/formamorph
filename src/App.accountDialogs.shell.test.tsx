@@ -1,8 +1,9 @@
 // The harness mocks the main menu, so it is imported before anything that imports the App.
 import { renderAppShell, type AppShellOptions } from '@/test/appShell';
 import { pastClickGuard } from '@/test/clickGuard';
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { passTime, useMovingClock } from '@/test/fakeClock';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AiReachable } from '@/lib/useAiReachable';
 import type { StoredWorldRecord } from '@/services/WorldStorageService';
 import UserService from '@/services/UserService';
@@ -34,6 +35,9 @@ vi.mock('@/lib/useAiReachable', async (original) => {
     },
   };
 });
+
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
 
 afterEach(() => {
   ai.answer = null;
@@ -266,7 +270,7 @@ describe('the startup sequence', () => {
     await pastClickGuard();
     fireEvent.click(play);
     await waitFor(() => expect(shell.surfaces().screen).toBe('gameViewer'));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    await passTime(300);
     expect(poster()).toBeNull();
 
     // The world's readme opens first; the exit sits behind it.

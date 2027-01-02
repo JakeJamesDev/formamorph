@@ -11,18 +11,20 @@ vi.mock('@/lib/jsonFileWorkerUtils', async () => {
     indexBackupInWorker: (file: Blob) => runJsonFileOp({ op: 'indexBackup', file }),
     restoreBackupInWorker: (request: RestoreRequest, onProgress?: (done: number) => void) =>
       runJsonFileOp({ op: 'restoreBackup', request }, onProgress as (p: unknown) => void),
-    buildBackupInWorker: (selection: BackupSelection, exportedAt: string) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt }),
+    buildBackupInWorker: (selection: BackupSelection, exportedAt: string, mascots: readonly MascotPreset[]) => runJsonFileOp({ op: 'buildBackup', selection, exportedAt, mascots }),
   };
 });
 import {
   readBackupIndex, splitByConflict, BACKUP_CATEGORIES, itemLabel,
-  listBackupItems, analyzeBackup, applyBackup, restoreBackup,
+  listBackupItems, analyzeBackup, applyBackup, restoreBackup, perCategory,
   type BackupBundle, type BackupIndex, type BackupSelection, type RestoreRequest,
 } from '@/lib/backup';
+import { writeAutoBackup } from '@/lib/backupWrite';
 import { promisifyRequest, transactionDone } from '@/lib/idb';
 import { buildBackupInWorker } from '@/lib/jsonFileWorkerUtils';
 import { gunzip } from '@/lib/gzip';
 import { STORE_TARGETS, type StoreTarget } from '@/lib/backupRestore';
+import type { MascotPreset } from '@/lib/formaquestion/mascotPresets';
 import {
   WORLD_LIBRARY_DB, WORLD_META_STORE, WORLD_STORE, worldMetaOf, type WorldMetaRecord,
 } from '@/lib/worldLibrary';
@@ -36,7 +38,7 @@ import ModelStorageService, { type StoredModelRecord } from '@/services/ModelSto
 
 const EXPORTED_AT = '2026-12-20T00:00:00.000Z';
 /** The file a backup of `selection` saves. */
-const buildFile = async (selection: BackupSelection) => (await buildBackupInWorker(selection, EXPORTED_AT)).file!;
+const buildFile = async (selection: BackupSelection) => (await buildBackupInWorker(selection, EXPORTED_AT, [])).file!;
 /** What a built file holds, read without the code under test's own index. */
 const buildBundle = async (selection: BackupSelection): Promise<BackupBundle> =>
   JSON.parse(await (await gunzip((await buildFile(selection)).stream(), '')).text()) as BackupBundle;
@@ -51,7 +53,7 @@ const limitedBlob = (blob: Blob, max: number): Blob =>
     text: () => (blob.size > max ? Promise.reject(new RangeError('Invalid string length')) : blob.text()),
   }) as unknown as Blob;
 
-const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false };
+const NO_OVERWRITE = perCategory(() => false);
 
 describe('splitByConflict', () => {
   it('separates fresh ids from ones already present', () => {
@@ -189,6 +191,7 @@ const STORES: [string, string][] = [
   ['entitiesDB', 'entities'],
   ['dictionariesDB', 'dictionaries'],
   ['FORMAMORPH_MODELS_DB', 'models'],
+  ['statTemplatesDB', 'templates'],
 ];
 
 const worldsIndex = (worlds: { id: string; name: string }[]): Promise<BackupIndex> =>
@@ -197,7 +200,7 @@ const worldsIndex = (worlds: { id: string; name: string }[]): Promise<BackupInde
 /** Run `applyBackup` and record which records it read. */
 async function applyRecording(index: BackupIndex, overwrite = NO_OVERWRITE) {
   const read: string[] = [];
-  const result = await applyBackup(index, await analyzeBackup(index), overwrite, async (_, record) => {
+  const result = await applyBackup(index, await analyzeBackup(index, 1), overwrite, async (_, record) => {
     read.push(record.id);
     return record;
   });
@@ -313,7 +316,7 @@ describe('backup round trip (IndexedDB)', () => {
     await wipe('dictionariesDB', 'dictionaries');
 
     const index = await readBackupIndex(file);
-    const result = await applyBackup(index, await analyzeBackup(index), NO_OVERWRITE);
+    const result = await applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE);
 
     expect(result.worlds).toEqual({ added: 1, overwritten: 0, skipped: 0 });
     expect(await readAll('worldsDB', 'worlds')).toEqual([{ id: 'w1', name: 'Sedge Landing' }]);
@@ -324,7 +327,7 @@ describe('backup round trip (IndexedDB)', () => {
     await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Mine' }]);
     const index = await worldsIndex([{ id: 'w1', name: 'Theirs' }, { id: 'w2', name: 'New' }]);
 
-    const worlds = (await analyzeBackup(index)).find((p) => p.category === 'worlds')!;
+    const worlds = (await analyzeBackup(index, 1)).find((p) => p.category === 'worlds')!;
     expect(worlds.fresh.map((r) => r.id)).toEqual(['w2']);
     expect(worlds.conflicts.map((r) => r.id)).toEqual(['w1']);
   });
@@ -346,7 +349,7 @@ describe('backup round trip (IndexedDB)', () => {
     await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Mine' }]);
     const index = await worldsIndex([{ id: 'w1', name: 'Theirs' }]);
 
-    const result = await applyBackup(index, await analyzeBackup(index), { ...NO_OVERWRITE, worlds: true });
+    const result = await applyBackup(index, await analyzeBackup(index, 1), { ...NO_OVERWRITE, worlds: true });
 
     expect(result.worlds).toEqual({ added: 0, overwritten: 1, skipped: 0 });
     expect((await readAll('worldsDB', 'worlds')).find((r) => r.id === 'w1')?.name).toBe('Theirs');
@@ -363,6 +366,9 @@ describe('backup round trip (IndexedDB)', () => {
         entities: [],
         dictionaries: [],
         avatars: [],
+        statTemplates: [],
+        mascots: [],
+        mascotImages: [],
       },
     };
     const whole = new Blob([JSON.stringify(bundle)]);
@@ -378,7 +384,7 @@ describe('backup round trip (IndexedDB)', () => {
 
   it('restores only the ticked entries through the worker op', async () => {
     const index = await worldsIndex([{ id: 'w1', name: 'Keep' }, { id: 'w2', name: 'Skip' }]);
-    const plans = (await analyzeBackup(index)).map((p) => ({ ...p, fresh: p.fresh.filter((e) => e.id === 'w1') }));
+    const plans = (await analyzeBackup(index, 1)).map((p) => ({ ...p, fresh: p.fresh.filter((e) => e.id === 'w1') }));
     const request: RestoreRequest = {
       index, plans, overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
     };
@@ -398,7 +404,7 @@ describe('backup round trip (IndexedDB)', () => {
     };
     const index = await worldsIndex([newer]);
 
-    await restoreBackup({ index, plans: await analyzeBackup(index), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false });
+    await restoreBackup({ index, plans: await analyzeBackup(index, 1), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false });
 
     expect(await readAll(WORLD_LIBRARY_DB, WORLD_STORE)).toEqual([newer]);
     expect(await readAll<WorldMetaRecord>(WORLD_LIBRARY_DB, WORLD_META_STORE)).toEqual([expect.objectContaining({
@@ -422,7 +428,7 @@ describe('backup round trip (IndexedDB)', () => {
 
     const index = await readBackupIndex(file);
     await restoreBackup({
-      index, plans: await analyzeBackup(index), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
+      index, plans: await analyzeBackup(index, 1), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
     });
 
     expect(await readAll(WORLD_LIBRARY_DB, WORLD_STORE)).toEqual(worlds);
@@ -441,7 +447,7 @@ describe('backup round trip (IndexedDB)', () => {
     expect(await listBackupItems().then(({ items }) => items.worlds)).toEqual([
       { id: 'w1', label: 'Sedge Landing' }, { id: 'w2', label: 'Salt Reach' },
     ]);
-    await analyzeBackup(index);
+    await analyzeBackup(index, 1);
     // The checklist and the conflict split list worlds from metadata, never from the world records.
     expect(wholeReads).toContain(WORLD_META_STORE);
     expect(wholeReads).not.toContain(WORLD_STORE);
@@ -466,7 +472,7 @@ describe('backup round trip (IndexedDB)', () => {
     const progress: number[] = [];
     const request: RestoreRequest = {
       index,
-      plans: await analyzeBackup(index),
+      plans: await analyzeBackup(index, 1),
       overwrite: NO_OVERWRITE,
       modes: { worlds: 'optimize', entities: 'optimize' },
       webpSupported: true,
@@ -505,7 +511,7 @@ describe('Avatars in a backup (IndexedDB)', () => {
   });
   const seedAvatars = (records: StoredModelRecord[]) => seed('FORMAMORPH_MODELS_DB', 'models', records);
   const restoreAll = async (index: BackupIndex) => restoreBackup({
-    index, plans: await analyzeBackup(index), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
+    index, plans: await analyzeBackup(index, 1), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false,
   });
 
   it('brings back the Avatar an entity picks after a wipe, under the id it had', async () => {
@@ -540,7 +546,7 @@ describe('Avatars in a backup (IndexedDB)', () => {
     await seedAvatars([avatar('cut', 'Torn Coat', bytesOf(2_000_003)), avatar('good', 'Marsh Coat', bytes)]);
     await seed('worldsDB', 'worlds', [{ id: 'w1', name: 'Sedge Landing' }]);
     const readAgain = loseFile([2_000_003], 1);
-    const { file, leftOut } = await buildBackupInWorker({ worlds: new Set(['w1']), avatars: new Set(['cut', 'good']) }, EXPORTED_AT);
+    const { file, leftOut } = await buildBackupInWorker({ worlds: new Set(['w1']), avatars: new Set(['cut', 'good']) }, EXPORTED_AT, []);
     readAgain();
     await wipe('FORMAMORPH_MODELS_DB', 'models');
     await wipe('worldsDB', 'worlds');
@@ -607,5 +613,69 @@ describe('Avatars in a backup (IndexedDB)', () => {
     });
     expect(index.data.avatars.map((r) => r.id)).toEqual(['broken']);
     await expect(restoreAll(index)).rejects.toThrow(/damaged or incomplete/);
+  });
+});
+
+describe('Code Templates in a backup (IndexedDB)', () => {
+  beforeEach(async () => {
+    for (const [db, store] of STORES) await wipe(db, store);
+  });
+
+  const template = { id: 't1', name: 'Drain Hunger', description: 'Each turn', code: 'return 1;', kind: 'script', timings: ['after'] };
+  // A kind this build does not know, as a newer build would write it.
+  const newer = { id: 't2', name: 'Later', description: '', code: 'x', kind: 'sceneScript', timings: ['dawn'], extra: 1 };
+  const seedTemplates = (rows: (typeof template)[]) => seed('statTemplatesDB', 'templates', rows);
+  const storedTemplates = () => readAll('statTemplatesDB', 'templates');
+
+  it('brings back every template after a wipe, one of a newer format included', async () => {
+    await seedTemplates([template, newer]);
+    const { items } = await listBackupItems();
+    expect(items.statTemplates.map((item) => item.label)).toEqual(['Drain Hunger', 'Later']);
+    const file = await buildFile({ statTemplates: new Set(items.statTemplates.map((item) => item.id)) });
+    await wipe('statTemplatesDB', 'templates');
+
+    const index = await readBackupIndex(file);
+    const result = await applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE);
+
+    expect(result.statTemplates).toEqual({ added: 2, overwritten: 0, skipped: 0 });
+    expect(await storedTemplates()).toEqual([template, newer]);
+  });
+
+  it('brings back every template from an auto backup', async () => {
+    await seedTemplates([template]);
+    const chunks: Uint8Array[] = [];
+    await writeAutoBackup(EXPORTED_AT, new WritableStream<Uint8Array>({ write: (chunk) => { chunks.push(chunk); } }));
+    await wipe('statTemplatesDB', 'templates');
+
+    const index = await readBackupIndex(new Blob(chunks as BlobPart[]));
+    await applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE);
+
+    expect(await storedTemplates()).toEqual([template]);
+  });
+
+  it('skips a template that exists here, and replaces it with Overwrite Existing', async () => {
+    await seedTemplates([template]);
+    const file = await buildFile({ statTemplates: new Set(['t1']) });
+    await seedTemplates([{ ...template, code: 'return 2;' }]);
+    const index = await readBackupIndex(file);
+    const plans = await analyzeBackup(index, 1);
+
+    const skipped = await applyBackup(index, plans, NO_OVERWRITE);
+    expect(skipped.statTemplates).toEqual({ added: 0, overwritten: 0, skipped: 1 });
+    expect(await storedTemplates()).toEqual([{ ...template, code: 'return 2;' }]);
+
+    await applyBackup(index, plans, { ...NO_OVERWRITE, statTemplates: true });
+    expect(await storedTemplates()).toEqual([template]);
+  });
+
+  it('restores a file from before the group, and leaves the templates alone', async () => {
+    await seedTemplates([template]);
+    const index = await indexOf({ formamorphBackup: 1, data: { worlds: [], saves: [], entities: [{ id: 'e1', name: 'Mara' }], dictionaries: [], avatars: [] } });
+    expect(index.data.statTemplates).toEqual([]);
+
+    const result = await applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE);
+
+    expect(result.entities.added).toBe(1);
+    expect(await storedTemplates()).toEqual([template]);
   });
 });

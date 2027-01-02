@@ -1,7 +1,7 @@
-/** A Skill's change counts once (R51, R53). */
+/** A Skill's change counts once (R51, R53), a result of 0 included. */
 import { scopeKey, type OwnerId } from '@/lib/scope';
 import type { StatResponse } from '@/lib/statRequest';
-import type { EntityStatValues, PlayerStat } from '@/types';
+import type { AmountScale, EntityStatValues, PlayerStat, SkillStatRow } from '@/types';
 
 /** How far a change moved one holder's stat. A null owner is the player. */
 export interface StatMove {
@@ -10,6 +10,25 @@ export interface StatMove {
   value: number;
   max: number;
 }
+
+/** A result of a Skill that came out at 0, or an Effect it applied that moved nothing: the holder, the stat and the way it would have gone. */
+export interface BlockedChange {
+  ownerId: OwnerId;
+  id: string;
+  facet: SkillStatRow['facet'];
+  direction: AmountScale['direction'];
+}
+
+/** What a turn's Skills did to stats, which the stat pass must not do again. */
+export interface SkillChanges {
+  moves: readonly StatMove[];
+  blocked: readonly BlockedChange[];
+}
+
+/** Several Skills' changes as one. */
+export const joinChanges = (...all: readonly (SkillChanges | undefined)[]): SkillChanges => ({
+  moves: all.flatMap((one) => one?.moves ?? []), blocked: all.flatMap((one) => one?.blocked ?? []),
+});
 
 /** The player's stats and each entity's. */
 interface StatReadings {
@@ -29,19 +48,26 @@ export function statMoves(before: StatReadings, after: StatReadings): StatMove[]
   }));
 }
 
-/** `response` without what moves a holder's value or max the way `made` did, net; `response` itself when nothing does. */
-export function withoutRepeats(response: StatResponse, made: readonly StatMove[]): StatResponse {
+/** `response` without what moves a holder's value or max the way a Skill did; `response` itself when nothing does. */
+export function withoutRepeats(response: StatResponse, { moves, blocked }: SkillChanges): StatResponse {
   const key = ({ ownerId, id }: Pick<StatMove, 'ownerId' | 'id'>) => `${scopeKey(ownerId)}/${id}`;
+  const wayKey = (at: Pick<StatMove, 'ownerId' | 'id'>, facet: BlockedChange['facet'], raises: boolean) => `${facet}/${raises}/${key(at)}`;
+  const stopped = new Set(blocked.map((one) => wayKey(one, one.facet, one.direction === 'raise')));
+  // The moves of one stat add up; a result of 0 stops its own way whatever they come to.
   const net = new Map<string, { value: number; max: number }>();
-  for (const move of made) {
+  for (const move of moves) {
     const sum = net.get(key(move)) ?? { value: 0, max: 0 };
     net.set(key(move), { value: sum.value + move.value, max: sum.max + move.max });
   }
   let dropped = false;
   const updates = response.updates.flatMap((update) => {
     const moved = net.get(key(update));
-    const value = moved && update.value * moved.value > 0 ? 0 : update.value;
-    const max = moved && update.max * moved.max > 0 ? 0 : update.max;
+    const left = (facet: BlockedChange['facet']) => {
+      const asked = update[facet];
+      const repeats = asked * (moved?.[facet] ?? 0) > 0 || (asked !== 0 && stopped.has(wayKey(update, facet, asked > 0)));
+      return repeats ? 0 : asked;
+    };
+    const [value, max] = [left('value'), left('max')];
     if (value === update.value && max === update.max) return [update];
     dropped = true;
     return value || max ? [{ ...update, value, max }] : [];

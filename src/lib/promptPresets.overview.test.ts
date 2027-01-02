@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  activeOverview, updateOverview, addPreset, presetStoreCodec, EMPTY_OVERVIEW,
+  activeOverview, updateOverview, duplicatePreset, presetStoreCodec, EMPTY_OVERVIEW,
   type PromptPresetStore, type PromptValues,
 } from './promptPresets';
 
@@ -38,9 +38,9 @@ describe('preset Overview', () => {
     expect(activeOverview(s)).toMatchObject({ author: '  Ann  ', description: '  line\n' });
   });
 
-  it('a preset added from another carries the given Overview', () => {
+  it('a duplicate carries the Overview as its own copy', () => {
     const overview = { author: 'Ann', description: 'D', tags: ['t'], models: ['M'] };
-    const s = addPreset(user, 'u2', 'Copy', V, 'markdown', overview);
+    const s = duplicatePreset(updateOverview(user, overview), 'u2', 'Copy', { default: V }, {});
     expect(activeOverview(s)).toEqual(overview);
     // A copy, not a shared reference: editing the new preset leaves the source alone.
     const edited = updateOverview(s, { tags: ['other'] });
@@ -48,8 +48,8 @@ describe('preset Overview', () => {
     expect(edited.presets[1].overview?.tags).toEqual(['other']);
   });
 
-  it('a preset added without an Overview stores none', () => {
-    expect(addPreset(user, 'u2', 'New', V, 'markdown').presets[1]).not.toHaveProperty('overview');
+  it('a duplicate of a preset without an Overview stores none', () => {
+    expect(duplicatePreset(user, 'u2', 'New', { default: V }, {}).presets[1]).not.toHaveProperty('overview');
   });
 
   it('an old stored preset with no Overview loads unchanged', () => {

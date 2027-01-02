@@ -11,7 +11,10 @@ import { markCatalogStale, resetCatalogStale } from './catalogStale';
 const guest = () => `install:${installId()}`;
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
-vi.mock('@/lib/featureFlags', () => ({ COMMUNITY_ENABLED: true }));
+vi.mock('@/lib/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/featureFlags')>()),
+  COMMUNITY_ENABLED: true,
+}));
 
 const cache = vi.hoisted(() => ({
   items: [] as Record<string, unknown>[],

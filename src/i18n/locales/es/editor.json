@@ -253,6 +253,18 @@
       "effect_one": "El código de {{owners}} nombra el efecto “{{oldName}}” {{count, number}} vez. ¿Actualizarlo a “{{newName}}”?",
       "effect_many": "El código de {{owners}} nombra el efecto “{{oldName}}” {{count, number}} veces. ¿Actualizarlos a “{{newName}}”?",
       "effect_other": "El código de {{owners}} nombra el efecto “{{oldName}}” {{count, number}} veces. ¿Actualizarlos a “{{newName}}”?",
+      "item_one": "El código de {{owners}} nombra el objeto “{{oldName}}” {{count, number}} vez. ¿Actualizarlo a “{{newName}}”?",
+      "item_many": "El código de {{owners}} nombra el objeto “{{oldName}}” {{count, number}} veces. ¿Actualizarlos a “{{newName}}”?",
+      "item_other": "El código de {{owners}} nombra el objeto “{{oldName}}” {{count, number}} veces. ¿Actualizarlos a “{{newName}}”?",
+      "currency_one": "El código de {{owners}} nombra la moneda “{{oldName}}” {{count, number}} vez. ¿Actualizarla a “{{newName}}”?",
+      "currency_many": "El código de {{owners}} nombra la moneda “{{oldName}}” {{count, number}} veces. ¿Actualizarlas a “{{newName}}”?",
+      "currency_other": "El código de {{owners}} nombra la moneda “{{oldName}}” {{count, number}} veces. ¿Actualizarlas a “{{newName}}”?",
+      "body_one": "El código de {{owners}} nombra el cuerpo “{{oldName}}” {{count, number}} vez. ¿Actualizarlo a “{{newName}}”?",
+      "body_many": "El código de {{owners}} nombra el cuerpo “{{oldName}}” {{count, number}} veces. ¿Actualizarlos a “{{newName}}”?",
+      "body_other": "El código de {{owners}} nombra el cuerpo “{{oldName}}” {{count, number}} veces. ¿Actualizarlos a “{{newName}}”?",
+      "slot_one": "El código de {{owners}} nombra la ranura “{{oldName}}” {{count, number}} vez. ¿Actualizarla a “{{newName}}”?",
+      "slot_many": "El código de {{owners}} nombra la ranura “{{oldName}}” {{count, number}} veces. ¿Actualizarlas a “{{newName}}”?",
+      "slot_other": "El código de {{owners}} nombra la ranura “{{oldName}}” {{count, number}} veces. ¿Actualizarlas a “{{newName}}”?",
       "mediaEntry_one": "El código de {{owners}} nombra la entrada multimedia “{{oldName}}” {{count, number}} vez. ¿Actualizarla a “{{newName}}”?",
       "mediaEntry_many": "El código de {{owners}} nombra la entrada multimedia “{{oldName}}” {{count, number}} veces. ¿Actualizarlas a “{{newName}}”?",
       "mediaEntry_other": "El código de {{owners}} nombra la entrada multimedia “{{oldName}}” {{count, number}} veces. ¿Actualizarlas a “{{newName}}”?",
@@ -290,21 +302,27 @@
       "entityStat": "Estadística “{{name}}” de {{entity}}",
       "trait": "Rasgo “{{name}}”",
       "stat": "Estadística “{{name}}”",
-      "line": "{{owner}}, línea {{line}}"
+      "line": "{{owner}}, línea {{line}}",
+      "renamed": "{{where}} · “{{oldName}}” pasa a ser “{{newName}}”"
     },
     "sharedName": {
       "layer": "Otra imagen por capas también tiene una capa llamada “{{oldName}}”",
       "opening": "Otro dueño también puede tener un comienzo llamado “{{oldName}}”",
-      "statOnItemHolder": "Otra entidad que puede llevar el objeto también tiene una estadística llamada “{{oldName}}”",
-      "statOnItemOrEffectHolder": "Otra entidad que puede llevar el objeto o el efecto también tiene una estadística llamada “{{oldName}}”",
-      "statOnEffectHolder": "Otra entidad que puede llevar el efecto también tiene una estadística llamada “{{oldName}}”"
+      "other": "Otra entrada del mundo también se llama “{{oldName}}”",
+      "several": "Otras entradas del mundo también tienen estos nombres"
     },
     "unsureAfterSure_one": "{{sharedName}}. Puede que esta referencia la nombre a ella. Márcala para actualizarla también.",
     "unsureAfterSure_many": "{{sharedName}}. Puede que estas referencias la nombren a ella. Marca las que quieras actualizar también.",
     "unsureAfterSure_other": "{{sharedName}}. Puede que estas referencias la nombren a ella. Marca las que quieras actualizar también.",
+    "unsureAfterSureMixed_one": "{{sharedName}}. Esta referencia puede referirse a una de esas. Márcala para actualizarla también.",
+    "unsureAfterSureMixed_many": "{{sharedName}}. Estas referencias pueden referirse a una de esas. Marca las que también quieras actualizar.",
+    "unsureAfterSureMixed_other": "{{sharedName}}. Estas referencias pueden referirse a una de esas. Marca las que también quieras actualizar.",
     "unsureAlone_one": "{{sharedName}}, así que esta referencia puede nombrar a cualquiera de los dos. Márcala para actualizarla a “{{newName}}”.",
     "unsureAlone_many": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar a “{{newName}}”.",
-    "unsureAlone_other": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar a “{{newName}}”."
+    "unsureAlone_other": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar a “{{newName}}”.",
+    "unsureAloneMixed_one": "{{sharedName}}, así que esta referencia puede nombrar a cualquiera de los dos. Márcala para actualizarla.",
+    "unsureAloneMixed_many": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar.",
+    "unsureAloneMixed_other": "{{sharedName}}, así que estas referencias pueden nombrar a cualquiera de los dos. Marca las que quieras actualizar."
   },
   "colorRowsField": {
     "skin": "Piel",
@@ -456,6 +474,7 @@
     "counter": "{{current, number}} / {{total, number}}",
     "noResults": "Sin resultados",
     "skippedChipHit": "Se omitió un chip. Cambia un chip en sus “Opciones del chip”.",
+    "skippedScript": "Omitido: el texto nuevo causaría un error de sintaxis en el script de {{item}}",
     "skippedFieldChip": "Omitido: {{field}} no admite chips",
     "skippedFieldBlueprintChip": "Omitido: {{field}} no admite chips de plantilla",
     "skippedContainsItself": "Omitido: {{item}} no puede contenerse a sí mismo",
@@ -470,6 +489,9 @@
     "replacedRefused_one": "Se omitió {{count, number}} coincidencia donde el texto nuevo no es válido.",
     "replacedRefused_many": "Se omitieron {{count, number}} coincidencias donde el texto nuevo no es válido.",
     "replacedRefused_other": "Se omitieron {{count, number}} coincidencias donde el texto nuevo no es válido.",
+    "replacedBrokeScript_one": "Se omitió {{count, number}} coincidencia que causaría un error de sintaxis en un script.",
+    "replacedBrokeScript_many": "Se omitieron {{count, number}} coincidencias que causarían un error de sintaxis en un script.",
+    "replacedBrokeScript_other": "Se omitieron {{count, number}} coincidencias que causarían un error de sintaxis en un script.",
     "replacedChips_one": "Se omitió {{count, number}} chip. Cambia un chip en sus “Opciones del chip”.",
     "replacedChips_many": "Se omitieron {{count, number}} chips. Cambia un chip en sus “Opciones del chip”.",
     "replacedChips_other": "Se omitieron {{count, number}} chips. Cambia un chip en sus “Opciones del chip”.",
@@ -2314,6 +2336,21 @@
       "blueprintLinked_many": "<name/> se queda en Plantillas, porque <owners/> están vinculados a ella o a algo que contiene. Quita esos vínculos primero.",
       "blueprintLinked_other": "<name/> se queda en Plantillas, porque <owners/> están vinculados a ella o a algo que contiene. Quita esos vínculos primero.",
       "requiredBy": "<name/> se queda fuera de Plantillas, porque <trait/> lo requiere. Quita ese requisito primero.",
+      "requires": {
+        "inBlueprints": "<name/> se queda en Plantillas, porque <trait/> lo requiere. Quita ese requisito primero.",
+        "worldTrait": "<name/> se queda como rasgo del mundo, porque <trait/> lo requiere. Quita ese requisito primero.",
+        "worldGroup": "<name/> se queda como grupo del mundo, porque <trait/> lo requiere. Quita ese requisito primero.",
+        "ownTrait": "<name/> se queda como rasgo de <owner/>, porque <trait/> lo requiere. Quita ese requisito primero.",
+        "ownGroup": "<name/> se queda como grupo de <owner/>, porque <trait/> lo requiere. Quita ese requisito primero."
+      },
+      "requiresFrom": {
+        "inBlueprints": "<name/> se queda en Plantillas, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
+        "blueprints": "<name/> se queda fuera de Plantillas, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
+        "worldTrait": "<name/> se queda como rasgo del mundo, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
+        "worldGroup": "<name/> se queda como grupo del mundo, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
+        "ownTrait": "<name/> se queda como rasgo de <owner/>, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero.",
+        "ownGroup": "<name/> se queda como grupo de <owner/>, porque <trait/> requiere un rasgo de <group/>. Quita ese requisito primero."
+      },
       "readByCode": "<name/> se queda fuera de Plantillas, porque el código de <stat/> lo lee.",
       "customPersonaTopLevel": "<name/> se queda en el nivel superior, porque la persona personalizada no puede ir en un grupo."
     },
@@ -2773,6 +2810,7 @@
     "cannotDraw": "Este navegador no puede dibujar la máscara de clima"
   },
   "worldDetailsManager": {
+    "presetRun": "Este texto viene del ajuste preestablecido {{preset}}. Edítalo en Ajustes → Prompts → {{prompt}}.",
     "status": {
       "used": "Se usa en este mundo",
       "unchecked": "No se usa hasta que lo marques arriba",
@@ -2882,24 +2920,39 @@
     "blueprintLinked_other": "<name/> se queda en Plantillas, porque <owners/> están vinculados a ella o a algo que contiene. Quita esos vínculos primero.",
     "root": "<name/> se queda en el nivel superior, porque la persona personalizada no puede ir en un grupo.",
     "outOfBlueprints": {
+      "requires": "<name/> se queda fuera de Plantillas, porque <other/> la requiere. Quita ese requisito primero.",
       "readByWorld": "<name/> se queda fuera de Plantillas, porque un script del mundo la lee.",
       "change": "<name/> se queda fuera de Plantillas, porque <other/> la cambia. Quita ese cambio de estadística primero.",
       "readBy": "<name/> se queda fuera de Plantillas, porque el código de <other/> la lee.",
       "readByTrait": "<name/> se queda fuera de Plantillas, porque un script de <other/> la lee.",
+      "readByItem": "<name/> se queda fuera de Plantillas, porque un script del objeto <other/> la lee.",
+      "readByEffect": "<name/> se queda fuera de Plantillas, porque un script del efecto <other/> la lee.",
+      "readBySkill": "<name/> se queda fuera de Plantillas, porque un script de la Skill <other/> la lee.",
+      "readByTool": "<name/> se queda fuera de Plantillas, porque un script de la herramienta del mundo <other/> la lee.",
       "reads": "<name/> se queda fuera de Plantillas, porque su código lee <other/>."
     },
     "worldStat": {
+      "requires": "<name/> sigue siendo una estadística del mundo, porque <other/> la requiere. Quita ese requisito primero.",
       "readByWorld": "<name/> sigue siendo una estadística del mundo, porque un script del mundo la lee.",
       "change": "<name/> sigue siendo una estadística del mundo, porque <other/> la cambia. Quita ese cambio de estadística primero.",
       "readBy": "<name/> sigue siendo una estadística del mundo, porque el código de <other/> la lee.",
       "readByTrait": "<name/> sigue siendo una estadística del mundo, porque un script de <other/> la lee.",
+      "readByItem": "<name/> sigue siendo una estadística del mundo, porque un script del objeto <other/> la lee.",
+      "readByEffect": "<name/> sigue siendo una estadística del mundo, porque un script del efecto <other/> la lee.",
+      "readBySkill": "<name/> sigue siendo una estadística del mundo, porque un script de la Skill <other/> la lee.",
+      "readByTool": "<name/> sigue siendo una estadística del mundo, porque un script de la herramienta del mundo <other/> la lee.",
       "reads": "<name/> sigue siendo una estadística del mundo, porque su código lee <other/>."
     },
     "ownerStat": {
+      "requires": "<name/> sigue siendo una estadística de <owner/>, porque <other/> la requiere. Quita ese requisito primero.",
       "readByWorld": "<name/> sigue siendo una estadística de <owner/>, porque un script del mundo la lee.",
       "change": "<name/> sigue siendo una estadística de <owner/>, porque <other/> la cambia. Quita ese cambio de estadística primero.",
       "readBy": "<name/> sigue siendo una estadística de <owner/>, porque el código de <other/> la lee.",
       "readByTrait": "<name/> sigue siendo una estadística de <owner/>, porque un script de <other/> la lee.",
+      "readByItem": "<name/> sigue siendo una estadística de <owner/>, porque un script del objeto <other/> la lee.",
+      "readByEffect": "<name/> sigue siendo una estadística de <owner/>, porque un script del efecto <other/> la lee.",
+      "readBySkill": "<name/> sigue siendo una estadística de <owner/>, porque un script de la Skill <other/> la lee.",
+      "readByTool": "<name/> sigue siendo una estadística de <owner/>, porque un script de la herramienta del mundo <other/> la lee.",
       "reads": "<name/> sigue siendo una estadística de <owner/>, porque su código lee <other/>."
     }
   },
@@ -3547,7 +3600,13 @@
         "not": "{{subject}} requiere {{condition}}, que nombra algo que este mundo ya no tiene",
         "notRow": "{{subject}} requiere {{condition}}, que nombra algo que este mundo ya no tiene, así que {{row}} nunca se cumple",
         "gone": "{{subject}} requiere {{condition}}, que este mundo ya no tiene",
-        "goneRow": "{{subject}} requiere {{condition}}, que este mundo ya no tiene, así que {{row}} nunca se cumple"
+        "goneRow": "{{subject}} requiere {{condition}}, que este mundo ya no tiene, así que {{row}} nunca se cumple",
+        "unheld": "{{subject}} requiere {{condition}}, que nombra un rasgo que su dueño no tiene",
+        "unheldRow": "{{subject}} requiere {{condition}}, que nombra un rasgo que su dueño no tiene, así que {{row}} nunca se cumple",
+        "unheldNot": "{{subject}} requiere {{condition}}, que nombra un rasgo que su dueño no tiene, así que siempre se cumple",
+        "unheldGroup": "{{subject}} requiere {{condition}}, que nombra un grupo del que su dueño no tiene ningún rasgo",
+        "unheldGroupRow": "{{subject}} requiere {{condition}}, que nombra un grupo del que su dueño no tiene ningún rasgo, así que {{row}} nunca se cumple",
+        "unheldGroupNot": "{{subject}} requiere {{condition}}, que nombra un grupo del que su dueño no tiene ningún rasgo, así que siempre se cumple"
       },
       "traitRequirementRowNeverHolds": {
         "summary_one": "{{count, number}} requisito nunca se puede cumplir",
@@ -3609,7 +3668,8 @@
         "worldStat": "{{layer}}, “{{variant}}” requiere {{condition}}, una estadística que este mundo no tiene",
         "worldStatRow": "{{layer}}, “{{variant}}” requiere {{condition}}, una estadística que este mundo no tiene, así que {{row}} nunca se cumple",
         "worldSomething": "{{layer}}, “{{variant}}” requiere {{condition}}, algo que este mundo no tiene",
-        "worldSomethingRow": "{{layer}}, “{{variant}}” requiere {{condition}}, algo que este mundo no tiene, así que {{row}} nunca se cumple"
+        "worldSomethingRow": "{{layer}}, “{{variant}}” requiere {{condition}}, algo que este mundo no tiene, así que {{row}} nunca se cumple",
+        "variantSubject": "{{layer}}, “{{variant}}”"
       },
       "layeredBottomEmpty": {
         "summary_one": "{{count, number}} imagen por capas puede perder la capa inferior",
@@ -4070,6 +4130,10 @@
     "world": "Mundo",
     "thisWorld": "Este mundo",
     "untitled": {
+      "currency": "Moneda",
+      "body": "Cuerpo",
+      "slot": "Ranura",
+      "option": "Opción",
       "location": "Lugar",
       "entity": "Entidad",
       "stat": "Estadística",

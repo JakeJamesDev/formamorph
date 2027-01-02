@@ -5,11 +5,12 @@
  * nothing against a fake.)
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { Entity, Script, Stat, Trait, WorldOverview } from '@/types';
+import type { Condition, Entity, Script, Stat, Trait, WorldOverview } from '@/types';
 import { checkedScriptCount, checkScripts, SCRIPT_EXECUTION, SCRIPT_UNKNOWN_NAME } from './scriptCheck';
 import { editorPromptRun } from '@/lib/editorScriptPrompts';
 import { groupFindings, ruleScripts, type RuleWorld } from './rules';
 import { boxScripts } from '@/test/scriptFixtures';
+import { waitSoon } from '@/test/waitSoon';
 
 const base = (stats: Stat[]): RuleWorld => ({
   worldOverview: { name: 'Sedge Landing', description: '', systemPrompt: 'Narrate the fen.' } as WorldOverview,
@@ -45,11 +46,58 @@ describe('the on-demand script check', () => {
     expect(await checkScripts(world, { opening: { ownerId: null, openingId: 'o1' } })).toEqual([]);
   });
 
+  it('settles a trait over a script’s give before the next script, and fires no switch script', async () => {
+    const world: RuleWorld = {
+      ...base([stat({ id: 'rage', name: 'Rage' })]),
+      entities: [{ id: 'mira', name: 'Mira', persona: true }],
+      items: [{ id: 'gem', name: 'Gem', stackable: false, modifiers: [], equipRequires: [] }],
+      slots: [{ id: 'hand', name: 'Hand' }],
+      bodies: [{ id: 'human', name: 'Human', entries: [{ slotId: 'hand', boxes: [] }], backdrop: { kind: 'plain' }, aspect: 1 }],
+      traits: [{
+        id: 'keen', name: 'Keen', mode: 'alwaysOn', modifiers: [], requires: [{ all: [{ kind: 'item', id: 'gem', status: 'owned', owner: { kind: 'you' } }] }],
+        scripts: [{ id: 'sw', timing: 'switch', code: 'if (trait.enabled) stats.Rage.value = 50;' }],
+      }],
+      scripts: [
+        { id: 'w1', timing: 'after', code: 'items.Gem.give(persona);' },
+        { id: 'w2', timing: 'after', code: 'if (!traits.Keen.enabled || stats.Rage.value === 50) throw new Error("Keen is off, or its switch Script ran");' },
+      ],
+    };
+    expect(await checkScripts(world, { persona: { ref: { source: 'world', entityId: 'mira' } } })).toEqual([]);
+  });
+
   it('runs a move to a location of the world clean, and fails a move to one it lacks', async () => {
     const world = (code: string): RuleWorld => ({ ...base([]), scripts: [{ id: 'w', timing: 'after', code }] });
     expect(await checkScripts(world('if (location.name === "Harbor Steps") location.move("harbor"); clock.advance(5); discover("Tor");'))).toEqual([]);
     const [found] = await checkScripts(world('location.move("Harbor Stairs");'));
     expect(found?.ruleId).toBe(SCRIPT_EXECUTION.id);
+  });
+
+  it('reads an earlier script’s give and Option write in a later script’s gates, as play does', async () => {
+    const needs = (condition: Condition) => [{ all: [condition] }];
+    const world: RuleWorld = {
+      ...base([]),
+      entities: [{ id: 'mira', name: 'Mira', persona: true }],
+      items: [
+        { id: 'gem', name: 'Gem', stackable: false, modifiers: [], equipRequires: [] },
+        {
+          id: 'blade', name: 'Blade', stackable: false, modifiers: [], equipRequires: needs({ kind: 'option', id: 'lit' }),
+          slotRule: { mode: 'either', slotIds: ['hand'] },
+        },
+      ],
+      slots: [{ id: 'hand', name: 'Hand' }],
+      bodies: [{ id: 'human', name: 'Human', entries: [{ slotId: 'hand', boxes: [] }], backdrop: { kind: 'plain' }, aspect: 1 }],
+      traits: [{ id: 'keen', name: 'Keen', modifiers: [], requires: needs({ kind: 'item', id: 'gem', status: 'owned', owner: { kind: 'you' } }) }],
+      options: [{ id: 'lit', name: 'Lit', type: 'boolean', shownToPlayer: false, midGame: false, default: false }],
+      scripts: [
+        { id: 'w1', timing: 'after', code: 'items.Gem.give(persona); items.Blade.give(persona); options.Lit = true;' },
+        {
+          id: 'w2', timing: 'after', code: `if (!traits.Keen.available) throw new Error('item gate');
+            items.Blade.instances[0].equip();`,
+        },
+        { id: 'w3', timing: 'after', code: 'if (!items.Blade.instances[0].equipped) throw new Error("option gate");' },
+      ],
+    };
+    expect(await checkScripts(world, { persona: { ref: { source: 'world', entityId: 'mira' } } })).toEqual([]);
   });
 
   it('reads an earlier script’s give in a later script, and fires no item script (Q38)', async () => {
@@ -123,13 +171,53 @@ describe('the on-demand script check', () => {
       ],
     });
 
-    it('reads the item as unequipped once the write breaks its requirement, and fires no item or switch run', async () => {
+    it('reads the item as unequipped once the write breaks its Requirements, and fires no item or switch run', async () => {
       expect(await checkScripts(world(
         'if (items.Sword.instances[0].equipped) throw new Error("equipped"); if (stats.Seen.value !== 0) throw new Error("fired " + stats.Seen.value);',
       ))).toEqual([]);
       // The control: the same read throws while the Sword is off, so the clean run above did read it.
       const [found] = await checkScripts(world('if (!items.Sword.instances[0].equipped) throw new Error("off");'));
       expect(found?.ruleId).toBe(SCRIPT_EXECUTION.id);
+    });
+
+    /** `world`, with the Sword needing Grip, which the first script lowers. */
+    const gripped = (second: string, timing: 'after' | 'output' = 'after'): RuleWorld => {
+      const made = world(second, timing);
+      return {
+        ...made, stats: [seen, stat({ id: 'grip', name: 'Grip', value: 5 })],
+        items: made.items!.map((item) => (item.id === 'sword' ? { ...item, equipRequires: [{ all: [{ kind: 'stat' as const, id: 'grip', operator: '>=' as const, value: 5, unit: 'raw' as const }] }] } : item)),
+        scripts: [{ id: 'w1', timing, code: 'if (!items.Sword.instances[0].equipped) throw new Error("setup"); stats.Grip.value = 1;' }, { id: 'w2', timing, code: second }],
+      };
+    };
+
+    it.each(['after', 'output'] as const)(
+      'unequips after a %s write that moves no item, when play does (Script Chain Gates Q42)', async (timing) => {
+        const off = 'if (items.Sword.instances[0].equipped) throw new Error("equipped");';
+        const on = 'if (!items.Sword.instances[0].equipped) throw new Error("off");';
+        const [holds, breaks] = timing === 'after' ? [off, on] : [on, off];
+        expect(await checkScripts(gripped(holds, timing))).toEqual([]);
+        expect((await checkScripts(gripped(breaks, timing)))[0]?.ruleId).toBe(SCRIPT_EXECUTION.id);
+      },
+    );
+
+    it.each([
+      { ends: 'keeps the item on when a later call lifts the stat again', lift: 'effects.Frail.remove(entities.Tor);', stays: true },
+      { ends: 'takes the item off when no call lifts the stat', lift: '', stays: false },
+    ])('settles item and Effect calls in call order: $ends', async ({ lift, stays }) => {
+      const read = (on: boolean) => `if (${on ? '!' : ''}items.Sword.instances[0].equipped) throw new Error("sword");`;
+      const checked = async (second: string) => {
+        const made = gripped(second);
+        return checkScripts({
+          ...made, stats: [seen], entities: made.entities.map((tor) => ({ ...tor, stats: [stat({ id: 'grip', name: 'Grip', value: 5 })] })),
+          effects: [{ id: 'frail', name: 'Frail', description: '', duration: { kind: 'permanent' }, modifiers: [{ id: 'f', kind: 'stat', statId: 'grip', facet: 'value', amount: -3 }] }],
+          scripts: [
+            { id: 'w1', timing: 'after', code: `${read(true)} effects.Frail.apply(entities.Tor); items.Charm.give(entities.Tor); ${lift}` },
+            { id: 'w2', timing: 'after', code: second },
+          ],
+        });
+      };
+      expect(await checked(read(stays))).toEqual([]);
+      expect((await checked(read(!stays)))[0]?.ruleId).toBe(SCRIPT_EXECUTION.id);
     });
 
     it('holds a During AI Output write’s unequips for the After batch, as play does (Q36)', async () => {
@@ -653,7 +741,7 @@ describe('the on-demand script check', () => {
       const checking = checkScripts(base([
         stat({ id: 's1', name: 'Mood', scripts: boxScripts({ after: 'if (player.confirm("Drink?")) throw new Error("drank");' }) }),
       ]), { prompts: prompts.host });
-      await vi.waitFor(() => expect(prompts.store.pending()).toHaveLength(1), { timeout: 10_000 });
+      await waitSoon(() => expect(prompts.store.pending()).toHaveLength(1), 10_000);
       prompts.store.answer(prompts.store.pending()[0].id, true);
       expect((await checking).map((f) => f.message)).toEqual(['“Mood · After the AI” throws when it runs, so the stat keeps its manual value']);
     });
@@ -672,7 +760,7 @@ describe('the on-demand script check', () => {
       // The sandbox runs one prompting script at a time, so each prompt opens after the last is answered.
       const askers: (string | undefined)[] = [];
       for (let asked = 0; asked < 4; asked += 1) {
-        await vi.waitFor(() => expect(prompts.store.pending()).toHaveLength(1), { timeout: 10_000 });
+        await waitSoon(() => expect(prompts.store.pending()).toHaveLength(1), 10_000);
         const [{ id, request }] = prompts.store.pending();
         askers.push('asker' in request ? request.asker : undefined);
         prompts.store.answer(id, true);
@@ -686,7 +774,7 @@ describe('the on-demand script check', () => {
       const checking = checkScripts(base([
         stat({ id: 's1', name: 'Mood', scripts: boxScripts({ after: 'player.confirm("Drink?"); return 1;' }) }),
       ]), { prompts: prompts.host });
-      await vi.waitFor(() => expect(prompts.store.pending()).toHaveLength(1), { timeout: 10_000 });
+      await waitSoon(() => expect(prompts.store.pending()).toHaveLength(1), 10_000);
       prompts.store.cancel(prompts.store.pending()[0].id);
       expect((await checking).map((f) => f.message)).toEqual([
         '“Mood · After the AI” asked the player and the prompt was closed, so the run’s writes are ignored',

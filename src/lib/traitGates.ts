@@ -1,9 +1,9 @@
-// Trait gates: what a requirement list unlocks, and what a selection settles to. Every owner gates on its
+// Trait gates: what Requirements unlock, and what a selection settles to. Every owner gates on its
 // own active set. A Condition reads the owner it names when that owner holds the target, else global scope
 // for a global target (Q10, Q29).
 
 import type {
-  Daypart, ItemInstance, ItemRequirement, OptionRequirement, PersonaRef, RequirementOwner, StatComparison, StatRequirement, TimeRequirement, Trait, TraitGroup, TraitRequirement, TraitRequirementRow, WeatherKind, WeatherRequirement, OpeningRequirement,
+  Daypart, ItemInstance, ItemCondition, OptionCondition, PersonaRef, ConditionOwner, StatComparison, StatCondition, TimeCondition, Trait, TraitGroup, Condition, Requirement, WeatherKind, WeatherCondition, OpeningCondition,
   SlotRule, ValuedWorldOption, WorldOption, WorldOptionValues,
 } from '@/types';
 import { DAYPARTS, OPENING_DAYPART } from './gameClock';
@@ -16,7 +16,7 @@ import { defaultPicks, exclusiveSiblings, isAlwaysOn, isHidden, traitOrderIndex 
 // The generic tree, not traitTree: that module reads the owner resolver, which reads this one.
 import { buildTree, flattenTree } from './groupTree';
 import { blueprintsSubtreeIds } from './blueprintGroups';
-import { conditionsOf, rowsHold } from './requirementRows';
+import { conditionsOf, requirementsHold } from './requirements';
 import { optionDefault, optionValue, valuedOptions } from './worldOptions';
 import { faceName, isUnidentified, itemHasUnidentifiedFace, stateKey, stateTextKey } from './items';
 import { partOf, playedEntityIds, scoped, scopedEntries, scopeKey, withPart, type OwnerId, type Scoped } from './scope';
@@ -61,7 +61,7 @@ function perScopeOf<T, H extends { id: OwnerId }>(scopes: Iterable<H>, fn: (scop
   return { global, owners };
 }
 
-/** A world entity a "playing as" requirement can name. */
+/** A world entity a "playing as" Condition can name. */
 export interface GateEntity {
   id: string;
   name: string;
@@ -133,10 +133,10 @@ export interface GateInput {
    *  offers none and no listed key reads as missing. */
   openings?: readonly OpeningPickGroup[];
   entities: readonly GateEntity[];
-  /** Entity id → name, for entities this input does not hold. A lock line can name them; no Condition reads them. */
-  knownNames?: ReadonlyMap<string, string>;
+  /** Owners a lock line can name, with their traits and groups, though this input may not hold them. No Condition reads them. */
+  knownOwners?: readonly GateOwner[];
   persona: PersonaRef;
-  /** Every world trait and group a requirement can name, whether or not a present owner holds it. Absent,
+  /** Every world trait and group a Condition can name, whether or not a present owner holds it. Absent,
    *  only the owners' items resolve. */
   originals?: { traits: readonly Trait[]; groups: readonly TraitGroup[] };
   /** Every Item Instance in play, hidden ones included (Q63). Absent, no one owns anything. */
@@ -165,20 +165,20 @@ export interface ConditionState {
   hidden: boolean;
 }
 
-/** One Requirement Row's state: it holds when every Condition in it holds. */
-export interface RowState {
+/** One Requirement's state: it holds when every Condition in it holds. */
+export interface RequirementState {
   holds: boolean;
   conditions: ConditionState[];
 }
 
 export interface GateState {
   unlocked: boolean;
-  /** Every row in authored order. Empty for an ungated trait. */
-  rows: RowState[];
+  /** Every Requirement in authored order. Empty for an ungated trait. */
+  requirements: RequirementState[];
 }
 
-/** Every Condition's state across the gate's rows, in authored order. */
-export const gateConditions = (gate: GateState): ConditionState[] => gate.rows.flatMap((row) => row.conditions);
+/** Every Condition's state across the gate's Requirements, in authored order. */
+export const gateConditions = (gate: GateState): ConditionState[] => gate.requirements.flatMap((requirement) => requirement.conditions);
 
 /** Trait id → a scope's gate on the trait, for global scope and each entity owner. */
 export type GateStates = Scoped<ReadonlyMap<string, GateState>>;
@@ -209,42 +209,42 @@ export const gateTreeOf = (input: Pick<GateInput, 'global' | 'owners'>, ownerId:
 export const shownRefs = (input: Pick<GateInput, 'global' | 'owners'>, refs: readonly GateTraitRef[]): GateTraitRef[] =>
   refs.filter((ref) => !gateTreeOf(input, ref.ownerId)?.traits.some((t) => t.id === ref.traitId && isHidden(t)));
 
-/** The owner a requirement names; absent for the same owner, "playing as" and an Option. */
-export const requirementOwnerOf = (req: TraitRequirement): RequirementOwner | undefined =>
-  (req.kind === 'playingAs' || req.kind === 'option' ? undefined : req.owner);
+/** The owner a Condition names; absent for the same owner, "playing as" and an Option. */
+export const conditionOwnerOf = (condition: Condition): ConditionOwner | undefined =>
+  (condition.kind === 'playingAs' || condition.kind === 'option' ? undefined : condition.owner);
 
-/** One key per owner choice, so two requirements compare by it. */
-export const requirementOwnerKey = (owner?: RequirementOwner): string =>
+/** One key per owner choice, so two Conditions compare by it. */
+export const conditionOwnerKey = (owner?: ConditionOwner): string =>
   // eslint-disable-next-line i18next/no-literal-string -- owner keys
   (owner === undefined ? 'same' : owner.kind === 'you' ? 'you' : `entity:${owner.id}`);
 
 /** The State word an item Condition requires as stacking compares it: trimmed and lower case, empty for none (Q31). */
-const itemStateKey = (req: ItemRequirement): string => stateTextKey(req.state);
+const itemStateKey = (condition: ItemCondition): string => stateTextKey(condition.state);
 
 /** The dayparts a time Condition holds in, Not folded in. An empty list holds in none, Not or not. */
-export const heldDayparts = (req: TimeRequirement): Daypart[] =>
-  (req.dayparts.length ? DAYPARTS.filter((d) => req.dayparts.includes(d) !== !!req.not) : []);
+export const heldDayparts = (condition: TimeCondition): Daypart[] =>
+  (condition.dayparts.length ? DAYPARTS.filter((d) => condition.dayparts.includes(d) !== !!condition.not) : []);
 
 /** The kinds a weather Condition holds under, Not folded in over every kind. An empty list holds under none. */
-export const heldWeatherKinds = (req: WeatherRequirement): WeatherKind[] =>
-  (req.kinds.length ? ALL_WEATHER_KINDS.filter((k) => req.kinds.includes(k) !== !!req.not) : []);
+export const heldWeatherKinds = (condition: WeatherCondition): WeatherKind[] =>
+  (condition.kinds.length ? ALL_WEATHER_KINDS.filter((k) => condition.kinds.includes(k) !== !!condition.not) : []);
 
-const sameKinds = (a: WeatherRequirement, b: WeatherRequirement): boolean => heldWeatherKinds(a).join() === heldWeatherKinds(b).join();
+const sameKinds = (a: WeatherCondition, b: WeatherCondition): boolean => heldWeatherKinds(a).join() === heldWeatherKinds(b).join();
 
 /** Whether the Drawn Opening `drawn` is one of the Condition's Openings, Not folded in. An empty list holds never. */
-export const openingHolds = (req: OpeningRequirement, drawn: OpeningKey | null | undefined): boolean =>
-  req.openings.length > 0 && req.openings.some((key) => isDrawnOpening(key, drawn)) !== !!req.not;
+export const openingHolds = (condition: OpeningCondition, drawn: OpeningKey | null | undefined): boolean =>
+  condition.openings.length > 0 && condition.openings.some((key) => isDrawnOpening(key, drawn)) !== !!condition.not;
 
 /** Whether two Opening Conditions list the same Openings, in any order. */
-const sameOpenings = (a: OpeningRequirement, b: OpeningRequirement): boolean =>
+const sameOpenings = (a: OpeningCondition, b: OpeningCondition): boolean =>
   a.openings.length === b.openings.length && a.openings.every((key) => b.openings.some((other) => openingKeyId(key) === openingKeyId(other)));
 
-const sameDayparts = (a: TimeRequirement, b: TimeRequirement): boolean => heldDayparts(a).join() === heldDayparts(b).join();
+const sameDayparts = (a: TimeCondition, b: TimeCondition): boolean => heldDayparts(a).join() === heldDayparts(b).join();
 
-/** Whether two requirements add the same gate: the same target under the same owner, both plain or both Not,
+/** Whether two Conditions add the same gate: the same target under the same owner, both plain or both Not,
  *  for a stat the same comparison, and for a time or weather the same held set, however Not writes it. */
-export const sameRequirement = (a: TraitRequirement, b: TraitRequirement): boolean =>
-  a.kind === b.kind && a.id === b.id && requirementOwnerKey(requirementOwnerOf(a)) === requirementOwnerKey(requirementOwnerOf(b))
+export const sameCondition = (a: Condition, b: Condition): boolean =>
+  a.kind === b.kind && a.id === b.id && conditionOwnerKey(conditionOwnerOf(a)) === conditionOwnerKey(conditionOwnerOf(b))
   && (a.kind === 'time' || a.kind === 'weather' || !a.not === !b.not)
   && (a.kind !== 'stat' || (b.kind === 'stat' && a.operator === b.operator && a.value === b.value && a.unit === b.unit))
   && (a.kind !== 'item' || (b.kind === 'item' && a.status === b.status && itemStateKey(a) === itemStateKey(b) && a.identity === b.identity))
@@ -275,7 +275,7 @@ interface OwnerIndex {
   rivals: Map<string, Set<string>>;
 }
 
-/** Lookups built once per input: each owner's tree, every name a requirement can read, and the player set. */
+/** Lookups built once per input: each owner's tree, every name a Condition can read, and the player set. */
 function index(input: GateInput) {
   const owners = new Map<OwnerId, OwnerIndex>();
   const traitNames = new Map<string, string>();
@@ -309,52 +309,57 @@ function index(input: GateInput) {
     const rivals = new Map(owner.traits.map((t) => [t.id, new Set(exclusiveSiblings(t, owner.traits, owner.groups))]));
     owners.set(owner.id, { owner, traits, groups, below, rivals });
   }
+  const known = {
+    owner: new Map(input.knownOwners?.map((owner) => [owner.id, owner.name])),
+    trait: new Map(input.knownOwners?.flatMap((owner) => owner.traits).map((trait) => [trait.id, trait])),
+    group: new Map(input.knownOwners?.flatMap((owner) => owner.groups).map((group) => [group.id, group])),
+  };
   const entities = new Map(input.entities.map((entity) => [entity.id, entity]));
   const played = playedEntityIds(input.persona, input.entities);
   // Picks move values, never which stats exist, so any set names them.
   const stats = input.stats ?? input.statsOf?.(NO_ACTIVE);
   const global = globalItems(input);
-  const holds = (ownerId: OwnerId, req: Targeted): boolean => (req.kind === 'item' ? false
-    : req.kind === 'stat' ? !!statsIn(stats, ownerId)?.[req.id]
-    : !!owners.get(ownerId)?.[req.kind === 'trait' ? 'traits' : 'groups'].has(req.id));
-  const isGlobal = (req: Targeted): boolean => (req.kind === 'item' ? false : req.kind === 'stat' ? !!stats?.global[req.id]
-    : (req.kind === 'trait' ? global.traits : global.groups).has(req.id));
+  const holds = (ownerId: OwnerId, condition: Targeted): boolean => (condition.kind === 'item' ? false
+    : condition.kind === 'stat' ? !!statsIn(stats, ownerId)?.[condition.id]
+    : !!owners.get(ownerId)?.[condition.kind === 'trait' ? 'traits' : 'groups'].has(condition.id));
+  const isGlobal = (condition: Targeted): boolean => (condition.kind === 'item' ? false : condition.kind === 'stat' ? !!stats?.global[condition.id]
+    : (condition.kind === 'trait' ? global.traits : global.groups).has(condition.id));
   /** The scopes a Condition on `from` reads: those it names (the host for Same Owner, the played entities
    *  for You) when one holds the target; else global scope for a global target (Q10, Q29); else the named
    *  ones. */
-  const ownerSet = (req: Targeted, from: GateScopeTree): ReadonlySet<OwnerId> => {
-    const named: OwnerId[] = req.owner === undefined ? [from.id] : req.owner.kind === 'you' ? played : [req.owner.id];
-    if (named.some((id) => holds(id, req)) || !isGlobal(req)) return new Set(named);
+  const ownerSet = (condition: Targeted, from: GateScopeTree): ReadonlySet<OwnerId> => {
+    const named: OwnerId[] = condition.owner === undefined ? [from.id] : condition.owner.kind === 'you' ? played : [condition.owner.id];
+    if (named.some((id) => holds(id, condition)) || !isGlobal(condition)) return new Set(named);
     return new Set([null]);
   };
   const traitsBelow = (set: ReadonlySet<OwnerId>, groupId: string): string[] =>
     [...set].flatMap((ownerId) => owners.get(ownerId)?.below.get(groupId) ?? []);
   const itemNames = new Map((input.worldItems ?? []).map((item) => [item.id, item.name]));
   /** The instances of the item an item Condition on `from` names, held by its owner. */
-  const instancesOf = (req: ItemRequirement, from: GateScopeTree): ItemInstance[] => {
-    const owner: RequirementOwner = req.owner ?? (from.id === null ? { kind: 'you' } : { kind: 'entity', id: from.id });
+  const instancesOf = (condition: ItemCondition, from: GateScopeTree): ItemInstance[] => {
+    const owner: ConditionOwner = condition.owner ?? (from.id === null ? { kind: 'you' } : { kind: 'entity', id: from.id });
     const ids = owner.kind === 'you' ? played : [owner.id];
     const you = owner.kind === 'you' || ids.some((id) => played.includes(id));
-    return (input.itemInstances ?? []).filter((instance) => instance.item.kind === 'item' && instance.item.itemId === req.id && instance.quantity > 0
+    return (input.itemInstances ?? []).filter((instance) => instance.item.kind === 'item' && instance.item.itemId === condition.id && instance.quantity > 0
       && (instance.where.kind === 'you' ? you : instance.where.kind === 'entity' && ids.includes(instance.where.id)));
   };
   /** Whether an item Condition on `from` holds before Not: one instance of its owner matches the status, the State
    *  word and the identity together. An owner-less one on global scope reads the persona (Q88); a played entity
    *  reads the instances of `you` (Q54, Q90). */
-  const itemHeld = (req: ItemRequirement, from: GateScopeTree, visibleOnly = false): boolean => {
-    const state = itemStateKey(req);
-    return instancesOf(req, from).some((instance) => (!visibleOnly || instance.visibility === 'visible') && (req.status === 'owned' || !!instance.equipped)
+  const itemHeld = (condition: ItemCondition, from: GateScopeTree, visibleOnly = false): boolean => {
+    const state = itemStateKey(condition);
+    return instancesOf(condition, from).some((instance) => (!visibleOnly || instance.visibility === 'visible') && (condition.status === 'owned' || !!instance.equipped)
       && (!state || stateKey(instance) === state)
-      && (req.identity === undefined || isUnidentified(instance) === (req.identity === 'unidentified')));
+      && (condition.identity === undefined || isUnidentified(instance) === (condition.identity === 'unidentified')));
   };
   const worldItem = new Map((input.worldItems ?? []).map((item) => [item.id, item]));
   /** The name the player's text gives a required item: its unidentified face while its owner holds no visible
    *  identified instance (Q45). `from` absent, the owner is unknown and the true name reads. */
-  const itemNameFor = (req: ItemRequirement, from?: GateScopeTree): string | undefined => {
-    const item = worldItem.get(req.id);
+  const itemNameFor = (condition: ItemCondition, from?: GateScopeTree): string | undefined => {
+    const item = worldItem.get(condition.id);
     if (!item) return undefined;
     const showUnidentified = input.reader === 'player' && from && itemHasUnidentifiedFace(item)
-      && !instancesOf(req, from).some((instance) => instance.visibility === 'visible' && !isUnidentified(instance));
+      && !instancesOf(condition, from).some((instance) => instance.visibility === 'visible' && !isUnidentified(instance));
     return faceName(item, !!showUnidentified);
   };
   const statNames = new Map<string, string>();
@@ -365,40 +370,56 @@ function index(input: GateInput) {
   const worldTree = input.originals ?? input.global;
   const inWorld = { trait: new Set(worldTree.traits.map((t) => t.id)), group: new Set(worldTree.groups.map((g) => g.id)) };
   /** Whether a Condition's target is a Blueprint trait, group or stat: one only entities that link it hold. */
-  const isBlueprint = (req: Targeted): boolean => {
-    if (req.kind === 'item' || isGlobal(req)) return false;
-    return req.kind === 'stat' ? !!input.blueprintStats?.[req.id] : inWorld[req.kind].has(req.id);
+  const isBlueprint = (condition: Targeted): boolean => {
+    if (condition.kind === 'item' || isGlobal(condition)) return false;
+    return condition.kind === 'stat' ? !!input.blueprintStats?.[condition.id] : inWorld[condition.kind].has(condition.id);
   };
   /** The stat a stat Condition on `host`'s gate reads in `read`: the first scope of the id in its owner set. Null when
    *  no scope in the set has it. */
-  const statOf = (req: StatRequirement, host: Located<{ id: string }>, read: GateStats | undefined = stats): GateStat | null => {
-    for (const ownerId of ownerSet(req, host.owner)) {
-      const stat = statsIn(read, ownerId)?.[req.id];
+  const statOf = (condition: StatCondition, host: Located<{ id: string }>, read: GateStats | undefined = stats): GateStat | null => {
+    for (const ownerId of ownerSet(condition, host.owner)) {
+      const stat = statsIn(read, ownerId)?.[condition.id];
       if (stat) return stat;
     }
     // A Blueprint trait's own gate reads its stat with no owner, though no scope on it holds one.
-    const own = host.owner.id === null && req.owner === undefined && inWorld.trait.has(host.item.id) && !global.traits.has(host.item.id);
-    return (own && isBlueprint(req) && input.blueprintStats?.[req.id]) || null;
+    const own = host.owner.id === null && condition.owner === undefined && inWorld.trait.has(host.item.id) && !global.traits.has(host.item.id);
+    return (own && isBlueprint(condition) && input.blueprintStats?.[condition.id]) || null;
   };
   /** Whether no scope holds stat `id`: a Blueprint stat no entity links. */
   const unlinkedStat = (id: string): boolean => !!input.blueprintStats?.[id] && !(stats && scopedEntries(stats).some(([, set]) => id in set));
   const options = new Map(valuedOptions(input.worldOptions).map((option) => [option.id, option]));
   return {
-    owners, traitNames, groupNames, hiddenTraits, statNames, entities, global, isGlobal, isBlueprint, unlinkedStat, ownerSet, traitsBelow, statOf, itemNames, itemNameFor, itemHeld, persona: input.persona, knownNames: input.knownNames, played, reader: input.reader, globalTree: globalScopeTree(input.global),
+    owners, traitNames, groupNames, hiddenTraits, statNames, entities, global, isGlobal, isBlueprint, unlinkedStat, ownerSet, traitsBelow, statOf, itemNames, itemNameFor, itemHeld, persona: input.persona, known, played, reader: input.reader, globalTree: globalScopeTree(input.global),
     daypart: input.daypart ?? OPENING_DAYPART, weather: input.weather ?? 'clear', options, optionValues: input.optionValues,
     opening: input.opening ?? null, openingLabels: input.openings && openingLabelMap(input.openings),
   };
 }
 
 /** A Condition that names a trait, a group or a stat. */
-type Targeted = Exclude<TraitRequirement, { kind: 'playingAs' } | TimeRequirement | WeatherRequirement | OpeningRequirement | OptionRequirement>;
+type Targeted = Exclude<Condition, { kind: 'playingAs' } | TimeCondition | WeatherCondition | OpeningCondition | OptionCondition>;
 
 /** A Condition whose target is a trait, a group or a persona: one an active set or the persona decides. */
-type Switched = Exclude<TraitRequirement, StatRequirement | TimeRequirement | WeatherRequirement | OpeningRequirement | ItemRequirement | OptionRequirement>;
+type Switched = Exclude<Condition, StatCondition | TimeCondition | WeatherCondition | OpeningCondition | ItemCondition | OptionCondition>;
+
+/** A Condition whose target an owner holds or lacks. */
+export type ReadableCondition = Exclude<Targeted, ItemCondition>;
+
+/** Whether `reader` can read what a Condition names: on the entity it names, else the reader, else the world's own
+ *  outside Blueprints (Gate List D7). A trait group counts while it holds a trait. */
+export function targetReader(input: GateInput): (condition: ReadableCondition, reader: OwnerId) => boolean {
+  const idx = index(input);
+  const holds = (ownerId: OwnerId, condition: ReadableCondition): boolean => (condition.kind === 'stat' ? !!statsIn(input.stats, ownerId)?.[condition.id]
+    : condition.kind === 'trait' ? !!idx.owners.get(ownerId)?.traits.has(condition.id)
+      : !!idx.owners.get(ownerId)?.below.get(condition.id)?.length);
+  return (condition, reader) => {
+    const named = condition.owner?.kind === 'entity' ? condition.owner.id : reader;
+    return (named !== null && holds(named, condition)) || (idx.isGlobal(condition) && holds(null, condition));
+  };
+}
 
 /** A Condition that reads no active set: its Not evaluates directly, never through a target that resolves. */
-const readsNoSet = (req: TraitRequirement): boolean =>
-  req.kind === 'stat' || req.kind === 'item' || req.kind === 'option' || req.kind === 'time' || req.kind === 'weather' || req.kind === 'opening';
+const readsNoSet = (condition: Condition): boolean =>
+  condition.kind === 'stat' || condition.kind === 'item' || condition.kind === 'option' || condition.kind === 'time' || condition.kind === 'weather' || condition.kind === 'opening';
 
 /** The global traits and groups: the world's own, outside Blueprints. Read from the originals, else from the
  *  global tree. */
@@ -465,19 +486,19 @@ const activeSets = (input: GateInput): ActiveIn => {
 
 /** Whether a Condition's target is on for `trait`. The trait itself and its exclusive siblings in its own tree
  *  never count (Q26); another owner's instance of a sibling does. */
-function targetOn(req: Switched, trait: Located<{ id: string }>, activeIn: ActiveIn, idx: Index): boolean {
-  if (req.kind === 'playingAs') return idx.persona.source === 'world' && idx.persona.entityId === req.id;
-  const set = idx.ownerSet(req, trait.owner);
+function targetOn(condition: Switched, trait: Located<{ id: string }>, activeIn: ActiveIn, idx: Index): boolean {
+  if (condition.kind === 'playingAs') return idx.persona.source === 'world' && idx.persona.entityId === condition.id;
+  const set = idx.ownerSet(condition, trait.owner);
   const rivals = idx.owners.get(trait.owner.id)?.rivals.get(trait.item.id);
   const own = (id: string) => id === trait.item.id || !!rivals?.has(id);
   const counts = (id: string) => [...set].some((ownerId) => !(ownerId === trait.owner.id && own(id)) && activeIn(ownerId, id));
-  if (req.kind === 'trait') return counts(req.id);
-  return idx.traitsBelow(set, req.id).some(counts);
+  if (condition.kind === 'trait') return counts(condition.id);
+  return idx.traitsBelow(set, condition.id).some(counts);
 }
 
 /** Where a stat reads on a stat Condition's scale: its value, or its share of min→max with a zero span at 0%
  *  (Q22). */
-const statReading = (stat: GateStat, unit: StatRequirement['unit']): number => {
+const statReading = (stat: GateStat, unit: StatCondition['unit']): number => {
   if (unit === 'raw') return stat.value;
   const span = stat.max - stat.min;
   return span === 0 ? 0 : ((stat.value - stat.min) / span) * 100;
@@ -485,7 +506,7 @@ const statReading = (stat: GateStat, unit: StatRequirement['unit']): number => {
 
 /** Whether `reading` compares to `value` as `operator` says. Equality reads the rounded number the stat bar
  *  shows. */
-function compares(reading: number, operator: StatRequirement['operator'], value: number): boolean {
+function compares(reading: number, operator: StatCondition['operator'], value: number): boolean {
   switch (operator) {
     case '>': return reading > value;
     case '<': return reading < value;
@@ -498,26 +519,26 @@ function compares(reading: number, operator: StatRequirement['operator'], value:
 
 /** Whether a stat Condition on `host`'s gate holds: its stat resolves and is not inert, and it compares, or fails to
  *  under Not. */
-function statHolds(req: StatRequirement, host: Located<{ id: string }>, idx: Index, read?: GateStats): boolean {
-  const stat = idx.statOf(req, host, read);
+function statHolds(condition: StatCondition, host: Located<{ id: string }>, idx: Index, read?: GateStats): boolean {
+  const stat = idx.statOf(condition, host, read);
   if (!stat || stat.inert) return false;
-  return compares(statReading(stat, req.unit), req.operator, req.value) !== !!req.not;
+  return compares(statReading(stat, condition.unit), condition.operator, condition.value) !== !!condition.not;
 }
 
 /** The Option an Option Condition names, when its fields fit the Option's type and its value exists. */
-function fittedOption(req: OptionRequirement, idx: Index): ValuedWorldOption | null {
-  const option = idx.options.get(req.id);
+function fittedOption(condition: OptionCondition, idx: Index): ValuedWorldOption | null {
+  const option = idx.options.get(condition.id);
   if (!option) return null;
   switch (option.type) {
-    case 'choice': return req.operator === undefined && !!req.valueId && option.values.some((v) => v.id === req.valueId) ? option : null;
-    case 'boolean': return req.operator === undefined && req.valueId === undefined ? option : null;
-    case 'number': return req.operator !== undefined && typeof req.value === 'number' && !req.not && req.valueId === undefined ? option : null;
+    case 'choice': return condition.operator === undefined && !!condition.valueId && option.values.some((v) => v.id === condition.valueId) ? option : null;
+    case 'boolean': return condition.operator === undefined && condition.valueId === undefined ? option : null;
+    case 'number': return condition.operator !== undefined && typeof condition.value === 'number' && !condition.not && condition.valueId === undefined ? option : null;
   }
 }
 
 /** Whether no value of one Option meets both Conditions: a choice's two plain values, or one value or boolean
  *  both plain and Not. Number comparisons are left alone, as a stat's are. */
-const optionsClash = (a: OptionRequirement, b: OptionRequirement): boolean => {
+const optionsClash = (a: OptionCondition, b: OptionCondition): boolean => {
   if (a.id !== b.id || a.operator !== undefined || b.operator !== undefined) return false;
   if (a.valueId !== b.valueId) return !a.not && !b.not && a.valueId !== undefined && b.valueId !== undefined;
   return !a.not !== !b.not;
@@ -525,75 +546,75 @@ const optionsClash = (a: OptionRequirement, b: OptionRequirement): boolean => {
 
 /** Whether an Option Condition holds: a choice holds its value and a boolean is on, Not flipping either; a
  *  number compares. An unfitted one never holds. */
-function optionHolds(req: OptionRequirement, idx: Index): boolean {
-  const option = fittedOption(req, idx);
+function optionHolds(condition: OptionCondition, idx: Index): boolean {
+  const option = fittedOption(condition, idx);
   if (!option) return false;
   const value = optionValue(option, idx.optionValues);
-  if (option.type === 'number') return compares(Number(value), req.operator!, req.value!);
-  return (option.type === 'choice' ? value === req.valueId : value === true) !== !!req.not;
+  if (option.type === 'number') return compares(Number(value), condition.operator!, condition.value!);
+  return (option.type === 'choice' ? value === condition.valueId : value === true) !== !!condition.not;
 }
 
 /** Whether one Condition holds for `trait` against `activeIn`, a stat one in `read`: its target is on, or off
  *  under Not. */
-function requirementHolds(req: TraitRequirement, trait: Located<{ id: string }>, activeIn: ActiveIn, idx: Index, read?: GateStats): boolean {
-  if (req.kind === 'stat') return statHolds(req, trait, idx, read);
-  if (req.kind === 'option') return optionHolds(req, idx);
-  if (req.kind === 'time') return heldDayparts(req).includes(idx.daypart);
-  if (req.kind === 'weather') return heldWeatherKinds(req).includes(idx.weather);
-  if (req.kind === 'opening') return openingHolds(req, idx.opening);
+function conditionHolds(condition: Condition, trait: Located<{ id: string }>, activeIn: ActiveIn, idx: Index, read?: GateStats): boolean {
+  if (condition.kind === 'stat') return statHolds(condition, trait, idx, read);
+  if (condition.kind === 'option') return optionHolds(condition, idx);
+  if (condition.kind === 'time') return heldDayparts(condition).includes(idx.daypart);
+  if (condition.kind === 'weather') return heldWeatherKinds(condition).includes(idx.weather);
+  if (condition.kind === 'opening') return openingHolds(condition, idx.opening);
   // Like a stat, an item that is gone or an owner that is gone never holds, Not included.
-  if (req.kind === 'item') {
-    return idx.itemNames.has(req.id) && (!req.owner || !ownerGone(req.owner, idx))
-      && idx.itemHeld(req, trait.owner) !== !!req.not;
+  if (condition.kind === 'item') {
+    return idx.itemNames.has(condition.id) && (!condition.owner || !ownerGone(condition.owner, idx))
+      && idx.itemHeld(condition, trait.owner) !== !!condition.not;
   }
-  return req.not ? !targetOn(req, trait, activeIn, idx) : targetOn(req, trait, activeIn, idx);
+  return condition.not ? !targetOn(condition, trait, activeIn, idx) : targetOn(condition, trait, activeIn, idx);
 }
 
 /** The Condition test for positive growth: every Not Condition on a target that exists holds, so growth stays
  *  monotone and a Condition whose target is gone never holds (Q27). A stat Condition reads no active set, so
  *  it evaluates directly. */
-const growthHolds = (trait: Located<Trait>, activeIn: ActiveIn, idx: Index, read?: () => GateStats | undefined) => (req: TraitRequirement): boolean =>
-  (req.not && !readsNoSet(req) ? resolves(req as Switched, idx) : requirementHolds(req, trait, activeIn, idx, req.kind === 'stat' ? read?.() : undefined));
+const growthHolds = (trait: Located<Trait>, activeIn: ActiveIn, idx: Index, read?: () => GateStats | undefined) => (condition: Condition): boolean =>
+  (condition.not && !readsNoSet(condition) ? resolves(condition as Switched, idx) : conditionHolds(condition, trait, activeIn, idx, condition.kind === 'stat' ? read?.() : undefined));
 
 /** A named owner's name, undefined when the entity is gone. */
 const entityName = (id: string, idx: Index): string | undefined => idx.entities.get(id)?.name ?? idx.owners.get(id)?.owner.name;
 
 /** Whether the owner a Condition names is gone. The persona owner never is. */
-const ownerGone = (owner: RequirementOwner, idx: Index): boolean => owner.kind !== 'you' && entityName(owner.id, idx) === undefined;
+const ownerGone = (owner: ConditionOwner, idx: Index): boolean => owner.kind !== 'you' && entityName(owner.id, idx) === undefined;
 
 /** Whether a Condition's target, and its named owner, still exist. A global target's owner is inert (Q10). */
-function resolves(req: Switched, idx: Index): boolean {
-  if (req.kind === 'playingAs') return idx.entities.has(req.id);
-  const target = req.kind === 'trait' ? idx.traitNames.has(req.id) : idx.groupNames.has(req.id);
-  return target && (!req.owner || idx.isGlobal(req) || !ownerGone(req.owner, idx));
+function resolves(condition: Switched, idx: Index): boolean {
+  if (condition.kind === 'playingAs') return idx.entities.has(condition.id);
+  const target = condition.kind === 'trait' ? idx.traitNames.has(condition.id) : idx.groupNames.has(condition.id);
+  return target && (!condition.owner || idx.isGlobal(condition) || !ownerGone(condition.owner, idx));
 }
 
 /** A time Condition's dayparts joined by "or", starting after a daypart it leaves out, so a stretch across
  *  midnight reads in order: "evening or night". */
-function daypartsInOrder(req: TimeRequirement, nameOf: (part: Daypart) => string, locale?: string): string {
-  const on = (i: number) => req.dayparts.includes(DAYPARTS[(i + DAYPARTS.length) % DAYPARTS.length]);
+function daypartsInOrder(condition: TimeCondition, nameOf: (part: Daypart) => string, locale?: string): string {
+  const on = (i: number) => condition.dayparts.includes(DAYPARTS[(i + DAYPARTS.length) % DAYPARTS.length]);
   const start = Math.max(0, DAYPARTS.findIndex((_, i) => on(i) && !on(i - 1)));
-  const ordered = [...DAYPARTS.slice(start), ...DAYPARTS.slice(0, start)].filter((d) => req.dayparts.includes(d));
+  const ordered = [...DAYPARTS.slice(start), ...DAYPARTS.slice(0, start)].filter((d) => condition.dayparts.includes(d));
   return formatList(ordered.map(nameOf), 'disjunction', locale);
 }
 
 /** Whether a Condition names something the world lacks, or leaves a part unpicked. */
-function isUnresolved(req: TraitRequirement, idx: Index): boolean {
-  switch (req.kind) {
-    case 'time': return !req.dayparts.length;
-    case 'weather': return !req.kinds.length;
+function isUnresolved(condition: Condition, idx: Index): boolean {
+  switch (condition.kind) {
+    case 'time': return !condition.dayparts.length;
+    case 'weather': return !condition.kinds.length;
     case 'opening': {
       const labels = idx.openingLabels;
-      return !req.openings.length || (!!labels && req.openings.some((key) => !labels.has(openingKeyId(key))));
+      return !condition.openings.length || (!!labels && condition.openings.some((key) => !labels.has(openingKeyId(key))));
     }
-    case 'option': return !fittedOption(req, idx);
-    case 'playingAs': return !idx.entities.has(req.id);
+    case 'option': return !fittedOption(condition, idx);
+    case 'playingAs': return !idx.entities.has(condition.id);
     default: {
-      const missing = req.kind === 'item' ? !idx.itemNames.has(req.id)
-        : req.kind === 'trait' ? !idx.traitNames.has(req.id)
-          : req.kind === 'group' ? !idx.groupNames.has(req.id)
-            : !idx.statNames.has(req.id);
-      return missing || (!!req.owner && ownerGone(req.owner, idx) && !idx.isGlobal(req));
+      const missing = condition.kind === 'item' ? !idx.itemNames.has(condition.id)
+        : condition.kind === 'trait' ? !idx.traitNames.has(condition.id)
+          : condition.kind === 'group' ? !idx.groupNames.has(condition.id)
+            : !idx.statNames.has(condition.id);
+      return missing || (!!condition.owner && ownerGone(condition.owner, idx) && !idx.isGlobal(condition));
     }
   }
 }
@@ -656,7 +677,7 @@ export function conditionClauses(input: Omit<GateInput, 'active' | 'persona'> & 
   return clausesOf(index({ ...input, active: NO_ACTIVE, persona: input.persona ?? { source: 'none' } }), text);
 }
 
-type ClauseReader = (req: TraitRequirement, view?: ClauseView) => ClausePart[];
+type ClauseReader = (condition: Condition, view?: ClauseView) => ClausePart[];
 
 const fixedReaders = new WeakMap<Index, ClauseReader>();
 const uiReaders = new WeakMap<Index, ClauseReader>();
@@ -687,21 +708,21 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
     return idx.owners.get(host.id)?.owner ?? { id: host.id, name: host.name ?? '', traits: [], groups: [] };
   };
 
-  const subjectOf = (req: Targeted, host: ClauseHost, from: GateScopeTree | null): ClauseSubject => {
+  const subjectOf = (condition: Targeted, host: ClauseHost, from: GateScopeTree | null): ClauseSubject => {
     // An owner-less item Condition on global scope reads the persona; a trait, group or stat reads the world (Q25).
-    const owner = req.owner ?? ((host.kind === 'persona' || host.kind === 'world') && req.kind === 'item' ? { kind: 'you' as const } : undefined);
+    const owner = condition.owner ?? ((host.kind === 'persona' || host.kind === 'world') && condition.kind === 'item' ? { kind: 'you' as const } : undefined);
     if (owner?.kind === 'you') return persona();
     // The player's view says "you" for any owner that is the played entity (Q18).
     if (owner && isPlayed(owner.id)) return YOU;
     if (owner) {
-      const name = entityName(owner.id, idx) ?? idx.knownNames?.get(owner.id);
-      return { kind: 'named', part: name !== undefined ? part('subject', name) : part('subject', owner.name || words.missing.entity, !idx.isGlobal(req)) };
+      const name = entityName(owner.id, idx) ?? idx.known.owner.get(owner.id);
+      return { kind: 'named', part: name !== undefined ? part('subject', name) : part('subject', owner.name || words.missing.entity, !idx.isGlobal(condition)) };
     }
     // A target the world does not hold reads the persona on a persona host.
-    if (host.kind === 'persona' && !idx.isGlobal(req)) return persona();
+    if (host.kind === 'persona' && !idx.isGlobal(condition)) return persona();
     // On a Blueprint's own field, a Blueprint target and an item read the entity that links it (Q37).
-    if (host.kind === 'blueprint' && (req.kind === 'item' || idx.isBlueprint(req))) return THIS_ENTITY;
-    if (req.kind !== 'item' && from && idx.ownerSet(req, from).has(null)) {
+    if (host.kind === 'blueprint' && (condition.kind === 'item' || idx.isBlueprint(condition))) return THIS_ENTITY;
+    if (condition.kind !== 'item' && from && idx.ownerSet(condition, from).has(null)) {
       // A Condition on a world trait, group or stat has no subject in either view (Q25).
       return NO_SUBJECT;
     }
@@ -712,75 +733,75 @@ function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
     return name ? { kind: 'named', part: part('subject', name) } : THIS_ENTITY;
   };
 
-  const build = (req: TraitRequirement, host: ClauseHost, lead: boolean, locale?: string): ClausePart[] => {
-    switch (req.kind) {
+  const build = (condition: Condition, host: ClauseHost, lead: boolean, locale?: string): ClausePart[] => {
+    switch (condition.kind) {
       case 'time': {
-        const set = req.dayparts.length ? part('set', daypartsInOrder(req, words.daypart, locale)) : part('set', words.pick.time, true);
-        return shapeParts(formOf(shapes.time, req.not, lead), { set });
+        const set = condition.dayparts.length ? part('set', daypartsInOrder(condition, words.daypart, locale)) : part('set', words.pick.time, true);
+        return shapeParts(formOf(shapes.time, condition.not, lead), { set });
       }
       case 'weather': {
-        const set = req.kinds.length ? part('set', weatherKindsText(req.kinds, locale, words.weather)) : part('set', words.pick.weather, true);
-        return shapeParts(formOf(shapes.weather, req.not, lead), { set });
+        const set = condition.kinds.length ? part('set', weatherKindsText(condition.kinds, locale, words.weather)) : part('set', words.pick.weather, true);
+        return shapeParts(formOf(shapes.weather, condition.not, lead), { set });
       }
       case 'opening': {
         const labels = idx.openingLabels;
-        const set = !req.openings.length ? part('set', words.pick.opening, true)
-          : labels ? part('set', openingNames(req, labels, words.missing.opening, locale), req.openings.some((key) => !labels.has(openingKeyId(key))))
-            : part('set', words.openingCount(req.openings.length));
-        return shapeParts(formOf(shapes.opening, req.not, lead), { set });
+        const set = !condition.openings.length ? part('set', words.pick.opening, true)
+          : labels ? part('set', openingNames(condition, labels, words.missing.opening, locale), condition.openings.some((key) => !labels.has(openingKeyId(key))))
+            : part('set', words.openingCount(condition.openings.length));
+        return shapeParts(formOf(shapes.opening, condition.not, lead), { set });
       }
-      case 'option': return optionClause(req);
+      case 'option': return optionClause(condition);
       case 'playingAs': {
-        const name = idx.entities.get(req.id)?.name ?? idx.knownNames?.get(req.id);
-        const target = part('target', name ?? req.name ?? words.missing.persona, name === undefined);
-        return shapeParts(formOf(player ? shapes.playingAs.you : shapes.playingAs.player, req.not, lead), { target });
+        const name = idx.entities.get(condition.id)?.name ?? idx.known.owner.get(condition.id);
+        const target = part('target', name ?? condition.name ?? words.missing.persona, name === undefined);
+        return shapeParts(formOf(player ? shapes.playingAs.you : shapes.playingAs.player, condition.not, lead), { target });
       }
-      default: return ownedClause(req, host, lead, locale);
+      default: return ownedClause(condition, host, lead, locale);
     }
   };
 
-  const ownedClause = (req: Targeted, host: ClauseHost, lead: boolean, locale?: string): ClausePart[] => {
+  const ownedClause = (condition: Targeted, host: ClauseHost, lead: boolean, locale?: string): ClausePart[] => {
     const from = fromOf(host);
-    const subject = subjectOf(req, host, from);
+    const subject = subjectOf(condition, host, from);
     const named = subject.kind === 'named' ? { subject: subject.part } : {};
     // A Blueprint target with no subject reads global scope, where no one holds it (Q37).
-    const ownerless = subject.kind === 'none' && idx.isBlueprint(req);
+    const ownerless = subject.kind === 'none' && idx.isBlueprint(condition);
     const flawed = (target: ClausePart, why: ClausePart['why'] | false): ClausePart => (why && !target.broken ? { ...target, broken: true, why } : target);
-    if (req.kind === 'stat') {
-      const unlinked = idx.unlinkedStat(req.id) && !(host.kind === 'blueprint' && !req.owner);
-      const target = flawed(part('target', idx.statNames.get(req.id) ?? req.name ?? words.missing.stat, !idx.statNames.has(req.id)), ownerless ? 'owner' : unlinked && 'unlinked');
-      return shapeParts(formOf(shapeFor(shapes.stat, subject), req.not, lead), {
-        ...named, target, comparison: part('comparison', words.comparison(req.operator)), value: part('value', words.value(req.value, req.unit === 'percent')),
+    if (condition.kind === 'stat') {
+      const unlinked = idx.unlinkedStat(condition.id) && !(host.kind === 'blueprint' && !condition.owner);
+      const target = flawed(part('target', idx.statNames.get(condition.id) ?? condition.name ?? words.missing.stat, !idx.statNames.has(condition.id)), ownerless ? 'owner' : unlinked && 'unlinked');
+      return shapeParts(formOf(shapeFor(shapes.stat, subject), condition.not, lead), {
+        ...named, target, comparison: part('comparison', words.comparison(condition.operator)), value: part('value', words.value(condition.value, condition.unit === 'percent')),
       });
     }
-    if (req.kind === 'item') {
-      const known = idx.itemNames.has(req.id);
-      const target = part('target', known ? idx.itemNameFor(req, from ?? undefined)! : req.name ?? words.missing.item, !known);
-      const clause = shapeParts(formOf(shapeFor(req.status === 'owned' ? shapes.owned : shapes.equipped, subject), req.not, lead), { ...named, target });
-      const checks = [req.state?.trim(), req.identity].filter((check): check is string => !!check);
+    if (condition.kind === 'item') {
+      const known = idx.itemNames.has(condition.id);
+      const target = part('target', known ? idx.itemNameFor(condition, from ?? undefined)! : condition.name ?? words.missing.item, !known);
+      const clause = shapeParts(formOf(shapeFor(condition.status === 'owned' ? shapes.owned : shapes.equipped, subject), condition.not, lead), { ...named, target });
+      const checks = [condition.state?.trim(), condition.identity].filter((check): check is string => !!check);
       return checks.length ? shapeParts(words.withChecks, { clause, checks: part('checks', words.checks(checks, locale)) }) : clause;
     }
-    const known = req.kind === 'trait' ? idx.traitNames.get(req.id) : idx.groupNames.get(req.id);
-    const target = flawed(part('target', known ?? req.name ?? words.missing[req.kind], known === undefined), ownerless && 'owner');
+    const known = (condition.kind === 'trait' ? idx.traitNames : idx.groupNames).get(condition.id) ?? idx.known[condition.kind].get(condition.id)?.name;
+    const target = flawed(part('target', known ?? condition.name ?? words.missing[condition.kind], known === undefined), ownerless && 'owner');
     // A no-owner Condition on global scope names no one: "Paladin is active", "No trait in Combat is active" (Q25).
-    return shapeParts(formOf(shapeFor(shapes[req.kind], subject), req.not, lead), { ...named, target });
+    return shapeParts(formOf(shapeFor(shapes[condition.kind], subject), condition.not, lead), { ...named, target });
   };
 
-  const optionClause = (req: OptionRequirement): ClausePart[] => {
-    const option = idx.options.get(req.id);
-    const target = part('target', option?.name ?? req.name ?? words.missing.option, !option);
-    const value = (text: string) => part('value', text, !!option && !fittedOption(req, idx));
-    const type = option?.type ?? (req.operator !== undefined ? 'number' : req.valueId !== undefined ? 'choice' : 'boolean');
+  const optionClause = (condition: OptionCondition): ClausePart[] => {
+    const option = idx.options.get(condition.id);
+    const target = part('target', option?.name ?? condition.name ?? words.missing.option, !option);
+    const value = (text: string) => part('value', text, !!option && !fittedOption(condition, idx));
+    const type = option?.type ?? (condition.operator !== undefined ? 'number' : condition.valueId !== undefined ? 'choice' : 'boolean');
     if (type === 'number') {
-      return shapeParts(shapes.option.number, { target, comparison: part('comparison', words.comparison(req.operator ?? '=')), value: value(words.value(req.value ?? 0, false)) });
+      return shapeParts(shapes.option.number, { target, comparison: part('comparison', words.comparison(condition.operator ?? '=')), value: value(words.value(condition.value ?? 0, false)) });
     }
     // The tag holds the word; the slot gives its marks.
-    if (type === 'boolean') return shapeParts(req.not ? shapes.option.off : shapes.option.on, { target, value: value('') });
-    const valueName = (option?.type === 'choice' ? option.values.find((v) => v.id === req.valueId)?.name : undefined) ?? req.valueName ?? words.missing.value;
-    return shapeParts(formOf(shapes.option.choice, req.not, false), { target, value: value(valueName) });
+    if (type === 'boolean') return shapeParts(condition.not ? shapes.option.off : shapes.option.on, { target, value: value('') });
+    const valueName = (option?.type === 'choice' ? option.values.find((v) => v.id === condition.valueId)?.name : undefined) ?? condition.valueName ?? words.missing.value;
+    return shapeParts(formOf(shapes.option.choice, condition.not, false), { target, value: value(valueName) });
   };
 
-  return (req, view = {}) => build(req, view.host ?? { kind: 'entity' }, !!view.sentenceStart, view.locale);
+  return (condition, view = {}) => build(condition, view.host ?? { kind: 'entity' }, !!view.sentenceStart, view.locale);
 }
 
 /** A clause's parts as plain text. */
@@ -791,24 +812,24 @@ let storedReader: ClauseReader | undefined;
 
 /** A Condition's plain clause against no world: names come from what the Condition stores. For a copy compared
  *  with another copy, such as an update note. */
-export function storedConditionText(req: TraitRequirement): string {
+export function storedConditionText(condition: Condition): string {
   storedReader ??= conditionClauses({ global: { traits: [], groups: [] }, owners: [], entities: [] });
-  return clauseText(storedReader(req));
+  return clauseText(storedReader(condition));
 }
 
-/** `req` with its Not flag flipped. */
-export const flipped = (req: TraitRequirement): TraitRequirement => {
+/** `condition` with its Not flag flipped. */
+export const flipped = (condition: Condition): Condition => {
   // A number Option Condition has no Not: its complement is the opposite comparison.
-  if (req.kind === 'option' && req.operator !== undefined) return { ...req, operator: COMPLEMENT[req.operator] };
-  const { not, ...plain } = req;
-  // The rest of a union loses its discriminant link; `plain` keeps every field of `req`'s own kind.
-  return (not ? plain : { ...plain, not: true }) as TraitRequirement;
+  if (condition.kind === 'option' && condition.operator !== undefined) return { ...condition, operator: COMPLEMENT[condition.operator] };
+  const { not, ...plain } = condition;
+  // The rest of a union loses its discriminant link; `plain` keeps every field of `condition`'s own kind.
+  return (not ? plain : { ...plain, not: true }) as Condition;
 };
 
 const COMPLEMENT: Record<StatComparison, StatComparison> = { '>': '<=', '<=': '>', '<': '>=', '>=': '<', '=': '≠', '≠': '=' };
 
 /** The operator a stat Condition holds under once its Not is folded in. */
-const effectiveOperator = (req: StatRequirement): StatComparison => (req.not ? COMPLEMENT[req.operator] : req.operator);
+const effectiveOperator = (condition: StatCondition): StatComparison => (condition.not ? COMPLEMENT[condition.operator] : condition.operator);
 
 /** Whether `a` and `b` share nothing and together cover `all`. */
 function splits<T>(a: readonly T[], b: readonly T[], all: readonly T[]): boolean {
@@ -818,13 +839,13 @@ function splits<T>(a: readonly T[], b: readonly T[], all: readonly T[]): boolean
 /** Whether exactly one of the two Conditions holds in every state: a Condition and its Not, two time
  *  Conditions that split the day between them, or two stat Conditions on one reading whose operators split the
  *  number line (`> n` and `<= n`, `= n` and `≠ n`). */
-export const complementary = (a: TraitRequirement, b: TraitRequirement): boolean => {
+export const complementary = (a: Condition, b: Condition): boolean => {
   // Two time or two weather Conditions split their whole range between them, however Not writes either.
   if (a.kind === 'time' && b.kind === 'time') return splits(heldDayparts(a), heldDayparts(b), DAYPARTS);
   if (a.kind === 'weather' && b.kind === 'weather') return splits(heldWeatherKinds(a), heldWeatherKinds(b), ALL_WEATHER_KINDS);
-  if (sameRequirement(a, flipped(b))) return true;
+  if (sameCondition(a, flipped(b))) return true;
   if (a.kind !== 'stat' || b.kind !== 'stat') return false;
-  return a.id === b.id && requirementOwnerKey(requirementOwnerOf(a)) === requirementOwnerKey(requirementOwnerOf(b)) && a.value === b.value && a.unit === b.unit
+  return a.id === b.id && conditionOwnerKey(conditionOwnerOf(a)) === conditionOwnerKey(conditionOwnerOf(b)) && a.value === b.value && a.unit === b.unit
     && effectiveOperator(a) === COMPLEMENT[effectiveOperator(b)];
 };
 
@@ -837,52 +858,52 @@ export function gateStates(input: GateInput, text?: ClauseText, cache?: GateInde
   return perScopeOf([...idx.owners.values()].map((o) => o.owner), (owner) => {
     const states = new Map<string, GateState>();
     for (const trait of idx.owners.get(owner.id)!.traits.values()) {
-      const read = reader && conditionsOf(trait.item.requires).some((req) => req.kind === 'stat') ? reader(active, trait) : undefined;
-      const rows = rowStatesOf(trait.item.requires ?? [], trait, activeIn, idx, read, undefined, text);
-      states.set(trait.item.id, { unlocked: rows.length === 0 || rows.some((r) => r.holds), rows });
+      const read = reader && conditionsOf(trait.item.requires).some((condition) => condition.kind === 'stat') ? reader(active, trait) : undefined;
+      const requirements = requirementStatesOf(trait.item.requires ?? [], trait, activeIn, idx, read, undefined, text);
+      states.set(trait.item.id, { unlocked: requirements.length === 0 || requirements.some((r) => r.holds), requirements });
     }
     return states;
   }, new Map());
 }
 
-/** Each row's state for `rows` read from `host`: a stat resolves against the owner set of `host`, which the
+/** Each Requirement's state for `requirements` read from `host`: a stat resolves against the owner set of `host`, which the
  *  text alone does not read. */
-function rowStatesOf(
-  rows: readonly TraitRequirementRow[], host: Located<{ id: string }>, activeIn: ActiveIn, idx: Index, read?: GateStats, locale?: string,
+function requirementStatesOf(
+  requirements: readonly Requirement[], host: Located<{ id: string }>, activeIn: ActiveIn, idx: Index, read?: GateStats, locale?: string,
   text?: ClauseText,
-): RowState[] {
-  return rows.map((row): RowState => {
-    const conditions = row.all.map((req): ConditionState => {
-      const stat = req.kind === 'stat' ? idx.statOf(req, host, read) : null;
-      const unresolved = isUnresolved(req, idx) || (req.kind === 'stat' && (!stat || !!stat.inert));
+): RequirementState[] {
+  return requirements.map((requirement): RequirementState => {
+    const conditions = requirement.all.map((condition): ConditionState => {
+      const stat = condition.kind === 'stat' ? idx.statOf(condition, host, read) : null;
+      const unresolved = isUnresolved(condition, idx) || (condition.kind === 'stat' && (!stat || !!stat.inert));
       // An item held only as a hidden Item Instance stays out of the player's line (Q63, Q115).
-      const hidden = req.kind === 'trait' ? idx.hiddenTraits.has(req.id)
-        : req.kind === 'item' ? !req.not && idx.itemHeld(req, host.owner) && !idx.itemHeld(req, host.owner, true)
-          : req.kind === 'option' ? idx.options.get(req.id)?.shownToPlayer === false
+      const hidden = condition.kind === 'trait' ? idx.hiddenTraits.has(condition.id) || (!idx.traitNames.has(condition.id) && isHidden(idx.known.trait.get(condition.id) ?? {}))
+        : condition.kind === 'item' ? !condition.not && idx.itemHeld(condition, host.owner) && !idx.itemHeld(condition, host.owner, true)
+          : condition.kind === 'option' ? idx.options.get(condition.id)?.shownToPlayer === false
             // An Opening names a story route, so the player's line never shows it (Q23).
-            : req.kind === 'opening' ? true
+            : condition.kind === 'opening' ? true
             : !!stat && (!!stat.hidden || !!stat.inert);
-      const clause = clauseText(clausesOf(idx, text)(req, { host: hostOf(host.owner), locale }));
-      return { clause, unresolved, hidden, holds: !unresolved && requirementHolds(req, host, activeIn, idx, read) };
+      const clause = clauseText(clausesOf(idx, text)(condition, { host: hostOf(host.owner), locale }));
+      return { clause, unresolved, hidden, holds: !unresolved && conditionHolds(condition, host, activeIn, idx, read) };
     });
     return { holds: conditions.every((c) => c.holds), conditions };
   });
 }
 
 /**
- * The state of loose Requirement Rows, such as an image's Visibility rule, read from `ownerId`: that owner when
+ * The state of loose Requirements, such as an image's Visibility rule, read from `ownerId`: that owner when
  * the input holds it, else an owner with no traits (an entity that only has stats and images). `locale` joins the
  * clauses' lists; default: the format locale. `text` picks the clauses' words.
  */
 export function ruleStates(
-  input: GateInput, ownerId: OwnerId, rows: readonly TraitRequirementRow[], locale?: string, text?: ClauseText,
-): RowState[] {
+  input: GateInput, ownerId: OwnerId, requirements: readonly Requirement[], locale?: string, text?: ClauseText,
+): RequirementState[] {
   const held = heldInputs.get(input);
   const idx = held ? (held.idx ??= index(input)) : index(input);
   const activeIn = held ? (held.activeIn ??= activeSets(input)) : activeSets(input);
   const owner = idx.owners.get(ownerId)?.owner
     ?? { id: ownerId, name: (ownerId !== null && idx.entities.get(ownerId)?.name) || '', traits: [], groups: [] };
-  return rowStatesOf(rows, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeIn, idx, undefined, locale, text);
+  return requirementStatesOf(requirements, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeIn, idx, undefined, locale, text);
 }
 
 /** Inputs their caller never edits, with the lookups every `ruleStates` call on one shares. */
@@ -922,20 +943,20 @@ const byRank = <T extends Located<Trait>>(items: readonly T[], rank: ReadonlyMap
   [...items].sort((a, b) => (rank.get(keyOf(a)) ?? 0) - (rank.get(keyOf(b)) ?? 0));
 
 /** The traits a Condition on `from` names, in the owners it reads, either polarity. */
-function targetsOf(req: TraitRequirement, from: GateScopeTree, idx: Index): Located<Trait>[] {
-  if (req.kind === 'playingAs' || req.kind === 'stat' || req.kind === 'time' || req.kind === 'weather' || req.kind === 'opening' || req.kind === 'item' || req.kind === 'option') return [];
-  const set = idx.ownerSet(req, from);
-  const ids = req.kind === 'trait' ? [req.id] : [...new Set(idx.traitsBelow(set, req.id))];
+function targetsOf(condition: Condition, from: GateScopeTree, idx: Index): Located<Trait>[] {
+  if (condition.kind === 'playingAs' || condition.kind === 'stat' || condition.kind === 'time' || condition.kind === 'weather' || condition.kind === 'opening' || condition.kind === 'item' || condition.kind === 'option') return [];
+  const set = idx.ownerSet(condition, from);
+  const ids = condition.kind === 'trait' ? [condition.id] : [...new Set(idx.traitsBelow(set, condition.id))];
   return [...set].flatMap((ownerId) => ids.flatMap((id) => idx.owners.get(ownerId)?.traits.get(id) ?? []));
 }
 
-/** The traits whose being active could meet `req` on `from`. A Not Condition is never met by a trait. */
-const meetersOf = (req: TraitRequirement, from: GateScopeTree, idx: Index): Located<Trait>[] =>
-  req.not ? [] : targetsOf(req, from, idx);
+/** The traits whose being active could meet `condition` on `from`. A Not Condition is never met by a trait. */
+const meetersOf = (condition: Condition, from: GateScopeTree, idx: Index): Located<Trait>[] =>
+  condition.not ? [] : targetsOf(condition, from, idx);
 
-/** Whether `req` on `from` could be met by `p` being active. */
-const metBy = (req: TraitRequirement, from: GateScopeTree, p: Located<Trait>, idx: Index): boolean =>
-  meetersOf(req, from, idx).includes(p);
+/** Whether `condition` on `from` could be met by `p` being active. */
+const metBy = (condition: Condition, from: GateScopeTree, p: Located<Trait>, idx: Index): boolean =>
+  meetersOf(condition, from, idx).includes(p);
 
 /** Order turned-off traits so each comes before every trait it required; ties and loops go by authored rank. */
 function cascadeOrder(off: Located<Trait>[], idx: Index, rank: ReadonlyMap<string, number>): Located<Trait>[] {
@@ -944,8 +965,8 @@ function cascadeOrder(off: Located<Trait>[], idx: Index, rank: ReadonlyMap<strin
   // Each trait's prerequisites: the other turned-off traits that could meet one of its Conditions.
   const prerequisites = ordered.map((d) => {
     const found = new Set<number>();
-    for (const req of conditionsOf(d.item.requires)) {
-      for (const p of meetersOf(req, d.owner, idx)) {
+    for (const condition of conditionsOf(d.item.requires)) {
+      for (const p of meetersOf(condition, d.owner, idx)) {
         const i = position.get(p);
         if (i !== undefined && p !== d) found.add(i);
       }
@@ -1094,9 +1115,9 @@ function settleOn(idx: Index, rank: ReadonlyMap<string, number>, input: GateInpu
   // reads the live stats less the trait's own rows (Q32).
   const reader = ownRowsReader(input, idx);
   const read = (t: Located<Trait>) => (reader ? () => reader(kept, t) : undefined);
-  const grows = (t: Located<Trait>) => rowsHold(t.item.requires, growthHolds(t, activeIn, idx, read(t)));
-  const opens = (t: Located<Trait>) => rowsHold(t.item.requires, (req) =>
-    requirementHolds(req, t, activeIn, idx, req.kind === 'stat' ? read(t)?.() : undefined));
+  const grows = (t: Located<Trait>) => requirementsHold(t.item.requires, growthHolds(t, activeIn, idx, read(t)));
+  const opens = (t: Located<Trait>) => requirementsHold(t.item.requires, (condition) =>
+    conditionHolds(condition, t, activeIn, idx, condition.kind === 'stat' ? read(t)?.() : undefined));
   const grow = () => {
     kept = new Set();
     returned = [];
@@ -1299,7 +1320,7 @@ export function settleDefaults(input: Omit<GateInput, 'active'>): SettleResult {
 
 /**
  * The traits no selection can ever unlock for their owner, grouped into sets of traits that require one
- * another. A trait is unlockable when some row's every Condition chains to a trait with no rows in a set it
+ * another. A trait is unlockable when some Requirement's every Condition chains to a trait with no Requirements in a set it
  * reads, a world persona, or a group holding such a trait. So "A requires B or C, B requires A" passes,
  * because C opens A. The player set follows the input's persona; a "playing as" opens for any persona. Every
  * Not Condition counts as holding, so the check may under-report (Q15).
@@ -1311,18 +1332,18 @@ export function neverUnlockable(input: Omit<GateInput, 'active'>, cache?: GateIn
   const activeIn: ActiveIn = (ownerId, id) => open.has(key(ownerId, id));
   // A stat can move either way in play, so its Condition counts as holding (Q20); the clock reaches any daypart;
   // a script can write any Option (Q17).
-  const canHold = (trait: Located<Trait>) => (req: TraitRequirement) => (req.kind === 'time' ? heldDayparts(req).length > 0
-    : req.kind === 'weather' ? heldWeatherKinds(req).length > 0
-    : req.kind === 'opening' ? req.openings.length > 0
-    : readsNoSet(req) ? true
-    : req.kind === 'playingAs' && !req.not ? personas.has(req.id)
-      : growthHolds(trait, activeIn, idx)(req));
+  const canHold = (trait: Located<Trait>) => (condition: Condition) => (condition.kind === 'time' ? heldDayparts(condition).length > 0
+    : condition.kind === 'weather' ? heldWeatherKinds(condition).length > 0
+    : condition.kind === 'opening' ? condition.openings.length > 0
+    : readsNoSet(condition) ? true
+    : condition.kind === 'playingAs' && !condition.not ? personas.has(condition.id)
+      : growthHolds(trait, activeIn, idx)(condition));
   const all = [...idx.owners.values()].flatMap((o) => [...o.traits.values()]);
   for (let grew = true; grew;) {
     grew = false;
     for (const t of all) {
       if (open.has(keyOf(t))) continue;
-      if (!rowsHold(t.item.requires, canHold(t))) continue;
+      if (!requirementsHold(t.item.requires, canHold(t))) continue;
       open.add(keyOf(t));
       grew = true;
     }
@@ -1334,7 +1355,7 @@ export function neverUnlockable(input: Omit<GateInput, 'active'>, cache?: GateIn
   const find = (k: string): string => (root.get(k) === k ? k : find(root.get(k)!));
   for (const d of stuck) {
     for (const p of stuck) {
-      if (p !== d && conditionsOf(d.item.requires).some((req) => metBy(req, d.owner, p, idx))) root.set(find(keyOf(d)), find(keyOf(p)));
+      if (p !== d && conditionsOf(d.item.requires).some((condition) => metBy(condition, d.owner, p, idx))) root.set(find(keyOf(d)), find(keyOf(p)));
     }
   }
   const sets = new Map<string, GateTraitRef[]>();
@@ -1357,8 +1378,8 @@ export function unstableCycles(input: Omit<GateInput, 'active'>, cache?: GateInd
   // The trait itself and its exclusive siblings in its own tree never count (Q26), so they add no edge.
   const own = (d: Located<Trait>, p: Located<Trait>) => p.owner.id === d.owner.id
     && (p.item.id === d.item.id || !!idx.owners.get(d.owner.id)?.rivals.get(d.item.id)?.has(p.item.id));
-  const edges = new Map(all.map((d) => [keyOf(d), conditionsOf(d.item.requires).flatMap((req) =>
-    targetsOf(req, d.owner, idx).filter((p) => !own(d, p)).map((p) => ({ to: keyOf(p), not: !!req.not })))]));
+  const edges = new Map(all.map((d) => [keyOf(d), conditionsOf(d.item.requires).flatMap((condition) =>
+    targetsOf(condition, d.owner, idx).filter((p) => !own(d, p)).map((p) => ({ to: keyOf(p), not: !!condition.not })))]));
 
   // Tarjan's strongly connected components.
   const order = new Map<string, number>();
@@ -1416,23 +1437,23 @@ export function unstableCycles(input: Omit<GateInput, 'active'>, cache?: GateInd
     .sort((a, b) => (rank.get(key(a[0].ownerId, a[0].traitId)) ?? 0) - (rank.get(key(b[0].ownerId, b[0].traitId)) ?? 0));
 }
 
-/** A Requirement Row by its position in its trait's gate. */
-export interface RowRef extends GateTraitRef {
-  row: number;
+/** A Requirement by its position in its trait's gate. */
+export interface RequirementRef extends GateTraitRef {
+  requirement: number;
 }
 
 /**
- * Every row that can never hold: it names one target both plain and Not, or a trait plain and a group above it
+ * Every Requirement that can never hold: it names one target both plain and Not, or a trait plain and a group above it
  * Not, under the same owner (Q14, Q34), or two time Conditions with no daypart in common. The group reads the
  * owner's own tree, as the gate does.
  */
-export function deadRows(input: Omit<GateInput, 'active'>, cache?: GateIndexCache): RowRef[] {
+export function deadRequirements(input: Omit<GateInput, 'active'>, cache?: GateIndexCache): RequirementRef[] {
   const idx = indexOf({ ...input, active: NO_ACTIVE }, cache);
   // Two Conditions share an owner set when they read the same owners, however each names them.
   const sameOwners = (a: ReadonlySet<OwnerId>, b: ReadonlySet<OwnerId>) => a.size === b.size && [...a].every((id) => b.has(id));
   // A stat Condition is satisfiable both ways, so it clashes with nothing (Q20). Two time Conditions clash
   // when they share no daypart; two Option Conditions when no value of the Option meets both.
-  const clash = (owner: GateScopeTree) => (plain: TraitRequirement, not: TraitRequirement): boolean => {
+  const clash = (owner: GateScopeTree) => (plain: Condition, not: Condition): boolean => {
     if (plain.kind === 'time' && not.kind === 'time') return !heldDayparts(plain).some((d) => heldDayparts(not).includes(d));
     if (plain.kind === 'weather' && not.kind === 'weather') return !heldWeatherKinds(plain).some((k) => heldWeatherKinds(not).includes(k));
     if (plain.kind === 'option' || not.kind === 'option') return plain.kind === 'option' && not.kind === 'option' && optionsClash(plain, not);
@@ -1444,8 +1465,8 @@ export function deadRows(input: Omit<GateInput, 'active'>, cache?: GateIndexCach
     if (plain.kind === not.kind && plain.id === not.id) return true;
     return plain.kind === 'trait' && not.kind === 'group' && idx.traitsBelow(set, not.id).includes(plain.id);
   };
-  return gateTrees(input).flatMap((owner) => owner.traits.flatMap((trait) => (trait.requires ?? []).flatMap((row, i) =>
-    (row.all.some((a) => row.all.some((b) => clash(owner)(a, b))) ? [{ ownerId: owner.id, traitId: trait.id, row: i }] : []))));
+  return gateTrees(input).flatMap((owner) => owner.traits.flatMap((trait) => (trait.requires ?? []).flatMap((requirement, i) =>
+    (requirement.all.some((a) => requirement.all.some((b) => clash(owner)(a, b))) ? [{ ownerId: owner.id, traitId: trait.id, requirement: i }] : []))));
 }
 
 /** A group whose Always On traits can be on together past its max, on one scope. */
@@ -1505,16 +1526,16 @@ function* combinations<T>(items: readonly T[], size: number, from = 0): Generato
 }
 
 /** Whether one selection opens every trait in `targets`: a backtracking search that opens each gate through
- *  every Condition of some row, prerequisites first, and never picks two max-one rivals. */
+ *  every Condition of some Requirement, prerequisites first, and never picks two max-one rivals. */
 function opensTogether(targets: Located<Trait>[], idx: Index, stuck: ReadonlySet<string>, budget: { left: number }): boolean {
   const picked = new Set<string>();
   const pending = new Set<string>();
   const clashes = (t: Located<Trait>) =>
     [...(idx.owners.get(t.owner.id)?.rivals.get(t.item.id) ?? [])].some((id) => picked.has(key(t.owner.id, id)));
-  const satisfiers = (req: Targeted, t: Located<Trait>): Located<Trait>[] => {
-    const set = idx.ownerSet(req, t.owner);
+  const satisfiers = (condition: Targeted, t: Located<Trait>): Located<Trait>[] => {
+    const set = idx.ownerSet(condition, t.owner);
     const rivals = idx.owners.get(t.owner.id)?.rivals.get(t.item.id);
-    const ids = req.kind === 'trait' ? [req.id] : [...new Set(idx.traitsBelow(set, req.id))];
+    const ids = condition.kind === 'trait' ? [condition.id] : [...new Set(idx.traitsBelow(set, condition.id))];
     return ids.filter((id) => !rivals?.has(id)).flatMap((id) => [...set].flatMap((ownerId) => {
       const found = idx.owners.get(ownerId)?.traits.get(id);
       return found ? [found] : [];
@@ -1532,24 +1553,24 @@ function opensTogether(targets: Located<Trait>[], idx: Index, stuck: ReadonlySet
       picked.delete(k);
       return false;
     };
-    // Each Condition of a row opens in turn before the next; the trait itself joins after the last. A Not
+    // Each Condition of a Requirement opens in turn before the next; the trait itself joins after the last. A Not
     // Condition, a stat Condition and a time Condition count as met, as in `neverUnlockable`.
-    const meet = (req: TraitRequirement, then: () => boolean) => (req.not || req.kind === 'stat' || req.kind === 'time' || req.kind === 'weather' || req.kind === 'opening' || req.kind === 'option' ? then() : req.kind === 'playingAs'
-      ? idx.persona.source === 'world' && idx.persona.entityId === req.id && then()
-      : satisfiers(req, t).some((s) => open(s, then)));
-    const rows = t.item.requires ?? [];
-    const ok = rows.length === 0
+    const meet = (condition: Condition, then: () => boolean) => (condition.not || condition.kind === 'stat' || condition.kind === 'time' || condition.kind === 'weather' || condition.kind === 'opening' || condition.kind === 'option' ? then() : condition.kind === 'playingAs'
+      ? idx.persona.source === 'world' && idx.persona.entityId === condition.id && then()
+      : satisfiers(condition, t).some((s) => open(s, then)));
+    const requirements = t.item.requires ?? [];
+    const ok = requirements.length === 0
       ? finish()
-      : rows.some((row) => row.all.reduceRight<() => boolean>((then, req) => () => meet(req, then), finish)());
+      : requirements.some((requirement) => requirement.all.reduceRight<() => boolean>((then, condition) => () => meet(condition, then), finish)());
     pending.delete(k);
     return ok;
   };
   return targets.reduceRight<() => boolean>((then, t) => () => open(t, then), () => true)();
 }
 
-/** One row of the requirement picker: what it adds, how the chip reads, and where the target lives. */
-export interface RequirementOption {
-  requirement: TraitRequirement;
+/** One row of the Condition picker: what it adds, how the chip reads, and where the target lives. */
+export interface ConditionOption {
+  condition: Condition;
   label: string;
   /** The owner, when not the world, then the group path. `Global` for a top-level world item. */
   breadcrumb: string[];
@@ -1559,31 +1580,31 @@ export interface RequirementOption {
 
 /** A trait or group one scope's tree holds, as the add menu lists it. `scope` null is the world's tree. */
 export interface HeldTarget {
-  requirement: { kind: 'trait' | 'group'; id: string };
+  condition: { kind: 'trait' | 'group'; id: string };
   label: string;
   breadcrumb: string[];
   scope: OwnerId;
 }
 
-/** The add menu's rows besides traits, groups and stats, which `requirementTargets` builds. */
-export interface RequirementOptions {
-  personas: RequirementOption[];
+/** The add menu's rows besides traits, groups and stats, which `conditionTargets` builds. */
+export interface ConditionOptions {
+  personas: ConditionOption[];
   /** Each item once as owned, and once as equipped when it fits a slot. */
-  items?: RequirementOption[];
+  items?: ConditionOption[];
   /** Each World Option once, starting on its default value. */
-  worldOptions?: RequirementOption[];
+  worldOptions?: ConditionOption[];
   /** The one Weather row, while the world's weather can change. */
-  weather?: RequirementOption[];
+  weather?: ConditionOption[];
   /** The kinds the Weather row's chip offers, Clear first. */
   weatherKinds?: readonly WeatherKind[];
   /** The one Opening row, while the world has an Opening. */
-  opening?: RequirementOption[];
+  opening?: ConditionOption[];
   /** The Openings the Opening row's chip offers, grouped by owner. */
   openings?: readonly OpeningPickGroup[];
 }
 
 /** A new Condition on `option`: a choice on its default value, a boolean on, a number at least its default. */
-export function optionRequirement(option: ValuedWorldOption): OptionRequirement {
+export function optionCondition(option: ValuedWorldOption): OptionCondition {
   const base = { kind: 'option' as const, id: option.id, name: option.name };
   switch (option.type) {
     case 'choice': {
@@ -1596,12 +1617,12 @@ export function optionRequirement(option: ValuedWorldOption): OptionRequirement 
 }
 
 /** The picker's World Option rows, in Options-tab order. A Preset holds nothing to gate on. */
-export const worldOptionRows = (options: readonly WorldOption[] | undefined): RequirementOption[] =>
-  valuedOptions(options).map((option) => ({ requirement: optionRequirement(option), label: option.name, breadcrumb: [], worldOption: option }));
+export const worldOptionConditions = (options: readonly WorldOption[] | undefined): ConditionOption[] =>
+  valuedOptions(options).map((option) => ({ condition: optionCondition(option), label: option.name, breadcrumb: [], worldOption: option }));
 
-/** `requirement` scoped to `owner`; the same owner when `owner` is absent. */
-export const withRequirementOwner = (requirement: TraitRequirement, owner?: RequirementOwner): TraitRequirement =>
-  (requirement.kind === 'playingAs' || requirement.kind === 'time' || requirement.kind === 'weather' || requirement.kind === 'opening' || requirement.kind === 'option' || !owner ? requirement : { ...requirement, owner });
+/** `condition` scoped to `owner`; the same owner when `owner` is absent. */
+export const withConditionOwner = (condition: Condition, owner?: ConditionOwner): Condition =>
+  (condition.kind === 'playingAs' || condition.kind === 'time' || condition.kind === 'weather' || condition.kind === 'opening' || condition.kind === 'option' || !owner ? condition : { ...condition, owner });
 
 /** The breadcrumb root of a world trait or group with no group above it, in the add menu. */
 const globalBreadcrumb = (): string => i18n.t(($) => $.game.traitGates.globalBreadcrumb);
@@ -1644,7 +1665,7 @@ export function heldTargets(input: Omit<GateInput, 'active' | 'persona'>, traitI
       const add = (kind: 'trait' | 'group', parentId: string | null | undefined) => {
         if (repeat && (owner.id === null || !idx.isBlueprint({ kind, id }))) return;
         const label = (kind === 'trait' ? idx.traitNames : idx.groupNames).get(id) ?? '';
-        held.push({ requirement: { kind, id }, label, breadcrumb: breadcrumbOf(owner, parentId), scope: owner.id });
+        held.push({ condition: { kind, id }, label, breadcrumb: breadcrumbOf(owner, parentId), scope: owner.id });
       };
       if (node.leaf && !skip.has(id)) add('trait', node.leaf.groupId);
       if (node.group && !deadGroup(id)) add('group', node.group.parentId);
@@ -1654,20 +1675,20 @@ export function heldTargets(input: Omit<GateInput, 'active' | 'persona'>, traitI
 }
 
 /** The add menu's personas, items, World Options, weather and Opening rows. */
-export function requirementOptions(input: Omit<GateInput, 'active' | 'persona'>): RequirementOptions {
-  const row = (requirement: TraitRequirement, label: string, breadcrumb: string[] = []): RequirementOption => ({ requirement, label, breadcrumb });
-  const personas = input.entities.filter((e) => e.persona).map((e) => row({ kind: 'playingAs', id: e.id }, e.name, [i18n.t(($) => $.game.traitGates.personaBreadcrumb)]));
+export function conditionOptions(input: Omit<GateInput, 'active' | 'persona'>): ConditionOptions {
+  const option = (condition: Condition, label: string, breadcrumb: string[] = []): ConditionOption => ({ condition, label, breadcrumb });
+  const personas = input.entities.filter((e) => e.persona).map((e) => option({ kind: 'playingAs', id: e.id }, e.name, [i18n.t(($) => $.game.traitGates.personaBreadcrumb)]));
   const items = (input.worldItems ?? []).flatMap((item) => [
-    row({ kind: 'item', id: item.id, status: 'owned' }, item.name),
-    ...(item.slotRule ? [row({ kind: 'item', id: item.id, status: 'equipped' }, item.name)] : []),
+    option({ kind: 'item', id: item.id, status: 'owned' }, item.name),
+    ...(item.slotRule ? [option({ kind: 'item', id: item.id, status: 'equipped' }, item.name)] : []),
   ]);
   const weatherKinds = input.weatherKinds;
   // A new weather Condition starts with no kind, unresolved until the author turns one on.
-  const weather = weatherKinds?.length ? [row({ kind: 'weather', kinds: [] }, i18n.t(($) => $.game.traitGates.weatherRow))] : undefined;
+  const weather = weatherKinds?.length ? [option({ kind: 'weather', kinds: [] }, i18n.t(($) => $.game.traitGates.weatherRow))] : undefined;
   // A new Opening Condition starts with none picked, unresolved until the author checks one.
-  const opening = input.openings?.length ? [row({ kind: 'opening', openings: [] }, i18n.t(($) => $.game.traitGates.openingRow))] : undefined;
+  const opening = input.openings?.length ? [option({ kind: 'opening', openings: [] }, i18n.t(($) => $.game.traitGates.openingRow))] : undefined;
   return {
-    personas, items, worldOptions: worldOptionRows(input.worldOptions), ...(weather && { weather, weatherKinds }),
+    personas, items, worldOptions: worldOptionConditions(input.worldOptions), ...(weather && { weather, weatherKinds }),
     ...(opening && { opening, openings: input.openings }),
   };
 }

@@ -1,11 +1,11 @@
-import type { Connection, Entity, GameLocation, RequirementOwner, Stat, TraitRequirement, TraitRequirementRow } from '@/types';
+import type { Connection, Entity, GameLocation, ConditionOwner, Stat, Condition, Requirement } from '@/types';
 import { ancestors, parentLookup } from './ancestors';
 import { applyingRoutine, type RoutinePick } from './entityKind';
 import { presenceOf } from './entityPlaces';
 import { locationRuleStates } from './imageVisibility';
 import { unnamedLocation } from './locationCanvas';
 import { parentIndex } from './locationGraph';
-import { conditionsOf } from './requirementRows';
+import { conditionsOf } from './requirements';
 import type { OwnerId } from './scope';
 import type { StatGatesOff } from './traitEffects';
 import { ruleStates, type GateInput, type GateState } from './traitGates';
@@ -15,7 +15,7 @@ export interface InPlaySource {
   entities: readonly Entity[];
   locations: readonly GameLocation[];
   connections: readonly Connection[];
-  /** The library and runtime entities the playthrough holds, each gated by its own rows. */
+  /** The library and runtime entities the playthrough holds, each gated by its own Requirements. */
   others?: readonly Entity[];
   /** Each holder of a stat with an Enabled gate: null for the world stats, else the entity's id. Absent, none. */
   statHolders?: readonly StatGateHolder[];
@@ -62,10 +62,10 @@ export const ALL_OPEN: GateVerdicts = {
   offEntityIds: NONE, offLocationIds: NONE, lockedLocationIds: NONE, lockRoots: new Map(), strandedEntityIds: NONE, routineIds: NO_ROUTINES, offStats: NO_STATS,
 };
 
-/** Whether the entity, location or stat carries an Enabled gate with any row. */
+/** Whether the entity, location or stat carries an Enabled gate with any Requirement. */
 export const hasEnabledGate = (host: Pick<Entity | GameLocation | Stat, 'enabledWhen'>): boolean => !!host.enabledWhen?.length;
 
-/** Whether the location carries a Lock gate with any row. */
+/** Whether the location carries a Lock gate with any Requirement. */
 export const hasLockGate = (location: Pick<GameLocation, 'unlockedWhen'>): boolean => !!location.unlockedWhen?.length;
 
 /** The nearest location above `id` that `hasGate` accepts, or undefined. */
@@ -88,7 +88,7 @@ export function followedLocationName(
   return above && (label(above.name).trim() || unnamedLocation());
 }
 
-/** Whether any of the entity's Routines carries a Requires row. */
+/** Whether any of the entity's Routines has Requirements. */
 export const hasRoutineGate = (entity: Pick<Entity, 'routines'>): boolean => !!entity.routines?.some((routine) => routine.requires?.length);
 
 /** Whether the entity carries an Enabled gate or a Routine gate. */
@@ -99,9 +99,9 @@ export const worldHasGates = (
   entities: readonly Pick<Entity, 'enabledWhen' | 'routines'>[], locations: readonly Pick<GameLocation, 'enabledWhen' | 'unlockedWhen'>[],
 ) => entities.some(hasAnyGate) || locations.some((l) => hasEnabledGate(l) || hasLockGate(l));
 
-/** Whether a location's Enabled rows hold: a blank owner reads the played persona (Q29). No rows = on. */
-export const locationGateHolds = (input: GateInput, rows: readonly TraitRequirementRow[] | undefined): boolean =>
-  !rows?.length || locationRuleStates(input, rows).some((row) => row.holds);
+/** Whether a location's Enabled Requirements hold: a blank owner reads the played persona (Q29). No Requirements = on. */
+export const locationGateHolds = (input: GateInput, requirements: readonly Requirement[] | undefined): boolean =>
+  !requirements?.length || locationRuleStates(input, requirements).some((requirement) => requirement.holds);
 
 /** `roots` and every location below them. */
 function withSubtrees(roots: ReadonlySet<string>, locations: readonly Pick<GameLocation, 'id' | 'parentId'>[]): Set<string> {
@@ -128,15 +128,15 @@ function lockRootsOf(source: InPlaySource, gate: GateInput): Map<string, GateSta
   const roots = new Map<string, GateState>();
   for (const location of source.locations) {
     if (!hasLockGate(location)) continue;
-    const rows = locationRuleStates(gate, location.unlockedWhen ?? []);
-    if (!rows.some((row) => row.holds)) roots.set(location.id, { unlocked: false, rows });
+    const requirements = locationRuleStates(gate, location.unlockedWhen ?? []);
+    if (!requirements.some((requirement) => requirement.holds)) roots.set(location.id, { unlocked: false, requirements });
   }
   return roots;
 }
 
 /** A location's lock gate with its clauses in the UI Language, for the lock line on screen. */
 export const lockGateOnScreen = (gate: GateInput, location: Pick<GameLocation, 'unlockedWhen'>): GateState =>
-  ({ unlocked: false, rows: locationRuleStates(gate, location.unlockedWhen ?? [], 'ui') });
+  ({ unlocked: false, requirements: locationRuleStates(gate, location.unlockedWhen ?? [], 'ui') });
 
 /** The on entities whose places all lie in `offLocations`. One with no places, or Traversable anywhere, never is (Q50). */
 function strandedEntities(
@@ -152,14 +152,14 @@ function strandedEntities(
   return stranded;
 }
 
-/** Whether `rows`, read from `entityId`, hold: a blank owner reads the entity itself (Q29). No rows = on. */
-export const entityGateHolds = (input: GateInput, entityId: string, rows: readonly TraitRequirementRow[] | undefined): boolean =>
-  !rows?.length || ruleStates(input, entityId, rows).some((row) => row.holds);
+/** Whether `requirements`, read from `entityId`, hold: a blank owner reads the entity itself (Q29). No Requirements = on. */
+export const entityGateHolds = (input: GateInput, entityId: string, requirements: readonly Requirement[] | undefined): boolean =>
+  !requirements?.length || ruleStates(input, entityId, requirements).some((requirement) => requirement.holds);
 
-/** Whether a stat's Enabled rows hold for its holder: a blank owner reads the player for a world stat, else the
- *  entity that holds it. No rows = on. */
-export const statGateHolds = (input: GateInput, ownerId: OwnerId, rows: readonly TraitRequirementRow[] | undefined): boolean =>
-  (ownerId === null ? locationGateHolds(input, rows) : entityGateHolds(input, ownerId, rows));
+/** Whether a stat's Enabled Requirements hold for its holder: a blank owner reads the player for a world stat, else the
+ *  entity that holds it. No Requirements = on. */
+export const statGateHolds = (input: GateInput, ownerId: OwnerId, requirements: readonly Requirement[] | undefined): boolean =>
+  (ownerId === null ? locationGateHolds(input, requirements) : entityGateHolds(input, ownerId, requirements));
 
 /** Every holder of a gated stat: the world, then each entity by its own stats. One with none is left out. */
 export function statGateHolders(worldStats: readonly Stat[], entities: readonly Pick<Entity, 'id' | 'stats'>[]): StatGateHolder[] {
@@ -187,7 +187,7 @@ export function offStatsOf(holders: readonly StatGateHolder[], gate: GateInput):
 
 /** Whether an authoring lens, which knows its picks, persona, Option values, starting items and start time and
  *  weather, answers the Condition. An empty Opening list never holds whatever the lens knows. */
-const lensAnswers = (c: TraitRequirement): boolean => {
+const lensAnswers = (c: Condition): boolean => {
   switch (c.kind) {
     case 'trait': case 'group': case 'option': case 'playingAs': case 'item': case 'time': case 'weather': return true;
     case 'opening': return !c.openings.length;
@@ -195,13 +195,13 @@ const lensAnswers = (c: TraitRequirement): boolean => {
   }
 };
 
-/** `offStatsOf` for an authoring lens: a Condition it can't answer holds, so a row left with none holds. */
+/** `offStatsOf` for an authoring lens: a Condition it can't answer holds, so a Requirement left with none holds. */
 export function lensStatsOff(holders: readonly StatGateHolder[], gate: GateInput): StatGatesOff {
   const answered = holders.map(({ ownerId, stats }) => ({
     ownerId,
     stats: stats.map((stat) => {
-      const rows = stat.enabledWhen?.map((row) => ({ ...row, all: row.all.filter(lensAnswers) }));
-      return { id: stat.id, enabledWhen: rows?.some((row) => !row.all.length) ? undefined : rows };
+      const requirements = stat.enabledWhen?.map((requirement) => ({ ...requirement, all: requirement.all.filter(lensAnswers) }));
+      return { id: stat.id, enabledWhen: requirements?.some((requirement) => !requirement.all.length) ? undefined : requirements };
     }),
   }));
   return offStatsOf(answered, gate);
@@ -209,7 +209,7 @@ export function lensStatsOff(holders: readonly StatGateHolder[], gate: GateInput
 
 /** The Routine pick under `gate`: a blank owner reads the entity (Q7). */
 export const gatePick = (gate: GateInput): RoutinePick => (entity) =>
-  applyingRoutine(entity, (rows) => entityGateHolds(gate, entity.id, rows))?.id ?? null;
+  applyingRoutine(entity, (requirements) => entityGateHolds(gate, entity.id, requirements))?.id ?? null;
 
 /** Each gated entity's applying Routine under `gate`: a blank owner reads the entity (Q7). */
 export function routinePicks(entities: readonly Pick<Entity, 'id' | 'routines'>[], gate: GateInput): Map<string, string | null> {
@@ -274,12 +274,12 @@ export type StatHolder = { kind: 'player' } | { kind: 'entity'; id: string } | {
 
 /** Whether every Condition of a stat's Enabled gate reads only that stat on its holder: a blank owner, or the
  *  holder named. Such a gate can never reopen once it fails, since an off stat pauses. */
-export function statSelfLocked(statId: string, holder: StatHolder, rows: readonly TraitRequirementRow[] | undefined): boolean {
-  const all = conditionsOf(rows);
+export function statSelfLocked(statId: string, holder: StatHolder, requirements: readonly Requirement[] | undefined): boolean {
+  const all = conditionsOf(requirements);
   if (!all.length) return false;
-  const namesHolder = (owner: RequirementOwner) =>
+  const namesHolder = (owner: ConditionOwner) =>
     (holder.kind === 'player' ? owner.kind === 'you' : holder.kind === 'entity' && owner.kind === 'entity' && owner.id === holder.id);
-  return all.every((req) => req.kind === 'stat' && req.id === statId && (!req.owner || namesHolder(req.owner)));
+  return all.every((condition) => condition.kind === 'stat' && condition.id === statId && (!condition.owner || namesHolder(condition.owner)));
 }
 
 /** The ids a Condition reads as the entity's own: its traits and groups, linked ones under their original's id,
@@ -299,16 +299,16 @@ export const ownGateIds = (entity: Pick<Entity, 'traits' | 'traitGroups' | 'trai
  * and stat ids.
  */
 export function selfLocked(
-  entityId: string, rows: readonly TraitRequirementRow[] | undefined,
+  entityId: string, requirements: readonly Requirement[] | undefined,
   own: { traitIds: ReadonlySet<string>; groupIds: ReadonlySet<string>; statIds: ReadonlySet<string> },
 ): boolean {
-  const all = conditionsOf(rows);
+  const all = conditionsOf(requirements);
   if (!all.length) return false;
-  return all.every((req) => {
-    if (req.kind !== 'trait' && req.kind !== 'group' && req.kind !== 'stat') return false;
-    const owner = req.owner;
+  return all.every((condition) => {
+    if (condition.kind !== 'trait' && condition.kind !== 'group' && condition.kind !== 'stat') return false;
+    const owner = condition.owner;
     if (owner && !(owner.kind === 'entity' && owner.id === entityId)) return false;
-    if (req.kind === 'stat') return own.statIds.has(req.id);
-    return (req.kind === 'trait' ? own.traitIds : own.groupIds).has(req.id);
+    if (condition.kind === 'stat') return own.statIds.has(condition.id);
+    return (condition.kind === 'trait' ? own.traitIds : own.groupIds).has(condition.id);
   });
 }

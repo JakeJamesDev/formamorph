@@ -111,7 +111,7 @@ export interface TemplateLabels {
 }
 
 /** The same split as {@link renderPromptTemplateRuns}, left as pieces so a caller can append its own
- *  (the narration's OOC rider, a mode directive) before tiling the message as a whole. */
+ *  (the narration's OOC rider) before tiling the message as a whole. */
 export function promptTemplatePieces(
   template: string,
   values: TokenValues,

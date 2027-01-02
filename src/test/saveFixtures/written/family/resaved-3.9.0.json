@@ -9,7 +9,7 @@
     },
     {
       "role": "assistant",
-      "content": "{\"narration\":\"The pier creaks under the tide.\",\"choices\":[\"Wait.\"],\"stat_changes\":[],\"turnId\":\"turn-1\"}"
+      "content": "{\"narration\":\"The pier creaks under the tide.\",\"choices\":[\"Wait.\"],\"stat_changes\":[],\"turnId\":\"turn-1\",\"characterIds\":{\"Wren\":\"wren\"}}"
     },
     {
       "role": "user",
@@ -17,7 +17,7 @@
     },
     {
       "role": "assistant",
-      "content": "{\"narration\":\"Wren sets down a lamp.\",\"choices\":[\"Wait.\"],\"stat_changes\":[],\"turnId\":\"turn-2\"}"
+      "content": "{\"narration\":\"Wren sets down a lamp.\",\"choices\":[\"Wait.\"],\"stat_changes\":[],\"turnId\":\"turn-2\",\"characterIds\":{\"Wren\":\"wren\"}}"
     }
   ],
   "currentState": {

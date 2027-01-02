@@ -125,12 +125,12 @@ describe('SetupTraitList outside the setup dialog', () => {
 });
 
 describe('SetupTraitList gates', () => {
-  const req = (clause: string, holds: boolean, hidden = false): ConditionState => ({ clause, holds, unresolved: false, hidden });
-  /** Each Condition as a row of its own. */
-  const oneEach = (...conditions: ReturnType<typeof req>[]) => conditions.map((c) => ({ holds: c.holds, conditions: [c] }));
+  const condition = (clause: string, holds: boolean, hidden = false): ConditionState => ({ clause, holds, unresolved: false, hidden });
+  /** Each Condition as a Requirement of its own. */
+  const oneEach = (...conditions: ReturnType<typeof condition>[]) => conditions.map((c) => ({ holds: c.holds, conditions: [c] }));
   const gates = scoped(new Map([
-    ['dockhand', { unlocked: false, rows: oneEach(req('you have Paladin', false), req('you have Knight', false)) }],
-    ['scholar', { unlocked: true, rows: oneEach(req('you have Mage', true), req('you have a trait in Class', false)) }],
+    ['dockhand', { unlocked: false, requirements: oneEach(condition('you have Paladin', false), condition('you have Knight', false)) }],
+    ['scholar', { unlocked: true, requirements: oneEach(condition('you have Mage', true), condition('you have a trait in Class', false)) }],
   ]));
 
   it('keeps a locked trait in place, disabled, and says what it requires', () => {
@@ -145,7 +145,7 @@ describe('SetupTraitList gates', () => {
     expect(screen.getByRole('radio', { name: 'Scholar' })).toBeEnabled();
   });
 
-  it('names only the requirements that unlocked an open gated trait', () => {
+  it('names only the Conditions that unlocked an open gated trait', () => {
     view({ gates, picks: null });
     expect(screen.getByRole('checkbox', { name: 'Scholar' })).toBeEnabled();
     expect(screen.getByText('Unlocked by: you have Mage.')).toBeInTheDocument();
@@ -153,7 +153,7 @@ describe('SetupTraitList gates', () => {
 
   it('reads the persona as "you" in the line, with no You pill (Q18)', () => {
     const onPersona = scoped(new Map([
-      ['dockhand', { unlocked: false, rows: oneEach(req('you are Kate', false), req('you have Knight', false)) }],
+      ['dockhand', { unlocked: false, requirements: oneEach(condition('you are Kate', false), condition('you have Knight', false)) }],
     ]));
     view({ gates: onPersona, picks: null });
     expect(screen.getByText('Requires: you are Kate or you have Knight.')).toBeInTheDocument();
@@ -210,10 +210,10 @@ describe('SetupTraitList gates', () => {
       expect(screen.getByRole('radio', { name: 'Scholar' })).toBeDisabled();
     });
 
-    it('leaves a Hidden requirement out of the gate line', () => {
+    it('leaves a Hidden Condition out of the gate line', () => {
       const hiddenGates = scoped(new Map([
-        ['dockhand', { unlocked: false, rows: oneEach(req('Secret Bond', false, true), req('you have Knight', false)) }],
-        ['scholar', { unlocked: true, rows: oneEach(req('Secret Bond', true, true), req('you have Mage', true)) }],
+        ['dockhand', { unlocked: false, requirements: oneEach(condition('Secret Bond', false, true), condition('you have Knight', false)) }],
+        ['scholar', { unlocked: true, requirements: oneEach(condition('Secret Bond', true, true), condition('you have Mage', true)) }],
       ]));
       view({ gates: hiddenGates, picks: null });
       expect(screen.getByText('Requires: you have Knight.')).toBeInTheDocument();
@@ -221,9 +221,9 @@ describe('SetupTraitList gates', () => {
       expect(screen.queryByText(/Secret Bond/)).toBeNull();
     });
 
-    it('reads a bare "Locked" when every requirement is Hidden', () => {
+    it('reads a bare "Locked" when every Condition is Hidden', () => {
       const hiddenGates = scoped(new Map([
-        ['dockhand', { unlocked: false, rows: oneEach(req('Secret Bond', false, true)) }],
+        ['dockhand', { unlocked: false, requirements: oneEach(condition('Secret Bond', false, true)) }],
       ]));
       view({ gates: hiddenGates, picks: null });
       expect(screen.getByText('Locked')).toBeInTheDocument();

@@ -15,7 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useAuthoredWorldStore, useDerivedWorld, useWorldActions, useWorldSelect } from '@/contexts/authoredWorldStore';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { isMediaRef, mediaEntry, mediaNameFromFile, mediaNameKey, resolveMedia, urlFileName } from '@/lib/mediaList';
 import { linkSingle } from '@/lib/mediaImages';
@@ -249,7 +249,9 @@ export function DeleteMediaConfirm({ open, name, kind = 'image', uses, parts = [
 
 /** Rename, Delete From World and the confirm for one entry, each one History Step. */
 export function useMediaEntryActions() {
-  const { worldOverview, entities, locations, items, bodies, dictionaries, placeholders, renameMedia, removeMedia } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { renameMedia, removeMedia } = useWorldActions();
   const step = useMediaStep();
   const [deleting, setDeleting] = useState<string | null>(null);
   const list = worldOverview.mediaList;
@@ -262,7 +264,10 @@ export function useMediaEntryActions() {
     // No script reads a Mask by name.
     if (list[id].kind !== 'mask') offerCodeRename({ root: 'media', oldName: list[id].name, newName: kept, otherNames: [], noun: list[id].kind === 'layered' ? 'layeredImage' : list[id].kind });
   };
-  const world = { worldOverview, entities, locations, items, bodies, dictionaries };
+  // Only the open delete confirm shows the uses, so a closed one follows no edit.
+  const store = useAuthoredWorldStore();
+  useWorldSelect((w) => (deleting ? JSON.stringify([mediaUsage(w).get(deleting), unsharedParts(w, deleting)]) : ''));
+  const world = store.getSnapshot();
   const uses = deleting
     ? [
       ...(mediaUsage(world).get(deleting) ?? [])
@@ -390,14 +395,14 @@ type SingleImage = GalleryLink | MediaRef | string | null | undefined;
  * list. A pasted link is named by its last path segment (Q36).
  */
 export function useSinglePlacement(subject: string | undefined) {
-  const { worldOverview, addMedia } = useGameData();
-  const list = worldOverview.mediaList;
+  const world = useAuthoredWorldStore();
+  const { addMedia } = useWorldActions();
   return useCallback((data: string, fileName: string | undefined, write: (link: GalleryLink, data: string) => void) => {
     const name = mediaNameFromFile(fileName) || (isRemoteImage(data) ? mediaNameFromFile(urlFileName(data)) : '');
-    const placed = linkSingle(list, { data, ...(name ? { name } : {}) }, subject);
+    const placed = linkSingle(world.get('worldOverview').mediaList, { data, ...(name ? { name } : {}) }, subject);
     write(placed.link, data);
     if (Object.keys(placed.added).length) addMedia(placed.added);
-  }, [list, addMedia, subject]);
+  }, [world, addMedia, subject]);
 }
 
 /**
@@ -410,8 +415,7 @@ export function LinkedImageUpload({ value, onChange, subject, ...upload }: {
   onChange: (link: GalleryLink | null, data?: string) => void;
   subject: string | undefined;
 } & Omit<ComponentProps<typeof ImageUpload>, 'value' | 'onChange' | 'choose'>) {
-  const { worldOverview } = useGameData();
-  const list = worldOverview.mediaList;
+  const list = useAuthoredWorld('worldOverview').mediaList;
   const place = useSinglePlacement(subject);
   const stored = value && typeof value === 'object' ? ('data' in value ? value.data : 'mediaId' in value ? value : undefined) : value;
   const data = resolveMedia(stored, list, 'image')?.data ?? '';

@@ -5,11 +5,14 @@
 <title>Contest Winner Card</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/dist/index.js"></script>
 <style>
   :root {
     --accent: #f7c948;
+    --dark: #0b0e20;
+    --gold: #f7c948;
+    --morph: linear-gradient(95deg, #a78bfa 0%, #f0abfc 55%, #fb7185 100%);
     --silver: #c3cbd6;
     --bronze: #e29a62;
     --ink: #f4f6fb;
@@ -63,8 +66,24 @@
   .tools .hint { margin-left: auto; }
   .status { font-size: 16px; color: var(--ink-soft); }
 
-  #card {
+  .views { width: var(--card-w); display: flex; gap: 8px; font-size: 14px; }
+  .views[hidden] { display: none; }
+  .views button {
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid #4a4f5c;
+    border-radius: 6px;
+    background: #31353f;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .views button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #14161c; }
+
+  /* The card and its phone preview share these styles, so they hang on the class. */
+  .card {
     position: relative;
+    isolation: isolate;
     flex: none;
     width: var(--card-w);
     height: var(--card-h);
@@ -72,103 +91,132 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    background: var(--dark);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .85);
+  }
+  .card[hidden] { display: none; }
+  /* Clicks between the text reach the art behind it. */
+  .card > :not(.backdrop) { position: relative; pointer-events: none; }
+  .card [contenteditable], .card .art { pointer-events: auto; }
+  .card > .effect, .card > .backdrop, .card > .veil { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .card > .backdrop, .card > .veil { z-index: -1; }
+
+  .backdrop { display: flex; }
+  .backdrop .art { flex: 1; font-size: 220px; }
+  /* Darkness only where text sits, so the art stays bright. */
+  .veil {
     background:
-      radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 70%),
-      radial-gradient(60% 70% at 0% 100%, rgba(120, 74, 214, .38), transparent 70%),
-      radial-gradient(60% 70% at 100% 100%, rgba(38, 150, 170, .34), transparent 70%),
-      #0d1124;
+      radial-gradient(75% 62% at 0% 100%, color-mix(in srgb, var(--dark) 92%, transparent) 30%, transparent),
+      linear-gradient(0deg, color-mix(in srgb, var(--dark) 96%, transparent) 9%, color-mix(in srgb, var(--dark) 45%, transparent) 24%, transparent 46%),
+      radial-gradient(80% 38% at 0% 0%, color-mix(in srgb, var(--dark) 88%, transparent) 25%, transparent);
   }
-  #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  #card > :not(#confetti) { position: relative; }
+  .veil.share { background: linear-gradient(0deg, color-mix(in srgb, var(--dark) 97%, transparent) 10%, color-mix(in srgb, var(--dark) 74%, transparent) 26%, transparent 46%); }
 
-  header { text-align: center; margin-bottom: 16px; }
-  .eyebrow {
-    font: 600 20px/1.2 Fredoka, sans-serif;
-    letter-spacing: .04em;
-    color: var(--ink);
-    text-shadow: 0 1px 8px rgba(5, 8, 22, .9);
-  }
-  h1 {
-    margin: 2px 0 0;
-    font: 700 62px/1.08 Fredoka, sans-serif;
-    color: var(--accent);
-    text-shadow: 0 3px 0 rgba(5, 8, 22, .55), 0 0 28px rgba(5, 8, 22, .75);
-  }
-
-  .podium { flex: 1; min-height: 0; display: flex; gap: 24px; }
-  .golds { flex: 0 0 600px; display: grid; gap: 16px; align-content: center; }
-  .golds.tied { grid-template-columns: 1fr 1fr; }
-  .podium.solo { justify-content: center; }
-  .others { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
-
-  .art {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    background: linear-gradient(135deg, #2b3158, #181c38);
+  .art { position: relative; min-width: 0; overflow: hidden; }
+  .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; cursor: grab; }
+  .art.blurred img { filter: blur(22px); transform: scale(1.12); }
+  .art.no-art {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 40px;
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 65%), #181c38;
   }
-  .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .art-tools { position: absolute; z-index: 3; top: 8px; right: 8px; display: none; gap: 6px; }
+  .art:hover .art-tools, .art-tools:focus-within { display: flex; }
+  .art-tools button, .art-tools label {
+    padding: 4px 10px;
+    border: 1px solid #4a4f5c;
+    border-radius: 6px;
+    background: rgba(20, 22, 30, .92);
+    color: #fff;
+    font: 500 13px/1.4 Inter, sans-serif;
+    text-shadow: none;
+    cursor: pointer;
+  }
+  .art-tools input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
-  .gold .art { border-radius: 14px; border: 4px solid var(--accent); box-shadow: 0 0 32px color-mix(in srgb, var(--accent) 45%, transparent), 0 10px 26px rgba(0, 0, 0, .5); }
-  .gold .place {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    padding: 5px 14px;
-    border-radius: 999px;
-    background: var(--accent);
-    color: #1c1604;
-    font: 700 19px/1.2 Fredoka, sans-serif;
-  }
-  .gold .name { margin-top: 10px; font: 600 30px/1.14 Fredoka, sans-serif; text-align: center; }
-  .gold .author { margin-top: 1px; font-size: 18px; color: var(--ink-soft); text-align: center; }
-  .golds.tied .name { font-size: 24px; }
-  .golds.tied .author { font-size: 16px; }
-  .golds.tied .place { font-size: 15px; top: 8px; left: 8px; }
-
-  .row {
-    flex: 0 1 100px;
-    min-height: 0;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 7px;
-    border-radius: 12px;
-    background: rgba(13, 17, 36, .72);
-    border: 1px solid rgba(255, 255, 255, .13);
-  }
-  .row .art { height: 100%; flex: none; border-radius: 8px; font-size: 24px; }
-  .row .text { min-width: 0; flex: 1; }
-  .row .place { font: 700 15px/1.2 Fredoka, sans-serif; }
-  .row[data-place="2"] .place { color: var(--silver); }
-  .row[data-place="3"] .place { color: var(--bronze); }
-  .row .name {
+  .kicker, h1, .name, .author, .line { width: fit-content; max-width: 100%; }
+  .kicker { font: 600 24px/1.2 Fredoka, sans-serif; white-space: nowrap; }
+  h1 { margin: 0; font: 700 46px/1.05 Fredoka, sans-serif; color: var(--accent); }
+  .name {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    font: 600 20px/1.16 Fredoka, sans-serif;
+    overflow-wrap: anywhere;
+    font-family: Fredoka, sans-serif;
+    font-weight: 600;
   }
-  .row .author { font-size: 14px; color: var(--ink-soft); }
-  .name { overflow-wrap: anywhere; }
-  .eyebrow, h1, .gold .name, .gold .author { width: fit-content; margin-inline: auto; }
+  .author { color: #dfe4f1; white-space: nowrap; }
+  .pill {
+    width: fit-content;
+    padding: 6px 18px;
+    border-radius: 999px;
+    background: var(--medal);
+    color: #1c1604;
+    font: 700 26px/1.2 Fredoka, sans-serif;
+    text-shadow: none;
+  }
+  [data-place="1"] { --medal: var(--gold); }
+  [data-place="2"] { --medal: var(--silver); }
+  [data-place="3"] { --medal: var(--bronze); }
 
-  footer {
-    margin-top: 14px;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    font-size: 15px;
-    color: var(--ink-soft);
+  .lower { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 34px; align-items: end; }
+  .winner { min-width: 0; }
+  .winner .pill { margin-bottom: 10px; }
+  .winner .name { font-size: 66px; font-weight: 700; line-height: 1.02; }
+  .winner .author { margin-top: 6px; font-size: 34px; line-height: 1.2; }
+  .winner.tied .name { font-size: 40px; }
+  .winner.tied .author { margin: 0 0 8px; font-size: 26px; }
+
+  .tiles { display: grid; grid-auto-flow: column; grid-auto-columns: 262px; grid-template-rows: 190px; gap: 16px; }
+  .tiles.one { grid-auto-columns: 340px; grid-template-rows: 215px; }
+  .tile { position: relative; }
+  .tile .art { height: 100%; border: 3px solid var(--medal); border-radius: 14px; font-size: 90px; }
+  .tile .pill { position: absolute; top: 9px; left: 9px; padding: 4px 14px; font-size: 19px; }
+  .tile .caption {
+    position: absolute;
+    inset: auto 3px 3px;
+    padding: 50px 14px 10px;
+    border-radius: 0 0 11px 11px;
+    background: linear-gradient(0deg, rgba(4, 6, 16, .95) 22%, rgba(4, 6, 16, .72) 58%, transparent);
   }
-  .brand { justify-self: start; }
-  .brand { display: flex; align-items: center; gap: 8px; font: 600 18px/1 Fredoka, sans-serif; color: var(--ink); }
-  .brand img { width: 26px; height: 26px; border-radius: 6px; }
-  .thanks { font-weight: 500; color: var(--ink); }
+  .tile .name { font-size: 25px; line-height: 1.12; }
+  .tile .author { font-size: 22px; line-height: 1.25; }
+
+  .list {
+    width: 430px;
+    padding: 12px 14px;
+    display: grid;
+    grid-auto-rows: 66px;
+    gap: 10px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--dark) 88%, transparent);
+  }
+  .item { min-width: 0; display: flex; align-items: center; gap: 16px; }
+  .item .art { flex: none; width: 120px; height: 100%; border: 3px solid var(--medal); border-radius: 11px; font-size: 36px; }
+  .item .text { flex: 1; min-width: 0; }
+  .item .place { font: 700 17px/1.2 Fredoka, sans-serif; color: var(--medal); }
+  .item .name { display: block; font-size: 23px; line-height: 1.1; white-space: nowrap; }
+  .item .author { font-size: 18px; line-height: 1.2; }
+
+  .award { display: grid; justify-items: end; }
+  .award h1 { font-size: 78px; line-height: 1; color: var(--medal); white-space: nowrap; }
+
+  footer { padding-top: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+  footer img { width: 36px; height: 36px; border-radius: 8px; }
+  .line { font: 500 22px/1.25 Inter, sans-serif; }
+  /* The site header's wordmark: "morph" in a gradient, each letter heavier than the last. */
+  .url {
+    font: 500 38px/1 'Baloo 2', sans-serif;
+    letter-spacing: -.045em;
+    white-space: nowrap;
+    /* A text shadow would show through the clear letters, so the whole word casts one instead. */
+    text-shadow: none;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .85));
+  }
+  .morph { background: var(--morph); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
   #posts {
     width: var(--card-w);
@@ -179,7 +227,6 @@
   }
   #posts[hidden] { display: none; }
   .post { min-width: 0; padding: 12px; border: 1px solid #4a4f5c; border-radius: 8px; background: #2b2e37; }
-  .post.wide { grid-column: 1 / -1; }
   .post-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
   .post-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
   .post-head .count { margin-left: auto; color: var(--ink-soft); }
@@ -195,6 +242,7 @@
     cursor: pointer;
   }
   .post-head h2 + button { margin-left: auto; }
+  .post-head button:disabled { opacity: .4; cursor: default; }
   .post textarea, .post .preview {
     display: block;
     width: 100%;
@@ -208,8 +256,9 @@
     font: 14px/1.45 Inter, system-ui, sans-serif;
     resize: vertical;
   }
-  .post.wide textarea { height: 96px; }
   .post textarea[readonly] { font-family: Consolas, monospace; font-size: 13px; }
+  #phone { width: 400px; height: 225px; margin: 0 auto; overflow: hidden; }
+  #phone .card { transform: scale(calc(1 / 3)); transform-origin: 0 0; }
   .preview h1 { margin: 0 0 8px; font: 700 20px/1.25 Inter, system-ui, sans-serif; color: var(--ink); text-shadow: none; }
   .preview p { margin: 0 0 10px; }
   .preview a { color: #7fb8ff; }
@@ -222,18 +271,28 @@
   <div class="tools">
     <label>Contest <select id="contest"></select></label>
     <label>Color <input id="accent" type="color" value="#f7c948"></label>
-    <button id="reshuffle" type="button">Reshuffle Confetti</button>
-    <button id="save-image" type="button">Save Image</button>
+    <label>Effect <select id="effect-picker"></select></label>
+    <button id="reshuffle" type="button">Reshuffle</button>
+    <button id="save-image" type="button">Save WebP</button>
     <button id="save-jpeg" type="button">Save JPEG</button>
-    <span class="hint">Click any text on the card to edit it</span>
+    <span class="hint">Click text to edit it, drag art to move it</span>
   </div>
   <div id="status" class="status" role="status">Loading results…</div>
-  <div id="card" hidden></div>
+  <div id="views" class="views" role="group" aria-label="Card" hidden></div>
+  <div id="card" class="card" hidden></div>
   <section id="posts" hidden aria-label="Post Text">
-    <div class="post wide">
+    <div class="post">
       <div class="post-head">
-        <h2>X Post</h2>
+        <h2>Phone Preview</h2>
+        <span class="count">400px wide</span>
+      </div>
+      <div id="phone" inert></div>
+    </div>
+    <div class="post">
+      <div class="post-head">
+        <h2 id="x-title">X Post</h2>
         <span id="x-count" class="count"></span>
+        <button id="x-reset" type="button" disabled>Reset</button>
         <button id="copy-x" type="button">Copy</button>
       </div>
       <textarea id="x-text" spellcheck="false" aria-label="X Post"></textarea>
@@ -268,10 +327,25 @@ const DISCORD_LIMIT = 2000;
 const IMAGE_SCALE = 2;
 const IMAGE_QUALITY = 0.92;
 const IMAGE_EXTENSIONS = { webp: 'webp', jpeg: 'jpg' };
+const DRAG_PIXELS_PER_PERCENT = 3;
+const MORPH_WEIGHTS = { m: 500, o: 575, r: 650, p: 725, h: 800 };
 const PLACE_LABELS = { 1: '1st Place', 2: '2nd Place', 3: '3rd Place' };
 const CONFETTI_COLORS = ['#f7c948', '#ff6b8a', '#6fe3d6', '#b48cff', '#ff9f5a', '#ffffff', '#7fb8ff'];
 const CONFETTI_ATTEMPTS = 260;
-const CONFETTI_CLEARANCE = 6;
+const SNOW_COLORS = ['#ffffff', '#e3f1ff', '#bfe0ff'];
+const SNOWFLAKE_ATTEMPTS = 90;
+const SNOW_DOT_ATTEMPTS = 420;
+const HEART_COLORS = ['#ff5c8a', '#ff8fb1', '#ffc2d4', '#e8315f'];
+const HEART_ATTEMPTS = 110;
+const TINY_HEART_ATTEMPTS = 200;
+const HEART_PATH = 'M0 .9C-1.5 -.1 -.95 -1 -.45 -.9C-.2 -.87 -.05 -.7 0 -.5C.05 -.7 .2 -.87 .45 -.9C.95 -1 1.5 -.1 0 .9Z';
+/** Each petal's body, then the light edge along one side. */
+const PETAL_COLORS = [['#c81e45', '#f0567a'], ['#e23b62', '#ff8aa5'], ['#a3143a', '#d9395f'], ['#f27a97', '#ffc0cf']];
+const PETAL_ATTEMPTS = 150;
+const PETAL_PATH = 'M0 1C-.6 .8 -1.05 .1 -.9 -.45C-.78 -.92 -.3 -1.02 0 -.8C.3 -1.02 .8 -.9 .92 -.4C1.05 .15 .6 .8 0 1Z';
+const PETAL_EDGE_PATH = 'M0 1C-.6 .8 -1.05 .1 -.9 -.45C-.78 -.92 -.3 -1.02 0 -.8C-.35 -.82 -.6 -.6 -.64 -.2C-.68 .25 -.4 .7 0 1Z';
+const PETAL_CREASE_PATH = 'M0 .75C.05 .35 .16 0 .1 -.4';
+const EFFECT_CLEARANCE = 6;
 
 const NOISE_WORD = 'updated?|patch(?:ed)?|hot ?fix(?:ed)?|bug ?fix(?:ed)?|fix(?:ed)?|re-?upload(?:ed)?|wip|w\\.i\\.p\\.?|alpha|beta|demo|final|new|old|original|copy|modded|complete';
 const VERSION = '(?:\\bver(?:sion)?\\.?\\s*|\\bv\\.?\\s*)\\d+(?:\\.\\d+)*\\.?(?![\\w])|\\b\\d+(?:\\.\\d+)+\\.?(?![\\w])|\\bupdate\\s+\\d+\\b';
@@ -304,7 +378,7 @@ const editable = (tag, className, text) => {
   return node;
 };
 
-/** A seeded generator, so one contest shows the same confetti until it is reshuffled. */
+/** A seeded generator, so one contest shows the same effect until it is reshuffled. */
 function seededRandom(seedText) {
   let state = 0;
   for (const char of seedText) state = (Math.imul(state, 31) + char.charCodeAt(0)) | 0;
@@ -316,22 +390,31 @@ function seededRandom(seedText) {
   };
 }
 
-/** Where confetti must not land: every text block and tile, measured as drawn. */
-function confettiKeepOut(card) {
+/** Where an effect must not land: the text, the small tiles, and the middle of the art, where its subject usually is. */
+function effectKeepOut(card) {
   const origin = card.getBoundingClientRect();
-  return [...card.querySelectorAll('.eyebrow, h1, .gold .art, .gold .name, .gold .author, .row, footer > *')].map((node) => {
+  const boxOf = (node) => {
     const box = node.getBoundingClientRect();
-    return {
-      left: box.left - origin.left - CONFETTI_CLEARANCE,
-      right: box.right - origin.left + CONFETTI_CLEARANCE,
-      top: box.top - origin.top - CONFETTI_CLEARANCE,
-      bottom: box.bottom - origin.top + CONFETTI_CLEARANCE,
-    };
-  });
+    return { left: box.left - origin.left, right: box.right - origin.left, top: box.top - origin.top, bottom: box.bottom - origin.top };
+  };
+  const solid = [...card.querySelectorAll('.kicker, h1, .winner > *, .tile, .list, footer > *')].map(boxOf).map((box) => ({
+    left: box.left - EFFECT_CLEARANCE,
+    right: box.right + EFFECT_CLEARANCE,
+    top: box.top - EFFECT_CLEARANCE,
+    bottom: box.bottom + EFFECT_CLEARANCE,
+  }));
+  const subjects = [...card.querySelectorAll('.backdrop > .art')].map(boxOf).map(({ left, right, top, bottom }) => ({
+    left: left + (right - left) * 0.17,
+    right: right - (right - left) * 0.17,
+    top: top + (bottom - top) * 0.16,
+    bottom: bottom - (bottom - top) * 0.2,
+  }));
+  return [...solid, ...subjects];
 }
 
-function confettiSvg(seedText, width, height, keepOut) {
-  const random = seededRandom(seedText);
+const touches = (boxes, x, y, reach) => boxes.some((box) => x + reach > box.left && x - reach < box.right && y + reach > box.top && y - reach < box.bottom);
+
+function confettiPieces(random, width, height, keepOut) {
   const pieces = [];
   for (let index = 0; index < CONFETTI_ATTEMPTS; index++) {
     // Squaring the height pulls the confetti toward the top of the card.
@@ -339,7 +422,7 @@ function confettiSvg(seedText, width, height, keepOut) {
     const y = random() ** 1.8 * height;
     const size = 5 + random() * 9;
     const reach = size * 1.3;
-    if (keepOut.some((box) => x + reach > box.left && x - reach < box.right && y + reach > box.top && y - reach < box.bottom)) continue;
+    if (touches(keepOut, x, y, reach)) continue;
     const color = CONFETTI_COLORS[Math.floor(random() * CONFETTI_COLORS.length)];
     const turn = Math.round(random() * 360);
     const shape = random();
@@ -353,97 +436,389 @@ function confettiSvg(seedText, width, height, keepOut) {
       pieces.push(`<path ${place} d="M${-s} 0q${s / 2} ${-s} ${s} 0t${s} 0" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`);
     }
   }
-  return `<svg id="confetti" viewBox="0 0 ${width} ${height}" aria-hidden="true">${pieces.join('')}</svg>`;
+  return pieces;
 }
 
-function artFor(entry) {
-  const frame = element('div', 'art');
-  if (entry.art) {
-    const image = element('img');
-    image.src = entry.art;
-    image.alt = '';
-    frame.append(image);
-  } else {
-    frame.textContent = '🏆';
+/** Six arms, each with one or two pairs of barbs. */
+function snowflakePath(radius, barbs) {
+  const at = (angle, distance) => `${(Math.sin(angle) * distance).toFixed(1)} ${(-Math.cos(angle) * distance).toFixed(1)}`;
+  let path = '';
+  for (let arm = 0; arm < 6; arm++) {
+    const angle = arm * Math.PI / 3;
+    path += `M0 0L${at(angle, radius)}`;
+    for (const start of barbs) {
+      const tip = radius * (start + 0.28);
+      path += `M${at(angle - 0.3, tip)}L${at(angle, radius * start)}L${at(angle + 0.3, tip)}`;
+    }
   }
+  return path;
+}
+
+/** Draws pieces at random spots clear of every box in `taken`. With `apart`, they stay clear of each other too. */
+function scatter(random, { attempts, width, height, taken, size, apart, draw }) {
+  const pieces = [];
+  for (let index = 0; index < attempts; index++) {
+    const x = random() * width;
+    const y = random() * height;
+    const reach = size();
+    if (touches(taken, x, y, reach)) continue;
+    if (apart) taken.push({ left: x - reach, right: x + reach, top: y - reach, bottom: y + reach });
+    pieces.push(draw(x, y, reach));
+  }
+  return pieces;
+}
+
+const pickFrom = (random, list) => list[Math.floor(random() * list.length)];
+
+function snowPieces(random, width, height, keepOut) {
+  const area = { width, height, taken: [...keepOut] };
+  const flakes = scatter(random, {
+    ...area,
+    attempts: SNOWFLAKE_ATTEMPTS,
+    apart: true,
+    size: () => 8 + random() ** 2 * 14,
+    draw: (x, y, radius) => {
+      const path = snowflakePath(radius, radius > 13 ? [0.35, 0.65] : [0.55]);
+      return `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(random() * 60)})" d="${path}" fill="none" stroke="${pickFrom(random, SNOW_COLORS)}" stroke-width="${(radius / 8).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" opacity="${(0.6 + random() * 0.4).toFixed(2)}"/>`;
+    },
+  });
+  const dots = scatter(random, {
+    ...area,
+    attempts: SNOW_DOT_ATTEMPTS,
+    size: () => 0.8 + random() ** 2 * 3,
+    draw: (x, y, radius) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius.toFixed(1)}" fill="${pickFrom(random, SNOW_COLORS)}" opacity="${(0.35 + random() * 0.55).toFixed(2)}"/>`,
+  });
+  return [...flakes, ...dots];
+}
+
+function heartPieces(random, width, height, keepOut) {
+  const area = { width, height, taken: [...keepOut] };
+  const heart = (x, y, size, paint) => `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(random() * 50 - 25)}) scale(${size.toFixed(1)})" d="${HEART_PATH}" ${paint}/>`;
+  const large = scatter(random, {
+    ...area,
+    attempts: HEART_ATTEMPTS,
+    apart: true,
+    size: () => 8 + random() ** 2 * 14,
+    draw: (x, y, size) => {
+      const color = pickFrom(random, HEART_COLORS);
+      const outlined = random() < 0.3;
+      return heart(x, y, size, outlined
+        ? `fill="none" stroke="${color}" stroke-width="${(2.2 / size).toFixed(2)}" stroke-linejoin="round"`
+        : `fill="${color}" opacity="${(0.75 + random() * 0.25).toFixed(2)}"`);
+    },
+  });
+  const tiny = scatter(random, {
+    ...area,
+    attempts: TINY_HEART_ATTEMPTS,
+    size: () => 2 + random() * 2.5,
+    draw: (x, y, size) => heart(x, y, size, `fill="${pickFrom(random, HEART_COLORS)}" opacity="${(0.4 + random() * 0.5).toFixed(2)}"`),
+  });
+  return [...large, ...tiny];
+}
+
+function petalPieces(random, width, height, keepOut) {
+  return scatter(random, {
+    width,
+    height,
+    taken: [...keepOut],
+    attempts: PETAL_ATTEMPTS,
+    apart: true,
+    size: () => 12 + random() * 13,
+    draw: (x, y, size) => {
+      const [body, edge] = pickFrom(random, PETAL_COLORS);
+      // Squashing the width makes each petal look turned as it falls.
+      const turned = size * (0.5 + random() * 0.5);
+      return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(random() * 360)}) scale(${turned.toFixed(1)} ${size.toFixed(1)})" opacity="${(0.8 + random() * 0.2).toFixed(2)}"><path d="${PETAL_PATH}" fill="${body}"/><path d="${PETAL_EDGE_PATH}" fill="${edge}" opacity=".7"/><path d="${PETAL_CREASE_PATH}" fill="none" stroke="#5c0a20" stroke-width=".07" stroke-linecap="round" opacity=".45"/></g>`;
+    },
+  });
+}
+
+/** The effects the picker offers, first one by default. Picking one also sets its accent color, the dark behind the text and the
+    three gradient colors of "morph". Confetti keeps the brand's own gradient. */
+const EFFECTS = {
+  confetti: { label: 'Confetti', accent: '#f7c948', dark: '#0b0e20', morph: ['#a78bfa', '#f0abfc', '#fb7185'], pieces: confettiPieces },
+  snow: { label: 'Snow', accent: '#9fd8ff', dark: '#0a1528', morph: ['#67e8f9', '#8fc7ff', '#b7a4ff'], pieces: snowPieces },
+  hearts: { label: 'Hearts', accent: '#ff9fbe', dark: '#1d0b1d', morph: ['#d8a4ff', '#ff9fd0', '#ff6f91'], pieces: heartPieces },
+  petals: { label: 'Rose Petals', accent: '#f2607d', dark: '#1e0a13', morph: ['#ff6f91', '#ff9a8b', '#ffd08a'], pieces: petalPieces },
+};
+
+/** Replaces only the effect layer, so text edits stay on the card. */
+function drawEffect(card, effect, seedText) {
+  card.querySelector('.effect')?.remove();
+  const pieces = EFFECTS[effect].pieces(seededRandom(seedText), 1200, 675, effectKeepOut(card));
+  card.insertAdjacentHTML('afterbegin', `<svg class="effect" viewBox="0 0 1200 675" aria-hidden="true">${pieces.join('')}</svg>`);
+}
+
+/** What the card shows. `view` is 'all', or the index of the winner whose share card is open. */
+const state = { contest: null, entries: [], view: 'all', effect: 'confetti', seed: 0 };
+
+/** Edits stay with their contest, so switching the contest or the card never loses them. */
+const editsByContest = new Map();
+function edits() {
+  if (!editsByContest.has(state.contest.id)) editsByContest.set(state.contest.id, { text: {}, posts: {}, art: {} });
+  return editsByContest.get(state.contest.id);
+}
+
+const textOf = (key, original) => edits().text[key] ?? original;
+
+function field(tag, className, key, original) {
+  const node = editable(tag, className, textOf(key, original));
+  node.addEventListener('input', () => { edits().text[key] = node.textContent.trim(); });
+  return node;
+}
+
+/** Marks text that may shrink, down to `least` of its size, so a long name is not cut off. */
+function shrinkable(node, least, wraps = false) {
+  node.dataset.least = least;
+  node.dataset.wraps = wraps;
+  return node;
+}
+
+function fitText(card) {
+  for (const node of card.querySelectorAll('[data-least]')) {
+    node.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(node).fontSize);
+    const least = size * Number(node.dataset.least);
+    // Letters that hang below the last line add a little height, so half a line is allowed.
+    const tooLong = () => node.scrollWidth > node.clientWidth + 1
+      || (node.dataset.wraps === 'true' && node.scrollHeight > node.clientHeight + size / 2);
+    while (tooLong() && size > least) {
+      size -= 1;
+      node.style.fontSize = `${size}px`;
+    }
+  }
+}
+
+const nameField = (entry, wraps = true) => shrinkable(field('div', 'name', `name${entry.index}`, entry.name), wraps ? 0.45 : 0.65, wraps);
+const authorField = (entry) => shrinkable(field('div', 'author', `author${entry.index}`, `by ${entry.author}`), 0.55);
+
+function artFor(entry) {
+  const own = edits().art[entry.index] ??= {};
+  const frame = element('div', 'art');
+  const tools = element('div', 'art-tools');
+  const source = own.source ?? entry.art;
+  if (source) {
+    const image = element('img');
+    image.alt = '';
+    image.draggable = false;
+    const place = () => { image.style.objectPosition = `${own.x ?? 50}% ${own.y ?? own.startY ?? 50}%`; };
+    image.addEventListener('load', () => {
+      // Portrait art shows its upper part, where faces usually are.
+      own.startY = image.naturalHeight > image.naturalWidth * 1.05 ? 16 : 50;
+      place();
+      drawPhone();
+    });
+    image.addEventListener('pointerdown', (down) => {
+      down.preventDefault();
+      image.setPointerCapture(down.pointerId);
+      const from = { x: own.x ?? 50, y: own.y ?? own.startY ?? 50 };
+      const within = (value) => Math.max(0, Math.min(100, value));
+      image.onpointermove = (move) => {
+        own.x = within(from.x - (move.clientX - down.clientX) / DRAG_PIXELS_PER_PERCENT);
+        own.y = within(from.y - (move.clientY - down.clientY) / DRAG_PIXELS_PER_PERCENT);
+        place();
+      };
+      image.onpointerup = image.onpointercancel = () => {
+        image.onpointermove = null;
+        drawPhone();
+      };
+    });
+    image.src = source;
+    place();
+    frame.append(image);
+
+    const blur = element('button');
+    blur.type = 'button';
+    const showBlur = () => {
+      frame.classList.toggle('blurred', Boolean(own.blurred));
+      blur.textContent = own.blurred ? 'Unblur' : 'Blur';
+    };
+    blur.addEventListener('click', () => {
+      own.blurred = !own.blurred;
+      showBlur();
+      drawPhone();
+    });
+    showBlur();
+    tools.append(blur);
+  } else {
+    frame.classList.add('no-art');
+    frame.append('🏆');
+  }
+  const replace = element('label', '', 'Replace');
+  const file = element('input');
+  file.type = 'file';
+  file.accept = 'image/*';
+  file.addEventListener('change', () => {
+    if (!file.files[0]) return;
+    if (own.source) URL.revokeObjectURL(own.source);
+    edits().art[entry.index] = { source: URL.createObjectURL(file.files[0]), blurred: own.blurred };
+    draw();
+  });
+  replace.append(file);
+  tools.append(replace);
+  frame.append(tools);
   return frame;
 }
 
-function goldTile(entry) {
-  const tile = element('div', 'gold');
-  const frame = artFor(entry);
-  frame.append(element('div', 'place', PLACE_LABELS[1]));
-  entry.nameNode = editable('div', 'name', entry.name);
-  entry.authorNode = editable('div', 'author', `by ${entry.author}`);
-  tile.append(frame, entry.nameNode, entry.authorNode);
+function placed(className, entry) {
+  const node = element('div', className);
+  node.dataset.place = entry.place;
+  return node;
+}
+
+const pillFor = (entry) => element('div', 'pill', PLACE_LABELS[entry.place]);
+
+function runnerTile(entry) {
+  const tile = placed('tile', entry);
+  const caption = element('div', 'caption');
+  caption.append(nameField(entry), authorField(entry));
+  tile.append(artFor(entry), pillFor(entry), caption);
   return tile;
 }
 
-function otherRow(entry) {
-  const row = element('div', 'row');
-  row.dataset.place = entry.place;
+function runnerItem(entry) {
+  const item = placed('item', entry);
   const text = element('div', 'text');
-  entry.nameNode = editable('div', 'name', entry.name);
-  entry.authorNode = editable('div', 'author', `by ${entry.author}`);
-  text.append(element('div', 'place', PLACE_LABELS[entry.place]), entry.nameNode, entry.authorNode);
-  row.append(artFor(entry), text);
-  return row;
+  text.append(element('div', 'place', PLACE_LABELS[entry.place]), nameField(entry, false), authorField(entry));
+  item.append(artFor(entry), text);
+  return item;
 }
 
-function drawCard(contest, entries, seed) {
-  const card = document.getElementById('card');
-  const golds = entries.filter((entry) => entry.place === 1);
-  const others = entries.filter((entry) => entry.place !== 1);
+function backdropFor(entries) {
+  const backdrop = element('div', 'backdrop');
+  backdrop.append(...entries.map(artFor));
+  return backdrop;
+}
 
-  card.innerHTML = '';
+function siteWordmark() {
+  const url = element('div', 'url', 'forma');
+  const morph = element('span', 'morph');
+  morph.append(...Object.entries(MORPH_WEIGHTS).map(([letter, weight]) => {
+    const node = element('span', '', letter);
+    node.style.fontWeight = weight;
+    return node;
+  }));
+  url.append(morph, '.ai');
+  return url;
+}
 
-  const header = element('header');
-  header.append(
-    editable('div', 'eyebrow', `${contest.title} · The Results Are In`),
-    editable('h1', '', entries.length === 1 ? `Congratulations, ${entries[0].author}!` : 'Congratulations to Our Winners!'),
-  );
-
-  const podium = element('div', others.length ? 'podium' : 'podium solo');
-  const goldColumn = element('div', golds.length > 1 ? 'golds tied' : 'golds');
-  goldColumn.append(...golds.map(goldTile));
-  podium.append(goldColumn);
-  if (others.length) {
-    const otherColumn = element('div', 'others');
-    otherColumn.append(...others.map(otherRow));
-    podium.append(otherColumn);
-  }
-
+function cardFooter(key, line) {
   const footer = element('footer');
-  const brand = element('div', 'brand');
   const logo = element('img');
   logo.src = LOGO;
   logo.alt = '';
-  brand.append(logo, element('span', '', 'formamorph.ai'));
-  footer.append(brand, editable('div', 'thanks', 'Thank you to everyone who entered!'));
+  footer.append(logo, shrinkable(field('div', 'line', key, line), 0.6), siteWordmark());
+  return footer;
+}
 
-  card.append(header, podium, footer);
+const winnersTitle = () => `${state.contest.title} ${state.entries.length === 1 ? 'Winner' : 'Winners'}`;
+
+/** Every winner on one card: 1st place fills it, and the others sit at the bottom right. */
+function winnersCard() {
+  const golds = state.entries.filter((entry) => entry.place === 1);
+  const others = state.entries.filter((entry) => entry.place !== 1);
+
+  const header = element('header');
+  header.append(field('div', 'kicker', 'kicker', 'World-Building Contest'), shrinkable(field('h1', '', 'headline', winnersTitle()), 0.5));
+
+  const lower = element('div', 'lower');
+  const winner = placed(golds.length > 1 ? 'winner tied' : 'winner', golds[0]);
+  winner.append(pillFor(golds[0]), ...golds.flatMap((entry) => [nameField(entry), authorField(entry)]));
+  lower.append(winner);
+  if (others.length > 2) {
+    const list = element('div', 'list');
+    list.append(...others.map(runnerItem));
+    lower.append(list);
+  } else if (others.length) {
+    const tiles = element('div', others.length === 1 ? 'tiles one' : 'tiles');
+    tiles.append(...others.map(runnerTile));
+    lower.append(tiles);
+  }
+  return [backdropFor(golds), element('div', 'veil'), header, lower, cardFooter('line', `Play the winning ${state.entries.length === 1 ? 'world' : 'worlds'} free in your browser`)];
+}
+
+/** One winner's own card, for that winner to post. */
+function shareCard(entry) {
+  const lower = element('div', 'lower');
+  const winner = element('div', 'winner');
+  winner.append(nameField(entry), authorField(entry));
+  const award = placed('award', entry);
+  award.append(field('div', 'kicker', `kicker${entry.index}`, state.contest.title), field('h1', '', `award${entry.index}`, PLACE_LABELS[entry.place]));
+  lower.append(winner, award);
+  return [backdropFor([entry]), element('div', 'veil share'), lower, cardFooter('shareLine', 'Play this world free in your browser')];
+}
+
+function drawViews() {
+  const views = [['all', 'All Winners'], ...state.entries.map((entry) => [entry.index, `${PLACE_LABELS[entry.place]} · ${entry.author}`])];
+  const bar = document.getElementById('views');
+  bar.replaceChildren(...views.map(([view, label]) => {
+    const button = element('button', '', label);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', view === state.view);
+    button.addEventListener('click', () => {
+      state.view = view;
+      for (const other of bar.children) other.setAttribute('aria-pressed', other === button);
+      draw();
+    });
+    return button;
+  }));
+  bar.hidden = false;
+}
+
+/** Text can grow into the effect, so the two are always laid out together. */
+function layOut() {
+  const card = document.getElementById('card');
+  fitText(card);
+  drawEffect(card, state.effect, `${state.contest.id}:${state.seed}`);
+  drawPhone();
+}
+
+function draw() {
+  const card = document.getElementById('card');
+  card.replaceChildren(...(state.view === 'all' ? winnersCard() : shareCard(state.entries[state.view])));
   card.hidden = false;
-  card.insertAdjacentHTML('afterbegin', confettiSvg(`${contest.id}:${seed}`, 1200, 675, confettiKeepOut(card)));
+  layOut();
+  drawPosts();
+}
+
+/** A copy of the card at the width a phone shows it. */
+function drawPhone() {
+  const copy = document.getElementById('card').cloneNode(true);
+  copy.removeAttribute('id');
+  copy.querySelectorAll('.art-tools').forEach((node) => node.remove());
+  copy.querySelectorAll('[contenteditable]').forEach((node) => node.removeAttribute('contenteditable'));
+  document.getElementById('phone').replaceChildren(copy);
 }
 
 const worldUrl = (entry) => (entry.worldId ? `${SITE}/community/world/${encodeURIComponent(entry.worldId)}` : null);
 
 /** What the card says right now, so a corrected name reaches the post text too. */
-const postEntries = (entries) => entries.map((entry) => ({
+const postEntries = () => state.entries.map((entry) => ({
   place: entry.place,
-  name: entry.nameNode.textContent.trim(),
-  author: entry.authorNode.textContent.trim().replace(/^by\s+/i, ''),
+  name: textOf(`name${entry.index}`, entry.name),
+  author: textOf(`author${entry.index}`, entry.author).replace(/^by\s+/i, ''),
   url: worldUrl(entry),
 }));
 
-const listWords = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
-
-function xPost(title, entries) {
-  const golds = entries.filter((entry) => entry.place === 1);
-  const credits = listWords(golds.map((entry) => `${entry.name} by ${entry.author}`));
-  const link = golds.length === 1 && golds[0].url ? golds[0].url : COMMUNITY_URL;
-  return `🏆 ${title} ${golds.length === 1 ? 'winner' : 'winners'}: ${credits}. Congratulations!\n\n${link}`;
+/** The fullest version that fits in one X post. */
+function winnersPost(title, entries) {
+  const one = entries.length === 1;
+  const link = one && entries[0].url ? entries[0].url : COMMUNITY_URL;
+  const write = (intro, list, play) => {
+    const credits = list.map((entry) => `${PLACE_MEDALS[entry.place]} ${entry.name} by ${entry.author}`);
+    return `${intro}\n\n${credits.join('\n')}\n\n${play} in Formamorph, a free AI text RPG:\n${link}`;
+  };
+  const them = one ? 'it' : 'them';
+  const short = `Our ${title} ${one ? 'winner' : 'winners'}!`;
+  const versions = [
+    write(`Here ${one ? 'is the winner' : 'are the winners'} of our ${title} world-building contest!`, entries, `You can play ${them}`),
+    write(short, entries, `Play ${them}`),
+    write(short, entries.filter((entry) => entry.place === 1), 'See every winner'),
+  ];
+  return versions.find((text) => xLength(text) <= X_LIMIT) ?? versions.at(-1);
 }
+
+const sharePost = (title, entry) => `${PLACE_MEDALS[entry.place]} My world ${entry.name} won ${PLACE_LABELS[entry.place].replace('Place', 'place')} in the ${title} contest!\n\nYou can play it in Formamorph, a free AI text RPG:\n${entry.url ?? COMMUNITY_URL}`;
 
 /** Counts a post the way X does: every URL costs the same, and emoji and most non-Latin text cost double. */
 function xLength(text) {
@@ -462,7 +837,9 @@ const escapeMarkdown = (text) => text.replace(/[\\`*_~|[\]<>]/g, '\\$&');
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
 
 /** The same long post in both forms. Angle brackets keep Discord from adding a preview per link. */
-function longPost(title, headline, thanks, entries) {
+function longPost(headline, entries) {
+  const intro = `Here ${entries.length === 1 ? 'is the winner' : 'are the winners'} of our world-building contest.`;
+  const outro = 'Thank you to everyone who entered! Formamorph is a free AI text RPG with community-made worlds.';
   const markdownLines = entries.map((entry) => {
     const name = escapeMarkdown(entry.name);
     const label = entry.url ? `[${name}](<${entry.url}>)` : name;
@@ -474,20 +851,12 @@ function longPost(title, headline, thanks, entries) {
     return `${PLACE_MEDALS[entry.place]} <strong>${label}</strong> by ${escapeHtml(entry.author)}`;
   });
   return {
-    markdown: [
-      `# 🏆 ${escapeMarkdown(title)}: The Results`,
-      `**${escapeMarkdown(headline)}**`,
-      '',
-      ...markdownLines,
-      '',
-      escapeMarkdown(thanks),
-      `Find more worlds: <${COMMUNITY_URL}>`,
-    ].join('\n'),
+    markdown: [`# 🏆 ${escapeMarkdown(headline)}`, intro, '', ...markdownLines, '', outro, `Find more worlds: <${COMMUNITY_URL}>`].join('\n'),
     html: [
-      `<h1>🏆 ${escapeHtml(title)}: The Results</h1>`,
-      `<p><strong>${escapeHtml(headline)}</strong></p>`,
+      `<h1>🏆 ${escapeHtml(headline)}</h1>`,
+      `<p>${intro}</p>`,
       `<p>${htmlLines.join('<br>')}</p>`,
-      `<p>${escapeHtml(thanks)}<br>Find more worlds: <a href="${COMMUNITY_URL}">${COMMUNITY_URL.replace('https://', '')}</a></p>`,
+      `<p>${outro}<br>Find more worlds: <a href="${COMMUNITY_URL}">${COMMUNITY_URL.replace('https://', '')}</a></p>`,
     ].join(''),
   };
 }
@@ -497,19 +866,16 @@ function showCount(node, length, limit) {
   node.classList.toggle('over', length > limit);
 }
 
-function drawPosts(contest, entries) {
-  const card = document.getElementById('card');
-  const live = postEntries(entries);
+function drawPosts() {
+  const live = postEntries();
+  const mine = live[state.view];
   const xText = document.getElementById('x-text');
-  xText.value = xPost(contest.title, live);
+  xText.value = edits().posts[state.view] ?? (mine ? sharePost(state.contest.title, mine) : winnersPost(state.contest.title, live));
+  document.getElementById('x-title').textContent = mine ? `X Post for ${mine.author}` : 'X Post';
+  document.getElementById('x-reset').disabled = edits().posts[state.view] === undefined;
   showCount(document.getElementById('x-count'), xLength(xText.value), X_LIMIT);
 
-  const long = longPost(
-    contest.title,
-    card.querySelector('h1').textContent.trim(),
-    card.querySelector('.thanks').textContent.trim(),
-    live,
-  );
+  const long = longPost(textOf('headline', winnersTitle()), live);
   document.getElementById('long-preview').innerHTML = long.html;
   document.getElementById('long-markdown').value = long.markdown;
   showCount(document.getElementById('long-count'), long.markdown.length, DISCORD_LIMIT);
@@ -529,18 +895,19 @@ function copyToClipboard(data) {
 }
 
 /** Saves the card at a fixed pixel size, so window size and display scaling never change the file. */
-async function saveCardImage(title, format) {
+async function saveCardImage(name, format) {
   document.activeElement?.blur();
   await document.fonts.ready;
   const blob = await modernScreenshot.domToBlob(document.getElementById('card'), {
     scale: IMAGE_SCALE,
     type: `image/${format}`,
     quality: IMAGE_QUALITY,
+    filter: (node) => !node.classList?.contains('art-tools'),
   });
   if (blob.type !== `image/${format}`) throw new Error(`The browser can't write ${format}`);
   const link = element('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-winners.${IMAGE_EXTENSIONS[format]}`;
+  link.download = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.${IMAGE_EXTENSIONS[format]}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
@@ -561,7 +928,7 @@ function copyButton(id, write) {
 
 const worldArt = new Map();
 
-/** Reads a listing's thumbnail. A deleted listing has no art, so its tile shows a trophy. */
+/** Reads a listing's thumbnail. A deleted listing has no art, so its card shows a trophy. */
 async function artOf(worldId) {
   if (!worldId) return null;
   if (!worldArt.has(worldId)) {
@@ -603,11 +970,17 @@ async function start() {
     return option;
   }));
 
-  let seed = 0;
-  let current = null;
+  const effectPicker = document.getElementById('effect-picker');
+  effectPicker.append(...Object.entries(EFFECTS).map(([id, { label }]) => {
+    const option = element('option', '', label);
+    option.value = id;
+    return option;
+  }));
+
   const show = async () => {
     const contest = contests.find((event) => event.id === picker.value);
-    const entries = await Promise.all(contest.placements.map(async (placement) => ({
+    const entries = await Promise.all(contest.placements.map(async (placement, index) => ({
+      index,
       place: placement.place,
       worldId: placement.worldId,
       name: cleanWorldName(placement.worldName),
@@ -615,18 +988,42 @@ async function start() {
       art: await artOf(placement.worldId),
     })));
     if (contest.id !== picker.value) return;
-    current = { contest, entries };
+    Object.assign(state, { contest, entries, view: 'all' });
     status.hidden = true;
-    drawCard(contest, entries, seed);
-    drawPosts(contest, entries);
+    drawViews();
+    draw();
   };
 
   picker.addEventListener('change', show);
-  document.getElementById('card').addEventListener('input', () => {
-    if (current) drawPosts(current.contest, current.entries);
+  const accentPicker = document.getElementById('accent');
+  const showAccent = () => document.documentElement.style.setProperty('--accent', accentPicker.value);
+  effectPicker.addEventListener('change', () => {
+    state.effect = effectPicker.value;
+    const { accent, dark, morph } = EFFECTS[state.effect];
+    accentPicker.value = accent;
+    showAccent();
+    document.documentElement.style.setProperty('--dark', dark);
+    document.documentElement.style.setProperty('--morph', `linear-gradient(95deg, ${morph[0]} 0%, ${morph[1]} 55%, ${morph[2]} 100%)`);
+    if (state.contest) layOut();
   });
-  document.getElementById('x-text').addEventListener('input', (event) => {
-    showCount(document.getElementById('x-count'), xLength(event.target.value), X_LIMIT);
+  const card = document.getElementById('card');
+  card.addEventListener('input', (event) => {
+    if (!event.target.isContentEditable) return;
+    drawPosts();
+    drawPhone();
+  });
+  card.addEventListener('focusout', (event) => {
+    if (event.target.isContentEditable) layOut();
+  });
+  const xText = document.getElementById('x-text');
+  xText.addEventListener('input', () => {
+    edits().posts[state.view] = xText.value;
+    document.getElementById('x-reset').disabled = false;
+    showCount(document.getElementById('x-count'), xLength(xText.value), X_LIMIT);
+  });
+  document.getElementById('x-reset').addEventListener('click', () => {
+    delete edits().posts[state.view];
+    drawPosts();
   });
   copyButton('copy-x', () => copyToClipboard({ 'text/plain': document.getElementById('x-text').value }));
   copyButton('copy-markdown', () => copyToClipboard({ 'text/plain': document.getElementById('long-markdown').value }));
@@ -642,7 +1039,8 @@ async function start() {
       button.disabled = true;
       button.textContent = 'Saving…';
       try {
-        await saveCardImage(current.contest.title, format);
+        const winner = state.entries[state.view];
+        await saveCardImage(winner ? `${state.contest.title} ${PLACE_LABELS[winner.place]} ${winner.author}` : winnersTitle(), format);
         button.textContent = 'Saved';
       } catch {
         button.textContent = "Couldn't Save";
@@ -652,16 +1050,10 @@ async function start() {
     });
   }
   document.getElementById('reshuffle').addEventListener('click', () => {
-    seed += 1;
-    // Replaces only the confetti, so text edits stay on the card.
-    if (current) {
-      const card = document.getElementById('card');
-      document.getElementById('confetti').outerHTML = confettiSvg(`${current.contest.id}:${seed}`, 1200, 675, confettiKeepOut(card));
-    }
+    state.seed += 1;
+    if (state.contest) layOut();
   });
-  document.getElementById('accent').addEventListener('input', (event) => {
-    document.documentElement.style.setProperty('--accent', event.target.value);
-  });
+  accentPicker.addEventListener('input', showAccent);
   // Keep-out boxes are measured, so the fonts must be in place first.
   await document.fonts.ready;
   await show();

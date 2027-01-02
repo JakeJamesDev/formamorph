@@ -17,10 +17,11 @@ describe('backing up Avatars', () => {
       items: {
         worlds: [], saves: [], entities: [], dictionaries: [],
         avatars: [{ id: 'a1', label: 'Marsh Coat' }, { id: 'a2', label: 'Reed Hood' }],
+        statTemplates: [], mascots: [],
       },
       unreadable: 0,
     });
-    render(<TooltipProvider><BackupRestoreDialog open start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
+    render(<TooltipProvider><BackupRestoreDialog open autosaveEnabled autosavesKept={1} start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
 
     const row = (await screen.findByText('Reed Hood')).closest('label')!;
     expect(screen.getByText('Avatars').closest('label')).toHaveTextContent('(2/2)');

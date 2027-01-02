@@ -285,7 +285,7 @@ describe('a blank Locked Text', () => {
     expect(pageWith({})).not.toContain('Locked Text');
   });
 
-  it('names the lock above alone for a location with rows of its own', () => {
+  it('names the lock above alone for a location with Requirements of its own', () => {
     expect(pageWith({ unlockedWhen: locked }, 'Barred.')).toContain("**Locked Text:** none (shows Old Mill's text while only Old Mill is locked)");
   });
 

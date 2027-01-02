@@ -178,6 +178,14 @@ describe('the location offer', () => {
     expect(weather).toEqual([]);
   });
 
+  it('drops an offer of a place this world does not have, and stays put', () => {
+    const { actions, playStore, viewStore } = setup();
+    viewStore.set('suggestedLocation', { id: 'dock', name: 'Dock' });
+    actions.goToSuggestedLocation();
+    expect(playStore.get('currentLocation')).toBe(harbor);
+    expect(viewStore.get('suggestedLocation')).toBeNull();
+  });
+
   it('opens a place the store unlocked after binding', () => {
     const { actions, playStore, viewStore } = setup();
     playStore.set('globalTraits', [brave]);

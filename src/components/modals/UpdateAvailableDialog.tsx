@@ -17,6 +17,7 @@ import {
   type ContentDiff, type UpdateAction, type UpdateRow,
 } from '@/lib/componentUpdates';
 import { applyUpdate, liveCopyFor, liveWorldFor, type LiveWorld } from '@/lib/componentUpdateRun';
+import { blueprintChipsRemovedNotice } from '@/lib/blueprintChips';
 import { contentLinkLabel } from '@/lib/contentLink';
 import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
 import { loadVrmLookup } from '@/lib/libraryVrm';
@@ -245,7 +246,7 @@ export function UpdateAvailableDialog({
     try {
       const world = liveWorldFor(live, row);
       const { copy, vrmStore, mediaList, locations } = world
-        ? { copy: liveCopyFor(world, row), vrmStore: world.getVrmStore?.(), mediaList: world.getMediaList?.(), locations: world.locations }
+        ? { copy: liveCopyFor(world, row), locations: world.read().locations ?? [], ...world.read().worldOverview }
         : await readStoredCopy(row);
       const [vrm, media] = await Promise.all([
         loadVrmLookup(vrmStore),
@@ -264,6 +265,7 @@ export function UpdateAvailableDialog({
     setApplying(true);
     const broke: Record<string, string> = {};
     let done = 0;
+    let chipsRemoved = 0;
     // What a world takes: a file's content is what the commit stored, not what it arrived as.
     let data = sourceData;
     // The library item takes the incoming content first: a world told to update follows that item, so
@@ -284,7 +286,7 @@ export function UpdateAvailableDialog({
     }
     for (const row of targets) {
       try {
-        await applyUpdate(row, actions[rowKey(row)] ?? defaultAction(row.state), source, data, live);
+        chipsRemoved += await applyUpdate(row, actions[rowKey(row)] ?? defaultAction(row.state), source, data, live);
         done += 1;
       } catch (error) {
         broke[rowKey(row)] = (error as Error).message || t(($) => $.game.updateAvailable.couldNotUpdateWorld, { world: row.worldName });
@@ -302,6 +304,7 @@ export function UpdateAvailableDialog({
     if (done) toast.success(done === 1
       ? t(($) => $.game.updateAvailable.updatedOneWorld)
       : t(($) => $.game.updateAvailable.updatedWorlds, { count: done }));
+    if (chipsRemoved) toast.info(blueprintChipsRemovedNotice(chipsRemoved, 'arrival'));
     const stuck = Object.keys(left).length;
     if (stuck) {
       toast.error(stuck === 1

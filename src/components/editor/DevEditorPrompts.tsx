@@ -1,4 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { DescriptionPromptDialog } from '@/components/DescriptionPromptDialog';
+import { ImageTagPromptDialog } from '@/components/ImageTagPrompt';
+import { defaultPlayerDescriptionPrompt } from '@/components/game/GamePrompts';
+import type { HelperPromptPage } from '@/components/prompt/HelperPromptDialog';
+import { PromptCompareDialog } from '@/components/prompt/PromptCompareDialog';
+import { promptVocabulary } from '@/lib/chipVocabulary';
+import { HELPER_PROMPT_VARIABLES } from '@/lib/helperPrompts';
 import { CodeRenameDialog } from '@/components/editor/CodeRenameOffer';
 import { ReplaceAllConfirm } from '@/components/editor/EditorFindBar';
 import { ChangedElsewhereDialog } from '@/components/editor/ChangedElsewhereDialog';
@@ -14,6 +21,8 @@ import { DEFAULT_AVATAR_URL } from '@/lib/defaultAvatar';
 import type { CodeRenamePlan } from '@/lib/statCodeRename';
 import { statLookRows, type TraitLookRows } from '@/lib/appearancePreview';
 import type { Entity } from '@/types';
+
+const HELPER_VOCABULARY = promptVocabulary(HELPER_PROMPT_VARIABLES.playerDescription);
 
 const swatch = (color: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="${color}"/></svg>`)}`;
@@ -54,6 +63,23 @@ const LAYER_PLAN: CodeRenamePlan = {
   ],
 };
 
+// A trait rename where another entity has a trait of the name: nothing sure, two references to pick.
+const TRAIT_PLAN: CodeRenamePlan = {
+  root: 'traits',
+  oldName: 'Brave',
+  newName: 'Bold',
+  edits: [],
+  references: 0,
+  pickBoxes: [
+    { home: { kind: 'item', itemId: 'dev-torch' }, name: 'Torch', id: 'a', code: '', sure: [], unsure: [
+      { id: '1', text: 'owner.traits.Brave.enabled', line: 2, splice: SPLICE },
+    ] },
+    { home: { kind: 'world' }, name: 'World', scriptNumber: 1, id: 'b', code: '', sure: [], unsure: [
+      { id: '2', text: 'location.present.some((e) => e.traits.Brave)', line: 5, splice: SPLICE },
+    ] },
+  ],
+};
+
 // An Elf-style trait: pointed ears where the Avatar has them, and silver hair.
 const PREVIEW_ROWS: TraitLookRows = { morphPins: [{ name: 'Ear Shape', value: 1 }], colorPins: [{ channel: 'hair', color: '#c8ccd8' }] };
 
@@ -86,6 +112,24 @@ function DevAppearancePreview({ onClose, stat }: { onClose: () => void; stat: bo
     : <AppearancePreviewDialog name="Elf" avatars={avatars} rows={PREVIEW_ROWS} onSave={() => {}} onClose={onClose} />;
 }
 
+/** The Player-Facing Description prompt on the active preset. `compare` puts the compare view of a canned edit over it. */
+function DevHelperPrompt({ onClose, compare, options }: { onClose: () => void; compare: boolean; options: boolean }) {
+  const [page, setPage] = useState<HelperPromptPage>(options ? 'options' : 'prompt');
+  const [comparing, setComparing] = useState(compare);
+  const noArrow = useRef<HTMLElement | null>(null);
+  return (
+    <>
+      <DescriptionPromptDialog request="playerDescription" subject="character" open onOpenChange={onClose} page={page} onPageChange={setPage} returnFocusRef={noArrow} />
+      <PromptCompareDialog
+        open={comparing} onOpenChange={setComparing} name="Player-Facing Description Prompt" surface="helperPromptCompare"
+        defaultText={defaultPlayerDescriptionPrompt} text={`${defaultPlayerDescriptionPrompt}\nWrite in the style of a travel guide.`} vocabulary={HELPER_VOCABULARY}
+      />
+    </>
+  );
+}
+
+const TAG_PREVIEW = { kind: 'character' as const, description: 'A ferry keeper in a long oilskin coat.' };
+
 /** A room with a tall window, for the brush editor's route. */
 const MASK_ROOM = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#6b5844"/><rect y="700" width="1600" height="200" fill="#4a3a2c"/><rect x="560" y="140" width="480" height="460" fill="#7d8fa3" stroke="#3b2f25" stroke-width="24"/><path d="M800 140v460M560 370h480" stroke="#3b2f25" stroke-width="14"/></svg>')}`;
 
@@ -104,7 +148,7 @@ function windowMask(): string {
 }
 
 /** DEV: the questions an edit asks partway through, raised on canned text. Every answer closes it and writes nothing.
- *  `codeRename` with `fixture=layers` shows a Layer rename with references to pick. */
+ *  `codeRename` with `fixture=layers` or `fixture=traits` shows that rename with references to pick. */
 export function DevEditorPrompts({ modal, fixture, tab }: { modal: string | undefined; fixture?: string; tab?: string }) {
   const [done, setDone] = useState(false);
   const [slot, setSlot] = useState(0);
@@ -119,7 +163,9 @@ export function DevEditorPrompts({ modal, fixture, tab }: { modal: string | unde
     return <WeatherMaskEditor open pictures={pictures} mask={edit || tab === 'plain' ? windowMask() : undefined} sharedCount={edit ? 3 : 1} onSave={close} onClose={close} />;
   }
   if (modal === 'appearancePreview' || modal === 'statAppearancePreview') return <DevAppearancePreview onClose={close} stat={modal === 'statAppearancePreview'} />;
-  if (modal === 'codeRename') return <CodeRenameDialog open plan={fixture === 'layers' ? LAYER_PLAN : PLAN} onApply={close} onSettle={close} />;
+  if (modal === 'helperPrompt' && fixture === 'imageTags') return <ImageTagPromptDialog preview={TAG_PREVIEW} open onOpenChange={close} returnFocusRef={{ current: null }} />;
+  if (modal === 'helperPrompt' || modal === 'helperPromptCompare') return <DevHelperPrompt onClose={close} compare={modal === 'helperPromptCompare'} options={tab === 'options'} />;
+  if (modal === 'codeRename') return <CodeRenameDialog open plan={fixture === 'layers' ? LAYER_PLAN : fixture === 'traits' ? TRAIT_PLAN : PLAN} onApply={close} onSettle={close} />;
   if (modal === 'savedElsewhere' || modal === 'deletedElsewhere') {
     return <ChangedElsewhereDialog change={modal === 'savedElsewhere' ? 'saved' : 'deleted'} onLeave={close} onKeepMine={close} />;
   }

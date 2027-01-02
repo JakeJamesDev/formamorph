@@ -7,6 +7,7 @@ import { usePlaythroughStore } from '@/contexts/GameplayContext';
 import type { PlaythroughStore } from '@/lib/playthroughState';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import type { GameViewStore } from '@/lib/gameViewState';
+import { passTime, useMovingClock } from '@/test/fakeClock';
 import { snapshotFixture, turnHistory } from '@/test/gamePanels';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { settleSides } from '@/test/sideMotion';
@@ -115,14 +116,13 @@ let mountedAt = 0;
 let viewRunsOfLastWrite = 0;
 const MEMO = Symbol.for('react.memo');
 type Panel = 'left' | 'middle' | 'right';
-const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
 
 /** Waits until no panel renders for a full window, so a mount's own follow-up work never lands in a count. */
 async function settle() {
   for (let attempt = 0; attempt < 40; attempt += 1) {
     renders.clear();
     const before = viewRuns.n;
-    await wait(60);
+    await passTime(60);
     if (renders.size === 0 && viewRuns.n === before) return;
   }
   throw new Error('the game view never went quiet');
@@ -134,7 +134,7 @@ async function rendersOf(write: () => void): Promise<[Panel, number][]> {
   renders.clear();
   const before = viewRuns.n;
   await act(async () => { write(); });
-  await wait(60);
+  await passTime(60);
   viewRunsOfLastWrite = viewRuns.n - before;
   return [...renders].map(([key, count]) => [key.split(':')[0] as Panel, count]);
 }
@@ -225,6 +225,9 @@ const WRITES: Write[] = [
   { name: 'trait change (disabledTraitIds)', write: () => gameplay().setDisabledTraitIds(toggleKeen), owed: { left: 1, middle: 0, right: 1 } },
 ];
 
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
+
 describe('the panel render guard', () => {
   // The counting wrappers above stand in for the memo, so the shipped exports are checked directly.
   it('wraps each panel in React.memo around its exported function', async () => {
@@ -246,7 +249,7 @@ describe('the panel render guard', () => {
       await screen.findByPlaceholderText(/Type your action/);
       await waitFor(() => expect(live).not.toBeNull());
       await arrange();
-      await wait(Math.max(0, MOUNT_SETTLE_MS - (Date.now() - mountedAt)));
+      await passTime(Math.max(0, MOUNT_SETTLE_MS - (Date.now() - mountedAt)));
       // Only the desktop layouts draw the edge strips, so the mobile run cannot pass as a desktop one.
       expect(screen.queryAllByRole('button', { name: /^(Collapse|Dock) Panel$/ }).length > 0, `the desktop strips in ${layout}`).toBe(!mobile);
       expect(await mountedPanels(), `the panels mounted in ${layout}`).toEqual(mounted);
@@ -300,7 +303,7 @@ describe('the turn landing', () => {
       if (system.includes('player choice writer')) return sseResponse(sseReply(`1. Ring bell ${turn}\n2. Wait at the dock`));
       return sseResponse(sseReply('The ferry bell rings twice across the water.'));
     }));
-    await wait(Math.max(0, MOUNT_SETTLE_MS - (Date.now() - mountedAt)));
+    await passTime(Math.max(0, MOUNT_SETTLE_MS - (Date.now() - mountedAt)));
     // The first turn's requests teach the app the endpoint's capabilities, once per endpoint; the second turn
     // lands as every later one does.
     turn = 1;
@@ -337,7 +340,7 @@ describe('the turn landing', () => {
 async function settleCounting() {
   for (let attempt = 0; attempt < 40; attempt += 1) {
     const before = viewRuns.n;
-    await wait(120);
+    await passTime(120);
     if (viewRuns.n === before) return;
   }
   throw new Error('the game view never went quiet');

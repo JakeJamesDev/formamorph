@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -56,7 +57,7 @@ describe('Reset All My Changes in the Memory Manager', () => {
     seed.textEdits = layerOf({ edits: { t1: { text: 'Rewritten dock scene.', source: 'player' } } });
     seed.pins = { t1: 'keep' };
     const user = userEvent.setup();
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     await user.click(resetButton());
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(snapshot.textEdits).toEqual({});
@@ -68,7 +69,7 @@ describe('Reset All My Changes in the Memory Manager', () => {
     seed.notes = [{ id: 'n1', text: 'The bridge is out.', anchorTurn: 1 }];
     seed.textEdits = {};
     seed.pins = {};
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     expect(resetButton().disabled).toBe(true);
   });
 
@@ -78,7 +79,7 @@ describe('Reset All My Changes in the Memory Manager', () => {
     ['a deletion', { textEdits: layerOf({ deleted: ['t1'] }), pins: {} }],
   ])('enables with only %s', (_, changes) => {
     Object.assign(seed, { notes: [] }, changes);
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     expect(resetButton().disabled).toBe(false);
   });
 });

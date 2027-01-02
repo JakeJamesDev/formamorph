@@ -14,7 +14,7 @@ export interface FindingKeys {
 /** Order-insensitive so reordering a world's lists can't make an old finding read as a new one. A failure
  *  finding names no items, so its failed rule keys it: a dismissed failure never hides a different one. */
 export const findingIdentity = (finding: Finding): string =>
-  [finding.ruleId, ...(finding.failedRuleId ? [finding.failedRuleId] : []), ...finding.items.map((item) => item.id).sort()].join('|');
+  [finding.ruleId, ...(finding.failedRuleId ? [finding.failedRuleId] : []), ...(finding.key ? [finding.key] : []), ...finding.items.map((item) => item.id).sort()].join('|');
 
 // FNV-1a, so the record stores a few characters per finding rather than every message in full.
 const hash = (text: string): string => {

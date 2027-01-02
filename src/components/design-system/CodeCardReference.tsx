@@ -6,17 +6,21 @@ import { CARD_BOX } from '@/components/prompt/codeSession';
 import { codeCard, type CodeCard } from '@/lib/codeCards';
 import { statBoxLookups, type CodeCardWorld } from '@/lib/codeWorldLookup';
 import type { CodeUse } from '@/lib/codeUses';
+import { blankItem } from '@/lib/items';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import type { SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { cardWorldNames, statBoxAnalysisOptions } from '@/lib/statCodeBoxOptions';
-import type { Dictionary, Entity, Placeholder, Stat, Trait } from '@/types';
+import type { Currency, Dictionary, Effect, Entity, GameLocation, Item, Placeholder, Placement, Skill, Stat, Trait, WorldOption } from '@/types';
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
 
 const courage = stat('courage', 'Courage');
 const fatigue = stat('fatigue', 'Fatigue', { type: 'percentage', value: 20, regen: 2, hidden: true });
-const stats = [courage, stat('stamina', 'Stamina'), fatigue];
+// Two stats of one name: the later one wins. With an Enabled requirement on it, only play decides.
+const grit = [stat('grit', 'Grit'), stat('grit-later', 'Grit')];
+const luck = [stat('luck', 'Luck'), stat('luck-later', 'Luck', { enabledWhen: [{ all: [{ kind: 'playingAs', id: 'tom' }] }] })];
+const stats = [courage, stat('stamina', 'Stamina'), fatigue, ...grit, ...luck];
 
 const brave: Trait = {
   id: 'brave', name: 'Brave', playerDescription: 'Faces danger without flinching.',
@@ -31,10 +35,61 @@ const mood: Placeholder = {
 const tom: Entity = { id: 'tom', name: 'Tom', persona: true };
 const fauna: Dictionary = { id: 'fauna', name: 'Fauna', description: 'Animals of the marsh.', entries: [] };
 
+const length: WorldOption = {
+  id: 'length', name: 'Reply Length', type: 'choice', playerDescription: 'How long each reply is.',
+  values: [{ id: 'short', name: 'Short' }, { id: 'long', name: 'Long' }], default: 'short', shownToPlayer: true, midGame: false,
+};
+const coins = [{ id: 'copper', name: 'Copper Coin' }, { id: 'silver', name: 'Silver Coin' }] as Item[];
+const coin: Currency = { id: 'coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'copper', worth: 1 }, { itemId: 'silver', worth: 10 }] } };
+
+const poisoned: Effect = {
+  id: 'poisoned', name: 'Poisoned', description: 'Venom that slows the body.', duration: { kind: 'time', hours: 2 },
+  stackMode: 'stack', maxCopies: 3, perSource: true, hidden: true, tags: ['poison'],
+  modifiers: [{ id: 'e0', kind: 'stat', statId: 'stamina', facet: 'max', amount: -10 }],
+};
+const vial = { id: 'vial', name: 'Venom Vial', modifiers: [{ id: 'v0', kind: 'effect', effectId: 'poisoned', when: 'used' }] } as Item;
+
+// Enough holders that Comes From stops at its cap.
+const places = ['Cellar', 'Attic', 'Gatehouse', 'Chapel', 'Stables', 'Armory', 'Library', 'Kitchen', 'Watchtower']
+  .map((name) => ({ id: name.toLowerCase(), name }) as GameLocation);
+const placements: Placement[] = [{ kind: 'you' as const }, { kind: 'entity' as const, id: 'tom' }, ...places.map(({ id }) => ({ kind: 'location' as const, id }))]
+  .map((where, index) => ({ id: `torch-${index}`, where, quantity: 1, source: { kind: 'item', itemId: 'torch' } }));
+const kit: WorldOption = {
+  id: 'kit', name: 'Kit', type: 'choice', default: 'full', shownToPlayer: true, midGame: false,
+  values: [{ id: 'full', name: 'Full', placements: placements.slice(1, 5).map((placement) => ({ ...placement, id: `kit-${placement.id}` })) }],
+};
+const torch: Item = {
+  id: 'torch', name: 'Torch', playerDescription: 'A pitch torch that burns for an hour.', value: 3, currencyId: 'coin',
+  slotRule: { mode: 'either', slotIds: ['left', 'right'] }, uses: 3, whenEmpty: { kind: 'becomes', itemId: 'stick' }, state: 'dry',
+  stackable: false, bound: true, equipRequires: [{ all: [{ kind: 'trait', id: 'brave' }] }],
+  modifiers: [
+    { id: 't0', kind: 'effect', effectId: 'poisoned', when: 'used' },
+    { id: 't1', kind: 'stat', statId: 'stamina', facet: 'max', amount: 5, when: 'equipped' },
+  ],
+};
+const stick = blankItem('stick', 'Charred Stick');
+const bite: Skill = {
+  id: 'bite', name: 'Bite', description: 'A quick bite that leaves venom behind.', cost: { statId: 'stamina', amount: 10 }, cooldown: 2,
+  where: 'combat', successChance: 75, target: 'one', requires: [{ all: [{ kind: 'trait', id: 'brave' }] }],
+  rows: [
+    { id: 'b0', kind: 'stat', statId: 'stamina', facet: 'value', amount: -20, scale: { direction: 'lower', terms: [] } },
+    { id: 'b1', kind: 'stat', statId: 'stamina', facet: 'value', amount: -5, on: 'user' },
+    { id: 'b2', kind: 'effect', effectId: 'poisoned' },
+    { id: 'b3', kind: 'removeEffects', pick: { kind: 'tag', tag: 'ward' } },
+  ],
+};
+const fang: Item = { ...blankItem('fang', 'Fang Charm'), modifiers: [{ id: 'f0', kind: 'skill', skillId: 'bite', when: 'owned' }] };
+
 const placeholders = [mood];
 const placeholderOwners: PlaceholderOwners = new Map();
 const world: CodeCardWorld = {
-  traits: [brave], traitGroups: [], entities: [tom], locations: [], stats, statGroups: [], placeholders, placeholderOwners, dictionaries: [fauna],
+  traits: [brave], traitGroups: [], entities: [{ ...tom, skills: ['bite'] }], locations: places, stats, statGroups: [], placeholders, placeholderOwners, dictionaries: [fauna],
+  options: [length, kit], items: [...coins, vial, torch, stick, fang], currencies: [coin], effects: [poisoned], skills: [bite], placements,
+  slots: [{ id: 'left', name: 'Left Hand' }, { id: 'right', name: 'Right Hand' }],
+  bodies: [
+    { id: 'human', name: 'Human', backdrop: { kind: 'plain' }, aspect: 1, entries: [{ slotId: 'left', boxes: [] }, { slotId: 'right', boxes: [] }] },
+    { id: 'wolf', name: 'Wolf', backdrop: { kind: 'plain' }, aspect: 1, entries: [{ slotId: 'left', capacity: 2, boxes: [] }] },
+  ],
 };
 
 /** The options a stat code box passes, bound to the sample world and to Courage's own box. */
@@ -51,6 +106,17 @@ const SAMPLES = [
   { title: 'Placeholder', code: 'return placeholders.Mo|od.roll();' },
   { title: 'Read-Only', code: 'return self.previous.va|lue;' },
   { title: 'Declared Name', code: 'const total = stats.Courage.value;\nreturn tot|al;' },
+  { title: 'Same Name', code: 'return stats.Gr|it.value;' },
+  { title: 'Name Clash', code: 'return stats.Lu|ck.value;' },
+  { title: 'World Option', code: 'return options["Reply Len|gth"];' },
+  { title: 'Currency', code: 'return currencies.Co|in.balance();' },
+  { title: 'Effect', code: 'return effects.Pois|oned;' },
+  { title: 'Item', code: 'return items.Tor|ch;' },
+  { title: 'Skill', code: 'return skills.Bi|te;' },
+  { title: 'Body', code: 'persona.body = "Wo|lf";' },
+  { title: 'Slot', code: 'return persona.items[0].slot === "Left Ha|nd";' },
+  { title: 'Name in Text', code: 'return items.Torch.give("Cell|ar");' },
+  { title: 'Compared Text', code: 'return traits.Brave.name === "Bra|ve";' },
 ] as const;
 
 /** The uses a Fatigue search finds: a world stat's box, an entity's own box, and a Blueprint no one owns. */
@@ -160,7 +226,9 @@ export function CodeCardReference() {
     <Card role="region" aria-labelledby="code-card-reference-title" className="min-w-0">
       <CardHeader>
         <CardTitle id="code-card-reference-title" className="text-heading">Code Hover Card Reference</CardTitle>
-        <CardDescription>Shows the production card for each kind of name, and the <strong>Find All Uses</strong> list</CardDescription>
+        <CardDescription>Shows the production card for each kind of name, and the <strong>Find All Uses</strong> list. Where two entries share
+          a name, the <strong>Same Name</strong> row counts them. If only play can decide which one the script reads, the card shows that row alone. A name
+          written as text gets the same card. A <strong>Body</strong> and a <strong>Slot</strong> are written only as text.</CardDescription>
       </CardHeader>
       <CardContent className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ThemePanel mode="light" />

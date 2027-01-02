@@ -3,16 +3,18 @@ import { renderHook } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { ProfileMergeDialog } from './ProfileMergeDialog';
 import { useProfileMerge } from './useProfileMerge';
+import { MAX_AUTOSAVE_SLOTS } from '@/lib/autosave';
 import { devProfileMergeView } from '@/lib/devProfileMergeSample';
 import { MergeHalt, type MergeCategory, type MergeItem } from '@/lib/profileMerge/engine';
 import type { ProfileMergeBridge } from '@/lib/profileMerge/bridge';
 
+const AUTOSAVE = { autosaveEnabled: true, autosavesKept: 1 };
 const handlers = () => ({ onMerge: vi.fn(), onNotNow: vi.fn(), onDecline: vi.fn(), onDone: vi.fn() });
 
 describe('ProfileMergeDialog', () => {
   it('offers Merge, Not Now and Don\'t Merge with counts per category', () => {
     const h = handlers();
-    render(<ProfileMergeDialog view={devProfileMergeView('offer')} {...h} />);
+    render(<ProfileMergeDialog {...AUTOSAVE} view={devProfileMergeView('offer')} {...h} />);
     expect(screen.getByText('Entities').nextSibling?.textContent).toBe('5 new · 1 replaces yours · 3 kept');
     fireEvent.click(screen.getByRole('button', { name: "Don't Merge" }));
     fireEvent.click(screen.getByRole('button', { name: 'Not Now' }));
@@ -24,7 +26,7 @@ describe('ProfileMergeDialog', () => {
 
   it('locks the run: no close control, and Escape and an outside click do nothing', () => {
     const h = handlers();
-    render(<ProfileMergeDialog view={devProfileMergeView('run')} {...h} />);
+    render(<ProfileMergeDialog {...AUTOSAVE} view={devProfileMergeView('run')} {...h} />);
     const dialog = screen.getByRole('dialog');
     expect(dialog.querySelectorAll('button')).toHaveLength(0);
     fireEvent.keyDown(dialog, { key: 'Escape' });
@@ -34,14 +36,44 @@ describe('ProfileMergeDialog', () => {
     expect(screen.getAllByRole('progressbar')).toHaveLength(8);
   });
 
-  it.each(['offer', 'run'])('lists Avatars, Stat Templates and Mascot Images in the %s state', (step) => {
-    render(<ProfileMergeDialog view={devProfileMergeView(step)} {...handlers()} />);
-    for (const label of ['Avatars', 'Stat Templates', 'Mascot Images']) expect(screen.getByText(label)).toBeTruthy();
+  it.each(['offer', 'run'])('lists Avatars, Code Templates and Mascots in the %s state', (step) => {
+    render(<ProfileMergeDialog {...AUTOSAVE} view={devProfileMergeView(step)} {...handlers()} />);
+    for (const label of ['Avatars', 'Code Templates', 'Mascots']) expect(screen.getByText(label)).toBeTruthy();
+  });
+
+  describe('autosaves that stay behind', () => {
+    const offer = (overLimit?: number) => ({
+      step: 'offer' as const,
+      plans: [{ key: 'saves', label: 'Saves', stamped: true, unit: 'items' as const, add: [item('s')], replace: [], keep: [], overLimit }],
+    });
+    const COUNT = "2 autosaves won't be merged. Each world keeps only its newest autosaves.";
+    const line = (over: Partial<typeof AUTOSAVE>, overLimit?: number) => {
+      render(<ProfileMergeDialog {...AUTOSAVE} {...over} view={offer(overLimit)} {...handlers()} />);
+      return screen.queryByText(/won't be merged/)?.textContent;
+    };
+
+    it('says how to merge more', () => {
+      expect(line({}, 2)).toBe(`${COUNT} To merge more, select Not Now, raise Autosaves Kept in Settings, then restart Formamorph.`);
+    });
+
+    it('says to turn on Autosave first while Settings hides Autosaves Kept', () => {
+      expect(line({ autosaveEnabled: false }, 2)).toBe(
+        `${COUNT} To merge more, select Not Now. In Settings, turn on Autosave and raise Autosaves Kept, then restart Formamorph.`,
+      );
+    });
+
+    it.each([true, false])('gives no advice at the highest setting, with Autosave %s', (autosaveEnabled) => {
+      expect(line({ autosaveEnabled, autosavesKept: MAX_AUTOSAVE_SLOTS }, 2)).toBe(COUNT);
+    });
+
+    it('shows nothing when none stay behind', () => {
+      expect(line({})).toBeUndefined();
+    });
   });
 
   it('closes the offer on Escape as Not Now', () => {
     const h = handlers();
-    render(<ProfileMergeDialog view={devProfileMergeView('offer')} {...h} />);
+    render(<ProfileMergeDialog {...AUTOSAVE} view={devProfileMergeView('offer')} {...h} />);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(h.onNotNow).toHaveBeenCalledOnce();
     expect(h.onDecline).not.toHaveBeenCalled();
@@ -53,16 +85,16 @@ describe('ProfileMergeDialog', () => {
       step: 'result' as const,
       results: [{ key: 'settings', label: 'Settings and sign-in', added, replaced: 0, kept: 0, skipped: [] }],
     });
-    const { rerender } = render(<ProfileMergeDialog view={result(2)} {...handlers()} onRestart={onRestart} />);
+    const { rerender } = render(<ProfileMergeDialog {...AUTOSAVE} view={result(2)} {...handlers()} onRestart={onRestart} />);
     expect(screen.getByText(/Restart Formamorph to use the settings/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
     expect(onRestart).toHaveBeenCalledOnce();
-    rerender(<ProfileMergeDialog view={result(0)} {...handlers()} onRestart={onRestart} />);
+    rerender(<ProfileMergeDialog {...AUTOSAVE} view={result(0)} {...handlers()} onRestart={onRestart} />);
     expect(screen.queryByRole('button', { name: 'Restart' })).toBeNull();
   });
 
   it('lists skipped items with reasons in the result', () => {
-    render(<ProfileMergeDialog view={devProfileMergeView('result')} {...handlers()} />);
+    render(<ProfileMergeDialog {...AUTOSAVE} view={devProfileMergeView('result')} {...handlers()} />);
     expect(screen.getByText('Sedge Landing')).toBeTruthy();
     expect(screen.getByText(/enough storage space/)).toBeTruthy();
   });
@@ -70,19 +102,19 @@ describe('ProfileMergeDialog', () => {
   it('leaves out a category that had nothing to merge', () => {
     const empty = { key: 'models', label: 'Local Models', added: 0, replaced: 0, kept: 0, skipped: [] };
     const worlds = { key: 'worlds', label: 'Worlds', added: 1, replaced: 0, kept: 0, skipped: [] };
-    render(<ProfileMergeDialog view={{ step: 'result', results: [worlds, empty] }} {...handlers()} />);
+    render(<ProfileMergeDialog {...AUTOSAVE} view={{ step: 'result', results: [worlds, empty] }} {...handlers()} />);
     expect(screen.getByText('Worlds')).toBeTruthy();
     expect(screen.queryByText('Local Models')).toBeNull();
   });
 
   it('lists a skipped local model with its reason in the result', () => {
-    render(<ProfileMergeDialog view={devProfileMergeView('result')} {...handlers()} />);
+    render(<ProfileMergeDialog {...AUTOSAVE} view={devProfileMergeView('result')} {...handlers()} />);
     expect(screen.getByText('b.gguf')).toBeTruthy();
     expect(screen.getByText(/The file is in use/)).toBeTruthy();
   });
 
   it('shows local model progress as bytes moved against the total', () => {
-    render(<ProfileMergeDialog view={devProfileMergeView('run')} {...handlers()} />);
+    render(<ProfileMergeDialog {...AUTOSAVE} view={devProfileMergeView('run')} {...handlers()} />);
     expect(screen.getByText('Local Models').nextSibling?.textContent).toBe('3.1 GB of 9.8 GB');
   });
 });

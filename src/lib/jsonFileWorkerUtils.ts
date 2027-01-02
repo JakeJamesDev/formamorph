@@ -5,6 +5,7 @@ import { createWorkerClient } from './createWorkerClient';
 import type { BackupIndex } from './backupIndex';
 import type { RestoreCounts, RestoreRequest } from './backupRestore';
 import type { AutoBackupProbe, AutoBackupResult, BackupSelection, BuiltBackup } from './backupWrite';
+import type { MascotPreset } from './formaquestion/mascotPresets';
 import type { PublishBody } from './publishBody';
 import type { PublishPayload } from './publishPayload';
 import type { World } from '@/types';
@@ -23,15 +24,19 @@ export const serializeJsonBlob = (
 ): Promise<Blob> =>
   client.run({ op: 'serialize', value, space, mime }) as Promise<Blob>;
 
-/** Build the gzip backup file of the selected records off the main thread. */
-export const buildBackupInWorker = (selection: BackupSelection, exportedAt: string): Promise<BuiltBackup> =>
-  client.run({ op: 'buildBackup', selection, exportedAt }) as Promise<BuiltBackup>;
+/** Pack, stamp and serialize a save record to its file off the main thread. */
+export const serializeSaveBlob = (record: object): Promise<Blob> =>
+  client.run({ op: 'serializeSave', record }) as Promise<Blob>;
 
-/** Write an auto backup to `sink` off the main thread. `wrote` is false when there is nothing to back up. */
+/** Build the gzip backup file of the selected records off the main thread. `mascots` are the player's own, which the worker can't read. */
+export const buildBackupInWorker = (selection: BackupSelection, exportedAt: string, mascots: readonly MascotPreset[]): Promise<BuiltBackup> =>
+  client.run({ op: 'buildBackup', selection, exportedAt, mascots }) as Promise<BuiltBackup>;
+
+/** Write an auto backup to `sink` off the main thread. `wrote` is false when there is nothing to back up. `mascots` are as in {@link buildBackupInWorker}. */
 export const writeAutoBackupInWorker = (
-  exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[],
+  exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[], mascots: readonly MascotPreset[],
 ): Promise<AutoBackupResult> =>
-  backupClient.run({ op: 'writeAutoBackup', exportedAt, sink, leaveOut }, undefined, [sink]) as Promise<AutoBackupResult>;
+  backupClient.run({ op: 'writeAutoBackup', exportedAt, sink, leaveOut, mascots }, undefined, [sink]) as Promise<AutoBackupResult>;
 
 /** What an auto backup would find in the library. Rejects when a store fails. */
 export const probeAutoBackupInWorker = (): Promise<AutoBackupProbe> =>

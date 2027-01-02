@@ -48,6 +48,9 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
  *  candidate anchors (e.g. a list of chips). */
 const PopoverAnchor = PopoverPrimitive.Anchor
 
+/** The box, its open and close animation, and the side it slides in from. */
+export const popoverBox = "z-50 w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2"
+
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   // `portal={false}` renders inline instead of portaling to <body> — needed inside a modal Dialog,
@@ -60,10 +63,7 @@ const PopoverContent = React.forwardRef<
       ref={contentRef}
       align={align}
       sideOffset={sideOffset}
-      className={cn(
-        "z-50 w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-        className
-      )}
+      className={cn(popoverBox, className)}
       {...props}
       onPointerDownOutside={guard(props.onPointerDownOutside)}
       onInteractOutside={guard(props.onInteractOutside)}
@@ -75,6 +75,16 @@ PopoverContent.displayName = PopoverPrimitive.Content.displayName
 
 const PopoverClose = PopoverPrimitive.Close
 
+/** The arrow's shape. overflow-visible keeps the stroked tip from clipping against the viewBox edge. The pixel
+ *  shift into the popover makes the fill hide the border segment behind the base, and the two strokes cross it. */
+const PopoverArrowShape = React.forwardRef<SVGSVGElement, React.ComponentPropsWithoutRef<"svg">>(({ className, ...props }, ref) => (
+  <svg ref={ref} {...props} viewBox="0 0 20 10" className={cn("overflow-visible -translate-y-px", className)}>
+    <polygon points="0,0 20,0 10,10" className="fill-popover" />
+    <path d="M0 0 L10 10 L20 0" className="fill-none stroke-border" strokeWidth={1} />
+  </svg>
+))
+PopoverArrowShape.displayName = "PopoverArrowShape"
+
 /** Radix's default arrow strokes all three sides, so its base draws a line across the popover's own
  *  border and the arrow reads as a separate shape stuck to the edge. This one strokes only the two
  *  slanted sides and sits a pixel into the popover, so its fill hides the border segment behind it and
@@ -84,15 +94,9 @@ const PopoverArrow = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Arrow>
 >(({ className, width = 20, height = 10, ...props }, ref) => (
   <PopoverPrimitive.Arrow ref={ref} asChild width={width} height={height} {...props}>
-    {/* overflow-visible keeps the stroked tip from clipping against the viewBox edge. */}
-    {/* Shifted a pixel into the popover so the fill hides the border segment behind the base, and the
-        two strokes cross that border line rather than stopping short of it. */}
-    <svg viewBox="0 0 20 10" className={cn("overflow-visible -translate-y-px", className)}>
-      <polygon points="0,0 20,0 10,10" className="fill-popover" />
-      <path d="M0 0 L10 10 L20 0" className="fill-none stroke-border" strokeWidth={1} />
-    </svg>
+    <PopoverArrowShape className={className} />
   </PopoverPrimitive.Arrow>
 ))
 PopoverArrow.displayName = PopoverPrimitive.Arrow.displayName
 
-export { Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverClose, PopoverArrow }
+export { Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverClose, PopoverArrow, PopoverArrowShape }

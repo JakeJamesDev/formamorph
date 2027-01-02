@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StoredWorldRecord } from '@/services/WorldStorageService';
 import { markTutorialSeen, resetTutorials, TUTORIAL_APPEAR_DELAY_MS, TUTORIALS } from '@/lib/tutorials';
+import { passTime, useMovingClock } from '@/test/fakeClock';
 import { serverEvent } from '@/test/serverEvents';
 import { requestCommunityListing } from '@/lib/communityListingRequest';
 
@@ -14,7 +15,7 @@ vi.mock('@/views/VRMViewer', async () => {
   return { default: forwardRef(() => null) };
 });
 
-afterEach(() => { cleanup(); resetTutorials(); });
+afterEach(() => { cleanup(); resetTutorials(); vi.useRealTimers(); });
 
 /** The data is a partial World, hence the cast. */
 const harborWorld: StoredWorldRecord = {
@@ -108,9 +109,10 @@ describe('the World Editor screen', () => {
   }, 20000);
 
   it('keeps a menu tutorial at its step across a round trip', async () => {
+    useMovingClock();
     const shell = await openMenu();
     const step = async (text: RegExp) => {
-      await act(() => new Promise((resolve) => setTimeout(resolve, TUTORIAL_APPEAR_DELAY_MS + 100)));
+      await passTime(TUTORIAL_APPEAR_DELAY_MS + 100);
       await waitFor(() => expect(screen.getByText(text)).toBeInTheDocument());
     };
     await step(/^1 \/ \d+$/);

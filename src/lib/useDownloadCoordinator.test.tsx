@@ -54,7 +54,8 @@ vi.mock('@/lib/libraryArrival', () => ({
 vi.mock('@/lib/librarySources', () => ({
   libraryItems: (kind: LibraryKind) => libraryItems(kind),
 }));
-vi.mock('@/lib/version', () => ({ migrateWorld: (w: unknown) => w }));
+const migrateWorld = vi.fn((w: unknown) => w);
+vi.mock('@/lib/version', () => ({ migrateWorld: (w: unknown) => migrateWorld(w) }));
 vi.mock('@/lib/uuid', () => ({ randomUUID: () => 'fixed' }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const requestClientUpdate = vi.fn();
@@ -83,6 +84,7 @@ describe('useDownloadCoordinator', () => {
     fetchDependencies.mockResolvedValue([]);
     fetchDependencyContent.mockImplementation(async (_w, id) => ({ name: `source ${id}` }));
     fetchAddons.mockResolvedValue([]);
+    migrateWorld.mockImplementation((w) => w);
     getWorldData.mockResolvedValue({});
     libraryItems.mockResolvedValue([]);
   });
@@ -564,6 +566,37 @@ describe('useDownloadCoordinator', () => {
       expect(result.current.worlds).toHaveLength(1);
     });
 
+    it('keeps what a kept copy uses from a world stored in the old trait shape, and leaves that world as it was', async () => {
+      const { migrateWorld: realMigrate } = await vi.importActual<typeof import('./version')>('./version');
+      const copy = installed(true);
+      const stored = {
+        ...copy,
+        worldOverview: { name: 'Sedge Landing' }, locations: [],
+        entities: [{ ...copy.entities[0], traitLinks: [{ id: 'k1', originalId: 't-brave', kind: 'trait', originalName: 'Brave', groupId: null }] }],
+        traitGroups: [{ id: 'bp-t', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+        traits: [{ id: 't-brave', name: 'Brave', groupId: 'bp-t', statChanges: [{ statId: 's-vigor', type: 'starting', value: 2 }] }],
+        statGroups: [{ id: 'bp-s', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+        stats: [{ id: 's-vigor', name: 'Vigor', type: 'number', min: 0, max: 10, value: 5, groupId: 'bp-s' }],
+      };
+      const before = structuredClone(stored);
+      migrateWorld.mockImplementation((w) => realMigrate(w as World));
+      getWorldData.mockResolvedValue(stored);
+      fetchCatalogContent.mockResolvedValue(republished());
+      fetchDependencies.mockResolvedValue([...requires('dep-1', 'Guide'), ...requires('dep-2', 'Ferryman')]);
+      libraryItems.mockImplementation(async (kind) => (kind === 'entity' ? heldGuide() : []));
+      const { result } = renderHook(() => useHarness([existing]));
+      await openReview(result);
+
+      await act(async () => { result.current.coord.applyWorldUpdate({}); });
+
+      await waitFor(() => expect(storeWorld).toHaveBeenCalled());
+      const written = storedWorld() as unknown as World;
+      expect(written.entities[0].traitLinks).toMatchObject([{ originalId: 't-brave' }]);
+      expect(written.traits).toMatchObject([{ id: 't-brave', groupId: 'bp-t', modifiers: [{ kind: 'stat', statId: 's-vigor', amount: 2 }] }]);
+      expect(written.stats).toMatchObject([{ id: 's-vigor', groupId: 'bp-s' }]);
+      expect(stored).toEqual(before);
+    });
+
     it("takes the author's version when the player chooses Update", async () => {
       getWorldData.mockResolvedValue(installed(true));
       fetchCatalogContent.mockResolvedValue(republished());
@@ -572,7 +605,7 @@ describe('useDownloadCoordinator', () => {
       const { result } = renderHook(() => useHarness([existing]));
       await openReview(result);
 
-      await act(async () => { result.current.coord.applyWorldUpdate({ 'dep-1': 'update' }); });
+      await act(async () => { result.current.coord.applyWorldUpdate({ 'e-mine': 'update' }); });
 
       await waitFor(() => expect(storeWorld).toHaveBeenCalled());
       expect(guideIn(storedWorld()).aiDescription).toBe('The guide the author rewrote.');
@@ -615,7 +648,7 @@ describe('useDownloadCoordinator', () => {
       const { result } = renderHook(() => useHarness([existing]));
       await openReview(result);
 
-      await act(async () => { result.current.coord.applyWorldUpdate({ 'dep-1': 'update' }); });
+      await act(async () => { result.current.coord.applyWorldUpdate({ 'e-mine': 'update' }); });
 
       await waitFor(() => expect(result.current.coord.pendingDownload).not.toBeNull());
       // The world is updated and the other component with it; only the guide is outstanding.

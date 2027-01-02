@@ -26,6 +26,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A Skill can run a script after each use, on a hit or a miss.** Write it on the Skill's new **Scripts** tab in Advanced mode. Any script can also read which Skills an entity has and whether they're ready. **Test Code** and the Test Bench run it.
     - **Emberwatch's classes now give Skills, such as Smite, Mend Wounds, Firebolt and Sneak Attack.** Nearly every entity there has Health, so a Skill can heal or hurt it. The barrow dead have a Skill too. A game you already started gets the Skills.
     - **The assault drone world's chassis and modules now give Skills, such as Barrage, Brace and Siege Shell.** Every drone has Cannon Shot and Overdrive Burst. Eight of its fighters now have Health, and most have a Skill. At high Firepower, the cannon Skills hit harder. A game you already started gets the Skills.
+    - **A Skill's stat changes and the Effects it applies can now grow with stats.** On the Skill's **Results** tab, select an amount or a power, then **Add a stat…**. Use the user's or the target's stats, set limits, and preview the result.
+    - **Formaquestion now shows how a Skill's amount grows with stats.** It lists the rounding and limits too. An entity kept through a world update also brings the stats those amounts use.
+    - **When a Skill's stat change comes out at 0, the AI's stat changes don't add their own.** A target whose armor stops a whole hit loses nothing, even if the story describes a wound. The same goes for an Effect that is too weak to apply, or that only renews.
 - **🛠️ Developer tooling**
   - **Skills:**
     - **The Test Bench has a Skills tab that shows what a Skill does and why it can't be used.** Pick who uses it and on whom, then read the cost, the roll and each change. Your world stays the same.
@@ -38,17 +41,61 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **👤 User-facing**
   - **Chat Layout:**
     - **Chat now shows the actions you sent with a turn, under your message.** Click the count to read them. A turn sent without text shows the count instead of an empty bubble.
-    - **Chat now lists your actions between turns in Since Last Turn above the action box, as Pages does.** Hide or undo any. With **Thinking** set to **Native**, Send tells the AI the rest, even with an empty box. **Regenerate Narration** returns the list and text.
+    - **Chat now lists your actions between turns in Since Last Turn above the action box, as Pages does.** Hide or undo any. Send tells the AI the rest, even with an empty box. **Regenerate Narration** returns the list and text.
   - **First-Time Setup:**
     - **Emberwatch now fills the screen for new players after the intro.** Play Emberwatch starts the world, and Browse Worlds leaves you on the main menu.
     - **The first step after the intro now shows the Semantic Model download, with a checkbox to turn it off.** The model helps the AI recall earlier events and lore. A story no longer downloads it before you see this. Cancel in Downloads now turns off every setting that uses it.
     - **The desktop app's first launch now helps you choose an AI model, then play now or wait for it.** Setup shows the model that fits your GPU and its download. Choose **Later** to start on the Demo AI instead.
     - **A card on the main menu tells existing players once that the Semantic Model downloads, with a Turn Off button.** The model helps the AI recall earlier events and lore. Turn Off also turns off the settings that use it. The card doesn't show if you already have the model.
     - **The app now counts the setup steps new players reach, as anonymous daily totals.** Each step counts once per device, with no address, Install id or account. The privacy policy lists every step that counts, the Semantic Model card included.
+  - **Backups:**
+    - **Backups now keep your Code Templates.** Manual and auto backups hold them, and you choose which ones to restore.
+    - **Backups now keep the Mascots you made or downloaded, with their images.** Manual and auto backups hold them, and you choose which ones to restore. Supporter Mascots are not in a backup.
+  - **Prompts:**
+    - **A prompt's Options in Settings now have a Reset button.** A preset's **Reset** also clears every option and endpoint.
+    - **Formaquestion Settings prompt Options now have a Reset button, and Add New Preset… starts from Default.** Reset asks first and clears only the options of the prompt on screen.
+    - **Seven prompts now show their reply format as a chip you can read, move or delete.** They are Stat Pick, Item Pick, Inventory Updates, Skill Updates, Clock, Weather and Entity Move. Your own presets get the chip where its text was. Older versions can't import a preset you export now.
+    - **A prompt that lacks its Reply Format chip now shows a warning below the text.** Select **Add Reply Format** there to put the chip back where the built-in prompt has it. Until then, the prompt is sent as written.
+    - **Three notes the app added to the stat and inventory prompts are now chips you can reword, move or delete.** World authors: a custom **Stats** prompt now needs the **Item Effects** chip, or the AI may count an item's changes twice. **Skill Effects** does the same for Skills. **Equipment Slots** is the third. Your own presets get the chips.
+    - **The World Editor now warns when a world's own Stats prompt lacks the Item Effects or Skill Effects chip.** The warning shows only if the world's items or Skills change stats. The button below the prompt adds the chip with its instruction.
+    - **You can now read, change or clear everything Narration sends after your action.** Its **Messages** page adds **Skills**, **Inline Plan** and **Turn Plan**. The lists of your actions, Effects and Skills, and the plan, are chips. A note marks each message the current **Thinking** mode skips.
+    - **Planning, Character, Storyboard and Diary now each have a User Message you can edit.** Chips hold what the AI reads there, such as **Last Narration** and **Intentions**. Every chip's **Prepend** and **Append** can now hold double quotes. Older versions can't open a world that uses them.
+    - **Request Anatomy shows the JSON shape a prompt asks for.** It sits after the messages on prompts such as **Stat Pick** and **Weather**. In a game, the chips there now use that game's equipment slots, Skills, Effects and present entities.
+    - **Item Descriptions is now its own prompt in Settings, under Trackers.** It writes the description of each new item the story adds. Edit its text and options there, or clear it to turn it off. Your own presets start with a copy of their Inventory Updates options.
+    - **The World Editor's ✨ description and summary buttons have prompts you can edit.** In Advanced mode, select the arrow beside a button. Change its text, endpoint and options there. They are saved in your active prompt preset.
+    - **Edit the image tag prompt and its user message from the image tags button or Settings.** In Advanced mode, the button's arrow opens both. An empty prompt turns the button off.
+    - **Every Thinking mode now tells the AI what you did between turns.** Before, only **Native** did. Every mode also sends your Narration User Message, and the messages for your bracketed directions and your persona's Effects. Send works with an empty action box when **Since Last Turn** lists an action.
+  - **Skills:**
+    - **The log now says when an Effect dose was too weak to apply.** This covers items, Skills, and scripts. The stronger dose stays as it is.
+    - **Emberwatch's Firebolt, Smite, Lay on Hands and Mend Wounds now grow with Mana or Faith.** At 50 they hit and heal as before. A game you already started gets the change.
+  - **Scripts:**
+    - **World Editor code boxes now suggest item, currency, Effect, Skill and World Option names.** They also follow a variable set to a list, such as `owner.traits`.
+    - **A script name's hover card now says when two entries share that name.** **Same Name** counts them. The card shows the one the script reads. If only play can decide that, it shows the count alone.
+    - **Hovering over an item, Effect, Skill, currency, World Option, Body or slot name in a script now opens a card.** The card shows the settings a script needs. For an item, Effect or Skill, it also says where it comes from. **Open** and **Find All Uses** work as they do for stats.
+    - **Quoted text in a script now suggests the right names.** Calls, assignments and comparisons suggest only the matching kind, such as locations for `location.move("")`.
+    - **The script editor underlines misspelled world names, including names written as text, and offers a fix.** This covers locations, items, Effects, Skills, Currencies, Bodies, Equipment Slots and more, with one click to correct.
+    - **Renaming an item, Currency, Body or slot now offers to update the scripts that name it.** **Find and Replace** offers it too when **Replace** changes the name of an item, Effect, Skill, Currency, Body, slot or World Option. A placeholder rename also covers Body and slot names that hold it.
+    - **A name that a script writes in quotes, such as "Brave", now opens a card on hover.** This covers comparisons and calls such as `give`. **Find All Uses** lists these lines too. A call counts only for the entry the script reads.
+    - **Find and Replace in the World Editor now finds names of Currencies, Bodies, Slots and World Options.** It also finds World Option texts. A replace that would cause a syntax error leaves that script as it is and tells you.
+  - **World Doctor:**
+    - **World Doctor now checks every name in every script of your world.** A world that looked clean can show new findings. A compared stat name is now a warning, so a finding you dismissed can return once.
+  - **The welcome intro is now one of three new animations that spell out Formamorph.** A drop of color changes shape and bursts into the name, a quill writes it, or it stands up in a pop-up book. Your first launch is random, then each replay shows the next. The book needs a graphics card.
   - **You can play on the Demo AI while the desktop app downloads your own model.** The game switches to your model when it is ready, from your next turn, with a notification. The AI setup dialog also has **Resume** and **Retry** for a stopped download.
+  - **World Doctor now reports a requirement for a trait that its owner doesn't have.** It covers traits, Skills, items, Layered Images and every other requirement.
+  - **The World Editor now refuses a trait or stat drag that would break any requirement on it.** This covers moves into Blueprints and between owners, and requirements on traits, stats, entities, locations, items, Skills and images.
+  - **Rewind to Here now puts your next action back in the action box, with its images.** Change it and send it again. It replaces the text and images already there.
 - **🛠️ Developer tooling**
+  - **Steam Build:**
+    - **One command builds the Windows Steam app.** `npm run steam:build` turns off community features, the Demo AI and self-update, then fails on forbidden content.
+    - **The website has Steam terms of use and a Steam privacy policy.** They are at `/steam/terms` and `/steam/privacy`. Each page names its version, and no other page links to them.
+  - **Request Anatomy:**
+    - **The World Editor now shows the whole request around each custom prompt.** Select **Show Whole Request** above the prompt to see it, with your world's data and unsaved edits.
+  - **Prompts:**
+    - **A new probe measures what the narration messages do in each Thinking Mode.** `thinking-messages-probe.cli.ts` plays the same turns with and without them. It counts directions, listed actions and Effects that reach the page, and plans the story leaves.
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
   - **`node scripts/specListGate.mjs <commit>` checks that every browser spec still loads.** It runs `npx playwright test --list` when a spec, the Playwright config or app source changed since that commit. Any other change skips it.
+  - **The test suite now names each test file that got slower than its first five suite runs.** It is a file to time alone. More than 10 at once print one line. The recorded times moved to the git folder, so a dependency install keeps them.
+  - **A mutation check command lists the faults that no test catches on changed lines.** `scripts/mutationCheck.mjs` breaks each changed line once and runs its tests.
 - **⚙️ Backend**
   - **A new game starts through a Game Actions module that builds its whole state first and replaces the store once.** A start that throws while it builds changes nothing. After a failed load from the main menu, the Avatar no longer keeps the last game's look.
 
@@ -67,6 +114,22 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Importing in the World Editor no longer makes a second copy of a library item you already have.** It asks before it changes that item, and saves nothing if you cancel. **Connect World References** no longer shows **Back** for a file.
     - **Check for Updates now finds a library entity or dictionary that you edited and then downloaded again.** Before, your worlds got no update for it. A listing whose file has no name now downloads under the listing's name instead of failing.
     - **A library entity's requirements now keep their item or World Option when you add or update it in a world.** Before, the target could go blank, and saving the world could blank it in the library. **Save to Library** also stores the item's name, so another world can match its own. Pick the item again where it is already blank.
+    - **A library entity's Visibility rules on Layered Images now keep their item or World Option.** This covers each Variant's rules. Before, saving a world without that item or option could blank them in the library.
+    - **An entity you keep when you update a world now keeps its media, linked traits and stats, Skills, and Body.** This covers **Keep Mine** and **Unlink**. Before, it lost any that the new version didn't have. Files already lost don't come back.
+    - **Updating a linked entity from your library no longer changes the Body you picked for it in the world.** Saving an entity to your library now leaves its Body out, so pick one in each world you add it to.
+  - **Scripts:**
+    - **Requirements now count the items and Options that scripts changed earlier in the same turn.** A trait no longer switches off right after a script gives its item. Requirements also count the Health loss from low Hunger.
+    - **A World Option a script sets now counts for the rest of the turn.** After the AI scripts read the new value. Later prompts, the placeholders the Option pins, and Skill results use it too.
+    - **A weather that a script sets now counts for later scripts and requirements in the same turn.** A trait or item that requires Storm works at once. Regenerate Stats counts that weather, and so does Regenerate Choices unless a trait that an item gives set it. Both need a turn played from this version on.
+    - **Skill cooldowns, Effect hours and time-of-day requirements now follow each `clock.advance` in your scripts.** Requirements in After the AI use the turn's end, as `clock` does. Time a script adds during the reply now counts there too, and sets the turn's Regen and Hunger loss.
+    - **A trait whose requirement breaks now turns off and runs its scripts before the next script.** A trait's script can now switch that trait off. An image from a trait switch in Before the AI now shows above the narration.
+    - **An item now unequips before the next script when a change breaks its equip requirement.** An After the AI script that restores the required stat is too late. The item does not equip again by itself.
+    - **After the AI scripts now wait for the trait scripts that the story's item changes and Skills start.** They read the Options, weather and stats those scripts set, in Regenerate Stats too. The next prompt also waits after a Before the AI script or an On Call Tool.
+    - **When a script uses an item, the log now shows each Effect and stat change once.** Before, each line appeared twice. The stats themselves changed only once.
+    - **An entity or location that a script renames before the reply now stays in the scene that same turn.** The game finds it by its new name and its old one. This covers Before the AI scripts, On Call Tools, and names that an Option or a placeholder pin sets.
+    - **A script's item and Effect calls now apply in the order you wrote them.** This covers On First Obtain, which starts at the call that brought the item. A later Skill script's Body also wins over an earlier script's item. Regenerate Stats follows the same order, except for calls saved in older saves.
+    - **An item that an After the AI script uses now keeps its stat change.** This holds when the script also applies an effect or changes a Body. When a Trait Switches scripts no longer run twice, and the Traits banner says when a script turned a trait off.
+    - **The log no longer shows a trait turning off and on when one script also gives the item it requires.** The trait turns on once. This also covers a script that takes off an item the trait forbids.
   - **Openings:**
     - **A new game's opening now fits your setup.** Entities you turned off can't greet you, and ones you turned on can. The log and page one match the opening.
     - **Regenerating page one draws from the same openings as your start, and keeps traits you switched before your first action.** The draw follows those switches. Page one's changes no longer drop or add openings. The log matches the new opening, also after loading a save.
@@ -90,18 +153,44 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Moving a placeholder into or out of Blueprints is now refused when it would break a chip or pin.** Items, Travel Hints, stat groups and World Options now count, and the notice names them.
     - **Find and Replace now puts placeholder chips in Image Tags, placeholder values, and regex entry names and values.** Every Unique chip shows its letter. In the character editor, a drag keeps a placeholder shared when an Opening or Stranger Name uses it.
     - **A read-only field in the World Editor no longer takes a chip from the palette.** An example is the Name of a linked trait.
+    - **Every option in a pin's Kind of source list now shows its name.** Before, all but Placeholder Value were blank.
   - **Welcome Intro:**
-    - **The welcome intro now spells Formamorph in the logo's colors, matched to your Theme Color.** Graphite shows the logo's own violet to rose. Monochrome shows grays, and every other theme shifts the colors to its own. Each blob matches its letter.
+    - **The welcome intro now spells Formamorph in the logo's colors, matched to your Theme Color.** Graphite shows the logo's own violet to rose. Monochrome shows grays, and every other theme shifts the colors to its own.
     - **The typing cursor in the welcome intro now disappears once “Welcome To…” is typed.** Before, it kept blinking until the intro ended.
     - **The welcome intro now starts as soon as your worlds load, even on a screen below 50 fps.** Remote Desktop is one example. Before, the Getting Ready bar stayed up for four seconds there, on a replay too.
   - **Personas:**
     - **Switching to a persona for the first time mid-game now applies its default traits to its own stats.** Before, only the world's stats changed, and turning such a trait off took away points the persona never got. In an older save, play a turn as another persona, then switch back to get the missing points.
     - **Switching to another persona and back no longer lowers a stat whose maximum a trait raises.** Before, the stat dropped to its normal maximum while you played someone else. Points already lost in a save don't come back.
   - **In Game:**
-    - **Past pages now show each turn's own images, from the background and map to entities and items.** World authors: an image whose condition reads a stat that is switched off now hides on every page.
-    - **On a past page, the Traits and Stats tabs now show that turn's trait locks and stat rows.** Lock lines still name anyone who is off or deleted today.
+    - **Past pages now show each turn's own images, from the background and map to entities and items.** World authors: an image whose condition reads a turned-off stat now hides on every page.
+    - **On a past page, the Traits and Stats tabs now show that turn's trait locks and stat rows.** Lock lines still name any entity that is off or deleted today.
     - **On a past page, the Skills tab now shows what you and each entity could use on that turn.** The reasons on blocked Skills come from that turn too, so they match the Traits tab.
-    - **Past pages now stay in their own location, even when that location is now switched off.** The background, ambient sound, weather and Location tab match that turn. Lock lines now show each placeholder's value, not its raw code.
+    - **Past pages now stay in their own location, even when that location is now off.** The background, ambient sound, weather and Location tab match that turn. Lock lines now show each placeholder's value, not its raw code.
+    - **A save you make right before loading another one now keeps the story you saved, not the loaded one.** It happened when a script was still running. Loading also stops the old story: its voice ends, and its late narration and choices no longer show in the loaded one.
+    - **A loaded save now opens clean, without leftovers from the game you had open.** The action box, your Traits search and the AI Context list start empty. An old offer to move is gone.
+    - **After you load a save and rewind, AI Context no longer shows the removed turns as current.** They are hidden while **Current context only** is on.
+    - **Scripts in play now reach a location with a placeholder in its name by one fixed name.** "{{Town}} Gate" is `"Town Gate"`. The rolled name no longer matches, and text a script builds from `location.name` shows the fixed one.
+    - **An entity you remove during the game now stays out of the scene when the AI plans a reply.** Before, with **Thinking** set to **Planning** or **Staged**, it could show under **In Scene** again.
+    - **The narrator, the choices and Planning now know every place one step away from you.** Before, they didn't get a place that only a Connection joins to yours. A prompt's **Location** chip set to **Reachable** now sends those places too.
+    - **When a stat rises, the green part of its bar now stays green to the end.** Before, a thin light line showed at its end at some panel widths.
+    - **When the AI's stat reply is cut off, the stat changes it finished now still count.** Before, that turn's stat changes were all lost. It happened most on Formamorph AI with a custom Stat Updates prompt. A cut reply can't change a stat's maximum.
+  - **Prompts:**
+    - **Duplicating a prompt preset now keeps all its settings, and updating or overwriting one keeps each prompt's endpoint.** An overwrite with the tuning checkbox cleared now keeps your tuning. **Add New Preset…** now starts from **Default**.
+    - **The preset import dialog now shows the tuning checkbox on every overwrite.** It also shows the checkbox for files that hold only a reasoning budget.
+  - **World Editor:**
+    - **The World Editor no longer freezes in large worlds after it opens and when you pause editing.** A test world with 400 entities froze for about 20 seconds each time. Now a short pause remains only while Formaquestion is open.
+    - **The World Editor now does less work when you type, select or fold, most of all in large worlds.** A change redraws little more than the parts that show it. Your selection and folded groups stay as before.
+    - **On mobile, the World Editor's Options, Tools, Scripts and Media tabs now show a back arrow.** It returns you from an open item to the list. A new, unsaved Tool has **Cancel** instead.
+    - **On mobile, Remove Pin and Cancel New Pin no longer run off the screen in the World Editor.** Before, a long name beside them pushed them past the edge.
+    - **A long Placeholder Pins list in the World Editor now scrolls in its pop-up.** Before, it ran off the screen.
+    - **On mobile, the World Editor's Authoring Tour no longer loses its card after you add an item.** It goes back to the list, so you can select **Next**. **Back to Tour** does the same.
+    - **Updating code references after a rename now saves every World Tool it changes.** Before, only the last Tool kept the new name.
+    - **Renaming a trait or placeholder now updates scripts on an entity's own stats and traits.** Stat and trait link scripts change with them. Entity, dictionary, World Option, and Effect renames do the same.
+    - **Renaming a trait that belongs to an entity now offers to update the scripts that name it.** Before, the World Editor made no offer, and the scripts kept the old name.
+    - **Renaming in the World Editor lists unclear code references for you to check.** This covers shared names and `owner` code. A placeholder rename also updates code that names anything holding its chip.
+    - **World Doctor no longer reports a location name that a script compares as an unknown stat.** It now knows which kind of name the script compares.
+    - **The World Editor no longer marks your entities’ stats and traits as unknown in item, Effect and Skill scripts.** `owner` and each entry of `args.targets` can use stats that your entities hold. An `owner` name that no entity has shows a warning.
+  - **Replace from Library now brings the item's Avatar, and library updates remove blueprint chips from text that can't use them.** A notice counts the removed chips. An update no longer clears another entity's Avatar pick. An edit you make while an update loads now stays.
   - **Regenerating page one of a loaded save no longer brings in traits and stats from the game you left.** It happened when you loaded the save from inside another game. **Regenerate Stats** on page one did the same.
   - **Limit Memories is now on by default, at 100, and leaves out minor moments such as small talk.** This update turns it on once, even if you turned it off. Half the memories are now the ones closest to your action. The on-device model that finds them, about 23 MB, downloads by itself.
   - **Semantic Lore is now on by default, so dictionary entries also activate by meaning.** Write "the ruined tower", and an Old Beacon entry can activate with none of its keywords. This update turns it on once, even if you turned it off.
@@ -109,28 +198,61 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **With Measured Clock on, falling asleep now takes minutes when the scene stops there, instead of a whole night.** A time of day that someone only mentions, such as “come back in the morning”, moves the clock there less often. A prompt preset you saved keeps its old **Clock** prompt.
   - **In the desktop app, a model that finishes downloading no longer loads after you switch to another AI.** Before, it took GPU memory you weren't using. It also no longer replaces a model you loaded yourself during the download. It stays in your model list, and you can load it there.
   - **On your own AI server, a long action no longer pushes a turn over the Context Window.** The game now counts your action, the turn plan and Tools before it sends. If they don't fit, it leaves out older memories and turns. The Built-In Engine does this too.
+  - **When NovelAI or an OpenAI-compatible image server refuses your API Token, a link now opens that field in Settings.** NovelAI also tells you when no token is set. When your own AI or image service limits your requests, the message says so. **Report Bug** no longer shows for either, because only you or the service can fix them.
+  - **Changing the Provider of an image preset now clears its API Token, so no service gets another one's key.** Before, the new service got the old key with your next image. If you change back, paste the token again.
   - **A stat's default descriptors keep up with its name when you type fast.** Fast typing could leave half a name in them. Stats already saved that way don't change.
   - **On Windows, a copy missing the main Formamorph.exe now says how to replace it, instead of failing to update.** **Download** opens the full version in your browser. Your worlds and saves carry over.
   - **A long Since Last Turn list now scrolls, so it no longer pushes the story off the screen.** It shows five rows, or fewer on a short screen. The newest row and its Undo stay in view.
   - **Restoring a backup now finishes if you leave the main menu.** Before, the restore could stop partway and bring back only some of your items.
   - **On desktop, merging your old profile now keeps a default world you edited or downloaded.** Before, an untouched copy added later could win over yours.
   - **The log no longer names a hidden stat when an Effect changes it.** The stat still changes.
+  - **The log now shows names, not raw ids, when an item changes a stat or trait its owner doesn't have.** The same goes for a trait or an Effect that gives a trait. These lines no longer give away hidden stats, traits and items, or an unidentified item's Effect.
+  - **Describe New Characters no longer adds an entity again after you rename or delete it in the World Editor.** New replies leave deleted entities out. A script, World Option or placeholder pin rename counts too. In an older save, changes count once you load and save it. A duplicate in your save stays until you delete it.
+  - **An entity you rename during play or in the World Editor keeps its diary and stays In Scene.** New replies with the old name count it too. An entity you delete and build again under the same name gets its turns and diary back. **Regenerate**, scene images and stat re-rolls find those turns.
+  - **Formaquestion now gives a stat's new Base Value after you change it in the World Editor.** Before, it could read out the old one.
   - **Formaquestion now says “a deleted stat” where a World Editor row points at a stat you deleted.** Before, it read out a raw id. The same goes for traits, Effects, Skills, locations and bodies.
   - **Recenter on the Local Map stays correct when you move the map and then resize the panel.** Before, it could stay on with the map already centered.
+  - **The desktop and Android apps no longer start the same auto backup each time they reload after a crash.** Before, a crash during the backup could repeat until you turned auto backups off. The next try now waits an hour, and longer after each crash in a row. **Settings** > **Data** says when a backup didn't finish.
   - **Auto backups now keep your last good backup in more cases.** They try a failed startup check again after a minute, remember it if you close the app, and pass over a backup with a future date.
   - **Backup & Restore now says when the app can't read your library.** Before, it showed “Nothing to back up yet”.
+  - **Restoring a backup now brings back only as many autosaves per world as Autosaves Kept allows.** Before, all of them came back, then the next autosave deleted the extra ones. Now the older ones show grayed out with the reason. To restore more, raise **Autosaves Kept** first.
+  - **Restore now reads a backup that holds a long save much faster.** Before, **Reading the backup…** could stay for 10 seconds or more, even for a small file.
   - **The app now tells you when your sign-in expires while it's open.** Before, it still showed you as signed in, but your messages stopped updating. A publish window you have open keeps what you entered.
+  - **A download from Community Creations now tries once more by itself when the connection drops or goes silent.** It starts over and shows a message. Before, it failed and you had to select **Download** again. This covers worlds, what they require, add-ons and Supporter content.
   - **Community Creations pictures now load once on devices that can't show saved copies.** Before, some Android devices and headsets downloaded each picture twice. After two such pictures, the app stops saving copies until you restart it.
   - **On AI servers that refuse JSON replies, Stat Updates no longer fails when Stat Pick names only other entities' stats.** The game now asks about your stats as text instead. **Regenerate Stats** does the same.
   - **Starting items now open the locations and default traits that need them before a new game.** Enter World and Quick Start count the items the player starts with. A library entity's trait that needs an item or a World Option now stays on.
   - **Enter World now shows Random when a later choice closes your picked Starting Location.** Your pick returns when it reopens. Picking a persona now preselects the start that persona opens, and counts a library persona's default traits.
   - **Offer cards and the like prompt now show at least 5 turns apart.** The like prompt now shows under the latest narration, where the other cards show.
+  - **World Doctor now checks weather and percent requirements wherever your world can hold them.** A stat or Skill that asks for a weather your world doesn't allow now gets a warning.
+  - **Duplicated entities now read their own traits and stats, and Detach keeps requirements working.** Before, a copy's requirements could check the original's traits, and Detach could remove an entity from play.
+  - **On desktop, merging your old profile now keeps autosaves as autosaves, up to Autosaves Kept per world.** Before, each one became an ordinary save. The merge offer says how many won't be merged. To merge more, select **Not Now** and raise **Autosaves Kept** first.
+  - **A deleted default world gets updates again after a restore or a data merge brings it back.** The fix applies the next time you start the app.
+  - **On desktop, merging your old profile now brings each Mascot with its images.** Before, only the images came over. If you merged earlier, the dialog opens once more for Mascots.
+  - **A Main Menu import now adds an entity's Avatar, images, and sound to each world.** One message counts the chips removed from all the worlds.
+  - **Keep Mine on an entity or dictionary now holds through later world updates.** Before, a second update could replace it without asking. Two copies of one item also get their own answers.
+  - **The World Editor puts your library Avatars that a world's entities use into the world, so other players see them.** It checks each time you open a world, and a message says how many. Save the world to keep them. If this device doesn't have an Avatar, its entity keeps the pick.
+  - **Escape now closes only the suggestion list in World Editor code boxes, tags, placeholder pins and AI Language.** Before, it could also close the window or full screen.
+  - **Enter and Tab now keep a value you type in full when a field suggests values.** Before, they could pick another one. This covers placeholder pins, AI Language and image model fields.
+  - **Escape now closes Settings and other windows while a tutorial note shows.** Before, it did nothing until you closed the note. In the World Editor and Community Creations, it goes back as usual.
+  - **A tooltip now stays open while you point at its button, even when another button turns off.** Before, it could close in Formaquestion as an answer finished.
+  - **A rename updates scripts that write the old name as text.** Find All Uses lists those lines too, such as a location check or a give call. Backtick text updates as well.
+  - **Renaming in the World Editor now updates more of your scripts.** A renamed blueprint renames its copies. Rename offers also follow names a script reads through lists or sets later. `options.hasOwnProperty` is no longer an error.
+  - **The version number and Update Available tag on the main menu are now readable over the winter scene.** They turn dark where snow lies behind them.
+  - **The World Editor now checks every script before a stat drag, and refuses one that would break it.** Item, Effect, Skill and World Tool scripts count now. So do names read through a variable, such as `const o = owner`.
+  - **A save from a very long game now exports.** The file is also much smaller, and so is a backup that holds the save. Formamorph 3.12 and older can't use a save exported from this version.
+  - **Exporting a save from Formamorph v1.2 now keeps every page.** Before, the newest page lost its saved state when you imported the file. If you still have the original save, export it again.
+  - **One item that's too large to back up no longer stops the whole backup.** Manual and auto backups now leave that item out, save everything else, and tell you how many items they left out.
 - **🛠️ Developer tooling**
   - **The prompt probes fill every chip and score stat replies the way the game does again.** Before, most sent raw tags, and the stat probes read JSON replies as empty. Now a probe stops when a chip has no value, and eight more turn model reasoning off. The dialogue, bold and choices probes save run records.
   - **A new bench measures how much longer a turn takes with Measured Clock on.** `turn-cost-bench.mjs` captures turns from the real app, then replays them with and without the clock's requests.
   - **The story clock probe saves run records and has 70 new scenes for sleep, spoken times and longer turns.** `time-delta-probe.cli.ts` takes `--arms` to pick the requests and `--parallel` to run several at once.
+  - **A new probe measures whether the AI can tell which old memories a new one replaces.** `memory-group-probe.cli.ts` plays labeled stories in order, and counts the finished memories removed and the current facts lost. `memory-group-rank.cli.ts` replays those answers through the game's own memory list, with replaced memories ranked lower.
   - **The slow-test history now keeps its records when two test runs end together.** Before, a run that read a half-saved file replaced the whole history with its own tests.
+  - **The slow-test report at the end of a full test run now takes a few seconds.** Before, it took about half a minute, and Vitest printed "Timeout terminating forks worker" for a test file that had already stopped.
   - **The test files for the scripts and the desktop app now run faster.** They no longer load a browser they don't use, and a new one gets a browser only when it asks. The tests that scan the repo now do that work once.
+  - **Tests that draw the app now find a button by its name about six times faster.** They run on jsdom 31. `npm install` and the tests now need Node 24.15+ or 22.22.2+.
+  - **A new probe measures what the AI does with the places around the player.** `reachable-places-probe.cli.ts` runs narration, choices and planning with and without the places a Connection joins, and counts the places each reply names.
 - **⚙️ Backend**
   - **The app no longer asks the server for your Supporter content every minute after your sign-in expires.** It asks every 30 minutes, and also when you return to the app. The same applies until you accept a new Privacy Policy. Signing in or accepting brings your content back as fast as before.
   - **Pictures in Community Creations now take one request each instead of two.** The app no longer adds its own headers to them, so the browser skips its permission check.

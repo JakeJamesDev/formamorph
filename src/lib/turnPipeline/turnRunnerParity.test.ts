@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { planTurn } from './planTurn';
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from './turnRunner';
-import { fixture, recordedPasses, inputFor, narrationOf, expectedCap, expectedMessages, PARITY_DESTINATIONS } from './parityTestInputs';
+import { fixture, recordedPasses, recordedTurnPlan, inputFor, narrationOf, expectedCap, expectedMessages, PARITY_DESTINATIONS } from './parityTestInputs';
 import type { TurnMaterial, TurnPassId, TurnPassSubject } from './turnPlan';
-import type { ChatMessage, RequestMessage } from '@/types';
+import type { RequestMessage } from '@/types';
 import { parseDirectorCast } from '@/lib/stagedPlanning';
-import { planDirective } from '@/components/game/GamePrompts';
 
 /**
  * Parity: planner + runner against the run recorded from the code they replace. Each recorded turn is
@@ -18,14 +17,6 @@ import { planDirective } from '@/components/game/GamePrompts';
  * context values a system prompt renders against were never recorded, so system prompts are compared by
  * template in turnPlanParity.test.ts instead.
  */
-
-/** The plan the narrator was handed, recovered from the recorded narration message. */
-const recordedTurnPlan = (messages: ChatMessage[]): string => {
-  const last = messages[messages.length - 1].content;
-  const marker = planDirective('').replace(/\n$/, '');
-  const at = last.indexOf(marker);
-  return at === -1 ? '' : last.slice(at + marker.length + 1);
-};
 
 /** How many requests one fan-out pass sent in the recording — a model answer, not a planner decision. */
 const recordedCount = (index: number, id: TurnPassId): number =>

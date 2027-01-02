@@ -1,5 +1,5 @@
 /** What each holder's `skills` reads in the sandbox: the Skills it holds, granted ones too, with the full use check. Pure. */
-import { daypartAt } from './gameClock';
+import { clockHours } from './gameClock';
 import { cooldownLeft } from './skillCooldowns';
 import { skillPlayOf } from './skillPlay';
 import { entityOwner, holderIdOf, usableSkills, YOU, type SkillPlay } from './skillUse';
@@ -10,14 +10,13 @@ import type { SandboxState } from './statCodeTurn';
 import { traitForceScope, type TraitRuntimeState, type TraitWorld } from './traitRuntime';
 
 /** `state` as a Skill Use reads it. No one else is present: a held Skill's check needs only its user as a target. */
-function playOf(state: SandboxState, skills: NonNullable<SandboxState['skills']>, traits: TraitRuntimeState, world: TraitWorld): SkillPlay {
+function playOf(state: SandboxState, skills: NonNullable<SandboxState['skills']>, traits: TraitRuntimeState, gateWorld: TraitWorld): SkillPlay {
   const { entities = [], library = [], discovered = [] } = state.ownerTraits;
   const holders = new Map([...entities, ...library, ...discovered].map((entity) => [entity.id, entity]));
   const instances = state.itemInstances ?? [];
-  const gateWorld: TraitWorld = { ...world, itemInstances: [...instances], daypart: daypartAt(skills.now, state.clock.calendar) };
   return skillPlayOf({
-    skills: skills.authored, persona: world.persona ?? { source: 'none' }, entities: [...holders.values()], present: [],
-    entityStats: traits.entityStats ?? {}, cooldowns: skills.cooldowns, now: skills.now, traits, gateWorld,
+    skills: skills.authored, persona: gateWorld.persona ?? { source: 'none' }, entities: [...holders.values()], present: [],
+    entityStats: traits.entityStats ?? {}, cooldowns: skills.cooldowns, now: clockHours(state.clock), traits, gateWorld,
     grants: {
       traits: traitForceScope(traits, gateWorld), instances, ledger: state.effects?.ledger, items: state.items ?? [], effects: state.effects?.authored ?? [],
     },

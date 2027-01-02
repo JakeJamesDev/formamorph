@@ -22,9 +22,14 @@ export interface BackupFailure {
   message: string;
   /** What failed is the deletion of an old backup. The new one is complete. */
   deleting?: boolean;
-  /** The backup is written but left out this many rows the browser could not read. */
+  /** The backup is written but left out this many rows that could not be read or serialized. */
   skipped?: number;
+  /** The app closed or died before the backup ended, this many times in a row. */
+  interrupted?: number;
 }
+
+/** How long after `failure` the next backup may start. Each interruption in a row doubles the wait, up to a day. */
+const waitAfter = ({ interrupted = 1 }: BackupFailure): number => Math.min(MIN_GAP_MS * 2 ** (interrupted - 1), BACKUP_AGE_MS);
 
 /** An old backup that could not be deleted. */
 export class DeleteFailure extends Error {
@@ -33,11 +38,11 @@ export class DeleteFailure extends Error {
   }
 }
 
-/** A backup that is written and holds all but `count` unreadable rows. */
+/** A backup that is written and holds all but `count` rows, which could not be read or serialized. */
 export class SkippedRows extends Error {
   constructor(readonly count: number) {
     // eslint-disable-next-line i18next/no-literal-string -- the status line and toast show their own copy
-    super(`${count} rows could not be read`);
+    super(`${count} rows could not be backed up`);
   }
 }
 const textOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -79,12 +84,12 @@ export interface AutoBackupPorts {
   target: BackupTarget;
   /**
    * Write the library to `sink`, stamped with `exportedAt`. `wrote` is false when there is nothing to back up, and
-   * when the build stopped at a damaged Avatar, whose id is then the result's `stoppedAt`. A build given that id in
-   * `leaveOut` counts the Avatar as skipped and goes past it.
+   * when the build stopped at a damaged Avatar or Mascot image, whose id is then the result's `stoppedAt`. A build
+   * given that id in `leaveOut` counts it as skipped and goes past it.
    */
   build: (exportedAt: string, sink: WritableStream<Uint8Array>, leaveOut: readonly string[]) => Promise<{ wrote: boolean; skipped: number; stoppedAt?: string }>;
   /**
-   * Whether a backup would hold a record, how many unreadable rows the check passed, and whether the library holds
+   * Whether a backup would hold a record, how many rows it could not read or serialize, and whether the library holds
    * nothing readable of the player's (`wiped`). Rejects when a store fails, which is never "empty".
    */
   probe: () => Promise<{ hasContent: boolean; skipped: number; wiped: boolean }>;
@@ -170,7 +175,8 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     return result;
   };
   const report = (error: unknown) => {
-    const firstOfStreak = state.failure === null;
+    // An interruption raised no toast, so the failure after it is the first the player hears of.
+    const firstOfStreak = state.failure === null || state.failure.interrupted !== undefined;
     setFailure({
       at: now(),
       message: textOf(error),
@@ -250,7 +256,10 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
   const writtenSince = (): Unsaved | null => unsaved;
   const newestOwnTime = () => newestBy(state.backups ?? [], now())?.time ?? Number.NEGATIVE_INFINITY;
   // The stored failure's time keeps a failed attempt in the hour across a restart.
-  const capEnd = () => Math.max(lastAttempt, state.failure?.at ?? Number.NEGATIVE_INFINITY, newestOwnTime()) + MIN_GAP_MS;
+  const capEnd = () => Math.max(
+    Math.max(lastAttempt, newestOwnTime()) + MIN_GAP_MS,
+    state.failure ? state.failure.at + waitAfter(state.failure) : Number.NEGATIVE_INFINITY,
+  );
   const quietEnd = (span: Unsaved) => Math.min(span.last + QUIET_MS, span.first + MAX_WAIT_MS);
 
   /** Arm the one timer for the next scheduled backup or the retry of the startup check. The startup pass goes first, so nothing runs before it ends. */
@@ -363,7 +372,7 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     set({ startChecked: true, offer: wiped ? newestFirst(await target.list())[0] ?? null : null });
     if (holdOwed()) await storeHold();
     else await readOwn();
-    // A library of only unreadable rows is damaged, not empty.
+    // A library of only rows that no backup can hold is not empty.
     if (!hasContent && skipped > 0) throw new SkippedRows(skipped);
     return hasContent;
   };
@@ -373,8 +382,18 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     throw error;
   });
 
+  /** The failure is stored before the backup starts, because an app that dies during it can store nothing. */
   const backUp = async (installId: string, keep: number) => {
     const at = now();
+    failures.write({ at, message: '', interrupted: (state.failure?.interrupted ?? 0) + 1 });
+    try {
+      await writeAndRotate(installId, keep, at);
+    } finally {
+      failures.write(state.failure);
+    }
+  };
+
+  const writeAndRotate = async (installId: string, keep: number, at: number) => {
     const name = backupName(installId, at);
     lastAttempt = at;
     if (sinceLoss) setUnstored({ sinceLoss: [...sinceLoss, name] });
@@ -382,7 +401,7 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     const covered = unsaved;
     unsaved = null;
     let skipped = 0;
-    /** The damaged Avatars found so far. Each one costs another build, which leaves it out. */
+    /** The damaged Avatars and Mascot images found so far. Each one costs another build, which leaves it out. */
     const leaveOut: string[] = [];
     let wrote: boolean;
     try {
@@ -443,6 +462,15 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     if (!newest || now() - newest.time > BACKUP_AGE_MS) await backUp(installId, keep);
   };
 
+  /** The startup backup. One that was interrupted a short time ago waits for its turn, or an app it kills would never stay open. */
+  const backUpAtStart = async (keep: number) => {
+    const { failure } = state;
+    const since = failure?.interrupted ? now() - failure.at : Number.NEGATIVE_INFINITY;
+    if (!failure || since < 0 || since >= waitAfter(failure) || newestOwnTime() >= failure.at) return backUpIfDue(keep);
+    // The schedule makes it once the wait ends.
+    unsaved ??= { first: failure.at, last: failure.at };
+  };
+
   let started: Promise<void> | null = null;
 
   return {
@@ -450,7 +478,7 @@ export function createAutoBackup({ target, build, probe, now, failures, unstored
     start: (keep: number): Promise<void> => {
       if (!started) kept = keep;
       return started ??= (keep > 0
-        ? reported(async () => { if (await firstCheck()) await backUpIfDue(keep); })
+        ? reported(async () => { if (await firstCheck()) await backUpAtStart(keep); })
         // Off reports no failure. The pass still reads the folder, which Settings shows, and still holds.
         : inTurn(async () => { await firstCheck(); }, () => {})
       ).then(() => {

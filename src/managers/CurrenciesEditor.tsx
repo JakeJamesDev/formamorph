@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Plus, X } from 'lucide-react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { itemsInTabOrder } from '@/lib/itemGroupTree';
 import { Button } from '@/components/ui/button';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
@@ -17,13 +17,17 @@ import { useHelpFocus } from '@/lib/formaquestion/helpFocus';
 import { EQUIPMENT_FOCUS } from '@/lib/formaquestion/sharedFocus';
 import { currencyStatGroups, type CurrencyStatGroup } from '@/lib/currency/statGroups';
 import { currencyUsedBy } from '@/lib/currencyDeletes';
+import { clearCurrencyReveal, useCurrencyReveal } from '@/lib/currencyReveal';
 import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
+import { useLanding } from '@/lib/surface/useLanding';
 import { randomUUID } from '@/lib/uuid';
 import { i18n } from '@/i18n/instance';
 import type { Currency, CurrencyBacking, Item } from '@/types';
 import ItemRows from './ItemRows';
+import { useRenameField } from '@/lib/useCodeRename';
+import { statCodeName } from '@/lib/statCodeNames';
 
 /** The ⓘ body beside Currencies. */
 // eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
@@ -45,16 +49,35 @@ const kindLabel = (kind: CurrencyBacking['kind']): string => {
   }
 };
 
+const currencyRow = (id: string): HTMLElement | null =>
+  [...document.querySelectorAll<HTMLElement>('[data-currency-id]')].find((row) => row.dataset.currencyId === id) ?? null;
+
 /** The Items tab's Currencies entry: the world's money, in order. The first is the one a new item takes. */
 const CurrenciesEditor = () => {
   const { t } = useTranslation(['editor', 'shared']);
   // The Currencies share the Equipment page.
   useHelpFocus(EQUIPMENT_FOCUS);
-  const { currencies, setCurrencies, updateCurrency, removeCurrency, stats, statGroups, entities, placeholders, items, itemGroups } = useGameData();
+  const currencies = useAuthoredWorld('currencies');
+  const stats = useAuthoredWorld('stats');
+  const statGroups = useAuthoredWorld('statGroups');
+  const entities = useAuthoredWorld('entities');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const items = useAuthoredWorld('items');
+  const itemGroups = useAuthoredWorld('itemGroups');
+  const { setCurrencies, updateCurrency, removeCurrency } = useWorldActions();
   const tabOrder = useMemo(() => itemsInTabOrder(itemGroups, items), [itemGroups, items]);
   const groups = useMemo(() => currencyStatGroups({ stats, statGroups, entities }), [stats, statGroups, entities]);
   const collapse = useCardCollapse(currencies.map((c) => c.id));
   const [pending, setPending] = useState<{ currency: Currency; text: string } | null>(null);
+  const reveal = useCurrencyReveal();
+  const land = useLanding(currencyRow);
+  const { open } = collapse;
+  useEffect(() => {
+    if (!reveal) return;
+    open(reveal.currencyId);
+    if (!reveal.keepFocus) land(reveal.currencyId);
+    clearCurrencyReveal();
+  }, [reveal, open, land]);
   // A Currency no item is priced in goes at once; one in use asks first.
   const askRemove = (currency: Currency) => {
     const text = currencyUsedBy(items, currency.id);
@@ -141,6 +164,10 @@ function SortableCurrency({ currency, currencies, items, groups, isDefault, expa
   const { attributes, listeners, setNodeRef, ...drag } = useSortable({ id: currency.id });
   const { backing } = currency;
   const firstStat = groups[0]?.stats[0];
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const rename = useRenameField({
+    root: 'currencies', value: currency.name, siblings: currencies, ownId: currency.id, codeNameOf: (name) => statCodeName(name, placeholders),
+  });
   const name = label(currency.name);
   const title = name || t(($) => $.editor.currenciesEditor.unnamed);
   const selectionLabel = expanded
@@ -156,7 +183,7 @@ function SortableCurrency({ currency, currencies, items, groups, isDefault, expa
   };
   return (
     // The node wraps the row and its fields, so an expanded Currency moves as one piece.
-    <div ref={setNodeRef} style={dragStyle(drag)}>
+    <div ref={setNodeRef} style={dragStyle(drag)} data-currency-id={currency.id}>
       <EditorRow
         gripProps={{ ...attributes, ...listeners }}
         selected={false}
@@ -178,6 +205,7 @@ function SortableCurrency({ currency, currencies, items, groups, isDefault, expa
               className="h-8 w-40"
               value={currency.name}
               onChange={(e) => onChange({ ...currency, name: e.target.value })}
+              onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
             />
             <Select value={backing.kind} onValueChange={pickKind}>
               <SelectTrigger className="h-8 w-32" aria-label={t(($) => $.editor.currenciesEditor.currencyType)}>

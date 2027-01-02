@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
+import { useGameDataActions } from '@/contexts/GameDataContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { InfoLabel } from '@/components/editor/InfoLabel';
@@ -83,7 +84,9 @@ const EffectManager = ({ effect, tab, onTabChange, onOpenSkills, focusField }: {
   focusField?: FocusFieldHint | null;
 }) => {
   const { t } = useTranslation('editor');
-  const { effects, updateEffect: onChange, placeholders } = useGameData();
+  const effects = useAuthoredWorld('effects');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateEffect: onChange } = useGameDataActions();
   const { advanced } = useEditorMode();
 
   // Before the reveal, which is a timer behind this render: the field it looks for has to be mounting by then.

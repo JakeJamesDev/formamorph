@@ -195,6 +195,7 @@ Use [`ModeSelect`](../src/components/ui/mode-select.tsx). Settings uses it, and 
 | Markdown operations and selected-text ranges | [`markdownToolbar.ts`](../src/lib/markdownToolbar.ts) and [`promptFieldState.ts`](../src/components/prompt/promptFieldState.ts) |
 | Rendered output | `MarkdownRenderer` in [`MarkdownRenderer.tsx`](../src/components/game/MarkdownRenderer.tsx) |
 | Split-button dropdown | `Popover` in [`src/components/ui`](../src/components/ui) |
+| Split button with one fixed action, such as a ✨ generate button | `ToolbarSplitButton` in [`ToolbarSplitButton.tsx`](../src/components/prompt/ToolbarSplitButton.tsx) |
 | Edit/Preview selector | `Tabs` in [`src/components/ui`](../src/components/ui) |
 | Tooltips and focus names | `Tip` in [`tooltip.tsx`](../src/components/ui/tooltip.tsx) |
 
@@ -232,6 +233,19 @@ Consecutive headed chips share one authored line break. Automatic header spacing
 Persona, Location and Entities use plain text for Name, including in Preview. Disable Format for Name only when Header is blank, through the shared read-only axis pattern. Clearing Header retains Format and affixes.
 
 Open `#dev?modal=designSystem&tab=prompt-chips` for the production-backed [Prompt Chips reference](../src/components/design-system/PromptChipsReference.tsx). Its local sample covers Header, present and absent Persona values, and read-only editing without saving settings or calling a model.
+
+### Missing chip warning
+
+> 📝 **Proposal.** The layout was settled with the user in the Locked Prompt Chips spec (ruling Q10, mock screen 3). The user has not yet approved it in the showcase. Production already uses it, so approval is the next step.
+
+A prompt that lacks a chip it needs shows one warning row below the editor. The row takes its height from the bottom of the editor, so the toolbar and the text stay where they are.
+
+- ⚠️ **Text.** The warning icon and text from [Requirements](#pattern-requirements). It names the chip in bold and says what can go wrong.
+- ➕ **Button.** An outline button, **Add** and the chip's name. It adds the chip where the built-in prompt has it, as one undo step.
+- 🧱 **Several chips.** Each missing chip gets its own row, as in a world's own **Stats** prompt.
+- 🚫 **Never blocks.** The prompt is saved and sent as written.
+
+Use `MissingChipNotice` in [`MissingChipNotice.tsx`](../src/components/prompt/MissingChipNotice.tsx), passed to `PromptField` as `notice`. Open `#dev?modal=designSystem&tab=missing-chip` for the [Missing Chip reference](../src/components/design-system/MissingChipReference.tsx).
 
 ### Built-in Placeholder chips
 
@@ -2006,6 +2020,86 @@ The reference's mobile section selector previews the current prompt's sections; 
 
 Prompt and section labels reuse the production registry. The reference's title and selector label name their controls; it adds no instructional prose.
 
+## Pattern: Request Anatomy
+
+**Purpose:** Show one whole request as labeled blocks, and keep what is a message apart from what is a request setting.
+
+**Approved:** the JSON Reply Shape block, from the Locked Prompt Chips mock, on 2027-01-01.
+
+### Composition
+
+- 🧱 **One bordered block per part, in the order the request sends them.** System Prompt comes first, then Messages, then JSON Reply Shape. Each block has a quiet header with its title and a one-line hint.
+- 🧾 **JSON Reply Shape shows raw JSON.** It uses the mono font at `text-meta` and wraps, so the block never scrolls sideways.
+- ⚙️ **Its hint says that it is a request setting.** It carries no role label, because it is not a message.
+- 🖱️ **Nothing in it is a link.** The player can't edit the shape, so it has no highlight and no hover state.
+
+### Production mapping
+
+| Part | Component |
+| --- | --- |
+| The blocks | [`RequestAnatomyView`](../src/components/game/RequestAnatomyView.tsx) |
+| The panel in Settings → Prompts | [`RequestAnatomyPanel`](../src/components/modals/RequestAnatomyPanel.tsx) |
+| The request it draws | [`buildAnatomyHub`](../src/lib/anatomyPreview.ts) |
+
+### Responsive behavior
+
+The blocks stack in one column at every width. Long JSON lines wrap inside the block.
+
+### State reference
+
+| State | Presentation |
+| --- | --- |
+| The request sends a JSON shape | The block shows after Messages, in both **Chips** and **Preview** |
+| The request sends none | No block |
+
+The [live reference](../src/components/design-system/RequestAnatomyReference.tsx) shows the production view over a sample Item Pick request. Open `#dev?modal=designSystem&tab=request-anatomy`.
+
+### Writing review
+
+The title and hint are catalog strings. The sample messages are sample content and exempt.
+
+## Pattern: Whole Request Around a Field
+
+**Purpose:** Let an author read one prompt where the AI gets it, and keep writing it there.
+
+**Approved:** option E of the Locked Prompt Chips mock, on 2027-01-02.
+
+### Composition
+
+- 🔘 **One toolbar button, `Show Whole Request`.** It is a pressed toggle with the `Rows3` icon, before the side-by-side button. It starts off. No second tab row or switch.
+- 🧱 **The other parts are around the field's text, in send order.** One card per message, then JSON Reply Shape.
+- ✍️ **The field's card holds the live editor.** Its border is stronger than the others. Every other card is read-only.
+- 🏷️ **Each header is one line.** It gives the message's role and whose text the card shows. A long name truncates, so the header never moves the editor.
+- 🎨 **Chips and values look as the field draws them.** No label chips and no source tints.
+- 🔅 **Text that nobody can edit is dimmed.** The author must see which words are not theirs or the preset's.
+
+### Behavior
+
+| Control | Result |
+| --- | --- |
+| The button | Shows or hides the other parts. The text, its undo history, and unsaved edits stay |
+| **Edit** | The editor in its card. The other cards show chips |
+| **Preview** | Every card shows values. It opens even when the field's own text has no chips |
+| Side by side | Both panes show the whole request, and their cards scroll together |
+| The field's own text in **Preview** | Goes back to the editor |
+| Preset text | A toast names the preset and where to edit it |
+
+The field keeps one height with the button on, and the cards scroll inside it.
+
+### Production mapping
+
+| Part | Component |
+| --- | --- |
+| The button and the scroll panes | [`PromptField`](../src/components/prompt/PromptField.tsx), `wholeRequest` prop |
+| The cards | [`WholeRequestView`](../src/components/game/WholeRequestView.tsx) |
+| A world prompt's request | [`WorldWholeRequest`](../src/managers/WorldWholeRequest.tsx) |
+
+The [live reference](../src/components/design-system/RequestAnatomyReference.tsx) shows the button over a sample field. Open `#dev?modal=designSystem&tab=request-anatomy`.
+
+### Writing review
+
+The button label and the card headers are catalog strings. The sample messages are sample content and exempt.
+
 ## Pattern: Owner Flyouts
 
 **Purpose:** Pick one entity from the world's entity groups, or one location from its location tree, without leaving the tab.
@@ -2144,6 +2238,7 @@ Open `#dev?modal=designSystem&tab=connection-widget` for both values of the mark
 - 🔁 **Flip.** A yes-or-no part, such as *has* / *doesn't have*, flips on one click with no popover.
 - 📋 **List.** A part picked from a list opens a searchable pick list; a pick closes it.
 - ⚠️ **Broken.** A part that points at nothing reads red with a warning icon, and its tooltip says why.
+- ↩️ **Long.** A token as long as an equation wraps across lines with the sentence. Where only one piece is broken, that piece alone reads red.
 - 🪟 **Modal.** The Requires field's token popovers are always modal, so the wheel scrolls them inside another popover or a dialog.
 - ➕ **Muted.** An add control in the sentence, such as *and…*, uses the muted token look.
 
@@ -2156,24 +2251,24 @@ Open `#dev?modal=designSystem&tab=connection-widget` for both values of the mark
 
 Open `#dev?modal=designSystem&tab=routine-sentences` to see it in the routine sentences.
 
-## Pattern: Requirement Rows
+## Pattern: Requirements
 
 **Purpose:** Edit when something applies, such as an entity's **Enabled** or a trait's **Requires**, as [sentences](#pattern-sentence-token).
 
 - 🏷️ **Label.** The field's name, then an optional **ⓘ**, then a control such as a link's **Reset**. The **ⓘ** is named for its field, such as *More about Unlocked*. There is no line under the label.
 - ➕ **Empty.** With no requirements, muted words after **Add a requirement…** say what that means, such as *Always on* or *Never locked*. They leave at the first requirement and return when the last one goes. The add control keeps its left edge.
 - 🪆 **Nested.** A location with no requirements inside one that has them reads *Follows* and the nearest such location's name.
-- ⚠️ **Warning.** A problem stays visible under the rows. Where the words would contradict it, only the warning shows.
+- ⚠️ **Warning.** A problem stays visible under the requirements. Where the words would contradict it, only the warning shows.
 - ♿ **Screen reader.** The words are the add control's description.
 
 | Need | Component |
 | --- | --- |
-| The rows | `RequirementRowsField` in [`RequirementRowsField.tsx`](../src/components/editor/RequirementRowsField.tsx) |
-| The rows on an image, gate or item | `HostRuleRows` in [`ImageRuleCog.tsx`](../src/components/editor/ImageRuleCog.tsx) |
+| The requirements | `RequirementsField` in [`RequirementsField.tsx`](../src/components/editor/RequirementsField.tsx) |
+| The requirements on an image, gate or item | `HostRuleRequirements` in [`ImageRuleCog.tsx`](../src/components/editor/ImageRuleCog.tsx) |
 | A gate with its warning | `HostGateField` in [`HostGateField.tsx`](../src/components/editor/HostGateField.tsx) |
-| Isolated reference | [`RequirementRowsReference.tsx`](../src/components/design-system/RequirementRowsReference.tsx) |
+| Isolated reference | [`RequirementsReference.tsx`](../src/components/design-system/RequirementsReference.tsx) |
 
-Open `#dev?modal=designSystem&tab=requirement-rows` for the field empty, nested, with rows and with an **ⓘ**, in local state.
+Open `#dev?modal=designSystem&tab=requirements` for the field empty, nested, filled and with an **ⓘ**, in local state.
 
 ## Pattern: Routine Sentences
 
@@ -2227,6 +2322,7 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 - ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Skill** does the same for the Skills tab, and shows only under the Whens that act all the time. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly. An Effect offers no **Add Effect**.
 - 🗑️ **Delete.** A Quiet Trash Button ends each sentence.
 - 🪄 **Whom lead.** On a Skill, a two-way token starts each sentence: *On the target* or *On the user*. A click switches it. A Skill also has *remove Poison* and *remove every Effect tagged "curse"*, and its menu token reads **Add a result…**.
+- 🧮 **Scaled strength.** A Skill's amount or power can grow with stats. The [Stat Term editor](#stat-term-editor) below covers it.
 - 🎚️ **One kind.** An Option value's Stat Changes hold stat rows only, so **Add a modifier…** adds one on a click, with no menu. Its stat token names an entity's stat with the owner (*Wolf: Health*), and **Starting Value** is the unnamed part, as Value is on an item.
 
 | Need | Component |
@@ -2240,6 +2336,27 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 | Isolated reference | [`ModifierSentencesReference.tsx`](../src/components/design-system/ModifierSentencesReference.tsx) |
 
 Open `#dev?modal=designSystem&tab=modifier-sentences` for an item with rows in three Whens and a Skill with four results, in local state.
+
+### Stat Term editor
+
+A Skill result's amount or power is a plain number, or a base number plus stats. The same token opens both.
+
+- 📝 **Sentence.** The token reads as an equation: *modify Vigor by −(20 + 0.5 × user's Strength)* or *apply Poison at power (1 + 0.02 × user's Focus)*. Limits follow it: *, at least 1, at most 40*. The sign outside the brackets is the direction. A base of 0 is left out.
+- ⚠️ **Deleted stat.** Its piece of the equation reads *unknown stat* in red with the warning icon. The tooltip says that it counts as 0.
+- 🎯 **Several targets.** When a result on the user reads the target's stat and the Skill can reach more than one target, the sentence says what lands. An amount ends with *for each target*. A power ends with *using the strongest result*.
+- 🔢 **No stats yet.** The popover holds the number box and a muted **Add a stat…**, which is the stat picker itself. The first pick turns -20 into **Lower** and 20.
+- 🧾 **With stats.** The popover reads as a receipt, 28rem wide. A heading says what changes: *Lower Vigor by*, where **Lower** is a flip token, or *Poison's power*. Each line under it has a number box on the left and what it comes to on the right. A line across ends the sum, and the total follows.
+- ➕ **Stat line.** A **+** or **−** button, the multiplier without its sign, the stat as a token, what it adds now, then a Quiet Trash Button. The token's popover picks whose stat, the stat and its part. A new stat starts at 0.2 for an amount and 0.01 for a power, and its box takes the focus.
+- 🚧 **Limit line.** **Add a limit…** adds **At Least** or **At Most**, each where it holds nothing back. A limit that sets the total shows its number in the warning color. A limit that breaks the rules stays in its box with a red border and a line that says why. It saves once it fits.
+- 🔍 **Total.** *Lowers Vigor by 63*, large, then *at Focus 50, Guard 10 · rounded*. The stats are a token whose popover holds the test numbers, one box per stat and side, filled with the starting value. They never save, and a deleted stat gets no box. **rounded** is a flip token, and a power has none.
+- ↕️ **Range.** The last line gives the weakest and the strongest result with the stats that make them. It hides when every result is the same.
+
+| Need | Component |
+| --- | --- |
+| The amount and power tokens with their popovers | `useStrengthTokens` in [`StatTermEditor.tsx`](../src/managers/StatTermEditor.tsx) |
+| Turn it on for a Skill's results | `scaling` on `SkillResultsField` in [`SkillResultsField.tsx`](../src/managers/SkillResultsField.tsx) |
+
+The same page shows it under **Scaled Amounts** and **Scaled Powers**: no stats, one, several with both limits, a deleted one, and a result on the user that reads the target.
 
 ## Pattern: Quiet Trash Button
 
@@ -2544,7 +2661,7 @@ The name says what the item is, such as **Supporter world**. The tooltip follows
 
 **Purpose:** Pick a preset and act on it with the same controls on every preset surface.
 
-**Density:** Compact. One row holds the label, the preset select and the actions. A reachability badge sits under the row, and the Reset and Compare pair sits with its prompt.
+**Density:** Compact. One row holds the label, the preset select and the actions. A reachability badge sits under the row, the Reset and Compare pair sits with its prompt, and Options Reset sits in the footer of a prompt's Options.
 
 ### Composition
 
@@ -2556,6 +2673,7 @@ The name says what the item is, such as **Supporter world**. The tooltip follows
 - 🟢 **Badge.** An endpoint preset select shows whether its server answers, under the select. The row carries one dot, one line and **Recheck**.
 - 🔁 **Recheck on capability rows.** The **Native Reasoning** and **Tools** rows on the Output tab use the same **Recheck** link under their note or control, in every state. It reads **Checking…** while it runs. A **Checked for** line names the model when the server named it.
 - ↩️ **Reset and Compare.** The pair sits right-aligned, Reset left of Compare. One prompt on screen puts it in the modal footer. Stacked prompts put a smaller pair at the right of each label row.
+- 🎚️ **Options Reset.** A prompt's Options tab has one **Reset** at the right edge of the modal footer. It has the label, icon, size and confirm of the pair's Reset, and no Compare. It clears the option rows on screen for that prompt.
 
 | Surface | Actions, in menu order |
 | --- | --- |
@@ -2577,6 +2695,8 @@ An endpoint preset has no Import or Export, because the file would carry an API 
 | Badge | `EndpointReachabilityBadge` and `EndpointReachabilityView` in [`EndpointReachabilityBadge.tsx`](../src/components/modals/EndpointReachabilityBadge.tsx) |
 | Probes | [`useEndpointReachable.ts`](../src/lib/useEndpointReachable.ts), [`probe.ts`](../src/lib/imageGen/probe.ts) |
 | Reset and Compare | `PromptResetCompare` in [`PromptResetCompare.tsx`](../src/components/prompt/PromptResetCompare.tsx), its words in [`promptResetCompareCopy.ts`](../src/components/prompt/promptResetCompareCopy.ts) |
+| Options Reset | `PromptOptionsReset` in [`PromptOptionsReset.tsx`](../src/components/prompt/PromptOptionsReset.tsx), its enabled state from [`promptOptionRows.ts`](../src/lib/promptOptionRows.ts), or from the row boxes in Formaquestion Settings |
+| The Reset button and confirm of both | `PromptResetButton` in [`PromptResetButton.tsx`](../src/components/prompt/PromptResetButton.tsx) |
 | Compare dialog | `PromptCompareDialog` in [`PromptCompareDialog.tsx`](../src/components/prompt/PromptCompareDialog.tsx) |
 | Production hosts of the header | [`SettingsModal.tsx`](../src/components/modals/SettingsModal.tsx), [`FormaquestionPromptsTab.tsx`](../src/components/formaquestion/FormaquestionPromptsTab.tsx), [`FormaquestionMascotTab.tsx`](../src/components/formaquestion/FormaquestionMascotTab.tsx), [`TextEndpointEditor.tsx`](../src/components/modals/TextEndpointEditor.tsx) |
 | Production hosts of the badge | The three above, and [`GenerateImageButton.tsx`](../src/components/GenerateImageButton.tsx) for the in-game image preset |
@@ -2610,8 +2730,11 @@ Build a new preset header from `presetHeaderActions` and `PresetHeader`. Do not 
 | Pair, edited | Reset and Compare are enabled. |
 | Pair, at default | Reset and Compare are disabled. |
 | Pair, built-in preset | The pair is hidden. |
+| Options Reset, a row changed | Enabled. |
+| Options Reset, every row at default | Disabled. |
+| Options Reset, built-in preset | Hidden. |
 
-The probe asks for a model list or node info and never sends a prompt, so no check costs credits. Open `#dev?modal=designSystem&tab=preset-header` for the header in both widths, every badge state, and the pair in the modal footer and on label rows. The sample actions change only local text.
+The probe asks for a model list or node info and never sends a prompt, so no check costs credits. Open `#dev?modal=designSystem&tab=preset-header` for the header in both widths, every badge state, the pair in the modal footer and on label rows, and Options Reset in the modal footer. The sample actions change only local text.
 
 ### Writing review
 
@@ -2782,12 +2905,13 @@ Open `#dev?modal=designSystem&tab=chip-options` for the dialog on an **Entities*
 
 ### Composition
 
-- 🔤 **Signature.** The kind in muted text in parentheses, then the path in the code font, then the type: `(stat) owner.stats.Health: Stat`. A global or Blueprint item names its scope with its kind: `(global stat) stats.Fatigue: Stat`, `(global trait)`, `(Blueprint stat)`, `(world placeholder)`. A method reads `roll(max): number`. A declared name has no type.
+- 🔤 **Signature.** The kind in muted text in parentheses, then the path in the code font, then the type: `(stat) owner.stats.Health: Stat`. A global or Blueprint item names its scope with its kind: `(global stat) stats.Fatigue: Stat`, `(global trait)`, `(Blueprint stat)`, `(world placeholder)`. A World Option, a Currency, an Effect, a Body or a Slot has no scope: `(World Option)`, `(Currency)`, `(Effect)`, `(Body)`, `(Slot)`. A method reads `roll(max): number`. A declared name has no type.
 - 🏷️ **Access badge.** A pill at the right of the signature, for a name a write can reach or not. **Read-Only** is muted. **Writable** and **Writable After This Run** use the code `string` color.
-- 📝 **Description.** Muted text, three lines at most. The **Open** link reaches the full text.
-- 🧾 **World Details.** A two-column list: the label in muted text, the value in the card's text color. A row at its default value is left out. A value can run over several lines, such as one Requirement Row per line. One **Owners** row lists who owns the item, **You** first; a global item or a world placeholder has none. A nested placeholder adds a **Parent Placeholder** row. The `self` card's **Stat** row names a global or Blueprint stat's scope: "Health (global stat)".
+- 💬 **Names in text.** A name that code writes as text, such as `items.Torch.give("Cellar")`, gets the same card as the map key. A comparison fits every entry with the name: one **Owners** row lists several owners, and two entries in one list leave only the signature and the **Same Name** row. Text that fits an entity and a location reads `(entity or location)`. A name the world doesn't have gets no card.
+- 📝 **Description.** Muted text, three lines at most. The **Open** link reaches the full text. A `self` card for a script's own record keeps the general line. The record's description follows as a second block, also three lines at most.
+- 🧾 **World Details.** A two-column list: the label in muted text, the value in the card's text color. A row at its default value is left out. A value can run over several lines, such as one requirement per line. One **Owners** row lists who owns the item, **You** first; a global item or a world placeholder has none. A nested placeholder adds a **Parent Placeholder** row. A World Option shows its **Type** and **Default**, and a number adds **Range** and **Step**. A Currency shows its **Type** and the **Stat** or **Items** that back it. An Effect always shows **Duration**, and **Comes From** lists what gives it. A Body shows its **Slots**, with each capacity above 1, and **Default** on the first Body. A Slot always shows **Bodies** and **Items That Fit**. An empty row of these two reads "None". An item shows its **Value**, **Slots**, **Uses**, **State**, **Requires**, **Changes** and **Comes From**. A Skill always shows **Target**, then **Cost**, **Cooldown**, **Requires**, **Results** and **Comes From**. An item's **Changes** and a Skill's **Results** take one line for each row. A list stops at 12, then reads "and N more". The `self` card's **Stat** row names a global or Blueprint stat's scope: "Health (global stat)". Where two entries share a name, a **Same Name** row comes last and counts them: "2 stats".
 - 🎲 **Allowed Values.** The heading in muted text, then one line per value in the code font, with `×weight` after it. A weight-0 value shows at half strength. A list stops at 12 values, then reads "and N more" in the muted text.
-- 🪪 **Default.** A slot's start value, on one line with its label.
+- 🪪 **Default.** A template slot's start value, on one line with its label.
 - 🔗 **Links.** One row of text links at the bottom, in the `info` color: **Open**, **Find All Uses**, **Go to Line N** and **Read in the Guide**. A host that cannot act on a link leaves it out. The completion pane shows only **Read in the Guide**.
 - 📦 **Box.** A 1px `border` line, a 0.375rem radius, the `popover` fill and a soft shadow. A hover and a pinned list use this box. The completion pane has the same border, radius and fill, without the shadow.
 - 📌 **Find All Uses.** A click on the link pins the card. A second box hangs 0.25rem below it, with a heading such as "3 Uses". A row reads "Stat · Before · Line 3", or "Entity › Stat · After · Line 7". A Blueprint box that no entity runs carries a muted **No Owners** tag. The list scrolls past 14rem. An empty list reads "No uses in scripts".
@@ -2799,7 +2923,7 @@ Open `#dev?modal=designSystem&tab=chip-options` for the dialog on an **Entities*
 - 👆 **Touch.** A tap that places the caret on a name opens the card after a short pause. Typing closes it.
 - 📃 **Completion list.** The info pane beside the selected option draws the same card, always open.
 - ⎋ **Escape.** Escape closes the card and stops there. With no card open, it passes through, so full screen still closes on it.
-- 🚫 **Hidden links.** The template dialog, the Tool editor and the library editor hide **Open** and **Find All Uses**.
+- 🚫 **Hidden links.** The template dialog, the editor of a user Tool and the library editor hide **Open** and **Find All Uses**.
 - 👁️ **Live editors only.** A read-only code preview, such as a Guide code fence, shows no card.
 
 ### Production mapping
@@ -2808,7 +2932,7 @@ Open `#dev?modal=designSystem&tab=chip-options` for the dialog on an **Entities*
 | --- | --- |
 | The card's DOM, and the uses list | `renderCodeCard` and `renderCodeUses` in [`codeCardView.ts`](../src/components/prompt/codeCardView.ts) |
 | What the card says for a position | `codeCard` in [`codeCards.ts`](../src/lib/codeCards.ts) |
-| The world's side: stat, trait, placeholder, entity and dictionary rows | `statBoxLookup` in [`codeWorldLookup.ts`](../src/lib/codeWorldLookup.ts) |
+| The world's side: stat, trait, placeholder, entity, dictionary, World Option, Currency, Effect, Body and Slot rows | `statBoxLookup` in [`codeWorldLookup.ts`](../src/lib/codeWorldLookup.ts) |
 | The uses of a stat | `statUses` in [`codeStatUses.ts`](../src/lib/codeStatUses.ts) |
 | The box, the hover tooltip and the completion pane | [`codeSession.ts`](../src/components/prompt/codeSession.ts) |
 | The keyboard and touch triggers, and the pinned card | [`codeCaretCard.ts`](../src/components/prompt/codeCaretCard.ts) |
@@ -2826,11 +2950,13 @@ Build a new card row in the card model. Do not draw a row in the DOM by hand.
 | State | Treatment |
 | --- | --- |
 | World name | Signature, badge, description, World Details and links. |
+| Name written as text | The card of the entry that play reads, or the signature and **Same Name** or **Owners** where the text fits several. |
 | Sandbox global or member | Signature, badge, description, and **Read in the Guide** for a global. |
 | Read-Only name | The muted **Read-Only** badge. |
 | Weight-0 value | The value line at half strength. |
+| Name only play can decide | Signature and the **Same Name** row. No badge, description, other rows or links. |
 | Declared name | The kind and name, "Declared on line N" and **Go to Line N**. |
-| Slot | The slot's type, and its **Default**. |
+| Template slot | The slot's type, and its **Default**. |
 | No world data | The first three sections only, with no World Details. |
 | Pinned | The card with the uses list below it. A press outside or Escape closes both. |
 | No uses | "No uses in scripts". |
@@ -2840,7 +2966,7 @@ Build a new card row in the card model. Do not draw a row in the DOM by hand.
 
 Every label is AP title case, and both parts of a hyphenated label are capitalized: **Starts At**, **Shown To**, **Find All Uses**, **Read-Only**, **Writable After This Run**. Descriptions use the Writing Guide voice. A single sentence has no period. This review is local; it does not certify STE compliance.
 
-Open `#dev?modal=designSystem&tab=code-card` for a global, a stat, a trait, a placeholder, a Read-Only name and a declared name, then a pinned card with its list and an empty list, in both themes. The controls only report what they do.
+Open `#dev?modal=designSystem&tab=code-card` for a global, a stat, a trait, a placeholder, a Read-Only name, a declared name and a name in text, then a pinned card with its list and an empty list, in both themes. The controls only report what they do.
 
 ## Pattern: Variable Menu Rows
 
@@ -2971,7 +3097,7 @@ A chip that names what it picked and opens a list of owners' items to check, for
 - 🔴 **Starts empty.** A new chip has nothing checked. Any item, the last included, can be unchecked. An empty chip reads as unresolved, in red, until an item is checked again. The chip's ✕ removes the whole Condition, so the list has no Clear and no Close.
 - 🧩 **Component.** [`OpeningConditionControls.tsx`](../src/components/editor/OpeningConditionControls.tsx): `Popover` with `Command`, check rows in the `MultiSelect` style.
 
-Open `#dev?modal=worldEditor&tab=traits` on a world with Openings and add an **Opening** requirement.
+Open `#dev?modal=worldEditor&tab=traits` on a world with Openings and add an **Opening** condition.
 
 ## Pattern: Collapsing Segmented Control
 
@@ -3235,7 +3361,7 @@ Open `#dev?modal=designSystem&tab=entity-popup`, or `#dev?view=gameViewer&fixtur
 | --- | --- |
 | 🟢 **Used by nothing** | Deletes at once. No confirm. |
 | 🔗 **Hard-referenced** by picks, links or slot references | Opens a `ConfirmDialog` that counts the references (or names them), then clears them on confirm. |
-| 🔴 **Soft-referenced** by requirement rows, scripts or text chips | Deletes. The references stay, turn red, and the Test Bench reports them. |
+| 🔴 **Soft-referenced** by requirements, scripts or text chips | Deletes. The references stay, turn red, and the Test Bench reports them. |
 
 A record with both kinds follows the hard case. The confirm counts only the hard references.
 
@@ -3336,6 +3462,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
   - A surface carries the marker only while the season dresses the menu. The carried tile's empty slot and the drag ghost wear no cap.
   - The cap takes no clicks and changes no layout. Its bumps stay the same for each surface.
 - 📜 **Room above a list.** A capped scroll list opens 12 px of room above its first row, so that row's caps show while the list is unscrolled. Once the list scrolls, the room closes and nothing shows above the list's edge. A scroll timeline in CSS runs this, so a browser without scroll timelines keeps the edge and clips the first row's caps. The list, its tiles and its scroll bar keep their place.
+- 🔤 **Text over snow.** The footer's version text and download count take `--season-on-snow` at 70% where a drift is behind them, cut along the drift's edge. The rest of that text is the foreground at 70% in the season. Its Update Available tag is `--season-info`, 30% info in the foreground. `SnowText` reads the drift-shape function, so the cut follows the snow as it settles.
 - 📏 **Depth.** Drifts and caps grow with the day's snow depth. Cap thickness is `2 + 8 × depth` px.
 - ⏳ **Settling.** With motion, a session starts at 55% of the day's depth and reaches it over a minute. The clock runs once per app session, so reopening the menu does not restart it. The still scene shows the full depth at once.
 - 🧊 **Still scene.** No flakes, no snowfall canvas and no frame loop. Drifts redraw on mount and resize.
@@ -3349,6 +3476,7 @@ Every scene color mixes from theme tokens, apart from the warm white of bulbs, s
 | Token | Light | Dark |
 |---|---|---|
 | `--season-snow` | primary 10% into white | same |
+| `--season-on-snow` | primary 10% into black | same |
 | `--season-flake` | primary 65% into foreground | `--season-snow` |
 | `--season-shade` | foreground 55% into primary | primary 14% into black |
 | `--season-shade-alpha` | 0.2 | 0.72 |
@@ -3387,6 +3515,7 @@ Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half)
 | Feature tree, garland, bulbs | [`Lights.tsx`](../src/components/seasonal/Lights.tsx) |
 | Falling snow, drifts | [`Snow.tsx`](../src/components/seasonal/Snow.tsx) |
 | Caps and their depth | [`SeasonCap.tsx`](../src/components/seasonal/SeasonCap.tsx) |
+| Text over snow, its cut | [`SnowText.tsx`](../src/components/seasonal/SnowText.tsx), [`snowSplit.ts`](../src/components/seasonal/snowSplit.ts) |
 | Presents and their seats in the drift | [`Presents.tsx`](../src/components/seasonal/Presents.tsx), [`presentSeats.ts`](../src/components/seasonal/presentSeats.ts) |
 | Drift shape, cap thickness, settling, flake and crystal counts | [`snowDepth.ts`](../src/components/seasonal/snowDepth.ts) |
 | Crystal shape, shared with the in-game snow | [`snowCrystal.ts`](../src/lib/snowCrystal.ts) |

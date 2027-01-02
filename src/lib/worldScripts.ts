@@ -45,6 +45,12 @@ export type SkillScriptHome = { kind: 'skill'; skillId: string };
 /** Where any script the Scripts tab lists is stored: a Script home, or a World Tool's handler. */
 export type ScriptListHome = ScriptHomeRef | WorldToolHome;
 
+/** Why a drop was refused: it left the script's timing, or its item. */
+export interface ScriptRefusal {
+  entry: ScriptEntry;
+  reason: 'timing' | 'item';
+}
+
 /** What the tree reads from a world. */
 export interface ScriptTreeWorld {
   scripts?: readonly Script[];

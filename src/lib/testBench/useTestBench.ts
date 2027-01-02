@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld, useLiveWorldData, useReadWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { asBenchTab } from './benchTabs';
 import { readBenchPlacement, writeBenchPlacement, type BenchPlacement } from './benchPlacement';
@@ -46,9 +46,10 @@ import { checkMaskAspects, maskAspectSources } from './maskAspects';
 import { useImageFacts } from '@/lib/imageFacts';
 import { useSourceChecks } from './useSourceChecks';
 import { applyRepair, type MissingSource, type RepairAction, type ReplacementPick } from '@/lib/sourceChecks';
-import { loadMediaHashes } from '@/lib/libraryMedia';
+import { toastReadError } from '@/lib/arrivalReadNotice';
+import { applyArrivals, loadArrivals } from '@/lib/worldArrival';
+import { blueprintChipsRemovedNotice } from '@/lib/blueprintChips';
 import { useMountedRef } from '@/lib/useMountedRef';
-import { toastError } from '@/lib/linkToast';
 
 /** What the Bench needs from the view — the editor's own knowledge, nothing Bench-owned. */
 export interface TestBenchWiring {
@@ -120,11 +121,14 @@ export function useTestBench({
   selectedLocationId, isMobile, advanced, routedTab, requestedTab, requestedLocationId, requestKey, navigateToItem,
   panelSuspended = false,
 }: TestBenchWiring): TestBenchHandle {
+  const worldId = useDerivedWorld('worldId');
+  const worldMetadata = useDerivedWorld('worldMetadata');
+  const readWorld = useReadWorld();
   const {
-    worldId, worldOverview, getWorldData, worldMetadata, updateWorldOverview,
+    updateWorldOverview,
     setStats, setStatGroups, setLocations, setConnections, setEntities, setEntityGroups,
     setTraits, setTraitGroups, setStatUpdates, setDictionaries, setWorldPlaceholders, setPlaceholderGroups, setItems,
-  } = useGameData();
+  } = useWorldActions();
 
   // The findings are worded in the UI Language, so a switch rewords the ones raised here too.
   const { i18n: { language } } = useTranslation();
@@ -137,9 +141,9 @@ export function useTestBench({
   // prose the author is testing with.
   const [triggerText, setTriggerText] = useState('');
   const [triggerHistory, setTriggerHistory] = useState('');
-  // `getWorldData` is memoized on the world arrays, so this payload's identity is the "world changed"
-  // signal the rule pass debounces on.
-  const benchWorld = useMemo(getWorldData, [getWorldData]);
+  // This payload's identity is the "world changed" signal the rule pass debounces on.
+  const benchWorld = useLiveWorldData();
+  const { worldOverview } = benchWorld;
   // The lens every instrument reads. It seeds from whatever location the author has open in the editor, so
   // opening the Bench mid-edit opens on the place they were already looking at.
   const openingPick = useOpeningPick(worldId, benchWorld);
@@ -177,7 +181,7 @@ export function useTestBench({
     const prompts = openCodePrompts();
     setCodeCheckStatus('running');
     try {
-      const world = getWorldData();
+      const world = readWorld();
       // The lens persona, so `met` reads the start rule under it.
       const found = await checkScripts(world, {
         prompts: prompts.host, persona: openingPersonaOf(lensPersona ? lensPersonaRef(lensPersona) : undefined), opening: benchOpening,
@@ -193,7 +197,7 @@ export function useTestBench({
     } finally {
       if (isCurrentCodeRun(prompts)) closeCodePrompts();
     }
-  }, [getWorldData, lensPersona, benchOpening, beginCodeRun, openCodePrompts, closeCodePrompts, isCurrentCodeRun]);
+  }, [readWorld, lensPersona, benchOpening, beginCodeRun, openCodePrompts, closeCodePrompts, isCurrentCodeRun]);
   const scriptCount = useMemo(() => checkedScriptCount(benchWorld), [benchWorld]);
   // Out of the rule catalog, since its input is the measured byte count rather than the world.
   // Kept while it says the same thing: a keystroke in an over-limit world must not re-mark every finding.
@@ -389,7 +393,7 @@ export function useTestBench({
     const stillCurrent = beginImageRun();
     setFixingRuleId(IMAGE_WEBP_RULE_ID);
     try {
-      const before = getWorldData();
+      const before = readWorld();
       const result = await convertWorldImagesToWebp(before);
       if (!stillCurrent()) return;
       writeFixedWorld(before, result.world);
@@ -402,44 +406,43 @@ export function useTestBench({
     } finally {
       setFixingRuleId(null);
     }
-  }, [getWorldData, writeFixedWorld, beginImageRun]);
+  }, [readWorld, writeFixedWorld, beginImageRun]);
   // A repair is a hand edit like a quick fix, and goes back through the same write-through. Replace is the
   // one that needs an answer first: the author picks the library item, and the repair applies to their pick.
   const [replaceSource, setReplaceSource] = useState<MissingSource | null>(null);
   const mounted = useMountedRef();
-  const latestWorld = useRef(getWorldData);
-  useEffect(() => { latestWorld.current = getWorldData; });
   const repairSource = useCallback((copyId: string, action: RepairAction) => {
     if (action === 'replace') {
       setReplaceSource(sources.missing.find((row) => row.id === copyId) ?? null);
       return;
     }
-    const before = getWorldData();
+    const before = readWorld();
     writeFixedWorld(before, applyRepair(before, copyId, action));
-  }, [sources.missing, getWorldData, writeFixedWorld]);
+  }, [sources.missing, readWorld, writeFixedWorld]);
   const replacePicked = useCallback(async (pick: ReplacementPick) => {
     const copyId = replaceSource?.id;
     setReplaceSource(null);
     if (!copyId) return;
     try {
-      const list = getWorldData().worldOverview?.mediaList;
-      const hashes = list && !('entries' in pick.data) ? await loadMediaHashes([pick.data], list) : undefined;
+      const reads = await loadArrivals([pick.data], readWorld().worldOverview);
       if (!mounted.current) return;
-      // The world as it stands after the hashing, so an edit made meanwhile is kept.
-      const before = latestWorld.current();
-      writeFixedWorld(before, applyRepair(before, copyId, 'replace', pick, hashes));
+      // The world as it stands after the reads, so an edit made meanwhile is kept.
+      const before = readWorld();
+      const { world, chipsRemoved } = applyArrivals(before, [{ kind: 'update', copyId, item: pick.data, source: pick.source }], reads);
+      writeFixedWorld(before, world);
+      if (chipsRemoved) toast.info(blueprintChipsRemovedNotice(chipsRemoved, 'arrival'));
     } catch (error) {
-      toastError(error, i18n.t(($) => $.editor.bench.replacementImagesUnreadable));
+      toastReadError(error, i18n.t(($) => $.editor.bench.replacementImagesUnreadable));
     }
-  }, [replaceSource, getWorldData, writeFixedWorld, mounted]);
+  }, [replaceSource, readWorld, writeFixedWorld, mounted]);
   const applyBenchFix = useCallback((ruleId: string) => {
     if (ruleId === IMAGE_WEBP_RULE_ID) {
       if (!fixingRuleId) void runImageWebpFix();
       return;
     }
-    const before = getWorldData();
+    const before = readWorld();
     writeFixedWorld(before, applyRuleFix(before, ruleId));
-  }, [getWorldData, writeFixedWorld, fixingRuleId, runImageWebpFix]);
+  }, [readWorld, writeFixedWorld, fixingRuleId, runImageWebpFix]);
   // DEV dev-router: `#dev?modal=worldEditor&bench=issues` opens the Bench on an instrument. The route wins
   // the open's seed without being recorded, so it overrides the view but not the remembered tab.
   useEffect(() => {

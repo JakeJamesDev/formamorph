@@ -46,7 +46,8 @@ export type TurnPassId =
   | 'sceneTags'
   | 'itemPick'
   | 'inventory'
-  | 'skillUses';
+  | 'skillUses'
+  | 'itemDescription';
 
 /** Where a pass sits relative to the narration. Passes run in stage order, then in plan order. */
 export type TurnStage = 'preNarration' | 'planning' | 'narration' | 'narratedMove' | 'postNarration';
@@ -114,16 +115,25 @@ export interface TurnPrompts {
   entityLocation: string;
   entityLocationUser: string;
   thinking: string;
+  thinkingUser: string;
   director: string;
   directorUser: string;
   character: string;
+  characterUser: string;
   storyboard: string;
+  storyboardUser: string;
   narrationUser: string;
   oocDirective: string;
-  /** The line above the told panel actions in the narration request. */
+  /** The message with the told panel actions in the narration request. */
   actionList: string;
-  /** The line above the player's own Effects in the narration request. */
+  /** The message with the player's own Effects in the narration request. */
   effects: string;
+  /** The message with the Skills in the narration request. */
+  skills: string;
+  /** The message that asks for a plan ahead of the narration, in the Inline mode only. */
+  inlinePlan: string;
+  /** The message with the turn plan in the narration request. */
+  turnPlan: string;
   /** The text the opening turn's legacy "START GAME" sentinel resolves to: the session's drawn opening
    *  (see lib/openings). */
   openingCue: string;
@@ -144,6 +154,7 @@ export interface TurnPrompts {
   weather: string;
   weatherUser: string;
   diary: string;
+  diaryUser: string;
   discoverEntity: string;
   discoverEntityUser: string;
   sceneTags: string;
@@ -154,6 +165,9 @@ export interface TurnPrompts {
   itemPickUser: string;
   skillUses: string;
   skillUsesUser: string;
+  /** Empty sends no request, so a new item keeps no description. */
+  itemDescription: string;
+  itemDescriptionUser: string;
 }
 
 /** Everything the planner decides from. Plain values only — no React, no clock, no globals. */
@@ -272,6 +286,8 @@ export interface TurnMaterial {
   skillScene?: SkillScene;
   /** The Skills whose stat changes the game lands itself, which the stat requests name. */
   skillStats?: readonly SkillStats[];
+  /** A preview's wider list for the Skill rows; the asked stats without it. */
+  skillRowStats?: readonly Pick<StatRequestTarget, 'id' | 'plainName'>[];
   /** The trimmed history the narration rides on; this turn's user message is appended to it. */
   trimmedHistory: ChatMessage[];
   /** Request Anatomy runs, one list per entry of `trimmedHistory`. Empty leaves the history unlabeled. */

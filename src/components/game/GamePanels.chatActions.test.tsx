@@ -118,6 +118,26 @@ describe('Chat bubble actions', () => {
     expect(view.gameplay().displayedMessages[1].content).toContain('The gull does not wave back.');
   });
 
+  const saveEditOf = async (turn: number) => {
+    fireEvent.click(within(await row(turn)).getByRole('button', { name: 'Edit' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Save' }));
+  };
+
+  it('edits a turn from before turn ids without touching the memory of the others', async () => {
+    const view = renderMiddlePanel({}, { turns: TURNS.map(({ turnId: _id, ...older }) => older), settings: chat });
+    await saveEditOf(1);
+    expect(readTurn(view.gameplay().fullMessageHistory, 3).summary).toBe('Snubbed.');
+  });
+
+  it('stores the edit of a turn that holds plain text as a whole turn', async () => {
+    const view = renderMiddlePanel({}, {
+      turns: TURNS, settings: chat,
+      seed: (g) => g.setFullMessageHistory((history) => history.map((message, at) => (at === 1 ? { ...message, content: 'The ferry bumps the dock.' } : message))),
+    });
+    await saveEditOf(1);
+    expect(readTurn(view.gameplay().fullMessageHistory, 1)).toMatchObject({ choices: [], stat_changes: [] });
+  });
+
   it('disables the actions that start a request while a reply streams', async () => {
     renderMiddlePanel({}, { turns: TURNS, stats: STATS, settings: chat, seed: (g) => g.setIsWaitingForAI(true) });
     const disabled = (el: HTMLElement, name: string) => (within(el).getByRole('button', { name }) as HTMLButtonElement).disabled;

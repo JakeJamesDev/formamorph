@@ -11,6 +11,7 @@ import {
 import { BUILT_IN_TEMPLATES, type CodeTemplate } from '@/lib/statCodeTemplates';
 import { cachedConnection, promisifyRequest } from '@/lib/idb';
 import { APP_VERSION } from '@/lib/version';
+import { onLibraryWrite } from '@/lib/libraryWriteSignal';
 
 const template = (over: Partial<Omit<Extract<CodeTemplate, { kind: 'script' }>, 'kind'>> = {}): CodeTemplate => ({
   id: '',
@@ -47,6 +48,16 @@ describe('StatTemplateStorageService', () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+
+  it('raises the library-write signal on a save and on a delete', async () => {
+    const heard = vi.fn();
+    const stop = onLibraryWrite(heard);
+    const saved = await saveUserTemplate(template({ name: 'Signal' }));
+    expect(heard).toHaveBeenCalledTimes(1);
+    await deleteUserTemplate(saved.id);
+    expect(heard).toHaveBeenCalledTimes(2);
+    stop();
   });
 
   it('saves, lists and deletes a template', async () => {

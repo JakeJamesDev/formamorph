@@ -2,6 +2,7 @@
  * @vitest-environment node
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
+import { opsOf } from '@/lib/inventory/scriptCalls';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyInventoryOps, type ItemScriptEvent } from './inventory';
 import { ITEM_EVENT_DEPTH, runItemScripts, type ApplyInventory, type SettleInstances, type StatCodeTurn } from './statCodeTurn';
@@ -30,7 +31,7 @@ const turnOf = (items: Item[], instances: ItemInstance[], over: Partial<FlatStat
 });
 
 let ids = 0;
-const applyWith = (items: Item[]): ApplyInventory => (instances, ops) =>
+const applyWith = (items: Item[]) => (instances: Parameters<ApplyInventory>[0], ops: Parameters<ApplyInventory>[1]) =>
   applyInventoryOps(instances, ops, { world: { items }, source: 'script', newId: () => `new-${(ids += 1)}`, runtimeItems: [] });
 
 const event = (timing: ItemScriptTiming, itemId: string, instanceId: string, where: ItemInstance['where']): ItemScriptEvent =>
@@ -70,7 +71,7 @@ describe('runItemScripts', () => {
       };
     };
     const unequipLine = 'Unequipped Ring: requirement no longer holds';
-    /** A settle whose Ring requirement fails once `boxes` Gift Boxes exist. */
+    /** A settle whose Ring Requirements fail once `boxes` Gift Boxes exist. */
     const settleAt = (boxes: number): SettleInstances => (instances) =>
       (instances.filter((c) => c.item.kind === 'item' && c.item.itemId === 'i-box').length < boxes ? { instances, events: [], log: [] } : unequip(instances));
     const runWith = (settle: SettleInstances) => runItemScripts(
@@ -84,7 +85,7 @@ describe('runItemScripts', () => {
       const out = await runWith(settleAt(3));
       expect(out.result?.stats.find((s) => s.id === 'gold')?.value).toBe(ITEM_EVENT_DEPTH + 10);
       expect(out.instances.find((c) => c.id === 'c-ring')?.equipped).toBeUndefined();
-      expect(out.ops.filter((op) => op.kind === 'unequip')).toEqual([unequipOp]);
+      expect(opsOf(out.calls).filter((op) => op.kind === 'unequip')).toEqual([unequipOp]);
       expect(out.diagnostics).toEqual([unequipLine, 'Item scripts nested past 3 levels; When Gained of Gift Box did not run']);
     });
 
@@ -98,7 +99,7 @@ describe('runItemScripts', () => {
       const out = await runWith(settleAt(4));
       expect(out.result?.stats.find((s) => s.id === 'gold')?.value).toBe(ITEM_EVENT_DEPTH);
       expect(out.instances.find((c) => c.id === 'c-ring')?.equipped).toBeUndefined();
-      expect(out.ops.filter((op) => op.kind === 'unequip')).toEqual([unequipOp]);
+      expect(opsOf(out.calls).filter((op) => op.kind === 'unequip')).toEqual([unequipOp]);
       expect(out.diagnostics).toEqual([
         unequipLine,
         'Item scripts nested past 3 levels; When Gained of Gift Box did not run',
@@ -157,7 +158,7 @@ describe('runItemScripts', () => {
     const out = await runItemScripts(
       turnOf([box], start), [event('gained', 'i-box', 'c-0', { kind: 'location', id: 'loc-vault' })], { items: [box], apply: applyWith([box]), itemNameOf: (i) => i.name }, { depth: ITEM_EVENT_DEPTH },
     );
-    expect(out.ops).toEqual([{ kind: 'gain', itemId: 'i-box', to: { kind: 'location', id: 'loc-vault' }, quantity: 1 }]);
+    expect(opsOf(out.calls)).toEqual([{ kind: 'gain', itemId: 'i-box', to: { kind: 'location', id: 'loc-vault' }, quantity: 1 }]);
     expect(out.diagnostics).toEqual(['Item scripts nested past 3 levels; When Gained of Gift Box did not run']);
   });
 
@@ -263,6 +264,6 @@ describe('runItemScripts', () => {
     const plain = item('i-plain', 'Plain', []);
     const start = [instance('c-1', 'i-plain', { kind: 'you' })];
     const out = await runItemScripts(turnOf([plain], start), [event('gained', 'i-plain', 'c-1', { kind: 'you' })], { items: [plain], apply: applyWith([plain]), itemNameOf: (i) => i.name });
-    expect(out).toEqual({ result: null, instances: start, diagnostics: [], itemUses: [], ops: [], offByBody: [] });
+    expect(out).toEqual({ result: null, instances: start, diagnostics: [], calls: [], offByBody: [] });
   });
 });

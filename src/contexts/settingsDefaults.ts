@@ -9,7 +9,8 @@ import { i18n } from '@/i18n/instance';
 // The default preset sends here on both platforms; the desktop engine is its own preset (BUILTIN_ENGINE_PRESET_ID).
 // Written as a base URL (normalizeEndpointUrl completes it), matching the shape every server's docs hand out.
 // The preset is the Demo AI only while the build does not override DEFAULT_ENDPOINT.
-export const HOSTED_ENDPOINT = 'https://api.lyonade.net/v1';
+// A direct env check, so the Steam build compiles the address out.
+export const HOSTED_ENDPOINT = import.meta.env.VITE_STEAM_BUILD === 'true' ? '' : 'https://api.lyonade.net/v1';
 export const DEFAULT_ENDPOINT = import.meta.env.VITE_DEFAULT_ENDPOINT || HOSTED_ENDPOINT;
 export const DEFAULT_API_TOKEN = import.meta.env.VITE_DEFAULT_API_TOKEN || '';
 // eslint-disable-next-line no-restricted-syntax -- a setting id

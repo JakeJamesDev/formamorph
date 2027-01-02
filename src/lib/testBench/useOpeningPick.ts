@@ -19,7 +19,9 @@ export function useOpeningPick(worldId: string | null | undefined, world: LensWo
   // Another world's pick never carries over: a world switch reads that world's own.
   const key = stored.worldId === worldId ? stored.key : worldId ? readOpeningPick(worldId) : null;
   if (stored.worldId !== worldId) setStored({ worldId, key });
-  const groups = useMemo(() => openingPickGroups(world), [world]);
+  // Held while they read the same: the Bench publishes them, so a new identity draws every reader again.
+  const listed = useMemo(() => JSON.stringify(openingPickGroups(world)), [world]);
+  const groups = useMemo(() => JSON.parse(listed) as OpeningPickGroup[], [listed]);
   const setPick = useCallback((next: OpeningKey | null) => {
     if (worldId) writeOpeningPick(worldId, next);
     setStored({ worldId, key: next });

@@ -26,10 +26,8 @@ vi.mock('@/components/game/MarkdownRenderer', () => ({
 
 // The world the field reads its pins from, set by the harness on every render.
 const game = vi.hoisted(() => ({ current: null as unknown }));
-vi.mock('@/contexts/GameDataContext', async (original) => ({
-  ...(await original<typeof import('@/contexts/GameDataContext')>()),
-  useGameDataOptional: () => game.current,
-}));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
+vi.mock('@/contexts/GameDataContext', () => ({ useGameDataOptional: () => game.current }));
 
 const world = (id: string, placementId: string) => encodePlaceholderToken({ id, mode: 'world', placementId });
 

@@ -18,6 +18,7 @@ import { TURN_HEADER } from '@/lib/hostedAi/hostedUrls';
 import { cantFitText, hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
 import { hostedPromptEstimate, overHostedWindow, overPromptRoom, type CantFit, type CountedBody, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import { LOCAL_CONTEXT_OVERFLOW_POLICIES, type LocalContextOverflow } from '@/contexts/settingsDefaults';
+import { isHostedEndpoint } from '@/lib/textEndpointPresets';
 import { hostedStateSends, readHostedRefusal, type HostedPresetState, type HostedRefusal } from '@/lib/hostedAi/refusals';
 
 /** Why a stream failed. `parse` is reported per bad line as a debug event, never thrown — a malformed
@@ -46,10 +47,12 @@ export class AiStreamError extends Error {
   readonly hosted?: HostedRefusal;
   /** `cant-fit`: how far over which window the request was. */
   readonly cantFit?: CantFit;
+  /** The player's own server refused their token or limited their requests; see `ErrorDetails.noReport`. */
+  readonly noReport?: true;
 
   constructor(kind: AiStreamErrorKind, message: string, detail?: {
     status?: number; response?: Response; serverError?: AiServerError; details?: string; cause?: unknown; hosted?: HostedRefusal;
-    cantFit?: CantFit;
+    cantFit?: CantFit; noReport?: true;
   }) {
     super(message, { cause: detail?.cause });
     this.kind = kind;
@@ -59,6 +62,7 @@ export class AiStreamError extends Error {
     this.details = detail?.details;
     this.hosted = detail?.hosted;
     this.cantFit = detail?.cantFit;
+    this.noReport = detail?.noReport;
   }
 }
 
@@ -127,6 +131,15 @@ interface HttpFailure {
   refusal: ContextRefusal | null;
 }
 
+/** The player's sentence when a server they chose refuses their token or limits their requests. Formamorph AI,
+ *  the built-in engine and the Demo AI are ours, so their refusals stay reportable. */
+function ownServerRefusal(status: number, spec: AiStreamSpec): string | null {
+  if (spec.target?.hosted || spec.target?.localEngine || isHostedEndpoint(spec.url)) return null;
+  // 401 only: OpenRouter also answers 403 for moderation, which a token fix can't solve.
+  if (status === 401) return i18n.t(($) => $.game.aiRequest.tokenRefused);
+  return status === 429 ? i18n.t(($) => $.game.aiRequest.limited) : null;
+}
+
 /** The error for an HTTP failure, with its context refusal; the body is read once and its raw text joins the details. */
 async function httpFailure(response: Response, spec: AiStreamSpec): Promise<HttpFailure> {
   let raw = '';
@@ -147,7 +160,9 @@ async function httpFailure(response: Response, spec: AiStreamSpec): Promise<Http
     serverError?.type && fixedEnglish(`Type: ${serverError.type}`),
     serverError?.code && fixedEnglish(`Code: ${serverError.code}`),
   ].filter(Boolean);
-  const failure = new AiStreamError('http', hosted?.message || `HTTP ${response.status}`, {
+  const ownRefusal = ownServerRefusal(response.status, spec);
+  const failure = new AiStreamError('http', hosted?.message || ownRefusal || `HTTP ${response.status}`, {
+    ...(ownRefusal && { noReport: true }),
     status: response.status,
     response,
     serverError,

@@ -6,6 +6,7 @@ import { SIMILAR_LIMIT } from './SimilarQuestions';
 import FeedbackService, { type FeedbackPage } from '@/services/FeedbackService';
 import type { FeedbackThread } from '@/types';
 import { toastFeedbackNotify } from '@/lib/feedbackToast';
+import { passTime, startFakeClock } from '@/test/fakeClock';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
@@ -51,7 +52,13 @@ const fill = (el: HTMLElement, value: string) => {
 const setTitle = (value: string) => fill(document.getElementById('feedbackTitle')!, value);
 const setBody = (value: string) => fill(screen.getByLabelText('What You Tried'), value);
 
-const pause = () => act(() => new Promise((resolve) => setTimeout(resolve, FEEDBACK_SEARCH_DELAY_MS + 100)));
+const pause = () => passTime(FEEDBACK_SEARCH_DELAY_MS + 100);
+
+beforeEach(startFakeClock);
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});

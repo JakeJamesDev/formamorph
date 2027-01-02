@@ -17,7 +17,7 @@ import {
   applyOwnerTreeDrop, buildOwnerTree, linksCarried, ownerTreeDropProjection, ownerTreeRows, withEntityLists,
   type OwnerTree, type OwnerTreeDrop, type OwnerTreeDropRules, type OwnerTreeSource,
 } from './ownerTree';
-import { traitReaderOutsideBlueprints, type TraitReader, type TraitReaderWorld } from './traitMoveReaders';
+import { brokenTraitReader, type TraitMoveRead, type TraitReader, type TraitReaderWorld } from './traitMoveReaders';
 import { randomUUID } from './uuid';
 import { traitStatRows } from '@/lib/traitRows';
 
@@ -246,21 +246,27 @@ export function entityRootTraitTree(entity: Entity, world: Pick<WorldTraitLists,
 }
 
 /** Why a drop was refused: the owner's tree already holds the original `name`; the Custom Persona entity
- *  `name` left the top level; something outside Blueprints reads `name` as it would join; or a linked Blueprint
- *  would leave Blueprints. */
+ *  `name` left the top level; something reads `name` as it would join Blueprints or change owner; or a linked
+ *  Blueprint would leave Blueprints. */
 export type TraitDropRefusal =
   | { reason: 'duplicate'; name: string; owner: string }
   | { reason: 'root'; name: string }
   /** A trait or group `name` would join Blueprints while something outside reads it. */
   | { reason: 'into-blueprints'; name: string; reader: TraitReader }
+  /** A trait or group `name` would leave `owner` (null = the world) while something reads it there. */
+  | {
+    reason: 'owner-move'; name: string; item: 'trait' | 'group'; owner: string | null; reader: Extract<TraitReader, { kind: 'requires' }>;
+    /** The item is a Blueprint, so it stays in Blueprints. */
+    fromBlueprints?: boolean;
+  }
   /** A Blueprints item moved out of Blueprints, or into an entity, while the `owners` link it or something below it. */
   | { reason: 'blueprint-linked'; name: string; owners: string[] };
 
 export interface OwnedTraitDropOptions {
   /** Whether a world row dropped into an entity links it. Off, the row moves in as the entity's own item. */
   createLinks?: boolean;
-  /** The stats whose code may read a trait joining Blueprints. Absent, only requirements count as readers. */
-  codeWorld?: Pick<TraitReaderWorld, 'stats' | 'statGroups' | 'placeholders'>;
+  /** The rest of the world a moved trait is read in. Absent, only the trait and entity lists hold readers. */
+  readerWorld?: Omit<TraitReaderWorld, 'traits' | 'traitGroups' | 'entities'>;
 }
 
 /** What a drop in the one tree writes: the world's lists when they changed, and every entity that changed. */
@@ -379,8 +385,25 @@ export function applyOwnedTraitDrop(
     collapsedIds, activeId, overId, dragOffset, indentationWidth,
   );
   if (drop?.kind !== 'moved') return drop;
-  return { kind: 'moved', ...(drop.world ? { world: { traits: drop.world.leaves, groups: drop.world.groups } } : {}), entities: drop.entities };
+  const moved = { kind: 'moved' as const, ...(drop.world ? { world: { traits: drop.world.leaves, groups: drop.world.groups } } : {}), entities: drop.entities };
+  const before = { ...options.readerWorld, traits: [...world.traits], traitGroups: [...world.traitGroups], entities: [...entities] };
+  const after = {
+    ...before,
+    ...(moved.world ? { traits: moved.world.traits, traitGroups: moved.world.groups } : {}),
+    entities: entities.map((e) => moved.entities.find((changed) => changed.id === e.id) ?? e),
+  };
+  const read = brokenTraitReader(before, after, activeId);
+  return read ? { kind: 'refused', refusal: moveRefusal(read) } : moved;
 }
+
+const moveRefusal = ({ name, item, owner, joinsBlueprints, leavesBlueprints, reader }: TraitMoveRead): TraitDropRefusal => {
+  if (joinsBlueprints) return { reason: 'into-blueprints', name, reader };
+  // Stat code is judged for a move into Blueprints alone.
+  return {
+    reason: 'owner-move', name, item, owner, reader: reader as Extract<TraitReader, { kind: 'requires' }>,
+    ...(leavesBlueprints && { fromBlueprints: true }),
+  };
+};
 
 /** {@link OwnedTraitDropOptions} with the id a new link takes. */
 export type TraitDropRuleOptions = OwnedTraitDropOptions & { newLinkId?: () => string };
@@ -391,7 +414,7 @@ export type TraitDropRuleOptions = OwnedTraitDropOptions & { newLinkId?: () => s
  * Blueprint stays in Blueprints. A hidden empty Blueprints group stays in the world's lists.
  */
 export function traitDropRules(
-  world: WorldTraitLists, entities: readonly Entity[], { createLinks = true, newLinkId = randomUUID, codeWorld }: TraitDropRuleOptions = {},
+  world: WorldTraitLists, entities: readonly Entity[], { createLinks = true, newLinkId = randomUUID }: TraitDropRuleOptions = {},
 ): OwnerTreeDropRules<TraitGroup, Trait, TraitLink, LinkRow, TraitDropRefusal> {
   const duplicateIn = (nodeId: string, originalId: string): OwnerTreeDrop<TraitGroup, Trait, TraitDropRefusal> | null => {
     const refusal = linkRefusal(world, entities, nodeId, originalId);
@@ -411,12 +434,6 @@ export function traitDropRules(
         const leavesBlueprints = parentAfter == null || !blueprintsSubtreeIds(dropped.groups).has(parentAfter);
         const owners = leavesBlueprints ? entities.filter((e) => e.traitLinks?.some((l) => subtree.has(l.originalId))).map((e) => e.name) : [];
         if (owners.length) return { kind: 'refused', refusal: { reason: 'blueprint-linked', name: moved.name, owners } };
-      }
-      // An item that joins Blueprints reaches play only through links, so nothing outside may read it.
-      if (!isNode && !blueprint && to === null && parentAfter != null && blueprintsSubtreeIds(dropped.groups).has(parentAfter)) {
-        const movedItems = new Map([...dropped.groups, ...dropped.leaves].filter((item) => subtree.has(item.id)).map((item) => [item.id, item]));
-        const read = traitReaderOutsideBlueprints({ ...world, entities, ...codeWorld }, from, movedItems, blueprintItemIds(world));
-        if (read) return { kind: 'refused', refusal: { reason: 'into-blueprints', ...read } };
       }
       if (!isNode && from !== to && to !== null) {
         for (const { link } of linksCarried(tree, activeId)) {

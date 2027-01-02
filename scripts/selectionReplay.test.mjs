@@ -11,6 +11,8 @@ const SCRIPT = path.resolve('scripts/selectionReplay.mjs');
 const SELECTION = pathToFileURL(path.resolve('scripts/testSelection.mjs')).href;
 const AFFECTED = path.resolve('scripts/affectedTests.mjs');
 const MODULES = path.resolve('node_modules');
+// A temp repo shares one module cache with every other one, in the user folder, and a run that clears it breaks the rest.
+const VITEST_CONFIG = "export default { test: { globals: true, environment: 'node', include: ['**/*.test.ts'], fsModuleCache: false } };\n";
 
 const write = (dir, file, text) => {
   mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
@@ -40,7 +42,7 @@ describe('the replay against real git and real vitest', () => {
     dir = mkdtempSync(path.join(os.tmpdir(), 'selection-replay-repo-'));
     tools = mkdtempSync(path.join(os.tmpdir(), 'selection-replay-tools-'));
     git('init', '--quiet');
-    write(dir, 'vitest.config.mjs', "export default { test: { globals: true, environment: 'node', include: ['**/*.test.ts'] } };\n");
+    write(dir, 'vitest.config.mjs', VITEST_CONFIG);
     write(dir, '.gitignore', 'node_modules\n');
     write(dir, 'docs/Settings.md', 'page\n');
     write(dir, PATH_TRIGGER_TEST, READS_DOC);
@@ -68,21 +70,20 @@ describe('the replay against real git and real vitest', () => {
 
   it('reports a miss when a known gap is put back', () => {
     const summary = replay(path.join(tools, 'gapped.mjs'), 'gapped');
-    expect(summary.bugs).toBe(1);
-    expect(summary.misses).toBe(1);
+    expect(summary).toMatchObject({ bugs: 1, misses: 1, invalidList: [] });
     expect(summary.missList[0]).toMatchObject({ id: `landing:${landing.slice(0, 9)}`, change: ['docs/Settings.md'] });
     expect(summary.missList[0].missed).toEqual([{ file: PATH_TRIGGER_TEST, tests: ['reads the doc'] }]);
   }, 60_000);
 
   it('reports no miss with the real selection, which fires the trigger of the deleted file', () => {
     const summary = replay(AFFECTED, 'real');
-    expect(summary).toMatchObject({ bugs: 1, misses: 0, redFiles: 1, precision: 1 });
+    expect(summary).toMatchObject({ bugs: 1, misses: 0, redFiles: 1, precision: 1, invalidList: [] });
     expect(summary.upperBound).toEqual({ rate: 1, method: 'rule of three' });
   }, 60_000);
 
   it('reports no miss and a low precision when everything is selected', () => {
     const summary = replay(path.join(tools, 'everything.mjs'), 'everything');
-    expect(summary).toMatchObject({ bugs: 1, misses: 0, medianSelectedShare: 1 });
+    expect(summary).toMatchObject({ bugs: 1, misses: 0, medianSelectedShare: 1, invalidList: [] });
     expect(summary.precision).toBe(1 / 4);
   }, 60_000);
 
@@ -121,7 +122,7 @@ describe('the replay against real git and real vitest', () => {
     const sample = (name, since) => execFileSync(process.execPath, [SCRIPT, 'run', '--landings', '5', '--since', since, '--code-mutants', '0', '--data-mutants', '0', '--selector', AFFECTED, '--dir', path.join(tools, name), '--sandbox', path.join(tools, `${name}-sandbox`), '--modules', MODULES], { cwd: repo, stdio: 'pipe' });
     try {
       execFileSync('git', ['init', '--quiet'], { cwd: repo });
-      write(repo, 'vitest.config.mjs', "export default { test: { globals: true, environment: 'node', include: ['**/*.test.ts'] } };\n");
+      write(repo, 'vitest.config.mjs', VITEST_CONFIG);
       write(repo, '.gitignore', 'node_modules\n');
       commit('2019-12-30T12:00:00Z', 1);
       commit('2019-12-31T23:59:59Z', 2);

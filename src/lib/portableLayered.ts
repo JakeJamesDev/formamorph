@@ -4,11 +4,10 @@
 import { i18n } from '@/i18n/instance';
 import type {
   EmbeddedLayeredImage, GalleryLink, LayerBlend, LayeredMediaEntry, LayerVariant, MediaLayer, MediaList, PortableLayer, PortableLayered,
-  PortableLayerVariant, TraitRequirement, TraitRequirementRow,
+  PortableLayerVariant, Requirement,
 } from '@/types';
 import { layeredEntry, mediaEntry, resolveGalleryImage, uniqueMediaName } from './mediaList';
 import { OUTSIDE_PLAY, resolveLayered, type LayeredPicture, type LayerReads } from './layeredImages';
-import { mapConditions } from './requirementRows';
 import type { MascotTransition } from './formaquestion/mascotTransition';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -53,14 +52,6 @@ export const mapVariants = (layered: PortableLayered, map: (variant: PortableLay
 
 /** Every Variant image the rig embeds. */
 export const variantImages = (layered: PortableLayered): string[] => layered.layers.flatMap((layer) => layer.variants.map((v) => v.data));
-
-/** The rig with `map` over every Condition of its Variants' rules. */
-export const mapLayeredRules = (layered: PortableLayered, map: (req: TraitRequirement) => TraitRequirement): PortableLayered =>
-  mapVariants(layered, (v) => (v.requires?.length ? { ...v, requires: mapConditions(v.requires, map) } : v));
-
-/** Whether any Variant of the rig carries a rule. */
-export const hasLayeredRules = (layered: PortableLayered): boolean =>
-  layered.layers.some((layer) => layer.variants.some((v) => !!v.requires?.length));
 
 /** Places one Variant's image into a list, returning the list and the id that holds it. */
 export type PlaceVariant = (list: MediaList, variant: PortableLayerVariant, layerName: string) => { list: MediaList; id: string };
@@ -130,8 +121,8 @@ const stringField = (raw: Record<string, unknown>, key: 'name'): Record<string, 
 // eslint-disable-next-line no-restricted-syntax -- blend mode ids, not text
 const BLENDS: ReadonlySet<string> = new Set<LayerBlend>(['normal', 'multiply', 'screen', 'add']);
 
-const rulesOf = (raw: Record<string, unknown>): { requires?: TraitRequirementRow[] } =>
-  (Array.isArray(raw.requires) && raw.requires.length ? { requires: raw.requires as TraitRequirementRow[] } : {});
+const rulesOf = (raw: Record<string, unknown>): { requires?: Requirement[] } =>
+  (Array.isArray(raw.requires) && raw.requires.length ? { requires: raw.requires as Requirement[] } : {});
 
 /** A stored or carried rig in its canonical form, or null when it holds no Layer list. Variants without data drop. */
 export function readPortableLayered(raw: unknown): PortableLayered | null {

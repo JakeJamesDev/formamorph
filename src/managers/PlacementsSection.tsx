@@ -3,7 +3,7 @@ import { Plus, TriangleAlert, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { formatList } from '@/i18n/formatLocale';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { Button } from '@/components/ui/button';
 import { DESTRUCTIVE_ROW_ACTION_HOVER } from '@/components/EditorRow';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -96,7 +96,12 @@ export function PlacementRows({ rows, onRowsChange, where, recipient, ariaPrefix
   labelledBy?: string;
 }) {
   const { t } = useTranslation(['editor', 'shared']);
-  const { items: worldItems, itemGroups, placeholders, slots, bodies, entities } = useGameData();
+  const worldItems = useAuthoredWorld('items');
+  const itemGroups = useAuthoredWorld('itemGroups');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const slots = useAuthoredWorld('slots');
+  const bodies = useAuthoredWorld('bodies');
+  const entities = useAuthoredWorld('entities');
   const items = itemsInTabOrder(itemGroups, worldItems);
   const itemOf = (itemId: string) => items.find((i) => i.id === itemId);
   const name = (itemId: string) => labelPlaceholders(itemOf(itemId)?.name ?? '', placeholders) || t(($) => $.editor.placementsSection.unnamedItem);
@@ -209,7 +214,9 @@ export function PlacementRows({ rows, onRowsChange, where, recipient, ariaPrefix
 /** The starting Item Instances placed at one place. */
 const PlacementsSection = ({ where, label, hint }: PlacementsSectionProps) => {
   const { t } = useTranslation('editor');
-  const { items, placements, setPlacements } = useGameData();
+  const items = useAuthoredWorld('items');
+  const placements = useAuthoredWorld('placements');
+  const { setPlacements } = useWorldActions();
   const labelId = useId();
   const rows = placementsAt(placements, where);
   // Edited rows keep their place in the world's list; a new row goes on the end.

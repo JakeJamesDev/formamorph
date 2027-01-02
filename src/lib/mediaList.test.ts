@@ -1,14 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import type { MediaFileEntry, MediaList, TraitRequirementRow } from '@/types';
+import type { MediaFileEntry, MediaList, Requirement } from '@/types';
 import {
   embedGallery, fallbackMediaName, mediaEntry, mediaHashes, mediaNameFromFile, mediaToken, newMediaName, placeMedia,
   resolveMedia, uniqueMediaName, unhashedData,
 } from './mediaList';
-import { entityImages, migrateEntityImages, primaryPicture, withImageRules } from './entityImages';
+import { entityImages, migrateEntityImages, primaryPicture } from './entityImages';
+import { mapGates } from './gates';
 import { locationImages } from './locationImages';
 import { mapImages } from './mapBackground';
 
-const KNIGHT: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
+const KNIGHT: Requirement[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
 // "ABC" twice under different MIME labels: one file's bytes, two different strings.
 const ABC_PNG = 'data:image/png;base64,QUJD';
 const ABC_RAW = 'data:application/octet-stream;base64,QUJD';
@@ -94,7 +95,7 @@ describe('gallery helpers through the resolver', () => {
   });
 
   it('keep links when a rule pass maps their Conditions', () => {
-    const renamed = withImageRules({ images: [{ mediaId: 'm1', requires: KNIGHT }] }, (req) => (req.kind === 'trait' ? { ...req, id: 'squire' } : req));
+    const renamed = mapGates('entity', { id: 'e', name: 'E', images: [{ mediaId: 'm1', requires: KNIGHT }] }, (condition) => (condition.kind === 'trait' ? { ...condition, id: 'squire' } : condition));
     expect(renamed.images).toEqual([{ mediaId: 'm1', requires: [{ all: [{ kind: 'trait', id: 'squire' }] }] }]);
   });
 });

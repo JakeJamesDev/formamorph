@@ -105,27 +105,37 @@ export function useStatOwners() {
 // eslint-disable-next-line no-restricted-syntax -- a Select value id, not text
 const NO_STAT = 'none:';
 
+/** Each entity's own stats as a stat picker lists them, grouped by entity. */
+export function StatOptions() {
+  const { label } = useModifierWorld();
+  const { owners } = useStatOwners();
+  return owners.map((owner) => (
+    <SelectGroup key={owner.id}>
+      <SelectLabel>{label(owner.name)}</SelectLabel>
+      {owner.stats.map((s) => <SelectItem key={s.id} value={s.id}>{label(s.name)}</SelectItem>)}
+    </SelectGroup>
+  ));
+}
+
 /** A stat picker over each entity's own stats, grouped by entity. With `none`, that choice leads and picks `''`. */
-export function StatSelect({ statId, onChange, frame, none, ariaLabel }: {
+export function StatSelect({ statId, onChange, frame, none, ariaLabel, className = 'w-44', missing }: {
   statId: string; onChange: (statId: string) => void; frame: ReturnType<typeof fieldFrame>; none?: string; ariaLabel?: string;
+  className?: string;
+  /** What the trigger reads for a stat that is gone, in place of "a stat". */
+  missing?: string;
 }) {
   const { t } = useTranslation('editor');
   const { label } = useModifierWorld();
-  const { owners, known } = useStatOwners();
+  const { known } = useStatOwners();
   const stat = known.get(statId);
   return (
     <Select value={statId || (none ? NO_STAT : undefined)} onValueChange={(v) => onChange(v === NO_STAT ? '' : v)}>
-      <SelectTrigger className="w-44" aria-label={ariaLabel ?? t(($) => $.editor.itemEffectsFields.stat)} {...frame}>
-        <SelectValue placeholder={t(($) => $.editor.itemEffectsFields.selectStat)}>{stat ? label(stat.name) : statId ? t(($) => $.editor.modifierSentence.aStat) : none}</SelectValue>
+      <SelectTrigger className={className} aria-label={ariaLabel ?? t(($) => $.editor.itemEffectsFields.stat)} {...frame}>
+        <SelectValue placeholder={t(($) => $.editor.itemEffectsFields.selectStat)}>{stat ? label(stat.name) : statId ? missing ?? t(($) => $.editor.modifierSentence.aStat) : none}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {none && <SelectItem value={NO_STAT}>{none}</SelectItem>}
-        {owners.map((owner) => (
-          <SelectGroup key={owner.id}>
-            <SelectLabel>{label(owner.name)}</SelectLabel>
-            {owner.stats.map((s) => <SelectItem key={s.id} value={s.id}>{label(s.name)}</SelectItem>)}
-          </SelectGroup>
-        ))}
+        <StatOptions />
       </SelectContent>
     </Select>
   );
@@ -152,7 +162,9 @@ export function FacetSelect({ facet, facets = FACETS, onChange, frame }: {
 }
 
 /** A row's amount, kept to finite numbers. A blank or partial entry such as "-" stays in the field unsaved. */
-export function AmountInput({ amount, onChange, frame }: { amount: number; onChange: (amount: number) => void; frame: ReturnType<typeof fieldFrame> }) {
+export function AmountInput({ amount, onChange, frame, ariaLabel, className = 'w-24' }: {
+  amount: number; onChange: (amount: number) => void; frame: ReturnType<typeof fieldFrame>; ariaLabel?: string; className?: string;
+}) {
   const { t } = useTranslation('editor');
   const [draft, setDraft] = useState(() => ({ amount, text: String(amount) }));
   // A new amount from the host (a saved edit, undo, another row) replaces the draft.
@@ -160,8 +172,10 @@ export function AmountInput({ amount, onChange, frame }: { amount: number; onCha
   return (
     <WorldInput
       type="number"
-      aria-label={t(($) => $.editor.itemEffectsFields.amount)}
-      className="w-24"
+      // eslint-disable-next-line i18next/no-literal-string -- an input step keyword, not text
+      step="any"
+      aria-label={ariaLabel ?? t(($) => $.editor.itemEffectsFields.amount)}
+      className={className}
       value={draft.text}
       onChange={(e) => {
         const text = e.target.value;

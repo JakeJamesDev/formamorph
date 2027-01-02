@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as Popper from "@radix-ui/react-popper";
 import { type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, rectSortingStrategy } from "@dnd-kit/sortable";
 import { EditorDndContext, StableSortableContext } from "@/components/dnd/EditorDndContext";
@@ -43,7 +44,9 @@ export function TokenAutocomplete({ values, onChange, options, placeholder, aria
 }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
+  // The row the author moved to. Null until then, which leaves the highlight on its default row.
+  const [picked, setPicked] = useState<number | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // In single mode the input reflects the one committed value; in multi mode it's the transient chip buffer.
   const query = single ? (values[0] ?? "") : text;
@@ -78,6 +81,19 @@ export function TokenAutocomplete({ values, onChange, options, placeholder, aria
       .slice(0, limit);
   }, [query, options, values, openOnFocus, single, preserveOrder, describe, pill]);
 
+  // The whole list says nothing about what was typed, so it starts on the field's own value, or on no row.
+  const home = useMemo(() => {
+    const value = single ? query.trim() : "";
+    if (!value) return 0;
+    const exact = suggestions.indexOf(value);
+    const row = exact >= 0 ? exact : suggestions.findIndex((s) => s.toLowerCase() === value.toLowerCase());
+    if (row >= 0) return row;
+    const whole = !!pill || options.some((o) => o.toLowerCase() === value.toLowerCase());
+    return whole ? -1 : 0;
+  }, [single, query, suggestions, pill, options]);
+  const active = picked ?? home;
+  const setActive = (update: (active: number) => number) => setPicked((row) => update(row ?? home));
+
   /** Append values that aren't already present (case-insensitive); returns whether anything changed. */
   const addMany = (toAdd: string[]) => {
     const next = [...values];
@@ -91,7 +107,7 @@ export function TokenAutocomplete({ values, onChange, options, placeholder, aria
   const add = (val: string) => {
     addMany([val]);
     setText("");
-    setActive(0);
+    setPicked(null);
     setOpen(false);
   };
   const remove = (val: string) => onChange(values.filter((x) => x !== val));
@@ -112,7 +128,7 @@ export function TokenAutocomplete({ values, onChange, options, placeholder, aria
   const commit = (val: string) => {
     if (single) {
       onChange(val ? [val] : []);
-      setActive(0);
+      setPicked(null);
       setOpen(false);
     } else {
       add(val);
@@ -121,13 +137,13 @@ export function TokenAutocomplete({ values, onChange, options, placeholder, aria
   const handleSingleInput = (raw: string) => {
     onChange(raw ? [raw] : []);
     setOpen(true);
-    setActive(0);
+    setPicked(null);
   };
 
   const handleInput = (raw: string) => {
     setText(raw);
     setOpen(true);
-    setActive(0);
+    setPicked(null);
   };
 
   // A multi-line paste adds one chip per line; anything else types into the buffer. Commas stay literal so
@@ -150,15 +166,29 @@ export function TokenAutocomplete({ values, onChange, options, placeholder, aria
     onChange(arrayMove(values, oldIndex, newIndex));
   };
 
+  const listOpen = open && suggestions.length > 0;
+  // A dialog takes Escape on the document in the capture phase, so an open list takes it on the window first.
+  useEffect(() => {
+    if (!listOpen) return;
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing || e.target !== inputRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    };
+    window.addEventListener("keydown", onEscape, true);
+    return () => window.removeEventListener("keydown", onEscape, true);
+  }, [listOpen]);
+
   // Tab accepts like Enter, but only once something is typed, so tabbing across the form past an
   // openOnFocus field deposits nothing. Beside a pill the input is empty however full the value is, so the
-  // pill itself is what says nothing has been typed.
+  // pill itself is what says nothing has been typed. On the row the field already holds, Tab leaves too.
   const suggestionKeys = useSuggestionKeys({
     count: suggestions.length,
     setActive,
     onEnter: () => commit(open && suggestions[active] ? suggestions[active] : query),
     onTab: () => commit(suggestions[active]),
-    tabAccepts: open && !!suggestions[active] && !pill && !!query.trim(),
+    tabAccepts: open && !!suggestions[active] && !pill && !!query.trim() && suggestions[active] !== query,
     onEscape: () => setOpen(false),
     onArrowDown: () => setOpen(true),
   });
@@ -176,38 +206,44 @@ export function TokenAutocomplete({ values, onChange, options, placeholder, aria
   };
 
   return (
-    <div className="relative">
-      {/* Single mode matches the shadcn Input (h-10 px-3 text-label) so it lines up with sibling fields;
-          multi mode keeps the tighter padding the chips need, but types at the same size — a hint a step
-          smaller than every other field's read as a different kind of control. */}
-      <div className={`flex flex-wrap items-center gap-1 rounded-md border border-input bg-background min-w-[180px] ${single && !pill ? "px-3 h-10" : "px-2 py-1 min-h-10"}`}>
-        {pill && <Chip label={pill} removeLabel={pill} onRemove={() => onChange([])} />}
-        {!single && (reorderable ? (
-          // Chips wrap in two dimensions inside a box that never scrolls, so no axis clamp and no auto-scroll.
-          <EditorDndContext modifiers={NO_MODIFIERS} autoScroll={false} onDragEnd={handleDragEnd}>
-            <StableSortableContext items={values} strategy={rectSortingStrategy}>
-              {values.map(renderChip)}
-            </StableSortableContext>
-          </EditorDndContext>
-        ) : values.map(renderChip))}
-        <input
-          // Beside a pill the input starts empty: the first keystroke replaces the whole value, so a chip
-          // pin becomes a text pin visibly rather than by editing text that was never in the field.
-          value={pill ? "" : single ? query : text}
-          onChange={(e) => (single ? handleSingleInput(e.target.value) : handleInput(e.target.value))}
-          onKeyDown={onKeyDown}
-          onPaste={handlePaste}
-          aria-label={ariaLabel}
-          enterKeyHint="enter"
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 100)}
-          placeholder={(single ? !pill : !values.length) ? placeholder : ""}
-          className={`flex-1 min-w-[80px] bg-transparent text-helper outline-none placeholder:text-muted-foreground ${single ? "" : "py-0.5"}`}
-        />
+    <Popper.Root>
+      <div>
+        {/* Single mode matches the shadcn Input (h-10 px-3 text-label) so it lines up with sibling fields;
+            multi mode keeps the tighter padding the chips need, but types at the same size — a hint a step
+            smaller than every other field's read as a different kind of control. */}
+        <Popper.Anchor className={`flex flex-wrap items-center gap-1 rounded-md border border-input bg-background min-w-[min(180px,100%)] ${single && !pill ? "px-3 h-10" : "px-2 py-1 min-h-10"}`}>
+          {pill && <Chip label={pill} removeLabel={pill} onRemove={() => onChange([])} />}
+          {!single && (reorderable ? (
+            // Chips wrap in two dimensions inside a box that never scrolls, so no axis clamp and no auto-scroll.
+            <EditorDndContext modifiers={NO_MODIFIERS} autoScroll={false} onDragEnd={handleDragEnd}>
+              <StableSortableContext items={values} strategy={rectSortingStrategy}>
+                {values.map(renderChip)}
+              </StableSortableContext>
+            </EditorDndContext>
+          ) : values.map(renderChip))}
+          <input
+            ref={inputRef}
+            // Beside a pill the input starts empty: the first keystroke replaces the whole value, so a chip
+            // pin becomes a text pin visibly rather than by editing text that was never in the field.
+            value={pill ? "" : single ? query : text}
+            onChange={(e) => (single ? handleSingleInput(e.target.value) : handleInput(e.target.value))}
+            onKeyDown={onKeyDown}
+            onPaste={handlePaste}
+            aria-label={ariaLabel}
+            enterKeyHint="enter"
+            onFocus={() => { setPicked(null); setOpen(true); }}
+            onBlur={() => setOpen(false)}
+            placeholder={(single ? !pill : !values.length) ? placeholder : ""}
+            className={`flex-1 min-w-[80px] bg-transparent text-helper outline-none placeholder:text-muted-foreground ${single ? "" : "py-0.5"}`}
+          />
+        </Popper.Anchor>
+        {/* Placed by Popper, so a scroll pane around the field doesn't clip the list. */}
+        {listOpen && (
+          <Popper.Content align="start" sideOffset={4} className="z-50">
+            <SuggestionList items={suggestions} active={active} onPick={commit} onHover={setPicked} label={describe} className="static mt-0 max-h-[min(14rem,var(--radix-popper-available-height,14rem))] w-[var(--radix-popper-anchor-width)] min-w-[180px]" />
+          </Popper.Content>
+        )}
       </div>
-      {open && suggestions.length > 0 && (
-        <SuggestionList items={suggestions} active={active} onPick={commit} onHover={setActive} label={describe} className="w-full min-w-[180px]" />
-      )}
-    </div>
+    </Popper.Root>
   );
 }

@@ -3,7 +3,6 @@ import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from 
 import { NO_STAT_DELTAS } from '@/lib/statDeltaState';
 import type { MemoryNote } from '@/lib/memoryOverrides';
 import type { ChatMessage, GameLocation, ItemInstance, PlayerStat, Trait } from '@/types';
-import { sentOptionsOr } from '@/lib/playReads';
 import { storeLandTarget } from './landTarget';
 import {
   captureRun, discardRunningTurn, endRunningTurn, isDiscarded, landDiscard, recordTurnWrites, runDropped, startRunningTurn, turnLandTarget,
@@ -49,7 +48,7 @@ describe('Running Turn', () => {
   });
 
   it('a reroll record carries the script reads it was started with', () => {
-    const options = { over: {}, sent: { fog: true } };
+    const options = () => ({ fog: true });
     const turn = startRunningTurn('reroll', { scene: ['ana'], options });
     expect(turn.kind).toBe('reroll');
     expect(turn.reads.scene).toEqual(['ana']);
@@ -235,28 +234,5 @@ describe('a run captured with no record, or under a landed one', () => {
     const run = captureRun(turn);
     discardRunningTurn(turn);
     expect(runDropped(run)).toBe(true);
-  });
-});
-
-describe("the turn's sent Options (Q44)", () => {
-  const sentOver = (store: ReturnType<typeof createPlaythroughStore>) => {
-    const sent = store.get('worldOptionValues');
-    return startRunningTurn('live', { options: { over: sent, sent } });
-  };
-
-  it("keeps the sent Options read through the turn's own Option write", () => {
-    const store = createPlaythroughStore({ ...emptyPlaythrough(), worldOptionValues: { lit: true } });
-    const turn = sentOver(store);
-    turnLandTarget(storeLandTarget(store), turn).land((step) => step.set('worldOptionValues', { lit: false }));
-    expect(sentOptionsOr(store.get('worldOptionValues'), turn.reads.options)).toEqual({ lit: true });
-  });
-
-  it('reads the game\'s Options once a write from outside the turn moved them', () => {
-    const store = createPlaythroughStore({ ...emptyPlaythrough(), worldOptionValues: { lit: true } });
-    const turn = sentOver(store);
-    store.set('worldOptionValues', { lit: false });
-    // A later own write no longer follows: the player's change stands.
-    turnLandTarget(storeLandTarget(store), turn).land((step) => step.set('worldOptionValues', { lit: true, dim: true }));
-    expect(sentOptionsOr(store.get('worldOptionValues'), turn.reads.options)).toEqual({ lit: true, dim: true });
   });
 });

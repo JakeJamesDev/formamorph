@@ -61,7 +61,7 @@ export const ITEM_FIELDS: FieldTable<Item, ItemPanelTab> = {
     bound: flag('properties', 'Bound', (item) => item.bound),
     slotRule: fact('properties', 'Slots', slotRuleText),
     modifiers: rows('effects', (item, page) => bullets(item.modifiers.map((row) => itemModifierText(row, page))) ?? 'None'),
-    equipRequires: block('requirements', (item, page) => `**Equip Requirements:** ${page.conditions.rows({ kind: 'item' }, item.equipRequires)}`),
+    equipRequires: block('requirements', (item, page) => `**Equip Requirements:** ${page.conditions.requirements({ kind: 'item' }, item.equipRequires)}`),
     scripts: block('scripts', (item, page) => scriptsText(item.scripts, page)),
     placeholders: rows('placeholders', (item, page) => ownedPlaceholderLines(item.placeholders, page)),
     groupId: skip('The editor folder it sits in'),

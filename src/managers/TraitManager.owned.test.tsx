@@ -4,7 +4,7 @@ import { panelWorld, openTraitFieldsTab } from '@/test/panelBench';
 import { renderTraitsTab } from '@/test/traitsTabBench';
 import type { World } from '@/types';
 
-/** An owned trait's panel, and requirements across owners. */
+/** An owned trait's panel, and Conditions across owners. */
 
 vi.mock('../services/WorldStorageService', () => ({
   default: {
@@ -186,7 +186,7 @@ describe('an owned trait\'s panel', () => {
   });
 });
 
-describe('requirements across owners', () => {
+describe('Conditions across owners', () => {
   it('lists owned traits in the picker with where they live, and adds one to a world trait on its owner', async () => {
     const { ctx } = renderTraitsTab(WORLD, 'advanced');
     fireEvent.click(treeRow('Beast Tamer')!);

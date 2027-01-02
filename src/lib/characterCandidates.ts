@@ -12,7 +12,7 @@
  * yields no candidates, which is exactly the pre-feature behavior.
  */
 
-import { SELF_INTRO_BEFORE, isEverydayName, sameCharacterName, sameNameSpelling, stripQuotedSpeech } from './entityMatch';
+import { SELF_INTRO_BEFORE, isEverydayName, isNameAmong, sameCharacterName, sameNameSpelling, stripQuotedSpeech } from './entityMatch';
 import { quoteSpeakingClusters } from './coref/mentionReading';
 import type { CorefCluster } from './coref/corefHost';
 import { parseKeywords } from './dictionaryUtils';
@@ -112,8 +112,10 @@ export interface CandidateExclusions {
   /** Everything else — locations, dictionary names/keywords, traits, stats, placeholder values, the
    *  player's own name. Matched by equality and word-set subset only; never by surname. */
   terms?: string[];
-  /** Names the player deleted. Treated like characters, so a deletion also covers fuller forms. */
+  /** Names the player deleted. A deletion also covers fuller forms, unless the name is all everyday words. */
   suppressed?: string[];
+  /** Names that people had before a rename in this turn. They cover fuller forms as `suppressed` does. */
+  former?: string[];
 }
 
 /** What `entities` add to the exclusions: names and aliases as people; Stranger Names as terms, since their
@@ -374,7 +376,9 @@ function tallyWith(prior: Map<string, CandidateEvidence> | undefined, text: stri
 
 /** Whether an exclusion blocks a name. */
 function exclusionCheck(exclusions: CandidateExclusions): (name: string) => boolean {
-  const people = [...(exclusions.characters ?? []), ...(exclusions.suppressed ?? [])].filter(Boolean);
+  const gone = [...(exclusions.suppressed ?? []), ...(exclusions.former ?? [])].filter(Boolean);
+  // A deleted or former name of everyday words blocks that name alone, so it has no part in the looser matches.
+  const people = [...(exclusions.characters ?? []), ...gone.filter((name) => !isEverydayName(name))].filter(Boolean);
   const blocked = [...people, ...(exclusions.terms ?? [])].filter(Boolean);
   // Surname collision, PEOPLE ONLY: `sameCharacterName` compares word SETS as a subset, so a
   // character met under a fuller name ("Doctor Evelyn Rainsley") never merges with the form the world
@@ -391,7 +395,8 @@ function exclusionCheck(exclusions: CandidateExclusions): (name: string) => bool
   // cast member is not.
   const lastWord = (n: string) => n.trim().toLowerCase().split(/\s+/).pop() ?? '';
   const blockedSurnames = new Set(people.map(lastWord).filter((w) => w.length > 1));
-  return (name) => blocked.some((term) => sameCharacterName(name, term)) || blockedSurnames.has(lastWord(name));
+  return (name) => blocked.some((term) => sameCharacterName(name, term)) || blockedSurnames.has(lastWord(name))
+    || isNameAmong(name, gone);
 }
 
 /** Pronouns that mark a coref cluster as a person (Q73). "They" is absent: the model is weak on singular they. */

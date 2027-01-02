@@ -1,5 +1,5 @@
-// Bridge probe — feeds the real World Editor description-bridging prompts (src/lib/bridgeDescription.ts,
-// compiled in-memory so the probe always tests the shipped text) a set of authored subject notes and
+// Bridge probe — feeds the real World Editor description prompts (src/components/game/GamePrompts.ts,
+// bundled in-memory so the probe always tests the shipped text) a set of authored subject notes and
 // measures both directions of the contract.
 //
 //   playerDesc: AI-facing reference note -> what the player reads. The note carries VISIBLE facts and
@@ -13,10 +13,10 @@
 // Usage:  node bridge-probe.mjs [--endpoint URL] [--model default] [--runs 12] [--only harbormaster]
 //                               [--dir playerDesc|aiDesc] [--seed 7] [--token TOK] [--dump out.jsonl]
 
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { transform } from "esbuild";
+import { build } from "esbuild";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -32,21 +32,27 @@ const token = argVal("--token", process.env.PROBE_TOKEN || "");
 const dumpPath = argVal("--dump");
 const dump = [];
 
-// The prompt text and sampler pins come from the shipped module, not a copy — compile the TS in memory and
-// import it, so an edit to bridgeDescription.ts is picked up with no probe change.
-// --promptfile points at a snapshot of the module (e.g. `git show HEAD:src/lib/bridgeDescription.ts > A.ts`)
+// The prompt texts, chip values, cap and temperature come from the shipped modules, bundled in memory, so an
+// edit there is picked up with no probe change.
+// --promptfile points at another copy of the prompts (e.g. `git show HEAD:src/components/game/GamePrompts.ts > A.ts`)
 // so a baseline arm can be re-scored with the current metric instead of stale numbers.
-const promptFile = argVal("--promptfile", path.join(REPO_ROOT, "src/lib/bridgeDescription.ts"));
-const tsSource = await readFile(promptFile, "utf8");
-const { code } = await transform(tsSource, { loader: "ts", format: "esm" });
-const { bridgePrompt } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-// Mirrors the constants in the module under test; a drift check below fails the run if they diverge.
-const TEMPERATURE = 0.6;
-const MAX_TOKENS = 400;
-for (const [name, want] of [["BRIDGE_TEMPERATURE", TEMPERATURE], ["BRIDGE_MAX_TOKENS", MAX_TOKENS]]) {
-  const m = tsSource.match(new RegExp(`${name}\\s*=\\s*([\\d.]+)`));
-  if (!m || Number(m[1]) !== want) throw new Error(`${name} drifted (${m?.[1]}) — update bridge-probe.mjs`);
-}
+const promptFile = path.resolve(argVal("--promptfile", path.join(REPO_ROOT, "src/components/game/GamePrompts.ts")));
+const { outputFiles } = await build({
+  stdin: {
+    contents: `
+      import { defaultPlayerDescriptionPrompt, defaultAiDescriptionPrompt } from ${JSON.stringify(promptFile)};
+      import { HELPER_CAPS, SUBJECT_VALUES } from "@/lib/helperPrompts";
+      import { PROMPT_SAMPLER_PINS } from "@/lib/promptSamplers";
+      import { renderPromptTemplate } from "@/lib/promptTemplate";
+      const TEXT = { playerDesc: defaultPlayerDescriptionPrompt, aiDesc: defaultAiDescriptionPrompt };
+      export const bridgePrompt = (dir, kind) => renderPromptTemplate(TEXT[dir], SUBJECT_VALUES[kind]);
+      export const MAX_TOKENS = HELPER_CAPS.playerDescription;
+      export const TEMPERATURE = PROMPT_SAMPLER_PINS.playerDescription.temperature;`,
+    resolveDir: REPO_ROOT,
+  },
+  tsconfig: path.join(REPO_ROOT, "tsconfig.json"), bundle: true, format: "esm", write: false, logLevel: "error",
+});
+const { bridgePrompt, MAX_TOKENS, TEMPERATURE } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 // Authored subjects. Three fact classes, because the first cut of this probe conflated the last two and
 // scored a false 5/12 leak rate:

@@ -121,16 +121,27 @@ describe('the Prompts tab on the Default preset', () => {
     for (const name of ['Rename', 'Reset', 'Delete']) expect(headerButton(name), name).toBeInTheDocument();
   });
 
-  it('adds a preset under a typed name from the select', async () => {
-    renderTab();
+  // Q9: Add New Preset starts from Default, whichever preset is active.
+  it('adds the Default texts and options under a typed name, from an edited preset', async () => {
+    const edited = editHelpOptions(editHelpPrompt(withMine(), 'mine', 'answer', 'My own text.'), 'mine', 'answer', { temperature: 0.7 });
+    renderTab({ presets: edited });
     const user = userEvent.setup();
     await choose(presetSelect(), 'Add New Preset…');
     const dialog = await screen.findByRole('dialog');
     const name = within(dialog).getByRole('textbox');
-    await user.clear(name);
+    expect(name).toHaveValue('');
     await user.type(name, 'Terse{Enter}');
     await waitFor(() => expect(presetSelect()).toHaveTextContent('Terse'));
-    expect(help.presets.presets.map((preset) => preset.name)).toEqual(['Terse']);
+    expect(help.presets.presets.map((preset) => preset.name)).toEqual(['Mine', 'Terse']);
+    expect(texts()).toEqual(DEFAULT_HELP_PROMPTS);
+    expect(activeHelpPreset(help.presets).options).toEqual(DEFAULT_HELP_OPTIONS);
+  });
+
+  it('duplicates the active preset under its suggested name', async () => {
+    renderTab({ presets: editHelpPrompt(withMine(), 'mine', 'answer', 'My own text.') });
+    await userEvent.setup().click(headerButton('Duplicate'));
+    expect(presetSelect()).toHaveTextContent('Mine (copy)');
+    expect(texts().answer).toBe('My own text.');
   });
 });
 

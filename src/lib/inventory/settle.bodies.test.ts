@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { scriptCalls } from '@/lib/inventory/scriptCalls';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { bodyPicksInPlay } from './settle';
@@ -128,6 +129,13 @@ describe("a script chain's Body line", () => {
     expect(landed.bodyLog).toEqual(['Body: Wolf. Unequipped Helm']);
     expect(landed.events).toEqual([]);
     expect(landed.bodyUnequipped).toBe(0);
+  });
+
+  it('names the item under its owner when the Body ends unchanged', () => {
+    const { instances } = wear(start(), rex, 'sword');
+    const off = instances.map(({ equipped: _on, ...instance }) => instance);
+    const landed = landing(off, 'humanoid', instances);
+    expect(landed.bodyLog).toEqual(["Rex's Body: Humanoid. Unequipped Sword"]);
   });
 
   it('leaves out an instance the chain equipped again', () => {
@@ -402,7 +410,7 @@ describe('Body Modifiers from items and Effects', () => {
     return { ...settled, ledger: settled.ledger };
   };
   const rexTraitsOn = (play: Play, ids: string[]): Settled => settleAt({ ...play, traits: { ...play.traits, ownedTraits: { rex: { chosen: ids } } } }, 0);
-  const hexRex = (play: Play, now: number): Settled => settleAt(play, now, { effectWrites: [{ kind: 'apply', effectId: 'shrinkHex', holder: rex }] });
+  const hexRex = (play: Play, now: number): Settled => settleAt(play, now, { calls: scriptCalls([], [{ kind: 'apply', effectId: 'shrinkHex', holder: rex }]) });
   /** The turn's expiry at `now`, then the settle that follows it, as a commit runs them. */
   const expireAt = (play: Play, now: number): Settled => {
     const expiry = settleModifiers({ ledger: play.modifiers, entityStats: play.traits.entityStats ?? {}, now, expire: true }, { effects: [shrinkHex], items: moreItems }, () => []);
@@ -461,6 +469,12 @@ describe('Body Modifiers from items and Effects', () => {
     expect(expireAt(drunk, 2).bodyLog).toEqual(['Body: Humanoid']);
   });
 
+  it('writes no base Body from a used item’s equipped row', () => {
+    const used = use(gain(start(), 'catHood', rex), 'catHood', rex, 0);
+    expect(used.bodies.base?.rex).toBeUndefined();
+    expect(used.bodyLog).toEqual([]);
+  });
+
   it('writes the base Body for good from an Instant After Use row, under any Body Modifier in force', () => {
     const owned = gain(start(), 'wolfElixir', rex);
     const drunk = use(owned, 'wolfElixir', rex, 0);
@@ -473,10 +487,20 @@ describe('Body Modifiers from items and Effects', () => {
   });
 
   it('writes the base Body for good from an Effect applied as Instant, keeping no copy', () => {
-    const cursed = settleAt(start(), 0, { effectWrites: [{ kind: 'apply', effectId: 'shrinkHex', holder: rex, duration: { kind: 'instant' } }] });
+    const cursed = settleAt(start(), 0, { calls: scriptCalls([], [{ kind: 'apply', effectId: 'shrinkHex', holder: rex, duration: { kind: 'instant' } }]) });
     expect(cursed.bodyLog).toEqual(["Rex's Body: Tiny"]);
     expect(cursed.bodies.base).toEqual({ rex: sets('tiny').pick });
     expect(cursed.modifiers).toEqual({});
+  });
+
+  it('keeps an earlier Body through an Instant Effect that sets none', () => {
+    const calls = scriptCalls([], [
+      { kind: 'apply', effectId: 'shrinkHex', holder: rex, duration: { kind: 'instant' } },
+      { kind: 'apply', effectId: 'sting', holder: rex, duration: { kind: 'instant' } },
+    ]);
+    const sting: Effect = { id: 'sting', name: 'Sting', description: '', duration: { kind: 'instant' }, modifiers: [] };
+    const settled = settleInventory({ ...start(), bodies: {}, now: 0, calls }, { ...world(), effects: [shrinkHex, sting] });
+    expect(settled.bodies.base).toEqual({ rex: sets('tiny').pick });
   });
 
   it('reads as locked to a script while an item holds the Body', () => {

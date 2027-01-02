@@ -2,7 +2,7 @@ import { useRef, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { formatList } from '@/i18n/formatLocale';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorldStore, useWorldActions } from '@/contexts/authoredWorldStore';
 import { blobHash } from '@/lib/blobHash';
 import { applyImageOptimize, type OptimizeMode } from '@/lib/imageOptim';
 import { toastError } from '@/lib/linkToast';
@@ -17,7 +17,7 @@ import { useMountedRef } from '@/lib/useMountedRef';
 import { defaultVrmName, vrmDisplayName } from '@/lib/worldVrmStore';
 import { readVrmMeta } from '@/lib/vrmMeta';
 import type { MediaList } from '@/types';
-import { useAvatarStore } from './AvatarStore';
+import { useAvatarAdd } from './AvatarStore';
 import { useMediaStep } from './useMediaItemActions';
 
 // eslint-disable-next-line no-restricted-syntax -- file-picker accept pattern (MIME types, extensions), not text
@@ -32,14 +32,13 @@ const isAvatarFile = (file: File) => /\.(vrm|glb)$/i.test(file.name);
  */
 export function useImportMedia(onSelect: (id: string) => void) {
   const { t } = useTranslation('editor');
-  const { worldOverview, addMedia } = useGameData();
-  const { add: addAvatar } = useAvatarStore();
+  const world = useAuthoredWorldStore();
+  const { addMedia } = useWorldActions();
+  const addAvatar = useAvatarAdd();
   const step = useMediaStep();
   const mounted = useMountedRef();
   const { promptImagesBatch, dialog } = useDownscalePrompt();
   const ref = useRef<HTMLInputElement>(null);
-  const listRef = useRef(worldOverview.mediaList);
-  listRef.current = worldOverview.mediaList;
 
   const take = async (files: File[]) => {
     // A .glb is an Avatar only when it carries VRM data; a plain 3D model has no place in the list (Q8).
@@ -53,7 +52,7 @@ export function useImportMedia(onSelect: (id: string) => void) {
     const media = files.filter((f) => !isAvatarFile(f) && /^(image|audio)\//.test(f.type));
     const read = await Promise.all(media.map(readMediaFile));
     // An image the list already holds is reused as is, so only new ones meet the downscale prompt.
-    const held = new Set(fileEntries(listRef.current).filter((e) => e.kind === 'image').map((e) => mediaContentKey(e.data)));
+    const held = new Set(fileEntries(world.get('worldOverview').mediaList).filter((e) => e.kind === 'image').map((e) => mediaContentKey(e.data)));
     const fresh = (f: { type: string; data: string }) => f.type.startsWith('image/') && !held.has(mediaContentKey(f.data));
     const imageUrls = read.filter(fresh).map((f) => f.data);
     const mode: OptimizeMode = imageUrls.length ? await promptImagesBatch(imageUrls, UNUSED_IMAGE_CAP) : 'off';
@@ -63,7 +62,7 @@ export function useImportMedia(onSelect: (id: string) => void) {
     const vrms = await Promise.all(avatars.map(async (file) => ({ file, data: await readMediaFile(file), hash: await blobHash(file) })));
     if (!mounted.current) return;
 
-    const before: MediaList = listRef.current ?? {};
+    const before: MediaList = world.get('worldOverview').mediaList ?? {};
     let list = before;
     const ids: string[] = [];
     for (const f of placed) {

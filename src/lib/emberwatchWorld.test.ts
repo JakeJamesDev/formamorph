@@ -441,7 +441,7 @@ describe('the Emberwatch items', () => {
     });
   });
 
-  it('points every effect, requirement, slot and placement at something the world has', () => {
+  it('points every effect, Condition, slot and placement at something the world has', () => {
     const slotIds = new Set((world.slots ?? []).map((slot) => slot.id));
     const statIds = new Set(world.stats.map((stat) => stat.id));
     const traitIds = new Set(world.traits.map((trait) => trait.id));
@@ -453,7 +453,7 @@ describe('the Emberwatch items', () => {
         if (row.kind === 'trait') expect(traitIds).toContain(row.traitId);
         if (row.kind === 'effect') expect((world.effects ?? []).map((effect) => effect.id)).toContain(row.effectId);
       }
-      for (const row of item.equipRequires) for (const condition of row.all) expect(traitIds).toContain(condition.id);
+      for (const requirement of item.equipRequires) for (const condition of requirement.all) expect(traitIds).toContain(condition.id);
     }
     const placed = new Set([...world.entities, ...world.locations].map((owner) => owner.id));
     for (const placement of world.placements ?? []) {

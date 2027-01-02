@@ -1,12 +1,12 @@
-import type { Entity, ChatMessage, AIRequestType, SceneEntity } from "@/types";
-import { renderPromptTemplate } from "./promptTemplate";
-import { layerValues, type TokenValues } from "./promptValues";
-import { collectCharacterDiary } from "./turnDigest";
-import type { TurnTextEdits } from "./turnTextEdits";
-import { selectDiary, type DiarySelection } from "./semanticDiary";
-import { sameCharacterName, matchNames, findEntityNames, stripQuotedSpeech, distinctiveWords } from "./entityMatch";
+import type { Entity, SceneEntity } from "@/types";
+import type { TokenValues } from "./promptValues";
+import {
+  CHARACTER_DIARY_CHIP, CHARACTER_IDENTITY_CHIP, CHARACTER_STANCE_CHIP, CHARACTER_STATS_CHIP, DIRECTOR_SCENE_CHIP,
+  INTENTIONS_CHIP, LAST_NARRATION_CHIP, OTHERS_PRESENT_CHIP, RECAP_CHIP, SKILLS_CHIP,
+} from "./promptVariables";
+import { sameCharacterName, matchNames, stripQuotedSpeech, distinctiveWords } from "./entityMatch";
+import { castNamesIn, formsOf } from "./castNames";
 import { escapeRegExp } from "./utils";
-import { NONE_PLACEHOLDER } from "./promptFallbacks";
 
 /** One entry in the director's cast: a name plus their placement/action, if the director gave one.
  *  `isPlayer` marks the player character — listed for scene grounding, never given a motivation pass.
@@ -234,14 +234,16 @@ export function buildSceneList(args: {
   entities: Entity[];
   narrationSoFar: string;
   priorNarration: string;
+  /** Characters the turn renamed, as they read before: the narration can use those names, and one read before is revealed. */
+  former?: readonly Entity[];
   /** The list on screen, for the no-planner parse to add to. */
   previous?: SceneEntity[];
 }): SceneEntity[] {
-  const { cast, entities, narrationSoFar, priorNarration, previous = [] } = args;
+  const { cast, entities, former, narrationSoFar, priorNarration, previous = [] } = args;
   if (!cast) {
     // A partial parse only adds to the list; the end-of-narration read removes who left.
     const kept = new Set(previous.map((se) => se.name.toLowerCase()));
-    const found = findEntityNames(stripQuotedSpeech(narrationSoFar), entities).filter((name) => !kept.has(name.toLowerCase()));
+    const found = castNamesIn(stripQuotedSpeech(narrationSoFar), entities, former).filter((name) => !kept.has(name.toLowerCase()));
     return [...previous, ...found.map((name) => ({ name, revealed: true }))];
   }
   const revealedIn = `${priorNarration}\n${narrationSoFar}`;
@@ -257,7 +259,7 @@ export function buildSceneList(args: {
     out.push({
       name,
       ...(member.alias ? { alias: member.alias } : {}),
-      revealed: matchNames(revealedIn, [name]).length > 0,
+      revealed: matchNames(revealedIn, formsOf(name, entities, former)).length > 0,
     });
   }
   return out;
@@ -336,74 +338,72 @@ export function matchCastToEntities(
 }
 
 const entityBlurb = (entity: Entity): string =>
-  entity.aiSummary?.trim() || entity.aiDescription?.trim() || "";
+  entity.aiSummary?.trim() || entity.aiDescription?.trim() || "(no description provided)";
+
+/** What the Planning user message's chips hold. */
+export const planningMessageValues = (args: { recap: string; lastNarration: string; action: string; skills: string }): TokenValues => ({
+  [RECAP_CHIP]: args.recap,
+  [LAST_NARRATION_CHIP]: args.lastNarration,
+  '<PLAYER ACTION>': args.action,
+  [SKILLS_CHIP]: args.skills,
+});
 
 /**
- * Build the user message for one character's motivation pass (entity vs. ad-hoc identity line). `stats` is a
- * defined character's own stats field, rendered as the Entities chip renders it; it follows the background.
+ * What the Character user message's chips hold. `stats` is a defined character's own stats field, as the Entities
+ * chip renders it. A piece with no data is blank, so its placement goes with it.
  */
-export function buildCharacterUserMessage(args: {
+export function characterMessageValues(args: {
   character: ChosenCharacter;
   stats?: string;
   scene: string;
   action: string;
   diary?: string[];
-  recap?: string;
-}): string {
-  const { character, stats, scene, action, diary, recap } = args;
-  // The blurb is a general baseline, not this turn's pose — framed so a static description doesn't
-  // re-anchor the character to its opening stance every turn (the recap/scene carry the live situation).
-  const statsField = stats?.trim() ? `\n${stats.trimEnd()}` : "";
-  const identity = character.entity
-    ? `You are ${character.name}.\nMy background (who I am in general, not this exact moment): ${entityBlurb(character.entity) || "(no description provided)"}${statsField}`
-    : `You are ${character.name}.\n(Introduced by the director and not a predefined character — portray yourself as a fitting minor presence.)`;
-
-  const diaryBlock = diary && diary.length
-    ? `\n\nMy diary so far (my own private memories, oldest first — stay consistent with them):\n${diary.map((d) => `- ${d}`).join("\n")}`
-    : "";
-  const recapBlock = recap && recap.trim()
-    ? `\n\nWhat just happened (here "you" / "your" means the player character, not me):\n${recap.trim()}`
-    : "";
-  const stanceLine = character.stance ? `\n\nWhere I am now: ${character.stance}` : "";
-  const sceneLine = scene ? `\n\nScene right now: ${scene}` : "";
-  return `${identity}${diaryBlock}${recapBlock}${stanceLine}${sceneLine}\n\nThe player's latest action (their own words — any "I" / "me" / "my" here is the player character, not me): ${action}\n\nAs ${character.name}, from where I stand in this scene, state in the first person what I want and what I do now.`;
+  lastNarration?: string;
+  skills?: string;
+}): TokenValues {
+  const { character: { name, stance, entity }, stats, scene, action, diary, lastNarration, skills } = args;
+  return {
+    '<CHARACTER NAME>': name,
+    // The blurb is a general baseline, not this turn's pose — framed so a static description doesn't
+    // re-anchor the character to its opening stance every turn (the narration and scene carry the live situation).
+    [CHARACTER_IDENTITY_CHIP]: entity
+      ? `You are ${name}.\nMy background (who I am in general, not this exact moment): ${entityBlurb(entity)}`
+      : `You are ${name}.\n(Introduced by the director and not a predefined character — portray yourself as a fitting minor presence.)`,
+    [CHARACTER_STATS_CHIP]: entity ? (stats ?? "").trimEnd() : "",
+    [CHARACTER_DIARY_CHIP]: (diary ?? []).map((entry) => `- ${entry}`).join("\n"),
+    [LAST_NARRATION_CHIP]: (lastNarration ?? "").trim(),
+    [CHARACTER_STANCE_CHIP]: stance ?? "",
+    [DIRECTOR_SCENE_CHIP]: scene,
+    '<PLAYER ACTION>': action,
+    [SKILLS_CHIP]: skills ?? "",
+  };
 }
 
-/** Build the user message for one character's diary pass: their identity plus the turn narration to
- *  record from their point of view. `entity` is the matched defined entity (undefined for ad-hoc). */
-export function buildDiaryUserMessage(args: {
-  name: string;
-  entity?: Entity;
-  narration: string;
-}): string {
-  const { name, entity, narration } = args;
-  const identity = entity
-    ? `You are ${name}.\nWho you are: ${entityBlurb(entity) || "(no description provided)"}`
-    : `You are ${name}.`;
-  return `${identity}\n\nAccount of what just happened (in it, "you" means the player character, not you - you appear as ${name}):\n${narration}\n\nAs ${name}, write my own diary entry now - one or two sentences, first person ("I" = ${name}).`;
-}
+/** What the Diary user message's chips hold: who writes, and the turn they write about. `entity` is the matched
+ *  defined entity (undefined for ad-hoc). */
+export const diaryMessageValues = ({ name, entity, narration }: { name: string; entity?: Entity; narration: string }): TokenValues => ({
+  '<CHARACTER NAME>': name,
+  [CHARACTER_IDENTITY_CHIP]: entity ? `You are ${name}.\nWho you are: ${entityBlurb(entity)}` : `You are ${name}.`,
+  '<NARRATION>': narration,
+});
 
-/** Build the user message for the storyboard (merge) pass: the recent-story recap, the director's
- *  scene staging, the per-character intents, and any overflow names beyond the cap. */
-export function buildStoryboardUserMessage(args: {
-  recap: string;
+/** What the Storyboard user message's chips hold: the last narration, the director's scene, the per-character
+ *  intents, and any overflow names beyond the cap. */
+export const storyboardMessageValues = (args: {
+  lastNarration: string;
   scene: string;
   intents: { name: string; text: string }[];
   overflow: string[];
   action: string;
-}): string {
-  const { recap, scene, intents, overflow, action } = args;
-  const parts: string[] = [];
-  if (recap) parts.push(`What just happened:\n${recap}`);
-  if (scene) parts.push(`Scene: ${scene}`);
-  if (intents.length) {
-    parts.push(`Character intentions:\n${intents.map((i) => `- ${i.name}: ${i.text}`).join("\n")}`);
-  }
-  if (overflow.length) parts.push(`Also present: ${overflow.join(", ")}`);
-  parts.push(`The player's latest action: ${action}`);
-  parts.push("Reconcile these into the turn plan now.");
-  return parts.join("\n\n");
-}
+  skills?: string;
+}): TokenValues => ({
+  [LAST_NARRATION_CHIP]: args.lastNarration,
+  [DIRECTOR_SCENE_CHIP]: args.scene,
+  [INTENTIONS_CHIP]: args.intents.map((i) => `- ${i.name}: ${i.text}`).join("\n"),
+  [OTHERS_PRESENT_CHIP]: args.overflow.join(", "),
+  '<PLAYER ACTION>': args.action,
+  [SKILLS_CHIP]: args.skills ?? "",
+});
 
 /** Assemble the staged plan injected into the narration: the director's scene staging + the cast's
  *  current stances (grounding) ahead of the storyboard beats. Blank sections are omitted. */
@@ -423,123 +423,4 @@ export function buildStagedPlan(args: {
   }
   if (beats.trim()) parts.push(`What happens:\n${beats.trim()}`);
   return parts.join("\n\n");
-}
-
-/** The AI-request callback the staged pipeline drives (a subset of the Request Transport's request). */
-export type StagedRequestFn = (
-  systemPrompt: string,
-  messages: ChatMessage[],
-  requestType: AIRequestType,
-  maxTokens: number | null,
-  signal?: AbortSignal,
-) => Promise<string>;
-
-/** The output of one staged-planning run: the injectable plan plus the cast names to confirm against
- *  the narration afterward. */
-export interface StagedPlanningResult {
-  /** The assembled plan to inject into the narration ("" when the run was aborted). */
-  turnPlan: string;
-  /** Defined entities the director cast (loose narration match). */
-  directorCandidates: string[];
-  /** Ad-hoc names the director invented (strict narration match). */
-  adHocCandidates: string[];
-  /** The turn's NPC cast (player excluded), with aliases — drives the live scene list via buildSceneList. */
-  cast: DirectorCastMember[];
-}
-
-/**
- * Run the staged planning pipeline for one turn: director (scene + cast) → one motivation pass per
- * chosen character (sequential, capped) → storyboarder. Returns the plan plus the cast names to
- * confirm against the narration afterward. On abort it returns early with an empty plan; the caller
- * should re-check `signal.aborted` and bail. `request` sends through the Request Transport, injected so this
- * stays pure/testable.
- */
-export async function runStagedPlanning(ctx: {
-  action: string;
-  stageValues: TokenValues;
-  lastStory: string;
-  entities: Entity[];
-  presentEntityIds: string[];
-  /** The persona's name and aliases — used to recognize the player when the director names them instead of labeling. */
-  playerNames: string[];
-  characterDiaries: boolean;
-  /** Run the per-character motivation passes concurrently (they're independent) instead of one at a time. */
-  concurrentCharacters: boolean;
-  fullMessageHistory: ChatMessage[];
-  /** The player's changes to diary entries, applied as each character reads its diary. */
-  turnTextEdits: TurnTextEdits | undefined;
-  /** How much of its diary each character reads. */
-  diarySelection: DiarySelection;
-  caps: { director: number; character: number; storyboard: number };
-  /** Max characters sent to the per-character pass (overflow goes to the storyboard). Infinity = unbounded. */
-  activeCharacterCap: number;
-  /** The (user-editable) staged-stage prompts, seeded from the defaults in GamePrompts. */
-  directorPrompt: string;
-  directorUserPrompt: string;
-  characterPrompt: string;
-  storyboardPrompt: string;
-  request: StagedRequestFn;
-  signal: AbortSignal;
-}): Promise<StagedPlanningResult> {
-  const {
-    action, stageValues, lastStory, entities, presentEntityIds, playerNames, characterDiaries,
-    concurrentCharacters, fullMessageHistory, diarySelection, caps, activeCharacterCap,
-    directorPrompt, directorUserPrompt, characterPrompt, storyboardPrompt, request, signal,
-    turnTextEdits,
-  } = ctx;
-
-  // 1) Director: who is in the scene and what carries over.
-  const directorOut = await request(
-    renderPromptTemplate(directorPrompt, stageValues),
-    [{ role: "user", content: renderPromptTemplate(directorUserPrompt, { "<NARRATION>": lastStory || NONE_PLACEHOLDER, "<PLAYER ACTION>": action }) }],
-    "director", caps.director, signal,
-  );
-  if (signal.aborted) return { turnPlan: "", directorCandidates: [], adHocCandidates: [], cast: [] };
-  const { scene, cast } = parseDirectorCast(directorOut || "");
-  const { flaggedCast, npcCast, directorCandidates, adHocCandidates } = classifyCast(cast, entities, playerNames);
-
-  if (npcCast.length === 0) {
-    // No one to reconcile — skip the character + storyboard passes (they'd only invent filler).
-    return { turnPlan: buildStagedPlan({ scene, stances: flaggedCast, beats: "" }), directorCandidates, adHocCandidates, cast: npcCast };
-  }
-
-  const presentEntities = entities.filter((e) => presentEntityIds.includes(e.id));
-  const { chosen, overflow } = matchCastToEntities(npcCast, presentEntities, activeCharacterCap);
-
-  // 2) One motivation pass per chosen character. They're independent, so run concurrently when enabled (the
-  // debug capture correlates each request to its response by id, so parallel same-type "character" calls
-  // stay correctly paired). Intents keep cast order either way, which the storyboard message relies on.
-  const runCharacter = (member: (typeof chosen)[number]) => {
-    // Feed the character its own diary as private memory (Slice B) — only when enabled.
-    const diary = characterDiaries
-      ? selectDiary(collectCharacterDiary(fullMessageHistory, member.name, -1, turnTextEdits), diarySelection)
-      : [];
-    return request(
-      renderPromptTemplate(characterPrompt, layerValues(stageValues, { "<CHARACTER NAME>": member.name })),
-      [{ role: "user", content: buildCharacterUserMessage({ character: member, scene, action, diary, recap: lastStory }) }],
-      "character", caps.character, signal,
-    );
-  };
-  let intents: { name: string; text: string }[] = [];
-  if (concurrentCharacters) {
-    const texts = await Promise.all(chosen.map(runCharacter));
-    if (signal.aborted) return { turnPlan: "", directorCandidates, adHocCandidates, cast: npcCast };
-    intents = chosen.map((member, i) => ({ name: member.name, text: texts[i] })).filter((intent) => intent.text);
-  } else {
-    for (const member of chosen) {
-      const text = await runCharacter(member);
-      if (signal.aborted) return { turnPlan: "", directorCandidates, adHocCandidates, cast: npcCast };
-      if (text) intents.push({ name: member.name, text });
-    }
-  }
-
-  // 3) Storyboarder: consolidate the cast + intentions into this turn's plan.
-  const plan = await request(
-    renderPromptTemplate(storyboardPrompt, stageValues),
-    [{ role: "user", content: buildStoryboardUserMessage({ recap: lastStory, scene, intents, overflow, action }) }],
-    "storyboard", caps.storyboard, signal,
-  );
-  if (signal.aborted) return { turnPlan: "", directorCandidates, adHocCandidates, cast: npcCast };
-  // Ground the narration in the director's scene + cast stances alongside the storyboard beats.
-  return { turnPlan: buildStagedPlan({ scene, stances: flaggedCast, beats: plan || "" }), directorCandidates, adHocCandidates, cast: npcCast };
 }

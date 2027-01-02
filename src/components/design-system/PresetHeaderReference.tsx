@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { PresetHeader } from '@/components/presetHeader/PresetHeader';
 import { EndpointReachabilityView } from '@/components/modals/EndpointReachabilityBadge';
+import { PromptOptionsReset } from '@/components/prompt/PromptOptionsReset';
 import { PromptResetCompare } from '@/components/prompt/PromptResetCompare';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -79,6 +80,7 @@ export function PresetHeaderReference() {
   const [single, setSingle] = useState(EDITED_TEXT);
   const [first, setFirst] = useState(EDITED_TEXT);
   const [second, setSecond] = useState(DEFAULT_TEXT);
+  const [optionsChanged, setOptionsChanged] = useState(true);
 
   const ran = (action: string) => () => setStatus(`Ran ${action} on the local sample.`);
   const confirmed = (action: string, description: string) => ({ run: ran(action), description });
@@ -88,7 +90,7 @@ export function PresetHeaderReference() {
     import: ran('Import'),
     export: ran('Export'),
     publish: ran('Publish'),
-    reset: confirmed('Reset', 'Reset every prompt in the "Mine" preset to its default value? This can\'t be undone.'),
+    reset: confirmed('Reset', 'Reset every prompt and option in the "Mine" preset to its default value? This can\'t be undone.'),
     delete: confirmed('Delete', 'Delete the "Mine" preset? This can\'t be undone.'),
   };
   const endpoint: PresetHeaderHandlers = {
@@ -199,6 +201,10 @@ export function PresetHeaderReference() {
                   <Textarea aria-label={label} rows={2} value={value} onChange={(event) => set(event.target.value)} />
                 </div>
               ))}
+            </SampleCard>
+            <SampleCard label="Prompt Options" title="Prompt Options, Modal Footer" className="gap-3">
+              <PromptOptionsReset name="Narration" disabled={!optionsChanged} onReset={() => setOptionsChanged(false)} />
+              <Meta>Sits at the right edge with no Compare, stays disabled while every shown row has its default, and hides on a built-in preset</Meta>
             </SampleCard>
             <SampleCard label="Built-In Prompt" title="Built-In Preset, No Pair">
               <Textarea aria-label="Built-In Narration Prompt" rows={3} value={DEFAULT_TEXT} readOnly />

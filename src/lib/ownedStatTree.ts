@@ -14,7 +14,9 @@ import {
   entityStatRows, resolvedEntityStatTree, statHeldReason, statOriginalOf, type LinkedStatRow,
 } from './statLinks';
 import { blueprintsSubtreeIds } from './blueprintGroups';
-import { brokenStatReader, statReaderOutsideBlueprints, type StatReader, type StatReaderWorld } from './statMoveReaders';
+import {
+  brokenStatCondition, brokenStatReader, statReaderOutsideBlueprints, type StatGateWorld, type StatReader, type StatReaderWorld,
+} from './statMoveReaders';
 import { randomUUID } from './uuid';
 
 export type FlatStatRow = FlatTreeNode<StatGroup, Stat>;
@@ -140,12 +142,14 @@ export interface OwnedStatDropOptions {
   createLinks?: boolean;
   emptySystemNodes?: boolean;
   newLinkId?: () => string;
+  /** The rest of the world a moved stat is read in. Absent, only the stat, trait and entity lists hold readers. */
+  readerWorld?: Omit<StatGateWorld, 'traits' | 'traitGroups' | 'stats' | 'statGroups' | 'entities'>;
 }
 
 /**
  * Resolve a drag in the one tree. A Blueprint row dropped into an entity links it there, refused as Link Stat
  * refuses. A stat or group may change owner and keeps every id, refused when its destination already holds an id
- * it brings, or when a trait row or stat code reads one of its stats where it was. A link stays inside entities.
+ * it brings, or when a trait row, stat code or a Condition reads one of its stats where it was. A link stays inside entities.
  * An entity node moves like a group, among world items only, and the Custom Persona entity's node at the top
  * level only. `rowIds` maps the dragged row's old id to its new one. Null = nothing to write.
  */
@@ -159,11 +163,27 @@ export function applyOwnedStatDrop(
     collapsedIds, activeId, overId, dragOffset, indentationWidth,
   );
   if (drop?.kind !== 'moved') return drop;
-  return {
-    kind: 'moved',
+  const moved = {
+    kind: 'moved' as const,
     ...(drop.world ? { world: { stats: drop.world.leaves, groups: drop.world.groups } } : {}),
     entities: drop.entities,
     rowIds: new Map([[activeId, drop.rowId]]),
+  };
+  const before = {
+    ...options.readerWorld, traits: [...world.traits], traitGroups: [...world.traitGroups], entities: [...world.entities],
+    stats: [...world.stats], statGroups: [...world.statGroups],
+  };
+  const after = {
+    ...before,
+    ...(moved.world ? { stats: moved.world.stats, statGroups: moved.world.groups } : {}),
+    entities: world.entities.map((e) => moved.entities.find((changed) => changed.id === e.id) ?? e),
+  };
+  const read = brokenStatCondition(before, after);
+  if (!read) return moved;
+  const { name, owner, joinsBlueprints, reader } = read;
+  return {
+    kind: 'refused',
+    refusal: joinsBlueprints ? { reason: 'into-blueprints', name, reader } : { reason: 'read', name, owner, reader },
   };
 }
 
@@ -177,7 +197,7 @@ const refused = (refusal: StatDropRefusal): StatDrop => ({ kind: 'refused', refu
  * a reader it leaves behind. Stats are stored in tree order.
  */
 export function statDropRules(
-  world: StatReaderWorld, { createLinks = true, newLinkId = randomUUID }: Omit<OwnedStatDropOptions, 'emptySystemNodes'> = {},
+  world: StatReaderWorld, { createLinks = true, newLinkId = randomUUID }: Omit<OwnedStatDropOptions, 'emptySystemNodes' | 'readerWorld'> = {},
 ): OwnerTreeDropRules<StatGroup, Stat, StatLink, StatLinkRow, StatDropRefusal> {
   const { entities } = world;
   const entityById = new Map(entities.map((e) => [e.id, e]));

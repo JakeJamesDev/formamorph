@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import {
   buildEntityTree, flattenEntityTree, removeChildrenOf, getEntityDropProjection, applyEntityDrop,
   type FlatEntityNode,
@@ -26,7 +26,10 @@ const EntityTree = ({ selectedId, onSelect, onDuplicate, pendingLinks, collapse 
   /** The host's collapsed groups, which outlive the tree. */
   collapse?: TreeCollapse;
 }) => {
-  const { entities, entityGroups, setEntities, setEntityGroups, placeholders } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { setEntities, setEntityGroups } = useWorldActions();
   const { advanced } = useEditorMode();
   const { ask: askRemoveEntity, dialog: removeEntityDialog } = useRemoveEntity();
 

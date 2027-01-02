@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRecapUserPrompt, planDirective } from '@/components/game/GamePrompts';
+import { defaultRecapUserPrompt } from '@/components/game/GamePrompts';
+import { planDirective } from './sent-prompts';
 import {
   blindItems, capturedEntityBlocks, CONTROL_TOKENS, dropPlanDirective, joinLabels, missCause, notHereErrors, notHereNames, ownEntry, promptEntries, rankCosines, recoverState,
   SELECTED_TOKENS, shuffled, spliceControl, starCases, spliceSelected, splitBlocks, TEMPLATE_ORDER, withoutRuntimeFields, withRecall, withRuntimeFields,

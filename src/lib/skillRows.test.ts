@@ -3,7 +3,7 @@ import { scoped } from '@/lib/scope';
 import type { GateInput } from '@/lib/traitGates';
 import { seedStatBases } from '@/lib/traitRuntime';
 import type { SlotOwner } from '@/lib/bodies';
-import type { EntityStatValues, PlayerStat, Skill, Trait, TraitRequirement } from '@/types';
+import type { EntityStatValues, PlayerStat, Skill, Trait, Condition } from '@/types';
 import { skillRows, type SkillRowOptions } from './skillRows';
 import type { SkillPlay } from './skillUse';
 
@@ -33,8 +33,8 @@ const rowOf = (one: Skill, over: Partial<SkillPlay> = {}, options: Partial<Skill
   skillRows(YOU, play(one, over), { ...OPTIONS, ...options })[0];
 
 const costing = (statId: string, amount = 5) => skill({ cost: { statId, amount } });
-const needs = (...all: TraitRequirement[]) => skill({ requires: [{ all }] });
-const needsTrait = (id: string, name: string): TraitRequirement => ({ kind: 'trait', id, name });
+const needs = (...all: Condition[]) => skill({ requires: [{ all }] });
+const needsTrait = (id: string, name: string): Condition => ({ kind: 'trait', id, name });
 
 describe('a Skill row never names a hidden stat', () => {
   it('names a visible stat in the cost and in the refusal', () => {
@@ -66,7 +66,7 @@ describe('a Condition reason', () => {
   });
 
   it('names no hidden stat the user lacks', () => {
-    const doom: TraitRequirement = { kind: 'stat', id: 'doom', name: 'Doom', operator: '>=', value: 1, unit: 'raw' };
+    const doom: Condition = { kind: 'stat', id: 'doom', name: 'Doom', operator: '>=', value: 1, unit: 'raw' };
     expect(rowOf(needs(doom)).reason).toBe('Requirements not met');
   });
 

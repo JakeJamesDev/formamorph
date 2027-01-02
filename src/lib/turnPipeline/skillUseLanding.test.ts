@@ -1,9 +1,13 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import { createPlayReads, type PlayState, type PlayWorld } from '@/lib/playReads';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import type { FoundSkillUse } from '@/lib/skillPass';
+import { withoutRepeats } from '@/lib/skillRepeats';
 import { resolveSkillUse } from '@/lib/skillUse';
 import { actionTotals } from '@/lib/statCodeTurn';
+import type { StatResponse } from '@/lib/statRequest';
+import type { StatGatesOff } from '@/lib/traitEffects';
 import { seedStatBases } from '@/lib/traitRuntime';
 import { stat } from '@/test/scriptLandingFixture';
 import type { Effect, Entity, GameLocation, PersonaRef, Skill, TurnSkillUse } from '@/types';
@@ -34,11 +38,11 @@ const blessed: Effect = {
 };
 const person = (id: string, name: string, over: Partial<Entity> = {}): Entity => ({ id, name, traits: [], ...over });
 
-function setup({ skills = [mend, ward, gust], state = {}, entities }: { skills?: Skill[]; state?: Partial<PlaythroughState>; entities?: Entity[] } = {}) {
+function setup({ skills = [mend, ward, gust], state = {}, entities, effect = blessed }: { skills?: Skill[]; state?: Partial<PlaythroughState>; entities?: Entity[]; effect?: Effect } = {}) {
   const cast = entities ?? [person('aria', 'Aria', { persona: true }), person('bram', 'Bram'), person('wren', 'Wren'), person('mara', 'Mara')];
   const world: PlayWorld = {
     traits: [], traitGroups: [], locations: [dock, mill], connections: [], playEntities: cast, playStats: [], statGroups: [], options: [], items: [],
-    effects: [blessed], skills, worldOverview: null, stats: [], worldPlaceholders: [], placeholderGroups: [], placeholders: [],
+    effects: [effect], skills, worldOverview: null, stats: [], worldPlaceholders: [], placeholderGroups: [], placeholders: [],
     placeholderOwners: new Map(), dictionaries: [],
   };
   const store = createPlaythroughStore({
@@ -46,6 +50,7 @@ function setup({ skills = [mend, ward, gust], state = {}, entities }: { skills?:
     entityStats: { aria: seeded(mana(6), health(5)), bram: seeded(health(4)), wren: seeded(mana(9), health(4)) }, ...state,
   });
   const readsOf = (play: PlayState) => createPlayReads(play, world, {
+    participants: () => namesAsStored,
     libraryPersona: null, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
     switches: { timeContext: false, aiClock: false, startWeatherSet: false },
   });
@@ -53,7 +58,8 @@ function setup({ skills = [mend, ward, gust], state = {}, entities }: { skills?:
   const uses = skillUsesOf(storeLandTarget(store), readsOf, world, { strangerAliases: () => store.get('strangerAliases') }, {
     log: (line) => log.push(line), systemLog: () => {}, callouts: () => {}, switchRuns: () => {},
   });
-  const land = (source: SkillUseSource) => uses.land(source, null, { ...readsOf(store.snapshot()).liveItems(), runtimeItems: [] }, actionTotals(() => {}));
+  const land = (source: SkillUseSource, sent?: StatGatesOff) =>
+    uses.land(source, null, { ...readsOf(store.snapshot()).liveItems(), runtimeItems: [] }, actionTotals(() => {}), sent);
   /** Lands what the pass found in a scene at the dock with Bram and Wren. */
   const story = (found: FoundSkillUse[], over: Partial<Extract<SkillUseSource, { found: unknown }>> = {}) => {
     const present = [{ id: 'bram', name: 'Bram' }, { id: 'wren', name: 'Wren' }];
@@ -84,7 +90,7 @@ describe('a story\'s Skill Use', () => {
     expect([t.valueOf('wren', 'mana'), t.valueOf('bram', 'health')]).toEqual([5, 4]);
     expect(result.cooldowns).toHaveLength(1);
     // The cost is all a miss moved, so it is all a stat pass cannot repeat.
-    expect(result.landed?.moves).toEqual([{ ownerId: 'wren', id: 'mana', value: -4, max: 0 }]);
+    expect(result.landed?.changes).toEqual({ moves: [{ ownerId: 'wren', id: 'mana', value: -4, max: 0 }], blocked: [] });
     expect(t.log[0]).toBe('Wren used Mend on Bram, but it missed');
   });
 
@@ -116,6 +122,45 @@ describe('a story\'s Skill Use', () => {
     const t = setup({ skills: [mend, second] });
     expect(t.story([found(YOU, mend, ['Bram']), found(YOU, second, ['Wren'])]).kept).toHaveLength(2);
     expect([t.valueOf('aria', 'mana'), t.valueOf('bram', 'health'), t.valueOf('wren', 'health')]).toEqual([0, 7, 7]);
+  });
+
+  it('stops the stat pass from landing the change of an Effect a stronger copy refused', () => {
+    const strong = { ...ward, id: 'bless', rows: [{ id: 'e', kind: 'effect', effectId: 'blessed', power: 3 }] } satisfies Skill;
+    const t = setup({ skills: [strong, ward] });
+    t.story([found(YOU, strong, [])]);
+    expect(t.valueOf('aria', 'health')).toBe(10);
+    const { landed } = t.story([found(YOU, ward, [])]);
+    expect(landed?.changes).toEqual({ moves: [], blocked: [{ ownerId: 'aria', id: 'health', facet: 'value', direction: 'raise' }] });
+    const update = (value: number) => ({ updates: [{ ownerId: 'aria', id: 'health', value, max: 0 }] }) as unknown as StatResponse;
+    expect(withoutRepeats(update(2), landed!.changes).updates).toEqual([]);
+    // A change the other way is the story's own.
+    expect(withoutRepeats(update(-2), landed!.changes).updates).toHaveLength(1);
+  });
+
+  const raise = { ownerId: 'aria', id: 'health', facet: 'value', direction: 'raise' };
+  it.each<[string, Partial<Effect>, number]>([
+    ['renewed at the same power', {}, 10],
+    ['extended at the same power', { stackMode: 'extend' }, 10],
+    ['swapped for its oldest copy at Max Copies', { stackMode: 'stack', maxCopies: 1 }, 10],
+    ['started again as its last copy runs out', {}, 12],
+  ])('stops the stat pass from landing the change of an Effect %s', (_, over, laterAt) => {
+    const t = setup({ effect: { ...blessed, ...over } });
+    // The first use moves Health itself, so its own move is what stops a repeat.
+    expect(t.story([found(YOU, ward, [])]).landed?.changes).toEqual({ moves: [{ ownerId: 'aria', id: 'health', value: 2, max: 0 }], blocked: [] });
+    t.store.set('gameTime', laterAt);
+    const { landed } = t.story([found(YOU, ward, [])]);
+    expect(t.valueOf('aria', 'health')).toBe(7);
+    expect(landed?.changes).toEqual({ moves: [], blocked: [raise] });
+  });
+
+  it('leaves a stronger renewal and a copy added below Max Copies to their own moves', () => {
+    const strong = { ...ward, id: 'bless', rows: [{ id: 'e', kind: 'effect', effectId: 'blessed', power: 2 }] } satisfies Skill;
+    const upgrade = setup({ skills: [strong, ward] });
+    upgrade.story([found(YOU, ward, [])]);
+    expect(upgrade.story([found(YOU, strong, [])]).landed?.changes.blocked).toEqual([]);
+    const stacked = setup({ effect: { ...blessed, stackMode: 'stack', maxCopies: 2 } });
+    stacked.story([found(YOU, ward, [])]);
+    expect(stacked.story([found(YOU, ward, [])]).landed?.changes).toEqual({ moves: [{ ownerId: 'aria', id: 'health', value: 2, max: 0 }], blocked: [] });
   });
 
   it('applies the Effect of a Self Skill to its user, whoever the reply names', () => {
@@ -204,6 +249,52 @@ describe('whom a Skill Use reaches', () => {
     const moved = ids(targetsOf(gust, ['Mara'], { owners, location: mill }).kept);
     expect(moved).toEqual(expect.arrayContaining(['bram', 'wren']));
     expect(moved).not.toContain('mara');
+  });
+});
+
+describe('a Skill Use whose amount reads a stat', () => {
+  /** Restores the user's Mana times 0.5 in Health, for 4 Mana. */
+  const channel: Skill = {
+    ...mend, id: 'channel', name: 'Channel',
+    rows: [{
+      id: 'r', kind: 'stat', statId: 'health', facet: 'value', amount: 0,
+      scale: { direction: 'raise', terms: [{ id: 't', of: 'user', statId: 'mana', part: 'value', multiplier: 0.5 }] },
+    }],
+  };
+  const use = (target: string): TurnSkillUse => ({ user: YOU, skillId: 'channel', targets: [at(target)], hit: true });
+
+  it('reads one starting stat for every use of a story turn', () => {
+    const t = setup({ skills: [channel] });
+    t.story([found(YOU, channel, ['Bram']), found(YOU, channel, ['Wren'])]);
+    expect([t.valueOf('bram', 'health'), t.valueOf('wren', 'health'), t.valueOf('aria', 'mana')]).toEqual([7, 7, 0]);
+  });
+
+  it('reads what the last one left for uses that land one at a time', () => {
+    const t = setup({ skills: [channel] });
+    t.land({ stored: [use('bram')] });
+    t.land({ stored: [use('wren')] });
+    expect([t.valueOf('bram', 'health'), t.valueOf('wren', 'health')]).toEqual([7, 5]);
+  });
+
+  it('reads the stat switches the turn was sent with, and the ones as they stand without them', () => {
+    const manaOff = { global: new Set<string>(), owners: { aria: new Set(['mana']) } };
+    const stored = [use('bram')];
+    const healed = (sent?: typeof manaOff) => {
+      const t = setup({ skills: [channel] });
+      t.land({ stored }, sent);
+      return t.valueOf('bram', 'health');
+    };
+    expect([healed(manaOff), healed()]).toEqual([4, 7]);
+  });
+
+  it('reads the sent switches for what a live turn found too, and for a choices rerun', () => {
+    const manaOff = { global: new Set<string>(), owners: { aria: new Set(['mana']) } };
+    const live = setup({ skills: [channel] });
+    live.land({ found: [found(YOU, channel, ['Bram'])], scene: { locationId: 'dock', present: [{ id: 'bram', name: 'Bram' }] }, location: dock, owners: [] }, manaOff);
+    expect(live.valueOf('bram', 'health')).toBe(4);
+    const t = setup({ skills: [channel] });
+    const over = t.uses.over([use('bram')], null, { ...t.readsOf(t.store.snapshot()).liveItems(), runtimeItems: [] }, { sent: manaOff });
+    expect(over?.state.entityStats?.bram[0].value).toBe(4);
   });
 });
 

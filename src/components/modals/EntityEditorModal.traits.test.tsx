@@ -65,11 +65,11 @@ describe('the library entity Traits tab', () => {
     expect(within(strip).getByRole('tab', { name: 'Modifiers' })).toBeInTheDocument();
   });
 
-  it('reads an outward requirement by its stored name, red, and offers only requirements inside the entity', async () => {
+  it('reads an outward Condition by its stored name, red, and offers only Conditions inside the entity', async () => {
     await openTraits();
     await userEvent.click(screen.getByText('Oath'));
     await userEvent.click(screen.getByRole('tab', { name: 'Availability' }));
-    const paladin = within(document.querySelector<HTMLElement>('[data-requirement-row]')!).getByRole('button', { name: 'Target: Paladin' });
+    const paladin = within(document.querySelector<HTMLElement>('[data-requirement]')!).getByRole('button', { name: 'Target: Paladin' });
     expect(paladin).toHaveAttribute('data-broken');
     // A persona Condition on the entity itself points inside it, so it reads resolved.
     expect(screen.getByRole('button', { name: 'Target: Wolf' })).not.toHaveAttribute('data-broken');

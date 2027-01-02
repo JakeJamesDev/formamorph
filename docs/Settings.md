@@ -203,17 +203,17 @@ What the AI makes each turn, and what it carries forward. Most of these settings
 
 | Mode | What it does | Cost |
 |---|---|---|
-| **Native** | Adds nothing. A reasoning model thinks as usual; other models answer at once. | One request per turn |
-| **Inline** | Reasons privately, then narrates, in the same request | One request per turn |
-| **Planning** | Plans the turn in its own request, then writes it. The most reliable mode for small models. Marked recommended. | One extra request per turn |
-| **Staged** | A director picks who is in the scene. Each staged entity plans its motivation. A storyboarder makes the plan. The best mode for a consistent cast. | Several extra requests per turn. The slowest mode. |
+| **Native** | Adds nothing. Reasoning models think as usual; others answer at once. | One request per turn |
+| **Inline** | Reasons privately, then narrates | One request per turn |
+| **Planning** | Plans the turn in its own request, then writes it. Recommended. The most reliable for small models. | One extra request per turn |
+| **Staged** | A director picks who is in the scene. Each staged entity plans its motivation. A storyboarder makes the plan. The best mode for a consistent cast. | Several extra requests. The slowest. |
 
-Turn on **Show Reasoning** to read what a mode wrote.
+Every mode sends the narration your action and its [Messages](Prompts#messages), such as Effects. **Inline** asks the AI to plan first. **Planning** and **Staged** add their plan. **Show Reasoning** shows what a mode wrote.
 
 | Setting | What it does |
 |---|---|
-| **Limit Active Characters** | **Advanced**, **Staged** only. Sets the largest number of entities the director stages each turn. Each staged entity adds its own request. With the checkbox off, the scene stages as many as it needs. |
-| **Native Reasoning** | **Advanced.** Sets whether a reasoning model thinks, and how hard. The checkbox turns reasoning off. The list sets the effort, and **Model Default** sends no hint. Every prompt set to **Global** follows this row. A model with no native reasoning shows a note here in place of the control. A model that always reasons keeps the checkbox on, with a note. **Recheck** checks the model again, here and on the **Tools** row. |
+| **Limit Active Characters** | **Advanced**, **Staged** only. Limits how many entities the director stages each turn. Each adds its own request. With it off, the scene stages as many as it needs. |
+| **Native Reasoning** | **Advanced.** The checkbox turns a model's own reasoning off. The list sets its effort, and **Model Default** sends no hint. Every prompt set to **Global** follows this row. A note replaces the control if the model can't reason. If it always reasons, the checkbox stays on, with a note. **Recheck** checks the model again, here and on the **Tools** row. |
 
 ### Tools
 
@@ -322,7 +322,7 @@ If you start a game with the card open, the card closes and the model stays on. 
 
 ### Backup
 
-**Backup & Restore** saves your worlds, saves, library entities, library dictionaries and Avatars to a file, or restores them from one. Select **Back Up** or **Restore** to open [the dialog](Saves-and-Backup#the-backup--restore-dialog) over **Settings**. **Restore** asks for the backup first: an auto backup from a list, or a file. The web version asks for a file. The row shows only on the main menu, because a restore reloads the app. See [How to Make a Backup](Saves-and-Backup#how-to-make-a-backup).
+**Backup & Restore** saves your worlds, saves, library entities, library dictionaries, Avatars, Code Templates and Mascots to a file, or restores them from one. Select **Back Up** or **Restore** to open [the dialog](Saves-and-Backup#the-backup--restore-dialog) over **Settings**. **Restore** asks for the backup first: an auto backup from a list, or a file. The web version asks for a file. The row shows only on the main menu, because a restore reloads the app. See [How to Make a Backup](Saves-and-Backup#how-to-make-a-backup).
 
 **Auto Backups Kept** shows in the desktop app and the Android app, on the main menu and in a game. It sets how many auto backups to keep, from **Off** to 7. The default is 2. A new auto backup replaces the oldest one. See [Auto Backups](Saves-and-Backup#auto-backups).
 

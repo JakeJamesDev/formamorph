@@ -44,10 +44,13 @@ const FEEDBACK_ALLOWED = [
 const FEEDBACK_REVIEWED_CONTEXTS = [
   // `createContext` and a hook only; the page supplies its own provider so a name opens `/u/<name>`.
   '@/contexts/userProfileStore',
-  // Read by `chipVocabulary` for the prompt field; with no provider it yields an empty placeholder store.
+  // Read by `chipVocabulary` for the prompt field; with no provider they yield an empty placeholder store.
   '@/contexts/PlaceholderStoreContext',
+  '@/contexts/placeholderStoreHooks',
   // Read by `chipVocabulary` too; with no provider it yields no placement letters.
   '@/contexts/PlacementLettersContext',
+  // Read by `placeholderStoreHooks`: the hooks that pick from a slice store. They hold no context and no store.
+  '@/contexts/storeSlice',
 ];
 
 /** What `site/` may reach for inside `src/`. Everything here is a leaf the game does not drag along. */
@@ -239,7 +242,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 89: `fixedEnglish`, the identity marker for text that stays English; it imports nothing.
     // 90: `ui/dialog-focus`, where the dialog wrappers return focus to their opener; it reads only `shielded-layer`.
     // 91: `i18n/siteLanguage`, the header language menu's names and pick; it reads its own siblings by relative path.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(91);
+    // 92: `featureFlags`, which `tierNames` reads; it imports nothing.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(92);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {
@@ -344,7 +348,9 @@ describe('the site entry stays out of the game bundle', () => {
     // 112: `feedbackLists` and `playerStart`, the leaves that hold the feedback lists and the Start id.
     // 113: `ui/dialog-focus`, the dialog wrappers' focus return.
     // 114: `chipFields`, the field list `entityTexts` reads.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(114);
+    // 117: `placeholderStoreHooks`, `storeSlice` and the `sliceStore` type it names, for the placeholder store's narrow reads.
+    // 118: `featureFlags`, which the report and hosted surfaces read; it imports nothing.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(118);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {
@@ -464,6 +470,8 @@ const OUTSIDE_ALLOWED = [
   'electron/formatLocaleRule.cjs',
   // The lazy community route reaches it through the settings context.
   'electron/engineDevice.cjs',
+  // The lazy community route reaches it through the library storage services.
+  'electron/playerStores.cjs',
 ];
 
 /** The shared CommonJS the catalog start reads: the pick, the generated test language and the format rule. */

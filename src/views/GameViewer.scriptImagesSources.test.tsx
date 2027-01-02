@@ -49,7 +49,7 @@ const gameplay = () => {
 };
 
 /** The AI calls the Tool once in its narration request. */
-function stubEndpoint(operations: object[] = []) {
+function stubEndpoint(operations: object[] = [], statReply = 'No changes') {
   const calls = { stats: 0 };
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: MODEL }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -67,7 +67,7 @@ function stubEndpoint(operations: object[] = []) {
     if (system.includes('inventory keeper')) return sseResponse(sseReply(JSON.stringify({ operations })));
     if (system.includes('stat tracker')) {
       calls.stats += 1;
-      return sseResponse(sseReply('No changes'));
+      return sseResponse(sseReply(statReply));
     }
     if (system.includes('player choice writer')) return sseResponse(sseReply('1. Walk on\n2. Wait'));
     return sseResponse(sseReply('The ferry bell rings twice.'));
@@ -95,10 +95,10 @@ const order = () => [...document.querySelectorAll('[data-testid="narration"], [d
 const statsButton = () => screen.getByRole('button', { name: 'Regenerate Stats' });
 const settled = () => waitFor(() => expect(statsButton()).toBeEnabled());
 
-async function playOneTurn(world: World, operations: object[] = [], answer?: string, initialTraits?: string[]) {
+async function playOneTurn(world: World, operations: object[] = [], answer?: string, initialTraits?: string[], statReply?: string) {
   renderGameViewer(withImages(world), { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } }, initialTraits });
   const box = await screen.findByPlaceholderText(/Type your action/);
-  const calls = stubEndpoint(operations);
+  const calls = stubEndpoint(operations, statReply);
   fireEvent.change(box, { target: { value: 'I ring the bell.' } });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -212,37 +212,61 @@ describe('Regenerate Stats (Q33, Q34)', () => {
     expect(await screen.findByRole('button', { name: 'Unequip Helm' })).toBeInTheDocument();
   });
 
-  describe('a switch the turn’s settle makes (Q36)', () => {
-    // Brave needs Vigor at 40; the Before box drops Vigor to 10, so the settle turns Brave off each run.
+  describe('a switch a settle makes (Q36)', () => {
+    // Brave needs Vigor at 40. Each case drops Vigor to 10, so a settle turns Brave off each run.
     const gated: Trait = { id: 'brave', name: 'Brave', modifiers: [], requires: [{ all: [{ kind: 'stat', id: 'vigor', operator: '>=', value: 40, unit: 'raw' }] }] };
     const drop: PlayerStat = { ...vigor, scripts: [{ id: 'drop', timing: 'before', code: 'return 10;' }] };
     const fades: Script = { id: 'fades', timing: 'switch', code: 'player.show("Harbor"); player.tell("Brave fades.");' };
-    const shown = [
-      { image: 'm-harbor', size: 'medium', wrap: 'block', timing: 'switch' },
-      { text: 'Brave fades.', timing: 'switch' },
+    const shown = (timing: string) => [
+      { image: 'm-harbor', size: 'medium', wrap: 'block', timing },
+      { text: 'Brave fades.', timing },
     ];
-    const switched = (over: Partial<World> = {}): World => ({ ...baseWorld(), stats: [drop], traits: [gated], scripts: [fades], ...over });
+    const switched = (over: Partial<World> = {}): World => ({ ...baseWorld(), traits: [gated], scripts: [fades], ...over });
 
-    it('replaces the switch entries with the replayed ones, once each', async () => {
-      const calls = await playOneTurn(switched(), [], undefined, ['brave']);
-      expect(entries()).toEqual(shown);
+    describe.each([
+      // The settle inside the Before chain: the switch script's tells take that Timing.
+      { by: 'a Before script’s write', timing: 'before', stats: [drop], statReply: undefined },
+      // No After the AI script, so the settle at the turn's end fires it.
+      { by: 'the AI’s stat change', timing: 'switch', stats: [vigor], statReply: 'Vigor: -40' },
+    ])('after $by', ({ timing, stats, statReply }) => {
+      it('replaces the switch entries with the replayed ones, once each', async () => {
+        const calls = await playOneTurn(switched({ stats }), [], undefined, ['brave'], statReply);
+        expect(entries()).toEqual(shown(timing));
 
-      await reroll(calls);
-      expect(entries()).toEqual(shown);
+        await reroll(calls);
+        expect(entries()).toEqual(shown(timing));
+      });
+
+      it('puts the switch entries back when the re-roll is stopped', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const ask: Script = { id: 'ask', timing: 'before', code: 'player.confirm("Ring it?");' };
+        await playOneTurn(switched({ stats, scripts: [fades, ask] }), [], 'Yes', ['brave'], statReply);
+        expect(entries()).toEqual(shown(timing));
+
+        fireEvent.click(statsButton());
+        await screen.findByRole('group', { name: 'Ring it?' });
+        expect(entries()).toEqual(shown(timing));
+        fireEvent.click(screen.getByRole('button', { name: /Stop/ }));
+        await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
+        await waitFor(() => expect(entries()).toEqual(shown(timing)));
+      });
     });
 
-    it('puts the switch entries back when the re-roll is stopped', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      const ask: Script = { id: 'ask', timing: 'before', code: 'player.confirm("Ring it?");' };
-      await playOneTurn(switched({ scripts: [fades, ask] }), [], 'Yes', ['brave']);
-      expect(entries()).toEqual(shown);
+    it('keeps the switch tag on a switch that the During AI Output landing fires', async () => {
+      const off: Script = { id: 'off', timing: 'output', code: 'traits.Brave.enabled = false;' };
+      const calls = await playOneTurn(switched({ scripts: [fades, off] }), [], undefined, ['brave']);
+      await waitFor(() => expect(entries()).toEqual(shown('switch')));
 
-      fireEvent.click(statsButton());
-      await screen.findByRole('group', { name: 'Ring it?' });
-      expect(entries()).toEqual(shown);
-      fireEvent.click(screen.getByRole('button', { name: /Stop/ }));
-      await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
-      await waitFor(() => expect(entries()).toEqual(shown));
+      await reroll(calls);
+      await waitFor(() => expect(entries()).toEqual(shown('switch')));
+    });
+
+    it('shows once a switch that an On Call Tool’s write makes, after a re-roll too', async () => {
+      const calls = await playOneTurn(switched({ tools: [fetchTool('traits.Brave.enabled = false;')] }), [], undefined, ['brave']);
+      expect(entries()).toEqual(shown('call'));
+
+      await reroll(calls);
+      expect(entries()).toEqual(shown('call'));
     });
   });
 });

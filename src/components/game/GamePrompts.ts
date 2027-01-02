@@ -62,12 +62,11 @@ export function activeCharacterGuidance(enabled: boolean, limit: number): string
 // that sentinel as the opening narration's user message — a real instruction in the high-recency slot.
 export const OPENING_SCENE_CUE = `Begin the story: write the opening scene now. Establish where the player character is and what is happening around them, then stop on a concrete image, action, or line of dialogue. Do not ask the player what to do or list options - a separate step handles that.`;
 
-// The narration request's current-turn user message (thinking-off only; other modes send the bare
-// action). The first-beat clause riding after the action does two jobs: the player's own action lands
+// The narration request's current-turn user message, in every thinking mode. The first-beat clause riding after the action does two jobs: the player's own action lands
 // as spoken words rather than a restatement, and the character answers in their own voice — the NPC half
 // is the strongest dialogue lever measured on the hold gate (cloud ~3× participation incl. the first
-// full 50-turn hold; Cydonia 50/50). The same clause stays in the system prompt's closing contract for
-// the thinking modes, and having it in both places measured identical to user-slot-only. Evidence bar:
+// full 50-turn hold; Cydonia 50/50). The same clause stays in the system prompt's closing contract,
+// and having it in both places measured identical to user-slot-only. Evidence bar:
 // action-enactment-probe.mjs. Naming quoted sentences as the shape is what carries it - asking for "the
 // actual words" was satisfied by a restatement, and saying "in quotation marks" outright measured WORSE
 // than either. Cloud at 36 runs/arm: player speaks 31→67%, NPC participation 72→75% (no cost).
@@ -80,17 +79,17 @@ The player's action is the turn's first beat, written as it happens - an action 
 
 // The OOC channel: square-bracketed text in the player's action is authorial direction, not in-fiction
 // speech. The convention is defined once in the system prompt's Guidelines; this rider re-states it in
-// the high-recency user slot ON BRACKET TURNS ONLY (composed per-turn in GameViewer, thinking-off lane),
+// the high-recency user slot ON BRACKET TURNS ONLY (composed per turn by the narration pass),
 // so bracket-free turns are byte-identical to before and there is no standing attention cost. History
 // stores the bare action, so the rider never accumulates. Editable per preset (Settings → Prompts →
 // Narration → Messages). Evidence bar: ooc-probe.mjs.
 export const defaultOocDirectivePrompt = `The square-bracketed text in the action is the author directing the scene, not something the player's character says or does: make this turn go the way it directs, and keep the story's prose free of it.`;
 
-/** The line above the panel actions a turn tells the narrator, one per line under it. */
+/** The line above the panel actions a turn tells the narrator. Placement puts the Listed Actions chip under it. */
 export const defaultActionListPrompt = `Just before this action, the player character did the following. Open this turn by showing each one on the page, in this order:`;
 
 // Background framing with no request to show them; evidence bar: timed-modifier-probe.cli.ts.
-/** The line above the player's own Effects, one per line under it. */
+/** The line above the player's own Effects. Placement puts the Held Effects chip under it. */
 export const defaultEffectsPrompt = `Still acting on the player character, for when the action meets what one of them changes:`;
 
 /** True when a player action carries an OOC square-bracket directive (used to gate the rider). */
@@ -209,9 +208,8 @@ export const defaultStatPickUserPrompt = `Narration: <NARRATION>
 
 Name the stats this narration moved.`;
 
-/** The Stat Pick's reply format. The reader depends on it, so no preset edits it. */
-export const STAT_PICK_FORMAT = `
-- Reply with one JSON object. Its "stats" array holds each moved stat as its owner, a slash, and the stat's exact name. The owner is "Player Character", "Global Stats", or the In Scene character's name as the block shows it.`;
+/** The Stat Pick's reply format, which the Reply Format chip sends. It continues the prompt's last list. */
+export const STAT_PICK_FORMAT = `- Reply with one JSON object. Its "stats" array holds each moved stat as its owner, a slash, and the stat's exact name. The owner is "Player Character", "Global Stats", or the In Scene character's name as the block shows it.`;
 
 // item-pick-lik.cli.ts ranks any wording change; item-pick-probe.cli.ts confirms it sampled.
 export const defaultItemPickPrompt = `You are the item spotter for an interactive story. You read what happened this turn and name each item or sum of money the turn moved, used or changed. A later step records the details.
@@ -239,10 +237,8 @@ export const ITEM_PICK_DEEDS = [
   'uncovered',
 ] as const;
 
-/** The Item Pick's reply format. The reader depends on it, so no preset edits it. */
-export const ITEM_PICK_FORMAT = `
-
-Reply with one JSON object. Its "changes" array holds one entry per change the narration shows happening: "who" is the person, "did" is what they did, and "item" is the item, or "money". An empty array when nothing changed hands, was used, or was put on or taken off.`;
+/** The Item Pick's reply format, which the Reply Format chip sends. */
+export const ITEM_PICK_FORMAT = `Reply with one JSON object. Its "changes" array holds one entry per change the narration shows happening: "who" is the person, "did" is what they did, and "item" is the item, or "money". An empty array when nothing changed hands, was used, or was put on or taken off.`;
 
 // skill-pass-probe.cli.ts is the evidence bar for any wording change.
 export const defaultSkillUsesPrompt = `You are the skill spotter for an interactive story. A skill is a named ability that one person here owns. You read what happened this turn and name each skill that was used. A later step works out what it did. "I" in the player action and "you" in the narration are the player character.
@@ -352,7 +348,7 @@ export const defaultFocusClassifierUserPrompt = `<PLAYER ACTION|format=markdown|
 // fusion of the staged director (Scene + Cast) and storyboarder (Beats). Its job is narration-to-narration
 // continuity: carry established objects/positions forward, keep/add/drop the cast honestly, and name each
 // member so the plan's Cast can be parsed (parseDirectorCast) into the turn's scene list. Output is injected
-// as private stage directions (planDirective); the player never sees it.
+// as private stage directions (the Turn Plan Message); the player never sees it.
 export const defaultThinkingPrompt = `You are the continuity planner for an interactive story. Before the scene is written, you set the stage the narrator then plays out: who is here, exactly how they are placed, and the grounded beats - action and spoken words alike - that follow from the player's action. You never write the narration itself, and you never decide whether the player's own action succeeds - the narrator judges that.
 <WORLD DESCRIPTION|format=markdown|header="Game World">\
 <TRAITS DESCRIPTION|markdown|header="Global Traits">\
@@ -398,7 +394,7 @@ export const defaultSummaryPrompt = `You are recording what one turn of an inter
 
 // The character-diary pass: run once per participating character as turns age out, to record that
 // character's own first-person memory of the turn. Identity + narration arrive in the user message
-// (buildDiaryUserMessage); this system prompt is the generic diarist framing.
+// (defaultDiaryUserPrompt); this system prompt is the generic diarist framing.
 export const defaultDiaryPrompt = `You ARE one character in an interactive roleplay, writing a private diary. Write one or two sentences in the first person, in my own voice, then stop.
 
 ## Who is who
@@ -525,11 +521,12 @@ export const defaultWeatherUserPrompt = `<PLAYER ACTION|format=markdown|header="
 <NARRATION|format=markdown|header="What happened">
 What is the weather at the end of this passage?`;
 
-// Appended to the game-text prompt for inline thinking (thinkingMode === 'inline'). The <think>
-// block is stripped from the narration before the player sees it.
-export const INLINE_THINKING_DIRECTIVE = `
+/** The message with how each Skill would turn out. The block opens with its own instructions. */
+export const defaultSkillsMessagePrompt = '<SKILLS>';
 
-Before the narration, think privately inside a <think>...</think> block. Plan this turn as three or four terse bullets:
+// Ends the game-text request for inline thinking (thinkingMode === 'inline'). The <think>
+// block is stripped from the narration before the player sees it.
+export const defaultInlinePlanPrompt = `Before the narration, think privately inside a <think>...</think> block. Plan this turn as three or four terse bullets:
 - who is present and what each of them wants right now
 - what each of them knows, and what they do not
 - the state carried from last turn - positions, injuries, mood, anything unfinished
@@ -541,9 +538,7 @@ Keep the bullets clipped, like notes to yourself, not prose. The player never se
 // system prompt. This keeps the plan salient (recency) and leaves the authored system prompt untouched.
 // The wrapper frames the plan as stage directions to the narrator, so it reads as separate from the
 // player's action on the same turn (the player supplied only the action, not these notes).
-export function planDirective(plan: string): string {
-  return `\n\nRough notes on what happens this turn (not words the player spoke) - write the scene from them as flowing second-person prose in your own words, expanding and voicing the characters' dialogue freshly rather than reciting the notes. The notes decide what happens: whatever they settle, answer, or finish this turn stays that way on the page. They are private scaffolding - never repeat their labels, lists, or headings on the page.\n${plan}`;
-}
+export const defaultTurnPlanPrompt = `<TURN PLAN|pre="Rough notes on what happens this turn (not words the player spoke) - write the scene from them as flowing second-person prose in your own words, expanding and voicing the characters' dialogue freshly rather than reciting the notes. The notes decide what happens: whatever they settle, answer, or finish this turn stays that way on the page. They are private scaffolding - never repeat their labels, lists, or headings on the page.\n">`;
 
 // The "staged" thinking pipeline (thinkingMode === 'staged') runs three planning passes before
 // game-text: the director picks the cast + continuation, each character states its motivation, and the
@@ -675,6 +670,68 @@ export const defaultInventoryUserPrompt = `<PLAYER ACTION|format=markdown|header
 <NARRATION|format=markdown|header="What happened">
 Record the item and money changes this turn made.`;
 
+/** Describes one item the story added, in the background. The reply's first line becomes the item's description. */
+export const defaultItemDescriptionPrompt = `You describe one item from an interactive story. Reply with one short sentence that says what the item is, what it is made of and what it looks like, from what the passage shows. Describe the object itself, apart from where it lies and who holds it. Write only that sentence.`;
+
+export const defaultItemDescriptionUserPrompt = `<NARRATION|format=markdown|header="Passage">\
+<ITEM|format=markdown|header="Item">`;
+
+/* The World Editor's description buttons. `<SUBJECT>` names what is described; `<SUBJECT DETAILS>` lists what to cover. */
+
+/** Condenses an AI-Facing Description into its AI-Facing Summary. */
+export const defaultDescriptionSummaryPrompt = `Summarize the following description in a single concise sentence (under ~20 words). Output only the summary — no preamble, labels, or quotes.`;
+
+/** Writes the Player-Facing Description. The game shows it to the player, so it stays evocative and keeps private notes out. */
+export const defaultPlayerDescriptionPrompt = `You are the game's writer, turning a private reference note about <SUBJECT> into the description a player reads. \
+Write flowing prose covering <SUBJECT DETAILS>, in the same voice a game would use to introduce <SUBJECT>. \
+Keep only what a player would learn by looking. Details the note holds back — secrets, plans, private history, author bookkeeping — stay out. \
+Write 2 to 4 sentences, shorter than the note. Open on the description itself, with no title, label or heading above it.`;
+
+/** Writes the AI-Facing Description. The narrator draws on it, so it stays plain and factual. */
+export const defaultAiDescriptionPrompt = `You are the game's continuity writer, expanding a player-facing blurb about <SUBJECT> into the reference the narrator uses. \
+Write plain declarative prose covering <SUBJECT DETAILS>, plus behavior and relationships the blurb implies. \
+Stay consistent with every fact the blurb states, and keep additions to what it already suggests. \
+Write 3 to 6 sentences. Open on the description itself, with no title, label or heading above it.`;
+
+/* The user messages of the planning prompts. A piece that can be empty holds its label and blank line in its chip's
+ * Prepend or Append, so an empty one leaves no trace. */
+
+/** Planning's user message: the story up to now, the action, and the ask. */
+export const defaultThinkingUserPrompt = `<STORY RECAP|post="\n\n">\
+<LAST NARRATION|pre="What just happened:\n"|post="\n\n">\
+The player's next action: <PLAYER ACTION><SKILLS|pre="\n\n">
+
+List the cast and lay out the beats now. Do not narrate.`;
+
+/** Character's user message: who the character is, what they know of the scene, the action, and the ask.
+ *  `prejson` is the spelling of a Prepend that holds a double quote (see promptVariables). */
+export const defaultCharacterUserPrompt = `<CHARACTER IDENTITY><CHARACTER STATS|pre="\n">\
+<CHARACTER DIARY|pre="\n\nMy diary so far (my own private memories, oldest first — stay consistent with them):\n">\
+<LAST NARRATION|prejson="\\n\\nWhat just happened (here \\"you\\" / \\"your\\" means the player character, not me):\\n">\
+<CHARACTER STANCE|pre="\n\nWhere I am now: ">\
+<DIRECTOR SCENE|pre="\n\nScene right now: ">
+
+The player's latest action (their own words — any "I" / "me" / "my" here is the player character, not me): <PLAYER ACTION><SKILLS|pre="\n\n">
+
+As <CHARACTER NAME>, from where I stand in this scene, state in the first person what I want and what I do now.`;
+
+/** Storyboard's user message: the last narration, the scene, the intentions, the action, and the ask. */
+export const defaultStoryboardUserPrompt = `<LAST NARRATION|pre="What just happened:\n"|post="\n\n">\
+<DIRECTOR SCENE|pre="Scene: "|post="\n\n">\
+<CHARACTER INTENTIONS|pre="Character intentions:\n"|post="\n\n">\
+<OTHERS PRESENT|pre="Also present: "|post="\n\n">\
+The player's latest action: <PLAYER ACTION><SKILLS|pre="\n\n">
+
+Reconcile these into the turn plan now.`;
+
+/** Diary's user message: who writes, the turn's narration, and the ask. */
+export const defaultDiaryUserPrompt = `<CHARACTER IDENTITY>
+
+Account of what just happened (in it, "you" means the player character, not you - you appear as <CHARACTER NAME>):
+<NARRATION>
+
+As <CHARACTER NAME>, write my own diary entry now - one or two sentences, first person ("I" = <CHARACTER NAME>).`;
+
 /** The canonical prompt text every built-in preset derives from (see lib/sectionStyle). */
 export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   systemPrompt: defaultSystemPrompt,
@@ -684,17 +741,24 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   oocDirectivePrompt: defaultOocDirectivePrompt,
   actionListPrompt: defaultActionListPrompt,
   effectsPrompt: defaultEffectsPrompt,
+  skillsMessagePrompt: defaultSkillsMessagePrompt,
+  inlinePlanPrompt: defaultInlinePlanPrompt,
+  turnPlanPrompt: defaultTurnPlanPrompt,
   choicesPrompt: defaultChoicesPrompt,
   statPickPrompt: defaultStatPickPrompt,
   statUpdatesPrompt: defaultStatUpdatesPrompt,
   locationChangePromptText: defaultLocationChangePrompt,
   thinkingPrompt: defaultThinkingPrompt,
+  thinkingUserPrompt: defaultThinkingUserPrompt,
   summaryPrompt: defaultSummaryPrompt,
   diaryPrompt: defaultDiaryPrompt,
+  diaryUserPrompt: defaultDiaryUserPrompt,
   directorPrompt: defaultDirectorPrompt,
   directorUserPrompt: defaultDirectorUserPrompt,
   characterPrompt: defaultCharacterPrompt,
+  characterUserPrompt: defaultCharacterUserPrompt,
   storyboardPrompt: defaultStoryboardPrompt,
+  storyboardUserPrompt: defaultStoryboardUserPrompt,
   choicesUserPrompt: defaultChoicesUserPrompt,
   statPickUserPrompt: defaultStatPickUserPrompt,
   statUpdatesUserPrompt: defaultStatUpdatesUserPrompt,
@@ -723,4 +787,9 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   itemPickUserPrompt: defaultItemPickUserPrompt,
   skillUsesPrompt: defaultSkillUsesPrompt,
   skillUsesUserPrompt: defaultSkillUsesUserPrompt,
+  descriptionSummaryPrompt: defaultDescriptionSummaryPrompt,
+  playerDescriptionPrompt: defaultPlayerDescriptionPrompt,
+  aiDescriptionPrompt: defaultAiDescriptionPrompt,
+  itemDescriptionPrompt: defaultItemDescriptionPrompt,
+  itemDescriptionUserPrompt: defaultItemDescriptionUserPrompt,
 };

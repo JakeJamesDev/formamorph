@@ -5,7 +5,7 @@ import { DrillSlide, type SlideFrom } from '@/components/DrillSlide';
 import { useListAdd } from '@/components/listToolbarHooks';
 import { MENU_ROW } from '@/components/menuRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
-import { useGameData } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorldPick, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { EffectIcon, ItemIcon, SkillIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
 import { scriptOwners, type ScriptAddKind } from '@/lib/scriptAddChoices';
@@ -15,6 +15,8 @@ import type { ScriptTiming } from '@/types';
 import { MENU_ROW_NAME, MenuLevel, OwnerList } from './OwnerPicker';
 
 type Kind = ScriptAddKind | 'world';
+
+const ownerSlices = slicesToRead('stats', 'statGroups', 'traits', 'traitGroups', 'entities', 'entityGroups', 'items', 'itemGroups', 'effects', 'effectGroups', 'skills', 'skillGroups');
 
 const KINDS: { kind: Kind; readonly label: string; Icon: typeof WorldIcon }[] = [
   { kind: 'world', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.world); }, Icon: WorldIcon },
@@ -42,11 +44,9 @@ export function ScriptsAddMenu({ onPick }: {
 }) {
   const { t } = useTranslation('editor');
   const { add } = useListAdd();
-  const { stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, skills, skillGroups, placeholders } = useGameData();
-  const owners = useMemo(
-    () => scriptOwners({ stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, skills, skillGroups }),
-    [stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, skills, skillGroups],
-  );
+  const world = useAuthoredWorldPick(ownerSlices)!;
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const owners = useMemo(() => scriptOwners(world), [world]);
   const [kind, setKind] = useState<Kind | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   // The kind last left, whose row takes focus back.

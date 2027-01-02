@@ -4,6 +4,8 @@ import { narrationHash, type TurnMentionReading } from '@/lib/coref/mentionReadi
 import { createGameViewStore } from '@/lib/gameViewState';
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
 import type { PlayWorld } from '@/lib/playReads';
+import { startedTurn } from '@/lib/turnPipeline/storedTurn';
+import { parseTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage, Entity, GameLocation } from '@/types';
 import { generateVoiceOver, meetNamedOver, narrationToolsOver, rescanSceneOver, type NarrationToolsPort } from './narrationToolActions';
 import { playReadsFrom } from './playReadsFrom';
@@ -296,6 +298,48 @@ describe('narration rescan', () => {
     expect(participants).toEqual(expect.arrayContaining(['Wenna']));
     expect(playStore.get('gameStates')[0].visibleEntities).not.toEqual([]);
     expect(playStore.get('visibleEntities')).toEqual([{ name: 'Mira', revealed: true }]);
+  });
+
+  describe('on a turn with saved ids', () => {
+    const played = (turnId: string, narration: string, characterIds: Record<string, string>): ChatMessage[] => [
+      { role: 'user', content: 'wave' }, { role: 'assistant', content: JSON.stringify({ turnId, narration, characterIds }) },
+    ];
+    const idsOf = (history: ChatMessage[]) => history.filter(({ role }) => role === 'assistant').map(({ content }) => parseTurnContent(content)!.characterIds);
+
+    it('saves the ids of the names the edit adds, on the edited turn alone', () => {
+      const { playStore } = setup({ history: [...played('t1', 'Rain.', {}), ...played('t2', 'Wind.', {})] });
+      expect(rescanSceneOver(playStore, { entities, exclusions: {} }, 1, 'Wenna waves.')).toEqual(['Wenna']);
+      expect(idsOf(playStore.get('fullMessageHistory'))).toEqual([{ Wenna: 'wenna' }, {}]);
+    });
+
+    it('saves them on a turn that a Stop ended', () => {
+      const stopped: ChatMessage[] = [{ role: 'user', content: 'wave' }, { role: 'assistant', content: JSON.stringify(startedTurn('Rain', 't1')) }];
+      const { playStore } = setup({ history: stopped });
+      rescanSceneOver(playStore, { entities, exclusions: {} }, 1, 'Wenna waves.');
+      expect(idsOf(playStore.get('fullMessageHistory'))).toEqual([{ Wenna: 'wenna' }]);
+    });
+
+    it('saves none for a character that a later turn introduced, since a re-roll of that turn drops it', () => {
+      const nia: Entity = { id: 'nia', name: 'Nia', locations: ['harbor'] };
+      const { playStore } = setup({ history: [...played('t1', 'Rain.', {}), ...played('t2', 'Nia waves.', { Nia: 'nia' })] });
+      playStore.set('discoveredEntities', [{ entity: nia, locationId: 'harbor', sourceTurnId: 't2' }]);
+      expect(rescanSceneOver(playStore, { entities: [...entities, nia], exclusions: {} }, 1, 'Nia waves to Wenna.').sort()).toEqual(['Nia', 'Wenna']);
+      expect(idsOf(playStore.get('fullMessageHistory'))).toEqual([{ Wenna: 'wenna' }, { Nia: 'nia' }]);
+    });
+
+    it('saves none for a name that two characters have', () => {
+      const { playStore } = setup({ history: played('t1', 'Rain.', {}) });
+      rescanSceneOver(playStore, { entities: [...entities, { ...tam, id: 'twin', name: 'Wenna' }], exclusions: {} }, 1, 'Wenna waves to Tam.');
+      expect(idsOf(playStore.get('fullMessageHistory'))).toEqual([{ Tam: 'tam' }]);
+    });
+
+    it('lists a renamed character once, under the name the turn has', () => {
+      const { playStore } = setup({ history: played('t1', 'Old Wenna sleeps.', { Mirabel: 'wenna' }) });
+      playStore.set('visibleEntities', [{ name: 'Mirabel', revealed: false }]);
+      expect(rescanSceneOver(playStore, { entities, exclusions: {} }, 1, 'Wenna waves to Tam.')).toEqual(['Mirabel', 'Tam']);
+      expect(playStore.get('visibleEntities').map(({ name }) => name).sort()).toEqual(['Mirabel', 'Tam']);
+      expect(idsOf(playStore.get('fullMessageHistory'))).toEqual([{ Mirabel: 'wenna', Tam: 'tam' }]);
+    });
   });
 
   it('the latest page also updates the live scene and meets who the text names here', () => {

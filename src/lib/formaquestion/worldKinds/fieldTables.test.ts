@@ -1,6 +1,6 @@
 // The pages that field tables render: the exact text of a filled stat and item, and the rules every table keeps.
 import { describe, expect, it } from 'vitest';
-import type { Item, ItemModifierRow, ItemWhenEmpty, Stat, TraitRequirementRow } from '@/types';
+import type { Item, ItemModifierRow, ItemWhenEmpty, Stat, Requirement } from '@/types';
 import { buildWorldIndex } from '../worldIndex';
 import { printedFields, type FieldTable } from './fieldTable';
 import { ITEM_FIELDS } from './itemFields';
@@ -8,7 +8,7 @@ import { isSkip } from './skips';
 import { STAT_FIELDS } from './statFields';
 import type { WorldIndexInput } from './worldLists';
 
-const CONDITION: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
+const CONDITION: Requirement[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
 
 // Every field is set, so a new field on the type fails typecheck here too.
 const STAT: Required<Stat> = {
@@ -53,7 +53,7 @@ const statPage = (stat: Stat) => sectionsOf(world({ stats: [stat] }), 'stat', st
 const itemPage = (item: Item) => sectionsOf(world({ items: [item] }), 'item', item.id).join('\n\n');
 
 const DETAILS = [
-  '### Details', 'Type: number · Min: 0 · Max: 80 · Base Value: 40 · Regen: 48 per day · Hidden · Don\'t Increase: on · Don\'t Increase Max: on · Don\'t Decrease: on · Don\'t Decrease Max: on', '',
+  '### Details', 'Type: number · Min: 0 · Max: 80 · Base Value: 55 · Regen: 48 per day · Hidden · Don\'t Increase: on · Don\'t Increase Max: on · Don\'t Decrease: on · Don\'t Decrease Max: on', '',
   '**Description:** How long you hold on.', '',
   '**Enabled:** Brave is active', '',
   '**Group:** Body', '', '**Members:** Grit', '',
@@ -72,9 +72,9 @@ describe('a filled stat', () => {
     expect(sectionsOf(input, 'stat', 'grit')).toEqual([['# Grit', '', 'Stat of Mara', '', ...DETAILS].join('\n')]);
   });
 
-  it('takes its Base Value from its live value, then from Min, when no start is set', () => {
-    expect(statPage({ ...STAT, starting: undefined })).toContain('Base Value: 55');
-    expect(statPage({ ...STAT, starting: undefined, value: undefined, min: 7 })).toContain('Base Value: 7');
+  it('takes its Base Value from the box the author edits, then from Min', () => {
+    expect(statPage({ ...STAT, starting: 40, value: 55 })).toContain('Base Value: 55');
+    expect(statPage({ ...STAT, starting: 40, value: undefined, min: 7 })).toContain('Base Value: 7');
   });
 });
 
@@ -133,13 +133,11 @@ const ITEM_CHANGES: { [K in keyof Required<Item>]: Item[K] } = {
 
 // The two tables share one test body, so each drops to the shape that body reads.
 describe.each([
-  // A stat's live value shows only while no start is set.
-  { kind: 'stat', table: STAT_FIELDS as unknown as AnyTable, filled: STAT as object, changes: STAT_CHANGES as object, page: statPage as unknown as Page, needs: { value: { starting: undefined } } as Needs },
-  { kind: 'item', table: ITEM_FIELDS as unknown as AnyTable, filled: ITEM as object, changes: ITEM_CHANGES as object, page: itemPage as unknown as Page, needs: {} as Needs },
-])('the $kind table', ({ table, filled, changes, page, needs }) => {
+  { kind: 'stat', table: STAT_FIELDS as unknown as AnyTable, filled: STAT as object, changes: STAT_CHANGES as object, page: statPage as unknown as Page },
+  { kind: 'item', table: ITEM_FIELDS as unknown as AnyTable, filled: ITEM as object, changes: ITEM_CHANGES as object, page: itemPage as unknown as Page },
+])('the $kind table', ({ table, filled, changes, page }) => {
   it.each(Object.keys(table.fields))('prints or skips %s as it says', (name) => {
-    const before = { ...filled, ...needs[name] };
-    const changed = page({ ...before, [name]: (changes as Record<string, unknown>)[name] }) !== page(before);
+    const changed = page({ ...filled, [name]: (changes as Record<string, unknown>)[name] }) !== page(filled);
     expect(changed).toBe(!isSkip(table.fields[name]));
   });
 
@@ -153,7 +151,6 @@ describe.each([
 });
 type AnyTable = FieldTable<Record<string, unknown>, string>;
 type Page = (value: object) => string;
-type Needs = Record<string, object>;
 
 describe('authored text with its own headings', () => {
   const described = (playerDescription: string) => ({ ...ITEM, playerDescription });

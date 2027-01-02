@@ -126,6 +126,10 @@ export function surfaceKnownNames(surface: CodeSurface): ReadonlySet<string> {
   return names;
 }
 
+/** Whether `self` here is a record that can hold placeholders of its own. */
+export const isHeldSurface = (kind: CodeSurfaceKind): kind is 'item' | 'effect' | 'skill' =>
+  kind === 'item' || kind === 'effect' || kind === 'skill';
+
 /** Whether the surface injects `name`. */
 export const surfaceHasGlobal = (surface: CodeSurface, name: string): boolean =>
   surface.globals.some((entry) => entry.name === name);

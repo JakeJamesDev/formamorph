@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import type { Entity, LayeredMediaEntry, MediaLayer, MediaList, Stat, Trait, TraitRequirementRow, WorldOverview } from '@/types';
+import type { Entity, LayeredMediaEntry, MediaLayer, MediaList, Stat, Trait, Requirement, WorldOverview } from '@/types';
 import { blankItem } from '@/lib/items';
 import { checkLayeredSizes } from './layeredSizes';
 import { runRules, type RuleWorld } from './rules';
 
 const health: Stat = { id: 'health', name: 'Health', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [] };
-const statRow = (id: string, operator: '<' | '>' | '<=' | '>=', value: number): TraitRequirementRow[] =>
+const statRequirement = (id: string, operator: '<' | '>' | '<=' | '>=', value: number): Requirement[] =>
   [{ all: [{ kind: 'stat', id, operator, value, unit: 'raw' }] }];
-const traitRow = (id: string): TraitRequirementRow[] => [{ all: [{ kind: 'trait', id }] }];
+const traitRequirements = (id: string): Requirement[] => [{ all: [{ kind: 'trait', id }] }];
 
 const image = (id: string, data = `data:${id}`) => ({ id, name: id, kind: 'image' as const, data });
 const layer = (id: string, variants: MediaLayer['variants']): MediaLayer => ({ id, name: id, variants });
@@ -30,7 +30,7 @@ const world = (rig: LayeredMediaEntry, links = true): RuleWorld => ({
 const flags = (w: RuleWorld, ruleId: string) => runRules(w).filter((f) => f.ruleId === ruleId);
 
 /** A sound rig: a bottom Layer that always shows, and a Face on a rule that exists. */
-const sound = () => rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: statRow('health', '<', 50) }])]);
+const sound = () => rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: statRequirement('health', '<', 50) }])]);
 
 describe('Layered Image Test Bench rules', () => {
   it('stays quiet on a sound rig', () => {
@@ -48,21 +48,21 @@ describe('Layered Image Test Bench rules', () => {
   });
 
   describe('layered-bottom-empty', () => {
-    const ruled = (...rows: TraitRequirementRow[][]) => rigOf([layer('body', rows.map((requires, i) => ({ mediaId: i ? 'calm' : 'hurt', requires })))]);
+    const ruled = (...requirements: Requirement[][]) => rigOf([layer('body', requirements.map((requires, i) => ({ mediaId: i ? 'calm' : 'hurt', requires })))]);
 
     it('flags a bottom Layer whose every Variant has a rule, naming the rig and the Layer', () => {
-      const found = flags(world(ruled(statRow('health', '<', 50), statRow('health', '<', 20))), 'layered-bottom-empty');
+      const found = flags(world(ruled(statRequirement('health', '<', 50), statRequirement('health', '<', 20))), 'layered-bottom-empty');
       expect(found).toHaveLength(1);
       expect(found[0].message).toContain('Wick Rig · body');
     });
 
     it('is quiet when one Variant has no rule', () => {
-      const rig = rigOf([layer('body', [{ mediaId: 'hurt', requires: statRow('health', '<', 50) }, { mediaId: 'calm' }])]);
+      const rig = rigOf([layer('body', [{ mediaId: 'hurt', requires: statRequirement('health', '<', 50) }, { mediaId: 'calm' }])]);
       expect(flags(world(rig), 'layered-bottom-empty')).toEqual([]);
     });
 
     it('is quiet when two rules are a Condition and its opposite', () => {
-      expect(flags(world(ruled(statRow('health', '>', 50), statRow('health', '<=', 50))), 'layered-bottom-empty')).toEqual([]);
+      expect(flags(world(ruled(statRequirement('health', '>', 50), statRequirement('health', '<=', 50))), 'layered-bottom-empty')).toEqual([]);
     });
 
     it('flags a bottom Layer with no Variants', () => {
@@ -72,14 +72,14 @@ describe('Layered Image Test Bench rules', () => {
     });
 
     it('judges only the bottom Layer', () => {
-      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: statRow('health', '<', 50) }])]);
+      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: statRequirement('health', '<', 50) }])]);
       expect(flags(world(rig), 'layered-bottom-empty')).toEqual([]);
     });
   });
 
   describe('layered-rule-missing-target', () => {
     it('flags a Variant rule that names a trait the world lacks, naming the rig and the Layer', () => {
-      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: traitRow('ghost') }])]);
+      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: traitRequirements('ghost') }])]);
       const found = flags(world(rig), 'layered-rule-missing-target');
       expect(found).toHaveLength(1);
       expect(found[0].severity).toBe('error');
@@ -88,20 +88,20 @@ describe('Layered Image Test Bench rules', () => {
     });
 
     it('flags a Variant rule that names a stat the world lacks', () => {
-      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: statRow('mana', '<', 5) }])]);
+      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: statRequirement('mana', '<', 5) }])]);
       const found = flags(world(rig), 'layered-rule-missing-target');
       expect(found).toHaveLength(1);
       expect(found[0].message).toContain('stat');
     });
 
     it('judges a rig no slot links against the world’s names', () => {
-      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: traitRow('ghost') }])]);
+      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: traitRequirements('ghost') }])]);
       expect(flags(world(rig, false), 'layered-rule-missing-target')).toHaveLength(1);
       expect(flags(world(sound(), false), 'layered-rule-missing-target')).toEqual([]);
     });
 
     it('names the entity that lacks the target', () => {
-      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: traitRow('ghost') }])]);
+      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: traitRequirements('ghost') }])]);
       expect(flags(world(rig), 'layered-rule-missing-target')[0].message).toContain('“Odd Wick”');
     });
 
@@ -109,13 +109,13 @@ describe('Layered Image Test Bench rules', () => {
       ['a location', (w: RuleWorld): RuleWorld => ({ ...w, entities: [resident(false)], locations: [{ id: 'harbor', name: 'Harbor Steps', isStarting: true, images: [{ mediaId: 'rig' }] }] })],
       ['an item', (w: RuleWorld): RuleWorld => ({ ...w, entities: [resident(false)], items: [{ ...blankItem('lantern', 'Tin Lantern'), images: [{ mediaId: 'rig' }] }] })],
     ])('judges a rig linked from %s', (_name, link) => {
-      const bad = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: traitRow('ghost') }])]);
+      const bad = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: traitRequirements('ghost') }])]);
       expect(flags(link(world(bad)), 'layered-rule-missing-target')).toHaveLength(1);
       expect(flags(link(world(sound())), 'layered-rule-missing-target')).toEqual([]);
     });
 
     it('ignores a Variant whose image is gone', () => {
-      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'lost', requires: traitRow('ghost') }])]);
+      const rig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'lost', requires: traitRequirements('ghost') }])]);
       expect(flags(world(rig), 'layered-rule-missing-target')).toEqual([]);
     });
   });
@@ -125,7 +125,7 @@ describe('Layered Image Test Bench rules', () => {
     const luck: Stat = { ...health, id: 'luck', name: 'Luck' };
     const owned = (extra: Partial<Entity>): Entity => ({ ...resident(false), id: 'hero', name: 'Hero', traits: [brave], stats: [luck], ...extra });
     const slot = [{ mediaId: 'rig' }];
-    const luckRig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: statRow('luck', '<', 5) }])]);
+    const luckRig = rigOf([layer('body', [{ mediaId: 'body' }]), layer('face', [{ mediaId: 'hurt', requires: statRequirement('luck', '<', 5) }])]);
     const onLocation = (rig: LayeredMediaEntry, hero: Entity): RuleWorld => ({
       ...world(rig, false), entities: [hero],
       locations: [{ id: 'harbor', name: 'Harbor Steps', isStarting: true, images: slot }],
@@ -145,7 +145,7 @@ describe('Layered Image Test Bench rules', () => {
     describe('a bottom Layer covered by a one-pick group', () => {
       const traits: Trait[] = ['reptile', 'insect'].map((id) => ({ id, name: id, modifiers: [], groupId: 'type' }));
       const groups = [{ id: 'type', name: 'Type', parentId: null, minPicks: 1, maxPicks: 1 }];
-      const kinds = (ids: string[]) => rigOf([layer('body', ids.map((id) => ({ mediaId: 'hurt', requires: traitRow(id) })))]);
+      const kinds = (ids: string[]) => rigOf([layer('body', ids.map((id) => ({ mediaId: 'hurt', requires: traitRequirements(id) })))]);
       const hero = owned({ persona: true, traits, traitGroups: groups });
 
       it('counts a persona-owned group as covering a location rig', () => {

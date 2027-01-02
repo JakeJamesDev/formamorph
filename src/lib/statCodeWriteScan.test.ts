@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SELF_WRITABLE_FIELDS } from './statCodeExecutor';
-import { namesTurn, SCANNED_STAT_FIELDS, scanStatLookups, scanStatWrites } from './statCodeWriteScan';
+import { namesTurn, SCANNED_STAT_FIELDS, scanStatWrites } from './statCodeWriteScan';
 
 describe('scanStatWrites', () => {
   it('reads the fields the sandbox lets code write', () => {
@@ -106,56 +106,7 @@ describe('scanStatWrites', () => {
   });
 });
 
-describe('scanStatLookups', () => {
-  it('reads a lookup on every route, by dot, bracket literal and optional chain, reads and writes alike', () => {
-    expect(scanStatLookups([
-      'stats.Health.value = 1;',
-      'const a = stats["Dark Pact"].max;',
-      'owner.stats.Rage.value;',
-      'owner["stats"][`Rage`];',
-      'persona.stats?.Stamina?.value;',
-      'entities.Bram?.stats["Trust"].value;',
-      'entities["The Creature"].stats.Rage;',
-    ].join('\n'))).toEqual([
-      { root: 'stats', stat: 'Health' },
-      { root: 'stats', stat: 'Dark Pact' },
-      { root: 'owner', stat: 'Rage' },
-      { root: 'owner', stat: 'Rage' },
-      { root: 'persona', stat: 'Stamina' },
-      { root: 'entities', entity: 'Bram', stat: 'Trust' },
-      { root: 'entities', entity: 'The Creature', stat: 'Rage' },
-    ]);
-  });
-
-  it('leaves a method call on the map, a computed key, a bare map and a member-qualified root alone', () => {
-    expect(scanStatLookups([
-      'stats.find((s) => s.name === "Health");',
-      'owner.stats.hasOwnProperty("Rage");',
-      'Object.keys(persona.stats);',
-      'stats[name].value;',
-      'entities[who].stats.Rage.value;',
-      'stats[`a${i}`].value;',
-      'world.stats.Health.value;',
-      'owner.traits.Brave.enabled;',
-      'entities.Bram.traits.Brave;',
-    ].join('\n'))).toEqual([]);
-  });
-
-  it('still reads a call on the stat itself, and skips comments and strings', () => {
-    expect(scanStatLookups('stats.Health.value.toFixed(1);')).toEqual([{ root: 'stats', stat: 'Health' }]);
-    expect(scanStatLookups('// stats.Vigro.value\nconst tip = "owner.stats.Rgae";')).toEqual([]);
-  });
-});
-
 describe('comment and string blanking', () => {
-  it('reads a bracket key behind an optional step with spaces on every side', () => {
-    expect(scanStatLookups('stats ?. [ "Luck" ] .value;\nowner.stats\n?.[\n`Rage`\n];')).toEqual([
-      { root: 'stats', stat: 'Luck' },
-      { root: 'owner', stat: 'Rage' },
-    ]);
-    expect(scanStatLookups('stats ? . [ "Luck" ];\nstats + [ "Rage" ];')).toEqual([]);
-  });
-
   it('scans in time linear in the code length', () => {
     // An After the AI Script full of string literals, both bracket keys and plain strings.
     const unit = 'if (stats["Mood"].value > 2) log("a calm line of text", \'more\');\n';

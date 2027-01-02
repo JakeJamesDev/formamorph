@@ -39,7 +39,7 @@ describe('the Worlds merge', () => {
       id: 'w-newer', name: 'Glass Archive', createdAt: '2026-06-01T00:00:00.000Z', sourceId: 'srv-9',
       data: { format: READABLE_FORMATS.world + 1, worldOverview: { tags: ['glass'] } },
     };
-    const categories = mergeCategories(worldBridge(newer)).filter((category) => category.key === MERGE_KEYS.worlds);
+    const categories = mergeCategories(worldBridge(newer), 1).filter((category) => category.key === MERGE_KEYS.worlds);
     const { source, target } = await snapshotsOf(categories);
 
     await applyMerge(planMerge(categories, source, target), categories);
@@ -56,7 +56,7 @@ describe('the Worlds merge', () => {
       const db = await openWorldLibrary();
       await STORE_TARGETS.worlds.write(db, [mine]);
       db.close();
-      const categories = mergeCategories(worldBridge(theirs)).filter((category) => category.key === MERGE_KEYS.worlds);
+      const categories = mergeCategories(worldBridge(theirs), 1).filter((category) => category.key === MERGE_KEYS.worlds);
       const { source, target } = await snapshotsOf(categories);
       const [plan] = planMerge(categories, source, target);
       return { replace: plan.replace.map(({ id }) => id), keep: plan.keep.map(({ id }) => id) };

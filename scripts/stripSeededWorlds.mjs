@@ -1,5 +1,7 @@
 // Under vitest, every import of a bundled world, `?raw` or JSON, gets the world with its images stripped.
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { stripValue } from './stripWorldImages.mjs'
 
 const WORLD = /[\\/]defaultworlds[\\/][^\\/?]+\.json(\?raw)?$/
@@ -9,6 +11,33 @@ const AS_JSON = { suffix: '?raw&stripped-json', render: (text) => `export defaul
 
 /** A bundled world's text with every image stripped, as a test's seeder reads it. */
 export const strippedWorldText = (source) => JSON.stringify(stripValue(JSON.parse(source)))
+
+const CACHE_DIR = path.resolve(import.meta.dirname, '../node_modules/.cache/formamorph-stripped-worlds')
+const RULE = readFileSync(path.resolve(import.meta.dirname, 'stripWorldImages.mjs'), 'utf8')
+
+/** A bundled world file's {@link strippedWorldText}, kept on disk until the file or the strip rule changes. */
+export function strippedWorldFile(file, cacheDir = CACHE_DIR) {
+  const { mtimeMs, size } = statSync(file)
+  const stamp = createHash('sha256').update(JSON.stringify([mtimeMs, size, RULE])).digest('hex')
+  // One entry per checkout and world, so an edit replaces its own.
+  const entry = path.join(cacheDir, createHash('sha256').update(path.resolve(file)).digest('hex'))
+  try {
+    const kept = readFileSync(entry, 'utf8')
+    if (kept.startsWith(stamp)) return kept.slice(stamp.length)
+  } catch {
+    // Not kept yet.
+  }
+  const text = strippedWorldText(readFileSync(file, 'utf8'))
+  mkdirSync(cacheDir, { recursive: true })
+  // A rename is atomic, so a parallel reader never sees half a file.
+  const temp = `${entry}.${process.pid}.tmp`
+  writeFileSync(temp, stamp + text)
+  renameSync(temp, entry)
+  return text
+}
+
+/** Marks an id as virtual. Vitest keys its module cache on such a module's own text, not on the whole world file. */
+export const VIRTUAL = '\0'
 
 /** @returns {import('vite').Plugin} */
 export function stripSeededWorlds() {
@@ -22,14 +51,14 @@ export function stripSeededWorlds() {
       const resolved = await this.resolve(source, importer, { skipSelf: true })
       if (!resolved) return null
       const isRaw = !!match[1]
-      return resolved.id.split('?')[0] + (isRaw ? AS_TEXT : AS_JSON).suffix
+      return VIRTUAL + resolved.id.split('?')[0] + (isRaw ? AS_TEXT : AS_JSON).suffix
     },
     load(id) {
       const mode = [AS_TEXT, AS_JSON].find(({ suffix }) => id.endsWith(suffix))
       if (!mode) return null
-      const file = id.slice(0, -mode.suffix.length)
+      const file = id.slice(VIRTUAL.length, -mode.suffix.length)
       this.addWatchFile(file)
-      return mode.render(JSON.stringify(stripValue(JSON.parse(readFileSync(file, 'utf8')))))
+      return mode.render(strippedWorldFile(file))
     },
   }
 }

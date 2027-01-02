@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vitest/config'
-import { searchForWorkspaceRoot } from 'vite'
+import { loadEnv, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { readFileSync, realpathSync } from 'fs'
@@ -21,6 +21,10 @@ import { stashSourceMaps } from './scripts/stashSourceMaps.mjs'
 import { sharedCjs } from './scripts/sharedCjs.mjs'
 import { languageSummaryPlugin } from './scripts/catalog/languageSummaryPlugin.mjs'
 import { pruneViteCaches } from './scripts/pruneViteCaches.mjs'
+import { applySteamBuildEnv } from './scripts/steamBuildEnv.mjs'
+
+// Before Vite loads the .env files, so these values win over them.
+applySteamBuildEnv(process.env, Object.keys(loadEnv('production', import.meta.dirname, 'VITE_DEFAULT_')))
 
 const pkg = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf-8'))
 // The ONNX runtime's dist folder, which its package exports do not expose (src/lib/embeddingWorker.ts).
@@ -238,6 +242,7 @@ export default defineConfig({
       'src/lib/whatsNew/releaseKind.ts',
       'scripts/recentChangesSlice.mjs',
       'scripts/bundledAvatarCheck.mjs',
+      'scripts/steamBuildEnv.mjs',
       'scripts/bundledWorldImportCheck.mjs',
       'scripts/espeakCheck.mjs',
       'scripts/corefDevManifest.mjs',

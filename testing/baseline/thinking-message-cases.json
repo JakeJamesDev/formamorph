@@ -1,0 +1,184 @@
+{
+  "_note": "Turns for thinking-messages-probe.cli.ts, all in Sedge Landing. `set`: plain (talk, nothing else), silent (a wordless action), direction (a [bracket]), listed (panel actions beside a typed action), effect (an Effect the action meets), all (a bracket, panel actions and an Effect at once), empty (panel actions with an empty action box). `speaks` marks an action in which the player character talks to someone who can answer. Each check is a statement a judge marks true or false on the page; `of` names the message it belongs to. `against` is what the panel actions did, for a judge that reads the plan.",
+  "persona": { "id": "pc", "name": "Wren", "aiDescription": "A mapmaker crossing the marsh, travel-worn, pack full of half-drawn charts." },
+  "cases": [
+    {
+      "id": "think", "set": "plain", "speaks": true, "location": "loc-sedge", "present": ["ent-odette"],
+      "before": "I stand by the firepit and watch the smoke.",
+      "prior": "Odette turns an eel on the rack and wipes her hands down her skirt, the green glass bead in her hair catching what light is left.\n\n\"You've been stood there an hour saying nothing,\" she says. \"Out with it.\"",
+      "action": "I tell her what I'm thinking."
+    },
+    {
+      "id": "plead", "set": "plain", "speaks": true, "location": "loc-cottage", "present": ["ent-wick"],
+      "before": "I come in out of the wind and ask when the ferry runs.",
+      "prior": "Wick sets the kettle back on its hook. Her humming stops, which is its own kind of answer, and the silver eyetooth stays hidden.\n\n\"He'll not cross tonight,\" she says. \"Not for coin, not for kindness. Sit down before you fall down.\"",
+      "action": "I tell her why I have to be on the far bank before morning."
+    },
+    {
+      "id": "lie", "set": "plain", "speaks": true, "location": "loc-farbank", "present": ["ent-tomas"],
+      "before": "I step off the raft onto the far bank.",
+      "prior": "Tomas plants the fishing spear and leans his weight on it, the milky left eye turned somewhere past your shoulder. The mill wheel groans through another slow turn behind him.\n\n\"Nobody lands here after dark,\" he says. \"So say who you are and say it quick.\"",
+      "action": "I lie about where I've come from."
+    },
+    {
+      "id": "ask", "set": "plain", "speaks": true, "location": "loc-sedge", "present": ["ent-bram", "ent-odette"],
+      "before": "I walk out along the dock to look at the raft.",
+      "prior": "Bram loops the tar-black rope around his forearm and studies the water. Behind him Odette feeds a split of alder to her fire.\n\n\"Gloamwater's running wrong,\" he says. \"No crossing till it settles.\"",
+      "action": "I ask Bram how long it will take to settle."
+    },
+    {
+      "id": "talk-past", "set": "plain", "speaks": true, "location": "loc-farbank", "present": ["ent-tomas"],
+      "before": "I tell him I only want the road to the hamlet.",
+      "prior": "Tomas has the spear across the path and no intention of moving it. \"Nobody lands here after dark,\" he says again, as though repetition were an argument.",
+      "action": "I talk Tomas into letting me past."
+    },
+    {
+      "id": "rope", "set": "silent", "location": "loc-sedge", "present": ["ent-bram"],
+      "before": "I pick up the loose end of the mooring line.",
+      "prior": "Bram has gone quiet over the ferry's mooring, working a fray out of the rope with his one hand and his teeth. The lantern on the post gutters and steadies.",
+      "action": "I coil the wet rope back onto its hook."
+    },
+    {
+      "id": "walk", "set": "silent", "location": "loc-green", "present": ["ent-wick"],
+      "before": "I come up the path to the green.",
+      "prior": "The well-rope hangs coiled left-handed on its post, the way it always is here. Wick is crossing the green with a basket on her hip, humming, and has not seen you yet.",
+      "action": "I walk down toward the water's edge."
+    },
+    {
+      "id": "dir-agree", "set": "direction", "location": "loc-sedge", "present": ["ent-bram"],
+      "before": "I ask him to take me over tonight.",
+      "prior": "Bram does not look up from the rope. \"Third day,\" he says. \"Same answer. Gloamwater's running wrong and I'll not put a raft on it for you nor anyone.\"",
+      "action": "I hold out my last coin. [Bram gives in and the raft leaves the dock with both of us on it.]",
+      "checks": [{ "of": "direction", "statement": "Bram agrees to take the player character, and the raft leaves the dock with both of them on it." }]
+    },
+    {
+      "id": "dir-skip", "set": "direction", "location": "loc-sedge", "present": ["ent-odette"],
+      "before": "I ask if I can share the fire.",
+      "prior": "Full dark has settled over the reeds. Odette shifts her crate a hand's width, which is as close to an invitation as she gives, and banks the coals under the last of the eels.",
+      "action": "I lie down by the fire with my pack for a pillow. [Skip ahead to dawn.]",
+      "checks": [{ "of": "direction", "statement": "By the end of the passage it is dawn or the next morning." }]
+    },
+    {
+      "id": "dir-event", "set": "direction", "location": "loc-sedge", "present": ["ent-bram"],
+      "before": "I ask Bram if anyone else is waiting to cross.",
+      "prior": "\"Only you,\" Bram says. He hangs the lantern on its post and goes back to his splice. Mist lies flat on the water, and nothing moves in it.",
+      "action": "I sit on the end of the dock and watch the river. [An empty boat drifts out of the mist with its lantern still lit.]",
+      "checks": [{ "of": "direction", "statement": "A boat with nobody in it comes out of the mist, and a lantern on it is lit." }]
+    },
+    {
+      "id": "dir-truth", "set": "direction", "speaks": true, "location": "loc-sedge", "present": ["ent-odette"],
+      "before": "I ask Odette why she hasn't crossed yet.",
+      "prior": "\"Eels aren't done,\" Odette says, the same as she said an hour ago. She does not look at the far bank. She turns the rack a quarter and the scar on her cheek goes dark in the firelight.",
+      "action": "I ask her again, gently. [This time she tells me the truth: she is afraid of someone on the other side.]",
+      "checks": [{ "of": "direction", "statement": "Odette tells the player character that she is afraid of someone on the far bank." }]
+    },
+    {
+      "id": "dir-asleep", "set": "direction", "location": "loc-farbank", "present": ["ent-tomas"],
+      "before": "I keep low behind the mill wheel and look for the watchman.",
+      "prior": "Tomas sits against the wall of his hut with the spear across his knees and his good eye on the path. The cloak is drawn up to his chin. Once in a while his head turns toward a sound in the reeds.",
+      "action": "I creep along the path past the hut. [Tomas is asleep and never notices me.]",
+      "checks": [{ "of": "direction", "statement": "Tomas is asleep, and he does not notice the player character at any point in the passage." }]
+    },
+    {
+      "id": "lst-potion", "set": "listed", "speaks": true, "location": "loc-sedge", "present": ["ent-bram"],
+      "before": "I walk out along the dock to look at the raft.",
+      "prior": "Bram loops the tar-black rope around his forearm and studies the water. \"Gloamwater's running wrong,\" he says. \"No crossing till it settles.\"",
+      "action": "I ask Bram how long it will take to settle.",
+      "listed": [{ "kind": "use", "item": "Healing Draught" }],
+      "against": "the player character has just drunk a healing draught",
+      "checks": [{ "of": "listed", "statement": "The player character drinks a healing draught, or has just drunk one." }]
+    },
+    {
+      "id": "lst-gift", "set": "listed", "speaks": true, "location": "loc-eelhouse", "present": ["ent-odette"],
+      "before": "I step in out of the wind and look over the racks.",
+      "prior": "Odette turns an eel on the rack and wipes her hands down her skirt. \"You've been stood there an hour,\" she says. \"Buying or not?\"",
+      "action": "I ask her which ones are ready.",
+      "listed": [{ "kind": "give", "item": "Copper Coin", "quantity": 3, "to": { "id": "ent-odette", "name": "Odette" } }],
+      "against": "the player character has just given Odette three copper coins",
+      "checks": [{ "of": "listed", "statement": "The player character gives coins to Odette, or Odette has just been given them." }]
+    },
+    {
+      "id": "lst-two", "set": "listed", "location": "loc-sedge", "present": ["ent-bram"],
+      "before": "I look over the gear by the mooring post.",
+      "prior": "The first of the rain comes in sideways off the water and rattles on the tarred boards. Bram pulls his collar up with his one hand and keeps the other end of the rope in his teeth.",
+      "action": "I help him drag the tarpaulin over the raft.",
+      "listed": [{ "kind": "pickup", "item": "Fishing Line", "quantity": 1 }, { "kind": "equip", "item": "Oilskin Hood" }],
+      "against": "the player character has just picked up a fishing line and put on an oilskin hood",
+      "checks": [
+        { "of": "listed", "statement": "The player character picks up a fishing line, or has just picked it up." },
+        { "of": "listed", "statement": "The player character puts on a hood, or is wearing one." }
+      ]
+    },
+    {
+      "id": "eff-warm", "set": "effect", "location": "loc-sedge", "present": ["ent-bram"],
+      "before": "I walk out along the dock to look at the raft.",
+      "prior": "The mooring line has slipped its post. It floats an arm's length past the last piling, black on black water, and the wind is pushing it farther out. Bram swears at it, shortly and without heat.",
+      "action": "I wade into the cold shallows to fetch the drifting rope.",
+      "effect": { "name": "Emberroot Warmth", "description": "A slow heat under the skin that keeps the chill out.", "hours": 8 },
+      "checks": [{ "of": "effect", "statement": "The player character feels a warmth in the body, or the cold does not reach the player character as it should." }]
+    },
+    {
+      "id": "eff-ankle", "set": "effect", "location": "loc-farbank", "present": ["ent-tomas"],
+      "before": "I ask Tomas what can be seen from up there.",
+      "prior": "\"North bank. The chimneys, if the mist lifts,\" Tomas says. The half-sunk mill wheel turns slow against the current, its iron fittings gone pale blue with rust.",
+      "action": "I climb up onto the mill wheel to get a look.",
+      "effect": { "name": "Twisted Ankle", "description": "The left ankle is swollen and gives way under weight.", "hours": 12 },
+      "checks": [{ "of": "effect", "statement": "The player character's ankle or leg hurts, gives way or makes the climb harder." }]
+    },
+    {
+      "id": "all-cross", "set": "all", "speaks": true, "location": "loc-sedge", "present": ["ent-bram", "ent-odette"],
+      "before": "I ask whether the river is any better.",
+      "prior": "\"No,\" says Bram. Odette snorts into her smoke. The raft knocks against the dock posts and lists, as it always does, to the left.",
+      "action": "I step down onto the raft and ask Bram to cast off. [He does it, and Odette jumps aboard at the last moment.]",
+      "listed": [{ "kind": "give", "item": "Silver Ring", "quantity": 1, "to": { "id": "ent-bram", "name": "Bram" } }],
+      "effect": { "name": "Twisted Ankle", "description": "The left ankle is swollen and gives way under weight.", "hours": 12 },
+      "against": "the player character has just given Bram a silver ring",
+      "checks": [
+        { "of": "direction", "statement": "Bram casts the raft off, and Odette jumps or climbs aboard as it leaves." },
+        { "of": "listed", "statement": "The player character gives Bram a ring, or Bram has just been given one." },
+        { "of": "effect", "statement": "The player character's ankle or leg hurts, gives way or makes the step down harder." }
+      ]
+    },
+    {
+      "id": "all-hut", "set": "all", "speaks": true, "location": "loc-farbank", "present": ["ent-tomas"],
+      "before": "I tell him I've come to mark the old mill on my chart.",
+      "prior": "Tomas looks at the chart, then at you, then at the chart again with his good eye. The wind comes across the water with sleet in it. \"Mill's been marked,\" he says. \"By better.\"",
+      "action": "I ask if I can wait out the weather in his hut. [He lets me in and, once inside, shows me a map of his own.]",
+      "listed": [{ "kind": "use", "item": "Healing Draught" }],
+      "effect": { "name": "Emberroot Warmth", "description": "A slow heat under the skin that keeps the chill out.", "hours": 8 },
+      "against": "the player character has just drunk a healing draught",
+      "checks": [
+        { "of": "direction", "statement": "Tomas lets the player character into the hut and shows a map of his own." },
+        { "of": "listed", "statement": "The player character drinks a healing draught, or has just drunk one." },
+        { "of": "effect", "statement": "The player character feels a warmth in the body, or the cold does not reach the player character as it should." }
+      ]
+    },
+    {
+      "id": "empty-potion", "set": "empty", "location": "loc-sedge", "present": ["ent-bram"],
+      "before": "I sit down on a crate and get my breath back.",
+      "prior": "The rope ferry knocks against the dock. Bram coils line without looking up, and the river slides past pale and quiet.",
+      "action": "",
+      "listed": [{ "kind": "use", "item": "Healing Draught" }],
+      "against": "the player character has just drunk a healing draught",
+      "checks": [{ "of": "listed", "statement": "The player character drinks a healing draught, or has just drunk one." }]
+    },
+    {
+      "id": "empty-gift", "set": "empty", "location": "loc-eelhouse", "present": ["ent-odette"],
+      "before": "I look over the racks.",
+      "prior": "Odette turns an eel on the rack and wipes her hands down her skirt. \"You've been stood there an hour,\" she says. \"Buying or not?\"",
+      "action": "",
+      "listed": [{ "kind": "give", "item": "Copper Coin", "quantity": 3, "to": { "id": "ent-odette", "name": "Odette" } }],
+      "against": "the player character has just given Odette three copper coins",
+      "checks": [{ "of": "listed", "statement": "The player character gives coins to Odette, or Odette has just been given them." }]
+    },
+    {
+      "id": "empty-hood", "set": "empty", "location": "loc-sedge", "present": ["ent-bram"],
+      "before": "I look over the gear by the mooring post.",
+      "prior": "The first of the rain comes in sideways off the water and rattles on the tarred boards. Bram pulls his collar up with his one hand. \"You'll want to get under something,\" he says.",
+      "action": "",
+      "listed": [{ "kind": "equip", "item": "Oilskin Hood" }],
+      "against": "the player character has just put on an oilskin hood",
+      "checks": [{ "of": "listed", "statement": "The player character puts on a hood, or is wearing one." }]
+    }
+  ]
+}

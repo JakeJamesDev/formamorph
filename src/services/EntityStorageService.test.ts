@@ -58,7 +58,7 @@ describe('EntityStorageService', () => {
     expect([read.stats![0].scripts![0].code, read.traits![0].scripts![0].code]).toEqual([migrated, migrated]);
   });
 
-  it('reads a 3.2.x character’s flat trait gates as one row per entry, owned traits and link overrides', async () => {
+  it('reads a 3.2.x character’s flat trait gates as one Requirement per entry, owned traits and link overrides', async () => {
     const paladin = { kind: 'trait' as const, id: 'w-paladin', name: 'Paladin' };
     // The flat list is what 3.2.x stored; the record type no longer allows it.
     const flat = {
@@ -93,7 +93,7 @@ describe('EntityStorageService', () => {
     expect(read.traitLinks![0].overrides!.smite.requires).toEqual({ value: [{ all: [owned(ash)] }], blueprint: [] });
   });
 
-  it('keeps a stored owner on a trait requirement', async () => {
+  it('keeps a stored owner on a trait Condition', async () => {
     const owner = { kind: 'entity', id: 'w-ash', name: 'Ash' };
     const requires = [{ all: [{ kind: 'trait', id: 'w-brave', owner }] }];
     const stored = { id: 'e1', name: 'Mara', traits: [{ id: 't-oath', name: 'Oath', requires }] } as unknown as StoredEntityRecord['data'];

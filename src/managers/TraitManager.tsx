@@ -18,6 +18,7 @@ import { TraitRequiresField } from '@/components/editor/TraitRequiresField';
 import { TraitAvailabilityRule } from '@/components/editor/TraitAvailabilityRule';
 import { useRenameField } from '@/lib/useCodeRename';
 import { statCodeName } from '@/lib/statCodeNames';
+import { ownedTraitNames } from '@/lib/statCodeTraits';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { colorPinOverlaps, morphPinOverlaps, type TraitName } from '@/lib/traitEffects';
 import { updateOwnedTrait } from '@/lib/ownedTraits';
@@ -32,7 +33,7 @@ import { TraitScripts } from './TraitScripts';
 import { offWorldOf, traitPanelHome } from '@/lib/scriptBoxHome';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import type {
-  ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, TraitRequirement, TraitRequirementRow, TraitRow,
+  ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, Condition, Requirement, TraitRow,
 } from '@/types';
 import { StatRowSelect, type StatChoices } from '@/components/editor/StatRowsEditor';
 import { ModifiersField } from './ModifiersField';
@@ -103,13 +104,13 @@ const ownerRowSide = (world: { stats: Stat[]; statGroups: StatGroup[] }, owner: 
  * `onOpenTrait` also takes a trait group's id, which the Traits tab selects the same way.
  *
  * An `owner` makes it that entity's trait: edits write to the entity. Its "Owned by" line goes with `ownerLine` off, for a host whose
- * heading already names the entity. A host that can open only some requirement targets says which through
- * `requirementOpens`; the rest read as plain chips. A `link` edits the trait as that link reads it:
+ * heading already names the entity. A host that can open only some Condition targets says which through
+ * `conditionOpens`; the rest read as plain chips. A `link` edits the trait as that link reads it:
  * overridable fields write the link's overrides and show a Reset while overridden, and the rest is read-only.
  * Its own lines go in `detailsHeader` and `availabilityFooter`. `onOpenEffects` and `onOpenSkills` open those World Editor tabs, where the host has them.
  */
 const TraitManager = ({
-  trait, owner, link, ownerLine = true, detailsHeader, availabilityFooter, onOpenTrait, onOpenEntity, requirementOpens, tab, onTabChange,
+  trait, owner, link, ownerLine = true, detailsHeader, availabilityFooter, onOpenTrait, onOpenEntity, conditionOpens, tab, onTabChange,
   focusField, rowId, onOpenEffects, onOpenSkills,
 }: {
   /** The row the trait's list selects to show this panel: a Link's row for a linked trait. Absent = the trait's id. */
@@ -122,7 +123,7 @@ const TraitManager = ({
   availabilityFooter?: ReactNode;
   onOpenTrait: (id: string) => void;
   onOpenEntity?: (id: string) => void;
-  requirementOpens?: (requirement: TraitRequirement) => boolean;
+  conditionOpens?: (condition: Condition) => boolean;
   tab: TraitPanelTab;
   onTabChange: (tab: TraitPanelTab) => void;
   focusField?: FocusFieldHint | null;
@@ -163,10 +164,15 @@ const TraitManager = ({
     : null);
   const { draft: editingTrait, apply, setField: handleChange } = useEditingDraft<Trait>(trait, write);
   // Code reaches a trait by its code name, so the rename offer compares the two names the way code reads them.
+  // An owned trait shares its map with the owner's other traits, owned and linked, and not with the world's.
+  const siblings = useMemo(
+    () => (owner ? ownedTraitNames({ traits, traitGroups, entities: [owner] }, placeholders).get(owner.id) ?? [] : traits),
+    [owner, traits, traitGroups, placeholders],
+  );
   const rename = useRenameField({
     root: 'traits',
     value: editingTrait.name ?? '',
-    siblings: traits,
+    siblings,
     ownId: trait.id,
     codeNameOf: (name) => statCodeName(name, placeholders),
     traitId: trait.id,
@@ -214,8 +220,8 @@ const TraitManager = ({
   const pins = editingTrait.placeholderPins ?? [];
   const setPins = (next: PlaceholderPin[]) => apply({ placeholderPins: next.length ? next : undefined });
 
-  const setRequires = (next: TraitRequirementRow[]) => apply({ requires: next.length ? next : undefined });
-  const openRequirement = (r: TraitRequirement) => {
+  const setRequires = (next: Requirement[]) => apply({ requires: next.length ? next : undefined });
+  const openCondition = (r: Condition) => {
     if (r.kind === 'playingAs') onOpenEntity?.(r.id);
     else if (r.kind !== 'time' && r.kind !== 'weather' && r.kind !== 'opening' && r.kind !== 'item' && r.kind !== 'option') onOpenTrait(r.id);
   };
@@ -309,8 +315,8 @@ const TraitManager = ({
           trait={traitField}
           ariaLabel={t(($) => $.editor.traitManager.name)}
           readOnly={readOnly}
-          // Code reaches world traits only, so an owned trait's rename has nothing to rewrite.
-          {...(owner || link ? {} : { onFocus: rename.onFocus, onBlur: rename.onBlur, onSubmit: rename.onSubmit })}
+          // A link's name stays the Blueprint's, so its field never renames.
+          {...(link ? {} : { onFocus: rename.onFocus, onBlur: rename.onBlur, onSubmit: rename.onSubmit })}
         />
       </div>
       <PlaceholderField
@@ -347,8 +353,8 @@ const TraitManager = ({
       <TraitRequiresField
         trait={editingTrait}
         onChange={setRequires}
-        onOpen={openRequirement}
-        opens={requirementOpens}
+        onOpen={openCondition}
+        opens={conditionOpens}
         ownerId={link?.ownerId}
         labelAside={resetControl('requires', t(($) => $.editor.traitManager.requires))}
       />

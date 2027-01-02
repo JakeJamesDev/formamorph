@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { TraitRequirementRow } from '@/types';
+import type { Requirement } from '@/types';
 import { entityImageData, entityImages, primaryPicture, migrateEntityImages } from './entityImages';
 
-const KNIGHT: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
+const KNIGHT: Requirement[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
 
 describe('entityImages', () => {
   it('reads the gallery', () => {

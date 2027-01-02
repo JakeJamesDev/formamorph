@@ -85,7 +85,17 @@ In Advanced mode, the right column has two tabs: **Details** and **Custom Prompt
 
 - Check a prompt in the list to use your text. Unchecking it keeps your text.
 - The player can decline it from the world's details window.
+- Keep the **Item Effects** and **Skill Effects** chips in a **Stats** prompt. Without them, the AI can count the same stat change twice. A warning below the prompt shows when your world needs one that the prompt lacks, with a button that adds it. See [The Item Effects and Skill Effects Chips](Prompt-Chips#the-item-effects-and-skill-effects-chips).
 - **Reset** clears your text, so the prompt follows the player's prompt again.
+
+**Show Whole Request**, in the toolbar of the prompt box, puts the rest of the request around your prompt. The parts are in the order that the AI gets them. The header of each part says what it is and whose text it shows.
+
+- In **Edit**, you write your prompt in its own place. The other parts are read-only.
+- In **Preview**, every part shows its values. With the button on, you can open **Preview** for a prompt that has no chips.
+- The request is your world at its opening scene, with your unsaved edits. Your active preset fills the rest.
+- A placeholder shows one value in every part. **Reroll** draws it again in all of them.
+- The **Item Effects** and **Skill Effects** chips name every item and Skill that can change a stat. In play, they name only what is in the scene.
+- Select your prompt's text in **Preview** to go back to it. Select text from your preset to see where to edit it.
 
 ## Upload or link
 <!-- keywords: hotlink, external hosting, imgur, discord image broken, image not loading, dead url, shrink file size, embed vs host, works without internet -->

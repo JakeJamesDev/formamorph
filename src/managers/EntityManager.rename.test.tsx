@@ -49,6 +49,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
   useGameData: () => world(),
   useGameDataOptional: () => world(),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 
 // The real name field is a Lexical editor; a plain input over the same value and the same commit handlers
 // is what this test drives. The other groups on the tab are stubbed: none of them holds a name.

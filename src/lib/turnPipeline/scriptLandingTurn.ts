@@ -23,8 +23,8 @@ import { runEffectTickRuns, runItemEventRuns, runSkillUseRuns, runTurnSettleRuns
 import type { PlayLanding } from './playEffects';
 import type { LandTarget } from './landTarget';
 import {
-  executeReplayRun, landScriptRun, runScriptRun, type LandedScriptRun, type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput,
-  type ScriptLandingContext, type TurnCodeState,
+  executeReplayRun, landAndFollow, runScriptRun, type LandedScriptRun, type ScriptAssembly,
+  type ScriptLandingPort, type ScriptRunInput, type ScriptLandingContext, type TurnCodeState,
 } from './scriptLanding';
 import type { EntityStatValues, PlayerStat, TurnSkillUse } from '@/types';
 import { landsNothing } from '@/lib/chainFailure';
@@ -42,6 +42,8 @@ export interface StatCodeLanding {
 export interface OutputLanding<S> {
   written: S | null;
   world?: WorldWrites;
+  /** A replayed run advanced the clock, a switch run it started included. The turn's saved hours hold the minutes. */
+  advanced?: boolean;
   writes?: readonly ReplayedTrigger[];
 }
 
@@ -160,11 +162,13 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     if (!held || !result || !context.mounted() || play.aborted) return { written: onCalled };
     const run = onCalled ? live.assembleOutput(onCalled) : held.assembly;
     if (!run) return { written: onCalled };
-    const { written, world } = landScriptRun({ ...landing, target: live.target }, run, result, { mode: 'live' });
-    return { written: written ?? onCalled, world, writes: result.outputWrites };
+    const landed = await landAndFollow({ ...landing, target: live.target }, run, result, { mode: 'live' });
+    return { written: landed.written ?? onCalled, world: landed.world, writes: result.outputWrites };
   };
 
-  const landReplayedOutput = async (replayed: ReplayedOutputSource, saved: { base: TurnCodeState; writes: readonly ReplayedTrigger[] }) => {
+  const landReplayedOutput = async (
+    replayed: ReplayedOutputSource, saved: { base: TurnCodeState; writes: readonly ReplayedTrigger[] },
+  ): Promise<OutputLanding<TurnCodeState>> => {
     const run = replayed.assembleOutput();
     if (!run || signal?.aborted) return { written: saved.base };
     const play = context.playSignal();
@@ -172,11 +176,11 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     const result = await executeReplayRun(run, { prompts: replayed.prompts, outputWrites: saved.writes, stop })
       .catch(landsNothing('Error processing stat code:'));
     if (!result || signal?.aborted) return { written: saved.base };
-    const landed = landScriptRun(landing, run, result, { mode });
+    const landed = await landAndFollow(landing, run, result, { mode });
     // The After batch starts from the run's Effect settle too, as the live batch reads it from the store (Q29).
     const left = landed.settled ?? landed.written ?? saved.base;
     replayed.landed(left);
-    return { written: left };
+    return { written: left, advanced: landed.world?.minutes !== undefined };
   };
 
   return {

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { LeftPanel, RightPanel } from './GamePanels';
 
 import { renderInGame, renderRightPanel, statFixture, turnHistory, type Gameplay, type TurnFixture } from '@/test/gamePanels';
-import type { EntityStatValues, SceneEntity, TraitRequirementRow } from '@/types';
+import type { EntityStatValues, SceneEntity, Requirement } from '@/types';
 import { NO_DELTAS } from '@/lib/useStatDeltas';
 import { regenerateState } from '@/lib/turnHistory';
 import EntityStorageService from '@/services/EntityStorageService';
@@ -15,7 +15,7 @@ vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 const PICTURE = 'data:image/png;base64,AAAA';
 const YARD = { id: 'yard', name: 'Gate Yard', isStarting: true };
 // Bram's Dormant is authored with an Enabled gate that never holds.
-const NEVER: TraitRequirementRow[] = [{ all: [{ kind: 'opening', openings: [] }] }];
+const NEVER: Requirement[] = [{ all: [{ kind: 'opening', openings: [] }] }];
 const bram = { id: 'bram', name: 'Bram', image: PICTURE, locations: ['yard'], stats: [statFixture('Dormant', 3, { enabledWhen: NEVER })] };
 const odette = { id: 'odette', name: 'Odette', image: PICTURE, locations: ['yard'] };
 const wick = { id: 'wick', name: 'Wick', image: PICTURE, locations: ['yard'], strangerName: 'a thin runner' };

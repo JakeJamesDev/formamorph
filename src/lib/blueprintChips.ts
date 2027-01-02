@@ -53,16 +53,16 @@ export function dropBlueprintChips(text: string, blueprints: ReadonlySet<string>
   return { text: out, dropped };
 }
 
-/** The notice a paste or an import that lost blueprint chips shows. */
-export function blueprintChipsRemovedNotice(count: number, lostBy: 'paste' | 'import'): string {
+/** The notice a paste, or content that arrived in a world, shows when it lost blueprint chips. */
+export function blueprintChipsRemovedNotice(count: number, lostBy: 'paste' | 'arrival'): string {
   if (lostBy === 'paste') {
     return count === 1
       ? i18n.t(($) => $.game.blueprintChips.removedByPasteOne)
       : i18n.t(($) => $.game.blueprintChips.removedByPaste, { lost: count });
   }
   return count === 1
-    ? i18n.t(($) => $.game.blueprintChips.removedByImportOne)
-    : i18n.t(($) => $.game.blueprintChips.removedByImport, { lost: count });
+    ? i18n.t(($) => $.game.blueprintChips.removedFromNewContentOne)
+    : i18n.t(($) => $.game.blueprintChips.removedFromNewContent, { count });
 }
 
 /** Drops blueprint chips from texts, counting them across every call. */

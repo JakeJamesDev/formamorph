@@ -177,7 +177,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   };
   useEffect(() => { void readLibraryIds(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- reads the library once on mount
 
-  // The raw world's traits, whose names carried requirements were stored under and bind to, and its blueprints.
+  // The raw world's traits, whose names carried Conditions were stored under and bind to, and its blueprints.
   const rawTraitWorld = useMemo(
     () => ({
       traits: rawTraits, traitGroups: rawTraitGroups, entities: worldEntities, stats: rawStats, statGroups: rawStatGroups,

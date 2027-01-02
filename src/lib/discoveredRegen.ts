@@ -1,3 +1,4 @@
+import { refOf, characterOn, type CharacterRef, type TurnParticipants } from '@/lib/turnParticipants';
 import type { ChatMessage } from '@/types';
 import { parseTurnContent, turnMemory } from '@/lib/turnDigest';
 import { sameCharacterName } from '@/lib/entityMatch';
@@ -64,20 +65,28 @@ export function findTurnNarration(history: ChatMessage[], turnId: string | undef
  * `sameCharacterName` so a variant of the coined name ("the mouse" vs "Grey Mouse") still counts as
  * an appearance. `excludeTurnId` drops the introducing turn, which rides the message separately.
  * `textEdits` holds the player's changes: a rewritten memory reads as rewritten, and a deleted one is gone.
+ * `participants` finds the current name of each participant.
  */
 export function collectAppearances(
   history: ChatMessage[],
-  name: string,
+  who: string | CharacterRef,
+  participants: TurnParticipants,
   excludeTurnId?: string,
   textEdits?: TurnTextEdits,
 ): AppearanceTurn[] {
+  const character = refOf(who);
+  const tookPart = (ref: CharacterRef) => (
+    ref.id !== undefined && character.id !== undefined ? ref.id === character.id : sameCharacterName(ref.name, character.name));
   const out: AppearanceTurn[] = [];
   for (const message of history) {
     if (message.role !== 'assistant') continue;
     const parsed = parseTurnContent(message.content);
     if (!parsed?.turnId || parsed.turnId === excludeTurnId) continue;
     if (!parsed.narration?.trim() || !parsed.entities?.length) continue;
-    if (!parsed.entities.some((n) => sameCharacterName(n, name))) continue;
+    if (!parsed.entities.some((name) => {
+      const character = characterOn(participants, name, parsed.turnId);
+      return character && tookPart(character);
+    })) continue;
     const memory = isMemoryDeleted(textEdits, parsed.turnId) ? undefined : memoryRewrite(textEdits, parsed.turnId)?.text ?? turnMemory(parsed);
     out.push({ turnId: parsed.turnId, narration: parsed.narration.trim(), summary: memory?.trim() || undefined });
   }

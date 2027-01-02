@@ -3,6 +3,8 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { toastError } from './linkToast';
+import ModelStorageService from '@/services/ModelStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
 import { useLibraryLinking } from './useLibraryLinking';
 import { loadMediaHashes } from './libraryMedia';
@@ -12,6 +14,10 @@ import { buildEntityCardData, parseEntityCardData } from './entityFile';
 import type { Entity, MediaList } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
+vi.mock('@/lib/linkToast', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/linkToast')>();
+  return { ...real, toastError: vi.fn(real.toastError) };
+});
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 
 // "ABC" under two MIME labels: one file, two strings.
@@ -91,6 +97,50 @@ describe('adding a library entity to a world with a Media List', () => {
 
     expect(added[0].images).toEqual([{ data: ABC_PNG }]);
     expect(lists).toEqual([]);
+  });
+});
+
+describe('an add whose files cannot be read', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['images', { images: [{ data: 'data:image/png;base64,!!!' }] }, /images/i],
+    ['Avatar library', { vrmPick: { kind: 'library', id: 'any' } }, /Avatar/],
+  ])('adds nothing and says it could not read the %s', async (_part, files, notice) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(ModelStorageService, 'getModelHashes').mockRejectedValue(new Error('gone'));
+    vi.mocked(toastError).mockClear();
+    const { result, added, lists } = setup([], {});
+    let done: boolean | undefined;
+    await act(async () => { done = await result.current.beginAdd([{ kind: 'entity', item: { id: 'lib-1', name: 'Wren', ...files } as Entity }]); });
+
+    expect([done, added, lists]).toEqual([false, [], []]);
+    expect(toastError).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.stringMatching(notice));
+  });
+});
+
+describe('an edit made while an add reads files', () => {
+  it('stays in the Media List', async () => {
+    const noop = vi.fn();
+    const lists: (MediaList | undefined)[] = [];
+    const { result, rerender } = renderHook((mediaList: MediaList) => useLibraryLinking({
+      items: [], worldOptions: [],
+      worldId: 'w', worldName: 'Sedge', entities: [], dictionaries: [], placeholders: [], worldPlaceholders: [],
+      placeholderGroups: [], locations: [], traits: [], traitGroups: [], stats: [], statGroups: [],
+      updateEntity: noop, updateDictionary: noop, setEntities: noop, setDictionaries: noop,
+      addEntityToWorld: noop, addBookToWorld: noop, addPlaceholder: noop, addLocation: noop,
+      vrmStore: undefined, setVrmStore: noop, mediaList, setMediaList: (list) => { lists.push(list); },
+      setOwnedLibraryIds: noop, reopenPicker: noop, exportEntity: noop, exportDictionary: noop, supporterCopy: null,
+    }), { initialProps: {} });
+
+    const item = { id: 'lib-1', name: 'Wren', images: [{ data: XYZ_PNG }] } as Entity;
+    const meanwhile = await portraitList();
+    let adding!: Promise<boolean>;
+    act(() => { adding = result.current.beginAdd([{ kind: 'entity', item }]); });
+    rerender(meanwhile);
+    await act(async () => { await adding; });
+
+    expect(Object.values(lists.at(-1)!).map((entry) => entry.name)).toEqual(['Portrait', 'Wren 1']);
   });
 });
 

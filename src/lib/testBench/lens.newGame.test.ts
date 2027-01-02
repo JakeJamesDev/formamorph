@@ -66,7 +66,7 @@ describe('a picked trait (D9)', () => {
   const world = { traits: [sealed, oath, vow, bare], traitGroups: groups, locations: [], placeholders: [], stats: [word] } as LensWorld;
   const lens = buildLens(world, { personaId: null, locationId: null, pickedTraitId: 'oath' });
 
-  it('stays on when its requirement fails, and the gates read it as on', () => {
+  it('stays on when its Requirements fail, and the gates read it as on', () => {
     expect(lensActiveTraits(world, lens).map((t) => t.id)).toEqual(['oath']);
     expect(lens.statEnabled.word).toBe(true);
   });

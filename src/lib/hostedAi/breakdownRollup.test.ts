@@ -3,8 +3,8 @@ import { REQUEST_STATUS } from '@/components/game/statusGlyphs/glyphMap';
 import { REQUEST_LABELS } from '@/lib/promptGroups';
 import { breakdownGroups, breakdownPromptLabel, rollupBreakdown } from './breakdownRollup';
 
-// Past usage can still hold the retired Milestone request.
-const ALL_TYPES = [...Object.keys(REQUEST_STATUS), 'milestoneSelect'];
+// Past usage can still hold the retired types.
+const ALL_TYPES = [...Object.keys(REQUEST_STATUS), 'milestoneSelect', 'descriptionBridge'];
 const group = (rollup: ReturnType<typeof rollupBreakdown>, id: string) => rollup.groups.find((g) => g.id === id)!;
 
 describe('breakdownGroups', () => {
@@ -62,9 +62,10 @@ describe('rollupBreakdown', () => {
     for (const id of ['narration', 'choices']) expect(group(rollup, id).prompts).toEqual([]);
   });
 
-  it('nests Item Pick and Inventory Updates under the Inventory group', () => {
-    const rollup = rollupBreakdown({ narration: 70, itemPick: 12, inventory: 18 }, 10);
-    expect(group(rollup, 'inventory').prompts.map((p) => [p.label, p.percent])).toEqual([['Item Pick', 12], ['Inventory Updates', 18]]);
+  it('nests Item Pick, Inventory Updates and Item Descriptions under the Inventory group', () => {
+    const rollup = rollupBreakdown({ narration: 60, itemPick: 12, inventory: 18, itemDescription: 10 }, 10);
+    expect(group(rollup, 'inventory').label).toBe('Inventory');
+    expect(group(rollup, 'inventory').prompts.map((p) => [p.label, p.percent])).toEqual([['Item Pick', 12], ['Inventory Updates', 18], ['Item Descriptions', 10]]);
   });
 
   it('totals 100 with largest-remainder rounding', () => {

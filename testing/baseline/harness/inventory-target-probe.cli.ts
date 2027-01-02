@@ -12,7 +12,7 @@
 //          [--endpoint URL] [--model ID] [--runs 8] [--pool 4] [--show]
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultInventoryPrompt, defaultInventoryUserPrompt } from '@/components/game/GamePrompts';
+import { defaultInventoryPrompt } from '@/components/game/GamePrompts';
 import { responseFormat, type ResponseSchema } from '@/lib/aiRequest/responseSchema';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
@@ -22,6 +22,7 @@ import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
 import { inventoryRequest } from '@/lib/turnPipeline/turnPasses';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity, Item, ItemInstance } from '@/types';
+import { SENT_PROMPTS, withSentChips } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -92,7 +93,7 @@ const withoutTarget = (schema: ResponseSchema): ResponseSchema => JSON.parse(JSO
 type Arm = 'old' | 'new';
 const requestOf = (arm: Arm, c: Case) => {
   const built = inventoryRequest(
-    { system: arm === 'old' ? oldPrompt : defaultInventoryPrompt, user: defaultInventoryUserPrompt },
+    { system: withSentChips('inventoryPrompt', arm === 'old' ? oldPrompt : defaultInventoryPrompt), user: SENT_PROMPTS.inventoryUserPrompt },
     { ctx, action: c.action, narration: c.narration }, { textPass: false, quiet: false },
   );
   return arm === 'old' && built.responseSchema ? { ...built, responseSchema: withoutTarget(built.responseSchema) } : built;

@@ -20,6 +20,7 @@ import { randomUUID } from '@/lib/uuid';
 import { findMatches, refusesBlueprintInsert, replaceAll, spliceText } from '@/lib/worldSearch';
 import { blueprintIds } from '@/lib/placeholderBlueprints';
 import { dropBlueprintChips } from '@/lib/blueprintChips';
+import { copyNamesOf } from '@/lib/blueprintCopies';
 import { codeNameReader, codeRenameTarget } from '@/lib/statCodeRename';
 import { useCodeRenameOffer } from '@/lib/useCodeRename';
 import type { SearchMatch, SearchTarget } from '@/lib/worldSearch';
@@ -42,8 +43,6 @@ interface EditorFindBarProps {
   layout?: 'floating' | 'docked';
   /** Docked: each new value focuses the field (Ctrl+F). */
   focusSignal?: number;
-  /** Docked: true while the field holds text, false again when it empties or unmounts. */
-  onActiveChange?: (active: boolean) => void;
   /** Docked: focus left the search. */
   onLeave?: () => void;
   /** Docked: the full bar, with match options and the replace row, shows in place of the field. */
@@ -51,7 +50,10 @@ interface EditorFindBarProps {
   onExpandedChange?: (expanded: boolean) => void;
   /** Docked: attributes for the field's frame, such as a Take Me There target. */
   fieldAttributes?: Readonly<Record<string, string>>;
-  targets: SearchTarget[];
+  /** The fields to search, or a collector the bar calls only while a search runs. */
+  targets: SearchTarget[] | (() => SearchTarget[]);
+  /** Told when the bar starts or stops searching, so a host watches the fields only meanwhile. */
+  onSearchingChange?: (searching: boolean) => void;
   placeholders: Placeholder[];
   /** The document's placement letters, so a chip answers a search by the name it shows. */
   placementLetters: PlacementLetters;
@@ -186,9 +188,12 @@ export function ReplaceAllConfirm({ open, onOpenChange, count, fields, skipped, 
   );
 }
 
-export default function EditorFindBar({
-  layout = 'floating', focusSignal, onActiveChange, onLeave, expanded = false, onExpandedChange, fieldAttributes,
-  targets, placeholders, placementLetters, placeholderOwners, placeholderGroups, allowPlaceholderReplace, startWithReplace = false, onNavigate, onAddPlaceholder, onClose,
+const NO_TARGETS: SearchTarget[] = [];
+
+/** The bar's state and markup. A component that calls this holds that state as its own. */
+export function useFindBarView({
+  layout = 'floating', focusSignal, onLeave, expanded = false, onExpandedChange, fieldAttributes,
+  targets: source, onSearchingChange, placeholders, placementLetters, placeholderOwners, placeholderGroups, allowPlaceholderReplace, startWithReplace = false, onNavigate, onAddPlaceholder, onClose,
 }: EditorFindBarProps) {
   const { t } = useTranslation('editor');
   const docked = layout === 'docked';
@@ -220,15 +225,14 @@ export default function EditorFindBar({
     const focused = document.activeElement;
     if (!focused || focused === document.body || rootRef.current?.contains(focused)) searchRef.current?.focus();
   }, [docked, expanded]);
-  const active = docked && query !== '';
-  // The cleanup reports the end too, so an unmount never leaves the host collecting for an empty field.
-  useEffect(() => {
-    if (!active) return;
-    onActiveChange?.(true);
-    return () => onActiveChange?.(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the host's callback is a state setter; only the field's own change reports
-  }, [active]);
   useEffect(() => { if (startWithReplace) setShowReplace(true); }, [startWithReplace]);
+  // Floating shows only while the author searches; docked searches while its field holds text.
+  const searching = !docked || query !== '';
+  useEffect(() => { onSearchingChange?.(searching); }, [searching, onSearchingChange]);
+  const targets = useMemo(
+    () => (typeof source !== 'function' ? source : searching ? source() : NO_TARGETS),
+    [source, searching],
+  );
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query), 200);
     return () => clearTimeout(timer);
@@ -246,7 +250,7 @@ export default function EditorFindBar({
   // The matched run is part of the identity, not just where it starts: extending a query leaves the start
   // where it was, so without it the marker would keep the previous word's length and never redraw.
   const revealKey = current
-    ? `${current.target.itemId}|${current.target.fieldKey}|${current.start}|${current.target.value.slice(current.start, current.end)}`
+    ? `${current.target.itemId}|${current.target.row?.id ?? ''}|${current.target.fieldKey}|${current.start}|${current.target.value.slice(current.start, current.end)}`
     : null;
   useEffect(() => {
     // `null` when nothing matches, so emptying the box takes the marker with it — deleting the last
@@ -315,10 +319,11 @@ export default function EditorFindBar({
     // Only the entries of the same kind can be the duplicate the warning covers: an entity and a
     // placeholder both open a `placeholders` path, but neither takes the other's name.
     const kind = target.itemKey.slice(0, target.itemKey.indexOf(':'));
+    const copyNames = renamed.subject?.kind === 'placeholder' ? copyNamesOf(placeholders, renamed.subject.id) : undefined;
     const otherNames = nameTargets
       .filter((other) => other.itemKey !== target.itemKey && other.itemKey.startsWith(`${kind}:`))
       .map((other) => read(other.value));
-    offerCodeRename({ ...renamed, oldName: read(target.value), newName: read(next), otherNames });
+    offerCodeRename({ ...renamed, oldName: read(target.value), newName: read(next), otherNames, ...(copyNames && { copyNames }) });
   }, [offerCodeRename, placeholders, nameTargets]);
 
   const replaceCurrent = () => {
@@ -361,11 +366,12 @@ export default function EditorFindBar({
         : t(($) => $.editor.editorFindBar.replacedSkippedChip, { count: summary.skipped, fields: skippedFields });
     const chips = summary.chips ? t(($) => $.editor.editorFindBar.replacedChips, { count: summary.chips }) : null;
     const refused = summary.refused ? t(($) => $.editor.editorFindBar.replacedRefused, { count: summary.refused }) : null;
+    const broke = summary.brokeScript ? t(($) => $.editor.editorFindBar.replacedBrokeScript, { count: summary.brokeScript }) : null;
     const replaced = t(($) => $.editor.editorFindBar.replaced, {
       matches: t(($) => $.editor.editorFindBar.matchCount, { count: summary.replaced }),
       fields: t(($) => $.editor.editorFindBar.fieldCount, { count: summary.fields }),
     });
-    setNotice([replaced, skipped, refused, chips].filter(Boolean).join(' '));
+    setNotice([replaced, skipped, refused, broke, chips].filter(Boolean).join(' '));
   };
   useEffect(() => { if (notice) { const timer = setTimeout(() => setNotice(null), 6000); return () => clearTimeout(timer); } }, [notice]);
 
@@ -682,4 +688,8 @@ export default function EditorFindBar({
       {confirmDialog}
     </div>
   );
+}
+
+export default function EditorFindBar(props: EditorFindBarProps) {
+  return useFindBarView(props);
 }

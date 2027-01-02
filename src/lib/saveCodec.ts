@@ -25,8 +25,9 @@ import { NO_ITEM_REDOS } from './inventory/edit';
 import { parseRuntimeItems } from './items';
 import { remapChosenVrm } from './legacyVrm';
 import { heldEntityIds, withHeldOwners } from './ownedTraitState';
-import { emptyPlaythrough, NO_BOX_SHARE, NO_MODIFIERS, NO_OPENING_RECORD, type PlaythroughState } from './playthroughState';
+import { emptyPlaythrough, NO_BOX_SHARE, NO_EARLY_GO, NO_MODIFIERS, NO_OPENING_RECORD, type PlaythroughState } from './playthroughState';
 import type { SliceAccess } from './sliceStore';
+import { unpackSave } from './savePack';
 import { positionWorld, reconcileBook } from './positionPlay';
 import { restoreTells } from './scriptTells';
 import { normalizeVisibleEntities } from './sceneEntities';
@@ -34,6 +35,7 @@ import { backfillGameStateStats, refreshGameStateBindings } from './statBackfill
 import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from './traitCopies';
 import { activeTraits, recoverStatBases, type AppliedTraitValues } from './traitRuntime';
 import { pageOneLocationId } from './turnDigest';
+import { regenerateState } from './turnHistory';
 import { OPENING_STAND_IN } from './turnPipeline/turnPasses';
 import {
   APP_VERSION, isSaveEnvelope, migrateLegacySaveState, migrateSave, migrateSnapshotAiMax, migrateSnapshotTraitRows, stripSnapshotHistory,
@@ -296,6 +298,12 @@ export function stateBeforePageOne(state: Readonly<PlaythroughState>): GameState
   return stateBeforeOpening(before, { ...state, discoveredEntities, fullMessageHistory: [] });
 }
 
+/** The state the turn on `page` was sent from, its listed actions applied; null when the save holds none. */
+export const stateAtSend = (state: Readonly<PlaythroughState>, page: number): GameState | null => {
+  const turnId = pageTurnId(state.fullMessageHistory, page);
+  return (turnId && state.sentActions[turnId]?.after?.state) || regenerateState(state.gameStates, stateBeforePageOne(state), page);
+};
+
 /** Writes each of `slices` into `at`, except the `kept` ones. */
 export function writeSlices(
   at: Pick<SliceAccess<PlaythroughState>, 'set'>, slices: Partial<PlaythroughState>, kept: readonly (keyof PlaythroughState)[] = [],
@@ -324,13 +332,13 @@ export const KEPT_ON_LOAD = [
   'traitCascade',
   // Ids seen this session stay runtime ids, so a later follower write never files them as world entities.
   'runtimeCharacterIds',
-  // A Go taken during a commit still lands with that commit's turn.
-  'earlyGo',
 ] as const satisfies readonly (keyof PlaythroughState)[];
 
 /** Unsaved runtime state a load starts over. Held writes belong to the playthrough they came from. */
-const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges' | 'statDeltas' | 'beforeBoxShare' | 'effectTime'> = {
+const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges' | 'statDeltas' | 'beforeBoxShare' | 'effectTime' | 'earlyGo'> = {
   itemRedos: NO_ITEM_REDOS, heldWrites: undefined, heldChanges: undefined, statDeltas: NO_STAT_DELTAS, beforeBoxShare: NO_BOX_SHARE, effectTime: null,
+  // The load aborts the landing that a Go taken during it would join.
+  earlyGo: NO_EARLY_GO,
 };
 
 /** The per-save slices a load sets, each at its default when the save holds none; the dictionaries apart. */
@@ -678,7 +686,8 @@ export async function decodeSave(record: unknown, world: SaveWorld, flatten: Fla
   if (form.kind === 'locked') return { playthrough: null, notices: [{ kind: 'lockedFormat', format: form.format }] };
   if (form.kind === 'legacy') return decodeLegacy(record, world, flatten);
   const orphans = new Set<string>();
-  const playthrough = decodeEnvelope(form.record, world, orphans);
+  // Only a damaged packed record is still packed here, and this throws its DamagedSaveError.
+  const playthrough = decodeEnvelope(unpackSave(form.record), world, orphans);
   return { playthrough, notices: orphans.size ? [{ kind: 'orphansRemoved', count: orphans.size }] : [] };
 }
 

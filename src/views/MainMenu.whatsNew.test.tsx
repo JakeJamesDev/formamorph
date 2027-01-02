@@ -1,7 +1,8 @@
-import { act, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { renderMainMenu } from '@/test/mainMenu';
 import { pastClickGuard } from '@/test/clickGuard';
+import { passTime, useMovingClock } from '@/test/fakeClock';
 import { serverEvent } from '@/test/serverEvents';
 import AuthService from '@/services/AuthService';
 import { resetReleaseFetch } from '@/services/UpdateService';
@@ -31,6 +32,9 @@ let running: unknown[] = [];
 let fetchMock: ReturnType<typeof vi.fn<(input: RequestInfo | URL) => Promise<Response>>>;
 
 const answer = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => {
   localStorage.clear();
@@ -63,7 +67,7 @@ afterEach(() => {
 const whatsNew = (version = APP_VERSION) => screen.queryByRole('dialog', { name: `v${version}` });
 const poster = () => screen.queryByRole('dialog', { name: /Winter World-Building Contest/ });
 const tutorialShown = () => /Create a free account to like and comment/.test(document.body.textContent ?? '');
-const settle = (ms = 300) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+const settle = (ms = 300) => passTime(ms);
 
 /** An existing player: the intro was seen before this launch and the first-run step is done. */
 function existingPlayer(seenVersion: string | null) {

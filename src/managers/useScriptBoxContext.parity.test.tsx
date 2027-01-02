@@ -208,6 +208,18 @@ const SURFACES: Record<Home, Surface[]> = {
   worldScript: ['scriptsTab'],
 };
 
+describe('an Effect script’s box', () => {
+  it('asks the lookup about the Effect that holds it', () => {
+    const { result } = renderHook(
+      () => ({ data: useGameData(), box: useScriptBoxContext({ kind: 'effect', effectId: 'e1' }) }),
+      { wrapper },
+    );
+    const effects = [{ id: 'e1', name: 'Poisoned', description: '', duration: { kind: 'permanent' as const }, modifiers: [] }];
+    act(() => { result.current.data.loadWorldData({ ...world, effects }); });
+    expect(result.current.box.lookup?.('eachTurn').heldSelf()).toMatchObject({ kind: 'effect', record: { effect: { id: 'e1' } } });
+  });
+});
+
 describe('script box context parity across the three surfaces', () => {
   let fixture: ReturnType<typeof loadFixture>;
   beforeAll(() => { fixture = loadFixture(); });

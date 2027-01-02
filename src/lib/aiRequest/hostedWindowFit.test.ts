@@ -163,7 +163,7 @@ describe('the callers outside a turn on Formamorph AI', () => {
   it('a single-text call reports can\'t-fit and sends nothing', async () => {
     const proxy = await appSessionOverWindow();
 
-    const error = await summarizeDescription('A tall keeper of the harbor.', { snapshot: textSnapshot(target()) }).catch((e: unknown) => e);
+    const error = await summarizeDescription('A tall keeper of the harbor.', { prompt: 'Summarize it.', snapshot: textSnapshot(target()) }).catch((e: unknown) => e);
 
     expect(isCantFit(error)).toBe(true);
     expect(proxy.chatBodies).toEqual([]);

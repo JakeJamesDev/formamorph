@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import type { Entity, GameState, MediaList, Trait, TraitRequirementRow } from '@/types';
+import type { Entity, GameState, MediaList, Trait, Requirement } from '@/types';
 import { buildPlayerView, type PlayerViewInput } from '@/lib/formaquestion/playerView';
 import { playerViewPages } from '@/lib/formaquestion/gameWorld';
 import { scoped } from '@/lib/scope';
@@ -11,7 +11,7 @@ import { MentionCard, MentionPickList, mentionCardRows } from './MentionCards';
 // A met entity whose gallery links a Layered Image: the card draws the stack the real Player View resolves.
 
 const MOONLIT: Trait = { id: 'moonlit', name: 'Moonlit', modifiers: [] };
-const atNight: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'moonlit', owner: { kind: 'you' } }] }];
+const atNight: Requirement[] = [{ all: [{ kind: 'trait', id: 'moonlit', owner: { kind: 'you' } }] }];
 const MEDIA: MediaList = {
   body: { id: 'body', name: 'Body', kind: 'image', data: 'data:body' },
   day: { id: 'day', name: 'Day Eyes', kind: 'image', data: 'data:day' },

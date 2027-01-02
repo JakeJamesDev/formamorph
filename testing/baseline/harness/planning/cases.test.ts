@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { defaultRecapUserPrompt, planDirective } from '@/components/game/GamePrompts';
+import { defaultRecapUserPrompt } from '@/components/game/GamePrompts';
+import { planDirective } from '../sent-prompts';
 import type { AuthoredWorld } from '@/lib/chipValues/authoredScene';
 import type { GameLocation } from '@/types';
 import { rosterMatches, worldContext, type Turn } from '../capturedTurns';

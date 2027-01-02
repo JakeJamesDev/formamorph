@@ -6,7 +6,7 @@ import { Meta } from '@/components/ui/typography';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { RemoteImg } from '@/lib/useRemoteImage';
 import { PictureImg } from '@/components/PictureImg';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useAuthoredWorldOptional } from '@/contexts/authoredWorldStore';
 import { resolveLayered } from '@/lib/layeredImages';
 import { useEntityLookReads } from '@/contexts/RuleSourceContext';
 import { layeredEntry } from '@/lib/mediaList';
@@ -22,7 +22,7 @@ const KIND_ICON: Record<MediaKind, typeof ImageIcon> = { image: ImageIcon, sound
 
 /** A Layered Image's picture under its entity's starting values, covering the box; its icon while it can draw nothing. */
 function LayeredThumb({ item, className }: { item: MediaItem; className?: string }) {
-  const list = useGameDataOptional()?.worldOverview.mediaList;
+  const list = useAuthoredWorldOptional('worldOverview')?.mediaList;
   const reads = useEntityLookReads(entityParentId(item));
   const entry = item.mediaId ? layeredEntry(list, item.mediaId) : undefined;
   const picture = entry && resolveLayered(entry, list, reads);

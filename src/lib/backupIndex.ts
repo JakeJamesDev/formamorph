@@ -2,13 +2,17 @@
  * Reading a backup file for restore, one record at a time. DOM- and storage-free, so the JSON file
  * worker runs the index pass.
  */
-import type { Entity, VrmData, World } from '@/types';
+import type { Entity, SaveRecord, VrmData, World } from '@/types';
+import { autosaveMark, type AutosaveMark } from './autosaveLimit';
 import { gunzip, isGzip } from './gzip';
 import { blobFromBase64 } from './blobBase64';
 import { BackupShapeError, BackupSyntaxError, FILE_KEY, scanBackupSpans, type Span } from './backupScan';
 import { countWorldImages } from './mediaIndex';
 import { embeddedImageFiles } from './entityImages';
 import { fixedEnglish } from './fixedEnglish';
+import { storedRigImageIds } from './formaquestion/mascot';
+import { isCustomMascotRow } from './formaquestion/mascotPresets';
+import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 import { coverData } from './mediaImages';
 import { holdsPlayerContent, type WorldMetaRecord } from './worldLibrary';
 import { applyEntityImagesOptimize, applyWorldOptimize, type ImageCodec, type OptimizeMode } from './imageOptimCore';
@@ -39,11 +43,28 @@ export function backupFileProblem(err: unknown): BackupFileProblem | null {
   return (Object.keys(problemNames) as BackupFileProblem[]).find((problem) => problemNames[problem] === name) ?? null;
 }
 
-/* eslint-disable no-restricted-syntax -- the category ids, which define their union */
+/** The categories whose records are IndexedDB rows. They alone decide whether the library is empty. */
+export const LIBRARY_CATEGORIES = [
+  PLAYER_STORES.worlds.backupKey,
+  PLAYER_STORES.saves.backupKey,
+  PLAYER_STORES.entities.backupKey,
+  PLAYER_STORES.dictionaries.backupKey,
+  PLAYER_STORES.avatars.backupKey,
+  PLAYER_STORES.statTemplates.backupKey,
+] as const;
+export type LibraryCategory = (typeof LIBRARY_CATEGORIES)[number];
+
 /** The category keys, in a stable display order. */
-export const BACKUP_CATEGORIES = ['worlds', 'saves', 'entities', 'dictionaries', 'avatars'] as const;
-/* eslint-enable no-restricted-syntax */
+export const BACKUP_CATEGORIES = [...LIBRARY_CATEGORIES, PLAYER_STORES.mascots.backupKey] as const;
 export type BackupCategory = (typeof BACKUP_CATEGORIES)[number];
+
+/** The groups of a backup file: each category, and the images that the Mascots in it reference. */
+export const BACKUP_GROUPS = [...BACKUP_CATEGORIES, PLAYER_STORES.mascotImages.backupKey] as const;
+export type BackupGroup = (typeof BACKUP_GROUPS)[number];
+
+/** A value of its own for each category. */
+export const perCategory = <T>(make: () => T): Record<BackupCategory, T> =>
+  Object.fromEntries(BACKUP_CATEGORIES.map((category) => [category, make()])) as Record<BackupCategory, T>;
 
 /** Any stored record carrying a string `id` primary key (every store uses `keyPath: 'id'`). */
 export interface IdRecord {
@@ -57,8 +78,8 @@ export function itemLabel(record: IdRecord): string {
 }
 
 /** Where a record lives, for the checklist's breadcrumb: a save's world. */
-export function itemBreadcrumb(category: BackupCategory, record: IdRecord): string[] | undefined {
-  if (category !== 'saves') return undefined;
+export function itemBreadcrumb(group: BackupGroup, record: IdRecord): string[] | undefined {
+  if (group !== 'saves') return undefined;
   const state = record.currentState as { worldName?: unknown } | null | undefined;
   return typeof state?.worldName === 'string' && state.worldName ? [state.worldName] : undefined;
 }
@@ -71,12 +92,16 @@ export interface BackupEntry {
   /** Byte range of the record in the file. */
   start: number;
   end: number;
-  /** Byte range of an Avatar's base64 file, inside the record. */
+  /** Byte range of an Avatar's or a Mascot image's base64 file, inside the record. */
   file?: Span;
+  /** The ids of the image files a Mascot references. */
+  imageIds?: string[];
   /** Images the record holds, for restore progress. */
   images: number;
   /** Set on a world the player edited or downloaded, so a restore puts it over an unchanged default. */
   playerContent?: true;
+  /** Set on an autosave, which a restore counts against Autosaves Kept. */
+  autosave?: AutosaveMark;
 }
 
 /** A backup file read for restore. Records stay in the file until `readBackupRecord` reads one. */
@@ -86,7 +111,7 @@ export interface BackupIndex {
   exportedAt: string;
   /** The backup's JSON, decompressed when the picked file was gzip. */
   file: Blob;
-  data: Record<BackupCategory, BackupEntry[]>;
+  data: Record<BackupGroup, BackupEntry[]>;
 }
 
 /** How one category's records hold images: worlds and entities keep theirs in `data`. */
@@ -124,9 +149,9 @@ export const recordData = (record: IdRecord): object | null =>
   typeof record.data === 'object' && record.data !== null ? record.data : null;
 
 /** Images a backup record holds. */
-const countImages = (category: BackupCategory, record: IdRecord): number => {
+const countImages = (group: BackupGroup, record: IdRecord): number => {
   const data = recordData(record);
-  return data ? (RECORD_IMAGES[category]?.count(data) ?? 0) : 0;
+  return data && group !== 'mascotImages' ? (RECORD_IMAGES[group]?.count(data) ?? 0) : 0;
 };
 
 const parseSpans = async (file: Blob, ...spans: Span[]): Promise<unknown> => {
@@ -157,14 +182,14 @@ async function backupJson(file: Blob): Promise<Blob> {
 
 /**
  * Index a backup file, gzip or plain, one record at a time, so no string holds the whole file. Missing
- * categories become `[]`; records without a string id and Avatars without a file are dropped. Throws on a
- * file that is not a backup.
+ * groups become `[]`. A record without a string id, an Avatar or an image without a file, and a Mascot that is
+ * not the player's own are dropped. Throws on a file that is not a backup.
  */
 export async function indexBackup(picked: Blob): Promise<BackupIndex> {
   const file = await backupJson(picked);
   let spans;
   try {
-    spans = await scanBackupSpans(file, BACKUP_CATEGORIES);
+    spans = await scanBackupSpans(file, BACKUP_GROUPS);
   } catch (err) {
     if (err instanceof BackupShapeError) throw backupFileError('notBackup');
     if (err instanceof BackupSyntaxError) throw backupFileError('notJson');
@@ -176,13 +201,16 @@ export async function indexBackup(picked: Blob): Promise<BackupIndex> {
   const appVersion = await header('appVersion');
   const exportedAt = await header('exportedAt');
 
-  const data: Record<BackupCategory, BackupEntry[]> = { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] };
+  const data: BackupIndex['data'] = { ...perCategory((): BackupEntry[] => []), mascotImages: [] };
   for (const span of spans.records) {
     const { category } = span;
-    const cut = category === 'avatars' ? span.file : undefined;
+    const cut = category === 'avatars' || category === 'mascotImages' ? span.file : undefined;
     const record = (await parseRecord(file, span, cut)) as IdRecord | null;
     if (!record || typeof record.id !== 'string') continue;
     if (category === 'avatars' && !(cut && recordData(record))) continue;
+    if (category === 'mascotImages' && !cut) continue;
+    if (category === 'mascots' && !isCustomMascotRow(record)) continue;
+    const autosave = category === 'saves' ? autosaveMark(record as unknown as SaveRecord) : undefined;
     data[category].push({
       id: record.id,
       label: itemLabel(record),
@@ -190,8 +218,10 @@ export async function indexBackup(picked: Blob): Promise<BackupIndex> {
       start: span.start,
       end: span.end,
       ...(cut ? { file: cut } : {}),
+      ...(category === 'mascots' ? { imageIds: storedRigImageIds(record.rig) } : {}),
       images: countImages(category, record),
       ...(category === 'worlds' && holdsPlayerContent(record as Pick<WorldMetaRecord, 'dirty' | 'downloadedAt'>) ? { playerContent: true } : {}),
+      ...(autosave ? { autosave } : {}),
     });
   }
   return {
@@ -204,16 +234,26 @@ export async function indexBackup(picked: Blob): Promise<BackupIndex> {
   };
 }
 
-/** Read one record from the file the index came from. */
+/** The file that a record holds as base64 text. */
+async function readBackupFile(index: BackupIndex, { start, end }: Span, type: string): Promise<Blob> {
+  try {
+    return await blobFromBase64(index.file.slice(start, end), type);
+  } catch (err) {
+    throw (err as Error).name === 'InvalidCharacterError' ? backupFileError('damaged') : err;
+  }
+}
+
+/** Read one category record from the file the index came from. */
 export async function readBackupRecord(index: BackupIndex, entry: BackupEntry): Promise<IdRecord> {
   const read = (await parseRecord(index.file, entry, entry.file)) as IdRecord;
   if (!entry.file) return read;
   const { [FILE_KEY]: _text, ...record } = read;
   const data = record.data as Omit<VrmData, 'blob'>;
-  try {
-    const blob = await blobFromBase64(index.file.slice(entry.file.start, entry.file.end), data.type);
-    return { ...record, data: { ...data, blob } } as IdRecord;
-  } catch (err) {
-    throw (err as Error).name === 'InvalidCharacterError' ? backupFileError('damaged') : err;
-  }
+  return { ...record, data: { ...data, blob: await readBackupFile(index, entry.file, data.type) } } as IdRecord;
+}
+
+/** Read one image of the `mascotImages` group, as the Mascot image store holds it. */
+export async function readBackupMascotImage(index: BackupIndex, entry: BackupEntry & { file: Span }): Promise<IdRecord> {
+  const { id, type } = (await parseRecord(index.file, entry, entry.file)) as IdRecord;
+  return { id, blob: await readBackupFile(index, entry.file, typeof type === 'string' ? type : '') };
 }

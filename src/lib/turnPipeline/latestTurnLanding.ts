@@ -11,7 +11,7 @@ import { parseTurnContent } from '@/lib/turnDigest';
 import { placeSnapshot } from '@/lib/turnHistory';
 import { afterNightfall, isDaylight, landedWeatherChange, savedWeather, type WeatherChange } from '@/lib/weather';
 import type { MemoryWrite, WorldWrites } from '@/lib/statCodeExecutor';
-import type { AITurnResult, ChatMessage } from '@/types';
+import type { AITurnResult, ChatMessage, WeatherKind } from '@/types';
 import { withCodeLines } from './computeTurnCommit';
 import type { LandStep, LandTarget } from './landTarget';
 
@@ -54,6 +54,24 @@ export function landMemoryVerbs(step: LandStep, verbs: readonly MemoryWrite[] | 
     : null)));
 }
 
+/** A run outside a turn lands the weather it set at once, as the nightfall rule leaves it at the story clock. The latest
+ *  turn's snapshot keeps it. Before the first turn nothing lands. */
+export function landLatestWeather(at: Pick<LatestTurnLanding, 'target'> & { port: Pick<LatestTurnLanding['port'], 'weatherChange'> }, step: LandStep, weather: WeatherKind | undefined): void {
+  const { state } = step;
+  if (weather === undefined || !latestTurnId(state.fullMessageHistory)) return;
+  const landedWeather = afterNightfall(weather, isDaylight(state.gameTime, calendarOf(state.startHour)));
+  const change = landedWeatherChange({
+    before: state.weather, after: landedWeather, from: state.currentLocation, to: state.currentLocation, isOpeningTurn: false,
+    nightfall: landedWeather !== weather,
+  });
+  at.target.afterLand(() => at.port.weatherChange(change));
+  step.set('weather', landedWeather);
+  step.set('gameStates', (prev) => {
+    const last = prev.length - 1;
+    return last < 0 ? prev : placeSnapshot(prev, last, { ...prev[last], weather: savedWeather(landedWeather) });
+  });
+}
+
 /** A run outside a turn lands its memory and diary lines on the latest turn, and its pins anchored after it. After a
  *  re-roll, what the player `changed` of the turn's script memory is left alone. */
 export function landOnLatestTurn(at: LatestTurnLanding, step: LandStep, writes: WorldWrites | undefined, changed?: PlayerChanges): void {
@@ -63,20 +81,7 @@ export function landOnLatestTurn(at: LatestTurnLanding, step: LandStep, writes: 
   const history = state.fullMessageHistory;
   const turnId = latestTurnId(history);
   if (!writes || !turnId) return;
-  if (writes.weather !== undefined) {
-    // The nightfall rule reads the clock where the set lands; the latest turn's snapshot keeps the result.
-    const landedWeather = afterNightfall(writes.weather, isDaylight(state.gameTime, calendarOf(state.startHour)));
-    const change = landedWeatherChange({
-      before: state.weather, after: landedWeather, from: state.currentLocation, to: state.currentLocation, isOpeningTurn: false,
-      nightfall: landedWeather !== writes.weather,
-    });
-    at.target.afterLand(() => at.port.weatherChange(change));
-    step.set('weather', landedWeather);
-    step.set('gameStates', (prev) => {
-      const last = prev.length - 1;
-      return last < 0 ? prev : placeSnapshot(prev, last, { ...prev[last], weather: savedWeather(landedWeather) });
-    });
-  }
+  landLatestWeather(at, step, writes.weather);
   const notes = step.state.memoryNotes;
   const remade = changed && remadePins(writes.pins ?? [], changed, true);
   const pins = remade?.map(({ text }) => text) ?? writes.pins ?? [];

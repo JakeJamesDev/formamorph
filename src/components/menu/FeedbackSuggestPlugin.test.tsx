@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import PromptField from '@/components/prompt/PromptField';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { plainVocabulary } from '@/lib/chipVocabulary';
 import FeedbackService from '@/services/FeedbackService';
 import type { FeedbackThreadSuggestion, FeedbackType, FeedbackUserSuggestion } from '@/types';
 import { FeedbackSuggestPlugin } from './FeedbackSuggestPlugin';
+import { passTime, setupClockUser, startFakeClock } from '@/test/fakeClock';
 
 const vocab = plainVocabulary();
 
@@ -35,11 +35,17 @@ const names = () => [...rows()].map((row) => ['Wren_H', 'Wrenna', 'Stale'].find(
 
 /** Type at the head of the value: jsdom has no layout, so a click puts the caret at the start. */
 async function type(text: string) {
-  const u = userEvent.setup();
+  const u = setupClockUser();
   await u.click(screen.getByLabelText('Reply'));
   await u.keyboard(text);
   return u;
 }
+
+beforeEach(startFakeClock);
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -89,7 +95,7 @@ describe('FeedbackSuggestPlugin', () => {
     search.mockClear();
     render(<Harness />);
     await type('@');
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await passTime(250);
     expect(search).not.toHaveBeenCalled();
   });
 
@@ -127,7 +133,7 @@ describe('FeedbackSuggestPlugin', () => {
     expect(value()).toBe('@wr end');
 
     await u.keyboard('e');
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await passTime(250);
     expect(rows()).toHaveLength(0);
     expect(search).toHaveBeenCalledTimes(1);
   });
@@ -139,7 +145,7 @@ describe('FeedbackSuggestPlugin', () => {
     render(<Harness thread="t1" />);
     const u = await type('@');
     await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await passTime(50);
 
     await u.keyboard('w');
     await waitFor(() => expect(names()).toEqual(['Wrenna']));
@@ -150,7 +156,7 @@ describe('FeedbackSuggestPlugin', () => {
     const search = vi.spyOn(FeedbackService, 'searchUsers').mockResolvedValue([user('Wren_H', true)]);
     render(<Harness thread="t1" />);
     await type('@wr{Escape}e');
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await passTime(250);
 
     expect(rows()).toHaveLength(0);
     expect(search).not.toHaveBeenCalled();
@@ -183,7 +189,7 @@ describe('FeedbackSuggestPlugin', () => {
     const search = vi.spyOn(FeedbackService, 'searchUsers').mockResolvedValue([user('Wren_H', true)]);
     render(<Harness thread="t1" />);
     await type('`run @wr');
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await passTime(250);
     expect(search).not.toHaveBeenCalled();
     expect(rows()).toHaveLength(0);
   });
@@ -218,7 +224,7 @@ describe('FeedbackSuggestPlugin', () => {
     vi.spyOn(FeedbackService, 'searchUsers').mockRejectedValue(new Error('Too many searches'));
     render(<Harness thread="t1" />);
     await type('@wr');
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await passTime(250);
     expect(rows()).toHaveLength(0);
     expect(value()).toBe('@wr end');
   });

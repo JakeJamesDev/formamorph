@@ -7,7 +7,7 @@ import { watchSessionForClaim } from './lib/anonymousLikeClaim';
 import { watchSupporterContent } from './lib/supporterContent';
 import { watchSupporterCopies } from './lib/supporterCopyWatch';
 import { watchSupporterMascots } from './components/formaquestion/supporterMascots';
-import { COMMUNITY_ENABLED } from './lib/featureFlags';
+import { COMMUNITY_ENABLED, PATREON_OFFERS_ENABLED, SERVER_SCREENS_ENABLED } from './lib/featureFlags';
 import { HOSTED_AI_AVAILABLE } from './lib/hostedAi/hostedUrls';
 import { RoadSceneHost } from './components/road/RoadSceneHost';
 import { useDevRoute, installDevRouter, registerDevHook } from './lib/devRouter';
@@ -42,6 +42,7 @@ import { EXIT_TO_MENU_PROMPT } from './lib/leavePrompts';
 import { LocalEngineManager } from './components/LocalEngineManager';
 import { ModelReturnSwitch } from '@/components/aiSetup/ModelReturnSwitch';
 import { IntroSequence } from './components/IntroSequence';
+import { INTRO_SEEN_KEY, introOfRoute } from './components/intro/introPick';
 import { DialogHost } from './contexts/DialogHostContext';
 import { CorrectionPickHost } from './components/menu/CorrectionPickHost';
 import { Formaquestion } from './components/formaquestion/Formaquestion';
@@ -69,9 +70,6 @@ const ModifierDisplayPrototype = import.meta.env.DEV
 const DevPaneRoutes = import.meta.env.DEV
   ? lazy(() => import('./components/dev/DevPaneRoutes'))
   : null;
-
-/** Set once the first-run welcome intro has played, so it never auto-plays again on this device. */
-const INTRO_SEEN_KEY = 'FORMAMORPH_introSeen';
 
 /** The view switch and the enter-world handoff. Inside the providers, so it can drive the world session. */
 function AppViews() {
@@ -108,10 +106,12 @@ function AppViews() {
     setIntroPace(null);
     try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch { /* private mode — just don't persist */ }
   };
-  // DEV: `#dev?modal=intro` replays the cinematic intro so it can be verified in one jump.
+  // DEV: `#dev?modal=intro` plays the welcome intro in one jump: `tab` names the kind, `subtab=replay` the short one, `fixture=noCard` the drawing without WebGL.
+  const devIntro = import.meta.env.DEV && devRoute?.modal === 'intro' ? introOfRoute(devRoute) : null;
+  const devIntroPace = devIntro?.pace, devIntroKind = devIntro?.kind, devNoCard = devIntro?.noCard;
   useEffect(() => {
-    if (import.meta.env.DEV && devRoute?.modal === 'intro') setIntroPace('cine');
-  }, [devRoute?.modal]);
+    if (devIntroPace) setIntroPace(devIntroPace);
+  }, [devIntroPace, devIntroKind, devNoCard]);
 
   // Ask the browser to keep our IndexedDB (worlds, saves, library) exempt from eviction. Hosted/web builds
   // — notably the itch app's HTML wrapper — can otherwise clear non-persisted storage. Best-effort: the
@@ -218,7 +218,7 @@ function AppViews() {
       <ModelReturnSwitch />
       <AutoBackupStarter />
       {/* Correct Text on a right-clicked or held catalog text, on every view. */}
-      <CorrectionPickHost />
+      {SERVER_SCREENS_ENABLED && <CorrectionPickHost />}
       {/* Android only: elsewhere there is no hardware back button and the plugin has nothing to send.
           The DEV route mounts it anyway, so the exit prompt's copy is reachable without a phone. */}
       {(Capacitor.isNativePlatform() || (import.meta.env.DEV && devRoute?.modal === 'exitApp')) && (
@@ -255,7 +255,7 @@ function AppViews() {
       )}
       {currentView === 'mainMenu' && introPace && (
         <SurfaceLayer id="intro">
-          <IntroSequence pace={introPace} ready={libraryReady} onComplete={handleIntroDone} />
+          <IntroSequence pace={introPace} kind={devIntroKind} noCard={devNoCard} ready={libraryReady} onComplete={handleIntroDone} />
         </SurfaceLayer>
       )}
       {currentView === 'gameViewer' && (
@@ -337,7 +337,7 @@ function App() {
                       {/* One sign-in for every view, inside the age gate and the privacy prompt it
                           answers to. A view swap never remounts it. */}
                       {COMMUNITY_ENABLED && <SignInHost />}
-                      {HOSTED_AI_AVAILABLE && <RoadSceneHost />}
+                      {PATREON_OFFERS_ENABLED && HOSTED_AI_AVAILABLE && <RoadSceneHost />}
                       {/* The one toast container and its dialog hosts, for every view. Before the views, so it
                           is listening when their mount effects toast. */}
                       <ThemedToastContainer />

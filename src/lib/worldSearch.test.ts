@@ -11,6 +11,7 @@ import { itemTabForField } from '@/views/itemPanelTabs';
 import { entityTabForField } from '@/views/entityPanelTabs';
 import { blankItem } from '@/lib/items';
 import { scriptEntryKey, type ScriptEdit } from '@/lib/worldScripts';
+import { CURRENCIES_ID, EQUIPMENT_ID } from '@/views/worldEditor/tabs/items/rules';
 
 import { phValueId, phValues } from '@/test/placeholderValues';
 const LOOSE = { matchCase: false, wholeWord: false };
@@ -59,6 +60,11 @@ describe('collectSearchTargets', () => {
       Object.entries(src).filter(([, value]) => typeof value === 'function'),
     ) as SearchSources;
     expect(collectSearchTargets(updatersOnly)).toEqual([]);
+  });
+
+  it('offers no write to a Copy’s name, which follows its Blueprint', () => {
+    const { src } = sources({ placeholders: [{ id: 'c1', name: 'Coat', blueprintId: 'bp', values: [{ id: 'v', text: 'wool' }] }] });
+    expect(collectSearchTargets(src).map((t) => t.fieldKey)).toEqual(['values[0]']);
   });
 
   it('keeps scanning a placeholder that carries no values array at all', () => {
@@ -636,7 +642,7 @@ describe('Items, Scripts and Tools', () => {
       ...src, skills: [skill], updateSkill: (next) => written.push(next), skillGroups: [group], updateSkillGroup: (next) => written.push(next),
     }), 'Bell', LOOSE).filter((m) => m.target.tab === 'skills');
     expect(matches.map((m) => [m.target.itemId, m.target.fieldLabel])).toEqual([
-      ['k1', 'Name'], ['k1', 'Description'], ['k1', 'AI Description'], ['g1', 'Group Name'],
+      ['k1', 'Name'], ['k1', 'Player-Facing Description'], ['k1', 'AI Description'], ['g1', 'Group Name'],
     ]);
     replaceAll(matches, () => 'Gong');
     expect(written).toEqual([
@@ -934,5 +940,105 @@ describe('replaceAll — a placeholder that would contain itself', () => {
   it('leaves a value that already holds the chip open to other edits', () => {
     const { summary } = run([ph('a', 'Hair', `fen ${token('a')}`)], () => 'marsh');
     expect(summary).toMatchObject({ replaced: 1, refused: 0 });
+  });
+});
+
+describe('Currencies, Bodies, Slots and World Options', () => {
+  const NAMED = {
+    currencies: [{ id: 'c1', name: 'Fen Mark', backing: { kind: 'name' } }],
+    bodies: [{ id: 'b1', name: 'Fen Strider' }],
+    slots: [{ id: 'h1', name: 'Fen Belt' }],
+    worldOptions: [
+      { id: 'o1', type: 'choice', name: 'Fen Season', playerDescription: 'When the fen floods.', default: 'v1', values: [{ id: 'v1', name: 'Fen Spring' }] },
+      { id: 'o2', type: 'preset', name: 'Start', mode: 'overlay', values: [{ id: 'p1', name: 'Fen Guide', description: 'Knows the fen.', rows: [] }] },
+    ],
+  } as unknown as Partial<SearchSources>;
+
+  const named = () => {
+    const writes: Array<[string, unknown]> = [];
+    const record = (label: string) => (value: unknown) => { writes.push([label, value]); };
+    const { src } = sources({
+      ...NAMED,
+      updateCurrency: record('currency'), updateBody: record('body'), updateSlot: record('slot'), updateWorldOption: record('option'),
+    });
+    return { targets: collectSearchTargets(src), writes };
+  };
+
+  it('finds each name and option text, with the tab and the row that hold it', () => {
+    const found = findMatches(named().targets, 'fen', LOOSE)
+      .map(({ target }) => [target.tab, target.itemId, target.row?.id, target.fieldKey]);
+    expect(found).toEqual([
+      ['items', EQUIPMENT_ID, 'h1', 'name'],
+      ['items', EQUIPMENT_ID, 'b1', 'name'],
+      ['items', CURRENCIES_ID, 'c1', 'name'],
+      ['options', 'o1', undefined, 'name'],
+      ['options', 'o1', undefined, 'playerDescription'],
+      ['options', 'o1', undefined, 'values[0].name'],
+      ['options', 'o2', undefined, 'values[0].name'],
+      ['options', 'o2', undefined, 'values[0].description'],
+    ]);
+  });
+
+  it('labels a Preset value’s description by its name, else its number', () => {
+    const { src } = sources({
+      worldOptions: [{ id: 'o', type: 'preset', name: 'Start', mode: 'overlay', values: [{ id: 'a', name: 'Guide', description: 'x', rows: [] }, { id: 'b', name: '', description: 'x', rows: [] }] }],
+      updateWorldOption: () => {},
+    });
+    const labels = collectSearchTargets(src).filter((t) => t.fieldKey.endsWith('.description')).map((t) => t.fieldLabel);
+    expect(labels).toEqual([expect.stringContaining('Guide'), expect.stringContaining('2')]);
+  });
+
+  it('reads no option text when the host edits no options', () => {
+    const { src } = sources({ worldOptions: [{ id: 'o', type: 'boolean', name: 'Winter', default: false, shownToPlayer: true, midGame: false }] });
+    expect(collectSearchTargets(src).filter((t) => t.tab === 'options')).toEqual([]);
+  });
+
+  it('writes each replaced field to its own record', () => {
+    const { targets, writes } = named();
+    expect(replaceAll(findMatches(targets, 'fen', LOOSE), () => 'Bog')).toMatchObject({ replaced: 8, skipped: 0 });
+    const last = (label: string, id: string) => writes.filter(([l, v]) => l === label && (v as { id: string }).id === id).at(-1)?.[1];
+    expect(last('slot', 'h1')).toMatchObject({ name: 'Bog Belt' });
+    expect(last('body', 'b1')).toMatchObject({ name: 'Bog Strider' });
+    expect(last('currency', 'c1')).toMatchObject({ name: 'Bog Mark' });
+    expect(last('option', 'o1')).toMatchObject({ name: 'Bog Season', playerDescription: 'When the Bog floods.', values: [{ id: 'v1', name: 'Bog Spring' }] });
+    expect(last('option', 'o2')).toMatchObject({ values: [{ id: 'p1', name: 'Bog Guide', description: 'Knows the Bog.', rows: [] }] });
+  });
+
+  it('takes no placeholder chip in any of them, so a placeholder replace skips them', () => {
+    expect(named().targets.map((t) => t.chipCapable)).toEqual(Array(9).fill(false));
+  });
+});
+
+describe('a replace that would break a script', () => {
+  const run = (code: string, query: string, insert: string) => {
+    const { src, writes } = sources({ items: [{ ...blankItem('i1', 'Key'), scripts: [{ id: 's', timing: 'used', code }] }], updateItem: (item) => writes.push(['item', item]) });
+    const matches = findMatches(collectSearchTargets(src), query, LOOSE).filter((m) => m.target.fieldKey.endsWith('code'));
+    return { summary: replaceAll(matches, () => insert), writes, target: matches[0].target };
+  };
+
+  it('leaves a script that the new text stops parsing, counts it apart, and says why', () => {
+    const { summary, writes, target } = run('return stats.Health.value;', 'Health', 'Hit Points');
+    expect(summary).toMatchObject({ replaced: 0, brokeScript: 1, refused: 0 });
+    expect(writes).toEqual([]);
+    expect(target.refuses?.('return stats.Hit Points.value;')).toContain('Key');
+  });
+
+  it('changes a script that stays valid, comments included', () => {
+    const { summary, writes } = run('// Health\nreturn stats.Health.value;', 'Health', 'Vigor');
+    expect(summary).toMatchObject({ replaced: 2, brokeScript: 0 });
+    expect(writes[0][1]).toMatchObject({ scripts: [{ code: '// Vigor\nreturn stats.Vigor.value;' }] });
+  });
+
+  it('changes a script that had a syntax error before the replace', () => {
+    const { summary, writes } = run('return stats.Health.value +;', 'Health', 'Hit Points');
+    expect(summary).toMatchObject({ replaced: 1, brokeScript: 0 });
+    expect(writes).toHaveLength(1);
+  });
+
+  it('guards a world script on the Scripts tab too', () => {
+    const scriptEdits: ScriptEdit[][] = [];
+    const { src } = sources({ scripts: [{ id: 'w1', timing: 'after', code: 'return stats.Health.value;' }], writeScripts: (edits) => scriptEdits.push([...edits]) });
+    expect(replaceAll(findMatches(collectSearchTargets(src), 'Health', LOOSE), () => 'Hit Points')).toMatchObject({ brokeScript: 1 });
+    expect(scriptEdits).toEqual([]);
   });
 });

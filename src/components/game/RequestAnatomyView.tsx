@@ -6,6 +6,8 @@ import type { AIRequestType } from '@/types';
 import { CHIP_BASE } from '@/components/Chip';
 import { TokenChip } from '@/components/prompt/TokenChip';
 import { promptVocabulary } from '@/lib/chipVocabulary';
+import { emptyMarkLabel, emptyMarkStyle, EMPTY_MARK_CLASS, tintMarkStyle, TINT_MARK_CLASS } from '@/lib/previewTint';
+import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
 import type { PromptTab } from '@/lib/promptGroups';
 import { resolveChipJump, resolveContextJump, resolvePromptJump, type PromptJumpTarget } from '@/lib/promptJump';
 import {
@@ -63,6 +65,9 @@ const SOURCE_STYLES: Record<AnatomySource, { chip: string; mark: string; markHot
   direction: { chip: 'bg-rose-500/15 text-rose-700 dark:text-rose-300', mark: 'bg-rose-400/20', markHot: 'bg-rose-400/40', chipEdge: 'border-rose-500/40' },
   'action-list': { chip: 'bg-teal-500/15 text-teal-700 dark:text-teal-300', mark: 'bg-teal-400/20', markHot: 'bg-teal-400/40', chipEdge: 'border-teal-500/40' },
   effects: { chip: 'bg-orange-500/15 text-orange-700 dark:text-orange-300', mark: 'bg-orange-400/20', markHot: 'bg-orange-400/40', chipEdge: 'border-orange-500/40' },
+  skills: { chip: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300', mark: 'bg-fuchsia-400/20', markHot: 'bg-fuchsia-400/40', chipEdge: 'border-fuchsia-500/40' },
+  'inline-plan': { chip: 'bg-lime-500/15 text-lime-700 dark:text-lime-300', mark: 'bg-lime-400/20', markHot: 'bg-lime-400/40', chipEdge: 'border-lime-500/40' },
+  'turn-plan': { chip: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300', mark: 'bg-indigo-400/20', markHot: 'bg-indigo-400/40', chipEdge: 'border-indigo-500/40' },
 };
 
 /** The tip of a run or label that opens its source. */
@@ -76,6 +81,9 @@ function openSourceTip(source: AnatomySource): string {
     case 'direction': return i18n.t(($) => $.game.requestAnatomy.openSource.direction);
     case 'action-list': return i18n.t(($) => $.game.requestAnatomy.openSource.actionList);
     case 'effects': return i18n.t(($) => $.game.requestAnatomy.openSource.effects);
+    case 'skills': return i18n.t(($) => $.game.requestAnatomy.openSource.skills);
+    case 'inline-plan': return i18n.t(($) => $.game.requestAnatomy.openSource.inlinePlan);
+    case 'turn-plan': return i18n.t(($) => $.game.requestAnatomy.openSource.turnPlan);
   }
 }
 
@@ -90,6 +98,9 @@ function showChipIn(source: AnatomySource): string {
     case 'direction': return i18n.t(($) => $.game.requestAnatomy.showChip.direction);
     case 'action-list': return i18n.t(($) => $.game.requestAnatomy.showChip.actionList);
     case 'effects': return i18n.t(($) => $.game.requestAnatomy.showChip.effects);
+    case 'skills': return i18n.t(($) => $.game.requestAnatomy.showChip.skills);
+    case 'inline-plan': return i18n.t(($) => $.game.requestAnatomy.showChip.inlinePlan);
+    case 'turn-plan': return i18n.t(($) => $.game.requestAnatomy.showChip.turnPlan);
   }
 }
 
@@ -103,6 +114,7 @@ function contextJumpText(tab: PromptTab, hint: string): string {
     case 'statupdates': return i18n.t(($) => $.game.requestAnatomy.contextJump.statupdates, { hint });
     case 'itempick': return i18n.t(($) => $.game.requestAnatomy.contextJump.itempick, { hint });
     case 'inventory': return i18n.t(($) => $.game.requestAnatomy.contextJump.inventory, { hint });
+    case 'itemdescription': return i18n.t(($) => $.game.requestAnatomy.contextJump.itemdescription, { hint });
     case 'skilluses': return i18n.t(($) => $.game.requestAnatomy.contextJump.skilluses, { hint });
     case 'location': return i18n.t(($) => $.game.requestAnatomy.contextJump.location, { hint });
     case 'movecheck': return i18n.t(($) => $.game.requestAnatomy.contextJump.movecheck, { hint });
@@ -124,6 +136,8 @@ function contextJumpText(tab: PromptTab, hint: string): string {
 
 export interface RequestAnatomyViewProps {
   blocks: AnatomyBlock[];
+  /** The JSON shape sent beside the messages, drawn as its own region after them. Absent, no region. */
+  responseSchema?: ResponseSchema;
   mode: AnatomyViewMode;
   /** Which kind of request these blocks are, so a click resolves to the prompt that owns the run. */
   type?: AIRequestType;
@@ -145,6 +159,20 @@ export interface RequestAnatomyViewProps {
   /** Extra classes on the outer container. */
   className?: string;
 }
+
+/** Makes a run of wrapping text a button, which a `<button>` cannot be, and lights its source's other runs. */
+const runButtonProps = (source: AnatomySource, onJump: () => void, onHover?: (source: AnatomySource | null) => void) => ({
+  role: 'button',
+  tabIndex: 0,
+  onClick: onJump,
+  onKeyDown: (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onJump(); }
+  },
+  onMouseEnter: () => onHover?.(source),
+  onMouseLeave: () => onHover?.(null),
+  onFocus: () => onHover?.(source),
+  onBlur: () => onHover?.(null),
+});
 
 function AuthoredRun({
   source,
@@ -219,16 +247,7 @@ function AuthoredRun({
   return (
     <Tip tip={openSourceTip(source)} labelsChild={false}>
       <mark
-        role="button"
-        tabIndex={0}
-        onClick={onJump}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onJump(); }
-        }}
-        onMouseEnter={() => onHover?.(source)}
-        onMouseLeave={() => onHover?.(null)}
-        onFocus={() => onHover?.(source)}
-        onBlur={() => onHover?.(null)}
+        {...runButtonProps(source, onJump, onHover)}
         className={cn(
           'rounded-sm px-0.5 text-inherit cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
           style.mark,
@@ -239,6 +258,39 @@ function AuthoredRun({
       </mark>
     </Tip>
   );
+}
+
+/** An authored run drawn as the field draws its own text. Only the pointer and focus say that it opens. */
+function PlainRun({ source, onJump, hot, onHover, children }: {
+  source: AnatomySource;
+  onJump?: () => void;
+  hot?: boolean;
+  onHover?: (source: AnatomySource | null) => void;
+  children: ReactNode;
+}) {
+  if (!onJump) return <>{children}</>;
+  return (
+    <Tip tip={openSourceTip(source)} labelsChild={false}>
+      <span
+        {...runButtonProps(source, onJump, onHover)}
+        className={cn(
+          'rounded-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+          hot && 'bg-accent',
+        )}
+      >
+        {children}
+      </span>
+    </Tip>
+  );
+}
+
+/** A chip's value tinted its color, or the empty marker, as the field's Preview draws it. */
+function ValueMark({ chip, children, empty }: { chip: string; children: ReactNode; empty: boolean }) {
+  const color = ANATOMY_VOCABULARY.color(chip);
+  if (empty) {
+    return <mark role="img" aria-label={emptyMarkLabel()} className={EMPTY_MARK_CLASS} style={emptyMarkStyle(color)} />;
+  }
+  return <mark className={TINT_MARK_CLASS} style={tintMarkStyle(color)}>{children}</mark>;
 }
 
 /** A run's own text, with the blank lines that join it to its neighbors peeled off either end. Those are
@@ -284,12 +336,16 @@ export interface ChipJump {
 
 /** A chip in the anatomy, clickable where it leads somewhere. The button is what carries the keyboard and
  *  the hover affordance; the pill inside it is the same one the editor draws. */
-function ChipRun({ run, jumpTo }: { run: AnatomyRun; jumpTo?: (run: AnatomyRun) => ChipJump | undefined }) {
+function ChipRun({ run, jumpTo, asField }: {
+  run: AnatomyRun;
+  jumpTo?: (run: AnatomyRun) => ChipJump | undefined;
+  asField?: boolean;
+}) {
   const jump = jumpTo?.(run);
   // A jump wraps the pill in its own tip below, so the assembly chip takes one only when nothing wraps
   // it — two triggers on the same words open two bubbles saying the same thing.
   const pill = run.chip ? (
-    <TokenChip token={run.chip} vocab={ANATOMY_VOCABULARY} neutral tip={jump?.destination} />
+    <TokenChip token={run.chip} vocab={ANATOMY_VOCABULARY} neutral={!asField} showAffixes={asField} tip={jump?.destination} />
   ) : run.contextLabel ? (
     <AssemblyChip
       label={CONTEXT_LABELS[run.contextLabel]}
@@ -314,7 +370,8 @@ function ChipRun({ run, jumpTo }: { run: AnatomyRun; jumpTo?: (run: AnatomyRun) 
 
 /** One block's content, split at its run boundaries. Text outside every run (a request-layer suffix, or a
  *  capture from before the sidecar existed) renders plain rather than vanishing. */
-function BlockBody({
+export function BlockBody({
+  asField,
   block,
   blockIndex,
   mode,
@@ -323,6 +380,8 @@ function BlockBody({
   jumpTo,
   chipJumpTo,
 }: {
+  /** Draw chips, values and the author's text as the prompt field does, with no source names or tints. */
+  asField?: boolean;
   block: AnatomyBlock;
   blockIndex: number;
   mode: AnatomyViewMode;
@@ -363,7 +422,11 @@ function BlockBody({
       parts.push(
         <span key={i} {...{ [ANATOMY_RUN_ATTR]: '' }}>
           {lead ? draw(lead, run.start) : null}
-          {body ? (
+          {body && asField ? (
+            <PlainRun source={authored} onJump={jumpTo?.(authored)} hot={hotSource === authored} onHover={setHotSource}>
+              {draw(body, run.start + lead.length)}
+            </PlainRun>
+          ) : body ? (
             <AuthoredRun
               source={authored}
               named={firstOfSource}
@@ -386,8 +449,17 @@ function BlockBody({
       parts.push(
         <span key={i} {...{ [ANATOMY_RUN_ATTR]: '' }}>
           {lead || null}
-          <ChipRun run={run} jumpTo={chipJumpTo} />
+          <ChipRun run={run} jumpTo={chipJumpTo} asField={asField} />
           {tail || null}
+        </span>,
+      );
+    } else if (asField && run.chip) {
+      const [lead, body, tail] = peelBreaks(text);
+      parts.push(
+        <span key={i} {...{ [ANATOMY_RUN_ATTR]: '' }}>
+          {lead}
+          <ValueMark chip={run.chip} empty={!body.trim()}>{draw(body, run.start + lead.length)}</ValueMark>
+          {tail}
         </span>,
       );
     } else {
@@ -412,8 +484,8 @@ function Region({ title, hint, children }: { title: string; hint: string; childr
   );
 }
 
-export function RequestAnatomyView({ blocks, mode, type, onJump, renderText, plain, className }: RequestAnatomyViewProps) {
-  const { t } = useTranslation('game');
+/** Where each run and chip of one request leads. */
+export function useAnatomyJumps(type?: AIRequestType, onJump?: (target: PromptJumpTarget) => void) {
   const jumpTo = useMemo(
     () => (onJump && type
       ? (source: AnatomySource) => {
@@ -446,6 +518,20 @@ export function RequestAnatomyView({ blocks, mode, type, onJump, renderText, pla
       : undefined),
     [onJump, type],
   );
+  return { jumpTo, chipJumpTo };
+}
+
+export function SchemaText({ responseSchema, className }: { responseSchema: ResponseSchema; className?: string }) {
+  return (
+    <pre className={cn('whitespace-pre-wrap break-words font-mono text-meta', className)}>
+      {JSON.stringify(responseSchema.schema, null, 2)}
+    </pre>
+  );
+}
+
+export function RequestAnatomyView({ blocks, responseSchema, mode, type, onJump, renderText, plain, className }: RequestAnatomyViewProps) {
+  const { t } = useTranslation('game');
+  const { jumpTo, chipJumpTo } = useAnatomyJumps(type, onJump);
   const body = (block: AnatomyBlock, index: number) => (
     <BlockBody
       block={block}
@@ -489,6 +575,11 @@ export function RequestAnatomyView({ blocks, mode, type, onJump, renderText, pla
           ))}
         </div>
       </Region>
+      {responseSchema && (
+        <Region title={t(($) => $.game.requestAnatomy.jsonShape)} hint={t(($) => $.game.requestAnatomy.jsonShapeHint)}>
+          <SchemaText responseSchema={responseSchema} />
+        </Region>
+      )}
     </div>
   );
 }

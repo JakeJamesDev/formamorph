@@ -1,5 +1,5 @@
 import { Trans, useTranslation } from 'react-i18next';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { i18n } from '@/i18n/instance';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Label } from '@/components/ui/label';
@@ -28,7 +28,8 @@ const pickValue = (pick: BodyPick | undefined, bodies: readonly Body[]) =>
 /** An entity's Body pick, above its starting items: Default (the first Body), None, then each Body (Q28). */
 const EntityBodyField = ({ entity }: { entity: Entity }) => {
   const { t } = useTranslation('editor');
-  const { bodies, editEntity } = useGameData();
+  const bodies = useAuthoredWorld('bodies');
+  const { editEntity } = useWorldActions();
   const write = (value: string) => editEntity(entity.id, (e) => {
     const { body: _drop, ...rest } = e;
     return value === defaultPick ? rest : { ...rest, body: value === nonePick ? { kind: 'none' } : { kind: 'body', id: value } };

@@ -24,8 +24,20 @@ vi.mock('@/lib/useAiReachable', async (original) => {
   };
 });
 
+/** How often Settings' own function ran. */
+const settingsRuns = vi.hoisted(() => ({ count: 0 }));
+vi.mock('@/components/modals/SettingsModal', async (original) => {
+  const actual = await original<typeof import('@/components/modals/SettingsModal')>();
+  const CountedSettings: typeof actual.SettingsModal = (props) => {
+    settingsRuns.count += 1;
+    return actual.SettingsModal(props);
+  };
+  return { ...actual, SettingsModal: CountedSettings };
+});
+
 afterEach(() => {
   ai.answer = null;
+  settingsRuns.count = 0;
   cleanup();
 });
 
@@ -101,6 +113,29 @@ describe.each(Object.entries(PLACES))('Settings over %s', (place, open) => {
     const settings = openSettings()[0] as HTMLElement;
     expect(within(settings).getByRole('button', { name: 'Back Up' })).toBeInTheDocument();
     expect(within(settings).getByRole('button', { name: 'Restore' })).toBeInTheDocument();
+  }, 20000);
+});
+
+describe('Settings before and after its first open', () => {
+  it('runs nothing until it opens, then keeps its tab through a close', async () => {
+    const shell = await openMenu();
+    expect(settingsRuns.count).toBe(0);
+
+    const openFromButton = async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]);
+      await waitFor(() => expect(openSettings()).toHaveLength(1));
+      return openSettings()[0] as HTMLElement;
+    };
+    const settings = await openFromButton();
+    const data = within(settings).getByRole('tab', { name: 'Data' });
+    expect(data).toHaveAttribute('aria-selected', 'false');
+    fireEvent.mouseDown(data, { button: 0 });
+    await waitFor(() => expect(shell.surfaces().tabs).toEqual(['settings.data']));
+    fireEvent.keyDown(settings, { key: 'Escape' });
+    await waitFor(() => expect(openSettings()).toHaveLength(0));
+
+    const again = await openFromButton();
+    expect(within(again).getByRole('tab', { name: 'Data' })).toHaveAttribute('aria-selected', 'true');
   }, 20000);
 });
 

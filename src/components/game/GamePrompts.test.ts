@@ -21,7 +21,6 @@ import {
   stripOocDirectives,
   markdownGuidance,
   activeCharacterGuidance,
-  planDirective,
 } from './GamePrompts';
 import { parsePromptTemplate } from '@/lib/promptTemplate';
 import { splitToken } from '@/lib/promptVariables';
@@ -225,12 +224,6 @@ describe('OOC channel', () => {
 
   it('stripOocDirectives leaves bracket-free actions untouched', () => {
     expect(stripOocDirectives('I ask her what she is running from.')).toBe('I ask her what she is running from.');
-  });
-});
-
-describe('planDirective', () => {
-  it('carries the plan text through into the directive', () => {
-    expect(planDirective('Mira flees north.')).toContain('Mira flees north.');
   });
 });
 

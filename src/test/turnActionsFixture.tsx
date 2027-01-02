@@ -1,7 +1,9 @@
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
+import { setGameplayText } from '@/lib/gameplayTextStore';
 import { createPlayContext, type PlayInputs } from '@/lib/gameActions/playContext';
+import { gameSnapshotsOver } from '@/lib/gameActions/gameSnapshots';
 import { createRunControl } from '@/lib/gameActions/runControl';
 import { turnActionsOver, type SendOptions, type TurnActionsPort } from '@/lib/gameActions/turnActions';
 import { turnLandingOver, type TurnLandingDeps } from '@/lib/gameActions/turnLandingActions';
@@ -14,12 +16,13 @@ import { createGameViewStore } from '@/lib/gameViewState';
 import { createPlaythroughStore, emptyPlaythrough } from '@/lib/playthroughState';
 import type { PlayWorld } from '@/lib/playReads';
 import { buildStateSnapshot, KEPT_ON_TURN_RESTORE, stateSlicesOf, writeSlices } from '@/lib/saveCodec';
-import { scriptPrompts } from '@/lib/scriptPrompts';
-import { tellHost } from '@/lib/scriptTells';
+import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
+import { scriptPrompts, type ScriptPromptHost } from '@/lib/scriptPrompts';
+import { addTell, latestTurnId, tellHost, type TellTiming } from '@/lib/scriptTells';
 import { routedLandTarget, storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import { sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import type { NewGameHost } from '@/test/newGameStart/harness';
-import type { ChatMessage, Entity, GameLocation, PlayerStat, Script, Skill, WorldOverview } from '@/types';
+import type { ChatMessage, Entity, GameLocation, PlayerStat, Script, Skill, Tool, WorldOverview } from '@/types';
 
 export const harbor: GameLocation = { id: 'harbor', name: 'Harbor', isStarting: true };
 const overview = { name: 'Sedge Landing', systemPrompt: '', promptOverrides: {} } as unknown as WorldOverview;
@@ -33,7 +36,7 @@ const worldOf = (stats: PlayerStat[], entities: Entity[], extras: WorldExtras): 
 const inputsOf = (stats: PlayerStat[], scripts: Script[], entities: Entity[], extras: WorldExtras) => ({
   gameData: {
     worldOverview: overview, worldScripts: scripts, stats, statGroups: [], traits: [], traitGroups: [], placeholders: [], items: [],
-    dictionaries: [], worldTools: [],
+    dictionaries: [], worldTools: [], locations: extras.locations ?? [harbor],
   },
   libraryPersona: { libraryPersona: null, personaPending: false }, placeholderSession: {}, listRunner: null, listLanding: {},
   passQueue: null, playWorld: worldOf(stats, entities, extras), playSession: { placeholders: [], rolls: { world: {} } }, narrationVerbatimTurns: 4,
@@ -50,6 +53,10 @@ export const committedTurn = (turnId: string, narration = 'The harbor wakes.', c
 const endpointAt = (url: string) => ({ ...textTarget({ url }), presetId: null, presetName: 'Cloud' });
 export const startEndpoint = endpointAt('https://start.example.test/v1/chat/completions');
 export const laterEndpoint = endpointAt('https://later.example.test/v1/chat/completions');
+/** What an endpoint that takes AI Tools reports. */
+const TAKES_TOOLS = {
+  ...UNKNOWN_REASONING_CAPABILITY, reasons: false, levels: [], tools: true, sources: { reasons: 'native' as const, levels: 'native' as const, tools: 'native' as const },
+};
 
 /** Each request's endpoint and kind, read from its system prompt. */
 export interface Sent { url: string; kind: string; body: string }
@@ -63,11 +70,16 @@ const kindOf = (system: string) => {
   if (system.includes('stat tracker')) return 'stats';
   if (system.includes('recording what one turn of an interactive story changed')) return 'summary';
   if (system.includes('how much time passes in a story')) return 'clock';
+  if (system.includes('You are writing the lasting reference note')) return 'discoverEntity';
+  if (system.includes('You track the weather')) return 'weather';
+  if (system.includes('You keep track of where the player character is')) return 'playerPlace';
+  if (system.includes('answer one question about the player character')) return 'moveCheck';
   return 'narration';
 };
 const REPLIES: Record<string, string> = {
   choices: '1. Walk on\n2. Wait', entityMoves: '{}', router: 'NONE', inventory: '{"operations": []}', stats: '{}', statPick: '', skillUses: '{"uses": []}',
   summary: 'The ferry bell rang.', clock: '1 hour', narration: 'The ferry bell rings twice.',
+  weather: 'NONE', playerPlace: 'NONE', moveCheck: 'Yes', discoverEntity: 'A stranger.',
 };
 
 /** A reply that streams `frames`, then stays open until the request is stopped. */
@@ -121,9 +133,13 @@ export const setupTurnActions = (options: {
   /** The game to play in place of a seeded one: its stores and world, with its own redraw of page one. The history,
    *  scripts and world content are then its own. */
   game?: NewGameHost;
+  /** The Tools switch is on and the endpoint takes Tools, so the prompts offer the `game` world's own. */
+  offersTools?: boolean;
+  /** The Tools the player installed, each switched on. */
+  playerTools?: Tool[];
 } = {}) => {
   localStorage.clear();
-  const { game } = options;
+  const { game, playerTools = [] } = options;
   const stats = options.stats ?? [];
   const playStore = game?.playStore ?? createPlaythroughStore({
     ...emptyPlaythrough(), currentLocation: harbor, isGameStarted: true, fullMessageHistory: options.history ?? committedTurn('t0'),
@@ -141,14 +157,15 @@ export const setupTurnActions = (options: {
   const play = (game ?? seeded!).play;
   const run = game?.run ?? createRunControl();
   const settings = appSettings();
-  const reads: TurnReadSettings = { settings, aiSnapshot: textSnapshot(startEndpoint), declinedWorldPrompts: false, imageAttachments: false };
+  const withTools = (endpoint: typeof startEndpoint) => (options.offersTools ? { ...endpoint, reasoning: TAKES_TOOLS } : endpoint);
+  const reads: TurnReadSettings = { settings, aiSnapshot: textSnapshot(withTools(startEndpoint)), declinedWorldPrompts: false, imageAttachments: false };
   const transportSettings = (endpoint = startEndpoint, streamNarrationAudio = false): TransportSettings => ({
-    settings: textSnapshot(endpoint), resolveEndpoint: () => endpoint, tools: [], worldTools: [], enabledTools: {}, toolsEnabled: false,
-    toolSnapshot: () => { throw new Error('No request here builds a Tool Snapshot'); },
+    settings: textSnapshot(withTools(endpoint)), resolveEndpoint: () => withTools(endpoint), tools: playerTools, worldTools: play.read().gameData.worldTools,
+    enabledTools: Object.fromEntries(playerTools.map(({ id }) => [id, true])), toolsEnabled: options.offersTools ?? false, toolSnapshot: () => snapshots.toolWorld(),
     showSilentRequests: false, noteReasoningReply: () => {}, noteSchemaRejected: () => {}, streamNarrationAudio,
   });
   // What a render hands out now; a Settings change or a Fade-in toggle replaces it.
-  const live: { values: TurnStartValues; redraw: OpeningRedraw | null; startWeatherSet: boolean } = {
+  const live: { values: TurnStartValues; redraw: OpeningRedraw | null; startWeatherSet: boolean; restoreFails?: boolean } = {
     values: { reads, transport: transportSettings(), paced: false },
     redraw: null,
     startWeatherSet: false,
@@ -196,32 +213,45 @@ export const setupTurnActions = (options: {
     playStore, play, run, target: () => target.state(), book: createTurnReadBook(),
     port: { settings: () => live.values.reads, openingCue: () => 'START' },
   };
+  /** A run's prompt host, whose tells land on their turn as the game view's do. */
+  const prompts = (timing: TellTiming): ScriptPromptHost => tellHost(scriptPrompts, timing, (tell) => {
+    const turnId = run.tellTurn.current ?? latestTurnId(playStore.get('fullMessageHistory'));
+    if (turnId) target.land((step) => step.set('scriptTells', (prev) => addTell(prev, turnId, tell)));
+  }, () => {});
+  const turnReads = turnReadsOver(readsDeps);
   const landingDeps: TurnLandingDeps = {
-    playStore, viewStore, play, run, target, reads: turnReadsOver(readsDeps), ...(options.chainPace && { chainPace: options.chainPace }),
+    playStore, viewStore, play, run, target, reads: turnReads, ...(options.chainPace && { chainPace: options.chainPace }),
     sceneImage: { run: async () => { effects.push('sceneImage'); } },
     port: {
       settings: () => live.values.reads.settings, mounted: () => true, callouts: () => {}, chipsShown: () => {}, weatherChange: () => {},
-      prompts: (timing) => tellHost(scriptPrompts, timing, () => {}, () => {}),
+      prompts,
       landNarration: (written) => transport.landNarration(written),
       restoreFailed: () => {},
     },
   };
   const landing = turnLandingOver(landingDeps);
-  let snapshots = 0;
+  let states = 0;
+  const saveGameState = () => buildStateSnapshot(playStore.snapshot(), { timestamp: `snapshot ${++states}`, gameplayText: '', currentPage: 1 });
+  const snapshots = gameSnapshotsOver({
+    playStore, play, run, reads: turnReads, settings: () => live.values.reads, book: readsDeps.book, landing, saveCurrentGameState: saveGameState,
+  });
   const port: TurnActionsPort = {
-    startValues: () => live.values,
-    saveGameState: () => buildStateSnapshot(playStore.snapshot(), { timestamp: `snapshot ${++snapshots}`, gameplayText: '', currentPage: 1 }),
+    startValues: () => live.values, saveGameState,
     autosave: () => effects.push(`autosave:${playStore.get('gameStates').length}`),
-    drainStatDeltas: () => {}, dropStatDeltas: () => effects.push('dropDeltas'), dismissCommandPreview: () => {},
+    drainStatDeltas: () => {}, dropStatDeltas: () => effects.push('dropDeltas'), stopCommandPreview: () => effects.push('stopPreview'),
+    // The game's reset empties the narration text.
+    resetReveal: () => { effects.push('resetReveal'); setGameplayText(''); },
     voiceOver: async () => {
       effects.push('voiceOver');
       if (options.voiceFails) throw new Error('The voice model is gone');
     },
-    prompts: (timing) => tellHost(scriptPrompts, timing, () => {}, () => {}),
-    reportWeather: () => {}, startWeatherSet: () => live.startWeatherSet, toolScriptSource: () => undefined, showHostedNotices: () => {},
+    prompts,
+    reportWeather: () => {}, startWeatherSet: () => live.startWeatherSet, toolScriptSource: snapshots.toolScriptSource, showHostedNotices: () => {},
     mounted: () => gate.mounted,
     // The Save Codec's own restore, as the game's loadGameState runs it.
     restoreState: (state) => {
+      effects.push('restoreState');
+      if (live.restoreFails) return false;
       writeSlices(playStore, stateSlicesOf(state, game?.world.locations ?? [harbor]), KEPT_ON_TURN_RESTORE);
       return true;
     },

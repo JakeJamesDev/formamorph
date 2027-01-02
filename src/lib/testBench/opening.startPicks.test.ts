@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Entity, GameLocation, Trait, TraitGroup, TraitRequirement } from '@/types';
+import type { Entity, GameLocation, Trait, TraitGroup, Condition } from '@/types';
 import { oneRoutine } from '@/test/routines';
 import { buildLens, lensInPlayWorld } from './lens';
 import { buildOpening, type OpeningWorld } from './opening';
@@ -15,8 +15,8 @@ const traits: Trait[] = [
   { id: 'futa', name: 'Futanari', modifiers: [], groupId: 'sex' },
 ];
 const field: GameLocation = { id: 'field', name: 'Sports Field' };
-const sadiePick = (id: string): TraitRequirement => ({ kind: 'trait', id, owner: { kind: 'entity', id: 'sadie' } });
-const at = (id: string, name: string, enabledWhen?: TraitRequirement): Entity =>
+const sadiePick = (id: string): Condition => ({ kind: 'trait', id, owner: { kind: 'entity', id: 'sadie' } });
+const at = (id: string, name: string, enabledWhen?: Condition): Entity =>
   ({ id, name, kind: 'unique', routines: oneRoutine([{ id: `${id}-s`, place: 'field', weight: 1, schedule: [] }]), ...(enabledWhen && { enabledWhen: [{ all: [enabledWhen] }] }) });
 const sadie: Entity = { ...at('sadie', 'Sadie'), traitLinks: [{ id: 'sadie-sex', originalId: 'sex', originalName: 'Sex', kind: 'group', groupId: null, order: 0 }] };
 const world = {

@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { FolderInput } from 'lucide-react';
 import {
@@ -16,11 +16,18 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Hint, Meta } from '@/components/ui/typography';
 import { SurfaceTab } from '@/components/ui/surface';
 import { writesOf, type CategoryPlan, type CategoryResult, type MergeProgress } from '@/lib/profileMerge/engine';
+import { MAX_AUTOSAVE_SLOTS } from '@/lib/autosave';
 import { formatModelSize } from '@/lib/localModels';
 import { MERGE_KEYS } from '@/lib/profileMerge/keys';
 import type { ProfileMergeView } from './profileMergeView';
 
-interface ProfileMergeDialogProps {
+export interface AutosaveSettings {
+  autosaveEnabled: boolean;
+  /** The Autosaves Kept setting. */
+  autosavesKept: number;
+}
+
+interface ProfileMergeDialogProps extends AutosaveSettings {
   /** Null keeps the dialog closed. */
   view: ProfileMergeView | null;
   onMerge: () => void;
@@ -55,6 +62,27 @@ function OfferRows({ plans }: { plans: CategoryPlan[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** How many autosaves stay behind, and how to bring more. Nothing when none do. */
+function AutosavesOverLimit({ plans, autosaveEnabled, autosavesKept }: AutosaveSettings & { plans: CategoryPlan[] }) {
+  const { t } = useTranslation('game');
+  const count = plans.reduce((sum, plan) => sum + (plan.overLimit ?? 0), 0);
+  if (!count) return null;
+  return (
+    <Hint>
+      {t(($) => $.game.profileMerge.autosavesOver, { count })}
+      {autosavesKept < MAX_AUTOSAVE_SLOTS && (
+        <>
+          {' '}
+          {/* Settings shows Autosaves Kept only while Autosave is on. */}
+          {autosaveEnabled
+            ? <Trans t={t} i18nKey={($) => $.game.profileMerge.autosavesRaise} components={{ strong: <strong /> }} />
+            : <Trans t={t} i18nKey={($) => $.game.profileMerge.autosavesTurnOn} components={{ strong: <strong /> }} />}
+        </>
+      )}
+    </Hint>
   );
 }
 
@@ -131,13 +159,18 @@ interface StepParts {
 
 /** Each step's title, description, body and buttons. */
 function stepParts(t: TFunction<'game'>, view: ProfileMergeView, handlers: Omit<ProfileMergeDialogProps, 'view'>): StepParts {
-  const { onMerge, onNotNow, onDecline, onDone, onRestart } = handlers;
+  const { onMerge, onNotNow, onDecline, onDone, onRestart, autosaveEnabled, autosavesKept } = handlers;
   switch (view.step) {
     case 'offer':
       return {
         title: t(($) => $.game.profileMerge.offerTitle),
         description: t(($) => $.game.profileMerge.offerDescription),
-        body: <OfferRows plans={view.plans} />,
+        body: (
+          <div className="flex flex-col gap-3">
+            <OfferRows plans={view.plans} />
+            <AutosavesOverLimit plans={view.plans} autosaveEnabled={autosaveEnabled} autosavesKept={autosavesKept} />
+          </div>
+        ),
         footer: (
           <DialogFooter>
             <Button variant="ghost" className="sm:mr-auto" onClick={onDecline}>

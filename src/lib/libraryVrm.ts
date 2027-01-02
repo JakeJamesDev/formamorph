@@ -1,7 +1,7 @@
 import { blobHash } from '@/lib/blobHash';
 import { blobToDataUrl } from '@/lib/imageSource';
 import { withVrmPick } from '@/lib/worldVrmStore';
-import { libraryPickIds, placeLibraryPicks, type LibraryVrm, type NamedHash, type VrmLookup } from '@/lib/vrmPickMatch';
+import { type LibraryVrm, type NamedHash, type VrmLookup } from '@/lib/vrmPickMatch';
 import ModelStorageService from '@/services/ModelStorageService';
 import type { Entity, LibrarySupporterCopyMarker, MediaAsset, VrmLicense, VrmPick, WorldVrmStore as Store } from '@/types';
 
@@ -60,16 +60,6 @@ export async function loadLibraryVrms(ids: Iterable<string>): Promise<Map<string
     return [id, { name, hash, file }] as const;
   }));
   return new Map(read);
-}
-
-/** Place the library picks of `entities` in `store`, reading what that needs. */
-export async function embedLibraryPicks<T extends Entity>(
-  entities: readonly T[], store: Store | undefined,
-): Promise<{ entities: T[]; store: Store | undefined }> {
-  const ids = libraryPickIds(entities);
-  if (!ids.length) return { entities: [...entities], store };
-  const [hashes, vrms] = await Promise.all([storeHashes(store), loadLibraryVrms(ids)]);
-  return placeLibraryPicks(entities, store, hashes, vrms);
 }
 
 /**

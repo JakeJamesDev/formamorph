@@ -1,8 +1,8 @@
 // What a script's media members read (Q52): the Media List's names, the overrides in force, and what each owner shows with none.
 
-import type { Entity, GameLocation, GenericStates, Item, ItemInstance, LayeredMediaEntry, MediaList, MediaOverrides, TraitRequirementRow } from '@/types';
+import type { Entity, GameLocation, GenericStates, Item, ItemInstance, LayeredMediaEntry, MediaList, MediaOverrides, Requirement } from '@/types';
 import type { SandboxLayeredImage, SandboxMedia, ScriptMediaEntry } from './statCodeExecutor';
-import { holdGateInput, ruleStates, type GateInput, type RowState } from './traitGates';
+import { holdGateInput, ruleStates, type GateInput, type RequirementState } from './traitGates';
 import { isMediaRef } from './mediaList';
 import { liveMediaId } from './mediaOverrides';
 import { itemRuleImageId, itemRuleStates, locationRuleImageId, locationRuleStates, ruleImageId } from './imageVisibility';
@@ -22,7 +22,7 @@ const sandboxLayered = (entries: readonly LayeredMediaEntry[]): SandboxLayeredIm
 }));
 
 /** Per Layered Image and Layer, the image entry id the rules show for one subject, or null (Q10). */
-const rulePicks = (entries: readonly LayeredMediaEntry[], list: MediaList | undefined, statesOf: (rows: TraitRequirementRow[]) => RowState[]) =>
+const rulePicks = (entries: readonly LayeredMediaEntry[], list: MediaList | undefined, statesOf: (requirements: Requirement[]) => RequirementState[]) =>
   Object.fromEntries(entries.map((entry) => [entry.id, Object.fromEntries(entry.layers.map((layer) =>
     [layer.id, layer.variants[shownVariant(layer, list, { statesOf })]?.mediaId ?? null]))]));
 
@@ -57,17 +57,17 @@ export function sandboxMediaOf({ list, overrides, entities, personaId, locations
   const layered = layeredEntries(list);
   let built: GateInput | undefined;
   const input = () => (built ??= holdGateInput(gate()));
-  const picks = (statesOf: (input: GateInput, rows: TraitRequirementRow[]) => RowState[]) => () =>
-    rulePicks(layered, list, (rows) => statesOf(input(), rows));
+  const picks = (statesOf: (input: GateInput, requirements: Requirement[]) => RequirementState[]) => () =>
+    rulePicks(layered, list, (requirements) => statesOf(input(), requirements));
   const itemOf = new Map(items.map((item) => [item.id, item]));
-  const entityRules = (id: string) => picks((gates, rows) => ruleStates(gates, id, rows));
+  const entityRules = (id: string) => picks((gates, requirements) => ruleStates(gates, id, requirements));
   /* eslint-disable i18next/no-literal-string -- owner keys of the script media table (`e:`, `l:`, `t:`) */
   const layerRules: NonNullable<SandboxMedia['layerRules']> = !layered.length ? {} : {
     ...Object.fromEntries(entities.map((entity) => [`e:${entity.id}`, entityRules(entity.id)])),
     ...(personaId && { 'e:': entityRules(personaId) }),
     ...Object.fromEntries(locations.map((location) => [`l:${location.id}`, picks(locationRuleStates)])),
     ...Object.fromEntries(itemInstances.flatMap((instance) =>
-      (instance.item.kind === 'item' && itemOf.has(instance.item.itemId) ? [[`t:${instance.id}`, picks((gates, rows) => itemRuleStates(gates, instance, rows))]] : []))),
+      (instance.item.kind === 'item' && itemOf.has(instance.item.itemId) ? [[`t:${instance.id}`, picks((gates, requirements) => itemRuleStates(gates, instance, requirements))]] : []))),
   };
   /* eslint-enable i18next/no-literal-string */
   return {

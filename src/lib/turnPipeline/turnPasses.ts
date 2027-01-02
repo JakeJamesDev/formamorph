@@ -2,6 +2,10 @@ import type { ChatMessage } from '@/types';
 import type { TurnPassRecord, TurnPassRequest, TurnPlanInput, TurnMaterial, TurnPassSubject } from './turnPlan';
 import type { StatText, StatTextPrompts } from '@/lib/statTextPrompts';
 import { renderPromptTemplateRuns, promptTemplatePieces } from '@/lib/promptTemplate';
+import {
+  EQUIPMENT_SLOTS_CHIP, HELD_EFFECTS_CHIP, ITEM_CHIP, ITEM_EFFECTS_CHIP, LAST_NARRATION_CHIP, LISTED_ACTIONS_CHIP, RECAP_CHIP, REPLY_FORMAT_CHIP,
+  SKILL_EFFECTS_CHIP, SKILLS_CHIP, TURN_PLAN_CHIP,
+} from '@/lib/promptVariables';
 import { layerValues, type TokenValues } from '@/lib/promptValues';
 import {
   tilePieces, trimEndTiled, trimTiled, collapseBlankLines,
@@ -10,10 +14,11 @@ import {
 import { NONE_PLACEHOLDER } from '@/lib/promptFallbacks';
 import { estimateTokens } from '@/lib/memoryUtils';
 import {
-  buildCharacterUserMessage,
-  buildDiaryUserMessage,
-  buildStoryboardUserMessage,
+  characterMessageValues,
+  diaryMessageValues,
   parseDirectorCast,
+  planningMessageValues,
+  storyboardMessageValues,
   type ParsedDirector,
 } from '@/lib/stagedPlanning';
 import { languageDirective } from '@/lib/languages';
@@ -28,11 +33,12 @@ import { parseJsonReply } from '@/lib/aiRequest/jsonReply';
 import { parseChoices } from '@/lib/choices';
 import { parseStatUpdates } from '@/lib/statChanges';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema, inventorySlotsFormat, parseInventoryReply } from '@/lib/inventory/pass';
+import { cleanItemDescription } from '@/lib/inventory/describe';
 import { backingStatIds } from '@/lib/currency';
 import { toldLines } from '@/lib/actionList';
 import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock, type SkillOutcomeTable } from '@/lib/skillOutcomes';
 import {
-  parseSkillUses, skillPassList, skillPassReady, skillPassSchema, skillStatsLine, SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT,
+  parseSkillUses, skillPassList, skillPassReady, skillPassSchema, skillStatRows, SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT,
   type FoundSkillUse, type SkillStats,
 } from '@/lib/skillPass';
 import type { Currency, InventoryPassOp } from '@/types';
@@ -48,8 +54,6 @@ import { cleanDiscoveredDescription, DISCOVER_LATER_LABEL, DISCOVER_PASSAGE_LABE
 import {
   hasOocDirective,
   stripOocDirectives,
-  planDirective,
-  INLINE_THINKING_DIRECTIVE,
   STAT_PICK_FORMAT,
   ITEM_PICK_DEEDS,
   ITEM_PICK_FORMAT,
@@ -100,6 +104,8 @@ export const TURN_PASS_CAPS = {
   itemPick: 160,
   /** A few uses, each a Skill id and its targets. */
   skillUses: 240,
+  /** One short sentence. */
+  itemDescription: 80,
 } as const;
 
 /** One stat line (a name, a sign and a number) per live stat, plus slack for a stray word. */
@@ -125,6 +131,13 @@ export const SCENE_TAGS_EMPTY_CAST = 'nobody - an empty scene';
 const systemTiled = (template: string, values: TokenValues): TiledRuns =>
   renderPromptTemplateRuns(template, values, { source: 'system-template' });
 
+/** What each chip that holds another prompt's text, or the player's, is named for in a user message. */
+const USER_CHIP_LABELS: Record<string, ContextLabel> = {
+  '<PLAYER ACTION>': 'action', '<NARRATION>': 'narration', [SKILLS_CHIP]: 'skills', [TURN_PLAN_CHIP]: 'turn-plan',
+  [LISTED_ACTIONS_CHIP]: 'listed-actions', [HELD_EFFECTS_CHIP]: 'held-effects',
+  [RECAP_CHIP]: 'condensed', [LAST_NARRATION_CHIP]: 'past-narration',
+};
+
 /** A user-message template and the runs over it. A few of the chips a user message carries hold what an
  *  earlier prompt wrote — the action, the narration, who is in frame — so those name what wrote them. */
 const userTiled = (
@@ -134,22 +147,12 @@ const userTiled = (
 ): TiledRuns =>
   renderPromptTemplateRuns(template, values, {
     source: 'user-template',
-    tokens: { '<PLAYER ACTION>': 'action', '<NARRATION>': 'narration', ...tokens },
+    tokens: { ...USER_CHIP_LABELS, ...tokens },
   });
 
-/** A user message the app assembles outright, with nothing authored in it to point at. */
-const assembledTiled = (text: string, contextLabel: ContextLabel): TiledRuns =>
-  tilePieces([{ text, contextLabel }]);
-
-/** The Skills block as a paragraph after what precedes it; nothing when it is empty. */
-const skillsPieces = (block: string): AnatomyPiece[] =>
-  (block ? [{ text: '\n\n', glue: true }, { text: block, contextLabel: 'skills' }] : []);
-
-/** An assembled user message with the Skills block ahead of its closing ask, which stays last. */
-const assembledWithSkills = (text: string, contextLabel: ContextLabel, block: string): TiledRuns => {
-  const ask = text.lastIndexOf('\n\n');
-  return tilePieces([{ text: text.slice(0, ask), contextLabel }, ...skillsPieces(block), { text: text.slice(ask), contextLabel }]);
-};
+/** A tracker's user message over the action and the narration, for each reply format its pass can ask for. */
+const userByFormat = (template: string, action: string, narration: string) => (format: string): TiledRuns =>
+  userTiled(template, { '<PLAYER ACTION>': action, '<NARRATION>': narration, [REPLY_FORMAT_CHIP]: format });
 
 /** A pass's request rebuilt on a smaller trimmable part, or null when nothing is left to trim. */
 const refitWith = <T>(part: T | null, rebuild: (part: T) => TurnPassRequest<ChatMessage>) => {
@@ -362,18 +365,6 @@ const locationSuggestPass: TurnPassRecord<string | null> = {
 /** The tokens each subject's key and quotes add to its line in the schema reply. */
 const JSON_REPLY_SLACK = 6;
 
-/** `tiled` with `text` appended as its own run. */
-const withAppended = ({ content, runs }: TiledRuns, text: string, contextLabel: ContextLabel): TiledRuns => ({
-  content: content + text,
-  runs: text ? [...runs, { start: content.length, end: content.length + text.length, contextLabel }] : runs,
-});
-
-/** `user` with a reply format appended as its own run. */
-const withReplyFormat = (user: TiledRuns, format: string): TiledRuns => withAppended(user, format, 'reply-format');
-
-/** `user` with the Skills block after it. */
-const withSkills = (user: TiledRuns, block: string): TiledRuns => withAppended(user, block && `\n\n${block}`, 'skills');
-
 /** What `<CHARACTER NAME>` renders in a saved entity location template that still holds it (Q117): the request
  *  covers every subject at once. */
 const SAVED_TEMPLATE_CHARACTER_NAME = 'each character listed';
@@ -414,8 +405,7 @@ export const entityMovesSchema = (subjects: readonly TurnPassSubject[]): Respons
   };
 };
 
-/** The reply format after the user message: the time, the ask, then each subject's state and closed list. The
- *  parser depends on it, so it sits out of the author's reach. */
+/** The entity location request's reply format: the time, the ask, then each subject's state and closed list. */
 const entityMovesFormat = (subjects: readonly TurnPassSubject[], json: boolean): string => {
   const keys = entityReplyKeys(subjects);
   const blocks = subjects.map((subject, i) => {
@@ -426,12 +416,30 @@ const entityMovesFormat = (subjects: readonly TurnPassSubject[], json: boolean):
   const ask = json
     ? 'Decide for each character alone. Reply for each character with the one line from their own list that fits.'
     : 'Decide for each character alone. Reply with one row per character: the name, a colon, and one line from their own list. Write nothing else.';
-  return `\n\n${entityMoveTimeLine(clockOf(subjects[0]))}\n${ask}\n\n${blocks.join('\n\n')}`;
+  return `${entityMoveTimeLine(clockOf(subjects[0]))}\n${ask}\n\n${blocks.join('\n\n')}`;
+};
+
+/** `pieces` tiled, with blank lines before the Reply Format chip cut to one, so a narration that ends in blank
+ *  lines adds none. Without the chip, the message ends at its last word. */
+const tiledBeforeFormat = (pieces: AnatomyPiece[]): TiledRuns => {
+  const at = pieces.findIndex((piece) => piece.chip === REPLY_FORMAT_CHIP);
+  if (at < 0) return trimEndTiled(tilePieces(pieces));
+  const before = pieces.slice(0, at);
+  const text = before.map((piece) => piece.text).join('');
+  const blank = text.slice(text.trimEnd().length);
+  let cut = blank.length;
+  const head = before.reduceRight<AnatomyPiece[]>((kept, piece) => {
+    const end = Math.max(0, piece.text.length - cut);
+    cut -= piece.text.length - end;
+    return [{ ...piece, text: piece.text.slice(0, end) }, ...kept];
+  }, []);
+  const gap = blank.split('\n').length > 2 ? '\n\n' : blank;
+  return tilePieces([...head, { source: 'user-template', text: gap }, ...pieces.slice(at)]);
 };
 
 /**
- * The turn's one entity location request: the system prompt over `values`, the user message over the action
- * and the narration, then the reply format covering every subject. The schema request carries the text request
+ * The turn's one entity location request: the system prompt over `values`, and the user message over the action,
+ * the narration and the reply format, which covers every subject. The schema request carries the text request
  * as its fallback; an endpoint that refused the schema before gets the text request alone.
  */
 const entityLocationRequest = (
@@ -439,7 +447,7 @@ const entityLocationRequest = (
 ): TurnPassRequest<ChatMessage> => {
   const keys = entityReplyKeys(subjects);
   const system = systemTiled(input.prompts.entityLocation, layerValues(values, { '<CHARACTER NAME>': SAVED_TEMPLATE_CHARACTER_NAME }));
-  const user = trimEndTiled(userTiled(
+  const user = (json: boolean) => tiledBeforeFormat(promptTemplatePieces(
     input.prompts.entityLocationUser,
     {
       '<CHARACTER NAME>': SAVED_TEMPLATE_CHARACTER_NAME,
@@ -449,19 +457,21 @@ const entityLocationRequest = (
       // chips sends nothing there.
       '<MOVE STATE>': '',
       '<MOVE OPTIONS>': '',
+      [REPLY_FORMAT_CHIP]: entityMovesFormat(subjects, json),
     },
+    { source: 'user-template', tokens: USER_CHIP_LABELS },
   ));
   // One row per subject: its key, a colon, and its longest line.
   const cap = subjects.reduce(
     (sum, subject, i) => sum + estimateTokens(keys[i].length + 2) + locationChangeCap(subjectCandidates(subject).map(([label]) => label)), 0,
   );
   const shared = { type: 'entityLocation' as const, silent: false, quiet: true };
-  const textRequest = labeledRequest({ ...shared, maxTokens: cap }, system, withReplyFormat(user, entityMovesFormat(subjects, false)));
+  const textRequest = labeledRequest({ ...shared, maxTokens: cap }, system, user(false));
   if (input.settings.entityLocationTextPass) return textRequest;
   return withTextFallback(
     textRequest,
     labeledRequest(
-      { ...shared, maxTokens: cap + JSON_REPLY_SLACK * subjects.length }, system, withReplyFormat(user, entityMovesFormat(subjects, true)),
+      { ...shared, maxTokens: cap + JSON_REPLY_SLACK * subjects.length }, system, user(true),
     ),
     entityMovesSchema(subjects),
   );
@@ -550,21 +560,17 @@ const thinkingPass: TurnPassRecord<ParsedDirector> = {
   // Framed as a single instruction: reusing the narration's message history primes the model to continue
   // the story instead of planning it.
   buildRequest: (input, material) => {
-    const pieces: AnatomyPiece[] = [];
-    if (material.plannerRecap) pieces.push({ text: material.plannerRecap, contextLabel: 'condensed' }, { text: '\n\n', glue: true });
-    if (material.lastStory) pieces.push({ text: `What just happened:\n${material.lastStory}`, contextLabel: 'past-narration' }, { text: '\n\n', glue: true });
-    pieces.push(
-      { text: `The player's next action: ${narratedAction(input, material)}`, contextLabel: 'action' },
-      ...skillsPieces(skillsBlock(material.skillOutcomes)),
-      { text: '\n\n', glue: true },
-      { text: 'List the cast and lay out the beats now. Do not narrate.', contextLabel: 'mode-directive' },
-    );
     const { refitPlanner } = material;
     return {
       ...labeledRequest(
         { type: 'thinking', maxTokens: TURN_PASS_CAPS.thinking, silent: false, quiet: false },
         systemTiled(input.prompts.thinking, material.ctx),
-        tilePieces(pieces),
+        userTiled(input.prompts.thinkingUser, planningMessageValues({
+          recap: material.plannerRecap,
+          lastNarration: material.lastStory,
+          action: narratedAction(input, material),
+          skills: skillsBlock(material.skillOutcomes),
+        })),
       ),
       ...(refitPlanner && { fit: (over: OverWindow) => refitWith(refitPlanner(over), (band) => thinkingPass.buildRequest(input, { ...material, ...band })) }),
     };
@@ -584,11 +590,14 @@ const directorPass: TurnPassRecord<ParsedDirector> = {
     systemTiled(input.prompts.director, stageValues(material)),
     // The narration the director reads is the previous turn's, so it is named as the past rather than as
     // this turn's own — nothing has been written yet.
-    withSkills(userTiled(
+    userTiled(
       input.prompts.directorUser,
-      { '<NARRATION>': material.lastStory || NONE_PLACEHOLDER, '<PLAYER ACTION>': narratedAction(input, material) },
+      {
+        '<NARRATION>': material.lastStory || NONE_PLACEHOLDER, '<PLAYER ACTION>': narratedAction(input, material),
+        [SKILLS_CHIP]: skillsBlock(material.skillOutcomes),
+      },
       { '<NARRATION>': 'past-narration' },
-    ), skillsBlock(material.skillOutcomes)),
+    ),
   ),
   parseResponse: (raw) => parseDirectorCast(raw),
 };
@@ -605,18 +614,15 @@ const characterPass: TurnPassRecord<string> = {
     return labeledRequest(
       { type: 'character', maxTokens: TURN_PASS_CAPS.character, silent: false, quiet: false },
       systemTiled(input.prompts.character, layerValues(stageValues(material), { '<CHARACTER NAME>': subject.name })),
-      assembledWithSkills(
-        buildCharacterUserMessage({
-          character: { name: subject.name, stance: subject.stance, entity: subject.entity },
-          stats: subject.stats,
-          scene: material.directorScene,
-          action: narratedAction(input, material),
-          diary: subject.diary && strippedEntries(subject.diary, input),
-          recap: material.lastStory,
-        }),
-        'character-brief',
-        ownSkillsBlock(material.skillOutcomes, subject.entity?.id),
-      ),
+      userTiled(input.prompts.characterUser, characterMessageValues({
+        character: { name: subject.name, stance: subject.stance, entity: subject.entity },
+        stats: subject.stats,
+        scene: material.directorScene,
+        action: narratedAction(input, material),
+        diary: subject.diary && strippedEntries(subject.diary, input),
+        lastNarration: material.lastStory,
+        skills: ownSkillsBlock(material.skillOutcomes, subject.entity?.id),
+      })),
     );
   },
   parseResponse: (raw) => raw,
@@ -634,29 +640,22 @@ const storyboardPass: TurnPassRecord<string> = {
   buildRequest: (input, material) => labeledRequest(
     { type: 'storyboard', maxTokens: TURN_PASS_CAPS.storyboard, silent: false, quiet: false },
     systemTiled(input.prompts.storyboard, stageValues(material)),
-    assembledWithSkills(
-      buildStoryboardUserMessage({
-        recap: material.lastStory,
-        scene: material.directorScene,
-        intents: material.intents,
-        overflow: material.overflow,
-        action: narratedAction(input, material),
-      }),
-      'intents',
-      storyboardSkillsBlock(material.skillOutcomes),
-    ),
+    userTiled(input.prompts.storyboardUser, storyboardMessageValues({
+      lastNarration: material.lastStory,
+      scene: material.directorScene,
+      intents: material.intents,
+      overflow: material.overflow,
+      action: narratedAction(input, material),
+      skills: storyboardSkillsBlock(material.skillOutcomes),
+    })),
   ),
   parseResponse: (raw) => raw,
 };
 
-/** Lines under the preset's wrapper line, after the action; a blank wrapper sends the lines alone. */
-function listPieces(wrapper: string, lines: string, source: AnatomySource, contextLabel: ContextLabel): AnatomyPiece[] {
-  if (!lines) return [];
-  return [
-    { text: '\n\n', glue: true },
-    ...(wrapper.trim() ? [{ text: wrapper, source }, { text: '\n', glue: true }] : []),
-    { text: lines, contextLabel },
-  ];
+/** One message of the narration after the user message, as a paragraph of its own. One that renders blank sends nothing. */
+function messagePieces(template: string, values: TokenValues, source: AnatomySource): AnatomyPiece[] {
+  const pieces = promptTemplatePieces(template, values, { source, tokens: USER_CHIP_LABELS });
+  return pieces.some(({ text }) => text.trim()) ? [{ text: '\n\n', glue: true }, ...pieces] : [];
 }
 
 /**
@@ -672,35 +671,29 @@ export const narrationPass: TurnPassRecord<string> = {
   isDue: () => true,
   buildRequest: (input, material) => {
     // The opening turn sends the player's (editable) cue verbatim; the legacy "START GAME" sentinel maps
-    // to the cue this world opens on. Later turns send the bare action, matching the stored history shape.
+    // to the cue this world opens on. Later turns send the action as the stored history holds it.
     const actionText = narratedAction(input, material);
-    // The user template and the OOC rider apply only with thinking off — plan and inline modes append
-    // their own directives, which must never sandwich against custom text.
-    const ridden = hasOocDirective(actionText) && input.prompts.oocDirective.trim();
+    const { prompts, settings: { thinkingMode } } = input;
+    const told = input.toldActions?.length ? toldLines(input.toldActions, input.calendar) : '';
+    const held = material.playerEffects ?? '';
+    const skills = skillsBlock(material.skillOutcomes);
+    const values = {
+      [LISTED_ACTIONS_CHIP]: told, [HELD_EFFECTS_CHIP]: held, [SKILLS_CHIP]: skills, [TURN_PLAN_CHIP]: material.turnPlan,
+    };
+    const message = (template: string, source: AnatomySource) => messagePieces(template, values, source);
     // The message is assembled as labeled pieces, so the Request Anatomy sidecar below cannot describe a
-    // message the model isn't sent: the content IS the pieces joined.
-    const pieces: AnatomyPiece[] =
-      input.settings.thinkingMode === 'off'
-        ? [
-            ...promptTemplatePieces(
-              input.prompts.narrationUser,
-              { '<PLAYER ACTION>': actionText },
-              { source: 'user-template', tokens: { '<PLAYER ACTION>': 'action' } },
-            ),
-            ...(ridden
-              ? [{ text: '\n\n', glue: true }, { text: input.prompts.oocDirective, source: 'direction' as const }]
-              : []),
-            // The told panel actions (Q19), then the player's own Effects.
-            ...listPieces(input.prompts.actionList, input.toldActions?.length ? toldLines(input.toldActions, input.calendar) : '', 'action-list', 'listed-actions'),
-            ...listPieces(input.prompts.effects, material.playerEffects ?? '', 'effects', 'held-effects'),
-          ]
-        : [{ text: actionText, contextLabel: 'action' }];
-    // In every Thinking Mode, unlike the lists above: without it the narrator can only invent how a Skill ends.
-    pieces.push(...skillsPieces(skillsBlock(material.skillOutcomes)));
-    // Both directives ride the final user turn, adjacent to where the model writes — recency is what makes
-    // small models actually honor them.
-    if (input.settings.thinkingMode === 'inline') pieces.push({ text: INLINE_THINKING_DIRECTIVE, contextLabel: 'mode-directive' });
-    if (material.turnPlan) pieces.push({ text: planDirective(material.turnPlan), contextLabel: 'turn-plan' });
+    // message the model isn't sent: the content IS the pieces joined. Each message goes out only with its data.
+    const pieces: AnatomyPiece[] = [
+      ...promptTemplatePieces(prompts.narrationUser, { ...values, '<PLAYER ACTION>': actionText }, { source: 'user-template', tokens: USER_CHIP_LABELS }),
+      ...(hasOocDirective(actionText) ? message(prompts.oocDirective, 'direction') : []),
+      ...(told ? message(prompts.actionList, 'action-list') : []),
+      ...(held ? message(prompts.effects, 'effects') : []),
+      // Without the Skills the narrator can only invent how one ends.
+      ...(skills ? message(prompts.skills, 'skills') : []),
+      // The plan messages come last, next to where the model writes. Small models follow them best there.
+      ...(thinkingMode === 'inline' ? message(prompts.inlinePlan, 'inline-plan') : []),
+      ...(material.turnPlan ? message(prompts.turnPlan, 'turn-plan') : []),
+    ];
     const finalTurn = tilePieces(pieces);
     // A caller that assembled the history without a sidecar leaves those messages unlabeled rather than
     // misaligning the ones this pass does own.
@@ -748,26 +741,6 @@ export interface StatPrompts {
   text: StatText;
 }
 
-/** The stat request's item line (Q53): the items whose effects the game applies, so the tracker leaves them out. */
-export const statItemEffectsLine = (names: readonly string[]): string =>
-  `
-
-The game applies what these items do to stats when they are equipped, used or consumed: ${names.join(', ')}. The readings already hold those changes; record the other changes this turn made.`;
-
-/** What the Inventory pass's schema request adds to the prompt in a world with Bodies: the slots a new item can take (Q2). */
-export const inventorySlotsLine = (names: readonly string[]): string =>
-  `
-
-The world's slots: ${names.join(', ')}.
-A new item is one that Items Here does not list. It arrives by a gain, or by a buy from its seller, and never by a transfer. An item Items Here marks hidden is already listed, so it has a reveal when it comes into view.`;
-
-/** A system prompt with the line `lineOf` words after it, when there are names for it. */
-const withNamesLine = (system: TiledRuns, names: readonly string[] | undefined, lineOf: (names: readonly string[]) => string): TiledRuns =>
-  (names?.length ? withModeLine(system, lineOf(names)) : system);
-
-/** A system prompt with `line` after it, out of the author's reach. */
-const withModeLine = (system: TiledRuns, line: string): TiledRuns => withAppended(system, line, 'mode-directive');
-
 /** What a stat request is built over, besides its prompts and values. */
 interface StatRequestBase {
   statCount: number;
@@ -775,12 +748,17 @@ interface StatRequestBase {
   quiet: boolean;
   itemNames?: readonly string[];
   skillStats?: readonly SkillStats[];
+  /** A preview's wider list for the Skill rows; the asked stats without it. */
+  skillRowStats?: readonly Pick<StatRequestTarget, 'id' | 'plainName'>[];
 }
 
-/** A stat request's system prompt with the lines on what the game itself changes: the items', then the Skills' over the `asked` stats. */
-const withGameLines = (
-  system: TiledRuns, { itemNames, skillStats }: StatRequestBase, asked: readonly StatRequestTarget[] = [], listsMovedOnly = false,
-): TiledRuns => withModeLine(withNamesLine(system, itemNames, statItemEffectsLine), skillStatsLine(skillStats, asked, listsMovedOnly));
+/** A stat request's chip values, with what the game itself changes: the items' names and each Skill's row over the `asked` stats. */
+const statChipValues = (
+  ctx: TokenValues, { statRequest, itemNames, skillStats, skillRowStats }: StatRequestBase, asked: readonly StatRequestTarget[] = [],
+): TokenValues => layerValues(ctx, statRequest?.context, {
+  [ITEM_EFFECTS_CHIP]: itemNames?.join(', ') ?? '',
+  [SKILL_EFFECTS_CHIP]: skillStatRows(skillStats, skillRowStats ?? asked),
+});
 
 /** The text pass's prompts. A side with no built-in text wording is sent as written. */
 const resolveStatText = ({ system, user, text }: StatPrompts): StatTextPrompts => ({
@@ -806,13 +784,13 @@ export function statUpdatesRequest(
   const textStats = statRequest ? textPassTargets(statRequest).length : base.statCount;
   const textRequest = labeledRequest(
     { ...shared, maxTokens: statUpdatesCap(textStats) },
-    withGameLines(systemTiled(text.system, layerValues(values.ctx, statRequest?.context)), base, statRequest && textPassTargets(statRequest), true),
+    systemTiled(text.system, statChipValues(values.ctx, base, statRequest && textPassTargets(statRequest))),
     userTiled(text.user, user),
   );
   if (!statRequest || statRequest.textPass) return textRequest;
   const schemaRequest = labeledRequest(
     { ...shared, maxTokens: statSchemaCap(statRequest.targets.length, new Set(statRequest.targets.map((t) => t.ownerKey)).size) },
-    withGameLines(systemTiled(prompts.system, layerValues(values.ctx, statRequest.context)), base, statRequest.targets),
+    systemTiled(prompts.system, statChipValues(values.ctx, base, statRequest.targets)),
     userTiled(prompts.user, user),
   );
   const responseSchema = statRequestSchema(statRequest);
@@ -846,7 +824,7 @@ export const statPickSchema = (snapshot: StatRequestSnapshot): ResponseSchema =>
   },
 });
 
-/** The Stat Pick's schema request. Its format line sits outside the author's prompt, since the reader depends on it. */
+/** The Stat Pick's schema request. */
 export function statPickRequest(
   prompts: { system: string; user: string },
   values: { ctx: TokenValues; narration: string },
@@ -857,11 +835,11 @@ export function statPickRequest(
     type: 'statPick' as const, silent: false, quiet: base.quiet, statRequest,
     maxTokens: statPickCap(statRequest ? statRequest.targets.length : base.statCount),
   };
-  const readings = layerValues(values.ctx, statRequest?.context);
-  const system = (format: string, ctx: TokenValues) =>
-    withGameLines(withModeLine(systemTiled(prompts.system, ctx), format), base, statRequest?.targets, true);
+  const system = systemTiled(
+    prompts.system, layerValues(statChipValues(values.ctx, base, statRequest?.targets), { [REPLY_FORMAT_CHIP]: STAT_PICK_FORMAT }),
+  );
   const user = userTiled(prompts.user, { '<NARRATION>': values.narration });
-  const request = labeledRequest(shared, system(STAT_PICK_FORMAT, readings), user);
+  const request = labeledRequest(shared, system, user);
   return statRequest ? { ...request, responseSchema: statPickSchema(statRequest) } : request;
 }
 
@@ -904,7 +882,7 @@ export const statPickPass: TurnPassRecord<StatRequestTarget[] | null> = {
     { system: input.prompts.statPick, user: input.prompts.statPickUser },
     { ctx: material.statCtx ?? material.ctx, narration: material.narration },
     {
-      statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats,
+      statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats, skillRowStats: material.skillRowStats,
       ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
     },
   ),
@@ -945,7 +923,7 @@ export const statUpdatesPass: TurnPassRecord<ReturnType<typeof parseStatUpdates>
       { system: input.prompts.statUpdates, user: input.prompts.statUpdatesUser, text: input.prompts.statText },
       { ctx: material.statCtx ?? material.ctx, action: material.effectiveAction, narration: material.narration },
       {
-        statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats,
+        statCount: input.settings.statCount, statRequest: material.statRequest, quiet: quietInBatch(input), skillStats: material.skillStats, skillRowStats: material.skillRowStats,
         ...(input.settings.inventoryDue && { itemNames: material.statItemNames }),
       },
     );
@@ -962,8 +940,7 @@ export const statUpdatesPass: TurnPassRecord<ReturnType<typeof parseStatUpdates>
 
 /**
  * The Inventory pass's request: the schema request, carrying the text request as its fallback. An endpoint that
- * refused the schema before gets the text request alone. The text reply's format rides after the user message,
- * out of the author's reach, because the parser depends on it.
+ * refused the schema before gets the text request alone. Each request fills the Reply Format chip with its own format.
  */
 export function inventoryRequest(
   prompts: { system: string; user: string },
@@ -971,15 +948,15 @@ export function inventoryRequest(
   base: { textPass: boolean; quiet: boolean; slotNames?: readonly string[] },
 ): TurnPassRequest<ChatMessage> {
   const slotNames = [...new Set(base.slotNames?.map((name) => name.trim()).filter(Boolean))];
-  const system = systemTiled(prompts.system, values.ctx);
-  const user = userTiled(prompts.user, { '<PLAYER ACTION>': values.action, '<NARRATION>': values.narration });
+  const system = (slots: string) => systemTiled(prompts.system, layerValues(values.ctx, { [EQUIPMENT_SLOTS_CHIP]: slots }));
+  const user = userByFormat(prompts.user, values.action, values.narration);
   const shared = { type: 'inventory' as const, maxTokens: TURN_PASS_CAPS.inventory, silent: false, quiet: base.quiet };
-  const textRequest = labeledRequest(shared, system, withReplyFormat(user, INVENTORY_TEXT_FORMAT));
+  const textRequest = labeledRequest(shared, system(''), user(INVENTORY_TEXT_FORMAT));
   if (base.textPass) return textRequest;
   // Only the schema request asks for slots: cloud leaves them out of a text line, and asking costs it other changes.
   const schemaRequest = slotNames.length
-    ? labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.inventorySlots }, withNamesLine(system, slotNames, inventorySlotsLine), withReplyFormat(user, inventorySlotsFormat(slotNames)))
-    : labeledRequest(shared, system, withReplyFormat(user, INVENTORY_JSON_FORMAT));
+    ? labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.inventorySlots }, system(slotNames.join(', ')), user(inventorySlotsFormat(slotNames)))
+    : labeledRequest(shared, system(''), user(INVENTORY_JSON_FORMAT));
   return withTextFallback(textRequest, schemaRequest, inventoryPassSchema(slotNames));
 }
 
@@ -1018,7 +995,7 @@ export const ITEM_PICK_SCHEMA: ResponseSchema = {
   },
 };
 
-/** The Item Pick's schema request. Its format line sits outside the author's prompt, since the reader depends on it. */
+/** The Item Pick's schema request. */
 export function itemPickRequest(
   prompts: { system: string; user: string },
   values: { ctx: TokenValues; action: string; narration: string },
@@ -1027,7 +1004,7 @@ export function itemPickRequest(
   return {
     ...labeledRequest(
       { type: 'itemPick', maxTokens: TURN_PASS_CAPS.itemPick, silent: false, quiet: base.quiet },
-      withModeLine(systemTiled(prompts.system, values.ctx), ITEM_PICK_FORMAT),
+      systemTiled(prompts.system, layerValues(values.ctx, { [REPLY_FORMAT_CHIP]: ITEM_PICK_FORMAT })),
       userTiled(prompts.user, { '<PLAYER ACTION>': values.action, '<NARRATION>': values.narration }),
     ),
     responseSchema: ITEM_PICK_SCHEMA,
@@ -1062,19 +1039,19 @@ export const itemPickPass: TurnPassRecord<unknown[] | null> = {
 
 /**
  * The Skill pass's request over the turn's outcome table: the schema request with the text request as its fallback, or
- * the text request alone. The list and the reply format sit outside the author's prompt, since the reader depends on them.
+ * the text request alone. The Skills chip holds the names that the reply picks from.
  */
 export function skillUsesRequest(
   prompts: { system: string; user: string },
   values: { ctx: TokenValues; action: string; narration: string },
   base: { table: SkillOutcomeTable; textPass: boolean; quiet: boolean },
 ): TurnPassRequest<ChatMessage> {
-  const system = withSkills(systemTiled(prompts.system, values.ctx), skillPassList(base.table));
-  const user = userTiled(prompts.user, { '<PLAYER ACTION>': values.action, '<NARRATION>': values.narration });
+  const system = systemTiled(prompts.system, layerValues(values.ctx, { [SKILLS_CHIP]: skillPassList(base.table) }));
+  const user = userByFormat(prompts.user, values.action, values.narration);
   const shared = { type: 'skillUses' as const, maxTokens: TURN_PASS_CAPS.skillUses, silent: false, quiet: base.quiet };
-  const textRequest = labeledRequest(shared, system, withReplyFormat(user, SKILL_TEXT_FORMAT));
+  const textRequest = labeledRequest(shared, system, user(SKILL_TEXT_FORMAT));
   if (base.textPass) return textRequest;
-  return withTextFallback(textRequest, labeledRequest(shared, system, withReplyFormat(user, SKILL_JSON_FORMAT)), skillPassSchema(base.table));
+  return withTextFallback(textRequest, labeledRequest(shared, system, user(SKILL_JSON_FORMAT)), skillPassSchema(base.table));
 }
 
 /**
@@ -1128,16 +1105,13 @@ const timePassedPass: TurnPassRecord<ClockReading | null> = {
   // An endpoint that refused the schema before gets the text request alone.
   buildRequest: (input, material) => {
     const system = systemTiled(input.prompts.timePassed, material.ctx);
-    const user = userTiled(input.prompts.timePassedUser, {
-      '<PLAYER ACTION>': stripOocDirectives(material.effectiveAction),
-      '<NARRATION>': material.narration,
-    });
+    const user = userByFormat(input.prompts.timePassedUser, stripOocDirectives(material.effectiveAction), material.narration);
     const shared = { type: 'timePassed' as const, ...silentOn(material) };
-    const textRequest = labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.timePassed }, system, withReplyFormat(user, CLOCK_TEXT_FORMAT));
+    const textRequest = labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.timePassed }, system, user(CLOCK_TEXT_FORMAT));
     if (input.settings.clockTextPass) return textRequest;
     return withTextFallback(
       textRequest,
-      labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.timePassedSchema }, system, withReplyFormat(user, CLOCK_SCHEMA_FORMAT)),
+      labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.timePassedSchema }, system, user(CLOCK_SCHEMA_FORMAT)),
       clockReadingSchema(),
     );
   },
@@ -1194,16 +1168,13 @@ export const weatherPass: TurnPassRecord<WeatherKind | null> = {
   buildRequest: (input, material) => {
     const offer = weatherOffer(input);
     const system = systemTiled(input.prompts.weather, material.ctx);
-    const user = userTiled(input.prompts.weatherUser, {
-      '<PLAYER ACTION>': stripOocDirectives(material.effectiveAction),
-      '<NARRATION>': material.narration,
-    });
+    const user = userByFormat(input.prompts.weatherUser, stripOocDirectives(material.effectiveAction), material.narration);
     const shared = { type: 'weather' as const, ...silentOn(material) };
-    const textRequest = labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.weather }, system, withReplyFormat(user, weatherTextFormat(offer)));
+    const textRequest = labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.weather }, system, user(weatherTextFormat(offer)));
     if (input.settings.weatherTextPass) return textRequest;
     return withTextFallback(
       textRequest,
-      labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.weatherSchema }, system, withReplyFormat(user, weatherSchemaFormat(offer))),
+      labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.weatherSchema }, system, user(weatherSchemaFormat(offer))),
       weatherPassSchema(offer.offered),
     );
   },
@@ -1229,10 +1200,7 @@ export const diaryPass: TurnPassRecord<string> = {
     return labeledRequest(
       { type: 'diary', maxTokens: TURN_PASS_CAPS.diary, ...silentOn(material) },
       systemTiled(input.prompts.diary, material.baseCtx),
-      assembledTiled(
-        buildDiaryUserMessage({ name: subject.name, entity: subject.entity, narration: material.narration }),
-        'diary-brief',
-      ),
+      userTiled(input.prompts.diaryUser, diaryMessageValues({ name: subject.name, entity: subject.entity, narration: material.narration })),
     );
   },
   parseResponse: (raw) => raw.trim(),
@@ -1290,6 +1258,24 @@ export const sceneTagsPass: TurnPassRecord<string> = {
     ),
   ),
   parseResponse: (raw) => raw,
+};
+
+/**
+ * One item the story added, described from the narration that added it. The Background Pass Queue sends it
+ * between turns, so it is absent from {@link TURN_PASSES} like the scene tags.
+ */
+export const itemDescriptionPass: TurnPassRecord<string> = {
+  id: 'itemDescription',
+  type: 'itemDescription',
+  stage: 'postNarration',
+  fanOut: true,
+  isDue: (input) => input.prompts.itemDescription !== '',
+  buildRequest: (input, material) => labeledRequest(
+    { type: 'itemDescription', maxTokens: TURN_PASS_CAPS.itemDescription, ...silentOn(material) },
+    systemTiled(input.prompts.itemDescription, material.ctx),
+    trimTiled(userTiled(input.prompts.itemDescriptionUser, { '<NARRATION>': material.narration.trim(), [ITEM_CHIP]: subjectOf(material).name })),
+  ),
+  parseResponse: (raw, material) => cleanItemDescription(raw, subjectOf(material).name),
 };
 
 /**

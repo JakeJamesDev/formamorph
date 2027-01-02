@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -47,7 +48,7 @@ afterEach(() => {
 });
 
 const open = (props: { initialDiary?: string } = {}) =>
-  render(<MemoryManagerModal isOpen onOpenChange={() => {}} {...props} />);
+  render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} {...props} />);
 
 const sections = () => screen.getByRole('tablist', { name: 'Memory Sections' });
 const entryTexts = () => [...document.querySelectorAll('[data-diary-entry]')].map((el) => el.textContent ?? '');
@@ -84,6 +85,17 @@ describe('Diaries in the Memories window', () => {
     const scriptOnly = document.querySelector('[data-diary-entry]') as HTMLElement;
     expect(within(scriptOnly).getByText('The water climbs.')).toBeTruthy();
     expect(within(scriptOnly).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('keeps a diary open while its character is renamed', () => {
+    state.history = DIARY_HISTORY;
+    const named = (bram: string) => ({
+      ...namesAsStored, idOf: (name: string) => name.toLowerCase(), nameNow: (name: string) => (name === 'Bram' ? bram : name),
+    });
+    const { rerender } = render(<MemoryManagerModal participants={named('Bram')} isOpen onOpenChange={() => {}} initialDiary={{ id: 'bram', name: 'Bram' }} />);
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent("Bram's Diary");
+    rerender(<MemoryManagerModal participants={named('Vexora')} isOpen onOpenChange={() => {}} initialDiary={{ id: 'bram', name: 'Bram' }} />);
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent("Vexora's Diary");
   });
 
   it('hides quiet entries until Show Hidden Entries is on, in place of the filter row', async () => {
@@ -169,14 +181,14 @@ describe('Diaries in the Memories window', () => {
   it('opens from a Memories request on its diary, once per request', async () => {
     state.history = DIARY_HISTORY;
     const opened = vi.fn();
-    const { rerender } = render(<MemoryPanel memoriesRequest={{ key: 'a', diary: 'Bram' }} onMemoriesOpened={opened} />);
+    const { rerender } = render(<MemoryPanel participants={namesAsStored} memoriesRequest={{ key: 'a', diary: 'Bram' }} onMemoriesOpened={opened} />);
     expect(screen.getByRole('tab', { name: "Bram's Diary" }).getAttribute('aria-selected')).toBe('true');
     expect(opened).toHaveBeenCalledTimes(1);
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
-    rerender(<MemoryPanel memoriesRequest={null} onMemoriesOpened={opened} />);
+    rerender(<MemoryPanel participants={namesAsStored} memoriesRequest={null} onMemoriesOpened={opened} />);
     expect(screen.queryByRole('dialog')).toBeNull();
-    rerender(<MemoryPanel memoriesRequest={{ key: 'b', diary: 'Wick' }} onMemoriesOpened={opened} />);
+    rerender(<MemoryPanel participants={namesAsStored} memoriesRequest={{ key: 'b', diary: 'Wick' }} onMemoriesOpened={opened} />);
     expect(screen.getByRole('tab', { name: "Wick's Diary" }).getAttribute('aria-selected')).toBe('true');
     expect(opened).toHaveBeenCalledTimes(2);
   });

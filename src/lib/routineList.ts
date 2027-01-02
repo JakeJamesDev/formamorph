@@ -1,6 +1,6 @@
 import { firstRoutine, routineName } from '@/lib/entityKind';
 import { fixedEnglish } from '@/lib/fixedEnglish';
-import type { Entity, EntityRoutine, EntityStart, TraitRequirementRow, Traversable } from '@/types';
+import type { Entity, EntityRoutine, EntityStart, Requirement, Traversable } from '@/types';
 
 // The Routine tab's view of an entity's Routines and its writes to them. Each write returns the whole entity.
 
@@ -57,9 +57,9 @@ export const withRoutineTraversable = <E extends WithRoutines>(entity: E, routin
 export const withRoutineName = <E extends WithRoutines>(entity: E, routineId: string, name: string): E =>
   withRoutineEdit(entity, routineId, (r) => ({ ...r, name }));
 
-/** `entity` with the Routine's Requires set; no rows drops the field. */
-export const withRoutineRequires = <E extends WithRoutines>(entity: E, routineId: string, rows: TraitRequirementRow[]): E =>
-  withRoutineEdit(entity, routineId, ({ requires: _old, ...rest }) => (rows.length ? { ...rest, requires: rows } : rest));
+/** `entity` with the Routine's Requires set; no Requirements drops the field. */
+export const withRoutineRequires = <E extends WithRoutines>(entity: E, routineId: string, requirements: Requirement[]): E =>
+  withRoutineEdit(entity, routineId, ({ requires: _old, ...rest }) => (requirements.length ? { ...rest, requires: requirements } : rest));
 
 /** "Routine N" for the next Routine, N past the count and every name in use. */
 function newRoutineName(routines: readonly EntityRoutine[]): string {

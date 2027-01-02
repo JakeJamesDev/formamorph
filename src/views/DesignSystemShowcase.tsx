@@ -1,11 +1,12 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { PromptNavigationReference } from '@/components/design-system/PromptNavigationReference';
+import { RequestAnatomyReference } from '@/components/design-system/RequestAnatomyReference';
 import { OwnerFlyoutReference } from '@/components/design-system/OwnerFlyoutReference';
 import { BreadcrumbPickerReference } from '@/components/design-system/BreadcrumbPickerReference';
 import { ItemIconPickerReference } from '@/components/design-system/ItemIconPickerReference';
 import { TravelHintPairReference } from '@/components/design-system/TravelHintPairReference';
 import { ConnectionFieldsReference } from '@/components/design-system/ConnectionFieldsReference';
-import { RequirementRowsReference } from '@/components/design-system/RequirementRowsReference';
+import { RequirementsReference } from '@/components/design-system/RequirementsReference';
 import { RoutineSentenceReference } from '@/components/design-system/RoutineSentenceReference';
 import { ModifierSentencesReference, QuietTrashButtonReference } from '@/components/design-system/ModifierSentencesReference';
 import { FormaquestionReference } from '@/components/design-system/FormaquestionReference';
@@ -85,6 +86,7 @@ import { SurfaceAppBarReference } from '@/components/design-system/SurfaceAppBar
 import { HistoryControlsReference } from '@/components/design-system/HistoryControlsReference';
 import { RichListReferences } from '@/components/design-system/RichListReferences';
 import { PromptChipsReference } from '@/components/design-system/PromptChipsReference';
+import { MissingChipReference } from '@/components/design-system/MissingChipReference';
 
 type ReferenceDefinition = {
   id: string;
@@ -321,6 +323,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     Component: PromptChipsReference,
   },
   {
+    id: 'missing-chip',
+    label: 'Missing Chip',
+    description: 'Warning that adds a missing chip',
+    Component: MissingChipReference,
+  },
+  {
     id: 'community-cards',
     label: 'Community Cards',
     description: 'Image-led creation listings',
@@ -465,6 +473,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     Component: PromptNavigationReference,
   },
   {
+    id: 'request-anatomy',
+    label: 'Request Anatomy',
+    description: 'A request’s messages and JSON shape, alone and around a field',
+    Component: RequestAnatomyReference,
+  },
+  {
     id: 'narration-turn',
     label: 'Narration Turn',
     description: 'Turn Card, Scene Plate, and choice rows',
@@ -537,10 +551,10 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     Component: ConnectionFieldsReference,
   },
   {
-    id: 'requirement-rows',
-    label: 'Requirement Rows',
+    id: 'requirements',
+    label: 'Requirements',
     description: 'Requirements read as sentences, with what an empty list means beside the add control',
-    Component: RequirementRowsReference,
+    Component: RequirementsReference,
   },
   {
     id: 'routine-sentences',
@@ -551,7 +565,7 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
   {
     id: 'modifier-sentences',
     label: 'Modifier Sentences',
-    description: 'An item’s Modifiers and a Skill’s results read as sentences, with an Add menu at the end',
+    description: 'An item’s Modifiers and a Skill’s results read as sentences, with amounts and powers that grow with stats',
     Component: ModifierSentencesReference,
   },
   {

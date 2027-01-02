@@ -1,8 +1,7 @@
-import type { Base64Data, GalleryImage, GalleryLink, LinkedGalleryImage, MediaList, TraitRequirement, TraitRequirementRow } from '@/types';
-import { mapConditions } from './requirementRows';
+import type { Base64Data, GalleryImage, GalleryLink, LinkedGalleryImage, MediaList, Requirement } from '@/types';
 import { embedGallery, resolveGalleryImage } from './mediaList';
 import { drawableLayered, OUTSIDE_PLAY, resolveLayered, type LayerReads, type Picture } from './layeredImages';
-import { hasLayeredRules, isEmbeddedLayered, mapLayeredRules, portableOutsidePlay, readPortableLayered, variantImages } from './portableLayered';
+import { isEmbeddedLayered, portableOutsidePlay, readPortableLayered, variantImages } from './portableLayered';
 
 /** An entity's picture list in the shape the app stores it, or in any shape a record written before it holds. */
 export type ImageBearing = {
@@ -71,32 +70,15 @@ export const primaryPicture = (entity?: ImageBearing | null, media?: MediaList, 
   return undefined;
 };
 
-/** `images` with image `index` under rule `rows`; empty rows drop the field. */
-export const withImageRule = <T extends GalleryLink>(images: readonly T[], index: number, rows: TraitRequirementRow[]): T[] =>
+/** `images` with image `index` under `requirements`; an empty list drops the field. */
+export const withImageRule = <T extends GalleryLink>(images: readonly T[], index: number, requirements: Requirement[]): T[] =>
   images.map((img, i) => {
     if (i !== index) return img;
     const next = { ...img };
-    if (rows.length) next.requires = rows;
+    if (requirements.length) next.requires = requirements;
     else delete next.requires;
     return next;
   });
-
-/** Whether any image in the entity's gallery carries a Visibility rule. */
-export const hasImageRules = (entity?: ImageBearing | null): boolean =>
-  galleryLinks(entity).some((img) => !!img.requires?.length || (isEmbeddedLayered(img) && hasLayeredRules(img.layered)));
-
-/** The entity's stored gallery with `map` applied to every Condition of every image's rule, an embedded
- *  Layered Image's Variant rules included. */
-export const mapImageRules = (
-  entity: ImageBearing, map: (req: TraitRequirement) => TraitRequirement,
-): GalleryLink[] => galleryLinks(entity).map((img) => {
-  const ruled = img.requires ? { ...img, requires: mapConditions(img.requires, map) } : img;
-  return isEmbeddedLayered(ruled) ? { ...ruled, layered: mapLayeredRules(ruled.layered, map) } : ruled;
-});
-
-/** The entity with `map` applied to its images' Visibility rules; the same entity when no image carries one. */
-export const withImageRules = <T extends ImageBearing>(entity: T, map: (req: TraitRequirement) => TraitRequirement): T =>
-  (hasImageRules(entity) ? { ...entity, images: mapImageRules(entity, map) } : entity);
 
 const isCanonical = (raw: unknown): boolean => {
   const img = galleryLink(raw);

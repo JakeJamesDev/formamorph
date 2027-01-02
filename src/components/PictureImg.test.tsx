@@ -19,7 +19,7 @@ describe('PictureImg with a Layered Image', () => {
   it('tints a Layer with a color-matrix filter that scales each channel and leaves alpha alone', () => {
     const { container } = render(<PictureImg alt="" src={stack([{ ...layer('t', 'normal', 'data:t'), opacity: 0.6, tint: '#cc3300' }])} />);
     const shown = box(container, 't');
-    const filterId = /url\(#(.+)\)/.exec(shown.querySelector<HTMLElement>('img')!.style.filter)?.[1];
+    const filterId = /url\("#(.+)"\)/.exec(shown.querySelector<HTMLElement>('img')!.style.filter)?.[1];
     const filter = shown.querySelector(`filter[id="${filterId}"]`)!;
     expect(shown.style.opacity).toBe('0.6');
     expect(filter.getAttribute('color-interpolation-filters')).toBe('sRGB');

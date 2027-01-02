@@ -2,13 +2,17 @@
  * The Running Turn: what one turn in flight keeps for its runs, from send until its Turn Landing ends or it is
  * discarded. Between turns there is none, and runs read the live game. A stat re-roll runs as one of its own.
  */
+import type { Named } from '@/lib/characterIds';
+import { advancedStatClock, clockHours } from '@/lib/gameClock';
+import type { CastNames } from '@/lib/castNames';
+import type { LatestValues } from '@/lib/gateWorld';
 import type { OutputRun } from '@/lib/outputRun';
-import type { SandboxMemory, SandboxTurn } from '@/lib/statCodeExecutor';
+import type { SandboxMemory, SandboxTurn, StatClock } from '@/lib/statCodeExecutor';
 import type { WorldToolTurn } from '@/lib/tools/worldToolTurn';
 import type { PlaythroughState } from '@/lib/playthroughState';
 import type { SliceAccess, WrittenSlices } from '@/lib/sliceStore';
-import type { Choice, GameLocation, WorldOptionValues } from '@/types';
-import type { LandStep, LandTarget } from './landTarget';
+import type { Choice, GameLocation, ModifierLedger, SceneEntity, WeatherKind, WorldOptionValues } from '@/types';
+import type { LandTarget } from './landTarget';
 import type { ScriptAssembly, TurnCodeState } from './scriptLanding';
 import type { ScriptBook } from './turnLanding';
 
@@ -30,11 +34,21 @@ export interface TurnScriptReads {
   turn: SandboxTurn | null;
   /** The memories every run reads, taken once as the turn starts (Q40). */
   memories: SandboxMemory[] | null;
-  /** The story hours the turn's clock advances reached (Q45). */
+  /** The latest story hours of the turn: what its clock advances reached (Q45), and its end once its replies land. Null
+   *  when the state's holds. */
   clock: number | null;
-  /** The Options the turn was sent with, read while the game holds `over`: the value at the send or the turn's own
-   *  latest Option write (Q44). */
-  options: { over: WorldOptionValues; sent: WorldOptionValues; latest?: boolean } | null;
+  /** The Effect Copies held as the Turn Landing began. A copy it starts or refreshes moves with the turn's end. */
+  copiesBefore: ModifierLedger | null;
+  /** The latest Options the turn's store or draft holds, read in place of the Options in the state the turn was sent from. */
+  options: (() => WorldOptionValues) | null;
+  /** The turn's latest weather, read in place of the state's until the commit. Null when the state's holds. */
+  weather: WeatherKind | null;
+  /** The names that the turn this one re-rolls gave its characters. */
+  replaced?: readonly Named[];
+  /** The commit landed the turn's weather, so a later run's weather waits for the turn's end. */
+  weatherLanded: boolean;
+  /** The names of the cast and the places, which the turn's Scripts can change. Null when no turn follows them. */
+  names: CastNames | null;
 }
 
 /** Each slice the turn's runs wrote, with its value from before their first write (Q17). */
@@ -55,6 +69,8 @@ export interface TurnRunState {
   output: HeldOutputRun | null;
   /** The World Tool calls, whose After triggers the commit fires. */
   worldTools: WorldToolTurn | null;
+  /** The on-screen list the send found, under the names the turn before stored. Null until the turn takes the list over. */
+  sceneBefore: readonly SceneEntity[] | null;
 }
 
 export interface RunningTurn {
@@ -92,14 +108,32 @@ let itemPutBacks = 0;
 export function startRunningTurn(kind: RunningTurnKind, reads: Partial<TurnScriptReads> = {}): RunningTurn {
   return {
     kind,
-    reads: { location: null, book: null, scene: null, turn: null, memories: null, clock: null, options: null, ...reads },
-    carried: { beforeBox: null, onCall: null, output: null, worldTools: null },
+    reads: { location: null, book: null, scene: null, turn: null, memories: null, clock: null, copiesBefore: null, options: null, weather: null, weatherLanded: false, names: null, ...reads },
+    carried: { beforeBox: null, onCall: null, output: null, worldTools: null, sceneBefore: null },
   };
 }
 
 /** Ends `turn` with nothing put back. A record that already ended keeps its first end. */
 export function endRunningTurn(turn: RunningTurn, how: RunningTurnEnd): void {
   if (!ends.has(turn)) ends.set(turn, how);
+}
+
+/** The latest values `turn`'s gates and runs read in place of the state's. */
+export const latestOf = (turn: RunningTurn | null): LatestValues => (turn ? {
+  optionValues: turn.reads.options?.(), weather: turn.reads.weather ?? undefined,
+  ...(turn.reads.clock !== null && { clock: { elapsedHours: turn.reads.clock } }),
+} : {});
+
+/** Carries the weather a run of `turn` set to the turn's later runs and settles, until the commit. */
+export function carryWeather(turn: RunningTurn | null, weather: WeatherKind | undefined): void {
+  if (turn && weather && !turn.reads.weatherLanded) turn.reads.weather = weather;
+}
+
+/** Carries the `minutes` a run of `turn` that started at `clock` advanced to the turn's later runs and settles. */
+export function carryClock(turn: RunningTurn | null, clock: StatClock, minutes: number | undefined): void {
+  if (!turn || minutes === undefined) return;
+  // Onto the latest time: a held run opened ahead of the On Call runs that landed since.
+  turn.reads.clock = clockHours(advancedStatClock({ ...clock, elapsedHours: turn.reads.clock ?? clockHours(clock) }, minutes));
 }
 
 /** Adds one land step's written-slice record to `turn`'s; a slice keeps the value from before its first write. */
@@ -111,26 +145,6 @@ export function recordTurnWrites(turn: RunningTurn, written: WrittenSlices<Playt
 /** What `turn`'s runs wrote so far. */
 export const turnWrites = (turn: RunningTurn): TurnWrites => writes.get(turn) ?? {};
 
-/** Moves `turn`'s `over` with an Option write of its own runs, so its runs keep reading the sent Options; a write
- *  from outside the turn leaves `over` behind, and runs read the game's (Q44). */
-export function followOwnOptions(turn: RunningTurn, step: LandStep): void {
-  const { options } = turn.reads;
-  const written = step.written();
-  if (options && 'worldOptionValues' in written && written.worldOptionValues === options.over) {
-    turn.reads.options = { ...options, over: step.state.worldOptionValues };
-  }
-}
-
-/** `target` for runs of `turn` that land outside its record: their Option writes still move `over`. */
-export const optionFollowingTarget = (target: LandTarget, turn: RunningTurn): LandTarget => ({
-  ...target, land: (fn) => target.land((step) => { fn(step); followOwnOptions(turn, step); }),
-});
-
-/** Points the runs that start next at the game's latest Options, or back at the sent ones (Q44). */
-export function readLatestOptions(reads: TurnScriptReads | null, latest: boolean): void {
-  if (reads?.options) reads.options = { ...reads.options, latest };
-}
-
 /** `target` for `turn`'s own runs: each land step's written slices join the turn's record. */
 export function turnLandTarget(target: LandTarget, turn: RunningTurn): LandTarget {
   return {
@@ -139,7 +153,6 @@ export function turnLandTarget(target: LandTarget, turn: RunningTurn): LandTarge
     land: (fn) => target.land((step) => {
       fn(step);
       recordTurnWrites(turn, step.written());
-      followOwnOptions(turn, step);
     }),
   };
 }

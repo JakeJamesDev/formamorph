@@ -20,6 +20,14 @@ export function fieldFrame(...parts: string[]): HistoryFieldAttribute {
   return { [HISTORY_FIELD_ATTRIBUTE]: fieldPath(...parts) };
 }
 
+/** On a frame that stands in for fields not on screen, such as a closed popover's: the path they sit under. */
+const HISTORY_HOLDS_ATTRIBUTE = 'data-history-holds';
+
+/** The attribute for a frame that stands in for every field under a path. */
+export function fieldHolds(...parts: string[]): Readonly<Record<typeof HISTORY_HOLDS_ATTRIBUTE, string>> {
+  return { [HISTORY_HOLDS_ATTRIBUTE]: fieldPath(...parts) };
+}
+
 /** The identity of the field that holds a node, if any. */
 export function fieldOf(node: EventTarget | null): string | undefined {
   if (!(node instanceof Element)) return undefined;
@@ -38,11 +46,29 @@ export function inFieldOverlay(node: Element | null): boolean {
   return !!node?.closest(OVERLAY);
 }
 
-/** The frame of a field. Of several, the one on screen wins: a layout can draw a field twice and hide one. */
+// A popover stays mounted while it animates out.
+// eslint-disable-next-line no-restricted-syntax -- CSS selector
+const CLOSING = '[data-radix-popper-content-wrapper] > [data-state="closed"]';
+
+const framesWith = (root: ParentNode, attribute: string, fits: (value: string) => boolean): HTMLElement[] =>
+  Array.from(root.querySelectorAll<HTMLElement>(`[${attribute}]`))
+    .filter((frame) => fits(frame.getAttribute(attribute) ?? '') && !frame.closest(CLOSING));
+
+const onScreen = (frame: HTMLElement) => frame.getClientRects().length > 0;
+
+/** Of the frames that hold a field's path, those with the longest path. */
+function nearestHolders(root: ParentNode, field: string): HTMLElement[] {
+  const holders = framesWith(root, HISTORY_HOLDS_ATTRIBUTE, (path) => field === path || field.startsWith(`${path}/`));
+  const depth = (frame: HTMLElement) => frame.getAttribute(HISTORY_HOLDS_ATTRIBUTE)?.length ?? 0;
+  const deepest = Math.max(0, ...holders.map(depth));
+  return holders.filter((frame) => depth(frame) === deepest);
+}
+
+/** The frame of a field, or else one that holds its path. A frame in an open popover wins, then one on screen. */
 export function findHistoryField(root: ParentNode, field: string): HTMLElement | null {
-  const frames = Array.from(root.querySelectorAll<HTMLElement>(`[${HISTORY_FIELD_ATTRIBUTE}]`))
-    .filter((frame) => frame.getAttribute(HISTORY_FIELD_ATTRIBUTE) === field);
-  return frames.find((frame) => frame.getClientRects().length > 0) ?? frames[0] ?? null;
+  const own = framesWith(root, HISTORY_FIELD_ATTRIBUTE, (value) => value === field);
+  const frames = own.length ? own : nearestHolders(root, field);
+  return frames.find((frame) => onScreen(frame) && inFieldOverlay(frame)) ?? frames.find(onScreen) ?? frames[0] ?? null;
 }
 
 /**

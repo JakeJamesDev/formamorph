@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { benchEditorWorld, openAddFromLibrary, renderWorldEditorBench } from '@/test/worldEditorBench';
 import { markHelpSeen } from '@/lib/helpSeenStore';
@@ -6,6 +6,9 @@ import { blobHash } from '@/lib/blobHash';
 import { blobToDataUrl } from '@/lib/imageSource';
 import { buildEntityCardData } from '@/lib/entityFile';
 import { embedEntityCard } from '@/lib/entityCard';
+import { AUTO_SAVE_IDLE_MS } from '@/lib/autoSaveScheduler';
+import WorldStorageService from '@/services/WorldStorageService';
+import { toast } from 'react-toastify';
 import type { Entity, World, WorldVrm } from '@/types';
 
 /**
@@ -73,7 +76,7 @@ vi.mock('@/services/ModelStorageService', async () => {
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => ({ id: 'me', username: 'Fen' }) } }));
 
 vi.mock('../services/WorldStorageService', () => ({
-  default: { initialize: vi.fn(), getWorldMetadata: vi.fn().mockResolvedValue([]), storeWorld: vi.fn().mockResolvedValue(undefined) },
+  default: { initialize: vi.fn(), getWorldMetadata: vi.fn().mockResolvedValue([]), storeWorld: vi.fn().mockResolvedValue(undefined), isUneditedDefault: vi.fn().mockResolvedValue(false) },
 }));
 
 vi.mock('@/lib/jsonFileWorkerUtils', () => ({ serializeJsonBlob: vi.fn(), parseJsonText: vi.fn(), terminateWorker: vi.fn() }));
@@ -242,6 +245,53 @@ describe('Opening a world after a library save', () => {
     await waitFor(() => expect(ctx().entities[0].vrmPick?.kind).toBe('world'));
     const id = (ctx().entities[0].vrmPick as { id: string }).id;
     expect(ctx().worldOverview.vrmStore?.[id]?.name).toBe('Grey Heron');
+  });
+});
+
+describe('Opening a world that picks an Avatar from this device', () => {
+  const PICK = { kind: 'library', id: 'heron' } as const;
+  const picking = (id: string) => benchEditorWorld({ entities: [{ id: 'e1', name: 'Wren', vrmPick: { kind: 'library', id } }] } as Partial<World>);
+  const pickKind = (bench: ReturnType<typeof renderWorldEditorBench>) => bench.ctx().entities[0].vrmPick?.kind;
+
+  beforeEach(() => { vi.mocked(toast.info).mockClear(); vi.mocked(WorldStorageService.storeWorld).mockClear(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('shows the repaired world as changed, and Exit Without Saving undoes the repair with no second notice', async () => {
+    const bench = renderWorldEditorBench(picking('heron'), 'advanced');
+    await waitFor(() => expect(pickKind(bench)).toBe('world'));
+    expect(bench.ctx().isWorldDirty).toBe(true);
+    expect(toast.info).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(document.querySelector('.lucide-arrow-left')!.closest('button')!);
+    fireEvent.click(await screen.findByRole('button', { name: 'Exit Without Saving' }));
+    await waitFor(() => expect(bench.onClose).toHaveBeenCalled());
+    expect(bench.ctx().entities[0].vrmPick).toEqual(PICK);
+    expect(bench.ctx().worldOverview.vrmStore ?? {}).toEqual({});
+
+    bench.reopen();
+    await awaitLibraryLookup();
+    expect(bench.ctx().entities[0].vrmPick).toEqual(PICK);
+    expect(bench.ctx().isWorldDirty).toBe(false);
+    expect(toast.info).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a world it cannot repair unchanged, with no notice', async () => {
+    const bench = renderWorldEditorBench(picking('elsewhere'), 'advanced');
+    await awaitLibraryLookup();
+    expect(pickKind(bench)).toBe('library');
+    expect(bench.ctx().isWorldDirty).toBe(false);
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it('lets autosave store the repair of a world from the library', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const bench = renderWorldEditorBench(picking('elsewhere'), 'advanced');
+    act(() => { bench.ctx().loadWorldData(picking('heron'), false, { stored: true }); });
+    await waitFor(() => expect(pickKind(bench)).toBe('world'));
+    await act(() => vi.advanceTimersByTimeAsync(AUTO_SAVE_IDLE_MS));
+    await waitFor(() => expect(WorldStorageService.storeWorld).toHaveBeenCalledTimes(1));
+    const { data } = vi.mocked(WorldStorageService.storeWorld).mock.calls[0][0] as unknown as { data: World };
+    expect(data.entities[0].vrmPick?.kind).toBe('world');
   });
 });
 

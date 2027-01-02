@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { PanelTabContent, PanelTabs } from '@/components/ui/panel-tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -35,6 +35,8 @@ import { itemsInTabOrder } from '@/lib/itemGroupTree';
 import ItemValueFields from './ItemValueFields';
 import { itemPanelTabsFor, itemTabForField, type ItemPanelTab } from '@/views/itemPanelTabs';
 import type { FocusFieldHint, Item, ItemWhenEmpty } from '@/types';
+import { useRenameField } from '@/lib/useCodeRename';
+import { statCodeName } from '@/lib/statCodeNames';
 
 const whenEmptyKinds: readonly ItemWhenEmpty['kind'][] = ['stays', 'gone', 'becomes', 'changesState'];
 const isWhenEmptyKind = (value: string): value is ItemWhenEmpty['kind'] => (whenEmptyKinds as readonly string[]).includes(value);
@@ -77,7 +79,10 @@ const CheckRow = ({ id, field, label, info, checked, disabled, onChange, childre
 /** The item fields beyond its descriptions: value, stacking, uses, the lock, and equipping. */
 const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) => {
   const { t } = useTranslation('editor');
-  const { currencies, placeholders, items, itemGroups } = useGameData();
+  const currencies = useAuthoredWorld('currencies');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const items = useAuthoredWorld('items');
+  const itemGroups = useAuthoredWorld('itemGroups');
   const label = (name: string) => labelPlaceholders(name, placeholders);
   const multiUse = (item.uses ?? 1) > 1;
   const empty = item.uses === undefined ? undefined : whenEmptyOf(item);
@@ -238,11 +243,16 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
   focusField?: FocusFieldHint | null;
 }) => {
   const { t } = useTranslation('editor');
-  const { updateItem, placeholders } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateItem } = useWorldActions();
   const { advanced } = useEditorMode();
   const { draft, apply, setField } = useEditingDraft<Item>(item, updateItem);
   const ruleHost = useItemRuleHost(item.id);
   const groupProps = { value: draft, onChange: setField, placeholders, ownerId: item.id };
+  const items = useAuthoredWorld('items');
+  const rename = useRenameField({
+    root: 'items', value: draft.name, siblings: items, ownId: item.id, codeNameOf: (name) => statCodeName(name, placeholders),
+  });
 
   // Before the reveal, which is a timer behind this render: the field it looks for has to be mounting by then.
   // A key no tab claims leaves the panel where the author put it.
@@ -280,6 +290,7 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
                       placeholders={placeholders}
                       ownerId={item.id}
                       ariaLabel={t(($) => $.editor.itemManager.name)}
+                      {...rename}
                     />
                   </SplitNameField>
                 )}

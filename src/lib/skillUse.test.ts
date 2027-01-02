@@ -7,8 +7,10 @@ import type { GateInput } from '@/lib/traitGates';
 import { settleInventory, type InventorySettleState, type InventorySettleWorld } from '@/lib/inventory/settle';
 import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import type { SlotOwner } from '@/lib/bodies';
-import type { Effect, EntityStatValues, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, SkillRow, Trait, TraitRequirement } from '@/types';
-import { heldSkills, landSkillUse, resolveSkillUse, usableSkills, type SkillPlay, type SkillUse } from './skillUse';
+import type {
+  AmountScale, Condition, Effect, EntityStatValues, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Skill, SkillRow, StatTerm, Trait,
+} from '@/types';
+import { blockedChanges, heldSkills, landSkillUse, resolveSkillUse, skillUseWrites, usableSkills, type SkillPlay, type SkillUse } from './skillUse';
 
 const YOU: SlotOwner = { kind: 'you' };
 const at = (id: string): SlotOwner => ({ kind: 'entity', id });
@@ -99,8 +101,8 @@ describe('the Skills a character holds', () => {
 });
 
 describe('why a Skill cannot be used', () => {
-  const requires = (...all: TraitRequirement[]) => [{ all }];
-  const manaAtLeast = (value: number, over: object = {}) => ({ kind: 'stat', id: 'mana', operator: '>=', value, unit: 'raw', ...over }) as TraitRequirement;
+  const requires = (...all: Condition[]) => [{ all }];
+  const manaAtLeast = (value: number, over: object = {}) => ({ kind: 'stat', id: 'mana', operator: '>=', value, unit: 'raw', ...over }) as Condition;
 
   it('refuses a Combat Skill for Where, and allows an Out of Combat one', () => {
     expect(refusalFor(skill({ where: 'combat' }), playOf())).toEqual({ reason: 'where' });
@@ -398,6 +400,217 @@ describe('the rows on their holders', () => {
     const { events } = land(oneUse(skill({ rows: [statRow('health', -2)] }), play), play);
     expect(events).toMatchObject([{ kind: 'change', effectName: 'Mend', source: { kind: 'skill', name: 'Mend' } }]);
     expect(effectEventLine(events[0])).toBe('Mend: health -2');
+  });
+});
+
+describe('a Skill\'s weaker dose of a held Effect', () => {
+  it('logs that it was too weak', () => {
+    const might = effect('might', { name: 'Might' });
+    const world = { items: [], effects: [might], traits: TRAIT_WORLD };
+    const landAt = (power: number, state: Parameters<typeof landSkillUse>[1]) => landSkillUse(
+      oneUse(skill({ rows: [applyRow('might', { power })] })), state, world,
+    );
+    const first = landAt(2, { instances: [], traits: traitState(HERO_STATS), ledger: undefined, modifiers: {}, now: 0 });
+    const second = landAt(1, { instances: [], traits: first.traits, ledger: first.ledger, modifiers: first.modifiers, now: 1 });
+    expect(second.log).toEqual(['Might was too weak to apply']);
+  });
+});
+
+describe('a stat row that scales', () => {
+  const term = (of: StatTerm['of'], statId: string, multiplier = 1, part: StatTerm['part'] = 'value'): StatTerm => ({ id: `t${r++}`, of, statId, part, multiplier });
+  const scaled = (statId: string, terms: StatTerm[], over: Partial<Extract<SkillRow, { kind: 'stat' }>> = {}, scale: Partial<AmountScale> = {}) =>
+    statRow(statId, 0, { scale: { direction: 'raise', terms, ...scale }, ...over });
+  /** Each holder's Health, Mana and Rage after `rows` land from `user` on everyone they reach. */
+  const after = (rows: SkillRow[], play: SkillPlay, over: Partial<Skill> = {}, user: SlotOwner = YOU, chosen: SlotOwner[] = [user]) =>
+    land(oneUse(skill({ rows, ...over }), play, user, chosen), play);
+  const ROOMY: EntityStatValues = {
+    hero: seedStatBases([stat('health', 50, 100), stat('mana', 6, 20), stat('rage', 0, 100)]),
+    wren: seedStatBases([stat('health', 40, 100), stat('mana', 3, 20), stat('rage', 0, 100)]),
+    bram: seedStatBases([stat('health', 80, 100), stat('rage', 0, 100)]),
+  };
+  const roomy = playOf({ entityStats: ROOMY });
+  /** The hero's Mana is switched off, and Doom is a Global Stat. */
+  const manaOff = (): GateInput => {
+    const gates = gatesFor(ROOMY);
+    const { hero, ...others } = gates.stats!.owners;
+    const doom = { name: 'doom', value: 9, min: 0, max: 9 };
+    return { ...gates, stats: { global: { doom }, owners: { ...others, hero: { ...hero, mana: { ...hero.mana, inert: true } } } } };
+  };
+
+  it('reads the user’s stat from before the cost', () => {
+    const { entityStats } = after([scaled('rage', [term('user', 'mana', 10)])], roomy, { cost: { statId: 'mana', amount: 4 } });
+    expect([valueOf(entityStats, 'hero', 'mana'), valueOf(entityStats, 'hero', 'rage')]).toEqual([2, 60]);
+  });
+
+  it('feeds no row into a later one', () => {
+    const { entityStats } = after([scaled('health', [term('user', 'mana', 5)]), scaled('rage', [term('user', 'health')])], roomy);
+    expect([valueOf(entityStats, 'hero', 'health'), valueOf(entityStats, 'hero', 'rage')]).toEqual([80, 50]);
+  });
+
+  it('gives each target its own result, the user among them', () => {
+    const { entityStats } = after([scaled('health', [term('target', 'health', 0.5), term('user', 'mana')], {}, { direction: 'lower' })], roomy, { target: 'everyone' });
+    expect(['hero', 'wren', 'bram'].map((id) => valueOf(entityStats, id, 'health'))).toEqual([50 - 31, 40 - 26, 80 - 46]);
+  });
+
+  it('lands an On the User row once per target when a term reads the target, and once without one', () => {
+    const drain = (terms: StatTerm[], scale?: Partial<AmountScale>) => valueOf(after([scaled('rage', terms, { on: 'user' }, scale)], roomy, { target: 'everyone' }).entityStats, 'hero', 'rage');
+    expect(drain([term('target', 'health', 0.1)])).toBe(5 + 4 + 8);
+    // Each result rounds and meets its limits before they add up: 3.5, 2.8 and 5.6 here.
+    expect(drain([term('target', 'health', 0.07)])).toBe(4 + 3 + 6);
+    expect(drain([term('target', 'health', 0.1)], { atMost: 6 })).toBe(5 + 4 + 6);
+    expect(drain([term('user', 'health', 0.1)])).toBe(5);
+  });
+
+  it('moves a max by a scaled amount too', () => {
+    const { entityStats } = after([scaled('health', [term('user', 'mana')], { facet: 'max' })], roomy);
+    expect(entityStats.hero.find(({ id }) => id === 'health')?.max).toBe(106);
+  });
+
+  it('counts a stat that is missing, switched off or global as 0, with no line about it', () => {
+    const play = playOf({ entityStats: ROOMY, gates: manaOff() });
+    for (const statId of ['mana', 'gone', 'doom']) {
+      const { entityStats, log } = after([statRow('rage', 7, { scale: { direction: 'raise', terms: [term('user', statId, 10)] } })], play);
+      expect(valueOf(entityStats, 'hero', 'rage')).toBe(7);
+      expect(log.join('\n')).not.toMatch(/no stat|switched off/);
+    }
+  });
+
+  it('reads the switches it is given over the ones as they stand', () => {
+    const rage = (play: SkillPlay) => valueOf(after([scaled('rage', [term('user', 'mana', 10)])], play).entityStats, 'hero', 'rage');
+    expect(rage(playOf({ entityStats: ROOMY, gates: manaOff() }))).toBe(0);
+    expect(rage(playOf({ entityStats: ROOMY, gates: manaOff(), termStatsOff: { global: new Set(), owners: {} } }))).toBe(60);
+    expect(rage(playOf({ entityStats: ROOMY, termStatsOff: { global: new Set(), owners: { hero: new Set(['mana']) } } }))).toBe(0);
+  });
+
+  it('writes nothing for a result of 0, and says nothing of a stat the target lacks', () => {
+    const terms = [term('user', 'gone')];
+    const zero = oneUse(skill({ rows: [scaled('mana', terms)] }), roomy, YOU, [at('bram')]);
+    expect(zero.instants).toEqual([]);
+    const lines = (row: SkillRow) => after([row], roomy, { target: 'one' }, YOU, [at('bram')]).log.filter((line) => line.includes('no stat'));
+    expect(lines(scaled('mana', terms))).toEqual([]);
+    // A result that is not 0, and a plain 0, both still say the stat is not there.
+    expect(lines(scaled('mana', [term('user', 'health')]))).toHaveLength(1);
+    expect(lines(statRow('mana', 0))).toHaveLength(1);
+  });
+
+  it('scales nothing on a miss', () => {
+    const { use } = resolveSkillUse({ user: YOU, skill: skill({ rows: [scaled('rage', [term('user', 'mana')])] }), outcome: 'miss' }, roomy, ROLL) as { use: SkillUse };
+    expect(use.instants).toEqual([]);
+  });
+
+  it('reports each result of 0 with its holder, stat and direction, and no other result', () => {
+    const gone = [term('user', 'gone')];
+    const rows = [
+      scaled('health', gone, {}, { direction: 'lower' }), scaled('mana', gone, { on: 'user', facet: 'max' }),
+      scaled('health', [term('user', 'mana')]), statRow('health', 0),
+    ];
+    const blocked = (outcome: 'hit' | 'miss') => {
+      const { use } = resolveSkillUse({ user: YOU, skill: skill({ target: 'one', rows }), chosen: [at('bram')], outcome }, roomy, ROLL) as { use: SkillUse };
+      return blockedChanges(use);
+    };
+    expect(blocked('hit')).toEqual([
+      { ownerId: 'bram', id: 'health', facet: 'value', direction: 'lower' }, { ownerId: 'hero', id: 'mana', facet: 'max', direction: 'raise' },
+    ]);
+    expect(blocked('miss')).toEqual([]);
+  });
+
+  it('reports only the target whose result is 0', () => {
+    const wound = scaled('health', [term('target', 'health')], { amount: -5 }, { direction: 'lower' });
+    const use = oneUse(skill({ target: 'everyone', rows: [wound] }), playOf());
+    // Health is 10, 4 and 8, so only Wren's comes out at 0.
+    expect(blockedChanges(use).map(({ ownerId }) => ownerId)).toEqual(['wren']);
+  });
+});
+
+describe('an Apply Effect row that scales', () => {
+  const term = (of: StatTerm['of'], statId: string, multiplier = 1, part: StatTerm['part'] = 'value'): StatTerm => ({ id: `t${r++}`, of, statId, part, multiplier });
+  const scaled = (terms: StatTerm[], over: object = {}, limits: object = {}) => applyRow('might', { scale: { terms, ...limits }, ...over });
+  const might = (over: Partial<Effect> = {}) => effect('might', { name: 'Might', ...over });
+  /** Who holds Might at what power after `rows` land from the hero; 1 is the power a copy doesn't store. */
+  const powers = (rows: SkillRow[], over: Partial<Skill> = {}, play = playOf()) => {
+    const landed = land(oneUse(skill({ rows, ...over }), play), play, [might()]);
+    return Object.fromEntries(Object.entries(landed.ledger).map(([id, copies]) => [id, copies.map((copy) => copy.power ?? 1)]));
+  };
+
+  it('applies the equation’s power unrounded, from a base of 1 when the row has none', () => {
+    // The hero's Mana is 6.
+    expect(powers([scaled([term('user', 'mana', 0.25)])])).toEqual({ hero: [2.5] });
+    expect(powers([scaled([term('user', 'mana', 0.25)], { power: -0.25 })])).toEqual({ hero: [1.25] });
+    expect(powers([scaled([term('user', 'mana', 0.25)], {}, { atLeast: 3.5 })])).toEqual({ hero: [3.5] });
+    expect(powers([scaled([term('user', 'mana', 0.25)], {}, { atMost: 1.75 })])).toEqual({ hero: [1.75] });
+  });
+
+  it('leaves a held copy at the power it started with when the stat behind it rises', () => {
+    const play = playOf();
+    const first = land(oneUse(skill({ rows: [scaled([term('user', 'mana', 0.25)])] }), play), play, [might()]);
+    const raised = land(oneUse(skill({ rows: [statRow('mana', 4)] }), play), play, [might()], first.ledger);
+    expect(valueOf(raised.entityStats, 'hero', 'mana')).toBe(10);
+    expect(raised.ledger.hero).toMatchObject([{ power: 2.5 }]);
+  });
+
+  it('gives each target its own power', () => {
+    // Health is 10, 4 and 8.
+    expect(powers([scaled([term('target', 'health', 0.5)])], { target: 'everyone' })).toEqual({ hero: [6], wren: [3], bram: [5] });
+  });
+
+  it.each([['Refresh', {}], ['Extend', { stackMode: 'extend' }], ['Stack', { stackMode: 'stack' }]] as const)(
+    'applies an On the User row once at its strongest result under %s, in either target order', (_label, mode) => {
+    const play = playOf();
+    const one = skill({ target: 'everyone', rows: [scaled([term('target', 'health', 0.5)], { on: 'user' })] });
+    for (const targets of [[at('wren'), at('bram')], [at('bram'), at('wren')]]) {
+      const use = skillUseWrites({ user: YOU, skill: one, targets, hit: true }, play);
+      const landed = land({ ...use, roll: 0 }, play, [might(mode)]);
+      expect(landed.ledger).toEqual({ hero: [expect.objectContaining({ power: 5 })] });
+      expect(landed.ledger.hero[0].renewals).toBeUndefined();
+      expect(landed.log).toEqual([expect.stringContaining('Might')]);
+    }
+  });
+
+  it('drops an application at power 0 and logs it once for each holder', () => {
+    const play = playOf();
+    // A base below 0 and a stat no one has: without the scale this would read as full power.
+    const row = () => scaled([term('user', 'gone')], { power: -2 });
+    const use = oneUse(skill({ target: 'everyone', rows: [row(), row()] }), play);
+    const landed = land(use, play, [might()]);
+    expect(use.applications).toEqual([]);
+    expect(landed.ledger).toEqual({});
+    expect(landed.log).toEqual(Array(3).fill('Might was too weak to apply'));
+    expect(landed.events.map((event) => event.holderId)).toEqual(['hero', 'wren', 'bram']);
+  });
+
+  it('drops an On the User row only when every target’s result is 0', () => {
+    const play = playOf();
+    const drain = (base: number) => land(
+      oneUse(skill({ target: 'everyone', rows: [scaled([term('target', 'health')], { on: 'user', power: base })] }), play), play, [might()],
+    );
+    // Only the hero's 10 clears a base of -9.
+    expect(drain(-9).ledger.hero).toHaveLength(1);
+    expect(drain(-9).log).not.toContain('Might was too weak to apply');
+    expect(drain(-10).ledger).toEqual({});
+    expect(drain(-10).log).toEqual(['Might was too weak to apply']);
+  });
+
+  it('reports the value and max rows of an Effect dropped at power 0, for each holder', () => {
+    const row = (facet: 'value' | 'max' | 'min' | 'regen', amount: number, statId = 'health') => ({ id: `m${r++}`, kind: 'stat' as const, statId, facet, amount });
+    const burn = might({ modifiers: [row('value', -5), row('max', 2), row('regen', -1), row('min', -1), row('value', 0, 'mana')] });
+    const rowsOf = (terms: StatTerm[], outcome: 'hit' | 'miss' = 'hit') => {
+      const one = skill({ target: 'everyone', rows: [scaled(terms, { power: 0 })] });
+      const { use } = resolveSkillUse({ user: YOU, skill: one, outcome }, playOf({ present: ['bram'] }), ROLL) as { use: SkillUse };
+      return blockedChanges(use, [burn]);
+    };
+    expect(rowsOf([term('user', 'gone')])).toEqual(['hero', 'bram'].flatMap((ownerId) => [
+      { ownerId, id: 'health', facet: 'value', direction: 'lower' }, { ownerId, id: 'health', facet: 'max', direction: 'raise' },
+    ]));
+    expect(rowsOf([term('user', 'mana')])).toEqual([]);
+    expect(rowsOf([term('user', 'gone')], 'miss')).toEqual([]);
+  });
+
+  it('keeps a Hidden Effect’s drop out of the player’s log, and names a dropped one by its filled text', () => {
+    const play = playOf();
+    const use = oneUse(skill({ rows: [scaled([term('user', 'gone')], { power: 0 })] }), play);
+    expect(land(use, play, [might({ hidden: true })]).log).toEqual([]);
+    expect(land(use, play, [might({ name: '{kind} Might' })], undefined, { resolve: (text) => text.replace('{kind}', 'Dire') }).log)
+      .toEqual(['Dire Might was too weak to apply']);
   });
 });
 

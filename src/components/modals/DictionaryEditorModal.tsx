@@ -13,7 +13,8 @@ import { EmptyListHint } from '@/components/EmptyListHint';
 import EditorModalShell from './EditorModalShell';
 import { FieldColumn } from './FieldColumn';
 import { DETAIL_PALETTE_CLASS, LIBRARY_EDITOR_CONTENT_CLASS } from './libraryEditorLayout';
-import { DictionaryStoreProvider, useDictionaryStore, useDictionaryStoreState } from '@/contexts/DictionaryStoreContext';
+import { DictionaryStoreProvider, useDictionaryStoreState } from '@/contexts/DictionaryStoreContext';
+import { useDictionaries } from '@/contexts/dictionaryStoreHooks';
 import DictionaryTree from '@/managers/DictionaryTree';
 import DictionaryOverviewManager from '@/managers/DictionaryOverviewManager';
 import DictionaryManager from '@/managers/DictionaryManager';
@@ -65,7 +66,7 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
   collapseState: TreeCollapse;
 }) {
   const { t } = useTranslation('game');
-  const { dictionaries } = useDictionaryStore();
+  const dictionaries = useDictionaries();
   // The modal holds the folds, so a search or a tab switch, which unmounts the tree, keeps them.
   const collapse = useDictionaryCollapse(collapseState);
   // The tree hides the book row, so only the zones fold.
@@ -144,7 +145,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
   onPublish?: (book: Dictionary, libraryDetails?: LibraryDetails) => void;
 }) => {
   const { t } = useTranslation('game');
-  const store = useDictionaryStoreState([]);
+  const store = useDictionaryStoreState(useState<Dictionary[]>([]));
   const { dictionaries, setDictionaries } = store;
   const [book, setBook] = useState<Dictionary | null>(null);
   const [libraryDetails, setLibraryDetails] = useState<LibraryDetails | undefined>();

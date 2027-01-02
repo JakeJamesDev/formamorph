@@ -169,6 +169,14 @@ describe('an Apply Effect row on an entity trait', () => {
 });
 
 describe('the log of a trait-row grant', () => {
+  it('points each grant at its own line', () => {
+    const chosen = start().traits;
+    const settled = settleInventory({ instances: [], traits: { ...chosen, ownedTraits: { ...chosen.ownedTraits, wolf: { chosen: ['alpha'] } } }, ledger: undefined, modifiers: undefined, now: 0 }, world());
+    expect(settled.grantLines.map(({ traitId, at }) => [traitId, settled.log[at]])).toEqual([
+      ['beta', "Trait switched on: Wolf's Beta (by Wolf's Alpha)"], ['gamma', "Trait switched on: Wolf's Gamma (by Wolf's Beta)"],
+    ]);
+  });
+
   it('names no source when the granting trait is Hidden', () => {
     const shrouded = traitWorld([], [trait('shroud', [grants('veil')], { mode: 'hidden' }), trait('veil')]);
     const begun = start();

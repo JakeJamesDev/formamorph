@@ -1,26 +1,19 @@
 // What uses a trait, held to the world's types: a new place that can name a trait fails typecheck here until it has a case.
 import { describe, expect, it } from 'vitest';
-import type { TraitRequirementRow, World } from '@/types';
+import type { Requirement, World } from '@/types';
+import type { PlacePaths } from '@/lib/gates';
 import { pageContextOf } from './pageContext';
 import { isSkip, skip, type Skip } from './skips';
 import { traitUsers } from './traitUsers';
 import type { WorldIndexInput } from './worldLists';
 
-type Join<Path extends string, Key extends string> = string extends Key ? `${Path}.*` : Path extends '' ? Key : `${Path}.${Key}`;
-/** Each path under `T` that holds Requirement Rows, or names a trait by id: a row or a link. */
-type Walk<T, Path extends string, Depth extends unknown[]> =
-  Depth['length'] extends 10 ? `too deep: ${Path}` :
-  T extends readonly (infer Element)[] ? Walk<Element, Path, Depth> :
-  T extends object ? { [Key in keyof T & string]-?: Place<NonNullable<T[Key]>, Key, Join<Path, Key>, Depth> }[keyof T & string] : never;
-type Place<Value, Key extends string, Path extends string, Depth extends unknown[]> =
-  Key extends 'traitId' | 'traitIds' | 'originalId' ? Path :
-  [Value] extends [readonly TraitRequirementRow[]] ? Path : Walk<Value, Path, [...Depth, 0]>;
+/** Each place that holds Requirements, or names a trait by id: a row or a link. */
+type TraitPlace = PlacePaths<World, 'traitId' | 'traitIds' | 'originalId'>;
 
-type TraitPlace = Walk<World, '', []>;
-
-const OATH: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'oath' }] }];
+const OATH: Requirement[] = [{ all: [{ kind: 'trait', id: 'oath' }] }];
 const GIVES = { id: 'm1', kind: 'trait' as const, traitId: 'oath', when: 'used' as const };
 const ruled = [{ mediaId: 'pic', requires: OATH }];
+const worn = [{ layered: { name: 'Worn', layers: [{ id: 'y', name: 'Face', variants: [{ data: 'a', requires: OATH }] }] } }];
 const blankStat = { name: 'Grit', type: 'number' as const, description: '', min: 0, max: 10, regen: 0, descriptors: [] };
 
 const world = (patch: object): WorldIndexInput => ({
@@ -74,7 +67,9 @@ const PLACES: Record<TraitPlace, Case | Skip> = {
   'entities.images.requires': {
     patch: { entities: [{ id: 'mara', name: 'Mara', images: ruled }] }, lines: ['Entity Mara (Visibility Rule of Image 1)'],
   },
-  'entities.images.layered.layers.variants.requires': skip('A picture outside a world: in a world its rules are on the Media List'),
+  'entities.images.layered.layers.variants.requires': {
+    patch: { entities: [{ id: 'mara', name: 'Mara', images: worn }] }, lines: ['Layered Image Worn of Mara (Layer Face)'],
+  },
   'entities.stats.enabledWhen': {
     patch: { entities: [{ id: 'mara', name: 'Mara', stats: [{ ...blankStat, id: 'g', enabledWhen: OATH }] }] },
     lines: ['Stat Grit of Mara (Enabled)'],
@@ -93,7 +88,9 @@ const PLACES: Record<TraitPlace, Case | Skip> = {
   'locations.images.requires': {
     patch: { locations: [{ id: 'l', name: 'Gate', images: ruled }] }, lines: ['Location Gate (Visibility Rule of Image 1)'],
   },
-  'locations.images.layered.layers.variants.requires': skip('A picture outside a world: in a world its rules are on the Media List'),
+  'locations.images.layered.layers.variants.requires': {
+    patch: { locations: [{ id: 'l', name: 'Gate', images: worn }] }, lines: ['Layered Image Worn of Gate (Layer Face)'],
+  },
   'items.equipRequires': {
     patch: { items: [{ id: 'i', name: 'Ring', modifiers: [], equipRequires: OATH }] }, lines: ['Item Ring (Equip Requirements)'],
   },
@@ -104,7 +101,10 @@ const PLACES: Record<TraitPlace, Case | Skip> = {
     patch: { items: [{ id: 'i', name: 'Ring', modifiers: [], equipRequires: [], images: ruled }] },
     lines: ['Item Ring (Visibility Rule of Image 1)'],
   },
-  'items.images.layered.layers.variants.requires': skip('A picture outside a world: in a world its rules are on the Media List'),
+  'items.images.layered.layers.variants.requires': {
+    patch: { items: [{ id: 'i', name: 'Ring', modifiers: [], equipRequires: [], images: worn }] },
+    lines: ['Layered Image Worn of Ring (Layer Face)'],
+  },
   'effects.modifiers.traitId': {
     patch: { effects: [{ id: 'e', name: 'Chill', description: '', duration: { kind: 'permanent' }, modifiers: [GIVES] }] },
     lines: ['Effect Chill (gives it)'],
@@ -136,7 +136,15 @@ const PLACES: Record<TraitPlace, Case | Skip> = {
     },
     lines: ['Map Background (Visibility Rule of Image 1)'],
   },
-  'worldOverview.mapBackground.images.layered.layers.variants.requires': skip('A picture outside a world: in a world its rules are on the Media List'),
+  'worldOverview.mapBackground.images.layered.layers.variants.requires': {
+    patch: {
+      worldOverview: {
+        name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [],
+        mapBackground: { images: worn, frame: { x: 0, y: 0, width: 1, height: 1 }, opacity: 1 },
+      },
+    },
+    lines: ['Layered Image Worn of Map Background (Layer Face)'],
+  },
   'bodies.backdrop.image.requires': skip('The editor offers no Visibility Rule on a Body backdrop'),
   'bodies.backdrop.image.layered.layers.variants.requires': skip('A picture outside a world: in a world its rules are on the Media List'),
 };

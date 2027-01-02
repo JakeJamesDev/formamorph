@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from 'lucide-react';
 import { EntityIcon } from '@/lib/elementIcons';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { Button } from '@/components/ui/button';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import type { Entity } from '@/types';
@@ -11,7 +11,7 @@ import { ListDetailFirstRow } from '@/components/ui/list-detail';
  *  the tree beside it, so the panel doesn't repeat it. */
 export const EntityNodePanel = ({ entity, onOpenEntity }: { entity: Entity; onOpenEntity: () => void }) => {
   const { t } = useTranslation('editor');
-  const { placeholders } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
   return (
     <div className="space-y-4">
       <ListDetailFirstRow align="center">

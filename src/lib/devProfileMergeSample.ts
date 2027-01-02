@@ -15,13 +15,13 @@ const unstamped = (key: MergeKey, label: string, add: number, keep: number): Cat
 });
 
 const PLANS: CategoryPlan[] = [
-  unstamped(MERGE_KEYS.statTemplates, 'Stat Templates', 2, 1),
+  unstamped(MERGE_KEYS.statTemplates, 'Code Templates', 2, 1),
   plan(MERGE_KEYS.dictionaries, 'Dictionaries', 2, 0, 1),
   plan(MERGE_KEYS.entities, 'Entities', 5, 1, 3),
-  unstamped(MERGE_KEYS.mascotImages, 'Mascot Images', 1, 2),
+  unstamped(MERGE_KEYS.mascots, 'Mascots', 1, 2),
   plan(MERGE_KEYS.avatars, 'Avatars', 2, 1, 1),
   plan(MERGE_KEYS.worlds, 'Worlds', 3, 1, 2),
-  plan(MERGE_KEYS.saves, 'Saves', 12, 0, 4),
+  { ...plan(MERGE_KEYS.saves, 'Saves', 12, 0, 4), overLimit: 3 },
   {
     key: MERGE_KEYS.models, label: 'Local Models', stamped: false, unit: 'bytes', last: true,
     add: [
@@ -51,10 +51,10 @@ export function devProfileMergeView(step: string | undefined): ProfileMergeView 
       step: 'result',
       results: [
         { key: MERGE_KEYS.settings, label: 'Settings and Sign-In', added: 14, replaced: 0, kept: 31, skipped: [] },
-        { key: MERGE_KEYS.statTemplates, label: 'Stat Templates', added: 2, replaced: 0, kept: 1, skipped: [] },
+        { key: MERGE_KEYS.statTemplates, label: 'Code Templates', added: 2, replaced: 0, kept: 1, skipped: [] },
         { key: MERGE_KEYS.dictionaries, label: 'Dictionaries', added: 2, replaced: 0, kept: 1, skipped: [] },
         { key: MERGE_KEYS.entities, label: 'Entities', added: 5, replaced: 1, kept: 3, skipped: [] },
-        { key: MERGE_KEYS.mascotImages, label: 'Mascot Images', added: 1, replaced: 0, kept: 2, skipped: [] },
+        { key: MERGE_KEYS.mascots, label: 'Mascots', added: 1, replaced: 0, kept: 2, skipped: [] },
         { key: MERGE_KEYS.avatars, label: 'Avatars', added: 2, replaced: 1, kept: 1, skipped: [] },
         { key: MERGE_KEYS.worlds, label: 'Worlds', added: 2, replaced: 1, kept: 2, skipped: [{ label: 'Sedge Landing', reason: 'There isn’t enough storage space' }] },
         { key: MERGE_KEYS.saves, label: 'Saves', added: 12, replaced: 0, kept: 4, skipped: [] },

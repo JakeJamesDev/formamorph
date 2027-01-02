@@ -6,7 +6,14 @@ import type { PromptSamplerMap } from './promptSamplers';
 import type { PromptEndpointMap } from './promptEndpoints';
 import type { PromptMaxOutputMap } from './promptMaxOutput';
 import type { PromptAttachmentsMap } from './promptAttachments';
-import { parsePromptReasoningSetting, type PromptReasoningSetting } from './reasoningEffort';
+import { defaultPromptReasoningSetting, parsePromptReasoningSetting, type PromptReasoningSetting } from './reasoningEffort';
+import {
+  PROMPT_TEXT_KEYS, copiedFields, normalizeOverview, replacedFields, resetFields, requestKeyedFields, sameSharedFields, withoutLink,
+  type OptionField, type PresetFields,
+} from './presetFields';
+import { LOCKED_CHIP_MARK, runPlacementSteps } from './lockedChips';
+
+export { PROMPT_TEXT_KEYS, hasOverviewContent, normalizeOverview } from './presetFields';
 
 /** Per-request verbatim-turn overrides carried on a preset; a missing kind uses its shipped default. */
 export type VerbatimMap = Partial<Record<AIRequestType, number>>;
@@ -15,58 +22,6 @@ export type ReasoningMap = Record<string, PromptReasoningSetting>;
 /** Per-request reasoning-budget overrides (percent of max output; local engine only). A missing kind uses
  *  its shipped default. */
 export type ReasoningBudgetMap = Partial<Record<AIRequestType, number>>;
-
-/** The editable prompt-text values a preset captures: the system-prompt bodies + user-message
- *  templates + the memory-recap, scene-recall, and OOC-direction lines. Enable flags, verbatim-turns,
- *  and thinking mode are global and deliberately NOT included. */
-export const PROMPT_TEXT_KEYS = [
-  'systemPrompt',
-  'narrationUserPrompt',
-  'recapUserPrompt',
-  'rehydrateUserPrompt',
-  'oocDirectivePrompt',
-  'actionListPrompt',
-  'effectsPrompt',
-  'choicesPrompt',
-  'statUpdatesPrompt',
-  'locationChangePromptText',
-  'thinkingPrompt',
-  'summaryPrompt',
-  'diaryPrompt',
-  'directorPrompt',
-  'directorUserPrompt',
-  'characterPrompt',
-  'storyboardPrompt',
-  'choicesUserPrompt',
-  'statUpdatesUserPrompt',
-  'locationChangeUserPrompt',
-  'moveCheckPrompt',
-  'moveCheckUserPrompt',
-  'narratedMovePrompt',
-  'narratedMoveUserPrompt',
-  'entityLocationPrompt',
-  'entityLocationUserPrompt',
-  'summaryUserPrompt',
-  'nowLinePrompt',
-  'timePassedPrompt',
-  'timePassedUserPrompt',
-  'openingTimePrompt',
-  'openingTimeUserPrompt',
-  'weatherPrompt',
-  'weatherUserPrompt',
-  'sceneTagsPrompt',
-  'sceneTagsUserPrompt',
-  'discoverEntityPrompt',
-  'discoverEntityUserPrompt',
-  'inventoryPrompt',
-  'inventoryUserPrompt',
-  'statPickPrompt',
-  'statPickUserPrompt',
-  'itemPickPrompt',
-  'itemPickUserPrompt',
-  'skillUsesPrompt',
-  'skillUsesUserPrompt',
-] as const;
 
 export type PromptTextKey = (typeof PROMPT_TEXT_KEYS)[number];
 export type PromptValues = Record<PromptTextKey, string>;
@@ -143,27 +98,28 @@ export const DEFAULT_PRESET_ID = 'default'; // eslint-disable-line no-restricted
 /** The initial store: no user presets, Default built-in active. */
 export const emptyStore: PromptPresetStore = { activeId: DEFAULT_PRESET_ID, presets: [] };
 
-/** localStorage codec for the whole store; any malformed value falls back to the empty (Default-only) store. */
+/** localStorage codec for the whole store; any malformed value falls back to the empty (Default-only) store.
+ *  Every save writes the placement mark, and a list without one has had no placement step. */
 export const presetStoreCodec: Codec<PromptPresetStore> = {
   parse: (raw) => {
     try {
-      const parsed = JSON.parse(raw) as Partial<PromptPresetStore>;
+      const parsed = JSON.parse(raw) as Partial<PromptPresetStore> & { lockedChips?: unknown };
       if (!parsed || typeof parsed.activeId !== 'string' || !Array.isArray(parsed.presets)) return emptyStore;
-      return { activeId: parsed.activeId, presets: (parsed.presets as PromptPreset[]).map((p) => sanitizeEnabledTools(migratePresetReasoning(dropRetiredPrompts(p)))) };
+      const mark = typeof parsed.lockedChips === 'number' ? parsed.lockedChips : 0;
+      return {
+        activeId: parsed.activeId,
+        presets: (parsed.presets as PromptPreset[]).map((p) => runPlacementSteps(sanitizeEnabledTools(migratePresetReasoning(dropRetiredPrompts(p))), mark)),
+      };
     } catch {
       return emptyStore;
     }
   },
-  serialize: (v) => JSON.stringify(v),
+  serialize: (v) => JSON.stringify({ ...v, lockedChips: LOCKED_CHIP_MARK }),
 };
 
-/* eslint-disable no-restricted-syntax -- preset field names and request type ids, not text */
 /** Retired text keys a stored or shared preset may hold. */
 const RETIRED_PROMPT_TEXT_KEYS: readonly string[] = ['milestoneSelectPrompt', 'milestoneSelectUserPrompt'];
 const RETIRED_KINDS: readonly RetiredRequestType[] = ['milestoneSelect'];
-/** The preset fields keyed by request type. */
-const TUNING_FIELDS = ['samplers', 'reasoning', 'reasoningBudget', 'maxOutput', 'attachments', 'verbatim', 'promptEndpoints'] as const satisfies readonly (keyof PromptPreset)[];
-/* eslint-enable no-restricted-syntax */
 
 const withoutKeys = (map: unknown, keys: readonly string[]): unknown =>
   map && typeof map === 'object' && !Array.isArray(map)
@@ -174,7 +130,7 @@ const withoutKeys = (map: unknown, keys: readonly string[]): unknown =>
 export function dropRetiredPrompts<T extends object>(preset: T): T {
   const out = { ...preset } as Record<string, unknown>;
   if ('values' in out) out.values = withoutKeys(out.values, RETIRED_PROMPT_TEXT_KEYS);
-  for (const field of TUNING_FIELDS) if (field in out) out[field] = withoutKeys(out[field], RETIRED_KINDS);
+  for (const field of requestKeyedFields()) if (field in out) out[field] = withoutKeys(out[field], RETIRED_KINDS);
   return out as T;
 }
 
@@ -241,36 +197,27 @@ export function setActive(store: PromptPresetStore, id: string): PromptPresetSto
   return { ...store, activeId: id };
 }
 
-/** Add a preset (a copy of `values` in `style`, plus copies of `overview` and `enabledTools` when given) and select it. */
-export function addPreset(store: PromptPresetStore, id: string, name: string, values: PromptValues, style: SectionStyle, overview?: PresetOverview, enabledTools?: ToolEnabledMap): PromptPresetStore {
-  const preset: PromptPreset = {
-    id, name, values: { ...values }, style,
-    ...(overview ? { overview: normalizeOverview(overview) } : {}),
-    ...(enabledTools && Object.keys(enabledTools).length ? { enabledTools: { ...enabledTools } } : {}),
-  };
-  return { activeId: id, presets: [...store.presets, preset] };
-}
-
 /** Add a full preset (name + values + style + optional tuning, e.g. an import) and select it. */
 export function addFullPreset(store: PromptPresetStore, id: string, preset: Omit<PromptPreset, 'id'>): PromptPresetStore {
   return { activeId: id, presets: [...store.presets, { id, ...preset }] };
 }
 
-/** Overwrite an existing preset's whole content (name/values/style/tuning) and select it. */
-export function replacePreset(store: PromptPresetStore, id: string, preset: Omit<PromptPreset, 'id'>): PromptPresetStore {
-  return { activeId: id, presets: store.presets.map((p) => (p.id === id ? { id, ...preset } : p)) };
-}
-
 /** The community link a downloaded preset is stored with. */
 export type PresetDownloadLink = CommunityLink & Required<Pick<CommunityLink, 'sourceId'>>;
 
-/** Store a downloaded preset under `id`: replaced in place when held, else added. The selection is left alone. */
-export function putDownloadedPreset(store: PromptPresetStore, id: string, preset: Omit<PromptPreset, 'id'>): PromptPresetStore {
-  const held = store.presets.some((p) => p.id === id);
+/** Overwrite preset `id` with `incoming`, keeping its local fields, and its tuning unless `includeTuning`.
+ *  The selection is left alone. */
+export function replacePreset(store: PromptPresetStore, id: string, incoming: PresetFields, includeTuning: boolean): PromptPresetStore {
   return {
     ...store,
-    presets: held ? store.presets.map((p) => (p.id === id ? { id, ...preset } : p)) : [...store.presets, { id, ...preset }],
+    presets: store.presets.map((p) => (p.id === id ? { id, ...replacedFields(p, incoming, includeTuning) } : p)),
   };
+}
+
+/** Store a downloaded preset under `id`: replaced when held, else added. The selection is left alone. */
+export function putDownloadedPreset(store: PromptPresetStore, id: string, preset: PresetFields): PromptPresetStore {
+  if (store.presets.some((p) => p.id === id)) return replacePreset(store, id, preset, true);
+  return { ...store, presets: [...store.presets, { id, ...preset }] };
 }
 
 /** Rename a user preset in place; leaves the active selection unchanged. */
@@ -286,11 +233,12 @@ export function deletePreset(store: PromptPresetStore, id: string): PromptPreset
   };
 }
 
-/** Reset a preset's whole value-set back to `values` (the caller supplies them in the preset's own style). */
+/** Reset a preset's text to `values` (the caller supplies them in the preset's own style), and clear its
+ *  tuning and endpoint routing. */
 export function resetPreset(store: PromptPresetStore, id: string, values: PromptValues): PromptPresetStore {
   return {
     ...store,
-    presets: store.presets.map((p) => (p.id === id ? { ...p, values: { ...values } } : p)),
+    presets: store.presets.map((p) => (p.id === id ? { id, ...resetFields(p, values) } : p)),
   };
 }
 
@@ -387,6 +335,48 @@ export function updateMaxOutput(store: PromptPresetStore, fn: (m: PromptMaxOutpu
 /** Replace the active preset's Include Attachments flags via a transform. No-op under a built-in. */
 export function updateAttachments(store: PromptPresetStore, fn: (m: PromptAttachmentsMap) => PromptAttachmentsMap): PromptPresetStore {
   return patchActivePreset(store, (p) => ({ ...p, attachments: fn(p.attachments ?? {}) }));
+}
+
+function withoutKind<M extends object>(map: M | undefined, kind: AIRequestType): M | undefined {
+  if (!map || !(kind in map)) return map;
+  return Object.fromEntries(Object.entries(map).filter(([k]) => k !== kind)) as M;
+}
+
+/** Recent turns each prompt receives verbatim while its preset stores none. Narration is 4: paired 50-turn floor
+ *  sweeps (2<3<4>=5, milestone-memory-design.md) put the dialogue-hold peak there. */
+export const SHIPPED_VERBATIM_TURNS = {
+  narration: 4, thinking: 1, choices: 3, statUpdates: 3, locationChange: 3, summary: 3,
+} as const satisfies Partial<Record<AIRequestType, number>>;
+
+/** Which stored values a Reset clears. A new option field fails the typecheck until a row states it. */
+export type ShownOptions = Record<OptionField, boolean> & {
+  /** Whether the reasoning level shows beside its switch. */
+  reasoningLevel: boolean;
+};
+
+/** The kind's switch back to shipped. A level that does not show is kept. */
+function resetReasoning(map: ReasoningMap | undefined, kind: AIRequestType, levelShown: boolean): ReasoningMap | undefined {
+  const held = map?.[kind];
+  const shipped = defaultPromptReasoningSetting(kind);
+  if (!held || levelShown || held.level === shipped.level) return withoutKind(map, kind);
+  return { ...map, [kind]: { enabled: shipped.enabled, level: held.level } };
+}
+
+/** Return the shown Options rows of one prompt to their defaults on the active preset, stored remembered
+ *  values included. No-op under a built-in. */
+export function resetPromptOptions(store: PromptPresetStore, kind: AIRequestType, shown: ShownOptions): PromptPresetStore {
+  return patchActivePreset(store, (p) => {
+    const options: { [K in OptionField]: PromptPreset[K] } = {
+      promptEndpoints: shown.promptEndpoints ? withoutKind(p.promptEndpoints, kind) : p.promptEndpoints,
+      attachments: shown.attachments ? withoutKind(p.attachments, kind) : p.attachments,
+      maxOutput: shown.maxOutput ? withoutKind(p.maxOutput, kind) : p.maxOutput,
+      verbatim: shown.verbatim ? withoutKind(p.verbatim, kind) : p.verbatim,
+      samplers: shown.samplers ? withoutKind(p.samplers, kind) : p.samplers,
+      reasoning: shown.reasoning ? resetReasoning(p.reasoning, kind, shown.reasoningLevel) : p.reasoning,
+      reasoningBudget: shown.reasoningBudget ? withoutKind(p.reasoningBudget, kind) : p.reasoningBudget,
+    };
+    return { ...p, ...options };
+  });
 }
 
 // --- Tools ---
@@ -492,45 +482,37 @@ export function dropToolEverywhere(store: PromptPresetStore, id: string): Prompt
   };
 }
 
-/** De-duplicate case-insensitively after trimming, keeping the first spelling; empties drop. */
-function uniqueTrimmed(values: string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const raw of values) {
-    const v = raw.trim();
-    const key = v.toLowerCase();
-    if (!v || seen.has(key)) continue;
-    seen.add(key);
-    out.push(v);
-  }
-  return out;
-}
-
-/** The stored form of an Overview: tags lowercased, both lists trimmed and de-duplicated, no caps. */
-export function normalizeOverview(o: PresetOverview): PresetOverview {
-  return {
-    author: o.author,
-    description: o.description,
-    tags: uniqueTrimmed(o.tags.map((t) => t.toLowerCase())),
-    models: uniqueTrimmed(o.models),
-  };
-}
-
-/** Whether any Overview field holds something. */
-export function hasOverviewContent(o: PresetOverview): boolean {
-  return !!(o.author || o.description || o.tags.length || o.models.length);
-}
-
 /** The active preset's Overview; null for a built-in, which has none. */
 export function activeOverview(store: PromptPresetStore): PresetOverview | null {
   if (isBuiltInActive(store)) return null;
   return store.presets.find((p) => p.id === store.activeId)?.overview ?? EMPTY_OVERVIEW;
 }
 
-/** The Overview the active user preset actually stores, for a copy to carry; undefined when it has none. */
-export function storedOverview(store: PromptPresetStore): PresetOverview | undefined {
-  if (isBuiltInActive(store)) return undefined;
-  return store.presets.find((p) => p.id === store.activeId)?.overview;
+/** Everything the active preset holds, its text and style filled in. A built-in's is its shipped text and
+ *  style with the player's Tool switches. */
+export function activePresetFields(store: PromptPresetStore, builtinValues: Record<string, PromptValues>, builtinSwitches: BuiltinToolSwitches): PresetFields {
+  const values = activeValues(store, builtinValues);
+  const style = activeStyle(store);
+  const builtinId = activeBuiltinId(store);
+  if (builtinId) {
+    const enabledTools = builtinEnabledTools(builtinSwitches, builtinId);
+    return {
+      name: BUILTIN_PRESETS.find((b) => b.id === builtinId)!.name, values, style,
+      ...(Object.keys(enabledTools).length ? { enabledTools } : {}),
+    };
+  }
+  const { id: _id, ...held } = store.presets.find((p) => p.id === store.activeId)!;
+  return { ...held, values, style };
+}
+
+/** Add a copy of the active preset as `name`, without its community link, and select it. */
+export function duplicatePreset(store: PromptPresetStore, id: string, name: string, builtinValues: Record<string, PromptValues>, builtinSwitches: BuiltinToolSwitches): PromptPresetStore {
+  return addFullPreset(store, id, { ...copiedFields(activePresetFields(store, builtinValues, builtinSwitches)), name });
+}
+
+/** Add a new preset as `name`, started from Default, and select it. */
+export function addDefaultPreset(store: PromptPresetStore, id: string, name: string, builtinValues: Record<string, PromptValues>, builtinSwitches: BuiltinToolSwitches): PromptPresetStore {
+  return duplicatePreset(setActive(store, DEFAULT_PRESET_ID), id, name, builtinValues, builtinSwitches);
 }
 
 /** Patch the active preset's Overview. No-op under a built-in. */
@@ -539,14 +521,16 @@ export function updateOverview(store: PromptPresetStore, patch: Partial<PresetOv
 }
 
 /**
- * Mark preset `id` in `next` as edited at `now` when its content differs from `prev`. An unlinked preset, a
- * write that changed nothing, or an id that names no preset is left as it is.
+ * Mark preset `id` in `next` as edited at `now` when its shared content differs from `prev`. An unlinked preset,
+ * a write that changed only local fields or nothing, or an id that names no preset is left as it is. A prompt the
+ * preset lacks reads as its text in `defaults`.
  */
-export function markEdited(prev: PromptPresetStore, next: PromptPresetStore, id: string, now: string): PromptPresetStore {
+export function markEdited(prev: PromptPresetStore, next: PromptPresetStore, id: string, now: string, defaults: PromptValues): PromptPresetStore {
   const after = next.presets.find((p) => p.id === id);
   if (!after?.sourceId) return next;
   const before = prev.presets.find((p) => p.id === id);
-  if (JSON.stringify(before) === JSON.stringify(after)) return next;
+  const filled = (preset: PromptPreset) => ({ ...preset, values: { ...defaults, ...preset.values } });
+  if (before && sameSharedFields(filled(before), filled(after))) return next;
   return { ...next, presets: next.presets.map((p) => (p.id === id ? { ...p, dirty: true, editedAt: now } : p)) };
 }
 
@@ -559,8 +543,7 @@ export function linkPreset(store: PromptPresetStore, id: string, link: PresetLis
     ...store,
     presets: store.presets.map((p) => {
       if (p.id !== id) return p;
-      const { sourceUpdatedAt: _s, sourceAuthorId: _a, sourceAuthorName: _n, editedAt: _e, downloadedAt: _d, ...content } = p;
-      return { ...content, ...link, dirty: false };
+      return { id, ...withoutLink(p), ...link, dirty: false };
     }),
   };
 }

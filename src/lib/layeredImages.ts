@@ -1,10 +1,10 @@
 // Layered Images resolved for one subject: what each Layer shows right now, and the picture type play draws.
 
-import type { Base64Data, GalleryLink, LayerBlend, LayeredMediaEntry, LayerSetting, LayerVariant, MediaLayer, MediaList, TraitRequirementRow } from '@/types';
+import type { Base64Data, GalleryLink, LayerBlend, LayeredMediaEntry, LayerSetting, LayerVariant, MediaLayer, MediaList, Requirement } from '@/types';
 import { DEFAULT_MASCOT_TRANSITION, parseMascotTransition, type MascotTransition } from './formaquestion/mascotTransition';
 import { parseHex6 } from './hslColor';
 import { heldVariant, layeredEntry, mediaEntry } from './mediaList';
-import type { RowState } from './traitGates';
+import type { RequirementState } from './traitGates';
 
 /** One Layer as play draws it. No `data` = the Layer shows nothing (Q2). */
 export interface ResolvedLayer {
@@ -42,8 +42,8 @@ export const isLayeredPicture = (picture: Picture | null | undefined): picture i
 
 /** What resolving reads for its subject. */
 export interface LayerReads {
-  /** Each row's state of a Variant's rule, read for the subject showing the picture (Q7). */
-  statesOf: (rows: TraitRequirementRow[]) => RowState[];
+  /** Each Requirement's state in a Variant's rule, read for the subject showing the picture (Q7). */
+  statesOf: (requirements: Requirement[]) => RequirementState[];
 }
 
 /** The Variant's image data, or undefined when its id names no image entry. */
@@ -51,7 +51,7 @@ const variantData = (variant: LayerVariant, media: MediaList | undefined): Base6
   mediaEntry(media, variant.mediaId, 'image')?.data;
 
 const holds = (variant: LayerVariant, reads: LayerReads): boolean =>
-  !variant.requires?.length || reads.statesOf(variant.requires).some((row) => row.holds);
+  !variant.requires?.length || reads.statesOf(variant.requires).some((requirement) => requirement.holds);
 
 /** An opacity as play draws it: 0 to 1, and 1 when absent or not a number. */
 export const clampOpacity = (opacity: number | undefined): number =>
@@ -92,7 +92,7 @@ export const shownVariant = (layer: MediaLayer, media: MediaList | undefined, re
   layer.variants.findIndex((variant) => variantData(variant, media) && holds(variant, reads));
 
 /** What outside play reads: every rule holds, so each Layer shows its first Variant (Q5). */
-export const OUTSIDE_PLAY: LayerReads = { statesOf: (rows) => rows.map(() => ({ holds: true, conditions: [] })) };
+export const OUTSIDE_PLAY: LayerReads = { statesOf: (requirements) => requirements.map(() => ({ holds: true, conditions: [] })) };
 
 /** The Variant `layer` shows for one subject: the one its setting names while the Layer still holds it (Q10, Q32),
  *  else the one its rules show. */

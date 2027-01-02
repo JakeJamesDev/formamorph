@@ -6,6 +6,7 @@ import {
   storeEventProse, subscribeEvents,
 } from './eventsCache';
 import { serverEvent } from '@/test/serverEvents';
+import { waitSoon } from '@/test/waitSoon';
 
 vi.mock('@/services/AuthService', () => ({ default: { token: 'test-token' } }));
 
@@ -105,7 +106,7 @@ describe('an admin change to an event', () => {
     list().mockResolvedValue([serverEvent({ id: 'second' })]);
 
     invalidateEvents();
-    await vi.waitFor(() => expect(seen).toContainEqual(['second']), { timeout: 10_000 });
+    await waitSoon(() => expect(seen).toContainEqual(['second']), 10_000);
 
     unsubscribe();
   });

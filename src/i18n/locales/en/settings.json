@@ -525,13 +525,13 @@
       "label": "Since Last Turn Message",
       "description": "Introduces what you did outside the action box",
       "sentWhen": "Sent when Since Last Turn lists anything for the AI",
-      "info": "Comes before one line for each action Since Last Turn tells the AI, such as an item you used"
+      "info": "The **Listed Actions** chip becomes one line for each action Since Last Turn tells the AI, such as an item you used. Clear this message to keep those actions from the AI."
     },
     "effectsMessage": {
       "label": "Effects Message",
       "description": "Introduces the Effects on your persona",
       "sentWhen": "Sent with your action whenever your persona is under an Effect",
-      "info": "Comes before one line for each Effect on your persona, with its name, time left, and what it does. Effects on anyone else in the scene stay in the System Prompt."
+      "info": "The **Held Effects** chip becomes one line for each Effect on your persona, with its name, time left, and what it does. Effects on anyone else in the scene stay in the System Prompt."
     },
     "directionMessage": {
       "label": "Direction Message",
@@ -577,7 +577,7 @@
     "backupRestore": {
       "label": "Backup & Restore",
       "description": "Saves your data to a file, or restores it from one",
-      "info": "A backup holds your worlds, saves, library entities, library dictionaries and Avatars. Make one before you update the app or move to a new device."
+      "info": "A backup holds your worlds, saves, library entities, library dictionaries, Avatars, Code Templates and Mascots. Make one before you update the app or move to a new device."
     },
     "autoBackupsKept": {
       "label": "Auto Backups Kept",
@@ -601,6 +601,24 @@
       "label": "Daily Check-In",
       "description": "Sends a daily count that helps decide where development time goes",
       "info": "Daily counts show how many players come back each day and month, and on which platforms and app versions. They show which platforms need the most support and whether an update keeps players or loses them.\n- Sends a random ID for this copy of the app, plus the app version and platform\n- Sends your device language\n- Sends your **AI Language** setting as a language from its list or \"other,\" never the text you type\n- The server stores a scrambled form of the ID and keeps only totals after each month\n- Sends no play data, worlds, or account details\n- Starts after you accept the adult-content warning"
+    },
+    "skillsMessage": {
+      "label": "Skills Message",
+      "description": "Tells the AI how each Skill turns out this turn",
+      "sentWhen": "Sent whenever you or any entity here has a Skill",
+      "info": "The **Skills** chip becomes your Skills and those of each entity here, with the result each one gets this turn. Without it, the AI makes up how a Skill turns out."
+    },
+    "inlinePlanMessage": {
+      "label": "Inline Plan Message",
+      "description": "Asks the AI to plan the turn before it writes",
+      "sentWhen": "Sent with your action while Thinking is Inline",
+      "info": "The AI writes its plan at the start of the reply, and the story leaves that part out. Clear this message to ask for no plan."
+    },
+    "turnPlanMessage": {
+      "label": "Turn Plan Message",
+      "description": "Introduces this turn's plan to the AI",
+      "sentWhen": "Sent with your action once the turn has a plan",
+      "info": "The **Turn Plan** chip becomes the plan written for this turn before the narration. Its **Prepend** is the introduction."
     }
   },
   "autoBackup": {
@@ -614,8 +632,9 @@
     "failedDiskFull": "Auto backup failed on {{date}}: the disk is full",
     "failedNoAccess": "Auto backup failed on {{date}}: the app can't save to this folder",
     "failedDelete": "An old auto backup couldn't be deleted on {{date}}",
-    "failedSkipped_one": "Auto backup on {{date}} left out {{count, number}} item it couldn't read",
-    "failedSkipped_other": "Auto backup on {{date}} left out {{count, number}} items it couldn't read"
+    "failedInterrupted": "Auto backup on {{date}} didn't finish because the app closed",
+    "failedSkipped_one": "Auto backup on {{date}} left out {{count, number}} item that the app couldn't back up",
+    "failedSkipped_other": "Auto backup on {{date}} left out {{count, number}} items that the app couldn't back up"
   },
   "buttons": {
     "resetSizeSpacing": "Reset Size & Spacing",
@@ -659,10 +678,6 @@
     "resetWorkflow": {
       "title": "Reset Workflow",
       "description": "Reset the ComfyUI workflow to the default graph? Your custom workflow will be lost."
-    },
-    "resetTagPrompt": {
-      "title": "Reset Tag Prompt",
-      "description": "Reset the image tag prompt to its default? Your edits will be lost."
     }
   },
   "options": {
@@ -850,7 +865,7 @@
     "defaultWorldsRestored": "Default worlds restored",
     "restoreDefaultWorldsFailed": "Could not restore the default worlds",
     "presetCopyName": "{{name}} (copy)",
-    "resetPromptPresetConfirm": "Reset every prompt in the \"{{name}}\" preset to its default value? This can't be undone.",
+    "resetPromptPresetConfirm": "Reset every prompt and option in the \"{{name}}\" preset to its default value? This can't be undone.",
     "resetImagePresetConfirm": "Reset the \"{{name}}\" preset to its default values? This can't be undone.",
     "deletePresetConfirm": "Delete the \"{{name}}\" preset? This can't be undone.",
     "presetReadOnly": "{{name}} is read-only",
@@ -1069,7 +1084,9 @@
     "orPasteCode": "or paste a share code below",
     "warning": "⚠ {{warning}}",
     "nameLabel": "Name",
-    "includeTuning": "Include the preset's tuning: its per-prompt samplers, reasoning, max output, attachments and verbatim turns. Uncheck to import only the prompt text.",
+    "includeTuning": "Include the preset's tuning: its per-prompt samplers, reasoning, max output, attachments and verbatim turns. Uncheck to use the default tuning.",
+    "replaceTuning": "Replace the tuning of “{{name}}”: its per-prompt samplers, reasoning, max output, attachments and verbatim turns. Uncheck to keep its current tuning.",
+    "resetTuning": "This file has no tuning. Reset the tuning of “{{name}}” to the defaults. Uncheck to keep its current tuning.",
     "nameTaken": "A preset named “{{name}}” already exists. Overwrite it instead of adding a separate copy.",
     "overwrite": "Overwrite",
     "import": "Import"
@@ -1078,7 +1095,7 @@
     "chipsTab": "Chips",
     "previewTab": "Preview",
     "neverSent": "Your current settings never send this request, so there's nothing to show",
-    "howToRead": "Shows the request your current settings send.\n\n- The **Chips** tab shows your template, with each value replaced by its chip. Dashed chips are parts filled in for you. Click one to open its prompt.\n- The **Preview** tab shows the full text of the request. The highlighted parts are text you typed. Click one to open the editor you typed it in.\n- Messages from settings that are off aren't sent",
+    "howToRead": "Shows the request your current settings send.\n\n- The **Chips** tab shows your template, with each value replaced by its chip. Dashed chips are parts filled in for you. Click one to open its prompt.\n- The **Preview** tab shows the full text of the request. The highlighted parts are text you typed. Click one to open the editor you typed it in.\n- Messages from settings that are off aren't sent\n- The **JSON Reply Shape** block shows the JSON the reply must match. Only some prompts send one.",
     "showOneView": "Show one view at a time",
     "showSideBySide": "Show chips and preview side by side",
     "viewFullScreen": "View full screen"

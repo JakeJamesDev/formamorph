@@ -1,42 +1,19 @@
 /**
  * Adding a linked copy of a library item to a world that is not open in the editor.
  *
- * The World Editor has its own path for this, because its world is held in memory and its copies are
- * committed by the next world save. A world in storage has neither, so the same steps run here: read what
- * the content expects, let the player answer, then write the copy and whatever the world gained for it in
- * one transaction.
+ * The World Editor holds its world in memory and the next world save commits its copies. A world in storage
+ * has neither, so this reads what the content expects, lets the player answer, then writes what World Arrival
+ * returns in one transaction.
  */
 
-import { carryMap, placedIn } from '@/lib/entityPresence';
-import { linkToSource, type LibrarySource, type LinkableContent } from '@/lib/linkedContent';
-import { kindOf } from '@/lib/librarySources';
-import { adoptBookPlaceholders, adoptEntityPlaceholders } from '@/lib/placeholderHomes';
+import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
 import { randomUUID } from '@/lib/uuid';
+import { applyArrivals, loadArrivals, type ArrivalWorld } from '@/lib/worldArrival';
 import { unresolvedReferences, type ConnectionPlan, type ReferenceRow } from '@/lib/worldReferences';
 import WorldStorageService from '@/services/WorldStorageService';
-import { adoptOwnedTraits } from '@/lib/portableTraits';
-import { dropBookBlueprintChips, dropEntityBlueprintChips } from '@/lib/blueprintChips';
-import { blueprintIds } from '@/lib/placeholderBlueprints';
-import { bindCarriedBlueprints, blueprintBindWorld } from '@/lib/blueprintTravel';
-import type {
-  Dictionary, Entity, GameLocation, Item, Placeholder, PlaceholderGroup, Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOverview,
-} from '@/types';
 
-/** The world slices this pass reads out of a stored record. */
-interface StoredContent extends Record<string, unknown> {
-  worldOverview?: WorldOverview;
-  entities?: Entity[];
-  dictionaries?: Dictionary[];
-  placeholders?: Placeholder[];
-  placeholderGroups?: PlaceholderGroup[];
-  locations?: GameLocation[];
-  traits?: Trait[];
-  traitGroups?: TraitGroup[];
-  stats?: Stat[];
-  statGroups?: StatGroup[];
-  items?: Item[];
-  options?: WorldOption[];
-}
+/** A stored record as this pass reads it: the sections an arrival touches, beside whatever else it holds. */
+type StoredContent = ArrivalWorld & Record<string, unknown>;
 
 /** One stored world, named for a picker and for what a failure says. */
 export interface StoredWorldRef {
@@ -66,7 +43,8 @@ export async function storedWorldReferences(
  *
  * The copy takes a fresh id, so importing the same component twice never overwrites the first. Its chips
  * resolve through `plan`: a reference answered with one of the world's own follows it, and one answered
- * Create New joins the world as a placeholder of its own.
+ * Create New joins the world as a placeholder of its own. The files are read first, and a failed read
+ * leaves the world as it was.
  *
  * @param worldId - The world to write into
  * @param content - The content to copy in
@@ -77,60 +55,14 @@ export async function storedWorldReferences(
 export async function addCopyToStoredWorld(
   worldId: string, content: LinkableContent, source: LibrarySource, plan: ConnectionPlan,
 ): Promise<{ blueprintChipsDropped: number }> {
-  const kind = kindOf(content);
+  const held = await WorldStorageService.getWorldData(worldId) as StoredContent;
+  const reads = await loadArrivals([content], held.worldOverview);
   let dropped = 0;
   await WorldStorageService.updateWorldContent(worldId, (raw) => {
-    const data = raw as StoredContent;
-    const shared = data.placeholders ?? [];
-    const locations = data.locations ?? [];
-    const withId = { ...content, id: randomUUID() } as LinkableContent;
-    const blueprints = blueprintIds(data);
-
-    if (kind === 'dictionary') {
-      const adopted = adoptBookPlaceholders(withId as Dictionary, shared, plan.placeholders);
-      const scrubbed = dropBookBlueprintChips(adopted.book, blueprints);
-      dropped = scrubbed.dropped;
-      const book: Dictionary = {
-        ...scrubbed.book,
-        link: {
-          ...linkToSource(source),
-          ...(Object.keys(adopted.connections).length ? { connections: adopted.connections } : {}),
-        },
-      };
-      return {
-        ...data,
-        dictionaries: [...(data.dictionaries ?? []), book],
-        ...(adopted.toAdd.length ? { placeholders: [...shared, ...adopted.toAdd] } : {}),
-      };
-    }
-
-    const bound = bindCarriedBlueprints(withId as Entity, blueprintBindWorld(data));
-    const adopted = adoptEntityPlaceholders(bound.entity, shared, plan.placeholders);
-    const places = [...locations, ...plan.newLocations];
-    const known = new Set(places.map((place) => place.id));
-    const scrubbed = dropEntityBlueprintChips(adopted.entity, blueprints);
-    dropped = bound.dropped + scrubbed.dropped;
-    const { locationRefs = [], ...rest } = scrubbed.entity;
-    // A membership the world cannot place is dropped rather than left pointing at a location it has not got.
-    const used = carryMap(locationRefs, plan.locations, known);
-    const connections = { ...adopted.connections, ...used };
-    const kept = data.entities ?? [];
-    const entity: Entity = {
-      ...adoptOwnedTraits(placedIn(rest as Entity, used), {
-        traits: data.traits ?? [], traitGroups: data.traitGroups ?? [], entities: kept,
-        stats: data.stats ?? [], statGroups: data.statGroups ?? [], items: data.items ?? [], options: data.options ?? [],
-      }),
-      link: {
-        ...linkToSource(source),
-        ...(Object.keys(connections).length ? { connections } : {}),
-      },
-    };
-    return {
-      ...data,
-      entities: [...kept, entity],
-      ...(adopted.toAdd.length ? { placeholders: [...shared, ...adopted.toAdd] } : {}),
-      ...(plan.newLocations.length ? { locations: places } : {}),
-    };
+    const item = { ...content, id: randomUUID() } as LinkableContent;
+    const arrived = applyArrivals(raw as StoredContent, [{ kind: 'add', item, source, answers: plan }], reads);
+    dropped = arrived.chipsRemoved;
+    return arrived.world;
   });
   return { blueprintChipsDropped: dropped };
 }

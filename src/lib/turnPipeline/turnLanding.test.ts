@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { landTurn, statRerollInput } from './turnLanding';
 import { fakeTurnLandingPort, landingCommit, landingInput, OPEN_GATES, rerollLandingInput, STORED_TURN, type FakeCodeState, type FakePort, type FakePortOptions } from '@/test/turnLandingFakePort';
 import { scoped, partOf } from '@/lib/scope';
+import { deltasAdded, deltasShown } from '@/lib/statDeltaState';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { positionWorld } from '@/lib/positionPlay';
 import { castCourses, ungatedPick } from '@/lib/entityKind';
@@ -320,6 +321,42 @@ describe('landTurn — stat re-roll mode', () => {
     expect(fake.changesOf('fullMessageHistory')).toEqual([]);
   });
 
+  it('starts After the AI once the switch runs end, unless a Stop of a re-roll comes first', async () => {
+    const stopped = async (asReroll: boolean) => {
+      const controller = new AbortController();
+      const switchRuns = async () => { await Promise.resolve(); controller.abort(); return { label: 'switched' }; };
+      const fake = fakeTurnLandingPort(fullOptions({ switchRuns }));
+      const input = fullInput(fullCommit(), controller.signal);
+      const landed = asReroll
+        ? await landTurn(rerollLandingInput(input), fake.landing, fake.scripts)
+        : await landTurn(input, fake.landing, fake.scripts);
+      return { fake, landed };
+    };
+    const live = await stopped(false);
+    expect(live.landed).not.toBeNull();
+    // After the AI starts over the state the switch runs left.
+    expect(live.fake.steps().slice(live.fake.steps().indexOf('switchRuns'))).toContain('applyStatChanges');
+    expect(live.fake.argsOf('applyStatChanges')?.[2]).toEqual({ label: 'switched' });
+    const reroll = await stopped(true);
+    expect(reroll.landed).toBeNull();
+    expect(reroll.fake.steps().at(-1)).toBe('switchRuns');
+  });
+
+  it('keeps the bar change of a switch run that ends while a re-roll asks for its stats', async () => {
+    const fake = fakeTurnLandingPort(fullOptions({
+      switchRuns: async () => ({ label: 'switched' }), statResponse: REROLLED,
+      whileStatsRequested: () => fake.store.set('statDeltas', (prev) => deltasAdded(prev, null, { strength: 7 })),
+    }));
+    const apply = fake.scripts.applyStatChanges;
+    // The response's own change to the stat, shown as the real landing shows it.
+    Object.assign(fake.scripts, { applyStatChanges: (...args: Parameters<typeof apply>) => {
+      fake.store.set('statDeltas', (prev) => deltasShown(prev, null, { strength: 3 }));
+      return apply(...args);
+    } });
+    await landTurn(rerollLandingInput(fullInput(fullCommit())), fake.landing, fake.scripts);
+    expect(partOf(fake.store.get('statDeltas').held, null)).toMatchObject({ strength: 10 });
+  });
+
   it.each(['runEffectTicks', 'runSettleRuns', 'runItemEvents', 'runSkillUses'] as const)('lands nothing past %s when a Stop comes during it, where the live turn lands on', async (step) => {
     const stopAt = (controller: AbortController) => {
       const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED }));
@@ -372,9 +409,11 @@ describe('landTurn — stat re-roll mode', () => {
     const used = { label: 'after the uses' };
     const events = [{ name: 'item' }, { name: 'skill' }] as unknown as ItemScriptEvent[];
     const stored: TurnSkillUse = { user: { kind: 'you' }, skillId: 'mend', targets: [], hit: true };
+    const sent: TurnStatGates['sent'] = { global: new Set(['calm']), owners: {} };
     const over: FakePortOptions = {
+      gates: { player: new Set(), sent },
       inventory: { kept: [], landed: { state: passed, events: [events[0]] } },
-      skillUses: { kept: [stored], cooldowns: [], landed: { state: used, events: [events[1]], moves: [] } },
+      skillUses: { kept: [stored], cooldowns: [], landed: { state: used, events: [events[1]], changes: { moves: [], blocked: [] } } },
     };
     const found = [{ user: { kind: 'you' as const }, skill: {} as Skill, targets: [], outcome: { kind: 'rolled' as const, hit: true } }];
     const scene = { locationId: PIER.id, present: [] };
@@ -383,9 +422,11 @@ describe('landTurn — stat re-roll mode', () => {
 
     const steps = fake.steps();
     expect(steps.indexOf('landSkillUses')).toBe(steps.indexOf('landInventoryPass') + 1);
-    const [source, base] = fake.argsOf('landSkillUses') ?? [];
+    const [source, base, , gates] = fake.argsOf('landSkillUses') ?? [];
     expect(source).toMatchObject(mode === 'live' ? { found, scene } : { stored: [stored] });
     expect(base).toBe(passed);
+    // A re-roll reads its saved turn's switches.
+    expect(gates).toBe(mode === 'live' ? sent : OPEN_GATES.sent);
     expect(fake.argsOf('applyStatChanges')?.[2]).toBe(used);
     if (mode === 'reroll') expect(fake.argsOf('requestStats')).toEqual([used]);
     expect(fake.argsOf('runItemEvents')?.[0]).toEqual(events);
@@ -495,9 +536,10 @@ describe('landTurn — parity of the two modes', () => {
   /** `fullInput` landed live with `statRun`, and its stored turn landed again through the saved-turn input. */
   const landedThenRerolled = async (
     statRun: StatCodeLanding, strip = (turn: AITurnResult) => turn, rerun = statRun, output?: FakePortOptions['output'],
+    commit: Partial<TurnCommit> = {},
   ) => {
     const live = fakeTurnLandingPort(fullOptions({ statRun, ...(output && { output }) }));
-    await landLive(fullInput(fullCommit()), live);
+    await landLive(fullInput({ ...fullCommit(), ...commit }), live);
     const stored = strip(live.storedTurn()!);
     const reroll = fakeTurnLandingPort(fullOptions({
       statResponse: REROLLED, statRun: rerun, copiesDuringStatCode: APPLIED,
@@ -603,15 +645,56 @@ describe('landTurn — parity of the two modes', () => {
     }
   });
 
-  it('stores the hours from after On Call and before During AI Output clock writes', async () => {
-    const fake = fakeTurnLandingPort(fullOptions({ output: { written: null, world: { minutes: 180 } }, statRun: { gateStats: scoped({}) } }));
+  it('starts After the AI from the On Call and During AI Output advances, and adds its own to them', async () => {
     // An On Call write already set the commit to two hours.
-    const onCall = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 }, codeWrites: { minutes: 120 } };
-    await landTurn(fullInput({ ...fullCommit(), ...onCall }), fake.landing, fake.scripts);
-    const stored = fake.storedTurn()!;
-    expect(stored.timeDeltaBeforeCode).toBe(2);
-    expect(stored.timeDelta).toBeGreaterThan(2);
-    expect(fake.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 2, elapsedHours: 12 });
+    const onCall = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12, advancedHours: 2 }, codeWrites: { minutes: 120 } };
+    const output = { written: null, world: { minutes: 180 }, writes: [{ name: 'Bell', writes: { minutes: 180 } }] };
+    const { live, reroll, stored } = await landedThenRerolled({ gateStats: scoped({}), world: { minutes: 60 } }, undefined, undefined, output, onCall);
+    expect(stored).toMatchObject({ timeDelta: 6, timeDeltaBeforeCode: 5 });
+    for (const fake of [live, reroll]) {
+      expect(fake.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 5, elapsedHours: 15, advancedHours: 5 });
+      expect(regenHours(fake)).toEqual([5, 1]);
+      expect(fake.state().gameTime).toBe(16);
+      expect(fake.effectTimes.at(-1)).toBe(16);
+    }
+  });
+
+  it('keeps the hours of a copy the output run applied, through its advance and one After the AI', async () => {
+    const output = { written: null, world: { minutes: 180 }, writes: [] };
+    const fake = fakeTurnLandingPort(fullOptions({ output, statRun: { gateStats: scoped({}), world: { minutes: 60 } } }));
+    await landTurn(fullInput(fullCommit()), fake.landing, fake.scripts);
+    // Applied at the first end, 11, for three hours; the turn ends at 14.
+    expect(fake.state().modifiers.player).toMatchObject([{ startedAt: 14, endsAt: 17 }]);
+  });
+
+  it('adds an After the AI advance to the one Before the AI made', async () => {
+    const before = { turnHours: 1, clock: { deltaHours: 1, elapsedHours: 11, advancedHours: 1 }, codeWrites: { minutes: 60 } };
+    const { live, stored } = await landedThenRerolled({ gateStats: scoped({}), world: { minutes: 60 } }, undefined, undefined, undefined, before);
+    expect(stored).toMatchObject({ timeDelta: 2, timeDeltaBeforeCode: 1 });
+    expect(live.state().gameTime).toBe(12);
+  });
+
+  const EIGHT_HOURS = { turnHours: 8, clock: { deltaHours: 8, elapsedHours: 18 } };
+  it('lands and ticks the ten minutes a During AI Output Script made of a measured eight hours', async () => {
+    const output = { written: null, world: { minutes: 10 }, writes: [{ name: 'Bell', writes: { minutes: 10 } }] };
+    const { live, reroll, stored } = await landedThenRerolled({ gateStats: scoped({}) }, undefined, undefined, output, EIGHT_HOURS);
+    expect(stored.timeDelta).toBeCloseTo(1 / 6);
+    expect(stored).not.toHaveProperty('timeDeltaBeforeCode');
+    for (const fake of [live, reroll]) {
+      expect(fake.state().gameTime).toBeCloseTo(10 + 1 / 6);
+      expect(regenHours(fake)).toEqual([expect.closeTo(1 / 6)]);
+      // Hunger costs 5 Health an hour.
+      expect(valueOf(fake, 'stat-health')).toBeCloseTo(100 - 5 / 6);
+    }
+  });
+
+  it('ticks the measured eight hours when the same advance comes in After the AI', async () => {
+    const { live, reroll } = await landedThenRerolled({ gateStats: scoped({}), world: { minutes: 10 } }, undefined, undefined, undefined, EIGHT_HOURS);
+    for (const fake of [live, reroll]) {
+      expect(fake.state().gameTime).toBeCloseTo(10 + 1 / 6);
+      expect(regenHours(fake)).toEqual([8]);
+      expect(valueOf(fake, 'stat-health')).toBe(60);
+    }
   });
 
   it('re-rolls a turn stored without the pre-code hours over its stored hours', async () => {

@@ -170,10 +170,10 @@ describe('SettingsContext: Tool switches in export, import and copy', () => {
     seed('mine');
     const { result } = renderHook(() => useSettings(), { wrapper });
     let id = '';
-    act(() => { id = result.current.addPreset('Copy'); });
+    act(() => { id = result.current.duplicatePreset('Copy'); });
     expect(stored(id)?.enabledTools).toEqual(SWITCHES);
     act(() => { result.current.selectPreset('experimental'); });
-    act(() => { id = result.current.addPreset('Experimental Copy'); });
+    act(() => { id = result.current.duplicatePreset('Experimental Copy'); });
     expect(stored(id)?.enabledTools).toEqual({ get_entity: true });
   });
 });
@@ -210,7 +210,7 @@ describe('SettingsContext: Tool switches on a built-in preset', () => {
     const { result } = renderHook(() => useSettings(), { wrapper });
     act(() => { result.current.setToolEnabled('t1', true); });
     let id = '';
-    act(() => { id = result.current.addPreset('Experimental Copy'); });
+    act(() => { id = result.current.duplicatePreset('Experimental Copy'); });
     expect(stored(id)?.enabledTools).toEqual({ get_entity: true, t1: true });
 
     act(() => { result.current.selectPreset('experimental'); });

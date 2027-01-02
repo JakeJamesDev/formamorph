@@ -6,8 +6,8 @@
 //           the refusal rotates through not ready, cannot pay and not possible now.
 //   calm  — nothing calls for a Skill. Counts turns where a character uses one anyway.
 //   panel — the player used the Skill from the Skills tab before an action that does not name it. The request carries the
-//           told line (Thinking off only) and the block's "already used" row. Counts turns that show the use with its real
-//           result. A refusal is told only with Thinking off, so it plays only there. Not in the default sets.
+//           told line and the block's "already used" row. Counts turns that show the use with its real
+//           result. Not in the default sets.
 //   free  — the characters pick for themselves, each Skill rolled at 50%. Counts how often the pick was a hit.
 //
 // A judge model (server-pc's 31B, temperature 0) reads each passage, and each plan, and never sees the outcome or the arm.
@@ -27,7 +27,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  activeCharacterGuidance, defaultActionListPrompt, defaultCharacterPrompt, defaultDirectorPrompt, defaultDirectorUserPrompt, defaultNarrationUserPrompt,
+  activeCharacterGuidance, defaultCharacterPrompt, defaultDirectorPrompt, defaultNarrationUserPrompt,
   defaultStoryboardPrompt, defaultSystemPrompt, defaultThinkingPrompt,
 } from '@/components/game/GamePrompts';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
@@ -43,6 +43,7 @@ import { emptyTurnMaterial, type TurnMaterial, type TurnPassId } from '@/lib/tur
 import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import type { ChatMessage } from '@/types';
 import { LOCAL_CHAT_ENDPOINT, loadedModelId } from './localEndpoint.mjs';
+import { SENT_PROMPTS } from './sent-prompts';
 import { openRun } from './runRecord.mjs';
 import { BASELINE, canEnd, ctx, EVEN, evenTable, fixture, forced, isSpent, nameOf, PRESENT, scene, sceneTitle, specOf, spentCtx, tableOf, usedTable, type Case, type Outcome } from './skill-probe-scene';
 
@@ -76,8 +77,8 @@ const systemOf = (values: typeof ctx) => buildNarrationPrompt({
 });
 const SYSTEMS = new Map([ctx, spentCtx].map((values) => [values, systemOf(values)]));
 const PROMPTS = {
-  ...TEST_PROMPTS, thinking: defaultThinkingPrompt, director: defaultDirectorPrompt, directorUser: defaultDirectorUserPrompt,
-  actionList: defaultActionListPrompt, character: defaultCharacterPrompt, storyboard: defaultStoryboardPrompt, narrationUser: defaultNarrationUserPrompt,
+  ...TEST_PROMPTS, thinking: defaultThinkingPrompt, director: defaultDirectorPrompt, directorUser: SENT_PROMPTS.directorUserPrompt,
+  actionList: SENT_PROMPTS.actionListPrompt, skills: SENT_PROMPTS.skillsMessagePrompt, turnPlan: SENT_PROMPTS.turnPlanPrompt, character: defaultCharacterPrompt, storyboard: defaultStoryboardPrompt, narrationUser: defaultNarrationUserPrompt,
 };
 const passOf = (id: TurnPassId) => TURN_PASSES.find((pass) => pass.id === id)!;
 
@@ -238,8 +239,7 @@ const jobs: Job[] = modes.flatMap((mode) => [
   ...(sets.includes('calm') ? fixture.calm.flatMap((c) => [...toldArms, 'control'].flatMap((arm) => times(RUNS.calm.block).map((run): Job => ({ mode, arm, set: 'calm', c, run })))) : []),
   ...(sets.includes('free') ? fixture.free.flatMap((c) => toldArms.flatMap((arm) => times(RUNS.free.block).map((run): Job => ({ mode, arm, set: 'free', c, run })))) : []),
   ...(sets.includes('panel') ? fixture.panel.flatMap((c) => [
-    ...outcomes.filter((outcome) => outcome !== 'refused' || mode === 'off')
-      .flatMap((outcome) => toldArms.flatMap((arm) => times(RUNS.panel[outcome]).map((run): Job => ({ mode, arm, set: 'panel', c, outcome, run })))),
+    ...outcomes.flatMap((outcome) => toldArms.flatMap((arm) => times(RUNS.panel[outcome]).map((run): Job => ({ mode, arm, set: 'panel', c, outcome, run })))),
     ...times(RUNS.panel.control).map((run): Job => ({ mode, arm: 'control', set: 'panel', c, run })),
   ]) : []),
 ]);

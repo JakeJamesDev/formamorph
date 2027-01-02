@@ -13,7 +13,9 @@ export function authoredDataOf(reads: PlayReads, world: PlayWorld, scripts: Scri
       scripts, stats: world.stats, statGroups: world.statGroups, traits: world.traits, traitGroups: world.traitGroups,
       entities: held.codeEntities.world, placeholders: world.placeholders,
     },
-    placeholders: reads.statCodePlaceholders(), locations, connections, mediaList: world.worldOverview?.mediaList, music: world.worldOverview?.bgm,
+    placeholders: reads.statCodePlaceholders(),
+    authoredLocations: world.locations, locations,
+    connections, mediaList: world.worldOverview?.mediaList, music: world.worldOverview?.bgm,
     weather: world.worldOverview?.weather, items: world.items, slots: world.slots, effects: world.effects, skills: world.skills,
     currencies: world.currencies ?? [], placements: world.placements ?? [], inventoryWorld: reads.inventoryWorld(held),
   };

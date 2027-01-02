@@ -12,7 +12,7 @@ import EntityTraitsEditor, { type EntityTraitStore } from './EntityTraitsEditor'
 /**
  * A trait store over one library entity: its own traits fill the tree's root, and every write lands on it.
  * Inside `world`, its links read their originals there, and a link edit stores them named from it. It is
- * off world: requirements point only inside the entity, and the pin rows have no rivals to read.
+ * off world: Conditions point only inside the entity, and the pin rows have no rivals to read.
  */
 function libraryTraitStore(
   entity: Entity, setEntity: Dispatch<SetStateAction<Entity | null>>, placeholders: Placeholder[], world: LibraryEditorWorld | null,
@@ -41,7 +41,7 @@ function libraryTraitStore(
 
 /**
  * A library entity's Traits tab: the shared entity traits editor, side by side, over the entity's own traits.
- * Requirements can point only inside the entity; one that points out of it reads by its stored name. Opened
+ * Conditions can point only inside the entity; one that points out of it reads by its stored name. Opened
  * inside `world`, a link shows its This Link section, and detaches or removes from its row; standalone, and
  * when the world has no such original, it reads by its stored name only. No link is made here. The tab
  * unmounts on a tab switch, so its selection starts over each time it opens.

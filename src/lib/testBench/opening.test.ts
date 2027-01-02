@@ -4,7 +4,7 @@ import { estimateTokens } from '@/lib/memoryUtils';
 import { drawNewGameOpening } from '@/lib/newGameOpening';
 import { startingLocationIn } from '@/lib/startingLocation';
 import { activeDescriptor } from '@/lib/statContext';
-import type { Entity, EntityStart, GameLocation, Stat, Trait, TraitGroup, TraitRequirement, WorldOption, WorldOptionValues, WorldOverview } from '@/types';
+import type { Entity, EntityStart, GameLocation, Stat, Trait, TraitGroup, Condition, WorldOption, WorldOptionValues, WorldOverview } from '@/types';
 import { PLAYER_START } from '@/lib/playerStart';
 import type { PlaceholderPick } from '@/lib/placeholders';
 import { buildLens, type LensState } from './lens';
@@ -978,8 +978,8 @@ describe('entity stats at game start', () => {
 });
 
 describe('the start list', () => {
-  const sworn: TraitRequirement = { kind: 'trait', id: 't-sworn' };
-  const rows = (condition: TraitRequirement) => [{ all: [condition] }];
+  const sworn: Condition = { kind: 'trait', id: 't-sworn' };
+  const requirements = (condition: Condition) => [{ all: [condition] }];
   const oath: Trait = { id: 't-sworn', name: 'Sworn', modifiers: [] };
   const flag = (id: string, over: Partial<GameLocation> = {}): GameLocation => ({ id, name: id, isStarting: true, ...over });
   const spot = (id: string, over: Partial<GameLocation> = {}): GameLocation => ({ id, name: id, ...over });
@@ -991,12 +991,12 @@ describe('the start list', () => {
 
   it('closes an off or locked start with the failed Condition, hidden ones included, never the Locked text', () => {
     // A player never sees a Condition on a Hidden trait; its own gate keeps this one off.
-    const veil: Trait = { id: 't-veil', name: 'Veil', mode: 'hidden', requires: rows(sworn), modifiers: [] };
-    const veiled: TraitRequirement = { kind: 'trait', id: 't-veil' };
+    const veil: Trait = { id: 't-veil', name: 'Veil', mode: 'hidden', requires: requirements(sworn), modifiers: [] };
+    const veiled: Condition = { kind: 'trait', id: 't-veil' };
     const list = starts([
       flag('harbor'),
-      flag('locked', { unlockedWhen: rows(veiled), lockedText: 'No entry.' }),
-      flag('off', { enabledWhen: rows(veiled) }),
+      flag('locked', { unlockedWhen: requirements(veiled), lockedText: 'No entry.' }),
+      flag('off', { enabledWhen: requirements(veiled) }),
     ], {}, { traits: [oath, veil] });
     expect(list.rows).toEqual([['harbor', null], ['locked', 'Requires: Veil is active.'], ['off', 'Requires: Veil is active.']]);
     expect(list.opening.startCount).toBe(1);
@@ -1018,24 +1018,24 @@ describe('the start list', () => {
       ]),
     };
     const list = starts(
-      [flag('harbor'), spot('loft', { enabledWhen: rows(sworn) }), spot('attic')], {}, { entities: [persona] }, { personaId: 'scout' },
+      [flag('harbor'), spot('loft', { enabledWhen: requirements(sworn) }), spot('attic')], {}, { entities: [persona] }, { personaId: 'scout' },
     );
     expect(list.at).toBe('attic');
   });
 
   it('names the parent that closes a start', () => {
-    const list = starts([flag('harbor'), spot('Keep', { unlockedWhen: rows(sworn) }), flag('vault', { parentId: 'Keep' })]);
+    const list = starts([flag('harbor'), spot('Keep', { unlockedWhen: requirements(sworn) }), flag('vault', { parentId: 'Keep' })]);
     expect(list.rows).toEqual([['harbor', null], ['vault', 'Parent location Keep requires: Sworn is active.']]);
   });
 
   it('gives the off reason over the lock, and the start’s own gate over its parent’s', () => {
-    const night: TraitRequirement = { kind: 'time', dayparts: ['night'] };
-    const rain: TraitRequirement = { kind: 'weather', kinds: ['rain'] };
+    const night: Condition = { kind: 'time', dayparts: ['night'] };
+    const rain: Condition = { kind: 'weather', kinds: ['rain'] };
     const list = starts([
       flag('harbor'),
-      spot('Keep', { enabledWhen: rows(night) }),
-      flag('under', { parentId: 'Keep', unlockedWhen: rows(sworn) }),
-      flag('both', { parentId: 'Keep', enabledWhen: rows(rain) }),
+      spot('Keep', { enabledWhen: requirements(night) }),
+      flag('under', { parentId: 'Keep', unlockedWhen: requirements(sworn) }),
+      flag('both', { parentId: 'Keep', enabledWhen: requirements(rain) }),
     ]);
     expect(list.opening.starts[1].closed).toMatch(/^Parent location Keep requires: .*[Nn]ight/);
     expect(list.opening.starts[2].closed).toMatch(/^Requires: .*[Rr]ain/);
@@ -1052,7 +1052,7 @@ describe('the start list', () => {
   });
 
   it('lists every location when none is flagged and there is no own start', () => {
-    const list = starts([spot('harbor'), spot('loft'), spot('vault', { unlockedWhen: rows(sworn) })]);
+    const list = starts([spot('harbor'), spot('loft'), spot('vault', { unlockedWhen: requirements(sworn) })]);
     expect(list.rows).toEqual([['harbor', null], ['loft', null], ['vault', 'Requires: Sworn is active.']]);
     expect(list.opening.startCount).toBe(2);
   });
@@ -1063,7 +1063,7 @@ describe('the start list', () => {
       routines: oneRoutine([{ id: 'r', place: 'loft', weight: 1, schedule: [] }]),
     };
     const list = starts(
-      [flag('harbor'), spot('loft', { enabledWhen: rows(sworn) })], {}, { entities: [persona] }, { personaId: 'scout' },
+      [flag('harbor'), spot('loft', { enabledWhen: requirements(sworn) })], {}, { entities: [persona] }, { personaId: 'scout' },
     );
     expect(list.at).toBe('harbor');
     expect(list.opening.startCount).toBe(1);
@@ -1071,7 +1071,7 @@ describe('the start list', () => {
 
   it('adds the first open location in tree order when every listed start is closed', () => {
     const list = starts([
-      spot('cellar', { parentId: 'yard' }), spot('hall'), spot('yard'), flag('vault', { unlockedWhen: rows(sworn) }),
+      spot('cellar', { parentId: 'yard' }), spot('hall'), spot('yard'), flag('vault', { unlockedWhen: requirements(sworn) }),
     ]);
     expect(list.rows).toEqual([['hall', null], ['vault', 'Requires: Sworn is active.']]);
     expect(list.at).toBe('hall');
@@ -1084,14 +1084,14 @@ describe('the start list', () => {
       routines: oneRoutine([{ id: 'r', place: 'vault', weight: 1, schedule: [] }]),
     };
     const list = starts(
-      [spot('harbor'), spot('loft'), spot('vault', { unlockedWhen: rows(sworn) })], {}, { entities: [persona] }, { personaId: 'scout' },
+      [spot('harbor'), spot('loft'), spot('vault', { unlockedWhen: requirements(sworn) })], {}, { entities: [persona] }, { personaId: 'scout' },
     );
     expect(list.rows).toEqual([['harbor', null], ['loft', null], ['vault', 'Requires: Sworn is active.']]);
     expect(list.opening.startCount).toBe(2);
   });
 
   it('keeps every start the game draws from usable when no location is open', () => {
-    const list = starts([flag('a', { unlockedWhen: rows(sworn) }), flag('b', { enabledWhen: rows(sworn) })]);
+    const list = starts([flag('a', { unlockedWhen: requirements(sworn) }), flag('b', { enabledWhen: requirements(sworn) })]);
     expect(list.rows).toEqual([['a', null], ['b', null]]);
   });
 
@@ -1105,7 +1105,7 @@ describe('the start list', () => {
       const flagged = ids.filter((_, i) => bits & (8 << i));
       const isOpen = (id: string) => !gated.includes(id) && !gated.includes(parents[id]);
       const places = ids.map((id) => spot(id, {
-        parentId: parents[id], isStarting: flagged.includes(id), ...(gated.includes(id) && { unlockedWhen: rows(sworn) }),
+        parentId: parents[id], isStarting: flagged.includes(id), ...(gated.includes(id) && { unlockedWhen: requirements(sworn) }),
       }));
       for (const own of [null, ...ids]) {
         const offered = own ? [...flagged, own] : flagged.length ? flagged : ids;
@@ -1123,7 +1123,7 @@ describe('the start list', () => {
   });
 
   it('leaves a pick that is closed, and returns to it when a lens Option opens it', () => {
-    const places = [flag('harbor'), flag('vault', { enabledWhen: rows({ kind: 'option', id: 'gate' }) })];
+    const places = [flag('harbor'), flag('vault', { enabledWhen: requirements({ kind: 'option', id: 'gate' }) })];
     const options: WorldOption[] = [{ id: 'gate', name: 'Gate', type: 'boolean', default: false, shownToPlayer: true, midGame: false }];
     const pick = { startLocationId: 'vault' };
     expect(starts(places, pick, { options }).at).toBe('harbor');

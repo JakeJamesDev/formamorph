@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { GameLocation, Placeholder, Trait } from '@/types';
+import type { Entity, GameLocation, Placeholder, Trait } from '@/types';
 import { EditorModeContext } from '@/lib/editorMode';
 import type { LocationPanelTab } from '@/views/locationPanelTabs';
 import { phValueId, phValues } from '@/test/placeholderValues';
@@ -23,14 +23,15 @@ const WORLD: Placeholder[] = [
 ];
 const OWNERS = new Map([['p3', { kind: 'entity' as const, id: 'keeper', name: 'Keeper' }]]);
 
-const store: { location: GameLocation; writes: GameLocation[]; rerender: () => void } =
-  { location: fen, writes: [], rerender: () => {} };
+const store: { location: GameLocation; others: GameLocation[]; entities: Entity[]; writes: GameLocation[]; rerender: () => void } =
+  { location: fen, others: [], entities: [], writes: [], rerender: () => {} };
 
 vi.mock('@/contexts/GameDataContext', () => ({
   useGameData: () => ({
-    entities: [],
+    entities: store.entities,
     entityGroups: [],
-    locations: [store.location],
+    connections: [],
+    locations: [store.location, ...store.others],
     traits: [sworn],
     traitGroups: [],
     stats: [],
@@ -45,6 +46,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
     },
   }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 // The pin section is what is under test; the rest of the panel pulls in editors and pickers it has no use for.
 vi.mock('@/components/prompt/PlaceholderField', () => ({
   default: (props: { label: string; value: string }) => <input readOnly aria-label={props.label} value={props.value} />,
@@ -81,6 +83,8 @@ const lastPins = () => lastWrite().placeholderPins;
 
 beforeEach(() => {
   store.location = { ...fen };
+  store.others = [];
+  store.entities = [];
   store.writes = [];
 });
 
@@ -173,5 +177,15 @@ describe('the location Openings tab', () => {
     renderManager('advanced', 'openings');
     expect(screen.getAllByTestId('opening-row')).toHaveLength(2);
     expect(screen.queryByRole('radiogroup', { name: /^Drawn For/ })).toBeNull();
+  });
+});
+
+describe('Known Here on the Presence tab', () => {
+  it('names the parent location an entity is known through', () => {
+    store.location = { ...fen, parentId: 'marsh' };
+    store.others = [{ id: 'marsh', name: 'Marsh Country' } as GameLocation];
+    store.entities = [{ id: 'eel', name: 'Old Eel', knownIn: ['marsh'] }];
+    renderManager('advanced', 'presence');
+    expect(screen.getByText('Known in Marsh Country')).toBeInTheDocument();
   });
 });

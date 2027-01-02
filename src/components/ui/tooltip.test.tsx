@@ -542,6 +542,32 @@ describe('a tip when focus or the window changes', () => {
       expect(screen.getByText('Delete world', { selector: 'div' })).toBeVisible();
     });
 
+    it('stays open under the pointer when another focused control turns off', async () => {
+      const controls = (sendOff: boolean) => (
+        <TooltipProvider>
+          <Tip tip="Send"><button type="button" disabled={sendOff}>s</button></Tip>
+          <Tip tip="Delete world"><button type="button">x</button></Tip>
+        </TooltipProvider>
+      );
+      const view = render(controls(false));
+      const [send, remove] = screen.getAllByRole('button');
+      await userEvent.click(send);
+      expect(send).toHaveFocus();
+      await userEvent.hover(remove);
+      expect(await screen.findByText('Delete world')).toBeVisible();
+
+      view.rerender(controls(true));
+      // A browser blurs the disabled button on its next frame. jsdom's frames stop once a test holds the clock, so
+      // the blur comes from here. Base UI answers it on a timer of its own.
+      await act(async () => {
+        send.blur();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(send).not.toHaveFocus();
+
+      expect(screen.getByText('Delete world')).toBeVisible();
+    });
+
     it('closes when the tab is hidden, and stays open when it shows', async () => {
       renderPair();
       await openOnHover('Delete world');

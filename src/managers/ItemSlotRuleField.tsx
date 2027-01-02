@@ -4,7 +4,7 @@ import { type DragEndEvent } from '@dnd-kit/core';
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Plus, X } from 'lucide-react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { Label } from '@/components/ui/label';
 import { Hint } from '@/components/ui/typography';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -21,7 +21,8 @@ const LIST_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
 /** The slots an item equips into, in the order it tries them, and at 2 or more whether it takes one or all (Q36). */
 export function ItemSlotRuleField({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) {
   const { t } = useTranslation('editor');
-  const { slots, placeholders } = useGameData();
+  const slots = useAuthoredWorld('slots');
+  const placeholders = useDerivedWorld('allPlaceholders');
   const labelId = useId();
   const rule = item.slotRule;
   const slotIds = rule?.slotIds ?? [];

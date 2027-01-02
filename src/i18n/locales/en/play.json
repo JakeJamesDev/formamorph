@@ -350,7 +350,7 @@
     "notesNotRead": "The <b>Narration</b> prompt has no <b>Notes</b> chip, so the AI doesn't read these notes. Add the chip in <b>Settings</b> to send them.",
     "notesPlaceholder": "Write notes the AI reads each turn",
     "rewindTitle": "Rewind to Here?",
-    "rewindDescription": "The story goes back to this turn and deletes every later turn. Stats, your location, items and entities return to how they were at this turn. This can't be undone.",
+    "rewindDescription": "The story goes back to this turn and deletes every later turn. Stats, your location, items and entities return to how they were at this turn. The action you sent after this turn goes back in the action box and replaces anything typed there. This can't be undone.",
     "moreOptions": "More narration options",
     "exportStory": "Export Story",
     "choicesPreview": "Choices preview ({{command}})",

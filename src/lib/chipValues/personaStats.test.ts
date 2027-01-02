@@ -275,8 +275,8 @@ describe('the stat request with a played persona that owns stats', () => {
             },
           },
           "required": [
-            "Player Character",
             "Global Stats",
+            "Player Character",
           ],
           "type": "object",
         },

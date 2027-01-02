@@ -1,3 +1,4 @@
+import type { TurnParticipants } from '@/lib/turnParticipants';
 import type { ChatMessage, Dictionary } from '@/types';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
@@ -67,6 +68,8 @@ export interface ToolMemorySource {
   /** The committed history, so a rolled-back turn is already gone. */
   readonly history: readonly ChatMessage[];
   readonly overrides: MemoryOverrides | null;
+  /** Names each diary's character. */
+  readonly participants: TurnParticipants;
   /** How many of the newest turns the narration prompt carries in full. */
   readonly verbatimFloor: number;
   /** No meaning match means recall matches by words only. */
@@ -112,12 +115,12 @@ function deepFreeze<T>(value: T): T {
 }
 
 /** Digests and, unless turned off, diaries that hold a memory, through the text edit layer, outside the verbatim floor. No notes. */
-function toolMemories({ history, overrides, verbatimFloor, diaries: readDiaries = true }: ToolMemorySource): ToolMemory[] {
+function toolMemories({ history, overrides, participants, verbatimFloor, diaries: readDiaries = true }: ToolMemorySource): ToolMemory[] {
   const turns = applyMemoryOverrides(parseTurns([...history]), overrides);
   return turns.slice(0, Math.max(0, turns.length - verbatimFloor)).flatMap((t, i) => {
     const parsed = readDiaries ? parseTurnContent(history[t.index].content) : null;
-    const diaries = Object.entries(parsed ? turnDiaries(parsed, overrides?.textEdits) : {})
-      .flatMap(([character, text]) => (typeof text === 'string' ? [{ character: character.trim(), text: text.trim() }] : []))
+    const diaries = (parsed ? turnDiaries(parsed, overrides?.textEdits, participants) : [])
+      .flatMap(({ name, text }) => (typeof text === 'string' ? [{ character: name.trim(), text: text.trim() }] : []))
       .filter((d) => d.text && diaryHoldsMemory(d.text));
     const digest = t.summary?.trim() ?? '';
     return digest || diaries.length ? [{ turn: i + 1, digest, diaries }] : [];

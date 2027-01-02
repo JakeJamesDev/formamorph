@@ -3,12 +3,12 @@ import { OVERRIDE_SLOT, visibleImages, visibleItemImage, visibleLocationImages }
 import { mediaOverrideReader, withMediaWrites, type LayerWrite, type MediaOwner } from './mediaOverrides';
 import type { GateInput, GateStat, GateStatSet } from './traitGates';
 import { scoped } from './scope';
-import type { GenericStates, LayeredMediaEntry, MediaLayer, MediaList, MediaOverrides, StatRequirement, TraitRequirementRow } from '@/types';
+import type { GenericStates, LayeredMediaEntry, MediaLayer, MediaList, MediaOverrides, StatCondition, Requirement } from '@/types';
 import type { LayeredPicture, Picture } from './layeredImages';
 
 const health = (value: number): GateStat => ({ name: 'Health', value, min: 0, max: 100 });
-const below = (value: number): TraitRequirementRow[] =>
-  [{ all: [{ kind: 'stat', id: 'health', operator: '<', value, unit: 'raw' } satisfies StatRequirement] }];
+const below = (value: number): Requirement[] =>
+  [{ all: [{ kind: 'stat', id: 'health', operator: '<', value, unit: 'raw' } satisfies StatCondition] }];
 
 // Ash is hurt (Health 10), so the Face rule shows Hurt.
 const input: GateInput = {

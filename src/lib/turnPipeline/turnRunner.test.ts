@@ -848,7 +848,7 @@ describe('a written page one', () => {
     const commit = computeTurnCommit({
       result,
       plan,
-      context: { participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0 },
+      context: { participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0 },
     });
     expect(commit?.turn.narration).toBe(WRITTEN);
     expect(commit?.isOpeningTurn).toBe(true);
@@ -1076,7 +1076,7 @@ describe('the Suggest mode offer', () => {
       result,
       plan,
       context: {
-        participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
+        participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
         locationId: 'dock', currentLocationName: 'The Dock',
       },
     });
@@ -1099,7 +1099,7 @@ describe('the Suggest mode offer', () => {
       result,
       plan,
       context: {
-        participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
+        participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
         locationId: 'dock', currentLocationName: 'The Dock',
       },
     });

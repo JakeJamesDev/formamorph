@@ -17,6 +17,8 @@
   Cache-Control: public, max-age=0, must-revalidate
 /site-header.css
   Cache-Control: public, max-age=0, must-revalidate
+/steam/page.css
+  Cache-Control: public, max-age=0, must-revalidate
 /site-app/header.js
   Cache-Control: public, max-age=0, must-revalidate
 

@@ -47,7 +47,7 @@ const traits = [
   { id: 't2', name: 'Landlocked', aiDescription: 'You have never seen the sea.', isDefault: false, modifiers: [] },
 ] as unknown as Trait[];
 
-const placeholders = [{ id: 'p1', name: 'Hair Color', values: ['ash', 'copper'] }] as unknown as Placeholder[];
+const placeholders: Placeholder[] = [{ id: 'p1', name: 'Hair Color', values: [{ id: 'v1', text: 'ash' }, { id: 'v2', text: 'copper' }] }];
 
 const dictionaries = [{
   id: 'b1', name: 'Lore', enabled: true,
@@ -77,6 +77,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
     stats, statGroups, traits, traitGroups: [], dictionaries, placeholders,
   }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 vi.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({
     paragraphLimit: 'single', maxTokens: 800, markdownOutput: true,

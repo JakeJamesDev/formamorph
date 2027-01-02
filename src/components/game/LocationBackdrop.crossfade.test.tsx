@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { LocationBackdrop } from './LocationBackdrop';
 import { useBackdropSwap } from './useBackdropSwap';
+import { cssValue } from '@/test/cssValue';
 import { DEFAULT_LAYER_TRANSITION, type LayeredPicture } from '@/lib/layeredImages';
 
 const game = vi.hoisted(() => ({ saveLoads: 0 }));
@@ -151,8 +152,8 @@ describe('LocationBackdrop crossfade', () => {
     rerender(view('b.png', { overlay: 0.4 }));
     await arrive('b.png');
     const incoming = fading()[0];
-    expect(incoming.style.transform).toBe('translateZ(0)');
-    expect(incoming.style.animation).toMatch(/^backdrop-fade-in 600ms/);
+    expect(incoming.style.transform).toBe('translateZ(0px)');
+    expect(incoming.style.animation).toBe(cssValue('animation', 'backdrop-fade-in 600ms ease-out both'));
     // The theme-colored layer over the image stays one still layer.
     expect(screen.getAllByTestId('location-backdrop-overlay')).toHaveLength(1);
     expect(screen.getByTestId('location-backdrop-overlay').style.animation).toBe('');

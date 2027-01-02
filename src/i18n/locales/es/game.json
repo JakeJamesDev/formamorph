@@ -1100,6 +1100,17 @@
       "generate": "Generar descripción para la IA"
     }
   },
+  "helperPrompt": {
+    "title": "Prompt de {{label}}",
+    "savedIn": "Guardado en el preset {{name}}",
+    "promptTab": "Prompt",
+    "editPrompt": "Editar prompt",
+    "empty": "El prompt de este botón está vacío",
+    "emptySimple": "El prompt de este botón está vacío. Edítalo en el modo avanzado.",
+    "imageTagPrompt": "Prompt de etiquetas de imagen",
+    "imageTagUserMessage": "Mensaje de usuario de etiquetas de imagen",
+    "savedForAll": "Se usa con todos los presets"
+  },
   "attachImages": {
     "label": "Adjuntar imágenes"
   },
@@ -1640,6 +1651,7 @@
       "sceneTags": "Generando etiquetas de escena…",
       "itemPick": "Generando selección de objetos…",
       "inventory": "Generando actualizaciones de inventario…",
+      "itemDescription": "Generando descripciones de objetos…",
       "response": "Generando respuesta…"
     },
     "waitingForAnswer": "Esperando tu respuesta…"
@@ -1659,7 +1671,10 @@
       "recall": "Abrir el mensaje de recuerdo",
       "direction": "Abrir el mensaje de dirección",
       "actionList": "Abrir el mensaje desde el último turno",
-      "effects": "Abrir el mensaje de efectos"
+      "effects": "Abrir el mensaje de efectos",
+      "skills": "Abrir el mensaje de habilidades",
+      "inlinePlan": "Abrir el mensaje del plan en línea",
+      "turnPlan": "Abrir el mensaje del plan del turno"
     },
     "showChip": {
       "systemTemplate": "Mostrar este chip en el prompt del sistema",
@@ -1669,7 +1684,10 @@
       "recall": "Mostrar este chip en el mensaje de recuerdo",
       "direction": "Mostrar este chip en el mensaje de dirección",
       "actionList": "Mostrar este chip en el mensaje desde el último turno",
-      "effects": "Mostrar este chip en el mensaje de efectos"
+      "effects": "Mostrar este chip en el mensaje de efectos",
+      "skills": "Mostrar este chip en el mensaje de habilidades",
+      "inlinePlan": "Mostrar este chip en el mensaje del plan en línea",
+      "turnPlan": "Mostrar este chip en el mensaje del plan del turno"
     },
     "contextJump": {
       "narration": "{{hint}}. Haz clic para abrir el prompt de narración.",
@@ -1679,6 +1697,7 @@
       "statupdates": "{{hint}}. Haz clic para abrir el prompt de actualizaciones de estadísticas.",
       "itempick": "{{hint}}. Haz clic para abrir el prompt de selección de objetos.",
       "inventory": "{{hint}}. Haz clic para abrir el prompt “Actualizaciones de inventario”.",
+      "itemdescription": "{{hint}}. Haz clic para abrir el prompt “Descripciones de objetos”.",
       "location": "{{hint}}. Haz clic para abrir el prompt “Cambio de lugar: acción”.",
       "movecheck": "{{hint}}. Haz clic para abrir el prompt “Cambio de lugar: comprobación”.",
       "narratedmove": "{{hint}}. Haz clic para abrir el prompt “Cambio de lugar: narración”.",
@@ -1698,7 +1717,9 @@
     "systemPromptHint": "Se envía primero, como un solo bloque que fija las reglas de la IA",
     "noSystemPrompt": "Esta solicitud no tuvo prompt del sistema.",
     "messages": "Mensajes",
-    "messagesHint": "La conversación que continúa la IA"
+    "messagesHint": "La conversación que continúa la IA",
+    "jsonShape": "Forma JSON de la respuesta",
+    "jsonShapeHint": "Se envía como ajuste de la solicitud, no como mensaje"
   },
   "toolRounds": {
     "failure": {
@@ -2506,9 +2527,9 @@
     "unreadable_many": "La app no puede leer {{count, number}} elementos de tu biblioteca. La copia de seguridad los deja fuera.",
     "unreadable_other": "La app no puede leer {{count, number}} elementos de tu biblioteca. La copia de seguridad los deja fuera.",
     "saved": "Copia de seguridad guardada. Guarda el archivo en un lugar seguro.",
-    "savedWithout_one": "Copia de seguridad guardada sin {{count, number}} elemento que la app no pudo leer. Guarda el archivo en un lugar seguro.",
-    "savedWithout_many": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo leer. Guarda el archivo en un lugar seguro.",
-    "savedWithout_other": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo leer. Guarda el archivo en un lugar seguro.",
+    "savedWithout_one": "Copia de seguridad guardada sin {{count, number}} elemento que la app no pudo respaldar. Guarda el archivo en un lugar seguro.",
+    "savedWithout_many": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo respaldar. Guarda el archivo en un lugar seguro.",
+    "savedWithout_other": "Copia de seguridad guardada sin {{count, number}} elementos que la app no pudo respaldar. Guarda el archivo en un lugar seguro.",
     "empty": "Esta copia de seguridad está vacía, así que no hay nada que restaurar.",
     "selectRestore": "Selecciona qué restaurar. Un elemento marcado con <tag>existe</tag> ya está guardado. Activa <strong>Sobrescribir existentes</strong> en su grupo para reemplazarlo.",
     "restored": "Copia de seguridad restaurada. Recargando…",
@@ -2675,6 +2696,11 @@
     "customPromptsDescription_other": "Este mundo reescribe los prompts de abajo. El texto que <added>agregó</added> al prompt predeterminado aparece resaltado, y el texto que <removed>quitó</removed> aparece tachado. Para usar los tuyos, desmarca <strong>Usar los prompts de este mundo</strong> en la ventana del mundo."
   },
   "promptEditor": {
+    "optionsReset": {
+      "hint": "Devuelve estas opciones a sus valores predeterminados",
+      "title": "Restablecer opciones de {{name}}",
+      "confirm": "¿Restablecer las opciones de {{name}} a sus valores predeterminados? No se puede deshacer."
+    },
     "resetCompare": {
       "resetLabel": "Restablecer",
       "resetHint": "Devuelve este texto al predeterminado de esta versión",
@@ -2814,6 +2840,13 @@
       "affixTip": "Se incluye solo cuando {{name}} tiene un valor",
       "rename": "Cambiar nombre de {{label}}"
     },
+    "missingChipNotice": {
+      "replyFormat": "Este prompt no tiene el chip <strong>Formato de respuesta</strong>. Puede que la IA responda de una forma que el juego no pueda leer.",
+      "itemEffects": "Este prompt no tiene el chip <strong>Efectos de objetos</strong>. Puede que la IA cuente dos veces los cambios de estadísticas de un objeto.",
+      "skillEffects": "Este prompt no tiene el chip <strong>Efectos de habilidades</strong>. Puede que la IA cuente dos veces los cambios de estadísticas de una habilidad.",
+      "skills": "Este prompt no tiene el chip <strong>Habilidades</strong>. La IA no sabrá qué habilidades puede indicar.",
+      "add": "Agregar {{label}}"
+    },
     "readOnly": {
       "mark": "Solo lectura",
       "label": "Solo lectura",
@@ -2870,8 +2903,6 @@
     "other": "Otros",
     "editor": {
       "help": "Ayuda",
-      "descriptionSummary": "Resumen de descripción",
-      "descriptionBridge": "Puente de descripción",
       "imageTags": "Etiquetas de imagen"
     },
     "groups": {
@@ -3100,8 +3131,6 @@
     "dictionaries": "Diccionarios",
     "avatars": "Avatares",
     "statTemplates": "Plantillas de estadísticas",
-    "mascotImages": "Imágenes de la mascota",
-    "imageNumbered": "Imagen {{number, number}}",
     "localModels": "Modelos locales",
     "settings": "Configuración e inicio de sesión",
     "modelFolder": "Carpeta de modelos",
@@ -3480,7 +3509,8 @@
     "moveCheckSuggest": "Se envía después de la narración. Después sigue “Cambio de lugar: narración”, a menos que la respuesta sea no.",
     "narratedMove": "Se envía después de “Cambio de lugar: comprobación”, a menos que su respuesta sea no. El movimiento se aplica antes del resto del turno.",
     "locationSuggest": "Se envía después de “Cambio de lugar: comprobación”, a menos que su respuesta sea no. Se ofrece el movimiento y tú eliges si lo tomas.",
-    "entityLocation": "Se envía una vez con la solicitud de lugar, por cada entidad que puede seguirte. Este ejemplo es {{name}}."
+    "entityLocation": "Se envía una vez con la solicitud de lugar, por cada entidad que puede seguirte. Este ejemplo es {{name}}.",
+    "entityLocationLive": "Se envía una vez con la solicitud de lugar, por cada entidad que puede seguirte."
   },
   "crashReport": {
     "stoppedWorking": "Formamorph dejó de funcionar."
@@ -3524,6 +3554,9 @@
   },
   "dictionaryTree": {
     "untitled": "Sin título"
+  },
+  "downloadRetry": {
+    "tryingAgain": "La descarga se detuvo. Intentando de nuevo…"
   },
   "fetchCatalogContent": {
     "stalled": "La descarga se detuvo. No llegaron datos durante {{seconds, number}} segundos. Intenta de nuevo.",
@@ -3623,15 +3656,15 @@
     "failedDiskFull": "Falló la copia automática de tus datos porque el disco está lleno.",
     "failedNoAccess": "Falló la copia automática de tus datos porque la app no puede guardar en la carpeta de copias de seguridad.",
     "failedDelete": "No se pudo eliminar una copia automática antigua. Tu copia más reciente está a salvo.",
-    "failedSkipped_one": "La copia automática no pudo leer {{count, number}} elemento y lo dejó fuera.",
-    "failedSkipped_many": "La copia automática no pudo leer {{count, number}} elementos y los dejó fuera.",
-    "failedSkipped_other": "La copia automática no pudo leer {{count, number}} elementos y los dejó fuera."
+    "failedSkipped_one": "La copia automática dejó fuera {{count, number}} elemento que la app no pudo respaldar.",
+    "failedSkipped_many": "La copia automática dejó fuera {{count, number}} elementos que la app no pudo respaldar.",
+    "failedSkipped_other": "La copia automática dejó fuera {{count, number}} elementos que la app no pudo respaldar."
   },
   "backup": {
     "notJson": "No es un archivo JSON válido.",
     "notBackup": "Este archivo no es una copia de seguridad de Formamorph.",
     "damaged": "Este archivo de copia de seguridad está dañado o incompleto.",
-    "nothingRead": "La app no puede leer ninguno de los elementos que seleccionaste.",
+    "nothingRead": "La app no puede respaldar ninguno de los elementos que seleccionaste.",
     "categories": {
       "worlds": "Mundos",
       "saves": "Partidas guardadas",
@@ -3717,8 +3750,10 @@
   "blueprintChips": {
     "removedByPasteOne": "Los chips de plantilla solo van en el texto de rasgos del mundo y en los valores de plantilla y de copia. Al pegar se perdió uno.",
     "removedByPaste": "Los chips de plantilla solo van en el texto de rasgos del mundo y en los valores de plantilla y de copia. Al pegar se perdieron {{lost, number}}.",
-    "removedByImportOne": "Los chips de plantilla solo van en el texto de rasgos del mundo y en los valores de plantilla y de copia. Al importar se perdió uno.",
-    "removedByImport": "Los chips de plantilla solo van en el texto de rasgos del mundo y en los valores de plantilla y de copia. Al importar se perdieron {{lost, number}}."
+    "removedFromNewContentOne": "Formamorph quitó un chip de plantilla del contenido nuevo. Los chips de plantilla solo funcionan en el texto de rasgos del mundo y en los valores de plantilla y de copia.",
+    "removedFromNewContent_one": "Formamorph quitó {{count, number}} chip de plantilla del contenido nuevo. Los chips de plantilla solo funcionan en el texto de rasgos del mundo y en los valores de plantilla y de copia.",
+    "removedFromNewContent_many": "Formamorph quitó {{count, number}} de chips de plantilla del contenido nuevo. Los chips de plantilla solo funcionan en el texto de rasgos del mundo y en los valores de plantilla y de copia.",
+    "removedFromNewContent_other": "Formamorph quitó {{count, number}} chips de plantilla del contenido nuevo. Los chips de plantilla solo funcionan en el texto de rasgos del mundo y en los valores de plantilla y de copia."
   },
   "localModels": {
     "tiers": {
@@ -3830,7 +3865,14 @@
       "entry": "entrada",
       "location": "lugar",
       "parameter": "parámetro",
-      "slot": "ranura"
+      "slot": "ranura",
+      "worldOption": "opción del mundo",
+      "currency": "moneda",
+      "effect": "efecto",
+      "item": "objeto",
+      "skill": "habilidad",
+      "body": "cuerpo",
+      "equipSlot": "ranura"
     },
     "scoped": {
       "global": {
@@ -3860,6 +3902,41 @@
       "weeks": "{{amount}} por semana de la historia"
     },
     "noOwners": "Sin dueños",
+    "sameName": {
+      "stat_one": "{{count, number}} estadística",
+      "stat_other": "{{count, number}} estadísticas",
+      "trait_one": "{{count, number}} rasgo",
+      "trait_other": "{{count, number}} rasgos",
+      "placeholder_one": "{{count, number}} marcador",
+      "placeholder_other": "{{count, number}} marcadores",
+      "entity_one": "{{count, number}} entidad",
+      "entity_other": "{{count, number}} entidades",
+      "dictionary_one": "{{count, number}} diccionario",
+      "dictionary_other": "{{count, number}} diccionarios",
+      "entry_one": "{{count, number}} entrada",
+      "entry_other": "{{count, number}} entradas",
+      "location_one": "{{count, number}} lugar",
+      "location_other": "{{count, number}} lugares",
+      "worldOption_one": "{{count, number}} opción del mundo",
+      "worldOption_other": "{{count, number}} opciones del mundo",
+      "currency_one": "{{count, number}} moneda",
+      "currency_other": "{{count, number}} monedas",
+      "effect_one": "{{count, number}} efecto",
+      "effect_many": "{{count, number}} efectos",
+      "effect_other": "{{count, number}} efectos",
+      "item_one": "{{count, number}} objeto",
+      "item_many": "{{count, number}} objetos",
+      "item_other": "{{count, number}} objetos",
+      "skill_one": "{{count, number}} habilidad",
+      "skill_many": "{{count, number}} habilidades",
+      "skill_other": "{{count, number}} habilidades",
+      "body_one": "{{count, number}} cuerpo",
+      "body_many": "{{count, number}} cuerpos",
+      "body_other": "{{count, number}} cuerpos",
+      "equipSlot_one": "{{count, number}} ranura",
+      "equipSlot_many": "{{count, number}} ranuras",
+      "equipSlot_other": "{{count, number}} ranuras"
+    },
     "rows": {
       "type": "Tipo",
       "range": "Rango",
@@ -3882,7 +3959,34 @@
       "present": "Presentes",
       "stat": "Estadística",
       "canPlay": "Se puede jugar",
-      "triggerKeywords": "Palabras clave de activación"
+      "triggerKeywords": "Palabras clave de activación",
+      "sameName": "Mismo nombre",
+      "default": "Predeterminado",
+      "step": "Paso",
+      "shownToPlayer": "Visible para el jugador",
+      "changeableDuringPlay": "Se puede cambiar durante la partida",
+      "items": "Objetos",
+      "duration": "Duración",
+      "whenAppliedAgain": "Al aplicarse de nuevo",
+      "separateBySource": "Separar por origen",
+      "tags": "Etiquetas",
+      "hidden": "Oculto",
+      "comesFrom": "Proviene de",
+      "value": "Valor",
+      "slots": "Ranuras",
+      "bodies": "Cuerpos",
+      "itemsThatFit": "Objetos que caben",
+      "uses": "Usos",
+      "whenEmpty": "Al agotarse",
+      "state": "Estado",
+      "stackable": "Apilable",
+      "bound": "Vinculado",
+      "target": "Objetivo",
+      "cost": "Coste",
+      "cooldown": "Enfriamiento",
+      "where": "Dónde",
+      "successChance": "Probabilidad de éxito",
+      "results": "Resultados"
     },
     "aiOnly": "Solo la IA",
     "aiAndPlayer": "La IA y el jugador",
@@ -3901,7 +4005,71 @@
     "statScoped": "{{name}} ({{kind}})",
     "libraryPersonaNote": "Con una persona de la biblioteca, lee la persona personalizada mediante entities[...]",
     "ownerEmpty": "Vacío en el script de una estadística global. Lo que se escriba a través de él se ignora.",
-    "declaredOnLine": "Declarado en la línea {{line}}"
+    "declaredOnLine": "Declarado en la línea {{line}}",
+    "no": "No",
+    "optionTypes": {
+      "choice": "Opción",
+      "boolean": "Activado o desactivado",
+      "number": "Número"
+    },
+    "currencyTypes": {
+      "stat": "Estadística",
+      "items": "Objetos",
+      "name": "Solo el nombre"
+    },
+    "durations": {
+      "instant": "Instantáneo"
+    },
+    "stackModes": {
+      "extend": "Extender",
+      "stack": "Acumular",
+      "stackUpTo_one": "Acumular, hasta {{count, number}} copia",
+      "stackUpTo_many": "Acumular, hasta {{count, number}} copias",
+      "stackUpTo_other": "Acumular, hasta {{count, number}} copias"
+    },
+    "sources": {
+      "item": "Objeto {{name}}",
+      "skill": "Habilidad {{name}}",
+      "trait": "Rasgo {{name}}",
+      "traitOf": "Rasgo {{name}} de {{owner}}",
+      "deletedTraitOf": "Rasgo eliminado de {{owner}}",
+      "effect": "Efecto {{name}}",
+      "entity": "Entidad {{name}}",
+      "location": "Lugar {{name}}",
+      "you": "Tú",
+      "world": "Mundo",
+      "unnamedValue": "Valor {{number}}",
+      "withOption": "{{holder}} (Opción del mundo {{name}}: {{value}})"
+    },
+    "bodyChange": "Cuerpo {{name}}",
+    "noBody": "Sin cuerpo",
+    "results": {
+      "scaled": "{{result}}, escalado",
+      "removeEffect": "Quitar el Efecto {{name}}",
+      "removeTag": "Quitar todos los Efectos con la etiqueta “{{tag}}”",
+      "onUser": "Sobre el usuario: {{result}}"
+    },
+    "slotModes": {
+      "either": "Cualquiera de {{names}}",
+      "all": "Todas: {{names}}"
+    },
+    "whenEmpty": {
+      "becomes": "Se convierte en {{name}}",
+      "changesState": "Cambia el estado a {{state}}"
+    },
+    "timedChange": "{{when}}: {{change}}",
+    "skillTargets": {
+      "self": "El usuario",
+      "one": "Una entidad",
+      "allies": "Todos los aliados",
+      "enemies": "Todos los enemigos",
+      "everyone": "Todas las entidades aquí"
+    },
+    "skillWheres": {
+      "combat": "Combate",
+      "outOfCombat": "Fuera de combate"
+    },
+    "slotCapacity": "{{name}} ×{{capacity, number}}"
   },
   "importReport": {
     "outletEntries": "entradas outlet",
@@ -5535,6 +5703,8 @@
       "playerAction": "Acción del jugador",
       "narration": "Narración",
       "subject": "Sujeto",
+      "subjectDetails": "Detalles del sujeto",
+      "subjectDescription": "Descripción",
       "time": "Hora",
       "weather": "Clima",
       "inFrame": "En cuadro",
@@ -5542,7 +5712,25 @@
       "laterMaterial": "Material posterior",
       "moveOptions": "Opciones de movimiento",
       "moveState": "Estado de movimiento",
-      "language": "Idioma"
+      "language": "Idioma",
+      "replyFormat": "Formato de respuesta",
+      "itemEffects": "Efectos de objetos",
+      "skillEffects": "Efectos de habilidades",
+      "equipmentSlots": "Ranuras de equipo",
+      "skills": "Habilidades",
+      "turnPlan": "Plan del turno",
+      "listedActions": "Acciones listadas",
+      "heldEffects": "Efectos activos",
+      "item": "Objeto",
+      "recap": "Recapitulación",
+      "lastNarration": "Última narración",
+      "characterIdentity": "Identidad del personaje",
+      "characterStats": "Estadísticas del personaje",
+      "characterDiary": "Diario del personaje",
+      "characterStance": "Postura del personaje",
+      "directorScene": "Escena",
+      "intentions": "Intenciones",
+      "othersPresent": "Otros presentes"
     },
     "rows": {
       "statDetail": "Detalle de estadísticas",
@@ -5564,7 +5752,7 @@
       "parent": "Superior",
       "parentHelp": "Envía el lugar que lo contiene, o nada en el nivel superior",
       "reachable": "Alcanzables",
-      "reachableHelp": "Envía el lugar que lo contiene y sus vecinos",
+      "reachableHelp": "Envía los lugares a un paso de distancia, sin los sublugares",
       "destinations": "Destinos",
       "destinationsHelp_one": "Envía cada lugar al que la historia puede mover al jugador, hasta {{count, number}} paso de distancia, con los lugares del camino",
       "destinationsHelp_many": "Envía cada lugar al que la historia puede mover al jugador, hasta {{count, number}} pasos de distancia, con los lugares del camino",
@@ -5578,7 +5766,7 @@
       "inSub": "En sub",
       "inSubHelp": "Envía las entidades de los sublugares directos",
       "reachable": "Alcanzables",
-      "reachableHelp": "Envía las entidades del lugar que lo contiene y de sus vecinos",
+      "reachableHelp": "Envía las entidades de los lugares cercanos, sin los sublugares",
       "known": "Conocidas",
       "knownHelp": "Envía los resúmenes de las entidades cuyo Conocido en abarca este lugar",
       "inScene": "En escena",
@@ -6074,6 +6262,7 @@
     "noEffect": "No existe el efecto {{id}}",
     "started": "{{name}} empezó",
     "ended": "{{name}} terminó",
+    "tooWeak": "{{name}} era demasiado débil para aplicarse",
     "change": "{{stat}} {{amount}}",
     "named": "{{name}}: {{change}}"
   },
@@ -6128,12 +6317,17 @@
       "statupdates": "Cambios de estadísticas",
       "itempick": "Selección de objetos",
       "inventory": "Actualizaciones de inventario",
+      "itemdescription": "Descripciones de objetos",
       "location": "Cambio de lugar: acción",
       "movecheck": "Cambio de lugar: comprobación",
       "narratedmove": "Cambio de lugar: narración",
       "entitylocation": "Cambio de lugar de entidades",
       "summary": "Resúmenes",
       "milestone": "Selección de hitos",
+      "descriptionSummary": "Resumen para la IA",
+      "playerDescription": "Descripción para el jugador",
+      "aiDescription": "Descripción para la IA",
+      "descriptionBridge": "Puente de descripción",
       "timepassed": "Reloj",
       "timeopening": "Comienzo",
       "weather": "Clima",
@@ -6152,6 +6346,7 @@
       "statupdates": "Lee lo que pasó y registra qué estadísticas cambiaron",
       "itempick": "Nombra los objetos y el dinero que cambiaron en este turno. Si no hay ninguno, “Actualizaciones de inventario” no se envía.",
       "inventory": "Lee lo que pasó y registra quién ganó, perdió, movió, usó o encontró un objeto",
+      "itemdescription": "Escribe una descripción de una frase para cada objeto nuevo que añade la historia",
       "location": "Decide si tu acción te lleva a un lugar nuevo",
       "movecheck": "Decide si la narración te sacó de tu lugar. Si no, “Cambio de lugar: narración” no se envía.",
       "narratedmove": "Decide en qué lugar te deja la narración",
@@ -6393,7 +6588,9 @@
     "noEffect": "{{label}}: no existe el efecto {{effect}}"
   },
   "traitMoveReaders": {
-    "entityTrait": "{{trait}} de {{entity}}"
+    "entityTrait": "{{trait}} de {{entity}}",
+    "image": "imagen {{number}} de {{owner}}",
+    "mapImage": "{{map}}, imagen {{number}}"
   },
   "traitRuntime": {
     "switchLog": {
@@ -6646,6 +6843,10 @@
   "useLibraryLinking": {
     "couldNotReadUpdatedImages": "No se pudieron leer las imágenes actualizadas.",
     "couldNotReadAvatarLibrary": "No se pudo leer tu biblioteca de avatares.",
+    "placedOneAvatar": "Un avatar de tu biblioteca ahora forma parte de este mundo, así que otros jugadores pueden verlo.",
+    "placedAvatars_one": "{{count, number}} avatares de tu biblioteca ahora forman parte de este mundo, así que otros jugadores pueden verlos.",
+    "placedAvatars_many": "{{count, number}} avatares de tu biblioteca ahora forman parte de este mundo, así que otros jugadores pueden verlos.",
+    "placedAvatars_other": "{{count, number}} avatares de tu biblioteca ahora forman parte de este mundo, así que otros jugadores pueden verlos.",
     "updatedOneCopy": "Formamorph actualizó una copia vinculada desde tu biblioteca.",
     "updatedCopies_one": "Formamorph actualizó {{count, number}} copias vinculadas desde tu biblioteca.",
     "updatedCopies_many": "Formamorph actualizó {{count, number}} copias vinculadas desde tu biblioteca.",
@@ -6971,7 +7172,10 @@
       "recall": "Mensaje de recuerdo",
       "direction": "Mensaje de dirección",
       "actionList": "Mensaje desde el último turno",
-      "effects": "Mensaje de efectos"
+      "effects": "Mensaje de efectos",
+      "skills": "Mensaje de habilidades",
+      "inlinePlan": "Mensaje del plan en línea",
+      "turnPlan": "Mensaje del plan del turno"
     },
     "contextLabels": {
       "condensed": "Recapitulación de memoria",
@@ -6980,14 +7184,9 @@
       "pastAction": "Acción anterior",
       "pastNarration": "Narración anterior",
       "action": "Tu acción",
-      "modeDirective": "Directiva de modo",
       "turnPlan": "Plan del turno",
       "narration": "Narración",
-      "characterBrief": "Ficha del personaje",
-      "diaryBrief": "Ficha del diario",
-      "intents": "Intenciones",
       "sceneCast": "Elenco de la escena",
-      "replyFormat": "Formato de respuesta",
       "placeholder": "Marcador",
       "listedActions": "Desde el último turno",
       "heldEffects": "Tus efectos"
@@ -6999,14 +7198,9 @@
       "pastAction": "Tu acción en un turno reciente",
       "pastNarration": "La narración que le respondió, palabra por palabra",
       "action": "Tu acción, tal como la escribiste",
-      "modeDirective": "La instrucción que agrega tu modo de pensamiento",
       "turnPlan": "El plan que recibió este turno antes de escribirse",
       "narration": "La narración que produjo este turno",
-      "characterBrief": "Quién es este personaje, qué recuerda y dónde lo dejó la escena",
-      "diaryBrief": "Quién escribe y sobre qué turno escribe",
-      "intents": "Lo que cada personaje dijo que quiere en este turno",
       "sceneCast": "Quién aparece en esta imagen",
-      "replyFormat": "Las líneas de respuesta de las que se lee la respuesta",
       "placeholder": "Un marcador del mundo, tal como lo lee esta partida",
       "listedActions": "Lo que hiciste fuera del cuadro de acción desde tu último turno",
       "heldEffects": "Los efectos que tiene tu persona en este momento"

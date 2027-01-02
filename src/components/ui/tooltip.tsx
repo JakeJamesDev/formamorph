@@ -22,6 +22,18 @@ function cancelHoverOpenWhileHeld(next: boolean, details: TooltipPrimitive.Root.
   return true
 }
 
+/** Cancels a close that comes from another control's blur. Triggers share a root, and a focused button that
+ *  turns off blurs while the pointer holds a different tip open. Returns whether it canceled. */
+function cancelCloseFromOtherBlur(next: boolean, details: TooltipPrimitive.Root.ChangeEventDetails) {
+  if (next || details.reason !== "trigger-focus" || isOpenTipTrigger(details.event.target)) return false
+  details.cancel()
+  return true
+}
+
+/** Whether a root must drop this change. */
+const cancelOpenChange = (next: boolean, details: TooltipPrimitive.Root.ChangeEventDetails) =>
+  cancelHoverOpenWhileHeld(next, details) || cancelCloseFromOtherBlur(next, details)
+
 /** Capture on window: scroll does not bubble, and a call site that stops a press must not hide it. */
 const WINDOW_LISTENER = { capture: true, passive: true }
 
@@ -83,7 +95,7 @@ function TooltipProvider({ children }: { children: React.ReactNode }) {
   return (
     <TooltipPrimitive.Provider delay={tooltipOpenDelay()} timeout={TOOLTIP_DELAY_MS}>
       {children}
-      <TooltipPrimitive.Root handle={tipHandle} onOpenChange={cancelHoverOpenWhileHeld}>
+      <TooltipPrimitive.Root handle={tipHandle} onOpenChange={cancelOpenChange}>
         {({ payload }) => payload && (
           <TooltipPrimitive.Portal>
             <TooltipPositioner side={payload.side} align={payload.align}>
@@ -96,8 +108,7 @@ function TooltipProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** The root for a hand-built tip. It closes on every event that closes a `Tip`, and opens nothing on
- *  hover while a pointer button is held. */
+/** The root for a hand-built tip. It closes on every event that closes a `Tip`, and drops the same changes. */
 function Tooltip<Payload = unknown>(
   { actionsRef, open, onOpenChange, ...props }: TooltipPrimitive.Root.Props<Payload>,
 ) {
@@ -111,7 +122,7 @@ function Tooltip<Payload = unknown>(
       actionsRef={actions}
       open={open}
       onOpenChange={(next, details) => {
-        if (cancelHoverOpenWhileHeld(next, details)) return
+        if (cancelOpenChange(next, details)) return
         onOpenChange?.(next, details)
         if (!details.isCanceled) openRef.current = next
       }}

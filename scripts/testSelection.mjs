@@ -92,9 +92,12 @@ export const GRAPH_COVERED = {
   'electron/profileMergeModels.test.mjs': 'reads only its own temp folder',
   'electron/samePath.test.mjs': 'reads only its own temp folder',
   'scripts/slowTestReporter.test.mjs': 'reads only its own temp folder',
+  'scripts/steamScan.mjs': 'reads only the folder its caller passes and its own rule files',
+  'scripts/steamScan.test.mjs': 'reads only its own temp folder',
+  'scripts/stripSeededWorlds.test.ts': 'reads only its own temp folder',
   'scripts/slowTestHistory.test.mjs': 'reads only its own temp folder',
-  'scripts/slowTestHistory.mjs': 'reads the timing cache in node_modules/.cache, which no source change alters',
-  'scripts/slowTestReporter.mjs': 'reads its timing cache in node_modules/.cache and git history, which no source change alters',
+  'scripts/slowTestHistory.mjs': 'reads the timing history in the git folder, which no source change alters',
+  'scripts/slowTestReporter.mjs': 'reads the timing history and git history, which no source change alters',
   'scripts/versionSiteImages.test.mjs': 'reads only its own temp folder',
   'electron/shellLanguage.cjs': 'reads the shell catalogs, which a path trigger covers, and the saved copy in the folder its caller passes',
   'electron/portableProfile.cjs': 'reads only the paths its caller passes',
@@ -188,6 +191,8 @@ export const GRAPH_COVERED = {
  * selects its importers.
  */
 export const PATH_TRIGGERS = {
+  'scripts/mutationCheck.mjs': ['scripts/mutationCheck.test.mjs'],
+  'scripts/mutationCheckPlugin.mjs': ['scripts/mutationCheck.test.mjs'],
   'docs/*.md': ['src/lib/docs/bundledDocsIndex.ts', 'src/lib/docs/docsCoverage.test.ts', 'src/lib/docs/bundledDocsIndex.test.ts', 'src/lib/codeGuideLinks.test.ts', 'scripts/buildWiki.test.mjs'],
   'src/index.css': ['src/lib/landingPulse.test.ts', 'electron/windowChrome.test.mjs'],
   'src/fonts.ts': ['src/fonts.test.ts'],
@@ -217,6 +222,7 @@ export const PATH_TRIGGERS = {
   'electron/{updater,winUpdate,launcherHandoff}.cjs': ['electron/updater.test.mjs'],
   'hosting/site/{hero-turn,hero,tour}.js': ['scripts/lib/heroTurn.mjs', 'landing/pageScripts.test.ts'],
   'hosting/site/shots/hero/layout.js': ['landing/pageScripts.test.ts'],
+  'hosting/steam/*/index.html': ['scripts/steamPolicies.test.mjs'],
   'src/lib/tts/g2p/cmudict.dict': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/arpabet.test.ts', 'src/lib/tts/textToPhonemes.test.ts', 'src/lib/tts/homographs.test.ts', 'src/lib/tts/homographs.wordTable.test.ts'],
   'src/lib/tts/g2p/*.onnx': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/g2pModel.test.ts'],
   'testing/g2p/pins.json': ['src/lib/tts/arpabet.test.ts'],
@@ -226,7 +232,8 @@ export const PATH_TRIGGERS = {
   'testing/baseline/world-question-control.json': ['testing/baseline/harness/world-question-control.ts', 'testing/baseline/harness/world-question-control.test.ts'],
   'src/lib/__parity__/*.json': ['src/lib/ownerTreeParity.test.ts'],
   'src/lib/formaquestion/__bodies__/*.json': ['src/lib/formaquestion/helpSession.parity.test.ts'],
-  'src/defaultworlds/drone.json': ['scripts/captureScenes.test.ts', 'src/lib/droneSkills.test.ts', 'src/lib/droneWorld.test.ts', 'testing/art-harness/artHarness.test.ts'],
+  'src/test/requestRecording/recorded.json': ['src/test/requestRecording/requestRecording.test.tsx'],
+  'src/defaultworlds/drone.json': ['scripts/captureScenes.test.ts', 'src/lib/droneSkills.test.ts', 'src/lib/droneWorld.test.ts', 'src/lib/statCodeRename.test.ts', 'testing/art-harness/artHarness.test.ts'],
   'src/components/setup/emberwatchCover.webp': ['src/components/setup/emberwatchCover.test.ts'],
   'src/defaultworlds/emberwatch.json': ['src/components/setup/emberwatchCover.test.ts', 'scripts/captureScenes.test.ts', 'src/lib/emberwatchWorld.test.ts', 'src/lib/emberwatchWorld.scripts.test.ts', 'src/views/GameViewer.emberwatchItems.test.tsx', 'src/components/game/GamePrompts.globalBlocks.test.ts', 'src/lib/testBench/rules.traitGateGrowth.test.ts', 'testing/baseline/harness/presenceCases.ts', 'testing/baseline/harness/presenceCases.test.ts'],
   'src/defaultworlds/slime.json': ['src/lib/slimeWorld.test.ts'],
@@ -276,7 +283,7 @@ export const PATH_TRIGGERS = {
   // The runner test loads this reporter by path through real vitest.
   'scripts/runOutcomeReporter.mjs': ['scripts/runTests.test.mjs'],
   // The rerun test starts the gate, its listing and its runner as child processes.
-  'scripts/{affectedTests,gateNote,rerunListing,runOutcomeReporter,runTests,slowTestHistory,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs', 'scripts/affectedTests.test.mjs'],
+  'scripts/{affectedTests,gateNote,rerunListing,runOutcomeReporter,runTests,slowTestHistory,slowTestReporter,suiteReference,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs', 'scripts/affectedTests.test.mjs'],
   // The --also test starts the gate as a child process, and it imports these too.
   'scripts/{narrowedRerun,testSelection}.mjs': ['scripts/affectedTests.test.mjs'],
   // The gate note test starts the lint gate as a child process.

@@ -13,14 +13,18 @@ import { useCorrectionContribution } from '@/lib/coref/useContributeAsk';
 import { buildPlayerViewEntities, type PlayerViewEntity } from '@/lib/formaquestion/playerView';
 import { visibleImages } from '@/lib/imageVisibility';
 import { inPlayWorldData } from '@/lib/inPlayWorld';
-import { shallowEqualRow, useKeepEqualMap } from '@/lib/keepEqualMap';
+import { pageTurnId } from '@/lib/actionAttachments';
+import { shallowEqualRow, useContentKeyed, useKeepEqualMap } from '@/lib/keepEqualMap';
 import { mediaOverrideReader, personaEntityId } from '@/lib/mediaOverrides';
 import { closedTurns } from '@/lib/memoryView';
 import { discoveredAsEntities } from '@/lib/runtimeCharacters';
+import { sceneRowsNow } from '@/lib/sceneEntities';
+import { latestTurnId } from '@/lib/scriptTells';
 import { usePresence } from '@/lib/usePresence';
 import { useCurrentGates } from '@/lib/useViewedGates';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { useAllEntities } from '@/lib/useAllEntities';
+import { useTurnParticipants } from '@/lib/useTurnParticipants';
 import { cardColors, MentionCardsProvider, mentionCardRows, pickListBase, type CardCorrection } from './MentionCards';
 
 const NO_CARD_ROWS: ReadonlyMap<string, PlayerViewEntity> = new Map();
@@ -69,7 +73,16 @@ export function MentionCardsHost({ children }: { children: ReactNode }) {
     () => inPlayWorldData({ entities: authoredEntities, locations: authoredLocations, connections: authoredConnections }, inPlay),
     [authoredEntities, authoredLocations, authoredConnections, inPlay],
   );
-  const savedVisible = useMemo(() => gameStates.slice(0, closedTurnCount).map((s) => s.visibleEntities), [gameStates, closedTurnCount]);
+  const allEntities = useAllEntities();
+  const participants = useTurnParticipants(allEntities);
+  // A history write that leaves the rows equal must not rebuild the cards.
+  const savedVisible = useContentKeyed(useMemo(
+    () => gameStates.slice(0, closedTurnCount).map((s, at) => sceneRowsNow(s.visibleEntities, pageTurnId(history, at + 1), participants)),
+    [gameStates, closedTurnCount, history, participants],
+  ));
+  const currentVisible = useContentKeyed(useMemo(
+    () => sceneRowsNow(visibleEntities, latestTurnId(history), participants), [visibleEntities, history, participants],
+  ));
   const currentLocationId = currentLocation?.id;
   const { cardRows, pickBase } = useMemo(() => {
     if (!settings.characterMentions) return { cardRows: NO_CARD_ROWS, pickBase: NO_PICK_IDS };
@@ -77,7 +90,7 @@ export function MentionCardsHost({ children }: { children: ReactNode }) {
       entities: buildPlayerViewEntities({
         world: mentionWorld,
         current: { discoveredEntities, entityPositions, genericStates, entityHides, uniqueStates, locationId: currentLocationId, metEntities: [...metEntities], strangerAliases },
-        savedVisible, currentVisible: visibleEntities, persona: persona?.entity ?? null, resolve: resolvePH, isEntityOn: inPlay.isEntityOn,
+        savedVisible, currentVisible, persona: persona?.entity ?? null, resolve: resolvePH, isEntityOn: inPlay.isEntityOn,
         gate: liveGate, media: mediaList, mediaOverrides: mentionMediaOverrides,
       }),
     };
@@ -89,7 +102,7 @@ export function MentionCardsHost({ children }: { children: ReactNode }) {
       pickBase: pickListBase(view, presenceById, metEntities),
     };
   }, [settings.characterMentions, mentionWorld, discoveredEntities, entityPositions, genericStates, entityHides, uniqueStates, currentLocationId, metEntities,
-    strangerAliases, savedVisible, visibleEntities, persona, resolvePH, inPlay, liveGate, mediaList, mentionMediaOverrides, presenceById, resolveEntityText]);
+    strangerAliases, savedVisible, currentVisible, persona, resolvePH, inPlay, liveGate, mediaList, mentionMediaOverrides, presenceById, resolveEntityText]);
   const steadyCardRows = useKeepEqualMap(cardRows, shallowEqualRow);
   const shownQuoteColors = useKeepEqualMap(useMemo(() => cardColors(quoteColors, steadyCardRows), [quoteColors, steadyCardRows]));
   useLayoutEffect(() => setPickBase(pickBase), [pickBase, setPickBase]);
@@ -98,7 +111,6 @@ export function MentionCardsHost({ children }: { children: ReactNode }) {
   // Corrections on, the turn's passage and every correction for it so far go to the review queue; the first
   // correction of an account never asked asks once (Q64).
   const contributeAccess = useContributeAccess();
-  const allEntities = useAllEntities();
   // The send reads the stores when it runs, so two corrections that land before a render both go.
   const sendTurnCorrections = useCallback((optedInAccount: string, turnId: string) => {
     const passage = turnNarration(playStore.get('fullMessageHistory'), turnId);

@@ -71,9 +71,13 @@ describe('buildStyledValues', () => {
     PROMPT_TEXT_KEYS.map((k) => [k, `## ${k}\nbody for ${k}`]),
   ) as PromptValues;
 
-  it('restyles every key', () => {
+  it('restyles every key but the helper prompts, which keep their text', () => {
     const labels = buildStyledValues(canonical, 'labels');
-    for (const k of PROMPT_TEXT_KEYS) expect(labels[k]).toContain(`${k.toUpperCase()}:`);
+    const helpers = ['itemDescriptionPrompt', 'itemDescriptionUserPrompt', 'descriptionSummaryPrompt', 'playerDescriptionPrompt', 'aiDescriptionPrompt'];
+    for (const k of PROMPT_TEXT_KEYS) {
+      if (helpers.includes(k)) expect(labels[k]).toBe(canonical[k]);
+      else expect(labels[k]).toContain(`${k.toUpperCase()}:`);
+    }
   });
 
   it('preserves every chip when restyling headers, and every affix that holds no heading', () => {

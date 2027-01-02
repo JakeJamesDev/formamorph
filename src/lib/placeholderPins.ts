@@ -864,7 +864,8 @@ const specFor = (kind: PinSourceKind): PinSourceSpec<PinSourceKind> =>
 
 /** The kinds a pin can be written on, strongest first — what the Add picker lists. */
 export const PIN_KINDS: ReadonlyArray<{ kind: PinSourceKind; label: string; empty: string }> =
-  KINDS_BY_RANK.map((kind) => ({ kind, label: specFor(kind).label, empty: specFor(kind).empty }));
+  // Getters: a chunk can evaluate this before the catalog starts, and the UI Language can change later.
+  KINDS_BY_RANK.map((kind) => ({ kind, get label() { return specFor(kind).label; }, get empty() { return specFor(kind).empty; } }));
 
 // ---- Pins on blueprints ----
 

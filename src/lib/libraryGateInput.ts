@@ -7,7 +7,7 @@ import type { Daypart, Entity, Placeholder, WorldWeather } from '@/types';
 
 const NO_WORLD: TraitWorld = { traits: [], traitGroups: [], entities: [], items: [], options: [] };
 
-/** The world a library entity's editor was opened from: what its links and requirements read. */
+/** The world a library entity's editor was opened from: what its links and Conditions read. */
 export type LibraryEditorWorld = TraitWorld & {
   placeholders: readonly Placeholder[];
   /** The world's Weather block and Default Time, which a weather or time Condition reads, as the World Editor reads them (Q31). */
@@ -17,7 +17,7 @@ export type LibraryEditorWorld = TraitWorld & {
 
 /**
  * What a library entity's rules read: its own traits and stats beside the world it was opened from. Standalone,
- * "playing as" itself resolves and an outward requirement reads by its stored name. Only the entity's own stats
+ * "playing as" itself resolves and an outward Condition reads by its stored name. Only the entity's own stats
  * are offered, so the world's stats stay out. An Opening Condition offers the entity's own Openings and reads none drawn.
  */
 export function libraryGateInput(entity: Entity, world: LibraryEditorWorld | null): GateInput {

@@ -1,6 +1,7 @@
 # Spec: Viewed Gates
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-25. Tickets 01–04, last landing e7fd3691a. Review: two gaps on past pages fixed before the close (f0a749c25), spec text corrected. 2 gaps deferred to the backlog. Gates on 2026-12-25: lint green; test red only in `src/App.screenFocus.shell.test.tsx`, which passed 3 of 3 runs alone.
 Spec session: viewed-gates — spec
 
 One module answers what the gates read for the turn on the page the player is viewing. Pictures, the Traits tab, the Skills list and the Location tab all ask it, so they agree with each other and with that turn.
@@ -54,11 +55,11 @@ Q8 comes from the review of this spec on 2026-12-24. An adversarial pass and a c
 - **D5.** The stat rows of the panels use the same stat gates as today's Traits tab. On a past page, the stat rows of a met or library character therefore follow that turn's gates.
 - **D6.** A script's picture still wins over the Visibility rules, and it already follows the viewed turn.
 - **D7.** The place of a past page is that turn's place, also when it is off now. The backdrop, the Sheltered flag, the weather mask and the ambient sound read it (Weather Q28). An ambience that a script set follows too: a past page reads that turn's override for its own place. The world's music stays live (ticket 04 question, 2026-12-25).
-- **D8.** A character who is listed on a past page but was off at that turn keeps the locks on their own rows, as today. The Conditions of others that read this character fail (Q2). The same holds for their own Skills: a Condition on a holder's own Skill reads that holder. Each such character is added alone, so no other row reads them (ticket 03 question, 2026-12-25).
+- **D8.** A character who is listed on a past page but was off at that turn keeps the locks on their own rows, as today. The Conditions of others that read this character fail (Q2). The same holds for their own Skills: a Condition on a holder's own Skill reads that holder. Each such character is added alone, so no other row reads them (ticket 03 question, 2026-12-25). Their traits stay out of the player's stat breakdown on that page (close review, 2026-12-25).
 - **D9.** The Enabled and Lock gates still read a switched-off stat by its value. Q1 is about pictures, and it brings them into line with trait gates and Skills.
 - **D10.** The Local Map of a past page still shows no characters (Local Map Q8). A place that the world no longer has cannot be shown, so that page reads the current place, as today.
 - **D11.** A location's lock line shows resolved names on every page, with today's pins. The latest page shows a raw chip today when a gate names something by a placeholder. One change to the shared lock line fixes both (ticket 04 question, 2026-12-25).
-- **D12.** A lock line or a Skill's reason line on a past page names a character who was off at that turn but is on today. Only the name is known: the Condition still fails (Q2). A character who is off at that turn and today keeps the wording of the latest page, "a missing entity" (ticket 03 finding, 2026-12-25).
+- **D12.** A lock line or a Skill's reason line on a past page names a character who was off at that turn but is on today. The line also names their traits and trait groups, and leaves out a Hidden trait, as the latest page does (close review, 2026-12-25). Only the words are known: the Condition still fails (Q2). A character who is off at that turn and today keeps the wording of the latest page, "a missing entity" (ticket 03 finding, 2026-12-25).
 
 ## User Stories
 
@@ -109,7 +110,7 @@ Q8 comes from the review of this spec on 2026-12-24. An adversarial pass and a c
 - The viewed state that the Avatar look uses gains the page's location and its met characters. The module reads the same state, so a page has one evaluation. The Avatar look and the ambient sound follow the page through it.
 - The switched-off stats of a page come from that evaluation. They cover the player, the world's entities, library characters and characters met in play. The separate past-page build of the stat gates is deleted. So is its shortcut that returns today's answer when no world stat has a gate.
 - The cast that the gates read on a past page is the one that was on at that turn (Q2). "On" means the same as on the latest page: a stranded character is left out. The cast that the panels list still comes from the In-Play World of the current turn, and D8 applies to it.
-- A line can name a character who is off or deleted today. The module supplies the names of the page's own cast, resolved with today's pins, as the Avatar look does. The Traits tab ticket adds them, and the Skills list uses the same ones.
+- A line can name a character who is off or deleted today. The module supplies the names of the page's own cast, resolved with today's pins, as the Avatar look does. The Traits tab ticket adds them, and the Skills list uses the same ones. A character who was off at that turn but is on today is known through a list of names that no gate reads (D12).
 - Every input that a gate can read is a required key of the state that the module takes. A caller that leaves one out fails the typecheck.
 - The evaluation goes through the gate memo that each mounted game already has. A past page adds its own entries, and it must not push out the live state's.
 - A world with no gates and no ruled pictures keeps its cheap path.
@@ -122,7 +123,8 @@ Q8 comes from the review of this spec on 2026-12-24. An adversarial pass and a c
 - **The Skills list** takes the trait world and the switched-off stats from the module. It still puts together its own play: cooldowns, grants, holders and who is present.
 - **The page's place** comes from the page's own In-Play World. The backdrop, the Sheltered flag, the weather mask, the ambient sound and the Location tab take it in one ticket.
 - **The Location tab** also takes the exits and locks from the page's In-Play World. The Local Map and the list below it read the same one.
-- **The stat breakdowns** build a smaller trait world to look up names. They can take the module's trait world if that removes code without a new render. This is the choice of the ticket.
+- **The stat breakdowns** build a smaller trait world to look up names. Ticket 02 left them on it, because the module's trait world would remove no code. A breakdown line for an owner who is off today takes its name from the page's world.
+- The Traits tab and the Skills list each add the listed characters who were off at that turn, one at a time (D8). Each builds its own list of today's owners.
 - The old entry points are deleted with their last reader. No pass-through stays behind.
 
 ### Order of work
@@ -158,7 +160,7 @@ Q8 comes from the review of this spec on 2026-12-24. An adversarial pass and a c
 - Two existing guards stay, and their present cases pass unchanged. The first ticket records the counts before its first change.
   - The count of panel renders per write gains writes for items, weather, a World Option and entity stats, and one run on a past page in a world with gates.
   - The count of gate evaluations for many readers of one state gains a past page. All readers of that page, the Avatar look included, share one evaluation, and the live state keeps its entry.
-- The gallery and backdrop tests that replace the gate read with a mock keep their paging cases. Their cases on Visibility rules move to the seam when the seam covers them.
+- The gallery and backdrop tests that replace the gate read with a mock keep their paging cases. Their cases on Visibility rules move to the seam when the seam covers them. The table of ticket 01 does not cover them fully, so they all stayed.
 - Prior art: the panel tests for Visibility rules, which already page back once, and the panel tests for stat gates.
 
 ## Out of Scope
@@ -168,7 +170,7 @@ Q8 comes from the review of this spec on 2026-12-24. An adversarial pass and a c
 - Mention cards that follow the page (Character Mentions Q46).
 - The gates of a turn while it lands, and those of a re-roll. The Turn Landing and the Turn Replay own them.
 - The Conditions that read a trait of a character met in play. They fail on every page today, and this spec does not change that.
-- The Conditions that read a stat of a character who is off. They read the character's stored value on every page, for pictures and for trait gates (found by ticket 01). A trait of that character fails instead. Triage this when the spec closes.
+- The Conditions that read a stat of a character who is off. They read the character's stored value on every page, for pictures and for trait gates (found by ticket 01). A trait of that character fails instead. Triaged on 2026-12-25: it stays as it was before this spec.
 - The gates before turn one. Setup Gates own them.
 - The Test Bench and World Doctor.
 - An editor warning for a picture ruled on a stat that has its own Enabled gate.
@@ -176,6 +178,9 @@ Q8 comes from the review of this spec on 2026-12-24. An adversarial pass and a c
 
 ## Further Notes
 
+- The full map window keeps the current place. A past page cannot open it from the Location tab.
+- A location's lock line resolves chips with the world's pins. It can differ from the Traits tab when a character's own Pin sets the name. Read from the source, not run.
+- The panel render guard failed once during ticket 03, and the error text was not kept. It passed 3 of 3 runs on 2026-12-25.
 - `GLOSSARY.md` holds the term **Viewed Gates**.
 - Community worlds were not checked. One with a picture ruled on a gated stat will look different after the first ticket (Q1).
 - The Game View Renders work set the render counts that Q6 protects. A ticket that moves the Traits tab reads that spec first.

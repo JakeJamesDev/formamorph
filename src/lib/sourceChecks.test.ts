@@ -3,7 +3,6 @@ import {
   applyRepair, blockingSources, linkedSourceCopies, missingSources, REPAIR_CHOICES, sourceBlockReason,
   type SourceCheckResults, type SourceCheckWorld,
 } from './sourceChecks';
-import type { LibrarySource } from './linkedContent';
 import type { Dictionary, Entity } from '@/types';
 
 const entity = (id: string, name: string, link?: Entity['link']): Entity =>
@@ -16,7 +15,6 @@ const book = (id: string, name: string, link?: Dictionary['link']): Dictionary =
 const world = (): SourceCheckWorld => ({
   entities: [entity('e1', 'Marsh Warden', { libraryId: 'lib-a', sourceId: 'src-a', sourceName: 'Marsh Warden' })],
   dictionaries: [book('d1', 'Fen Lore', { libraryId: 'lib-b', sourceId: 'src-b', sourceName: 'Fen Lore' })],
-  placeholders: [],
 });
 
 describe('linkedSourceCopies', () => {
@@ -127,43 +125,6 @@ describe('applyRepair', () => {
   it('lifts the block, because the repaired copy follows the removed source no longer', () => {
     const repaired = applyRepair(world(), 'e1', 'unlink');
     expect(blockingSources(linkedSourceCopies(repaired, ['src-a']), { 'src-a': 'not_found' })).toEqual([]);
-  });
-
-  it('relinks a Replace to the picked library item and takes its content', () => {
-    const source: LibrarySource = { id: 'lib-c', name: 'Fen Warden', revision: 'R9', owned: true, sourceId: 'src-c' };
-    const data = entity('other', 'Fen Warden', undefined);
-    const repaired = applyRepair(world(), 'e1', 'replace', { source, data });
-
-    expect(repaired.entities?.[0]).toMatchObject({
-      id: 'e1',
-      name: 'Fen Warden',
-      link: { libraryId: 'lib-c', sourceId: 'src-c', sourceName: 'Fen Warden', sourceRevision: 'R9' },
-    });
-  });
-
-  it("binds a Replace's owned trait requirements to the world, and its self \"playing as\" to the copy", () => {
-    const source: LibrarySource = { id: 'lib-c', name: 'Fen Warden', revision: 'R9', owned: true, sourceId: 'src-c' };
-    const data: Entity = {
-      id: 'other', name: 'Fen Warden',
-      traits: [{ id: 't-oath', name: 'Oath', modifiers: [], requires: [
-        { all: [{ kind: 'trait', id: 'elsewhere', name: 'Paladin' }] }, { all: [{ kind: 'playingAs', id: 'self', name: 'Fen Warden' }] },
-      ] }],
-    };
-    const repaired = applyRepair({ ...world(), traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }] }, 'e1', 'replace', { source, data });
-    expect(repaired.entities![0].traits![0].requires).toEqual([
-      { all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }, { all: [{ kind: 'playingAs', id: 'e1', name: 'Fen Warden' }] },
-    ]);
-  });
-
-  it('relinks a book Replace in the dictionaries', () => {
-    const source: LibrarySource = { id: 'lib-d', name: 'Marsh Lore', revision: 'R2', owned: true };
-    const repaired = applyRepair(world(), 'd1', 'replace', { source, data: book('other', 'Marsh Lore') });
-    expect(repaired.dictionaries?.[0]).toMatchObject({ id: 'd1', name: 'Marsh Lore', link: { libraryId: 'lib-d' } });
-  });
-
-  it('returns the same world when a Replace names no item', () => {
-    const before = world();
-    expect(applyRepair(before, 'e1', 'replace')).toBe(before);
   });
 
   it('returns the same world when no copy has that id', () => {

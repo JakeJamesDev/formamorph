@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
-import { HostRuleRows, SKILL_RULE_HOST } from '@/components/editor/ImageRuleCog';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
+import { HostRuleRequirements, SKILL_RULE_HOST } from '@/components/editor/ImageRuleCog';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { WorldInput, WorldTextarea } from '@/components/editor/WorldField';
 import { OptionSwitcher, ValueSlider } from '@/components/SettingsRows';
@@ -15,7 +15,7 @@ import { useEditorMode } from '@/lib/editorMode';
 import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
-import { SKILL_TARGETS, SKILL_WHERES, chanceField, skillChance, skillWhere, whereField } from '@/lib/skills';
+import { SKILL_TARGETS, SKILL_WHERES, chanceField, reachesManyTargets, skillChance, skillWhere, whereField } from '@/lib/skills';
 import { statCodeName } from '@/lib/statCodeNames';
 import { useRenameField } from '@/lib/useCodeRename';
 import { skillPanelTabsFor, skillTabForField, type SkillPanelTab } from '@/views/skillPanelTabs';
@@ -42,7 +42,7 @@ export const skillRequirementsInfo = (): string => i18n.t(($) => $.editor.skillM
 export const skillResultsInfo = (): string => i18n.t(($) => $.editor.skillManager.resultsInfo);
 /* eslint-enable react-refresh/only-export-components */
 
-const NO_ROWS: NonNullable<Skill['requires']> = [];
+const NO_REQUIREMENTS: NonNullable<Skill['requires']> = [];
 
 /** `skill` with the optional `field` replaced by `next`, which is empty when the field reads its default. */
 const withField = <K extends keyof Skill>(skill: Skill, field: K, next: Partial<Pick<Skill, K>>): Skill => {
@@ -116,12 +116,12 @@ const SkillUseFields = ({ skill, onChange }: { skill: Skill; onChange: (skill: S
         />
       </div>
       <div className="space-y-2">
-        <HostRuleRows
+        <HostRuleRequirements
           host={SKILL_RULE_HOST}
           label={t(($) => $.editor.skillManager.requirements)}
           info={skillRequirementsInfo()}
           emptyLabel={t(($) => $.editor.skillManager.alwaysUsable)}
-          rows={skill.requires ?? NO_ROWS}
+          requirements={skill.requires ?? NO_REQUIREMENTS}
           onChange={(requires) => onChange(withField(skill, 'requires', requires.length ? { requires } : {}))}
         />
       </div>
@@ -141,7 +141,9 @@ const SkillManager = ({ skill, tab, onTabChange, onOpenEffects, focusField }: {
   focusField?: FocusFieldHint | null;
 }) => {
   const { t } = useTranslation('editor');
-  const { skills, updateSkill: onChange, placeholders } = useGameData();
+  const skills = useAuthoredWorld('skills');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateSkill: onChange } = useWorldActions();
   const { advanced } = useEditorMode();
 
   // Before the reveal, which is a timer behind this render: the field it looks for has to be mounting by then.
@@ -205,7 +207,10 @@ const SkillManager = ({ skill, tab, onTabChange, onOpenEffects, focusField }: {
       <PanelTabContent value="results">
         <div className="space-y-2">
           <InfoLabel field={t(($) => $.editor.skillManager.results)} info={skillResultsInfo()} />
-          <SkillResultsField rows={skill.rows} onOpenEffects={onOpenEffects} onChange={(rows) => onChange({ ...skill, rows })} />
+          <SkillResultsField
+            rows={skill.rows} scaling={{ manyTargets: reachesManyTargets(skill.target) }} onOpenEffects={onOpenEffects}
+            onChange={(rows) => onChange({ ...skill, rows })}
+          />
         </div>
       </PanelTabContent>
 

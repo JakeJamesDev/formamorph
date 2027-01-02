@@ -1,8 +1,10 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAllSaveRecords, deleteSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
+import { beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
+import { failWritesWith } from '@/test/quotaAbort';
+import { getAllSaveRecords, deleteSaveRecord, putSaveRecord, STORE_NAME } from '@/components/modals/dbUtils';
 import { createGameViewStore } from '@/lib/gameViewState';
-import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
+import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
+import { createPlaythroughStore, emptyPlaythrough, NO_EARLY_GO, type PlaythroughState } from '@/lib/playthroughState';
 import type { PlayState, PlayWorld } from '@/lib/playReads';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import { openingBeforeOf, type FlattenSave } from '@/lib/saveCodec';
@@ -14,12 +16,18 @@ import WorldStorageService from '@/services/WorldStorageService';
 import { oneRoutine } from '@/test/routines';
 import { activeTraits } from '@/lib/traitRuntime';
 import { autosaveName } from '@/lib/autosave';
+import { parseTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage, Entity, GameLocation, GameState, PlayerStat, SaveRecord, Trait, World } from '@/types';
 import { crossWorldSaveWorld, libraryPersonaIn, playWorldOfStored } from './crossWorldLoad';
 import { createPlayContext, type PlayInputs } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
+import { stopCommandPreviewOver } from './narrationToolActions';
 import { createRunControl, newOpeningSession, type RunControl } from './runControl';
 import { saveActionsOver, type SaveActionsPort } from './saveActions';
+import { clockPanelOver } from './clockPanelActions';
+import { expectEnded, fillGame } from '@/test/viewLifetimeMap';
+import { NUMERIC_ENVELOPE_RECORD } from '@/test/saveFixtures/records';
+import { waitSoon } from '@/test/waitSoon';
 
 // A throw while the loaded state builds is a failed load; the flag makes the real build throw.
 const build = vi.hoisted(() => ({ fails: false }));
@@ -134,6 +142,12 @@ const setup = ({ autosave = { autosaveEnabled: true, autosaveSlots: 3 }, flatten
     clearWeatherChange: () => effects.push('clearWeatherChange'),
     cancelSceneImage: () => effects.push('cancelSceneImage'),
     abortPasses: () => effects.push('abortPasses'),
+    stopCommandPreview: () => effects.push('stopCommandPreview'),
+    resetReveal: () => {
+      effects.push('resetReveal');
+      setGameplayText('');
+    },
+    stopReadAloud: () => effects.push('stopReadAloud'),
     clearStatDeltas: () => effects.push('clearStatDeltas'),
     rebaseDots: () => {
       effects.push('rebaseDots');
@@ -209,27 +223,34 @@ describe('save actions', () => {
   });
 
   it('waits for outside actions to go idle, then saves the world as it stands', async () => {
-    const { actions, run, viewStore, port } = setup();
+    const { actions, run, viewStore, port, playStore } = setup();
     const release = run.outsideActions.hold();
     const saved = actions.save('Slot A');
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(await getAllSaveRecords()).toEqual([]);
+    // The script the save waits for moves the clock from 30.
+    playStore.set('gameTime', 45);
     release();
     expect(await saved).toBe(true);
     const [record] = await getAllSaveRecords();
+    expect(record.currentState?.gameTime).toBe(45);
     expect(record).toMatchObject({ name: 'Slot A', worldId: 'world-1', currentState: { worldName: 'Sedge Landing' } });
     expect(record.isAutosave).toBeFalsy();
     expect(viewStore.get('lastSaveName')).toBe('Slot A');
     expect(port.log).toHaveBeenCalledTimes(1);
   });
 
-  it('writes nothing when a loaded save clears the waiting actions', async () => {
-    const { actions, run } = setup();
-    run.outsideActions.hold();
+  it('records the state after the cleanup of a Stop that ends its wait', async () => {
+    const { actions, run, playStore } = setup();
+    const turn = new AbortController();
+    run.outsideActions.hold([turn.signal]);
     const saved = actions.save('Slot A');
-    run.outsideActions.clear();
-    expect(await saved).toBe(false);
-    expect(await getAllSaveRecords()).toEqual([]);
+    // The turn's Stop aborts first and puts its half turn back in the same block.
+    playStore.set('gameTime', 45);
+    turn.abort();
+    playStore.set('gameTime', 30);
+    expect(await saved).toBe(true);
+    expect((await getAllSaveRecords())[0].currentState?.gameTime).toBe(30);
   });
 
   it('overwrites the record the menu names', async () => {
@@ -270,6 +291,117 @@ describe('save actions', () => {
   });
 });
 
+/** A Script Landing holds the panel actions until its play ends, as the real one does. */
+const holdForPlay = (run: RunControl) => {
+  run.playController.current = new AbortController();
+  return run.outsideActions.hold([run.playController.current.signal]);
+};
+
+describe('work that waits when a save loads', () => {
+  beforeEach(async () => {
+    build.fails = false;
+    await storeWorld(otherWorld);
+    for (const record of await getAllSaveRecords()) await deleteSaveRecord(record.id);
+  });
+
+  const contentsOf = async (id: string) => {
+    const record = (await getAllSaveRecords()).find((r) => r.id === id);
+    return record && { turns: record.messageHistory?.map((m) => m.content), time: record.currentState?.gameTime, world: record.worldId };
+  };
+  const later = { turns: turns(3, 'later').map((m) => m.content), time: 99, world: 'world-1' };
+
+  it.each([['the open world', undefined], ['another world', 'world-2']])('writes a waiting save with the story of its press when a save of %s loads', async (_name, target) => {
+    const s = setup();
+    // The play context follows the swap, as the game's next render makes it.
+    s.port.swapWorld = (world) => {
+      const inputs = s.play.read();
+      s.set({ ...inputs, gameData: { ...inputs.gameData, worldId: world.id, worldOverview: world.worldOverview } } as unknown as PlayInputs);
+      return 0;
+    };
+    const id = await savedThenMoved(s);
+    s.port.log.mockClear();
+    holdForPlay(s.run);
+    const saving = s.actions.save('Slot B', { overwriteId: 'slot-b' });
+    expect(await s.actions.load(id, target)).toBe(true);
+    expect(await saving).toBe(true);
+    expect(await contentsOf('slot-b')).toEqual(later);
+    // Neither the Save box nor the log of the loaded game names it.
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot A');
+    expect(s.port.log).not.toHaveBeenCalled();
+  });
+
+  it('writes the story of its press when the load applies right as the wait ends', async () => {
+    const s = setup();
+    await savedThenMoved(s);
+    const release = s.run.outsideActions.hold();
+    const saving = s.actions.save('Slot B', { overwriteId: 'slot-b' });
+    release();
+    // The load's block, before the save hears that its wait ended.
+    s.playStore.set('fullMessageHistory', turns(1, 'loaded'));
+    s.run.outsideActions.clear();
+    s.viewStore.set('lastSaveName', 'Slot A');
+    expect(await saving).toBe(true);
+    expect(await contentsOf('slot-b')).toEqual(later);
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot A');
+  });
+
+  it('shows the toast when a waiting save fails to write, and leaves the loaded log alone', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    s.port.log.mockClear();
+    holdForPlay(s.run);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(failWritesWith(STORE_NAME, new Error('disk gone')));
+    const saving = s.actions.save('Slot B');
+    expect(await s.actions.load(id)).toBe(true);
+    expect(await saving).toBe(false);
+    logged.mockRestore();
+    expect(s.port.saveFailed).toHaveBeenCalledOnce();
+    expect(s.port.log).not.toHaveBeenCalled();
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot A');
+  });
+
+  it('writes the turn a waiting autosave captured', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    holdForPlay(s.run);
+    const saving = s.actions.autosave();
+    expect(await s.actions.load(id)).toBe(true);
+    expect(await saving).toBe(true);
+    const autosave = (await getAllSaveRecords()).find((r) => r.isAutosave)!;
+    expect(autosave.name).toBe(autosaveName(3));
+    expect(await contentsOf(autosave.id)).toEqual(later);
+  });
+
+  it('never runs a waiting panel action', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    holdForPlay(s.run);
+    const ran = vi.fn();
+    s.run.outsideActions.run(ran);
+    expect(await s.actions.load(id)).toBe(true);
+    expect(ran).not.toHaveBeenCalled();
+    expect(s.run.outsideActions.waiting()).toBe(false);
+  });
+
+  it('still runs the waiting panel actions, and saves what they left, after a load that fails', async () => {
+    const s = setup();
+    await savedThenMoved(s);
+    const release = holdForPlay(s.run);
+    s.run.outsideActions.run(() => { s.playStore.set('gameTime', 120); });
+    const saving = s.actions.save('Slot B', { overwriteId: 'slot-b' });
+    s.effects.length = 0;
+    expect(await s.actions.load('missing')).toBe(false);
+    // The story, its reveal and its voice go on.
+    expect(s.effects).toEqual([]);
+    expect(s.run.playController.current?.signal.aborted).toBe(false);
+    release();
+    expect(await saving).toBe(true);
+    expect(await contentsOf('slot-b')).toEqual({ ...later, time: 120 });
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot B');
+  });
+});
+
 describe('the load', () => {
   beforeEach(async () => {
     build.fails = false;
@@ -289,10 +421,64 @@ describe('the load', () => {
     expect(s.viewStore.get('saveLoads')).toBe(1);
     expect(ended).toEqual(expect.arrayContaining(['play', 'turn', 'landing', 'reroll', 'choicesReroll']));
     // The steps after the load follow the load's own promise.
-    await vi.waitFor(() => expect(s.effects).toEqual([
-      'clearWeatherChange', 'cancelSceneImage', 'abortPasses', 'endTurn dropped', 'clearStatDeltas', 'rebaseDots',
+    await waitSoon(() => expect(s.effects).toEqual([
+      'clearWeatherChange', 'cancelSceneImage', 'abortPasses', 'endTurn dropped', 'stopCommandPreview', 'resetReveal', 'stopReadAloud',
+      'clearStatDeltas', 'rebaseDots',
     ]));
     expect(s.setRolls).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the waiting panel actions right after the loaded state is in, before it aborts anything', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    const order: string[] = [];
+    const record = (name: string) => () => { order.push(name); };
+    const { outsideActions } = s.run;
+    const clear = outsideActions.clear.bind(outsideActions);
+    vi.spyOn(outsideActions, 'clear').mockImplementation(() => {
+      order.push(`clear at ${s.playStore.get('gameTime')}`);
+      clear();
+    });
+    for (const handle of [s.run.playController, s.run.abortController, s.run.landingController]) {
+      handle.current = new AbortController();
+      handle.current.signal.addEventListener('abort', record('abort'));
+    }
+    s.port.abortPasses = () => order.push('abort');
+    s.port.cancelSceneImage = () => order.push('abort');
+    expect(await s.actions.load(id)).toBe(true);
+    // The save's clock; the game stood at 99.
+    expect(order).toEqual(['clear at 30', 'abort', 'abort', 'abort', 'abort', 'abort']);
+  });
+
+  it("shows the save's narration after it stops the reveal, and drops the choices the old turn held", async () => {
+    const s = setup();
+    setGameplayText('The harbor wakes.');
+    s.playStore.set('choices', ['Board the boat']);
+    const id = await savedThenMoved(s);
+    setGameplayText('A half-shown line');
+    s.playStore.set('choices', []);
+    s.run.choicesHeld.current = true;
+    s.run.heldChoices.current = ['Old choice'];
+    expect(await s.actions.load(id)).toBe(true);
+    expect(getGameplayText()).toBe('The harbor wakes.');
+    expect(s.playStore.get('choices')).toEqual(['Board the boat']);
+    expect(s.run.choicesHeld.current).toBe(false);
+    expect(s.run.heldChoices.current).toBeNull();
+  });
+
+  it('stops a command preview with its quotes and its timer', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    const quotes = { begin: vi.fn(), update: vi.fn(), cancel: vi.fn() };
+    s.port.stopCommandPreview = () => stopCommandPreviewOver({ viewStore: s.viewStore, run: s.run, port: { quotes } as never }) as never;
+    s.run.commandTimer.current = setTimeout(() => {}, 0);
+    s.viewStore.set('commandPreview', true);
+    s.viewStore.set('commandChoices', { list: [], settled: false });
+    expect(await s.actions.load(id)).toBe(true);
+    expect(s.viewStore.get('commandPreview')).toBe(false);
+    expect(s.viewStore.get('commandChoices')).toBeNull();
+    expect(s.run.commandTimer.current).toBeNull();
+    expect(quotes.cancel).toHaveBeenCalledOnce();
   });
 
   it('takes the save\'s Playthrough Seed, and makes one for a save without it', async () => {
@@ -314,6 +500,12 @@ describe('the load', () => {
   // A failed load leaves the game as it was: the store, run control, the opening session, the passes, the world and the Save box.
   const failures: [string, string | undefined, (s: ReturnType<typeof setup>) => Promise<string>][] = [
     ['a missing record', undefined, async () => 'missing'],
+    ['a storage read that throws', undefined, async (s) => {
+      const id = await savedThenMoved(s);
+      const read = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(() => { throw new Error('no storage'); });
+      onTestFinished(() => read.mockRestore());
+      return id;
+    }],
     ['a decode failure', undefined, async () => {
       await putSaveRecord(brokenRecord);
       return brokenRecord.id;
@@ -330,6 +522,8 @@ describe('the load', () => {
     const id = await arrange(s);
     const { ended, heldAction } = busy(s.run);
     s.run.outsideActions.run(() => {});
+    // An earlier load still waits for the ids of its turns.
+    s.viewStore.set('idsPending', true);
     const before = { state: s.playStore.snapshot(), handles: handlesOf(s.run), saveBox: s.viewStore.get('lastSaveName') };
     expect(await s.actions.load(id, target)).toBe(false);
     const after = s.playStore.snapshot();
@@ -338,6 +532,7 @@ describe('the load', () => {
     expect(ended).toEqual([]);
     expect(s.viewStore.get('lastSaveName')).toBe(before.saveBox);
     expect(s.viewStore.get('saveLoads')).toBe(0);
+    expect(s.viewStore.get('idsPending')).toBe(true);
     expect(s.effects.filter((e) => !e.startsWith('toast') && e !== 'worldReadFailed')).toEqual([]);
     // A panel action queued before the load still waits.
     expect(s.run.outsideActions.waiting()).toBe(true);
@@ -557,11 +752,11 @@ describe('the steps after the load', () => {
     const s = setup({ rendered });
     const id = await savedThenMoved(s);
     const loading = s.actions.load(id);
-    await vi.waitFor(() => expect(wait.asked).toEqual([1]));
+    await waitSoon(() => expect(wait.asked).toEqual([1]));
     expect(steps.ran).toEqual([]);
     wait.resolve(true);
     expect(await loading).toBe(true);
-    await vi.waitFor(() => expect(steps.ran).toEqual(['settle', 'seed', 'rebaseDots']));
+    await waitSoon(() => expect(steps.ran).toEqual(['settle', 'seed', 'rebaseDots']));
   });
 
   it("runs only the later load's steps when a second load comes before the first one's render", async () => {
@@ -574,10 +769,10 @@ describe('the steps after the load', () => {
     const byName = new Map((await getAllSaveRecords()).map((record) => [record.name, record.id]));
     expect(await s.actions.load(byName.get('Fifty')!)).toBe(true);
     expect(await s.actions.load(byName.get('Seventy')!)).toBe(true);
-    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
+    await waitSoon(() => expect(resolvers).toHaveLength(2));
     // A fake port answers both; only the load the store now holds may run its steps.
     resolvers.forEach((resolve) => resolve(true));
-    await vi.waitFor(() => expect(steps.ran).toContain('rebaseDots'));
+    await waitSoon(() => expect(steps.ran).toContain('rebaseDots'));
     expect(steps.ran).toEqual(['settle', 'seed', 'rebaseDots']);
     expect(steps.settledStats).toEqual([[70]]);
   });
@@ -589,7 +784,7 @@ describe('the steps after the load', () => {
     const s = setup({ rendered });
     const id = await savedThenMoved(s);
     const loading = s.actions.load(id);
-    await vi.waitFor(() => expect(wait.asked).toEqual([1]));
+    await waitSoon(() => expect(wait.asked).toEqual([1]));
     expect(activeTraits(s.playStore.get('globalTraits'), s.playStore.get('disabledTraitIds')).map((t) => t.id)).toEqual([]);
     s.set({ ...s.play.read(), playWorld: { ...openWorld, traits: [sworn] } });
     wait.resolve(true);
@@ -610,13 +805,98 @@ describe('the steps after the load', () => {
     const id = await savedThenMoved(s);
     s.set({ ...s.play.read(), playWorld: { ...openWorld, traits: [sworn] } });
     const loading = s.actions.load(id);
-    await vi.waitFor(() => expect(steps.ran).toEqual(['settle']));
+    await waitSoon(() => expect(steps.ran).toEqual(['settle']));
     s.viewStore.set('saveLoads', (n) => n + 1);
     draft!.drop();
     expect(await loading).toBe(true);
     // The steps run after the load's promise; give the landing and what follows it time to run.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(steps.ran).toEqual(['settle']);
+  });
+
+  it('hold back the work that needs the turns\' ids from before the loaded turns are in until they end', async () => {
+    const { wait, rendered } = heldRender();
+    const s = setup({ rendered });
+    const id = await savedThenMoved(s);
+    const pendingAt: boolean[] = [];
+    s.playStore.subscribe(() => { pendingAt.push(s.viewStore.get('idsPending')); });
+    expect(await s.actions.load(id)).toBe(true);
+    expect(pendingAt.length).toBeGreaterThan(0);
+    expect(pendingAt).not.toContain(false);
+    wait.resolve(true);
+    await waitSoon(() => expect(s.viewStore.get('idsPending')).toBe(false));
+    expect(steps.ran).toEqual(['settle', 'seed', 'rebaseDots']);
+  });
+
+  it('hold the work back until the later load has its render, when a second load comes first', async () => {
+    const resolvers: ((rendered: boolean) => void)[] = [];
+    const s = setup({ rendered: () => new Promise<boolean>((resolve) => { resolvers.push(resolve); }) });
+    const id = await savedThenMoved(s);
+    expect(await s.actions.load(id)).toBe(true);
+    expect(await s.actions.load(id)).toBe(true);
+    await waitSoon(() => expect(resolvers).toHaveLength(2));
+    resolvers[0](false);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(s.viewStore.get('idsPending')).toBe(true);
+    resolvers[1](true);
+    await waitSoon(() => expect(s.viewStore.get('idsPending')).toBe(false));
+  });
+
+  const turnsNaming = (name: string): ChatMessage[] => [1, 2].flatMap(() => [
+    { role: 'user', content: 'I wait.' }, { role: 'assistant', content: JSON.stringify({ narration: 'Text.', entities: [name] }) },
+  ] as ChatMessage[]);
+  const idsAfter = async (load: (s: ReturnType<typeof setup>) => Promise<boolean>, options?: Setup) => {
+    const s = setup(options);
+    expect(await load(s)).toBe(true);
+    await waitSoon(() => expect(s.viewStore.get('idsPending')).toBe(false));
+    return s.playStore.get('fullMessageHistory').flatMap(({ role, content }) => (role === 'assistant' ? [parseTurnContent(content)?.characterIds] : []));
+  };
+
+  it.each([['this world', 'world-1', 'mira'], ['another world', 'world-2', 'far-mira']])('give the turns of a save of %s its own ids', async (_name, target, mirasId) => {
+    const farMira = { ...mira, id: 'far-mira', locations: ['dock'] };
+    await storeWorld({ ...otherWorld, entities: [farMira] } as unknown as World);
+    let render = () => {};
+    expect(await idsAfter(async (s) => {
+      // The play context follows the swap in the render that carries the load.
+      s.port.swapWorld = () => {
+        render = () => {
+          const inputs = s.play.read();
+          s.set({ ...inputs, playWorld: { ...inputs.playWorld, playEntities: [farMira] } });
+        };
+        return 0;
+      };
+      s.playStore.set('fullMessageHistory', turnsNaming('Mira'));
+      return s.actions.load(await savedThenMoved(s), target);
+    }, { rendered: async () => { render(); return true; } })).toEqual([{ Mira: mirasId }, { Mira: mirasId }]);
+  });
+
+  it('give the turns of a save from before v2.0 a map', async () => {
+    const id = NUMERIC_ENVELOPE_RECORD.id;
+    await putSaveRecord(NUMERIC_ENVELOPE_RECORD);
+    // The last turn keeps a name that matches nobody out of its map.
+    expect(await idsAfter((s) => s.actions.load(id))).toEqual([{ 'The User': null }, {}, {}]);
+  });
+
+  it('hold nothing back when the load fails after its state is in', async () => {
+    const s = setup();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    const id = await savedThenMoved(s);
+    s.port.abortPasses = () => { throw new Error('no abort'); };
+    expect(await s.actions.load(id)).toBe(false);
+    expect(s.playStore.get('gameTime')).toBe(30);
+    expect(s.viewStore.get('idsPending')).toBe(false);
+  });
+
+  it('hold nothing back for good when one of them throws', async () => {
+    const s = setup();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    s.port.rebaseDots = () => { throw new Error('no dots'); };
+    const id = await savedThenMoved(s);
+    expect(await s.actions.load(id)).toBe(true);
+    await waitSoon(() => expect(error).toHaveBeenCalledWith('The steps after a load failed:', expect.any(Error)));
+    await waitSoon(() => expect(s.viewStore.get('idsPending')).toBe(false));
   });
 
   it('stops when the game unmounts or a later load passes it, and the load still succeeds', async () => {
@@ -675,5 +955,56 @@ describe('the cross-world codec world', () => {
     // A rollback state that plays as Rook holds Crow's picks: Crow is not in that state's world.
     const saved = { ...emptyPlaythrough(), personaRef: asRook, ownedTraits: { crow: { chosen: ['tough'] } } } as never;
     expect(codec.ownerStatTraits?.(saved, asRook)('crow')).toEqual([]);
+  });
+});
+
+describe('view lifetimes at a load', () => {
+  beforeEach(async () => {
+    build.fails = false;
+    await storeWorld(otherWorld);
+    for (const record of await getAllSaveRecords()) await deleteSaveRecord(record.id);
+  });
+
+  it.each([
+    ['a cold load or the dev fixture', undefined], ['a menu load', 'world-1'], ['a cross-world load', 'world-2'],
+  ])('keeps the session and opens %s on the defaults and the save', async (_name, target) => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    s.port.stopCommandPreview = () => stopCommandPreviewOver({ viewStore: s.viewStore, run: s.run, port: { quotes: { cancel: () => {} } } as never }) as never;
+    const filled = fillGame(s.viewStore, s.run);
+
+    expect(await s.actions.load(id, target)).toBe(true);
+
+    // A save holds no picture index and no waiting image, so those stand at their defaults. The load writes the save's
+    // name, counts itself and waits for its turns' ids, and stopping the preview counts a command run.
+    expectEnded(s, filled, ['play', 'turn'], ['lastSaveName', 'saveLoads', 'idsPending', 'commandRun']);
+    expect(s.viewStore.get('lastSaveName')).toBe('Slot A');
+    expect(s.viewStore.get('saveLoads')).toBe(filled.view.saveLoads[1] + 1);
+    expect(s.run.commandRun.current).toBe((filled.handles.commandRun[1] as number) + 1);
+  });
+
+  const goOf = (s: ReturnType<typeof setup>) =>
+    clockPanelOver({ playStore: s.playStore, viewStore: s.viewStore, port: { reportWeather: () => {} }, play: s.play, run: s.run });
+
+  it('leaves the player in place when Go is pressed after a load into another world', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    s.viewStore.set('suggestedLocation', harbor);
+    expect(await s.actions.load(id, 'world-2')).toBe(true);
+    const before = s.playStore.get('currentLocation');
+
+    goOf(s).goToSuggestedLocation();
+
+    expect(s.playStore.get('currentLocation')).toBe(before);
+  });
+
+  it('keeps no Go taken before the load', async () => {
+    const s = setup();
+    const id = await savedThenMoved(s);
+    s.playStore.set('earlyGo', { pending: true, to: harbor });
+
+    expect(await s.actions.load(id)).toBe(true);
+
+    expect(s.playStore.get('earlyGo')).toEqual(NO_EARLY_GO);
   });
 });

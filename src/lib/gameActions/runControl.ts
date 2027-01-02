@@ -1,5 +1,8 @@
+import type { Named } from '@/lib/characterIds';
 import type { ActionSnapshot, ListedAction, SentActionMap } from '@/lib/actionList';
 import { NO_ENTITY_OFFER, type EntityMoveOffer } from '@/lib/entityFollowing';
+import type { CastNames } from '@/lib/castNames';
+import type { OldNames } from '@/lib/oldNames';
 import type { DirectorCastMember } from '@/lib/stagedPlanning';
 import type { DrawnOpening } from '@/lib/openings';
 import type { DictionaryDebug } from '@/lib/turnPipeline/narrationPrompt';
@@ -36,6 +39,15 @@ export interface OpeningSession {
 export const newOpeningSession = (): OpeningSession => ({
   drawn: null, shown: [], cue: null, startLocationId: null,
 });
+
+/** The names a dropped turn gave its characters, and the history that stands without it. */
+export interface ReplacedNames {
+  names: readonly Named[];
+  length: number;
+  lastTurnId?: string;
+  /** Aborted once another playthrough took this one's place. */
+  signal: AbortSignal;
+}
 
 /** A mutable handle that nothing renders. */
 export interface Handle<T> { current: T }
@@ -83,8 +95,8 @@ export interface RunControl {
   turnReasoning: Handle<{ text: string; ms: number }>;
   /** The turn's dictionary activation, which the narration request's capture carries. */
   pendingDictionaryDebug: Handle<DictionaryDebug | null>;
-  /** The scene list's inputs for this turn's narration: the planner cast, the prior narration, the hidden ids. */
-  sceneListContext: Handle<{ cast: DirectorCastMember[] | null; prior: string; hidden?: readonly string[] }>;
+  /** The scene list's inputs for this turn's narration: the planner cast, the prior narration, the hidden ids and the names. */
+  sceneListContext: Handle<{ cast: DirectorCastMember[] | null; prior: string; hidden?: readonly string[]; names?: CastNames; old?: OldNames }>;
   /** The running turn's id, stamped into its assistant message. */
   currentTurnId: Handle<string>;
   /** The slash-command preview's pending replay step. */
@@ -103,11 +115,19 @@ export interface RunControl {
   userTurnAdded: Handle<boolean>;
   /** The opening text the player last sent, which a regenerate of page one puts back in the box. */
   openingAction: Handle<string>;
+  /** The names a re-rolled turn gave, for the send that takes its place. */
+  replacedNames: Handle<ReplacedNames | null>;
+  /** By turn id, the replaced names that a re-rolled turn was read with. */
+  keptNames: Handle<Map<string, readonly Named[]>>;
   /** The playthrough's openings: a new game draws at seed, a loaded save on first need. */
   openingSession: Handle<OpeningSession>;
   /** The panel actions that wait while a Script Landing runs (Q6). */
   outsideActions: OutsideActions;
 }
+
+/** The play's end signal. Work captures it at its start and lands nothing after a loaded save replaced the play. */
+export const playSignalOf = (run: Pick<RunControl, 'playController'>): AbortSignal =>
+  (run.playController.current ??= new AbortController()).signal;
 
 export const createRunControl = (): RunControl => ({
   abortController: { current: null },
@@ -139,6 +159,8 @@ export const createRunControl = (): RunControl => ({
   tellTurn: { current: null },
   userTurnAdded: { current: false },
   openingAction: { current: '' },
+  replacedNames: { current: null },
+  keptNames: { current: new Map() },
   openingSession: { current: newOpeningSession() },
   outsideActions: createOutsideActions(),
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useGameDataOptional } from "@/contexts/GameDataContext";
+import { useAuthoredWorldOptional } from "@/contexts/authoredWorldStore";
 import { customPersonaEntity } from "./blueprints";
 import { readUserDefaultAvatar } from "./defaultAvatar";
 import { readLibraryNames } from "./useLibraryAvatars";
@@ -126,9 +126,8 @@ const readsLibrary = (pick: VrmPick | undefined) => pick?.kind === "default" || 
  * A world row (no owner) plays on each playable persona's Avatar. Undefined off a world.
  */
 export function useRowModels(owner: MorphOwner | undefined): RowModels | undefined {
-  const world = useGameDataOptional();
-  const overview = world?.worldOverview;
-  const entities = world?.entities;
+  const overview = useAuthoredWorldOptional("worldOverview");
+  const entities = useAuthoredWorldOptional("entities");
   const store = overview?.vrmStore;
   const isWorldRow = !owner;
   const picks = useMemo(

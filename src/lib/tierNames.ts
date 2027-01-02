@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { i18n } from '@/i18n/instance';
 import { API_BASE_URL } from '@/lib/apiBase';
+import { PATREON_OFFERS_ENABLED } from '@/lib/featureFlags';
 import { SUPPORTER_TIERS } from '@/lib/supporterFlair';
 import type { SupporterTier } from '@/types';
 
@@ -69,7 +70,7 @@ function publish(next: TierNames, nextPrices: TierPrices) {
 
 /** Ask the server once per session. A failed read keeps the cached names and is not retried. */
 export function loadTierNames(): Promise<void> {
-  if (requested) return Promise.resolve();
+  if (requested || !PATREON_OFFERS_ENABLED) return Promise.resolve();
   requested = true;
 
   return fetch(`${API_BASE_URL}/patreon/tier-names`)

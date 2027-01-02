@@ -111,6 +111,23 @@ export function editHelpPrompt(store: HelpPresetStore, id: string, key: HelpProm
 export const editHelpOptions = (store: HelpPresetStore, id: string, key: HelpRequestKey, change: Partial<HelpRequestOptions>): HelpPresetStore =>
   withCustom(store, id, (preset) => ({ ...preset, options: { ...preset.options, [key]: { ...preset.options[key], ...change } } }));
 
+/** Which option rows of a prompt hold their own value. */
+export type HelpOptionSwitches = { readonly [K in keyof HelpRequestOptions]: boolean };
+
+/** The switches the stored values ask for: a row is on while its value differs from the Default's. */
+export function helpOptionSwitches(key: HelpRequestKey, options: HelpRequestOptions): HelpOptionSwitches {
+  const defaults = DEFAULT_HELP_OPTIONS[key];
+  return {
+    temperature: options.temperature !== defaults.temperature,
+    repetitionPenalty: options.repetitionPenalty !== defaults.repetitionPenalty,
+    maxTokens: options.maxTokens !== defaults.maxTokens,
+  };
+}
+
+/** Returns one prompt's options in a custom preset to the defaults. */
+export const resetHelpOptions = (store: HelpPresetStore, id: string, key: HelpRequestKey): HelpPresetStore =>
+  editHelpOptions(store, id, key, DEFAULT_HELP_OPTIONS[key]);
+
 /** Returns one prompt of a custom preset to the default text. */
 export const resetHelpPrompt = (store: HelpPresetStore, id: string, key: HelpPromptKey): HelpPresetStore =>
   editHelpPrompt(store, id, key, DEFAULT_HELP_PROMPTS[key]);

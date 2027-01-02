@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { backupName } from '../../../electron/backupName.cjs';
 import { fakeBackupFolder as fakeFolder } from '@/test/fakeBackupFolder';
+import { waitSoon } from '@/test/waitSoon';
 import { DeleteFailure, createAutoBackup, type BackupFailure, type UnstoredMarks } from './autoBackup';
 
 const OWN = 'aaaaaaaaaaaa';
@@ -19,11 +20,12 @@ function launch(folder: ReturnType<typeof fakeFolder>, {
   probe = async () => ({ hasContent: hasData, skipped: hasData ? 0 : skipped, wiped: !hasData }),
   store = { failure: null } as { failure: BackupFailure | null; unstored?: UnstoredMarks | null },
   clock = { now: NOW },
+  build = async () => ({ wrote: hasData, skipped }),
 } = {}) {
   const toast = vi.fn();
   const autoBackup = createAutoBackup({
     target: folder.target,
-    build: async () => ({ wrote: hasData, skipped }),
+    build,
     probe,
     now: () => clock.now,
     failures: { read: () => store.failure, write: (failure) => { store.failure = failure; } },
@@ -101,6 +103,71 @@ describe('the startup backup', () => {
     expect(folder.names()).toEqual(old);
     expect(autoBackup.getState()).toMatchObject({ folder: 'C:\\Backups', failure: null });
     expect(autoBackup.getState().backups).toHaveLength(3);
+  });
+});
+
+describe('a backup the app died in', () => {
+  const MIN = 60 * 1000;
+  /** Launch at `time` with a backup that never settles, as when the window's process dies while it runs. */
+  const dieAt = async (time: number, folder: ReturnType<typeof fakeFolder>, store: { failure: BackupFailure | null }) => {
+    const build = vi.fn(() => new Promise<never>(() => {}));
+    void launch(folder, { store, clock: { now: time }, build }).autoBackup.start(2);
+    await waitSoon(() => expect(build).toHaveBeenCalledOnce());
+  };
+
+  it('is not started again by the reload, which shows what happened', async () => {
+    const folder = fakeFolder([]);
+    const store = { failure: null as BackupFailure | null };
+    await dieAt(NOW, folder, store);
+    const reload = launch(folder, { store, clock: { now: NOW + MIN } });
+    await reload.autoBackup.start(2);
+    expect(folder.names()).toEqual([]);
+    expect(reload.autoBackup.getState().failure).toMatchObject({ at: NOW, interrupted: 1 });
+    expect(reload.toast).not.toHaveBeenCalled();
+  });
+
+  it.each([['one that ends', true], ['one with nothing to write', false]])('leaves no failure behind %s', async (_label, wrote) => {
+    const store = { failure: null as BackupFailure | null };
+    const stored: (BackupFailure | null)[] = [];
+    const build = async () => {
+      stored.push(store.failure);
+      return { wrote, skipped: 0 };
+    };
+    await launch(fakeFolder([]), { store, build }).autoBackup.start(2);
+    expect(stored).toMatchObject([{ at: NOW, interrupted: 1 }]);
+    expect(store.failure).toBeNull();
+  });
+
+  it('is made by the first launch after the hour, which clears the failure', async () => {
+    const folder = fakeFolder([]);
+    const store = { failure: null as BackupFailure | null };
+    await dieAt(NOW, folder, store);
+    await launch(folder, { store, clock: { now: NOW + HOUR } }).autoBackup.start(2);
+    expect(folder.names()).toEqual([backupName(OWN, NOW + HOUR)]);
+    expect(store.failure).toBeNull();
+  });
+
+  it('waits twice as long after a second death in a row', async () => {
+    const folder = fakeFolder([]);
+    const store = { failure: null as BackupFailure | null };
+    await dieAt(NOW, folder, store);
+    await dieAt(NOW + HOUR, folder, store);
+    expect(store.failure).toMatchObject({ at: NOW + HOUR, interrupted: 2 });
+    await launch(folder, { store, clock: { now: NOW + 3 * HOUR - MIN } }).autoBackup.start(2);
+    expect(folder.names()).toEqual([]);
+    await launch(folder, { store, clock: { now: NOW + 3 * HOUR } }).autoBackup.start(2);
+    expect(folder.names()).toEqual([backupName(OWN, NOW + 3 * HOUR)]);
+  });
+
+  it('leaves the next real failure to be the first the player hears of', async () => {
+    const folder = fakeFolder([]);
+    const store = { failure: null as BackupFailure | null };
+    await dieAt(NOW, folder, store);
+    folder.problem.write = new Error('ENOSPC');
+    const next = launch(folder, { store, clock: { now: NOW + HOUR } });
+    await next.autoBackup.start(2);
+    expect(next.toast).toHaveBeenCalledExactlyOnceWith(folder.problem.write);
+    expect(store.failure).toEqual({ at: NOW + HOUR, message: 'ENOSPC' });
   });
 });
 
@@ -283,7 +350,7 @@ describe('a backup that skipped unreadable rows', () => {
     expect(folder.names()).toEqual([earlier, written].sort());
     expect(folder.marks).toEqual({ held: earlier, partials: [written], releaseDue: false });
     expect(toast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ count: 3 }));
-    expect(autoBackup.getState().failure).toEqual({ at: NOW, message: '3 rows could not be read', skipped: 3 });
+    expect(autoBackup.getState().failure).toEqual({ at: NOW, message: '3 rows could not be backed up', skipped: 3 });
   });
 
   it('holds nothing when no earlier backup exists, and is still reported', async () => {

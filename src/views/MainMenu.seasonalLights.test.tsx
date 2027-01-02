@@ -76,6 +76,6 @@ describe('the lights of the Christmas scene', () => {
     reduceMotion(true);
     await menuOnDecember18();
     expect(bulbs().length).toBeGreaterThan(10);
-    for (const bulb of bulbs()) expect(getComputedStyle(bulb).animationName).toBe('');
+    for (const bulb of bulbs()) expect(getComputedStyle(bulb).animationName).toBe('none');
   });
 });

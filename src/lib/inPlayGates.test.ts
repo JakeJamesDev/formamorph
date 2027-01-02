@@ -4,14 +4,14 @@ import { resolveInPlayWorld } from './inPlayWorld';
 import { setupAt } from '@/test/setupWorld';
 import { scoped } from './scope';
 import type { GateInput, GateStatSet } from './traitGates';
-import type { Entity, ItemInstance, StatRequirement, Trait, TraitGroup, TraitRequirement } from '@/types';
+import type { Entity, ItemInstance, StatCondition, Trait, TraitGroup, Condition } from '@/types';
 
 const T = (id: string): Trait => ({ id, name: id, modifiers: [] });
 const brave = T('brave');
 const watchful = T('watchful');
 const moods: TraitGroup = { id: 'moods', name: 'Moods', parentId: null };
 const noStats: GateStatSet = {};
-const gate = (...all: TraitRequirement[]): Entity['enabledWhen'] => [{ all }];
+const gate = (...all: Condition[]): Entity['enabledWhen'] => [{ all }];
 const ring = (where: ItemInstance['where']): ItemInstance => ({ id: 'c1', item: { kind: 'item', itemId: 'ring' }, where, quantity: 1, visibility: 'visible' });
 
 /** Mira owns Brave and an `hp` stat; the world holds Watchful globally and one ring. */
@@ -28,19 +28,19 @@ const input = (over: Partial<GateInput> = {}): GateInput => ({
   ...over,
 });
 const entity = (enabledWhen: Entity['enabledWhen']): Entity => ({ id: 'mira', name: 'Mira', enabledWhen });
-const on = (rows: Entity['enabledWhen'], over: Partial<GateInput> = {}, played: string | null = null) =>
-  !evaluateGates({ entities: [entity(rows)], locations: [], connections: [] }, { playedEntityId: played, gate: input(over) })
+const on = (requirements: Entity['enabledWhen'], over: Partial<GateInput> = {}, played: string | null = null) =>
+  !evaluateGates({ entities: [entity(requirements)], locations: [], connections: [] }, { playedEntityId: played, gate: input(over) })
     .offEntityIds.has('mira');
 
 describe('an entity Enabled gate', () => {
-  it('is on with no rows, and with no gate input', () => {
+  it('is on with no Requirements, and with no gate input', () => {
     expect(on(undefined)).toBe(true);
     expect(on([])).toBe(true);
     expect(evaluateGates({ entities: [entity(gate({ kind: 'time', dayparts: ['night'] }))], locations: [], connections: [] }, {})
       .offEntityIds.size).toBe(0);
   });
 
-  it.each<[string, TraitRequirement, Partial<GateInput>, Partial<GateInput>]>([
+  it.each<[string, Condition, Partial<GateInput>, Partial<GateInput>]>([
     ['a trait', { kind: 'trait', id: 'watchful' }, { active: scoped(['watchful'], { mira: [] }) }, {}],
     ['a group', { kind: 'group', id: 'moods' }, {
       global: { traits: [{ ...watchful, groupId: 'moods' }], groups: [moods] }, active: scoped(['watchful'], { mira: [] }),
@@ -50,23 +50,23 @@ describe('an entity Enabled gate', () => {
     ['an item', { kind: 'item', id: 'ring', status: 'owned', owner: { kind: 'entity', id: 'mira' } }, { itemInstances: [ring({ kind: 'entity', id: 'mira' })] }, {}],
     ['the time', { kind: 'time', dayparts: ['morning'] }, {}, { daypart: 'night' }],
     ['playing as', { kind: 'playingAs', id: 'ash' }, { persona: { source: 'world', entityId: 'ash' } }, {}],
-  ])('reads %s Condition: on while it holds, off while it fails', (_kind, req, holds, fails) => {
-    expect(on(gate(req), holds)).toBe(true);
-    expect(on(gate(req), fails)).toBe(false);
+  ])('reads %s Condition: on while it holds, off while it fails', (_kind, condition, holds, fails) => {
+    expect(on(gate(condition), holds)).toBe(true);
+    expect(on(gate(condition), fails)).toBe(false);
   });
 
-  it('is on while any row holds', () => {
-    const rows = [{ all: [{ kind: 'time', dayparts: ['night'] } as TraitRequirement] }, { all: [{ kind: 'time', dayparts: ['morning'] } as TraitRequirement] }];
-    expect(on(rows)).toBe(true);
-    expect(on(rows, { daypart: 'evening' })).toBe(false);
+  it('is on while any Requirement holds', () => {
+    const requirements = [{ all: [{ kind: 'time', dayparts: ['night'] } as Condition] }, { all: [{ kind: 'time', dayparts: ['morning'] } as Condition] }];
+    expect(on(requirements)).toBe(true);
+    expect(on(requirements, { daypart: 'evening' })).toBe(false);
   });
 
   it('reads a blank owner as the entity itself (Q29)', () => {
     // Mira's own HP is 2 while the global HP is 5.
-    const atLeastFour: TraitRequirement = { kind: 'stat', id: 'hp', operator: '>=', value: 4, unit: 'raw' };
+    const atLeastFour: Condition = { kind: 'stat', id: 'hp', operator: '>=', value: 4, unit: 'raw' };
     expect(on(gate(atLeastFour))).toBe(false);
     expect(on(gate(atLeastFour), { stats: scoped({ hp: { name: 'HP', value: 5, min: 0, max: 10 } }, { mira: { hp: { name: 'HP', value: 6, min: 0, max: 10 } } }) })).toBe(true);
-    const isBrave: TraitRequirement = { kind: 'trait', id: 'brave' };
+    const isBrave: Condition = { kind: 'trait', id: 'brave' };
     expect(on(gate(isBrave))).toBe(false);
     expect(on(gate(isBrave), { active: scoped([], { mira: ['brave'] }) })).toBe(true);
   });
@@ -83,7 +83,7 @@ describe('an entity Enabled gate', () => {
     expect(off('mira')).toBe(true);
   });
 
-  it('gates library and runtime entities by their own rows', () => {
+  it('gates library and runtime entities by their own Requirements', () => {
     const drifter: Entity = { id: 'drifter', name: 'Drifter', enabledWhen: gate({ kind: 'time', dayparts: ['night'] }) };
     const verdicts = evaluateGates({ entities: [], locations: [], connections: [], others: [drifter] }, { gate: input() });
     expect([...verdicts.offEntityIds]).toEqual(['drifter']);
@@ -118,8 +118,8 @@ describe('the resolver at a world\'s start', () => {
 
 describe('the self-lock check (Q48)', () => {
   const own = { traitIds: new Set(['brave']), groupIds: new Set(['nerve']), statIds: new Set(['trust']) };
-  const trust: StatRequirement = { kind: 'stat', id: 'trust', operator: '>=', value: 3, unit: 'raw' };
-  const onWren: StatRequirement = { ...trust, owner: { kind: 'entity', id: 'wren' } };
+  const trust: StatCondition = { kind: 'stat', id: 'trust', operator: '>=', value: 3, unit: 'raw' };
+  const onWren: StatCondition = { ...trust, owner: { kind: 'entity', id: 'wren' } };
 
   it('flags a gate whose every Condition reads the entity\'s own stats, traits or groups', () => {
     expect(selfLocked('mira', gate(trust), own)).toBe(true);

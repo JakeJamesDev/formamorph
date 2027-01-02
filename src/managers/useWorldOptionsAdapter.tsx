@@ -3,7 +3,7 @@ import { Plus, Trash2, TriangleAlert, X } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { formatListParts } from '@/i18n/formatLocale';
-import type { ListEditorAdapter } from '@/components/listEditorHooks';
+import type { DetailSideAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { PlaceholderPinRows } from '@/components/editor/PlaceholderPinRows';
 import { OptionStatRowsField } from '@/components/editor/OptionStatRowsField';
 import { OptionItemsField } from '@/managers/OptionItemsField';
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { BreadcrumbPicker, type BreadcrumbPickerNode, type BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -21,7 +22,9 @@ import { focusOn, useHelpFocus } from '@/lib/formaquestion/helpFocus';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { Textarea } from '@/components/ui/textarea';
 import { Hint, Meta } from '@/components/ui/typography';
-import { useGameData } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorld, useAuthoredWorldPick, useWorldActions } from '@/contexts/authoredWorldStore';
+import { usePinWorld } from '@/contexts/usePinWorld';
+import type { PinEditorWorld } from '@/lib/placeholderPins';
 import { fieldFrame } from '@/lib/historyField';
 import { useRenameField } from '@/lib/useCodeRename';
 import { isAlwaysOn } from '@/lib/traitEffects';
@@ -90,7 +93,7 @@ function PinsField({ label, pins, onChange, source, world }: {
   pins: readonly PlaceholderPin[] | undefined;
   onChange: (pins: PlaceholderPin[]) => void;
   source: { kind: 'option'; optionId: string; valueId: string };
-  world: ReturnType<typeof useGameData>;
+  world: PinEditorWorld;
 }) {
   return (
     <div
@@ -465,10 +468,14 @@ const whenState = (on: boolean): string => (on
   ? i18n.t(($) => $.editor.useWorldOptionsAdapter.whenOn)
   : i18n.t(($) => $.editor.useWorldOptionsAdapter.whenOff));
 
+const presetSlices = slicesToRead('worldOverview', 'connections', 'items', 'placements', 'slots', 'bodies');
+
 /** The selected Option's fields. Every edit writes the world at once. */
 function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (next: WorldOption) => void }) {
   const { t } = useTranslation('editor');
-  const world = useGameData();
+  const pinWorld = usePinWorld()!;
+  const rest = useAuthoredWorldPick(presetSlices)!;
+  const world = useMemo(() => ({ ...pinWorld, ...rest }), [pinWorld, rest]);
   useHelpFocus(focusOn('option', option, world.placeholders));
   const rename = useRenameField({ root: 'options', value: option.name, siblings: world.options, ownId: option.id });
   const field = (name: string) => `option-${option.id}-${name}`;
@@ -606,17 +613,19 @@ function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (ne
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div
-        className="space-y-2"
-        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
-        {...fieldFrame('name')}
-      >
-        <Label htmlFor={field('name')}>{t(($) => $.editor.useWorldOptionsAdapter.name)}</Label>
-        <Input
-          id={field('name')} value={option.name} onChange={(e) => onChange({ ...option, name: e.target.value })}
-          onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
-        />
-      </div>
+      <ListDetailFirstRow>
+        <div
+          className="space-y-2"
+          // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+          {...fieldFrame('name')}
+        >
+          <Label htmlFor={field('name')}>{t(($) => $.editor.useWorldOptionsAdapter.name)}</Label>
+          <Input
+            id={field('name')} value={option.name} onChange={(e) => onChange({ ...option, name: e.target.value })}
+            onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
+          />
+        </div>
+      </ListDetailFirstRow>
       <div
         className="space-y-2"
         // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
@@ -658,26 +667,38 @@ function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (ne
   );
 }
 
-/**
- * The Options tab: the world's World Options in setup order. A drag reorders them; the selected Option edits
- * in place.
- */
-export function useWorldOptionsAdapter({ selectedId, onSelect }: {
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
-}): ListEditorAdapter {
+type OptionsSelection = { selectedId: string | null; onSelect: (id: string | null) => void };
+
+function useAddOption(onSelect: (id: string | null) => void) {
+  const options = useAuthoredWorld('options');
+  const { setWorldOptions } = useWorldActions();
+  return (name: string) => {
+    const option = blankOption('choice', randomUUID(), name || i18n.t(($) => $.editor.useWorldOptionsAdapter.newOption), randomUUID);
+    setWorldOptions([...options, option]);
+    onSelect(option.id);
+  };
+}
+
+/** What the Options toolbar reads: it draws no row. */
+export function useWorldOptionsToolbar({ onSelect }: Pick<OptionsSelection, 'onSelect'>): ListToolbarAdapter {
+  const { t } = useTranslation('editor');
+  const options = useAuthoredWorld('options');
+  return {
+    add: { label: t(($) => $.editor.useWorldOptionsAdapter.addOption), onAdd: useAddOption(onSelect) },
+    placeholder: t(($) => $.editor.useWorldOptionsAdapter.searchOptions),
+    isEmpty: options.length === 0,
+  };
+}
+
+/** The Options tab's list: the world's World Options in setup order. A drag reorders them. */
+export function useWorldOptionsList({ selectedId, onSelect }: OptionsSelection): ListSideAdapter {
   const { t } = useTranslation(['editor', 'shared']);
-  const { options, setWorldOptions, updateOption } = useGameData();
-  const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
+  const options = useAuthoredWorld('options');
+  const { setWorldOptions } = useWorldActions();
 
   const remove = (id: string) => {
     setWorldOptions(options.filter((o) => o.id !== id));
     if (selectedId === id) onSelect(null);
-  };
-  const add = (name: string) => {
-    const option = blankOption('choice', randomUUID(), name || i18n.t(($) => $.editor.useWorldOptionsAdapter.newOption), randomUUID);
-    setWorldOptions([...options, option]);
-    onSelect(option.id);
   };
 
   return {
@@ -687,6 +708,26 @@ export function useWorldOptionsAdapter({ selectedId, onSelect }: {
     })),
     names: { placeholders: [] },
     noun: 'options',
+    onReorder: (activeId, overId) => {
+      const next = reorderOptions(options, activeId, overId);
+      if (next !== options) setWorldOptions([...next]);
+    },
+    add: { label: t(($) => $.editor.useWorldOptionsAdapter.addOption), onAdd: useAddOption(onSelect) },
+    placeholder: t(($) => $.editor.useWorldOptionsAdapter.searchOptions),
+    holds: (id) => options.some((o) => o.id === id),
+    isEmpty: options.length === 0,
+    emptyHint: <Hint className="p-3">{t(($) => $.editor.useWorldOptionsAdapter.emptyHint)}</Hint>,
+  };
+}
+
+/** The Options tab's detail: the selected Option edits in place. */
+export function useWorldOptionsDetail(): DetailSideAdapter {
+  const { t } = useTranslation('editor');
+  const options = useAuthoredWorld('options');
+  const { updateOption } = useWorldActions();
+  const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
+
+  return {
     detail: (id) => {
       const option = id ? byId.get(id) : undefined;
       if (option) return <OptionDetail key={option.id} option={option} onChange={updateOption} />;
@@ -697,14 +738,6 @@ export function useWorldOptionsAdapter({ selectedId, onSelect }: {
         </div>
       );
     },
-    onReorder: (activeId, overId) => {
-      const next = reorderOptions(options, activeId, overId);
-      if (next !== options) setWorldOptions([...next]);
-    },
-    add: { label: t(($) => $.editor.useWorldOptionsAdapter.addOption), onAdd: add },
-    placeholder: t(($) => $.editor.useWorldOptionsAdapter.searchOptions),
     holds: (id) => byId.has(id),
-    isEmpty: options.length === 0,
-    emptyHint: <Hint className="p-3">{t(($) => $.editor.useWorldOptionsAdapter.emptyHint)}</Hint>,
   };
 }

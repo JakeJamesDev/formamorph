@@ -6,6 +6,7 @@ import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, type MemoryFilter } from '@/lib/memoryView';
 import { MemoryManagerModal } from '@/components/modals/MemoryManagerModal';
+import type { CharacterRef, TurnParticipants } from '@/lib/turnParticipants';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SlidersHorizontal } from 'lucide-react';
@@ -45,15 +46,17 @@ function countLine(t: TFunction<'play'>, filter: MemoryFilter, shown: number, to
 /** A request to open Memories, on a diary when `diary` names one. A new `key` asks again. */
 export interface MemoriesRequest {
   key: string;
-  diary?: string;
+  diary?: string | CharacterRef;
 }
 
-export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesRequest, onMemoriesOpened }: {
+export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesRequest, onMemoriesOpened, participants }: {
   onRegenerateMemory?: (turnId: string, signal: AbortSignal) => Promise<string | null | undefined>;
   onRegenerateDiary?: (turnId: string, name: string, signal: AbortSignal) => Promise<string | null | undefined>;
   memoriesRequest?: MemoriesRequest | null;
   /** The request opened the manager; the host clears it, so a later visit to the tab doesn't open it again. */
   onMemoriesOpened?: () => void;
+  /** Finds the current name of each diary's character. */
+  participants: TurnParticipants;
 }) => {
   const { t } = useTranslation('play');
   const calendar = useCalendar();
@@ -71,8 +74,8 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
   // Editing states (Let Go, Edited, Deleted) belong to the Manager, where you can act on them.
   const [filter, setFilter] = useState<MemoryFilter>('all');
 
-  const [managerDiary, setManagerDiary] = useState<string | undefined>(undefined);
-  const openManager = (diary?: string) => {
+  const [managerDiary, setManagerDiary] = useState<string | CharacterRef | undefined>(undefined);
+  const openManager = (diary?: string | CharacterRef) => {
     setManagerDiary(diary);
     setManagerOpen(true);
   };
@@ -114,7 +117,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
     </Button>
   );
   const manager = (
-    <MemoryManagerModal isOpen={managerOpen} onOpenChange={setManagerOpen} onRegenerate={onRegenerateMemory} onRegenerateDiary={onRegenerateDiary} initialDiary={managerDiary} />
+    <MemoryManagerModal isOpen={managerOpen} onOpenChange={setManagerOpen} onRegenerate={onRegenerateMemory} onRegenerateDiary={onRegenerateDiary} initialDiary={managerDiary} participants={participants} />
   );
 
   const rows = ledger.rows.filter((r) => matchesMemoryFilter(r, filter));

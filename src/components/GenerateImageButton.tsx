@@ -16,7 +16,7 @@ import AiGenerateButton from '@/components/AiGenerateButton';
 import TagField from '@/components/prompt/TagField';
 import { useSettings } from '@/contexts/SettingsContext';
 import { type ImageSubjectKind } from '@/lib/imagePrompt';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useReadWorldOptional } from '@/contexts/authoredWorldStore';
 import { generateImage, buildImageRequest } from '@/lib/imageGen';
 import { type ImageCap } from '@/lib/imageOptim';
 import { useDownscalePrompt } from '@/lib/useDownscalePrompt';
@@ -123,7 +123,7 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
 }) {
   const { t } = useTranslation(['game', 'shared']);
   const settings = useSettings();
-  const gameData = useGameDataOptional();
+  const readWorld = useReadWorldOptional();
   const {
     imagePositivePrompt, imageNegativePrompt,
     imagePortraitWidth, imagePortraitHeight, imageLandscapeWidth, imageLandscapeHeight,
@@ -180,7 +180,7 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
       const { provider, params, opts } = buildImageRequest(settings, {
         prompt, negative, width: genWidth, height: genHeight,
         // Saved under the world, named for who or what it shows.
-        file: { world: gameData?.worldOverview?.name || fixedEnglish('library'), subject: subject.name || (subject.kind === 'character' ? fixedEnglish('entity') : subject.kind) },
+        file: { world: readWorld()?.worldOverview.name || fixedEnglish('library'), subject: subject.name || (subject.kind === 'character' ? fixedEnglish('entity') : subject.kind) },
       });
       const dataUrl = await generateImage(provider, params, {
         ...opts,

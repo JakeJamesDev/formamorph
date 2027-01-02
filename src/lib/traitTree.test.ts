@@ -741,50 +741,50 @@ describe('applyOwnedTraitDrop: what reads a trait moving into Blueprints', () =>
     expect(lonerIn(withTrait('loner', requires('brave')))?.kind).toBe('moved');
   });
 
-  it('refuses a group named by a requirement or holding a trait one names, naming the first hit', () => {
+  it('refuses a group named by a Condition or holding a trait one names, naming the first hit', () => {
     // Lone dropped on Wizard joins Classes with Loner.
     const loneIn = (w: typeof lists) => applyOwnedTraitDrop(w, [ash], ['lone'], 'lone', 'wizard', 0, 24);
     expect(refusal(loneIn(withTrait('brave', requires('lone', 'group'))))).toMatchObject({ name: 'Lone', reader: { trait: 'brave' } });
     expect(refusal(loneIn(withTrait('brave', requires('loner'))))).toMatchObject({ name: 'Loner', reader: { trait: 'brave' } });
     expect(loneIn(lists)?.kind).toBe('moved');
-    // A requirement that moves in along with what it names still reads it.
+    // A Condition that moves in along with what it names still reads it.
     const hermit = { ...trait('hermit', 'lone', 1), ...requires('loner') };
     expect(loneIn({ ...lists, traits: [...lists.traits, hermit] })?.kind).toBe('moved');
   });
 
   it('refuses a world trait that stat code outside Blueprints reads by name', () => {
-    expect(refusal(lonerIn(lists, [ash], { codeWorld: codeWorld(stat('mood', 'return traits.Loner.acquired ? 1 : 0;')) })))
+    expect(refusal(lonerIn(lists, [ash], { readerWorld: codeWorld(stat('mood', 'return traits.Loner.acquired ? 1 : 0;')) })))
       .toEqual({ reason: 'into-blueprints', name: 'Loner', reader: { kind: 'readBy', stat: 'mood' } });
-    expect(refusal(lonerIn(lists, [ash], { codeWorld: codeWorld(stat('mood', "return persona.traits['Loner'] ? 1 : 0;")) })))
+    expect(refusal(lonerIn(lists, [ash], { readerWorld: codeWorld(stat('mood', "return persona.traits['Loner'] ? 1 : 0;")) })))
       .toMatchObject({ reader: { kind: 'readBy', stat: 'mood' } });
     const ownStat = { ...ash, stats: [stat('grit', 'return traits.Loner ? 1 : 0;')] };
-    expect(refusal(lonerIn(lists, [ownStat], { codeWorld: codeWorld() }))).toMatchObject({ reader: { kind: 'readBy', stat: 'grit' } });
+    expect(refusal(lonerIn(lists, [ownStat], { readerWorld: codeWorld() }))).toMatchObject({ reader: { kind: 'readBy', stat: 'grit' } });
   });
 
   it('reads a stat Blueprint\'s code where an entity links it, with the link\'s overrides', () => {
     const linker = (overrides?: StatLink['overrides']) =>
       ({ ...ash, statLinks: [{ id: 'sl', originalId: 'mood', kind: 'stat' as const, originalName: 'mood', groupId: null, order: 0, ...(overrides ? { overrides } : {}) }] });
     const bpMood = (code: string) => codeWorld(stat('mood', code, 'sbp'));
-    expect(refusal(lonerIn(lists, [linker()], { codeWorld: bpMood('return traits.Loner;') })))
+    expect(refusal(lonerIn(lists, [linker()], { readerWorld: bpMood('return traits.Loner;') })))
       .toMatchObject({ reader: { kind: 'readBy', stat: 'mood' } });
     const overridden = linker({ mood: { scripts: { value: boxScripts({ after: 'return traits.Loner;' }), blueprint: boxScripts({ after: 'return 0;' }) } } });
-    expect(refusal(lonerIn(lists, [overridden], { codeWorld: bpMood('return 0;') }))).toMatchObject({ reader: { kind: 'readBy', stat: 'mood' } });
+    expect(refusal(lonerIn(lists, [overridden], { readerWorld: bpMood('return 0;') }))).toMatchObject({ reader: { kind: 'readBy', stat: 'mood' } });
   });
 
   it('lets a trait in when only an unlinked stat Blueprint\'s code reads it, or a staying trait still answers its name', () => {
-    expect(lonerIn(lists, [ash], { codeWorld: codeWorld(stat('mood', 'return traits.Loner;', 'sbp')) })?.kind).toBe('moved');
+    expect(lonerIn(lists, [ash], { readerWorld: codeWorld(stat('mood', 'return traits.Loner;', 'sbp')) })?.kind).toBe('moved');
     const twin = { ...lists, traits: [...lists.traits, { ...trait('loner2', null, 3), name: 'Loner' }] };
-    expect(lonerIn(twin, [ash], { codeWorld: codeWorld(stat('mood', 'return traits.Loner;')) })?.kind).toBe('moved');
+    expect(lonerIn(twin, [ash], { readerWorld: codeWorld(stat('mood', 'return traits.Loner;')) })?.kind).toBe('moved');
   });
 
-  it('refuses an entity trait its own entity\'s requirement or code reads, and moves one nothing reads', () => {
+  it('refuses an entity trait its own entity\'s Condition or code reads, and moves one nothing reads', () => {
     // Pack dropped on Wizard leaves Ash for Classes.
     const packIn = (ents: Entity[], opts: OwnedTraitDropOptions = {}) => applyOwnedTraitDrop(lists, ents, [], 'pack', 'wizard', 0, 24, opts);
     const gated = { ...ash, traits: ash.traits!.map((t) => (t.id === 'tamed' ? { ...t, ...requires('pack') } : t)) };
     expect(refusal(packIn([gated]))).toEqual({ reason: 'into-blueprints', name: 'pack', reader: { kind: 'requires', trait: "Ash's tamed" } });
-    expect(refusal(packIn([ash], { codeWorld: codeWorld(stat('mood', 'return entities.Ash.traits.pack;')) })))
+    expect(refusal(packIn([ash], { readerWorld: codeWorld(stat('mood', 'return entities.Ash.traits.pack;')) })))
       .toMatchObject({ reader: { kind: 'readBy', stat: 'mood' } });
-    const out = packIn([ash], { codeWorld: codeWorld(stat('mood', 'return persona.traits.pack;')) });
+    const out = packIn([ash], { readerWorld: codeWorld(stat('mood', 'return persona.traits.pack;')) });
     expect(out?.kind === 'moved' && out.world?.traits.find((t) => t.id === 'pack')).toMatchObject({ groupId: 'classes' });
     // Bond, whose Wild requires Tamed beside it, moves in whole.
     const pair = { ...ash, traits: [...ash.traits!, { ...trait('wild', 'bond', 1), ...requires('tamed') }] };

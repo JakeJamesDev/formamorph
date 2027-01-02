@@ -7,6 +7,7 @@ import { ThemedToastContainer } from '@/components/ThemedToastContainer';
 import { closeErrorDetails } from '@/lib/errorDetails';
 import { toastError } from '@/lib/linkToast';
 import { generateImage, type ImageProviderId } from './index';
+import { ImageLimitError, ImageTokenError } from './http';
 import { fetchInvokeModels, InvokeHttpError } from './invokeai';
 import type { DesktopFetchRequest } from './desktop';
 
@@ -93,6 +94,21 @@ describe.each(cases)('$provider refusal', ({ provider, status, statusText, body,
     fireEvent.click(screen.getByRole('button', { name: 'View Details →' }));
     const dialog = await screen.findByRole('dialog', { name: 'Error Details' });
     expect(dialog.textContent).toContain(body);
+  });
+});
+
+describe('openai refusal of the account', () => {
+  it.each([
+    [401, ImageTokenError, "Your image server didn't accept your “API Token”."],
+    [429, ImageLimitError, 'Your image server is limiting requests. Try again later.'],
+  ])('names a %i in the message and keeps the body in the details', async (status, kind, message) => {
+    stubRefusal(status, '', OPENAI_BODY);
+    const error = await failure('openai');
+
+    expect(error).toBeInstanceOf(kind);
+    expect(error.message).toBe(message);
+    expect(error.details).toContain(`Status: ${status}`);
+    expect(error.details).toContain(OPENAI_BODY);
   });
 });
 

@@ -2,22 +2,20 @@
 import 'fake-indexeddb/auto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteSaveRecord, getAllSaveRecords, getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
-import { createActionListRunner } from '@/lib/actionListRunner';
 import { personaKey } from '@/lib/personaPick';
 import { BOOLEAN_OFF, BOOLEAN_ON } from '@/lib/worldOptions';
 import type { NewGamePicks } from '@/lib/newGamePicks';
-import type { SaveActionsPort } from '@/lib/gameActions/saveActions';
-import { saveActionsOver } from '@/lib/gameActions/saveActions';
 import type { SendOptions } from '@/lib/gameActions/turnActions';
 import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnChrome';
 import { pageOneNarration, parseTurnContent } from '@/lib/turnDigest';
 import EntityStorageService from '@/services/EntityStorageService';
 import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld } from '@/test/harborWorld';
+import { playedGame } from '@/test/playedGame';
 import { lantern } from '@/test/itemSeedWorld';
+import { waitSoon } from '@/test/waitSoon';
 import { newGameHost } from '@/test/newGameStart/harness';
 import { NEW_GAME_SETUPS, type NewGameSetup } from '@/test/newGameStart/setups';
-import { setupTurnActions } from '@/test/turnActionsFixture';
 import type { CharacterData, Entity, Item, ItemInstanceWhere, Opening, PersonaRef, Placement, PlayerStat, SaveRecord, Script, Trait, World } from '@/types';
 
 // The opening record over a whole game: the start writes it, page one's send completes it, and a regenerate and a load
@@ -34,7 +32,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const stat = (id: string, name: string, value: number): PlayerStat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [] });
 const moves = (statId: string, amount: number) => [{ id: `${statId}-${amount}`, kind: 'stat' as const, statId, facet: 'value' as const, amount }];
-// eslint-disable-next-line formamorph/no-raw-entity-places -- an authored fixture, written as a world file holds it
+
 const person = (id: string, nerve: number, traits: Trait[] = []): Entity => ({
   id, name: id, persona: true, locations: ['harbor'], knownIn: ['harbor'], stats: [stat('nerve', 'Nerve', nerve)], traits,
 });
@@ -68,43 +66,10 @@ const asWren: PersonaRef = { source: 'library', entityId: 'wren' };
 
 /** One game over `world`: its stores, its new-game start, its turns and its saves. */
 const gameOn = (world: World = pierWorld(), options: Parameters<typeof newGameHost>[1] = {}) => {
-  const host = newGameHost(world, options);
-  const t = setupTurnActions({ game: host });
-  const { playStore, viewStore, play, run } = host;
-  const gate = { mounted: true };
-  /** The render after a change: the persona's entity comes from the library, as the app reads it. */
-  const render = async () => {
-    const ref = playStore.get('personaRef');
-    const stored = ref?.source === 'library' ? await EntityStorageService.getEntityData(ref.entityId).catch(() => null) : null;
-    host.holdPersona(stored);
-  };
-  const saves = saveActionsOver({
-    playStore, viewStore, play, run,
-    port: {
-      settings: () => ({ autosaveEnabled: true, autosaveSlots: 3 }), log: () => {}, saveFailed: (error) => { throw error; }, autosaveFailed: () => {},
-      toasts: { processing: () => () => {}, converted: () => {}, error: (error) => { throw error; }, contentUpdate: () => {} },
-      worldReadFailed: () => {}, mounted: () => gate.mounted, swapWorld: () => {}, clearWeatherChange: () => {}, cancelSceneImage: () => {},
-      abortPasses: () => {}, clearStatDeltas: () => {}, rebaseDots: () => {}, placeCast: () => {},
-      loadRendered: async () => { await render(); return true; },
-    } satisfies SaveActionsPort,
-    flatten: () => Promise.reject(new Error('No save here is a legacy one')),
-    endTurn: () => {},
-    scriptLanding: t.landing.scriptLanding,
-  });
-  const settled = () => vi.waitFor(() => {
-    expect(playStore.get('isWaitingForAI')).toBe(false);
-    expect(run.abortController.current).toBeNull();
-  });
-  const runner = createActionListRunner(() => t.landing.listLanding.port);
-  /** Waits out an action's runs: the list takes no other action while it is busy. */
-  const listIdle = () => vi.waitFor(() => expect(runner.busy()).toBeFalsy());
-  const game = {
-    ...t, host, render,
-    /** Flips a trait as the trait panel does; `owner` is null for a global trait. */
-    toggle: async (id: string, enabled: boolean, owner: string | null = null) => {
-      await runner.act({ kind: 'trait', trait: { id, name: id }, owner: owner ? { id: owner, name: owner } : null, enabled });
-      await listIdle();
-    },
+  const t = playedGame(world, { host: options });
+  const { playStore, render, runner, listIdle, settled } = t;
+  return {
+    ...t,
     /** Switches persona as the sidebar does, which hands over the new one's default traits. */
     playAs: async (ref: PersonaRef) => {
       const fact = (of: PersonaRef) => ({ id: personaKey(of), name: of.source === 'none' ? null : of.entityId });
@@ -116,19 +81,6 @@ const gameOn = (world: World = pierWorld(), options: Parameters<typeof newGameHo
     },
     /** Sets the story clock to `to` elapsed hours. */
     setClock: async (to: number) => { await runner.act({ kind: 'clock', from: playStore.get('gameTime') / 60, to }); await listIdle(); },
-    setOption: async (id: string, from: string, to: string) => {
-      await runner.act({ kind: 'option', option: { id, name: id }, from: { id: from, name: from }, to: { id: to, name: to } });
-      await listIdle();
-    },
-    start: (picks: NewGamePicks) => { host.newGame.start(picks); host.rendered(); },
-    /** Sends what the action box holds, as the Send button does. */
-    send: async (text = viewStore.get('playerInput')) => {
-      viewStore.set('playerInput', text);
-      const pages = playStore.get('fullMessageHistory').length;
-      t.actions.handleSendAction();
-      await settled();
-      expect(playStore.get('fullMessageHistory')).toHaveLength(pages + 2);
-    },
     /** Sends what waited for a render, as the game view does once it committed. */
     sendDeferred: async (action: string, options: SendOptions) => {
       await render();
@@ -136,19 +88,11 @@ const gameOn = (world: World = pierWorld(), options: Parameters<typeof newGameHo
       await settled();
     },
     switchTo: async (ref: PersonaRef) => { playStore.set('personaRef', ref); await render(); },
-    save: async (name = 'Slot'): Promise<SaveRecord> => {
-      await saves.save(name);
-      return (await getAllSaveRecords()).find((record) => record.name === name)!;
-    },
-    load: async (id: string) => { expect(await saves.load(id)).toBe(true); await render(); },
-    settled,
-    unmount: () => { gate.mounted = false; t.unmount(); },
     record: () => playStore.get('openingRecord'),
     vigor: () => playStore.get('globalStats').find((s) => s.id === 'vigor')?.value,
     nerve: (id: string) => playStore.get('entityStats')[id]?.find((s) => s.id === 'nerve')?.value,
     traits: () => playStore.get('globalTraits').map((trait) => trait.id),
   };
-  return game;
 };
 type Game = ReturnType<typeof gameOn>;
 
@@ -316,7 +260,7 @@ describe('a page-one regenerate and its persona', () => {
     const before = game.playStore.getSnapshot();
     game.actions.handleRegenerate(1);
     expect(game.playStore.getSnapshot()).toBe(before);
-    await vi.waitFor(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
+    await waitSoon(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
     expect(read).toHaveBeenCalledWith('wren');
     expect(game.playStore.get('personaRef')).toEqual(asWren);
     expect(game.nerve('wren')).toBe(80);
@@ -327,7 +271,7 @@ describe('a page-one regenerate and its persona', () => {
     await EntityStorageService.deleteEntity('wren');
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     game.actions.handleRegenerate(1);
-    await vi.waitFor(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
+    await waitSoon(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
     expect(game.playStore.get('personaRef')).toEqual(asOdile);
     expect(game.nerve('odile')).toBe(60);
   });
@@ -337,7 +281,7 @@ describe('a page-one regenerate and its persona', () => {
     await played.switchTo(asOdile);
     const game = await reloaded(await played.save(), pierWorld({ entities: [ODILE] }));
     game.actions.handleRegenerate(1);
-    await vi.waitFor(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
+    await waitSoon(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
     expect(game.playStore.get('personaRef')).toEqual(asOdile);
     expect(game.nerve('odile')).toBe(60);
   });
@@ -599,7 +543,7 @@ describe('the places a page-one regenerate writes', () => {
     if (load) game = await reloaded(await game.save(), world);
 
     game.actions.handleRegenerate(1);
-    await vi.waitFor(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
+    await waitSoon(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
 
     expect(game.playStore.get('entityHides')).toEqual({ hound: 'harbor' });
     // The follower stands with the player, who is back where the page was sent from.
@@ -638,7 +582,7 @@ const listedBy = async (game: Game, times = 6, play: (game: Game) => void = () =
   for (let i = 0; i < times; i++) {
     play(game);
     game.actions.handleRegenerate(1);
-    await vi.waitFor(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
+    await waitSoon(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
     seen.add(rowId(game));
     await game.send();
   }
@@ -788,7 +732,7 @@ const afterRegenerate = async (game: Game, load: boolean, world = togglingWorld(
   // A name of its own, so a second save in one case is not mistaken for the first.
   const played = load ? await reloaded(await game.save(`Slot ${(await getAllSaveRecords()).length}`), world) : game;
   played.actions.handleRegenerate(1);
-  await vi.waitFor(() => expect(played.playStore.get('fullMessageHistory')).toEqual([]));
+  await waitSoon(() => expect(played.playStore.get('fullMessageHistory')).toEqual([]));
   return played;
 };
 const bold = (game: Game) => game.playStore.get('ownedTraits').mira;
@@ -994,7 +938,7 @@ describe('a change before the first send, on a page-one regenerate', () => {
     };
     const game = await reloaded(await before.save(), edited);
     game.actions.handleRegenerate(1);
-    await vi.waitFor(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
+    await waitSoon(() => expect(game.playStore.get('fullMessageHistory')).toEqual([]));
     expect(game.playStore.get('disabledTraitIds')).toEqual(['steady']);
   });
 
@@ -1007,7 +951,7 @@ describe('a change before the first send, on a page-one regenerate', () => {
     const before = await changedBeforeSend(async (game) => {
       await game.toggle('keen', true);
       // The switch run is a script of its own, so page one must not go out before it lands.
-      await vi.waitFor(() => expect(game.vigor()).toBe(3));
+      await waitSoon(() => expect(game.vigor()).toBe(3));
     }, world, { traits: ['steady', 'salted'] });
     expect(before.vigor()).toBe(3);
     expect(before.traits()).toContain('soaked');

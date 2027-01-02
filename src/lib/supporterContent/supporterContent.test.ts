@@ -5,6 +5,7 @@ import {
   type SupporterItemRef, type SupporterSession,
 } from './supporterContent';
 import { createSupporterCache } from './cache';
+import { DOWNLOAD_RETRY_DELAY_MS } from '@/lib/downloadRetry';
 import { NewerContentError, READABLE_FORMATS } from '@/lib/contentFormat';
 import { watchClientVersion } from '@/lib/clientIdentity';
 import { formatSupporterDate } from '@/lib/supporterEndDate';
@@ -389,10 +390,12 @@ describe('request time limits', () => {
     await vi.advanceTimersByTimeAsync(59_999);
     expect(state.aborted).toBe(0);
     await vi.advanceTimersByTimeAsync(1);
+    expect(state.aborted).toBe(1);
+    await vi.advanceTimersByTimeAsync(DOWNLOAD_RETRY_DELAY_MS + 60_000);
     await rejected;
     await next;
 
-    expect(state.aborted).toBe(1);
+    expect(state.aborted).toBe(2);
     expect(installedIds(app)).toEqual(['two@1']);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -425,6 +428,28 @@ describe('request time limits', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it.each([
+    ['install', async (app: ReturnType<typeof appWith>) => { await app.install('excl'); return installedIds(app); }, ['excl@1']],
+    ['fetchWorld', (app: ReturnType<typeof appWith>) => app.fetchWorld('excl'), { contentData: contentFor('excl', 1), revision: 1, accountId: 'acct-a' }],
+  ])('%s succeeds on the retry after the connection breaks', async (_name, download, result) => {
+    server.list(['excl', 1]);
+    const state = { started: 0 };
+    const app = appWith((async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!/\/supporter-content$/.test(String(input))) return server.fetch(input, init);
+      state.started += 1;
+      if (state.started === 1) throw new TypeError('Failed to fetch');
+      return server.fetch(input, init);
+    }) as typeof fetch);
+    await app.check();
+
+    const downloading = download(app);
+    await untilStarted(state);
+    await vi.advanceTimersByTimeAsync(DOWNLOAD_RETRY_DELAY_MS);
+
+    expect(await downloading).toEqual(result);
+    expect(state.started).toBe(2);
+  });
+
   it('ends a download whose body stops arriving partway', async () => {
     server.list(['big', 1]);
     let aborted = 0;
@@ -447,9 +472,11 @@ describe('request time limits', () => {
     await vi.advanceTimersByTimeAsync(59_999);
     expect(aborted).toBe(0);
     await vi.advanceTimersByTimeAsync(1);
+    expect(aborted).toBe(1);
+    await vi.advanceTimersByTimeAsync(DOWNLOAD_RETRY_DELAY_MS + 60_000);
     await rejected;
 
-    expect(aborted).toBe(1);
+    expect(aborted).toBe(2);
     expect(installedIds(app)).toEqual([]);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -467,6 +494,8 @@ describe('request time limits', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     await checking;
 
+    // A background update waits for a later check; it has no retry to hold the queue with.
+    expect(state.started).toBe(1);
     expect(app.getSnapshot().status).toBe('ready');
     expect(installedIds(app)).toEqual(['excl@1']);
     expect(vi.getTimerCount()).toBe(0);

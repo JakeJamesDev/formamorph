@@ -3,7 +3,12 @@ import { namedPlacesOf } from '@/lib/entityPlaces';
 import { renderHook, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { GameDataProvider, useGameData } from './GameDataContext';
-import type { Stat, Tool, World } from '@/types';
+import type { Requirement, Stat, Tool, World } from '@/types';
+import { slicesToRead, useAuthoredWorld, useAuthoredWorldPick, useDerivedWorld } from './authoredWorldStore';
+import { useWorldHistory } from './worldRecorder';
+import { everyGateWorld } from '@/test/everyGateWorld';
+import { worldGates, type GateWorld } from '@/lib/gates';
+import { detachLink } from '@/lib/traitLinks';
 
 import { phValueId, phValues } from '@/test/placeholderValues';
 import { boxScripts } from '@/test/scriptFixtures';
@@ -25,6 +30,75 @@ const world = (id: string, overview: Record<string, unknown>): World => ({
 } as unknown as World);
 
 const wrapper = ({ children }: { children: ReactNode }) => <GameDataProvider>{children}</GameDataProvider>;
+
+describe('the per-value hooks', () => {
+  const useValues = () => ({
+    game: useGameData(),
+    entities: useAuthoredWorld('entities'),
+    derived: [useDerivedWorld('allPlaceholders'), useDerivedWorld('placeholderOwners'), useDerivedWorld('playStats'), useDerivedWorld('playEntities')],
+  });
+  const loaded = () => {
+    const hook = renderHook(useValues, { wrapper });
+    act(() => {
+      hook.result.current.game.loadWorldData({
+        ...world('w', {}),
+        stats: [{ id: 'grit', name: 'Grit', type: 'number', value: 1 }],
+        statGroups: [{ id: 'body', name: 'Body', parentId: null, order: 0 }],
+        entities: [{ id: 'ash', name: 'Ash', placeholders: [{ id: 'mood', name: 'Mood', values: [] }] }],
+        items: [{ id: 'rope', name: 'Rope', aiDescription: '' }],
+      } as unknown as World);
+    });
+    return hook.result;
+  };
+
+  it('keep each derived value while a write to a list behind it leaves it equal', () => {
+    const result = loaded();
+    const before = result.current;
+    expect(before.derived.map((value) => ('size' in value ? value.size : value.length))).toEqual([1, 1, 1, 1]);
+    act(() => {
+      result.current.game.updateItem({ ...before.game.items[0], aiDescription: 'Frayed.' });
+      result.current.game.updateStatGroup({ ...before.game.statGroups[0], name: 'Frame' });
+    });
+    expect(result.current.game.items).not.toBe(before.game.items);
+    expect(result.current.game.statGroups).not.toBe(before.game.statGroups);
+    result.current.derived.forEach((value, i) => expect(value).toBe(before.derived[i]));
+  });
+
+  it('keep a pick while its own lists are equal', () => {
+    const reads = slicesToRead('stats', 'entities');
+    const { result, rerender } = renderHook(() => ({ game: useGameData(), pick: useAuthoredWorldPick(reads) }), { wrapper });
+    const { pick } = result.current;
+    act(() => { result.current.game.addItemGroup({ id: 'g', name: 'Rope', parentId: null, order: 0 }); });
+    rerender();
+    expect(result.current.game.itemGroups).toHaveLength(1);
+    expect(result.current.pick).toBe(pick);
+    act(() => { result.current.game.addEntity({ id: 'ash', name: 'Ash' }); });
+    expect(result.current.pick).not.toBe(pick);
+    expect(result.current.pick).toEqual({ stats: [], entities: result.current.game.entities });
+  });
+
+  it('change nothing after two writes in one event that cancel out', () => {
+    const result = loaded();
+    const { game } = result.current;
+    act(() => {
+      game.setStats([]);
+      game.setStats(game.stats);
+    });
+    expect(result.current.game).toBe(game);
+  });
+
+  it('read one world with the whole-world hook in every render', () => {
+    const renders: boolean[] = [];
+    const { result } = renderHook(() => {
+      const values = useValues();
+      renders.push(values.entities === values.game.entities && values.derived[0] === values.game.placeholders);
+      return values;
+    }, { wrapper });
+    act(() => { result.current.game.addEntity({ id: 'ash', name: 'Ash', placeholders: [{ id: 'mood', name: 'Mood', values: [] }] }); });
+    expect(result.current.entities).toHaveLength(1);
+    expect(renders).not.toContain(false);
+  });
+});
 
 describe('entity stats in the world store', () => {
   const trust: Stat = {
@@ -198,6 +272,74 @@ describe('the Custom Persona entity in the world store', () => {
     act(() => { result.current.loadWorldData(nested); });
     act(() => { result.current.removeTraitGroup('blueprints'); });
     expect(result.current.traits.find((t) => t.id === 'paladin')?.groupId).toBeNull();
+  });
+});
+
+describe('Conditions in the world store after Blueprints goes', () => {
+  const owned = (id: string): Requirement[] => [{ all: [{ kind: 'trait', id, owner: { kind: 'entity', id: 'linker' } }] }];
+  const gatesOfWorld = (data: GateWorld) => worldGates(data).filter((g) => g.requirements.length).map((g) => g.requirements[0].all);
+
+  it('aims every Gate that names the linker at its copy, and undo restores them with the Link', async () => {
+    // A `RuleWorld` with an id is all the store reads here.
+    const gatehouse = { ...everyGateWorld(owned('blueprint-trait')), id: 'gatehouse' } as unknown as World;
+    const { result } = renderHook(() => ({ data: useGameData(), history: useWorldHistory() }), { wrapper });
+    act(() => { result.current.data.loadWorldData(gatehouse); });
+    const before = gatesOfWorld(result.current.data.getWorldData());
+
+    act(() => { result.current.data.removeTraitGroup('bp'); });
+    const linker = () => result.current.data.entities.find((e) => e.id === 'linker')!;
+    const copy = linker().traits![0].id;
+    // The linker's override becomes its copied trait's Gate.
+    const after = gatesOfWorld(result.current.data.getWorldData());
+    expect(after).toHaveLength(before.length);
+    for (const all of after) expect(all).toEqual(owned(copy)[0].all);
+
+    await act(async () => { result.current.history.undo(); });
+    expect(linker().traitLinks?.map((l) => l.id)).toEqual(['bp-link']);
+    expect(gatesOfWorld(result.current.data.getWorldData())).toEqual(before);
+  });
+
+  const x = { kind: 'trait', id: 'x' } as const;
+  // Only the fields that Detach and the Gates read.
+  const related = {
+    ...world('related', {}),
+    traits: [{ id: 'x', name: 'x', modifiers: [], groupId: 'bp' }, { id: 'y', name: 'y', modifiers: [], groupId: 'bp', requires: [{ all: [x] }] }],
+    traitGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+    stats: [{ id: 's', name: 's', type: 'number', description: '', min: 0, max: 10, regen: 0, descriptors: [], groupId: 'sbp', enabledWhen: [{ all: [x] }] }],
+    statGroups: [{ id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+    entities: [{
+      id: 'mira', name: 'Mira',
+      traitLinks: ['x', 'y'].map((id) => ({ id: `l-${id}`, originalId: id, kind: 'trait', originalName: id, groupId: null })),
+      statLinks: [{ id: 'l-s', originalId: 's', kind: 'stat', originalName: 's', groupId: null }],
+    }],
+  } as unknown as World;
+  const open = () => {
+    const view = renderHook(() => ({ data: useGameData(), history: useWorldHistory() }), { wrapper });
+    act(() => { view.result.current.data.loadWorldData(related); });
+    return { ...view, mira: () => view.result.current.data.entities[0] };
+  };
+
+  it('stores a stat Link Override when Blueprints goes', () => {
+    const { result, mira } = open();
+    act(() => { result.current.data.removeTraitGroup('bp'); });
+    const copy = mira().traits!.find((t) => t.name === 'x')!.id;
+    expect(mira().statLinks![0].overrides!.s.enabledWhen!.value).toEqual([{ all: [{ ...x, id: copy }] }]);
+  });
+
+  it('restores a detached Link and removes the Overrides it caused in one undo', async () => {
+    const { result, mira } = open();
+    const before = mira();
+    const { traits, traitGroups, stats, statGroups } = result.current.data.getWorldData();
+    const out = detachLink({ traits, traitGroups: traitGroups!, stats, statGroups: statGroups! }, before, 'l-x')!;
+    act(() => {
+      result.current.data.updateEntity(out.entity);
+      result.current.data.retargetConditions(out.follow);
+    });
+    expect(mira().traitLinks![0].overrides).toBeDefined();
+
+    await act(async () => { result.current.history.undo(); });
+    expect(mira().traitLinks).toEqual(before.traitLinks);
+    expect(mira().statLinks).toEqual(before.statLinks);
   });
 });
 

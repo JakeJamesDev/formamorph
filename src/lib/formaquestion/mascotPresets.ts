@@ -112,8 +112,8 @@ export const renameMascotPreset = (store: MascotPresetStore, id: string, name: s
 export const saveMascotRig = (store: MascotPresetStore, id: string, rig: MascotRig): MascotPresetStore =>
   withAllowed(store, id, (mascot) => ({ ...mascot, rig, ...edited(mascot) }));
 
-/** Stores a mascot downloaded from a listing: replaces the copy with the same id, else adds it. The selection stays. */
-export const putDownloadedMascot = (store: MascotPresetStore, mascot: MascotPreset): MascotPresetStore =>
+/** Stores a mascot from outside the store: replaces the copy with the same id, else adds it. The selection stays. */
+export const putMascotPreset = (store: MascotPresetStore, mascot: MascotPreset): MascotPresetStore =>
   (customOf(store, mascot.id) === undefined
     ? { ...store, mascots: [...store.mascots, mascot] }
     : { ...store, mascots: store.mascots.map((held) => (held.id === mascot.id ? mascot : held)) });
@@ -141,7 +141,7 @@ export function deleteMascotPreset(store: MascotPresetStore, id: string): Mascot
 export function reconcileSupporterMascots(store: MascotPresetStore, installed: readonly MascotPreset[]): MascotPresetStore {
   const held = store.mascots.filter((mascot) => mascot.supporter);
   if (held.length === installed.length && installed.every((mascot, index) => mascot === held[index])) return store;
-  const mascots = [...store.mascots.filter((mascot) => !mascot.supporter), ...installed];
+  const mascots = [...customMascots(store), ...installed];
   const activeId = mascots.some((mascot) => mascot.id === store.activeId) ? store.activeId : DEFAULT_MASCOT_ID;
   return { activeId, mascots };
 }
@@ -157,6 +157,9 @@ export function uniqueMascotName(store: MascotPresetStore, name: string): string
 
 /** A taken name with a number after it, written into the store (Q8). */
 const numberedMascotName = (name: string, n: number) => i18n.t(($) => $.game.formaquestion.numberedMascotName, { name, n });
+
+/** The player's own mascots: every one but the installed Supporter content. */
+export const customMascots = (store: MascotPresetStore): readonly MascotPreset[] => store.mascots.filter((mascot) => !mascot.supporter);
 
 /** Every image id the store's mascots reference. */
 export const mascotStoreImageIds = (store: MascotPresetStore): ReadonlySet<string> =>
@@ -190,9 +193,19 @@ function readSupporter(value: unknown, id: string): SupporterMascotSource | null
   return { listingId, revision: revision as number, accountId };
 }
 
+/** Whether a value has the fields every stored mascot has. */
+const isMascotRow = (value: unknown): value is Record<string, unknown> & { id: string; name: string; rig: Record<string, unknown> } =>
+  isRecord(value) && typeof value.id === 'string' && value.id !== '' && value.id !== DEFAULT_MASCOT_ID
+  && typeof value.name === 'string' && isRecord(value.rig);
+
+/** Whether a value is a stored mascot of the player's own. It never reads the default rig, so a worker can call it. */
+export const isCustomMascotRow = (value: unknown): boolean => isMascotRow(value) && value.supporter === undefined;
+
+/** A stored mascot of the player's own, or null for any other value. */
+export const readCustomMascot = (value: unknown): MascotPreset | null => (isCustomMascotRow(value) ? readMascot(value) : null);
+
 function readMascot(value: unknown): MascotPreset | null {
-  if (!isRecord(value) || typeof value.id !== 'string' || value.id === '' || value.id === DEFAULT_MASCOT_ID) return null;
-  if (typeof value.name !== 'string' || !isRecord(value.rig)) return null;
+  if (!isMascotRow(value)) return null;
   const mascot = { id: value.id, name: value.name, rig: parseMascotRig(value.rig) };
   if (value.supporter === undefined) return { ...mascot, ...readLink(value) };
   const supporter = readSupporter(value.supporter, value.id);

@@ -70,17 +70,17 @@ export function treeParentIds(rows: readonly TreePlace[]): string[] {
   return rows.filter((row, i) => (rows[i + 1]?.depth ?? -1) > row.depth).map((row) => row.id);
 }
 
-/** `auto` folds what the last fit cut; `manual` is the author's own fold. */
-type KeyState =
+/** One tree's folds: `auto` folds what the last fit cut; `manual` is the author's own fold. */
+export type TreeKeyState =
   | { mode: 'auto'; closed: ReadonlySet<string>; held: ReadonlySet<string>; stamp: FitStamp | null; revealed: string | null }
   | { mode: 'manual'; collapsed: Set<string>; revealed: string | null };
 
 const NONE: ReadonlySet<string> = new Set();
-const UNFITTED: KeyState = { mode: 'auto', closed: NONE, held: NONE, stamp: null, revealed: null };
+export const UNFITTED: TreeKeyState = { mode: 'auto', closed: NONE, held: NONE, stamp: null, revealed: null };
 
 // One value per state, so a tree that compares its closed set by identity redraws only on a change.
-const values = new WeakMap<KeyState, TreeCollapseState>();
-function valueOf(state: KeyState): TreeCollapseState {
+const values = new WeakMap<TreeKeyState, TreeCollapseState>();
+function valueOf(state: TreeKeyState): TreeCollapseState {
   let value = values.get(state);
   if (!value) {
     const collapsed = state.mode === 'manual' ? state.collapsed : new Set(state.stamp ? state.closed : NONE);
@@ -90,7 +90,7 @@ function valueOf(state: KeyState): TreeCollapseState {
   return value;
 }
 
-function afterUpdate(state: KeyState, next: (prev: TreeCollapseState) => TreeCollapseState): KeyState {
+function afterUpdate(state: TreeKeyState, next: (prev: TreeCollapseState) => TreeCollapseState): TreeKeyState {
   const was = valueOf(state);
   const now = next(was);
   if (now === was) return state;
@@ -98,7 +98,20 @@ function afterUpdate(state: KeyState, next: (prev: TreeCollapseState) => TreeCol
   return { mode: 'manual', collapsed: now.collapsed, revealed: now.revealed };
 }
 
-function afterReveal(state: KeyState, keys: readonly string[], selectedId?: string): KeyState {
+/** Drops the last reveal, so the tree reveals its selection again, even one it already revealed. */
+export function forgetReveal(state: TreeKeyState): TreeKeyState {
+  return state.revealed === null ? state : { ...state, revealed: null };
+}
+
+/** Whether `next` draws as `held` does, so a newly recorded reveal redraws nothing. A forgotten one must reach the tree. */
+export function drawsSame(held: TreeKeyState, next: TreeKeyState): boolean {
+  if (next.revealed === null) return false;
+  if (held.mode === 'manual') return next.mode === 'manual' && held.collapsed === next.collapsed;
+  return next.mode === 'auto' && held.stamp === next.stamp
+    && held.closed.size === next.closed.size && [...held.closed].every((key) => next.closed.has(key));
+}
+
+function afterReveal(state: TreeKeyState, keys: readonly string[], selectedId?: string): TreeKeyState {
   if (state.mode === 'manual') {
     const was = valueOf(state);
     const now = revealKeys(was, keys, selectedId);
@@ -129,31 +142,29 @@ export type TreeCollapseStore = {
 
 type KeyActions = Pick<TreeCollapse, 'update' | 'reveal'> & Pick<TreeFitHandle, 'refit' | 'apply'>;
 
-/** One collapse state per key, for as long as the host stays mounted. A key starts in `auto`, fitted by the List
- *  Editor, and moves to `manual` on the author's first fold. A key's functions stay the same. */
-export function useTreeCollapseStore(): TreeCollapseStore {
-  const [states, setStates] = useState<Partial<Record<string, KeyState>>>({});
+type ChangeTree = (key: string, next: (prev: TreeKeyState) => TreeKeyState) => void;
+
+/** The collapse calls over states a host holds. `change` must keep one identity. A key's functions stay the same. */
+export function useTreeCollapseOver(
+  states: Partial<Record<string, TreeKeyState>>, change: ChangeTree,
+): Pick<TreeCollapseStore, 'stateFor' | 'requestReveal'> {
   const actions = useRef(new Map<string, KeyActions>());
   const actionsFor = useCallback((key: string) => {
     let found = actions.current.get(key);
     if (!found) {
-      const change = (next: (prev: KeyState) => KeyState) => setStates((prev) => {
-        const was = prev[key] ?? UNFITTED;
-        const now = next(was);
-        return now === was ? prev : { ...prev, [key]: now };
-      });
+      const edit = (next: (prev: TreeKeyState) => TreeKeyState) => change(key, next);
       found = {
-        update: (next) => change((state) => afterUpdate(state, next)),
-        reveal: (keys, selectedId) => change((state) => afterReveal(state, keys, selectedId)),
-        refit: () => change((state) => (state.mode === 'auto' && state.stamp ? { ...state, stamp: null } : state)),
-        apply: (rows, fixedHeight, held, stamp) => change((state) => (state.mode === 'auto'
+        update: (next) => edit((state) => afterUpdate(state, next)),
+        reveal: (keys, selectedId) => edit((state) => afterReveal(state, keys, selectedId)),
+        refit: () => edit((state) => (state.mode === 'auto' && state.stamp ? { ...state, stamp: null } : state)),
+        apply: (rows, fixedHeight, held, stamp) => edit((state) => (state.mode === 'auto'
           ? { ...state, closed: closedByFit(rows, fixedHeight, stamp.height, held), held, stamp }
           : state)),
       };
       actions.current.set(key, found);
     }
     return found;
-  }, []);
+  }, [change]);
   const stateFor = useCallback((key: string): TreeCollapse => {
     const state = states[key] ?? UNFITTED;
     const { update, reveal, refit, apply } = actionsFor(key);
@@ -164,10 +175,20 @@ export function useTreeCollapseStore(): TreeCollapseStore {
       fit: { auto: state.mode === 'auto', stamp: state.mode === 'auto' ? state.stamp : null, refit, apply },
     };
   }, [states, actionsFor]);
-  // Forgetting the last reveal makes the tree reveal its selection again, even one it already revealed.
-  const requestReveal = useCallback((key: string) => {
-    actionsFor(key).update((prev) => (prev.revealed === null ? prev : { ...prev, revealed: null }));
-  }, [actionsFor]);
+  const requestReveal = useCallback((key: string) => change(key, forgetReveal), [change]);
+  return { stateFor, requestReveal };
+}
+
+/** One collapse state per key, for as long as the host stays mounted. A key starts in `auto`, fitted by the List
+ *  Editor, and moves to `manual` on the author's first fold. */
+export function useTreeCollapseStore(): TreeCollapseStore {
+  const [states, setStates] = useState<Partial<Record<string, TreeKeyState>>>({});
+  const change = useCallback<ChangeTree>((key, next) => setStates((prev) => {
+    const was = prev[key] ?? UNFITTED;
+    const now = next(was);
+    return now === was ? prev : { ...prev, [key]: now };
+  }), []);
+  const { stateFor, requestReveal } = useTreeCollapseOver(states, change);
   const reset = useCallback(() => setStates((prev) => (Object.keys(prev).length ? {} : prev)), []);
   return { stateFor, requestReveal, reset };
 }

@@ -6,8 +6,9 @@
  * losing this DB costs a re-embed, never a memory.
  */
 import { cachedConnection, promisifyRequest, pruneLeastRecent, transactionDone } from './idb';
+import { CACHE_DATABASES } from './databaseNames';
 
-const DB_NAME = 'FORMAMORPH_EMBEDDINGS_DB';
+const DB_NAME = CACHE_DATABASES.embeddings;
 // eslint-disable-next-line no-restricted-syntax -- an IndexedDB store name
 const STORE_NAME = 'vectors';
 const DB_VERSION = 1;

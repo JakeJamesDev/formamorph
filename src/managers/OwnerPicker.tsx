@@ -2,7 +2,8 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, ChevronRight, Link2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { EntityIcon, GroupIcon, PersonaIcon } from '@/lib/elementIcons';
-import { useGameData, useGameDataOptional } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
+import { useGameDataActions } from '@/contexts/GameDataContext';
 import type { Entity, Placeholder } from '@/types';
 import { addStatLink, statHeldReason } from '@/lib/statLinks';
 import { Button } from '@/components/ui/button';
@@ -47,7 +48,7 @@ export function OwnerList({ choices, label, onPick, refusal, back, startPath, le
   leafIcon?: (row: Extract<OwnerChoice, { kind: 'owner' }>) => ReactNode;
 }) {
   // Off-world (the showcase) there are no placeholders to draw.
-  const placeholders = useGameDataOptional()?.placeholders ?? NO_PLACEHOLDERS;
+  const placeholders = useDerivedWorldOptional('allPlaceholders') ?? NO_PLACEHOLDERS;
   const [path, setPath] = useState<string[]>(startPath ?? []);
   const [from, setFrom] = useState<SlideFrom>(null);
   const go = (next: string[], side: SlideFrom) => { setPath(next); setFrom(side); };
@@ -146,7 +147,9 @@ function LinkToButton({ held, link }: {
   link: (entity: Entity) => Entity | null;
 }) {
   const { t } = useTranslation('editor');
-  const { entities, entityGroups, editEntity } = useGameData();
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const { editEntity } = useGameDataActions();
   const [open, setOpen] = useState(false);
   const choices = useMemo(() => ownerChoices(entityGroups, entities), [entityGroups, entities]);
   const reasons = open
@@ -179,8 +182,8 @@ function LinkToButton({ held, link }: {
 /** The link button in a world trait or group's detail footer: links it to an owner the way a drag into that
  *  owner does. */
 export function LinkToOwnerButton({ originalId }: { originalId: string }) {
-  const { traits, traitGroups, entities } = useGameData();
-  const world = { traits, traitGroups };
+  const entities = useAuthoredWorld('entities');
+  const world = { traits: useAuthoredWorld('traits'), traitGroups: useAuthoredWorld('traitGroups') };
   return (
     <LinkToButton
       held={(id) => linkHeldReason(world, entities, id, originalId)}
@@ -191,8 +194,8 @@ export function LinkToOwnerButton({ originalId }: { originalId: string }) {
 
 /** The link button in a Blueprint stat or stat group's detail footer. */
 export function StatLinkToButton({ originalId }: { originalId: string }) {
-  const { stats, statGroups, entities } = useGameData();
-  const world = { stats, statGroups };
+  const entities = useAuthoredWorld('entities');
+  const world = { stats: useAuthoredWorld('stats'), statGroups: useAuthoredWorld('statGroups') };
   const held = (entityId: string) => {
     const entity = entities.find((e) => e.id === entityId);
     return entity ? statHeldReason(world, entity, originalId) : null;

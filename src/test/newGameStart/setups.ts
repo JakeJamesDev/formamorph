@@ -6,7 +6,7 @@ import { oneRoutine } from '@/test/routines';
 import { PLAYER_START } from '@/lib/playerStart';
 import type { NewGamePicks as Picks } from '@/lib/newGamePicks';
 import type {
-  Dictionary, Entity, EntityRoutine, EntityStart, GameLocation, Opening, PlayerStat, ScheduleRow, Trait, TraitRequirementRow, World,
+  Dictionary, Entity, EntityRoutine, EntityStart, GameLocation, Opening, PlayerStat, ScheduleRow, Trait, Requirement, World,
 } from '@/types';
 
 /** What Enter World hands a new game. An absent field is an absent argument, so the table writes no null. */
@@ -237,10 +237,10 @@ const openingNarration: NewGameSetup = {
   randoms: ONE,
 };
 
-const rain: TraitRequirementRow[] = [{ all: [{ kind: 'weather' as const, kinds: ['rain'] }] }];
-const notRain: TraitRequirementRow[] = [{ all: [{ kind: 'weather' as const, kinds: ['rain'], not: true }] }];
-const night: TraitRequirementRow[] = [{ all: [{ kind: 'time' as const, dayparts: ['night'] }] }];
-const keyed: TraitRequirementRow[] = [{ all: [{ kind: 'opening' as const, openings: [{ ownerId: null, openingId: 'k1' }] }] }];
+const rain: Requirement[] = [{ all: [{ kind: 'weather' as const, kinds: ['rain'] }] }];
+const notRain: Requirement[] = [{ all: [{ kind: 'weather' as const, kinds: ['rain'], not: true }] }];
+const night: Requirement[] = [{ all: [{ kind: 'time' as const, dayparts: ['night'] }] }];
+const keyed: Requirement[] = [{ all: [{ kind: 'opening' as const, openings: [{ ownerId: null, openingId: 'k1' }] }] }];
 const pinned = (value: string) => [{ placeholderId: 'mark', value, valueId: `mark-${value}` }];
 const sayMark = (at: string) => `The ${chip('mark', at)} flag flies.`;
 const conditionWorld = (over: Partial<World>): World => ({

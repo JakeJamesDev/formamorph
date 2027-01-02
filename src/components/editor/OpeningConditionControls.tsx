@@ -5,10 +5,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { openingKeyId, openingLabelMap, openingNames } from '@/lib/openingCondition';
 import { clauseWords } from '@/lib/conditionClauseWords';
-import { notFlag } from '@/lib/requirementRows';
+import { notFlag } from '@/lib/requirements';
 import type { OpeningPickGroup, OpeningPickOption } from '@/lib/testBench/openingPick';
 import { cn } from '@/lib/utils';
-import type { OpeningRequirement } from '@/types';
+import type { OpeningCondition } from '@/types';
 
 /** Up to this many Openings, or with one owner, the list is flat; past it, it opens on the owners. */
 export const FLAT_OPENING_LIMIT = 8;
@@ -43,23 +43,23 @@ OpeningTrigger.displayName = 'OpeningTrigger';
  * The Opening pick-many an Opening Condition chip carries. A few Openings, or one owner's, list flat under owner
  * headings; more open on the owners, each a page of its Openings. Select All tops every list and toggles what it
  * covers. An emptied Condition stays, unresolved, until an Opening is checked again. A toggle keeps only listed keys, so a deleted Opening's key drops on
- * the next edit (Q19). `accepts` says whether a replacement would repeat another Condition in the row.
+ * the next edit (Q19). `accepts` says whether a replacement would repeat another Condition in the Requirement.
  */
-export function OpeningConditionControls({ requirement, groups, accepts, onChange }: {
-  requirement: OpeningRequirement;
+export function OpeningConditionControls({ condition, groups, accepts, onChange }: {
+  condition: OpeningCondition;
   groups: readonly OpeningPickGroup[];
-  accepts: (next: OpeningRequirement) => boolean;
-  onChange: (next: OpeningRequirement) => void;
+  accepts: (next: OpeningCondition) => boolean;
+  onChange: (next: OpeningCondition) => void;
 }) {
   const { t } = useTranslation('editor');
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<number | null>(null);
   const all = groups.flatMap((g) => g.options);
-  const on = new Set(requirement.openings.map(openingKeyId));
+  const on = new Set(condition.openings.map(openingKeyId));
   const live = all.filter((o) => on.has(o.id));
   const flat = groups.length <= 1 || all.length <= FLAT_OPENING_LIMIT;
-  const withIds = (ids: ReadonlySet<string>): OpeningRequirement =>
-    ({ kind: 'opening', openings: all.filter((o) => ids.has(o.id)).map((o) => o.key), ...notFlag(requirement.not) });
+  const withIds = (ids: ReadonlySet<string>): OpeningCondition =>
+    ({ kind: 'opening', openings: all.filter((o) => ids.has(o.id)).map((o) => o.key), ...notFlag(condition.not) });
   const toggled = (id: string) => {
     const ids = new Set(live.map((o) => o.id));
     if (ids.has(id)) ids.delete(id); else ids.add(id);
@@ -102,7 +102,7 @@ export function OpeningConditionControls({ requirement, groups, accepts, onChang
 
   return (
     <Popover open={open} onOpenChange={close} modal>
-      <PopoverTrigger asChild pressOpen><OpeningTrigger text={openingNames(requirement, openingLabelMap(groups), clauseWords('ui').missing.opening)} /></PopoverTrigger>
+      <PopoverTrigger asChild pressOpen><OpeningTrigger text={openingNames(condition, openingLabelMap(groups), clauseWords('ui').missing.opening)} /></PopoverTrigger>
       <PopoverContent align="start" className="w-auto min-w-56 max-w-80 p-0">
         <Command label={t(($) => $.editor.openingConditionControls.openings)} key={page ?? 'all'}>
           {shown && (

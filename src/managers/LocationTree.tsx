@@ -1,7 +1,7 @@
 import { copyWithFreshRolls, duplicateAfter } from "@/lib/duplicateAfter";
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import {
   locationRows, removeCollapsedChildren, getLocationDropProjection,
   applyLocationDrop, type FlatLocationNode,
@@ -21,7 +21,9 @@ const LocationTree = ({ selectedId, onSelect, collapse }: {
   collapse?: TreeCollapse;
 }) => {
   const { t } = useTranslation('editor');
-  const { locations, setLocations, removeLocation, placeholders } = useGameData();
+  const locations = useAuthoredWorld('locations');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { setLocations, removeLocation } = useWorldActions();
 
   // Ids that are a parent of at least one location — drives the chevron (from the full list, so a
   // collapsed node still shows its expand chevron).

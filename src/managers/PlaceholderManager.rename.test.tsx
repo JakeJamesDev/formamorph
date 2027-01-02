@@ -25,9 +25,9 @@ const store: { list: Placeholder[]; stats: Stat[]; rerender: () => void } = {
 
 const scoped = () => store.list.find((entry) => entry.id === 'scoped')!;
 
-vi.mock('@/contexts/PlaceholderStoreContext', () => ({
-  usePlaceholderStore: () => ({
-    placeholders: store.list,
+vi.mock('@/contexts/placeholderStoreHooks', () => ({
+  usePlaceholders: () => store.list,
+  usePlaceholderCalls: () => ({
     setPlaceholders: vi.fn(),
     addPlaceholder: vi.fn(),
     updatePlaceholder: (next: Placeholder) => {
@@ -36,7 +36,15 @@ vi.mock('@/contexts/PlaceholderStoreContext', () => ({
     },
     removePlaceholder: vi.fn(),
   }),
-  usePlaceholderStoreOptional: () => null,
+  usePlaceholderCallsOptional: () => null,
+  usePlaceholdersOptional: () => null,
+  usePlaceholderStoreOwners: () => undefined,
+  usePlaceholderLists: () => undefined,
+  usePlaceholderCopiesInUse: () => undefined,
+  usePlaceholderScope: () => undefined,
+  usePlaceholderStoreOwner: () => undefined,
+  useHasPlaceholderLists: () => false,
+  usePlaceholderListsSelect: () => undefined,
 }));
 
 vi.mock('@/contexts/GameDataContext', () => ({
@@ -52,6 +60,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
   }),
   useGameData: () => ({ stats: store.stats, traits: [], placeholders: store.list }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 
 const Harness = () => {
   const [, setTick] = useState(0);

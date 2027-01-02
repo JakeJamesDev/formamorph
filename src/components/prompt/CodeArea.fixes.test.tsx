@@ -2,10 +2,10 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { EditorView } from '@codemirror/view';
 import { CodeArea } from './CodeArea';
 import { STAT_CODE_SURFACE } from '@/lib/statCodeSurface';
+import { setupClockUser, skipUntil, startFakeClock } from '@/test/fakeClock';
 
 const HELTH = 'return stats.Helth.value;';
 const FIXED = 'return stats.Health.value;';
@@ -23,7 +23,7 @@ const fields = () => screen.getAllByLabelText('Stat code').filter((element) => e
 
 /** The live editor, once its chunk has loaded and the linter has marked the typo. */
 async function linted() {
-  const field = await waitFor(() => { expect(fields()).toHaveLength(1); return fields()[0]; });
+  const field = await skipUntil(() => { expect(fields()).toHaveLength(1); return fields()[0]; });
   await waitFor(() => expect(field.querySelector('.cm-lintRange-error')?.textContent).toBe('Helth'));
   return field;
 }
@@ -39,12 +39,17 @@ function caretAt(field: HTMLElement, pos: number) {
 
 // jsdom lays nothing out. A pointer's x reads as the document offset under it.
 beforeEach(() => {
+  startFakeClock();
   vi.spyOn(EditorView.prototype, 'posAtCoords').mockImplementation(
     ((coords: { x: number }) => Math.floor(coords.x)) as EditorView['posAtCoords'],
   );
   vi.spyOn(EditorView.prototype, 'coordsAtPos').mockImplementation((pos: number) => ({ left: pos, right: pos + 1, top: 0, bottom: 10 }));
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('quick fixes in the code editor', () => {
   it('applies the fix from the error card’s button', async () => {
@@ -61,7 +66,7 @@ describe('quick fixes in the code editor', () => {
   });
 
   it('lists the fixes at the caret on Ctrl+. and applies one with Enter', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     const field = await linted();
     caretAt(field, HELTH.indexOf('Helth') + 2);
@@ -75,7 +80,7 @@ describe('quick fixes in the code editor', () => {
   });
 
   it('applies nothing when the flagged name changed since the lint', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     const field = await linted();
     const at = HELTH.indexOf('Helth');
@@ -89,7 +94,7 @@ describe('quick fixes in the code editor', () => {
   });
 
   it('lists nothing on Ctrl+. away from a fixable problem', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     const field = await linted();
     caretAt(field, 1);
@@ -98,7 +103,7 @@ describe('quick fixes in the code editor', () => {
   });
 
   it('closes the list on Escape and keeps the code', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     const field = await linted();
     caretAt(field, HELTH.indexOf('Helth'));
@@ -110,7 +115,7 @@ describe('quick fixes in the code editor', () => {
   });
 
   it('shows the lightbulb in full screen only, and its list applies the same fix', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     const inline = await linted();
     expect(inline.closest('.cm-editor')!.querySelector('.cm-gutter-fixes')).toBeNull();

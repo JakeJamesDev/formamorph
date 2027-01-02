@@ -30,7 +30,7 @@ describe("a location's Enabled gate on the Presence tab", () => {
     expect(screen.getByRole('button', { name: 'More about Enabled' })).toBeInTheDocument();
   });
 
-  it('shows the rows the location stores', async () => {
+  it('shows the Requirements the location stores', async () => {
     mount([{ all: [{ kind: 'time', dayparts: ['night'] }] }]);
     await screen.findByText('Enabled');
     expect(document.querySelector('[data-host-gate]')?.textContent).toMatch(/It is night/);

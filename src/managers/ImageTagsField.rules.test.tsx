@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { TraitStoreContext, type TraitStore } from '@/contexts/TraitStoreContext';
 import { editorGateInput } from '@/lib/owners';
 import { startingGateStats } from '@/lib/gateStats';
-import type { Entity, GalleryImage, Stat, Trait, TraitRequirementRow } from '@/types';
+import type { Entity, GalleryImage, Stat, Trait, Requirement } from '@/types';
 
 vi.mock('../lib/UtilityComponents', () => ({
   ImageUpload: ({ value, id }: { value?: string | null; id: string }) => <div data-testid="slot" data-value={value ?? ''} data-slot-id={id} />,
@@ -29,8 +29,8 @@ const healed: Trait = { id: 'healed', name: 'Healed', modifiers: [] };
 const wren: Entity = { id: 'wren', name: 'Wren', traits: [healed], stats: [stat('health', 'Health')] };
 const WREN_HOST = { kind: 'entity', id: 'wren' } as const;
 
-const lowHealth: TraitRequirementRow[] = [{ all: [{ kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'percent' }] }];
-const notHealed: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'healed', not: true }] }];
+const lowHealth: Requirement[] = [{ all: [{ kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'percent' }] }];
+const notHealed: Requirement[] = [{ all: [{ kind: 'trait', id: 'healed', not: true }] }];
 
 /** The gallery over Wren in a world of her own, as the World Editor's entity panel mounts it. */
 function Harness({ initial, inDialog = false, ruleCog, host = WREN_HOST }: {

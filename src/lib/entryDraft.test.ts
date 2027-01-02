@@ -8,7 +8,7 @@ import { entryWorldOf } from '@/test/setupWorld';
 import { gateOf, gateStates, settle, switchTrait } from './traitGates';
 import { cascadeOffInput } from './traitRuntime';
 import type { PersonaPickContext } from './personaPick';
-import type { Body, Entity, GameLocation, PersonaRef, Trait, TraitGroup, TraitRequirementRow } from '@/types';
+import type { Body, Entity, GameLocation, PersonaRef, Trait, TraitGroup, Requirement } from '@/types';
 
 const entity = (id: string, locations: string[]): Entity => ({
   id, name: id, playerDescription: '', aiDescription: '', aiSummary: '', persona: true, locations,
@@ -70,7 +70,7 @@ describe('withPersonaPick', () => {
 
 describe('withSettledEntry', () => {
   const sex: TraitGroup = { id: 'sex', name: 'Sex', parentId: null, minPicks: 1, maxPicks: 1 };
-  const not = (id: string): TraitRequirementRow => ({ all: [{ kind: 'trait', id, owner: { kind: 'entity', id: 'sadie' }, not: true }] });
+  const not = (id: string): Requirement => ({ all: [{ kind: 'trait', id, owner: { kind: 'entity', id: 'sadie' }, not: true }] });
   const t = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], groupId: 'sex', ...extra });
   const sadie: Entity = { id: 'sadie', name: 'Sadie', traitGroups: [sex], traits: [t('female', { isDefault: true }), t('futa')] };
   // The partner's Futanari and Herm lock while Sadie is Futanari; Herm is her default.
@@ -132,7 +132,7 @@ describe('owned trait picks in the draft', () => {
   it('reads a Condition on the persona as "you" whether a world persona or no one is played', () => {
     const knight: Entity = { id: 'knight', name: 'Knight', traits: [trait('squire', { requires: [{ all: [{ kind: 'trait', id: 'tamed', owner: { kind: 'you' } }] }] })] };
     const condition = (persona: PersonaRef) =>
-      gateOf(gateStates(entryGateInput(castWorld([knight]), { ...emptyEntryDraft(), persona })), 'knight', 'squire')!.rows[0].conditions[0];
+      gateOf(gateStates(entryGateInput(castWorld([knight]), { ...emptyEntryDraft(), persona })), 'knight', 'squire')!.requirements[0].conditions[0];
     expect(condition(world('ash'))).toMatchObject({ clause: 'you have tamed' });
     expect(condition({ source: 'none' })).toMatchObject({ clause: 'you have tamed' });
   });

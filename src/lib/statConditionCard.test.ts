@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { Entity, Stat, StatRequirement, Trait } from '@/types';
+import type { Entity, Stat, StatCondition, Trait } from '@/types';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
 import { bindOwnedTraits, comparableOwnedTraits, portableOwnedTraits, type TraitWorld } from './portableTraits';
-import { conditionsOf } from './requirementRows';
+import { conditionsOf } from './requirements';
 import { entryDefaults, entryGateInput, emptyEntryDraft } from './entryDraft';
 import { gateOf, gateStates } from './traitGates';
 import { gateLine } from './traitGateLine';
@@ -12,10 +12,10 @@ const S = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [], ...extra });
 const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 
-const outward: StatRequirement = { kind: 'stat', id: 'w-rage', owner: { kind: 'you' }, operator: '>=', value: 80, unit: 'raw', not: true };
-const inward: StatRequirement = { kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' };
+const outward: StatCondition = { kind: 'stat', id: 'w-rage', owner: { kind: 'you' }, operator: '>=', value: 80, unit: 'raw', not: true };
+const inward: StatCondition = { kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' };
 
-const wren = (far: StatRequirement = outward): Entity => ({
+const wren = (far: StatCondition = outward): Entity => ({
   id: 'wren', name: 'Wren',
   stats: [S('hp', 'Health')],
   traits: [T('t-wounded', { name: 'Wounded', requires: [{ all: [inward, far] }] })],
@@ -41,8 +41,8 @@ describe('a stat Condition on a character card', () => {
     expect(wounded(parseEntityCardData(old))).toEqual([inward, { ...outward, name: 'Rage' }]);
   });
 
-  it('drops a stat Condition whose comparison is malformed, and the row it empties', () => {
-    const bad = { ...wren(), traits: [T('t-wounded', { name: 'Wounded', requires: [{ all: [{ ...inward, operator: '=>' } as unknown as StatRequirement] }] })] };
+  it('drops a stat Condition whose comparison is malformed, and the Requirement it empties', () => {
+    const bad = { ...wren(), traits: [T('t-wounded', { name: 'Wounded', requires: [{ all: [{ ...inward, operator: '=>' } as unknown as StatCondition] }] })] };
     expect(throughCard(bad).traits?.[0].requires).toBeUndefined();
   });
 
@@ -58,10 +58,10 @@ describe('a stat Condition on a character card', () => {
   });
 
   it('matches a stored name only among the owner’s own stats, so a name every entity shares still binds (Q25)', () => {
-    const health = (owner?: StatRequirement['owner']): StatRequirement =>
+    const health = (owner?: StatCondition['owner']): StatCondition =>
       ({ kind: 'stat', id: 'old-hp', name: 'Health', operator: '<', value: 20, unit: 'percent', ...(owner ? { owner } : {}) });
-    const rows = [{ all: [health({ kind: 'entity', id: 'old-ash', name: 'Ash' }), health({ kind: 'you' }), health()] }];
-    const carried: Entity = { id: 'wren', name: 'Wren', persona: true, stats: [S('wren-hp', 'Health')], traits: [T('t-wounded', { name: 'Wounded', requires: rows })] };
+    const requirements = [{ all: [health({ kind: 'entity', id: 'old-ash', name: 'Ash' }), health({ kind: 'you' }), health()] }];
+    const carried: Entity = { id: 'wren', name: 'Wren', persona: true, stats: [S('wren-hp', 'Health')], traits: [T('t-wounded', { name: 'Wounded', requires: requirements })] };
     const world: TraitWorld = {
       items: [], options: [],
       traits: [], traitGroups: [], statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
@@ -76,7 +76,7 @@ describe('a stat Condition on a character card', () => {
   });
 
   it('binds You among every playable entity’s stats, and leaves a name two of them share unresolved (Q33)', () => {
-    const grit = (owner?: StatRequirement['owner']): StatRequirement =>
+    const grit = (owner?: StatCondition['owner']): StatCondition =>
       ({ kind: 'stat', id: 'old', name: 'Grit', operator: '<', value: 20, unit: 'percent', ...(owner ? { owner } : {}) });
     const carried: Entity = { id: 'wren', name: 'Wren', traits: [T('t-wounded', { name: 'Wounded', requires: [{ all: [grit({ kind: 'you' })] }] })] };
     const world = (entities: Entity[]): TraitWorld => ({ items: [], options: [], traits: [], traitGroups: [], statGroups: [], stats: [S('g-grit', 'Grit')], entities });
@@ -87,7 +87,7 @@ describe('a stat Condition on a character card', () => {
   });
 
   it('compares two copies by their comparisons, so "Rage > 20 and Rage < 80" differs from a changed bound', () => {
-    const copy = (...all: Partial<StatRequirement>[]) => comparableOwnedTraits({
+    const copy = (...all: Partial<StatCondition>[]) => comparableOwnedTraits({
       ...wren(), ...portableOwnedTraits({ ...wren(), traits: [T('t-wounded', { requires: [{ all: all.map((c) => ({ ...outward, ...c })) }] })] }, home),
     });
     const between = copy({ operator: '>', value: 20 }, { operator: '<', value: 80 });
@@ -108,7 +108,7 @@ describe('a stat Condition at setup (Q23)', () => {
     expect(entryDefaults(world({ starting: 85, value: 40 }), { source: 'none' }).traitIds).toEqual([]);
   });
 
-  it('reads the requirement line off the stat, and leaves out a hidden stat', () => {
+  it('reads the Requires line off the stat, and leaves out a hidden stat', () => {
     const line = (rage: Partial<Stat>) => gateLine(gateOf(gateStates(entryGateInput(world(rage), emptyEntryDraft())), null, 'Berserk'));
     expect(line({ starting: 40 })).toBe('Requires: Rage is at least 80.');
     expect(line({ starting: 40, hidden: true })).toBe('Locked');

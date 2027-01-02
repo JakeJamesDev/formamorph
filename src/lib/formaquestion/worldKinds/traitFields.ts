@@ -60,7 +60,7 @@ export const TRAIT_FIELDS: FieldTable<Trait, TraitPanelTab> = {
     playerToggle: flag('availability', 'Player can switch it', (trait) => trait.playerToggle),
     mode: word('availability', ({ mode }) => (mode ? MODE_WORDS[mode] : undefined)),
     requires: block('availability', (trait, page) =>
-      `**Requires:** ${page.conditions.rows(page.conditions.traitHost(trait.id, page.entityHolding(trait)), trait.requires)}`),
+      `**Requires:** ${page.conditions.requirements(page.conditions.traitHost(trait.id, page.entityHolding(trait)), trait.requires)}`),
     groupId: block('availability', traitGroupText),
     modifiers: rows('stats', rowsText),
     morphPins: block('appearance', (trait) => morphPinsText(trait.morphPins)),

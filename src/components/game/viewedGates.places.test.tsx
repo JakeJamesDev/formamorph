@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { useCallback } from 'react';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -63,7 +64,6 @@ interface Stage {
   past?: Partial<TurnFixture>;
   latest?: Partial<TurnFixture>;
   now?: Flags;
-  tab?: boolean;
   map?: boolean;
   weather?: World['worldOverview']['weather'];
 }
@@ -78,6 +78,7 @@ const Soundtrack = () => {
   // GameData holds every list the gates read under the same names; the view's other PlayWorld fields stay unread.
   const world = data as unknown as PlayWorld;
   const readsOf = useCallback((state: PlayState) => createPlayReads(state, world, {
+    participants: () => namesAsStored,
     libraryPersona, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
     switches: { timeContext: false, aiClock: false, startWeatherSet: false }, gates: play.gates,
   }), [world, libraryPersona, play]);

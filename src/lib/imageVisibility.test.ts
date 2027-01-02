@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { locationRuleStates, visibleImages, visibleLocationImages } from './imageVisibility';
 import type { GateInput, GateStat, GateStatSet } from './traitGates';
 import { scoped } from './scope';
-import type { GalleryImage, StatRequirement, Trait, TraitRequirement } from '@/types';
+import type { GalleryImage, StatCondition, Trait, Condition } from '@/types';
 
 const T = (id: string): Trait => ({ id, name: id, modifiers: [] });
 const health = (value: number): GateStat => ({ name: 'Health', value, min: 0, max: 100 });
-const hurt: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'percent' };
-const when = (...all: TraitRequirement[]): GalleryImage['requires'] => [{ all }];
+const hurt: StatCondition = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'percent' };
+const when = (...all: Condition[]): GalleryImage['requires'] => [{ all }];
 
 const input = (hp: number, active: string[] = []): GateInput => ({
   global: { traits: [T('Night Vision')], groups: [] },
@@ -47,8 +47,8 @@ describe('visibleImages', () => {
     expect(shown(gallery, input(50))).toEqual([]);
   });
 
-  it('shows the image while any row holds', () => {
-    const gallery = [{ data: 'either', requires: [{ all: [hurt] }, { all: [{ ...hurt, operator: '>', value: 80 } as StatRequirement] }] }];
+  it('shows the image while any Requirement holds', () => {
+    const gallery = [{ data: 'either', requires: [{ all: [hurt] }, { all: [{ ...hurt, operator: '>', value: 80 } as StatCondition] }] }];
     expect(shown(gallery, input(90))).toEqual(['either']);
     expect(shown(gallery, input(50))).toEqual([]);
   });
@@ -68,7 +68,7 @@ describe('visibleImages', () => {
   });
 
   it('hides an image whose rule names a missing stat, even under Not', () => {
-    const missing: StatRequirement = { kind: 'stat', id: 'mana', name: 'Mana', operator: '>', value: 0, unit: 'raw' };
+    const missing: StatCondition = { kind: 'stat', id: 'mana', name: 'Mana', operator: '>', value: 0, unit: 'raw' };
     const gallery = [{ data: 'a', requires: when(missing) }, { data: 'b', requires: when({ ...missing, not: true }) }];
     expect(shown(gallery, input(50))).toEqual([]);
   });
@@ -110,10 +110,10 @@ describe('visibleLocationImages', () => {
 
   it('reads a global stat with no owner from global scope, and names no owner', () => {
     const input: GateInput = { ...played(50), stats: scoped<GateStatSet>({ danger: { name: 'Danger', value: 90, min: 0, max: 100 } }, { wren: { health: health(50) } }) };
-    const high: StatRequirement = { kind: 'stat', id: 'danger', operator: '>', value: 80, unit: 'raw' };
-    const [row] = locationRuleStates(input, when(high)!);
-    expect(row.holds).toBe(true);
-    expect(row.conditions[0].clause).toBe('Danger is above 80');
+    const high: StatCondition = { kind: 'stat', id: 'danger', operator: '>', value: 80, unit: 'raw' };
+    const [requirement] = locationRuleStates(input, when(high)!);
+    expect(requirement.holds).toBe(true);
+    expect(requirement.conditions[0].clause).toBe('Danger is above 80');
     expect(locationRuleStates(input, when(hurt)!)[0].conditions[0].clause).toBe("the player's Health is below 20%");
   });
 

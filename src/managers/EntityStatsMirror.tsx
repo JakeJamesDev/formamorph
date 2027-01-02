@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Hint } from '@/components/ui/typography';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import type { Entity } from '@/types';
 import EntityStatsEditor from './EntityStatsEditor';
 import { useOwnedStatDelete } from './useOwnedStatDelete';
@@ -18,7 +18,12 @@ const EntityStatsMirror = ({ entity, selectedId, onSelect }: {
   onSelect: (id: string | null) => void;
 }) => {
   const { t } = useTranslation('editor');
-  const { stats, statGroups, placeholders, placementLetters, placeholderOwners, editEntity } = useGameData();
+  const stats = useAuthoredWorld('stats');
+  const statGroups = useAuthoredWorld('statGroups');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const { editEntity } = useWorldActions();
   const world = useMemo(() => ({ stats, statGroups }), [stats, statGroups]);
   const { ask, dialog } = useOwnedStatDelete();
   return (

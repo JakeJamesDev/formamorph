@@ -18,6 +18,22 @@ export interface CopyWorld extends OwnerWorld {
   placeholderGroups: readonly PlaceholderGroup[];
 }
 
+/** The Copies of one Blueprint in `placeholders`, id → stored name, or nothing where it has none. */
+export function copyNamesOf(
+  placeholders: readonly { id: string; name: string; blueprintId?: string }[], blueprintId: string,
+): Record<string, string> | undefined {
+  const copies = placeholders.filter((p) => p.blueprintId === blueprintId);
+  return copies.length ? Object.fromEntries(copies.map((p) => [p.id, p.name])) : undefined;
+}
+
+/** The entities with every Copy of one Blueprint called `name`; the same array when none changes. */
+export function renameCopies(entities: Entity[], blueprintId: string, name: string): Entity[] {
+  const stale = (p: Placeholder) => p.blueprintId === blueprintId && p.name !== name;
+  if (!entities.some((e) => e.placeholders?.some(stale))) return entities;
+  return entities.map((e) => (e.placeholders?.some(stale)
+    ? { ...e, placeholders: e.placeholders.map((p) => (stale(p) ? { ...p, name } : p)) } : e));
+}
+
 /** A copy the author has not edited: no value overrides and no values of its own. Only these are removed. */
 export const isUntouchedCopy = (p: Placeholder): boolean => !!p.blueprintId && !p.values.length && !p.valueOverrides;
 

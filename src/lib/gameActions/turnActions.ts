@@ -3,20 +3,28 @@ import type { FamilyShape } from './familyShape';
 import { meetNamedOver } from './narrationToolActions';
 import type { PlayContext } from './playContext';
 import { playReadsFrom } from './playReadsFrom';
-import type { RunControl } from './runControl';
+import { adoptingCastFrom } from './heldCastFrom';
+import { onceIdsFilled } from './loadIds';
+import { oldNamesFrom, replacedFor } from './oldNamesFrom';
+import { turnParticipantsFrom } from './turnParticipantsFrom';
+import { playSignalOf, type RunControl } from './runControl';
 import { type LandedQueue, type TurnLandingDeps, type TurnLandingFamily, turnLandingOver } from './turnLandingActions';
 import { type HistoryTurnView, type TurnReadBook, type TurnReadsDeps, narrationBudgetOf, presentEntitiesOf, turnReadsOver } from './turnReads';
 import { type OpeningRedraw, turnRerollsOver } from './turnRerollActions';
 import { type TurnStart, type TurnStartValues, frozenPlay, withPort } from './turnStart';
 import type { TurnTransport } from './turnTransport';
+import { endViewTurn } from './viewLifetimes';
 import { activeCharacterGuidance } from '@/components/game/GamePrompts';
 import { i18n } from '@/i18n/instance';
 import { setTurnAttachments } from '@/lib/actionAttachments';
 import { type ActionSnapshot, clockOffsetOf, closeList, isWaiting, recordSent, sendsEmptyBox, tellsList, toldActions, usedSkillsOf } from '@/lib/actionList';
 import { narrationOf } from '@/lib/aiResponse';
+import {
+  castNamesAtSend, followCast, formsOf, joinExclusions, nameAcross, nameNow, placeNamed, type CastNames,
+} from '@/lib/castNames';
 import { entityStatsField, playerEffectLines } from '@/lib/chipValues/chipValues';
 import type { SceneWrites } from '@/lib/chipValues/liveScene';
-import { type FollowerState, NO_ENTITY_MOVES, NO_ENTITY_OFFER, entityMoveRequests, joinEntityMoves } from '@/lib/entityFollowing';
+import { type FollowerState, NO_ENTITY_MOVES, entityMoveRequests, joinEntityMoves } from '@/lib/entityFollowing';
 import { namedHidden, withShown, withStateHides } from '@/lib/entityHides';
 import { matchNames, sameCharacterName } from '@/lib/entityMatch';
 import { positionedCast } from '@/lib/entityPresence';
@@ -31,8 +39,9 @@ import { farDestinationNames, walkableDestinationEntries } from '@/lib/locationC
 import { playthroughBooks, withLoreToggles } from '@/lib/loreToggles';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { closedTurns } from '@/lib/memoryView';
+import { formerRowsIn } from '@/lib/oldNames';
 import type { PersonaPick } from '@/lib/persona';
-import type { PlayReads, PlayState } from '@/lib/playReads';
+import type { PlayNames, PlayReads, PlayState } from '@/lib/playReads';
 import { NO_BOX_SHARE, NO_EARLY_GO, type PlaythroughStore } from '@/lib/playthroughState';
 import { logTo } from '@/lib/playthroughWrites';
 import { placeAll } from '@/lib/positionPlay';
@@ -40,7 +49,9 @@ import { IN_SCENE_TURNS, strangerAliasesFromCast, strangersInPlay } from '@/lib/
 import { setLiveReasoning } from '@/lib/reasoningStreamStore';
 import { openingBeforeOf } from '@/lib/saveCodec';
 import { type ScriptPromptHost, cancelOpenPrompts, scriptPrompts } from '@/lib/scriptPrompts';
-import { NO_SHOWS } from '@/lib/scriptTells';
+import { sceneRowsNow } from '@/lib/sceneEntities';
+import { latestTurnId, NO_SHOWS } from '@/lib/scriptTells';
+import { namesAtEnd, withAdoptedIds } from '@/lib/adoptedIds';
 import { scriptsChangeChoices } from '@/lib/scriptedChoices';
 import { selectDiary } from '@/lib/semanticDiary';
 import { rollSkillOutcomes, skillHolderName } from '@/lib/skillOutcomes';
@@ -71,10 +82,10 @@ import { scriptActionFor } from '@/lib/turnPipeline/turnPasses';
 import { type TurnMaterial, type TurnPassSubject, type TurnPlan, type TurnWeatherInput, emptyTurnMaterial } from '@/lib/turnPipeline/turnPlan';
 import { type TurnAdvance, type TurnRequestAdapter, runTurn } from '@/lib/turnPipeline/turnRunner';
 import { randomUUID } from '@/lib/uuid';
-import { type WeatherChange, isDaylight, offeredWeatherKinds, weatherChanges } from '@/lib/weather';
+import { type WeatherChange, isDaylight, offeredWeatherKinds, savedWeather, weatherChanges } from '@/lib/weather';
 import { resolveWorldPrompt } from '@/lib/worldPrompt';
 import { advancedClock, mergeWorldWrites } from '@/lib/worldWrites';
-import type { ChatMessage, ChatRole, EntityHides, GameLocation, GameState, ImageAttachment } from '@/types';
+import type { ChatMessage, ChatRole, Entity, EntityHides, GameLocation, GameState, ImageAttachment } from '@/types';
 import type { KeyboardEvent } from 'react';
 import * as followerBook from '@/lib/followerBook';
 
@@ -128,7 +139,10 @@ export interface TurnActionsPort {
   autosave: () => void;
   drainStatDeltas: () => void;
   dropStatDeltas: () => void;
-  dismissCommandPreview: () => void;
+  /** Stops a slash-command preview, its quotes and its timer. */
+  stopCommandPreview: () => void;
+  /** Empties the narration reveal, so nothing of it is typed out later. */
+  resetReveal: () => void;
   /** Reads `text` aloud and resolves once the audio is ready. */
   voiceOver: (text: string) => Promise<void>;
   /** The prompt host of one run. */
@@ -177,8 +191,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
   const { playStore, viewStore, play, run, target, book, family, transport, port } = deps;
   const { endTurn } = family;
   const readsFrom = (state: PlayState, over: PlayContext) => playReadsFrom(state, over, run);
-  // A run captures `playSignal()` at its start and lands nothing after a loaded save replaced the play.
-  const playSignal = () => (run.playController.current ??= new AbortController()).signal;
+  const playSignal = () => playSignalOf(run);
   // The game's reads over the store as it stands when called.
   const liveReads = turnReadsOver(deps.reads);
   const logSystem = (line: string) => logTo(playStore, line, 'system', playStore.get('gameTime'));
@@ -227,20 +240,12 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const turn = startRunningTurn('live');
     run.runningTurn.current = turn;
     playStore.set('isWaitingForAI', true);
-    // Not revealing yet — the narration stream flips this on. Until then the reveal view shows the
-    // committed narration, never the stale last-turn text (which would otherwise animate all at once
-    // during setup, most visibly on regenerate). The live reasoning is cleared for the same reason: the
-    // last turn's thought would otherwise sit on this pending turn until its narration stream opens. The
+    // The last turn's thought would otherwise sit on this pending turn until its narration stream opens. The
     // committed turn keeps its own instance in its saved message.
-    viewStore.set('isRevealingNarration', false);
-    run.turnReasoning.current = { text: "", ms: 0 };
     setLiveReasoning({ text: "", ms: 0, active: false });
     // A new turn end to land: its action row stays closed and its choices wait until then.
     run.turnSeq.current++;
-    run.landing.current = null;
     run.choicesHeld.current = true;
-    run.heldChoices.current = null;
-    run.choicesScripted.current = false;
     viewStore.set('narrationSettled', false);
     // Drain last turn's stat-bar colors and fade any lingering delta text now (they clear during the AI
     // wait), so this turn's changes animate onto clean bars.
@@ -252,9 +257,6 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     // after choices unlock the box isn't wiped when the turn finishes.
     viewStore.set('playerInput', "");
     playStore.set('choices', []);
-    viewStore.set('choicesReady', false);
-    viewStore.set('suggestedLocation', null);
-    run.entityOffer.current = NO_ENTITY_OFFER;
     playStore.set('earlyGo', NO_EARLY_GO);
     // Stamp a stable id for this turn, written into its assistant JSON (powers the digest apply-guard).
     const turnId = randomUUID();
@@ -262,17 +264,12 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     run.tellTurn.current = turnId;
     // In one render with the new id, so no earlier reply's images ever show on this turn.
     viewStore.set('liveTurnId', turnId);
-    viewStore.set('liveShows', NO_SHOWS);
     // The attachments leave the action box with the text. A regenerate leaves the box alone.
     if (!keepsAttachments) viewStore.set('pendingAttachments', []);
     run.unlandedList.current = { turnId, list: state.actionList, sent: state.sentActions, box, hides };
     run.redoTurn.current = turnId;
     playStore.set('actionList', (list) => closeList(list).live);
-    // This turn hasn't entered history yet; an abort before the user message is added (the up-front
-    // location request) must not be mistaken for "narration came through" (see abortGeneration).
-    run.userTurnAdded.current = false;
     // Start a new turn in the AI-context history (cap to the last 50 turns).
-    run.pendingDictionaryDebug.current = null;
     viewStore.set('debugTurns', (prev) => [...prev, { action, requests: [], turnId }].slice(-50));
     return { controller, turn, turnId };
   };
@@ -333,8 +330,9 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       playStore.set('entityHides', withShown(atNamed.entityHides, named));
       return sendNow(action, { ...options, hidesBefore: atNamed.entityHides });
     }
-    viewStore.set('userPage', null); // taking an action resumes following, so the player sees their new turn land
-    port.dismissCommandPreview(); // a real turn supersedes any command preview
+    port.stopCommandPreview(); // a real turn supersedes any command preview
+    // The last turn's leftovers go before this one sets its own. Ending the page resumes following.
+    endViewTurn(viewStore, run);
     // A state kept for a restore holds the Hides from before the action's names ended some.
     const stateAtSend = () => (hidesBefore ? withStateHides(port.saveGameState(), hidesBefore) : port.saveGameState());
     const recordOpening = () => {
@@ -388,26 +386,32 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const { gameData } = start.inputs;
     const calendar = startReads.calendar();
     const currentLocation = startReads.location();
-    const { locations, connections } = startReads.places();
-    const cast = startReads.cast();
-    const { entities, playerNames } = cast;
     const inPlay = startReads.inPlay();
-    const { resolvePH } = startReads.resolvers();
-    const allEntities = startReads.allEntities();
     const discoveredInPlay = startReads.discovered();
-    const characterExclusions = startReads.exclusions();
-    const diaryNames = Object.fromEntries([...cast.traitLibrary, ...allEntities].map((entity) => [entity.id, entity.name]));
+    /** The cast and the places in play at the send, under `names`. */
+    const castUnder = (names: PlayNames) => {
+      const { entities, playerNames, traitLibrary, codeEntities } = startReads.cast(inPlay, names);
+      const allEntities = startReads.allEntities(inPlay, names);
+      const { locations, connections } = startReads.places(inPlay, names);
+      return {
+        entities, playerNames, codeEntities, allEntities, locations, connections, exclusions: startReads.exclusions(inPlay, names),
+        here: locations.find((loc) => loc.id === currentLocation?.id) ?? currentLocation,
+        diaryNames: Object.fromEntries([...traitLibrary, ...allEntities].map((entity) => [entity.id, entity.name])),
+      };
+    };
+    // Who is in play stays as sent. The names follow what Before the AI and the On Call runs left.
+    let named = castUnder(startReads.names(inPlay));
     const dictionary = turnReads.dictionaryAt(sentStore);
-    const participants = recentParticipants(fullMessageHistory, IN_SCENE_TURNS);
+    const participants = recentParticipants(fullMessageHistory, IN_SCENE_TURNS, startReads.participants());
     const storyNow = storyMinute(gameTime, calendar);
     const systemPrompt = resolveWorldPrompt(gameData.worldOverview, 'narration', settings.systemPrompt, declinedWorldPrompts);
     const narrationAnswerCap = narrationBudgetOf({ settings, aiSnapshot }).answerCap;
     const memoryLimit = settings.limitMemories ? settings.memoryLimit : null;
-    const tellsActionList = tellsList(thinkingMode);
+    const tellsActionList = tellsList(settings.actionListPrompt);
     const effectiveNotes = turnReads.effectiveNotes(sentStore);
     const worldScriptsChangeChoices = scriptsChangeChoices({
       scripts: gameData.worldScripts, stats: gameData.stats, statGroups: gameData.statGroups, traits: gameData.traits,
-      traitGroups: gameData.traitGroups, entities: [...cast.codeEntities.world, ...cast.codeEntities.library], placeholders: gameData.placeholders,
+      traitGroups: gameData.traitGroups, entities: [...named.codeEntities.world, ...named.codeEntities.library], placeholders: gameData.placeholders,
     });
     const worldTools = gameData.worldTools;
     const ttsLoaded = start.voiceLoaded;
@@ -416,7 +420,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const metCheckFor = startReads.metTest;
     /** Recall searches the history the turn was sent with; digests off, no memory. */
     const toolMemorySource = (): ToolMemorySource | null => (memoryDigests ? {
-      history: fullMessageHistory, overrides: turnReads.memoryOverrides(sentStore), verbatimFloor: narrationVerbatimTurns, stripMedia,
+      history: fullMessageHistory, overrides: turnReads.memoryOverrides(sentStore), participants: startReads.participants(), verbatimFloor: narrationVerbatimTurns, stripMedia,
       meaning: { embed: turnReads.embedQuery, vectors: book.embedVectors.current, diaries: characterDiaries },
     } : null);
     /** The present items whose stat effects the game applies, which the stat request names (Q53). */
@@ -434,26 +438,29 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     };
     const addLogEntry = (line: string) => logTo(playStore, line, 'world', gameTime);
     const changeLocation = (to: GameLocation) => changeLocationOver({ playStore, play: start.play, run, reportWeather: port.reportWeather }, to);
-    const meetNamed = (narration: string, locationId: string | undefined, at: PlayReads) =>
-      meetNamedOver({ playStore, play: start.play, run }, narration, locationId, at);
+    const meetNamed = (narration: string, locationId: string | undefined, at: PlayReads, among: readonly Entity[]) =>
+      meetNamedOver({ playStore, play: start.play, run }, narration, locationId, at, among);
     const addMessageToHistory = (role: ChatRole, content: string) => playStore.set('fullMessageHistory', (prev) => [...prev, { role, content }]);
     // A written page one that stands after a later failure is snapshot once the turn's resets are down.
     let pageOneSnapshot = false;
-    // The state after the list's newest entry, which a regenerate of this turn restores (Q52).
-    const sentState: ActionSnapshot | undefined =
-      actionList.length ? { state: stateAtSend(), persona: personaRef ?? null } : undefined;
+    // The state after the list's newest entry, which a regenerate of this turn restores (Q52). It holds the weather a
+    // queued Skill set, which is not live until the commit.
+    const queuedWeather = opened?.turn.reads.weather;
+    const sentState: ActionSnapshot | undefined = actionList.length
+      ? { state: { ...stateAtSend(), ...(queuedWeather && { weather: savedWeather(queuedWeather) }) }, persona: personaRef ?? null } : undefined;
 
     // Places a move can reach from here. Nowhere to go means nothing to route: the router's reply is matched
     // against this exact list, so with it empty the call cannot produce a move however the model answers.
-    const reach = walkableDestinationEntries(currentLocation, locations, connections, (id) => inPlay.canEnter(currentLocation?.id, id));
-    const destinations = reach.map((entry) => entry.location);
-    // A scripted turn plays canned narration. The narration pass rides the entries in the thinking-off lane only (Q10).
+    const reachNow = () =>
+      walkableDestinationEntries(named.here, named.locations, named.connections, (id) => inPlay.canEnter(currentLocation?.id, id));
+    let reach = reachNow();
+    // A scripted turn plays canned narration. The narration pass sends the entries in every thinking mode.
     const told = script ? [] : toldActions(actionList);
     const planInput = {
       action,
       isGameStarted,
-      destinationCount: destinations.length,
-      locationCount: locations.length,
+      destinationCount: reach.length,
+      locationCount: named.locations.length,
       hasCurrentLocation: !!currentLocation,
       startHourSet: startHour !== null,
       weather: turnWeather(),
@@ -480,8 +487,9 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     const { controller, turn, turnId } = opened ?? openTurn(sentStore, effectiveAction, box, !!resentAttachments, hidesBefore);
     const { signal } = controller;
     const playStop = playSignal();
-    const sentOptions = playStore.get('worldOptionValues');
-    turn.reads.options = { over: sentOptions, sent: sentOptions };
+    turn.reads.replaced = replacedFor(run.replacedNames.current, fullMessageHistory);
+    if (turn.reads.replaced.length) run.keptNames.current.set(turnId, turn.reads.replaced);
+    turn.reads.options = () => playStore.get('worldOptionValues');
     /** Drops the failed turn's unpaired user message, with the choices of the history it was sent from. */
     const discardSent = () => {
       // A partial reply keeps its page, which says what the queued Skills came to, so what they did stays too.
@@ -501,7 +509,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     let priorNarration = "";
     // Who the player has met as the turn starts: the plan's backstop hides each unmet stranger's name.
     const isMetAtStart = metCheckFor(metEntities);
-    const strangers = strangersInPlay(allEntities, isMetAtStart, strangerAliases);
+    let strangers = strangersInPlay(named.allEntities, isMetAtStart, strangerAliases);
     // Staged/precall candidates the narration confirms afterward: ad-hoc = planner-invented (no entity
     // record, strict match); director = defined entities the planner cast (loose match, since it already
     // vouched they're present — "the tank" can confirm a "Battle Tank").
@@ -528,7 +536,6 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     let turnNarration = "";
     let turnProse = "";
     let placeSettled = false;
-    const movingCast = positionedCast(allEntities, personaRef);
     /** The engine's view of the turn: the routines at the turn's start, at `now`. */
     const turnWorld = (now = storyNow) => turnReads.positionWorldAt(sentStore, now, moveFrom);
     // The runtime characters the scene list names, the only ones asked unless they already follow.
@@ -537,8 +544,64 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       .map((d) => d.entity.id));
     /** Each entity the turn asks whether it moves, with the replies it is offered. */
     const moveSubjects = (): TurnPassSubject[] => entityMoveRequests(
-      movingCast, entities, moveStart, moveFrom, turnWorld(), locations, connections, { runtime: discoveredInPlay, inScene: runtimeInScene },
+      positionedCast(named.allEntities, personaRef), named.entities, moveStart, moveFrom, turnWorld(), named.locations, named.connections, { runtime: discoveredInPlay, inScene: runtimeInScene },
     );
+
+    // The list on screen is this turn's from here on, so it takes the names of now.
+    turn.carried.sceneBefore = playStore.get('visibleEntities');
+    playStore.set('visibleEntities', (rows) => sceneRowsNow(rows, latestTurnId(fullMessageHistory), startReads.participants()));
+    let castNames = castNamesAtSend(turnId, { characters: named.allEntities, places: named.locations });
+    /** The narration was requested, so its stream reads this turn's scene list context. */
+    let narrationSent = false;
+    // A rename since the material's destinations and start context were built, which later prompts must read.
+    let namesStale = false;
+    /** Moves the landed turn's names to the ones its After the AI scripts left, and gives an id to each stored name that
+     *  a character of now has. */
+    const storeNamesAtEnd = () => {
+      const state = playStore.snapshot();
+      const cast = adoptingCastFrom(state, start.play, run, castUnder(readsLive().names()).allEntities);
+      const names = namesAtEnd(
+        { history: state.fullMessageHistory, edits: state.turnTextEdits, rows: state.visibleEntities }, castNames.current.characters, cast.named,
+      );
+      playStore.set('fullMessageHistory', withAdoptedIds(names.history, { ...cast, edits: names.edits }));
+      playStore.set('turnTextEdits', names.edits);
+      playStore.set('visibleEntities', names.rows);
+    };
+    /** Follows the names the last run left. What the turn already read moves to the new names; later reads find both. */
+    const followNames = () => {
+      const { playerNames, exclusions } = named;
+      const next = castUnder(readsLive().names());
+      named = {
+        ...next, playerNames: [...new Set([...next.playerNames, ...playerNames])], exclusions: joinExclusions(next.exclusions, exclusions),
+      };
+      const names = followCast(castNames, { characters: next.allEntities, places: next.locations });
+      if (names === castNames) return;
+      const before = castNames.current.characters;
+      const renamed = <T extends { name: string }>(row: T): T => ({ ...row, name: nameAcross(before, next.allEntities, row.name) });
+      castNames = names;
+      turn.reads.names = names;
+      namesStale = true;
+      reach = reachNow();
+      turnLocation = next.locations.find((loc) => loc.id === turnLocation?.id) ?? turnLocation;
+      turn.reads.location = turnLocation;
+      strangers = strangersInPlay(next.allEntities, isMetAtStart, strangerAliases);
+      directorCandidates = directorCandidates.map((name) => nameAcross(before, next.allEntities, name));
+      turnParticipants = turnParticipants.map((name) => nameAcross(before, next.allEntities, name));
+      flaggedCast = flaggedCast.map(renamed);
+      sceneCast = sceneCast && sceneCast.map(renamed);
+      playStore.set('visibleEntities', (rows) => rows.map(renamed));
+      if (narrationSent) run.sceneListContext.current = { ...run.sceneListContext.current, cast: sceneCast, names };
+    };
+    /** The places a move answer can name, by their names now and those from before a rename. */
+    const destinationNames = () => {
+      const withFormer = (names: string[]) => {
+        const ids = new Set(reach.filter((entry) => names.includes(entry.location.name)).map((entry) => entry.location.id));
+        return [...names, ...castNames.former.places.filter((place) => ids.has(place.id)).map((place) => place.name)];
+      };
+      return {
+        destinations: withFormer(reach.map((entry) => entry.location.name)), farDestinations: withFormer(farDestinationNames(reach)), here: named.here?.name,
+      };
+    };
 
     const reportFailure = (error: unknown) =>
       transport.reportTurnFailure(classifyTurnError(error), error, false, isOpeningTurn, discardSent);
@@ -569,8 +632,10 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       // A loaded save took the turn's place, or the player stopped it.
       if (playStop.aborted || signal.aborted) return;
       turnWorldWrites = beforeWorld;
+      followNames();
+      namesStale = false;
       // A move before the AI lands before routing, so the narration is written where code put the turn.
-      const beforeTarget = beforeWorld?.location === undefined ? undefined : locations.find((loc) => loc.id === beforeWorld.location);
+      const beforeTarget = beforeWorld?.location === undefined ? undefined : named.locations.find((loc) => loc.id === beforeWorld.location);
       if (beforeTarget) {
         turnLocation = beforeTarget;
         turn.reads.location = beforeTarget;
@@ -579,7 +644,6 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       if (beforeWorld?.location !== undefined) plan = scripted(planTurn({ ...planInput, destinationCount: 0, locationCount: 0 }));
       turn.carried.beforeBox = beforeBox;
       const beforeClock = advancedClock(gameTime, beforeWorld);
-      turn.reads.clock = beforeClock ?? null;
       let codeView = readsLive().sceneWrites(beforeBox, beforeClock);
       let lore = turnReads.turnLore(sentStore, beforeBox, codeView);
       /** The world the turn's prompts read: the code view, with the followers at the player's side. */
@@ -620,7 +684,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           maxTokens: narrationAnswerCap,
           markdownOutput,
           sectionStyle: activeSectionStyle,
-          resolvePH: codeView?.resolve ?? resolvePH,
+          resolvePH: codeView?.resolve ?? readsFrom(sentStore, start.play).resolvers().resolvePH,
         });
         run.pendingDictionaryDebug.current = dictionaryDebug;
         // Get trimmed history before adding new action (history fills the window left by the prompt).
@@ -668,6 +732,8 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         // One action embedding for every semantic consumer this turn (lore activation, band relevance,
         // diary retrieval). Null = no semantic lore or band relevance this turn, and diaries send their newest entries.
         actionVec = await turnReads.embedActionVec(effectiveAction);
+        // A Stop or a load during the wait ended the turn, so its action stays out of the history.
+        if (signal.aborted) return {};
         // Relevance scores are computed once here and shared with the planner rebuild below so both stages
         // trim identically. The context meter re-trims with the same scores + action vector so its counts
         // mirror this turn.
@@ -733,39 +799,54 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         };
       };
 
+      /** The Turn Participants of earlier turns, named from `names`. */
+      const participantsIn = ({ current }: CastNames) => turnParticipantsFrom(sentStore, start.play, run, current.characters);
+
       /** One character's own diary, as their motivation pass is fed it. */
       const diaryFor = (name: string): string[] => {
         if (!characterDiaries) return [];
         const { newest, relevant } = limitDiaryEntries
           ? splitLimit('diaryEntries', diaryEntryLimit, diaryPriority)
           : { newest: Infinity, relevant: 0 };
-        return selectDiary(collectCharacterDiary(fullMessageHistory, name, -1, target.state().turnTextEdits), {
+        return selectDiary(collectCharacterDiary(fullMessageHistory, { id: named.allEntities.find((entity) => entity.name === name)?.id, name }, -1, target.state().turnTextEdits, participantsIn(castNames)), {
           newest,
           relevant: { queryVec: actionVec, vectorsByKey: book.embedVectors.current, count: relevant },
         });
       };
 
+      /** The old and deleted names, for reading this turn's replies. */
+      const oldNames = () =>
+        oldNamesFrom(sentStore, start.play, run, castNames.current.characters, fullMessageHistory, turn.reads.replaced);
+
       /** Fold one planner answer's cast into the turn's candidate sets and live scene cast. */
       const classifyPlannerCast = (cast: DirectorCastMember[]) => {
-        const classified = classifyCast(cast, allEntities, playerNames);
-        flaggedCast = classified.flaggedCast;
+        const castNow = cast.map((member) => ({ ...member, name: nameNow(castNames, member.name) }));
+        // The grounding block keeps the planner's own words. The cast on stage takes each old name's character and no deleted one.
+        const { flaggedCast: flagged } = classifyCast(castNow, named.allEntities, named.playerNames);
+        const old = oldNames();
+        const classified = classifyCast(castNow.map((member) => ({ ...member, name: old.nameNow(member.name) })), named.allEntities, named.playerNames);
+        flaggedCast = flagged;
         playerInFrame = classified.flaggedCast.some((c) => c.isPlayer);
         directorCandidates = classified.directorCandidates;
         adHocCandidates = classified.adHocCandidates;
-        sceneCast = classified.npcCast;
-        return classified;
+        const npcCast = classified.npcCast.filter(({ name }) => !old.isDeleted(name));
+        sceneCast = npcCast;
+        return { npcCast };
       };
 
       /** What the narration confirms: who took part and who is on screen. Where the player ends the turn
        *  settles once any narrated move has answered. */
       const applyNarrationReading = (narration: string): Partial<TurnMaterial> => {
+        const old = oldNames();
         const reading = readNarration({
           narration,
           priorNarration,
-          entities: allEntities,
+          entities: named.allEntities,
+          former: castNames.former.characters,
+          old,
           directorCandidates,
           adHocCandidates,
-          exclusions: { ...characterExclusions, suppressed: suppressedCharacterNames },
+          exclusions: { ...named.exclusions, suppressed: suppressedCharacterNames },
           sceneCast,
           hiddenEntityIds: hiddenAtNarration,
         });
@@ -777,7 +858,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         playStore.set('visibleEntities', reading.visibleEntities);
         const plannedCast = sceneCast;
         if (plannedCast) {
-          playStore.set('strangerAliases', (prev) => strangerAliasesFromCast(prev, plannedCast, allEntities, isMetAtStart));
+          playStore.set('strangerAliases', (prev) => strangerAliasesFromCast(prev, plannedCast, named.allEntities, isMetAtStart));
         }
         return planHasPass(plan, "narratedMove") ? {} : settlePlace();
       };
@@ -795,11 +876,11 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           changeLocation(turnLocation);
           addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: turnLocation.name }));
         }
-        meetNamed(turnNarration, (turnLocation ?? currentLocation)?.id, startReads);
+        meetNamed(turnNarration, (turnLocation ?? currentLocation)?.id, startReads, [...named.allEntities, ...formerRowsIn(turnNarration, castNames.former.characters), ...oldNames().rowsIn(turnNarration)]);
         const sceneEntities = presentSceneEntities(
-          allEntities,
+          named.allEntities,
           turnParticipants,
-          recentParticipants(fullMessageHistory, IN_SCENE_TURNS - 1),
+          recentParticipants(fullMessageHistory, IN_SCENE_TURNS - 1, participantsIn(castNames)),
         );
         return {
           sceneEntityTokens: turnReads.sceneEntityOverride(turnLocation, sceneEntities, { action: effectiveAction, narration: turnNarration }, sceneBox()),
@@ -808,7 +889,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
 
       /** The destination a location request's answer names, if any. */
       const destinationNamed = (parsed: unknown) =>
-        typeof parsed === "string" ? destinations.find((loc) => loc.name === parsed) : undefined;
+        typeof parsed === "string" ? placeNamed(reach.map((entry) => entry.location), castNames.former.places, parsed) : undefined;
 
       /** Where a router or narrated move takes the turn. Scripts and Tool calls read it from here on. */
       const moveTurnTo = (target: GameLocation) => {
@@ -833,24 +914,29 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           // Its tells keep the On Call timing, so a re-roll, which lays its writes on with no run, keeps them (Q33).
           turn: { ...prepared.turn, prompts: port.prompts('call'), stop: () => !port.mounted() || playStop.aborted || signal.aborted },
           holdActions: () => run.outsideActions.hold([playStop, signal]),
-          land: (result) => {
+          land: async (result) => {
             if (playStop.aborted || signal.aborted) return;
-            const { written, world } = prepared.finish(result);
-            turn.carried.output?.run.onCallLanded(result);
+            const heard = (ran: typeof result) => turn.carried.output?.run.onCallLanded(ran);
+            const landed = prepared.finish(result, heard);
+            // Before the wait, so During AI Output hears this run ahead of the runs it fired.
+            heard(result);
+            const { written, world, optionWrites } = await landed;
+            if (playStop.aborted || signal.aborted) return;
             // Scene writes join the before box's (Q44): a move sets where later prompts and Tool calls stand.
             turnWorldWrites = mergeWorldWrites(turnWorldWrites, world);
             onCallWorld = mergeWorldWrites(onCallWorld, world);
-            const target = world?.location === undefined ? undefined : locations.find((loc) => loc.id === world.location);
+            followNames();
+            const target = world?.location === undefined ? undefined : named.locations.find((loc) => loc.id === world.location);
             if (target) {
               turnLocation = target;
               turn.reads.location = target;
             }
             // An advance moves the time later prompts, Tool calls and scripts read (Q45); any write, what a user Tool reads.
-            if (target || world?.minutes !== undefined || written) executeTool = turnToolExecutor();
+            const setOptions = !!optionWrites?.length;
+            if (target || world?.minutes !== undefined || world?.weather || written || setOptions) executeTool = turnToolExecutor();
             if (written) turn.carried.onCall = written;
-            if (written || world) {
+            if (written || world || setOptions) {
               const clock = advancedClock(gameTime, turnWorldWrites);
-              turn.reads.clock = clock ?? null;
               codeView = readsLive().sceneWrites(turnCodeBase(turn), clock);
               lore = turnReads.turnLore(sentStore, turnCodeBase(turn), codeView);
               if (narrationBuilt) ctxStale = planCtxStale = true;
@@ -876,6 +962,15 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         if (!planCtxStale) return {};
         planCtxStale = false;
         return { ctx: turnReads.contextValues(turnLocation, sceneBox()), ...outcomesOver(turnReads.liveScene(turnLocation, sceneBox())) };
+      };
+
+      /** The places and the context values for the passes after a rename: fresh only when an On Call run renamed some. */
+      const takeNames = (): Partial<TurnMaterial> => {
+        if (!namesStale) return {};
+        namesStale = false;
+        return {
+          ...destinationNames(), baseCtx: turnReads.contextValues(named.here, codeView), ctx: turnReads.contextValues(turnLocation, sceneBox()),
+        };
       };
 
       const advance: TurnAdvance = async (event, material) => {
@@ -912,7 +1007,8 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
               .flatMap(([id, place]) => (place === turnLocation?.id ? [id] : []));
             // Hand the streaming narration (inside sendAiRequest) this turn's scene-list inputs so it can
             // keep the Entities tab live per sentence.
-            run.sceneListContext.current = { cast: sceneCast, prior: priorNarration, hidden: hiddenAtNarration };
+            narrationSent = true;
+            run.sceneListContext.current = { cast: sceneCast, prior: priorNarration, hidden: hiddenAtNarration, names: castNames, old: oldNames() };
             if (!ctxStale) return;
             ctxStale = false;
             // A Planning On Call write landed after the prompt was built, so the narration reads it (Q44, Q52).
@@ -934,6 +1030,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           }
           if (event.stage === "postNarration") {
             // A narrated move that never ran, or failed, still leaves the place to settle.
+            const names = takeNames();
             const place = settlePlace();
             // With no choices pass there is nothing to wait on, so the input unblocks right away.
             if (!planHasPass(plan, "choices")) viewStore.set('choicesReady', true);
@@ -951,6 +1048,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
             const statPlace = turnLocation;
             const statBox = sceneBox();
             return {
+              ...names,
               ...place,
               ...ctx,
               subjects: {
@@ -1004,8 +1102,14 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
             return {
               turnPlan: sanitizePlanForReveal(
                 first.raw,
-                (name) => strangers.reveal(name)?.met ?? matchNames(priorNarration, [name]).length > 0,
-                { labelFor: (name) => strangers.reveal(name)?.label, otherNames: [...allEntities.map((e) => e.name), ...playerNames] },
+                (name) => {
+                  const now = nameNow(castNames, name);
+                  return strangers.reveal(now)?.met ?? matchNames(priorNarration, formsOf(now, named.allEntities, castNames.former.characters)).length > 0;
+                },
+                {
+                  labelFor: (name) => strangers.reveal(nameNow(castNames, name))?.label,
+                  otherNames: [...named.allEntities.map((e) => e.name), ...named.playerNames],
+                },
               ),
             };
           }
@@ -1046,14 +1150,14 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
             return {
               ...takeStagedCtx(),
               intents: event.outcomes.flatMap((outcome) =>
-                outcome.subject && outcome.raw ? [{ name: outcome.subject.name, text: outcome.raw }] : [],
+                outcome.subject && outcome.raw ? [{ name: nameNow(castNames, outcome.subject.name), text: outcome.raw }] : [],
               ),
             };
           case "storyboard":
             // Ground the narration in the director's scene + cast stances alongside the storyboard beats.
             return { turnPlan: buildStagedPlan({ scene: material.directorScene, stances: flaggedCast, beats: first.raw }) };
           case "narration": {
-            const patch = applyNarrationReading(first.raw);
+            const patch = { ...takeNames(), ...applyNarrationReading(first.raw) };
             // Auto-narrate the new game text if a TTS model is loaded. When streaming is off, hold the
             // post-narration passes until the audio has finished generating (avoids GPU contention). When
             // streaming is on, narration was already synthesized sentence-by-sentence during the request.
@@ -1084,9 +1188,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
           // The location the turn began in: what the up-front router routes from, and what the digest and
           // diary passes record against.
           baseCtx: turnReads.contextValues(null, codeView),
-          destinations: destinations.map((loc) => loc.name),
-          farDestinations: farDestinationNames(reach),
-          here: currentLocation?.name,
+          ...destinationNames(),
         }),
         request,
         signal,
@@ -1118,7 +1220,7 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
       const commitContext: TurnCommitContext = {
         participants: turnParticipants,
         locationId: turnLocation?.id,
-        currentLocationName: currentLocation?.name,
+        currentLocationName: named.here?.name,
         discoveryLocationId: turnLocation?.id ?? currentLocation?.id,
         knownDiscoveredNames: discoveredEntities.map((d) => d.entity.name),
         // Freeze this turn's player notes and reasoning (both additive save-shape fields).
@@ -1130,8 +1232,11 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         fixedTurnHours,
         calendar,
         codeWrites: turnWorldWrites,
-        heldNames: [...entities.map((entity) => entity.name), ...suppressedCharacterNames],
-        diaryNames,
+        heldNames: named.entities.map((entity) => entity.name),
+        formerNames: castNames.former.characters.map((entity) => entity.name),
+        cast: named.allEntities,
+        oldNames: oldNames(),
+        diaryNames: named.diaryNames,
         hiddenEntityIds: hiddenAtNarration,
         toolCalls: worldToolTurn.calls(),
       };
@@ -1141,19 +1246,20 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
         signal,
         location: turnLocation,
         participants: turnParticipants,
-        destinations,
+        destinationNamed,
         written: plan.writtenNarration !== null,
         isNewTurn: !regenerate && !script,
         context: commitContext,
         entityMove: { start: moveStart, from: moveFrom, applied: turnJoin ?? moveStart },
         prose: turnProse,
         told,
-        ...(queued && { queuedMoves: queued.moves }),
+        ...(queued && { queuedChanges: queued.changes }),
         action: effectiveAction,
         onCallWorld,
         start: sentStore,
         running: turn,
         landed: () => {
+          storeNamesAtEnd();
           snapshotTurn();
           viewStore.set('landedTurns', (n) => n + 1);
         },
@@ -1180,15 +1286,25 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     // Half a turn leaves no trace: the slices its runs wrote go back. The bar deltas clear outright, since the
     // turn drained the previous ones before it ran.
     const back = family.discardTurn(running);
+    const lastAssistant = [...history].reverse().find((m) => m.role === "assistant");
+    const lastTurn = lastAssistant ? parseTurnContent(lastAssistant.content) : null;
+    const names = running?.reads.names;
+    const sceneBefore = running?.carried.sceneBefore;
+    const tail = playStore.get('fullMessageHistory').at(-1);
+    // A failed turn that streamed some text keeps its page, and the list with it.
+    const keepsPage = tail?.role === 'assistant' && parseTurnContent(tail.content)?.turnId !== lastTurn?.turnId;
     if (back.wrote) {
       playStore.set('beforeBoxShare', NO_BOX_SHARE);
       port.dropStatDeltas();
     }
     // Restore the previous turn's choices from the caller's history: the send's start for a failed turn, the
     // press for a Stop. Reverse-find lands on the prior assistant whether or not this turn's user message is in it.
-    const lastAssistant = [...history].reverse().find((m) => m.role === "assistant");
-    const restored = lastAssistant ? parseTurnContent(lastAssistant.content)?.choices : undefined;
-    playStore.land((step) => landDiscard(step, back, Array.isArray(restored) ? [...restored] : []));
+    const restored = lastTurn?.choices;
+    playStore.land((step) => {
+      landDiscard(step, back, Array.isArray(restored) ? [...restored] : []);
+      if (sceneBefore && !keepsPage) step.set('visibleEntities', [...sceneBefore]);
+      else if (names) step.set('visibleEntities', (rows) => rows.map((row) => ({ ...row, name: nameAcross(names.current.characters, names.sent.characters, row.name) })));
+    });
     // This turn never made it into the context; flag it so the AI-context viewer can hide it.
     viewStore.set('debugTurns', (prev) => {
       if (!prev.length) return prev;
@@ -1259,8 +1375,17 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
   };
 
 
-  /** Runs one turn, after the panel actions a Script Landing holds (Q6); a loaded save drops it with them. */
+  /** Runs one turn, after a load gave its turns their ids and after the panel actions a Script Landing holds (Q6). A
+   *  loaded save drops it with them. */
   const send = (action: string, options: SendOptions = {}): Promise<void> => {
+    if (viewStore.get('idsPending')) {
+      return new Promise<void>((resolve, reject) => {
+        onceIdsFilled(viewStore, () => {
+          if (!port.mounted() || playStore.get('isWaitingForAI') || viewStore.get('sceneImageJob')) return resolve();
+          send(action, options).then(resolve, reject);
+        }, resolve);
+      });
+    }
     const outside = run.outsideActions;
     if (!outside.waiting()) return sendNow(action, options);
     return new Promise<void>((resolve, reject) => {
@@ -1272,10 +1397,11 @@ export const turnActionsOver = (deps: TurnActionsDeps) => {
     });
   };
 
-  /** Sends the action box, or the shown list entries when thinking off tells them (Q11, Q32). */
+  /** Sends the action box, or the shown list entries when the send tells them (Q11, Q32). */
   const handleSendAction = () => {
     const input = viewStore.get('playerInput').trim();
-    const sendsEmpty = sendsEmptyBox(playStore.get('actionList'), port.startValues().reads.settings.thinkingMode);
+    const { actionListPrompt } = port.startValues().reads.settings;
+    const sendsEmpty = sendsEmptyBox(playStore.get('actionList'), actionListPrompt);
     // A scene render holds the turn as well as the input: the model and the image server share one card.
     if ((!input && !sendsEmpty) || playStore.get('isWaitingForAI') || viewStore.get('sceneImageJob')) return;
     void send(input, { attachments: viewStore.get('pendingAttachments') });

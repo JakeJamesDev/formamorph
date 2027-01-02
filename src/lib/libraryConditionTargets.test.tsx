@@ -6,16 +6,17 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import EntityStorageService from '@/services/EntityStorageService';
 import WorldStorageService from '@/services/WorldStorageService';
 import { addCopyToStoredWorld } from './addToStoredWorld';
-import { affectedCopies, applyUpdate, type LiveWorld } from './componentUpdateRun';
+import { affectedCopies, applyUpdate } from './componentUpdateRun';
 import { contentMatchesSource, linkToSource, type LibrarySource } from './linkedContent';
 import { saveCopyToLibrary, toLibraryItem } from './librarySources';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
 import { planOwnedWriteBack } from './libraryWriteBack';
 import { adoptOwnedTraits, traitWorldOf } from './portableTraits';
 import { remintOwnedTraits } from './ownedTraits';
-import { conditionsOf } from './requirementRows';
+import { conditionsOf } from './requirements';
 import { useLibraryLinking } from './useLibraryLinking';
-import type { Entity, Item, Stat, TraitRequirement, WorldOption } from '@/types';
+import { openWorld } from '@/test/arrivedUpdate';
+import type { Entity, Item, Stat, Condition, WorldOption } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
@@ -33,7 +34,7 @@ const AWAY = listsOf('away');
 const NOWHERE: typeof HOME = { items: [], options: [] };
 
 /** What the editor's picker stores in the home world: the item has no name, the Option has both. */
-const PICKED: TraitRequirement[] = [
+const PICKED: Condition[] = [
   { kind: 'item', id: 'home-lamp', status: 'owned' },
   { kind: 'option', id: 'home-style', name: 'Style', valueId: 'home-grim', valueName: 'Grim' },
 ];
@@ -42,22 +43,22 @@ const PICKED: TraitRequirement[] = [
 const NAMED = PICKED.map((c) => (c.kind === 'item' ? { ...c, name: 'Lamp' } : c));
 
 /** The same Conditions after a bind to a world that held neither. */
-const LOST = PICKED.map((c) => ({ ...c, id: '', ...(c.kind === 'option' ? { valueId: '' } : {}) }) as TraitRequirement);
+const LOST = PICKED.map((c) => ({ ...c, id: '', ...(c.kind === 'option' ? { valueId: '' } : {}) }) as Condition);
 
 /** An entity that holds `all` in each kind of gate it can own. */
-function gated(all: TraitRequirement[], over: Partial<Entity> = {}): Entity {
-  const rows = [{ all }];
+function gated(all: Condition[], over: Partial<Entity> = {}): Entity {
+  const requirements = [{ all }];
   return {
     id: 'wren', name: 'Wren', kind: 'unique',
-    traits: [{ id: 't-oath', name: 'Oath', modifiers: [], requires: rows }],
-    enabledWhen: rows,
-    routines: [{ id: 'r-night', name: 'Night', requires: rows, starts: [] }],
-    stats: [{ id: 's-calm', name: 'Calm', type: 'number', value: 1, min: 0, max: 5, enabledWhen: rows } as Stat],
+    traits: [{ id: 't-oath', name: 'Oath', modifiers: [], requires: requirements }],
+    enabledWhen: requirements,
+    routines: [{ id: 'r-night', name: 'Night', requires: requirements, starts: [] }],
+    stats: [{ id: 's-calm', name: 'Calm', type: 'number', value: 1, min: 0, max: 5, enabledWhen: requirements } as Stat],
     ...over,
   };
 }
 
-const GATES: Record<string, (entity: Entity) => TraitRequirement[]> = {
+const GATES: Record<string, (entity: Entity) => Condition[]> = {
   "a trait's Requires": (entity) => conditionsOf(entity.traits?.[0].requires),
   'the Enabled gate': (entity) => conditionsOf(entity.enabledWhen),
   "a Routine's Requires": (entity) => conditionsOf(entity.routines?.[0].requires),
@@ -165,17 +166,13 @@ describe('the item and Option a library entity\'s Conditions name', () => {
 
   it('stay when Check for Updates writes to the open world', async () => {
     const source = await inLibrary(gated(PICKED, { aiDescription: 'Revised.' }));
-    const written: Entity[] = [];
-    const live: LiveWorld = {
-      id: 'w-home', name: 'Sedge Landing', ...HOME, traits: [], traitGroups: [],
-      entities: [gated(PICKED, { link: { libraryId: source.id, sourceRevision: 'older' } })],
-      dictionaries: [], placeholders: [], locations: [],
-      writeItem: (item) => { written.push(item as Entity); }, addPlaceholder: vi.fn(),
-    };
+    const live = openWorld('w-home', 'Sedge Landing', {
+      ...HOME, entities: [gated(PICKED, { link: { libraryId: source.id, sourceRevision: 'older' } })],
+    });
     const [row] = await affectedCopies(source, [live]);
     await applyUpdate(row, 'update', source, source.data!, [live]);
 
-    expect(targetsIn(written[0])).toEqual(HOME_TARGETS);
+    expect(targetsIn(live.read().entities![0])).toEqual(HOME_TARGETS);
   });
 });
 
@@ -183,7 +180,7 @@ describe('a world save, for a linked entity with item and Option Conditions', ()
   const save = async (copy: Entity, lists = HOME) => (await planOwnedWriteBack({
     ...lists, worldId: 'w-home', entities: [copy], dictionaries: [], placeholders: [], placeholderGroups: [], locations: [], traits: [], traitGroups: [], supporterCopy: null,
   }))();
-  const linked = (source: LibrarySource, all: TraitRequirement[]) => gated(all, { link: linkToSource(source) });
+  const linked = (source: LibrarySource, all: Condition[]) => gated(all, { link: linkToSource(source) });
 
   it('names the item in an older library entity once', async () => {
     const source = await inLibrary(gated(PICKED));
@@ -273,7 +270,7 @@ describe('the item a linked stat or trait requires in place of its Blueprint', (
   });
 
   it('follows the entity\'s own trait when the copy takes fresh ids', () => {
-    const own = { value: [{ all: [{ kind: 'trait', id: 't-vow' } as TraitRequirement] }], blueprint: [] };
+    const own = { value: [{ all: [{ kind: 'trait', id: 't-vow' } as Condition] }], blueprint: [] };
     const vowed: Entity = {
       ...wren, traits: [{ id: 't-vow', name: 'Vow', modifiers: [] }],
       statLinks: [{ ...wren.statLinks![0], overrides: { 'home-calm': { enabledWhen: own } } }],

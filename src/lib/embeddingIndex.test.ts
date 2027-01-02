@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
+import { waitSoon } from '@/test/waitSoon';
 import { deleteModelVectors, getVectors } from './embeddingCache';
 import { embedForRewrite, fillVectors } from './embeddingIndex';
 import { subscribeEmbeddingModelState } from './embeddingModelState';
@@ -87,7 +88,7 @@ describe('embedForRewrite', () => {
     device.silentOn = 'embed';
     const cancel = new AbortController();
     const { ranked } = start({ signal: cancel.signal });
-    await vi.waitFor(() => expect(embeds()).toHaveLength(1));
+    await waitSoon(() => expect(embeds()).toHaveLength(1));
     cancel.abort();
     expect(await soon(ranked)).toBeNull();
     expect(isEmbeddingModelReady()).toBe(false);
@@ -112,7 +113,7 @@ describe('embedForRewrite', () => {
   it('leaves a download alone that goes on after the help window let go of it', async () => {
     device.cached = [];
     const help = loadEmbeddingModel('help');
-    await vi.waitFor(() => expect(device.loads()).toBe(1));
+    await waitSoon(() => expect(device.loads()).toBe(1));
     leaveEmbeddingModelLoad('help');
     expect(await start().ranked).toBeNull();
     device.finish();

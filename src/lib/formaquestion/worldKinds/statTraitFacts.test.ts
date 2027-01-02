@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import editorCatalog from '@/i18n/locales/en/editor.json';
 import { blankItem } from '@/lib/items';
-import type { Entity, Stat, Trait, TraitGroup, TraitRequirementRow, WorldOverview } from '@/types';
+import type { Entity, Stat, Trait, TraitGroup, Requirement, WorldOverview } from '@/types';
 import type { WorldItemKind } from '../helpWorldSource';
 import { buildWorldIndex } from '../worldIndex';
 import { CHANNEL_WORDS } from './appearanceText';
@@ -158,7 +158,7 @@ describe('the Group block', () => {
 });
 
 describe('what uses a trait', () => {
-  const names: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
+  const names: Requirement[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
   const usedBy = (input: Partial<WorldIndexInput>) =>
     traitPage({ traits: [trait('brave', 'Brave', { groupId: 'moods' })], traitGroups: [{ id: 'moods', name: 'Moods', parentId: null }], ...input })
       .split('**Used by:**\n')[1].split('\n\n')[0].split('\n');
@@ -235,7 +235,7 @@ describe('what uses a trait', () => {
   });
 
   it('leaves out a Condition on the trait’s group', () => {
-    const onGroup: TraitRequirementRow[] = [{ all: [{ kind: 'group', id: 'moods' }] }];
+    const onGroup: Requirement[] = [{ all: [{ kind: 'group', id: 'moods' }] }];
     expect(brave({ traits: [trait('calm', 'Calm', { requires: onGroup })] })).toEqual(['No Condition, row or link names it.']);
   });
 

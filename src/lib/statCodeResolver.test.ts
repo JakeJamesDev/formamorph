@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { resolveCodeName, type ResolvedCodeName, type ResolverOptions } from './statCodeResolver';
-import { STAT_CODE_SURFACE } from './statCodeSurface';
+import { codeNames, resolveCodeName, type ResolvedCodeName, type ResolverOptions } from './statCodeResolver';
+import { SCRIPT_SURFACES, STAT_CODE_SURFACE } from './statCodeSurface';
 
 const world: ResolverOptions = { surface: STAT_CODE_SURFACE, selfName: 'Alert Level' };
 const owned: ResolverOptions = { surface: STAT_CODE_SURFACE, owner: 'entity', selfName: 'Rage' };
@@ -18,6 +18,18 @@ function spanOf(doc: string, written: string) {
   const from = doc.replace('|', '').lastIndexOf(written);
   return { from, to: from + written.length };
 }
+
+describe('resolveCodeName: held and unnamed entries', () => {
+  const skill: ResolverOptions = { surface: SCRIPT_SURFACES.skill };
+
+  it('names no member of a value that is an entity or a location', () => {
+    expect(nameAt('return opening.owner.na|me;', skill)).toBeNull();
+  });
+
+  it('reads no placeholder map off self where self is a stat', () => {
+    expect(nameAt('return self.placeholders.Ha|ir.value;')?.kind).not.toBe('placeholder');
+  });
+});
 
 describe('resolveCodeName: map entries on every route', () => {
   // The span is the key as written: a bracket key's holds its quotes.
@@ -40,7 +52,7 @@ describe('resolveCodeName: map entries on every route', () => {
     ['return dictionaries.Fa|una.name;', 'Fauna', { kind: 'dictionary', key: 'Fauna' }],
     ["return dictionaries['Fa|una'].name;", "'Fauna'", { kind: 'dictionary', key: 'Fauna' }],
   ] as const)('%s', (doc, written, expected) => {
-    expect(nameAt(doc)).toEqual({ ...expected, ...spanOf(doc, written) });
+    expect(nameAt(doc)).toEqual({ form: 'key', ...expected, ...spanOf(doc, written) });
   });
 
   it('names a placeholder by its owner and its path, by dot and by bracket', () => {
@@ -117,7 +129,7 @@ describe('resolveCodeName: members, globals and the code’s own names', () => {
 describe('resolveCodeName: what names nothing', () => {
   it.each([
     'return x === "Hea|lth" ? 1 : 0;',
-    'return stats.Health.name === "Hea|lth";',
+    'return stats.Health.type === "Hea|lth";',
     'console.log("Hea|lth");',
     'return ["Hea|lth"][0];',
   ])('reads a string that is no map key as nothing: %s', (doc) => {
@@ -133,5 +145,73 @@ describe('resolveCodeName: what names nothing', () => {
   it('reads no member off something the tree can’t name', () => {
     expect(nameAt('const other = 5;\nreturn other.va|lue;')).toBeNull();
     expect(nameAt('return Object.values(stats).filter((s) => s.value > 0).len|gth;')).toBeNull();
+  });
+});
+
+describe('the names a variable carries', () => {
+  /** Each name of the code as `kind key`, so a wrong reading of a variable shows as a missing or an extra name. */
+  const names = (code: string) => codeNames(code, world).map((name) => `${name.kind} ${name.key}`);
+
+  it.each([
+    ['const mine = traits;\nreturn mine.Brave;'],
+    ['function f() { return mine.Brave; }\nvar mine = traits;'],
+    ['mine.Brave;\nvar mine = traits;'],
+    ['function f() { if (1) { var mine = traits; } return mine.Brave; }'],
+    ['const mine = (traits);\nreturn mine.Brave;'],
+    ['const mine = traits;\nfunction f() { const mine = 1; return mine; }\nreturn mine.Brave;'],
+    ['const mine = traits;\n!mine;\n-mine;\nreturn mine.Brave;'],
+  ])('follows a variable set once: %s', (code) => {
+    expect(names(code)).toEqual(['trait Brave']);
+  });
+
+  it.each([
+    ['if (1) { const mine = traits; }\nreturn mine.Brave;'],
+    ['switch (1) { case 1: const mine = traits; }\nreturn mine.Brave;'],
+    ['let mine;\nreturn mine.Brave;'],
+    ['const mine = traits;\nconst mine = traits;\nreturn mine.Brave;'],
+    ['let mine = traits;\nmine = other;\nreturn mine.Brave;'],
+    ['let mine = traits;\n[mine] = other;\nreturn mine.Brave;'],
+    ['let mine = traits;\n({ mine } = other);\nreturn mine.Brave;'],
+    ['let mine = traits;\nmine++;\nreturn mine.Brave;'],
+    ['let mine = traits;\nfor (mine of other) {}\nreturn mine.Brave;'],
+    ['let mine = traits;\nfor (mine in other) {}\nreturn mine.Brave;'],
+    ['let mine = traits;\nfunction f() { mine = other; }\nreturn mine.Brave;'],
+    ['const mine = traits;\nfunction f(mine) { return mine.Brave; }'],
+    ['const mine = traits;\nconst { other: mine } = source;\nreturn mine.Brave;'],
+    ['const mine = traits;\nconst { mine } = source;\nreturn mine.Brave;'],
+    ['function mine() {}\nreturn mine.Brave;'],
+    ['const a = a;\nreturn a.Brave;'],
+    ['const a = b;\nconst b = a;\nreturn a.Brave;'],
+    // A pattern on the left of `=` sets the outer variable, even from inside a function.
+    ['let mine = traits;\nfunction f() { ({ mine } = other); }\nreturn mine.Brave;'],
+    // Nothing follows the name, not even a semicolon.
+    ['return mine.Brave;\nvar mine'],
+  ])('reads no name off a variable it cannot prove: %s', (code) => {
+    expect(names(code)).toEqual([]);
+  });
+
+  it('keeps a function’s own name outside the function', () => {
+    expect(names('const mine = traits;\n{ function mine() {} }\nreturn mine.Brave;')).toEqual(['trait Brave']);
+    expect(names('const mine = traits;\nfunction mine() { return 1; }\nreturn mine.Brave;')).toEqual([]);
+  });
+
+  it('takes an element from the first parameter of an array method only', () => {
+    expect(nameAt('return location.present.some((e) => e.na|me);')).toMatchObject({ kind: 'member', of: { is: 'element', of: 'entity' } });
+    expect(nameAt('return location.present.reduce((total, e) => e.na|me, 0);')).toBeNull();
+    expect(nameAt('return other.each((e) => e.na|me);')).toBeNull();
+    expect(nameAt('function f(e) { return e.na|me; }')).toBeNull();
+  });
+
+  it('guesses a stat for a variable made from the stats where nothing proves more', () => {
+    expect(nameAt('const s = 1 > 0 ? stats.Health : stats.Rage;\nreturn s.reg|en;')).toMatchObject({ kind: 'member', of: { is: 'stat' } });
+  });
+
+  it('reads a record’s placeholders under that member alone', () => {
+    expect(names('return items.Torch.instances.length;')).toEqual(['item Torch']);
+    expect(names('return items.Torch.placeholders.Edge;')).toEqual(['item Torch', 'placeholder Edge']);
+  });
+
+  it.each(['return traits[`Bra${1}ve`];', 'return traits["Brave'])('reads no name from a key that is no plain text: %s', (code) => {
+    expect(names(code)).toEqual([]);
   });
 });

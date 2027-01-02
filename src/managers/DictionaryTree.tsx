@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '@/i18n/formatLocale';
-import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { useDictionaries, useDictionaryCalls } from '@/contexts/dictionaryStoreHooks';
 import { useWorldHistoryMovesOptional } from '@/contexts/worldRecorder';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { VirtualRowList, VIRTUALIZE_AT } from '@/components/VirtualRowList';
 import { X, ChevronRight, ChevronDown, Copy, FilePlus } from 'lucide-react';
@@ -35,7 +35,7 @@ function EntryRow({ entry, selected, onSelect, onToggleEnabled, onDuplicate, onR
   onRemove: (id: string) => void;
 }) {
   const { t } = useTranslation(['editor', 'shared']);
-  const { placeholders } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
   const { advanced } = useEditorMode();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id });
   const faded = entry.enabled === false;
@@ -205,7 +205,7 @@ function BookRow({ book, pendingLinks, addEntryTourAnchor, collapsed, collapsedZ
 }) {
   const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
-  const { placeholders } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: book.id });
   // Translate (not Transform): Transform bakes in a scale that resizes the dragged row to the target slot.
   const style = { transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 1 : undefined };
@@ -300,7 +300,8 @@ const DictionaryTree = ({ selectedId, onSelect, hideBookRow = false, collapse: h
   /** Library ids linked this session and not yet saved, for the book markers. */
   pendingLinks?: readonly string[];
 }) => {
-  const { dictionaries, setDictionaries, updateDictionary } = useDictionaryStore();
+  const { setDictionaries, updateDictionary } = useDictionaryCalls();
+  const dictionaries = useDictionaries();
   const worldHistory = useWorldHistoryMovesOptional();
   const ownCollapse = useDictionaryCollapse();
   const collapse = hostCollapse ?? ownCollapse;

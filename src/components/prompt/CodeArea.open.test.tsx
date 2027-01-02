@@ -14,7 +14,9 @@ import type { Stat } from '@/types';
 /** A card's Open: shown where the host gives one and the card names a world item, and it leaves full screen. */
 
 const fatigue = { id: 'f', name: 'Fatigue', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [] } as Stat;
-const lookup = statBoxLookup(statCodeOwners({ stats: [fatigue], placeholders: [] }), { owner: null, timing: 'after', self: fatigue });
+const gore = { id: 'g', name: 'Gore', type: 'boolean', default: false, shownToPlayer: true, midGame: true } as const;
+const world = { stats: [fatigue], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [], options: [{ ...gore }] };
+const lookup = statBoxLookup(statCodeOwners(world), { owner: null, timing: 'after', self: fatigue }, world);
 
 function Harness({ initial, onOpenItem }: { initial: string; onOpenItem?: (item: CodeCardItem) => void }) {
   const [value, setValue] = useState(initial);
@@ -65,6 +67,15 @@ describe('Open on a code card', () => {
     render(<Harness initial="return stats.Fatigue.value;" />);
     hover(await editorIn(), 'Fatigue');
     expect(within(await openCard()).queryByRole('button', { name: 'Open' })).toBeNull();
+  });
+
+  it('shows no Open or Find All Uses on a World Option card where the host gives none', async () => {
+    render(<Harness initial="return options.Gore;" />);
+    hover(await editorIn(), 'Gore');
+    const shown = within(await openCard());
+    expect(shown.getByText('On or Off')).toBeInTheDocument();
+    expect(shown.queryByRole('button', { name: 'Open' })).toBeNull();
+    expect(shown.queryByRole('button', { name: 'Find All Uses' })).toBeNull();
   });
 
   it('shows no Open on a card that names no world item', async () => {

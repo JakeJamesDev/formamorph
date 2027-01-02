@@ -4,7 +4,6 @@ import { isQuoteSwatch } from '@/lib/coref/speakerPalette';
 import { holdsStartList, personaRole, type PersonaRole } from '@/lib/customPersona';
 import { isGeneric, isUnique } from '@/lib/entityKind';
 import { galleryLinks } from '@/lib/entityImages';
-import { presenceOf } from '@/lib/entityPlaces';
 import { YOU_TARGET } from '@/lib/entityRelationships';
 import { presenceLines, timeText } from '@/lib/locationPresenceReasons';
 import { onMapOf } from '@/lib/onMap';
@@ -22,7 +21,6 @@ import { statsText, traitsText } from './linkFields';
 import { openingsText } from './openingFields';
 import type { PageContext } from './pageContext';
 import { authoredField, field } from './pageText';
-import { placesWorldOf } from './places';
 import { startingItemsText } from './startingItems';
 import { skip } from './skips';
 
@@ -76,7 +74,7 @@ const routineFields = (entity: Entity, index: number): RowTable<EntityRoutine> =
   id: ID,
   // A blank name reads as the Routine tab's default.
   name: ({ id, name }) => (id ? field('Routine', name.trim() || routineDefaultName(index + 1)) : undefined),
-  requires: ({ id, requires }, page) => (id ? `**Requires:** ${page.conditions.rows(entityHost(entity), requires)}` : undefined),
+  requires: ({ id, requires }, page) => (id ? `**Requires:** ${page.conditions.requirements(entityHost(entity), requires)}` : undefined),
   starts: ({ starts }, page) => startsBlock(entity, starts, page),
   traversable: ({ traversable = [] }, page) => {
     if (!isUnique(entity)) return undefined;
@@ -93,10 +91,9 @@ const routinesBlock = (entity: Entity, page: PageContext): string =>
 
 // Each place the entity can be by its Presence, with the Presence tab's reasons; Anywhere stays on Can Also Go.
 function placesField(entity: Entity, page: PageContext): string | undefined {
-  const placesWorld = placesWorldOf(page);
-  const { places } = presenceOf(entity, placesWorld);
+  const { places } = page.presence(entity);
   if (!isUnique(entity) && !isGeneric(entity)) return field('Locations', places.map((p) => page.locationName(p.place)).join(', '));
-  const items = places.flatMap(({ place }) => presenceLines(place, [entity], placesWorld)
+  const items = places.flatMap(({ place }) => presenceLines(place, [entity], page.placesWorld, page.presence)
     .map((line) => `- ${page.locationName(place)}: ${line.reasons.join('; ')}`));
   return items.length ? `**Can Be At:**\n${items.join('\n')}` : undefined;
 }
@@ -160,7 +157,7 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
     body: fact('items', 'Body', bodyPickName),
     skills: fact('skills', 'Skills', ({ skills }, page) => skills?.map(page.skillName).join(', ') || undefined),
     kind: word('presence', (entity) => (isUnique(entity) ? 'Unique' : isGeneric(entity) ? 'Generic' : undefined)),
-    enabledWhen: block('presence', (entity, page) => `**Enabled:** ${page.conditions.rows(entityHost(entity), entity.enabledWhen)}`),
+    enabledWhen: block('presence', (entity, page) => `**Enabled:** ${page.conditions.requirements(entityHost(entity), entity.enabledWhen)}`),
     // The table's entry for the field; the places themselves come from Entity Places.
     // eslint-disable-next-line formamorph/no-raw-entity-places
     locations: rows('presence', placesField),

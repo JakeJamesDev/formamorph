@@ -4,7 +4,10 @@ import { toast } from 'react-toastify';
 
 vi.mock('@/components/theme-provider', () => ({ useTheme: () => ({ resolvedTheme: 'dark' }) }));
 const flags = vi.hoisted(() => ({ community: true }));
-vi.mock('@/lib/featureFlags', () => ({ get COMMUNITY_ENABLED() { return flags.community; } }));
+vi.mock('@/lib/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/featureFlags')>()),
+  get COMMUNITY_ENABLED() { return flags.community; },
+}));
 // jsdom can't drive a real Lexical selection; the stub keeps the body a plain textarea whose value can be read.
 vi.mock('@/components/prompt/PromptField', () => ({
   default: (props: { value: string; onChange: (v: string) => void; ariaLabel?: string }) => (
@@ -15,7 +18,7 @@ vi.mock('@/components/prompt/PromptField', () => ({
 import { ThemedToastContainer } from './ThemedToastContainer';
 import { FeedbackDialog } from './menu/FeedbackDialog';
 import AuthService from '@/services/AuthService';
-import { closeErrorDetails, DetailedError, type ToastText } from '@/lib/errorDetails';
+import { closeErrorDetails, describeError, DetailedError, showErrorDetails, type ToastText } from '@/lib/errorDetails';
 import { closeFeedback } from '@/lib/feedbackOpener';
 import { saveFeedbackDraft } from '@/lib/feedbackDraft';
 import { toastError } from '@/lib/linkToast';
@@ -145,6 +148,15 @@ describe('Report Bug in Error Details', () => {
 
     expect(titleValue()).toHaveLength(120);
     expect(titleValue().endsWith('…')).toBe(true);
+  });
+
+  it('leaves Report Bug out for a noReport error, and brings it back for the next one', async () => {
+    await openDetails(Object.assign(new DetailedError('Refused', 'Status: 429'), { noReport: true }));
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Report Bug' })).toBeNull();
+
+    act(() => showErrorDetails(describeError(new DetailedError('Broken', 'Status: 500'), OPERATION)));
+    expect(screen.getByRole('button', { name: 'Report Bug' })).toBeTruthy();
   });
 
   it('shows Copy only when the community flag is off', async () => {

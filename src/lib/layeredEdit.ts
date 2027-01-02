@@ -1,7 +1,7 @@
 // Authoring a Layered Image: pure edits on one entry, each returning a new entry. Layers are bottom first.
 
 import { i18n } from '@/i18n/instance';
-import type { LayerBlend, LayeredMediaEntry, LayerVariant, MediaLayer, MediaList, TraitRequirementRow } from '@/types';
+import type { LayerBlend, LayeredMediaEntry, LayerVariant, MediaLayer, MediaList, Requirement } from '@/types';
 import { parseMascotTransition, sameTransition, type MascotTransition } from './formaquestion/mascotTransition';
 import { DEFAULT_LAYER_TRANSITION, normalizeTint } from './layeredImages';
 import { mediaNameKey, uniqueMediaName } from './mediaList';
@@ -90,11 +90,11 @@ export const removeVariant = (entry: LayeredMediaEntry, layerId: string, index: 
 export const moveVariant = (entry: LayeredMediaEntry, layerId: string, from: number, to: number): LayeredMediaEntry =>
   mapLayer(entry, layerId, (l) => ({ ...l, variants: moved(l.variants, from, to) }));
 
-/** The entry with the Variant's Visibility rule set. No rows stores no rule. */
-export const setVariantRule = (entry: LayeredMediaEntry, layerId: string, index: number, rows: TraitRequirementRow[]): LayeredMediaEntry =>
+/** The entry with the Variant's Visibility rule set. No Requirements stores no rule. */
+export const setVariantRule = (entry: LayeredMediaEntry, layerId: string, index: number, requirements: Requirement[]): LayeredMediaEntry =>
   mapLayer(entry, layerId, (l) => ({
     ...l,
-    variants: l.variants.map((v, i) => (i !== index ? v : rows.length ? { ...v, requires: rows } : { mediaId: v.mediaId })),
+    variants: l.variants.map((v, i) => (i !== index ? v : requirements.length ? { ...v, requires: requirements } : { mediaId: v.mediaId })),
   }));
 
 /** The list without any Variant that links `mediaId`; an emptied Layer stays (Q28). The same list when none did. */

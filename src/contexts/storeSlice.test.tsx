@@ -59,6 +59,24 @@ describe('useStoreSlice renders', () => {
     expect(seen.left).toBe(2);
   });
 
+  it('renders nothing for a value that draws the same, and reads it at the next render', () => {
+    const store = createSliceStore<State>({ left: 0, right: 0 });
+    let renders = 0;
+    let seen = 0;
+    const sameTen = (a: number, b: number) => Math.floor(a / 10) === Math.floor(b / 10);
+    function Reader() {
+      renders += 1;
+      seen = useStoreSlice(store, 'left', sameTen) as number;
+      return null;
+    }
+    const { rerender } = render(<Reader />);
+    renders = 0;
+    act(() => store.set('left', 1));
+    expect(renders).toBe(0);
+    rerender(<Reader />);
+    expect(seen).toBe(1);
+  });
+
   it('schedules the render and never renders inside the write', () => {
     const { store, renders } = mountReaders();
     // Outside act, React defers the render: it must not have run when the write returns.
@@ -70,5 +88,19 @@ describe('useStoreSlice renders', () => {
     } finally {
       (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = prev;
     }
+  });
+});
+
+describe('useStoreSlice with a key that changes', () => {
+  it("returns the new key's value in the same render", () => {
+    const store = createSliceStore<State>({ left: 1, right: 2 });
+    const seen: [keyof State, number][] = [];
+    function Reader({ slice }: { slice: keyof State }) {
+      seen.push([slice, useStoreSlice(store, slice) as number]);
+      return null;
+    }
+    const view = render(<Reader slice="left" />);
+    view.rerender(<Reader slice="right" />);
+    expect(seen).toEqual([['left', 1], ['right', 2]]);
   });
 });

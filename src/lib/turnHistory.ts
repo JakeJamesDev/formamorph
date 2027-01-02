@@ -4,6 +4,7 @@
 
 /** Flags the AI-context turn log carries so a superseded turn renders struck-through with a reason. */
 export interface TurnFlags {
+  turnId?: string;
   regenerated?: boolean;
   pruned?: boolean;
 }
@@ -123,8 +124,7 @@ export function markRegeneratedTurn<T extends TurnFlags>(turns: readonly T[]): T
   return next;
 }
 
-/** Flag the turns a rollback to `currentPage` discards — every turn after it. In the common case (no
- *  prior regenerate) turn indices line up with pages, so these are the entries at `i >= currentPage`. */
-export function markPrunedTurns<T extends TurnFlags>(turns: readonly T[], currentPage: number): T[] {
-  return turns.map((t, i) => (i >= currentPage ? { ...t, pruned: true } : t));
+/** Flag the turns a rollback discards, by id: the log can start mid-story and hold turns no page has. */
+export function markPrunedTurns<T extends TurnFlags>(turns: readonly T[], discarded: ReadonlySet<string>): T[] {
+  return turns.map((t) => (t.turnId && discarded.has(t.turnId) ? { ...t, pruned: true } : t));
 }

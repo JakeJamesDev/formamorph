@@ -22,7 +22,7 @@ export interface HistoryRevealOptions {
   visibleTabs: readonly { value: string }[];
   /** Whether a tab's list holds a record, read after the move's commit. */
   holds: (tab: RevealTab, id: string) => boolean;
-  setActiveTab: (tab: string) => void;
+  setActiveTab: (tab: RevealTab) => void;
   clearSearch: () => void;
   setLocationView: (view: LocationView) => void;
   /** Shows a panel sub-tab, or the Overview's prompt panel. The editor falls back to its default for one the mode doesn't offer. */

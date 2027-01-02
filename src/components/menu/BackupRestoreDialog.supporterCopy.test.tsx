@@ -18,11 +18,11 @@ describe('backing up with a Supporter Copy in the library', () => {
     backup.listBackupItems.mockResolvedValue({
       items: {
         worlds: [{ id: 'plain', label: 'Plain Fen' }, { id: 'copy', label: 'Supporter Fen', blocked: REASON }],
-        saves: [], entities: [], dictionaries: [], avatars: [],
+        saves: [], entities: [], dictionaries: [], avatars: [], statTemplates: [], mascots: [],
       },
       unreadable: 0,
     });
-    render(<TooltipProvider><BackupRestoreDialog open start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
+    render(<TooltipProvider><BackupRestoreDialog open autosaveEnabled autosavesKept={1} start={{ kind: 'backup' }} onOpenChange={() => {}} /></TooltipProvider>);
 
     const row = (await screen.findByText('Supporter Fen')).closest('label')!;
     expect(row).toHaveAttribute('aria-description', REASON);

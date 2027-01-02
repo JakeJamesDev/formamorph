@@ -14,6 +14,9 @@ vi.mock('@/views/VRMViewer', async () => {
   return { default: forwardRef(() => null) };
 });
 
+// The intro animates a canvas jsdom cannot draw, and closes on a device without one. This stand-in stays open.
+vi.mock('@/components/IntroSequence', () => ({ IntroSequence: () => null }));
+
 const shellWorld: StoredWorldRecord = {
   id: 'shell-world', name: 'Shell World',
   data: {
@@ -72,7 +75,7 @@ const tutorialNoteButton = () => [...document.querySelectorAll<HTMLElement>('[ro
 
 /**
  * Closes what the last request opened, the way a player does: Cancel on a leave prompt, a tutorial note's
- * own button, Escape on the rest. A note shows 600 ms after its screen opens, and takes Escape while it shows.
+ * own button, Escape on the rest. A note shows 600 ms after its screen opens.
  * It reads the registry, not the DOM, where a closed dialog can linger: a restart that depends on timing
  * would change what the next rows carry over.
  */
@@ -111,14 +114,19 @@ async function openGame(): Promise<Shell> {
 
 const SIDES = { mainMenu: openMenu, gameViewer: openGame } as const;
 
+/** The App draws one Settings dialog over the menu and the game alike, so the game opens one of its routes. */
+const SETTINGS_ROUTE_IN_GAME: SurfaceId = 'settingsPrompts.narration';
+const routesOf = (side: keyof typeof SIDES) => (side === 'mainMenu' ? ROUTES : ROUTES.filter((id) =>
+  id === SETTINGS_ROUTE_IN_GAME || resolveSurface(id)?.dialog !== 'settings'));
+
 // The reference is what the menu and the game opened while each answered its own requests: the parity floor
 // for the App-level router.
 
 describe.each(Object.keys(SIDES) as (keyof typeof SIDES)[])('a surface request on %s', (side) => {
-  it('opens what it opened before the App answered requests, for every route in the table', async () => {
+  it('opens what it opened before the App answered requests, for every route it covers', async () => {
     let shell = await SIDES[side]();
     const outcomes: Record<string, Outcome> = {};
-    for (const id of ROUTES) {
+    for (const id of routesOf(side)) {
       shell.requestSurface({ id });
       outcomes[id] = await outcome(shell);
       // A request that leaves something no key closes (the intro, a full-screen step) starts the next one fresh.

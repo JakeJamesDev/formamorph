@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import editorCatalog from '@/i18n/locales/en/editor.json';
 import gameCatalog from '@/i18n/locales/en/game.json';
-import type { Entity, GameLocation, Item, Stat, Trait, TraitRequirement, TraitRequirementRow } from '@/types';
+import type { Entity, GameLocation, Item, Stat, Trait, Condition, Requirement } from '@/types';
 import type { WorldItemKind } from '../helpWorldSource';
 import { buildWorldIndex } from '../worldIndex';
 import { routineDefaultName } from './entityFields';
@@ -12,8 +12,8 @@ import type { WorldIndexInput } from './worldLists';
 
 const stat = (patch: Partial<Stat> = {}): Stat =>
   ({ id: 'grit', name: 'Grit', type: 'number', description: '', min: 0, max: 10, regen: 0, descriptors: [], ...patch });
-const rows = (...all: TraitRequirement[][]): TraitRequirementRow[] => all.map((row) => ({ all: row }));
-const trait = (id: string, name: string, requires?: TraitRequirementRow[]): Trait => ({ id, name, modifiers: [], requires });
+const requirements = (...all: Condition[][]): Requirement[] => all.map((conditions) => ({ all: conditions }));
+const trait = (id: string, name: string, requires?: Requirement[]): Trait => ({ id, name, modifiers: [], requires });
 
 const world = (patch: Partial<WorldIndexInput> = {}): WorldIndexInput => ({
   worldOverview: { name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [] },
@@ -26,7 +26,7 @@ const pageOf = (input: WorldIndexInput, worldKind: WorldItemKind, id: string): s
 const lineOf = (page: string, label: string): string | undefined => page.split('\n').find((line) => line.startsWith(`**${label}:**`));
 
 const LAMP: Item = { id: 'lamp', name: 'Lamp', modifiers: [], equipRequires: [], slotRule: { mode: 'either', slotIds: ['hand'] } };
-const HAS_LAMP = rows([{ kind: 'item', id: 'lamp', status: 'owned' }]);
+const HAS_LAMP = requirements([{ kind: 'item', id: 'lamp', status: 'owned' }]);
 
 describe('a Condition of each kind', () => {
   const input = world({
@@ -39,10 +39,10 @@ describe('a Condition of each kind', () => {
       { id: 'gore', name: 'Gore', type: 'boolean', shownToPlayer: true, midGame: false, default: false },
     ],
   });
-  const requiresOf = (...all: TraitRequirement[]): string | undefined =>
-    lineOf(pageOf({ ...input, traits: [...input.traits, trait('t', 'T', rows(all))] }, 'trait', 't'), 'Requires');
+  const requiresOf = (...all: Condition[]): string | undefined =>
+    lineOf(pageOf({ ...input, traits: [...input.traits, trait('t', 'T', requirements(all))] }, 'trait', 't'), 'Requires');
 
-  const CASES: [TraitRequirement['kind'], TraitRequirement, string][] = [
+  const CASES: [Condition['kind'], Condition, string][] = [
     ['trait', { kind: 'trait', id: 'brave' }, 'Brave is active'],
     ['group', { kind: 'group', id: 'nerve', not: true }, 'no trait in Nerve is active'],
     ['playingAs', { kind: 'playingAs', id: 'mara' }, 'the player is Mara'],
@@ -63,8 +63,8 @@ describe('a Condition of each kind', () => {
     expect(requiresOf({ kind: 'option', id: 'gore', not: true })).toBe('**Requires:** Gore is off');
   });
 
-  it('joins a row with "and" and the rows with "or"', () => {
-    const two = rows([{ kind: 'trait', id: 'brave' }, { kind: 'weather', kinds: ['rain'] }], [{ kind: 'playingAs', id: 'mara' }]);
+  it('joins a Requirement with "and" and the Requirements with "or"', () => {
+    const two = requirements([{ kind: 'trait', id: 'brave' }, { kind: 'weather', kinds: ['rain'] }], [{ kind: 'playingAs', id: 'mara' }]);
     expect(lineOf(pageOf({ ...input, traits: [...input.traits, trait('t', 'T', two)] }, 'trait', 't'), 'Requires'))
       .toBe('**Requires:** Brave is active and the weather is Rain, or the player is Mara');
   });
@@ -75,7 +75,7 @@ describe('a Condition of each kind', () => {
     expect(requiresOf({ kind: 'item', id: 'gone-9a1', status: 'owned' })).toBe('**Requires:** the player owns a missing item');
   });
 
-  it('reads no rows as none', () => {
+  it('reads no Requirements as none', () => {
     expect(lineOf(pageOf({ ...input, traits: [trait('t', 'T')] }, 'trait', 't'), 'Requires')).toBe('**Requires:** none');
   });
 });
@@ -113,7 +113,7 @@ describe('the record each page’s Conditions are read from', () => {
 
 describe('a location under a gated one', () => {
   const locations: GameLocation[] = [
-    { id: 'keep', name: 'Keep', unlockedWhen: rows([{ kind: 'trait', id: 'brave' }]) },
+    { id: 'keep', name: 'Keep', unlockedWhen: requirements([{ kind: 'trait', id: 'brave' }]) },
     { id: 'hall', name: 'Hall', parentId: 'keep' },
     { id: 'vault', name: 'Vault', parentId: 'hall' },
   ];
@@ -124,12 +124,12 @@ describe('a location under a gated one', () => {
     expect(lineOf(page, 'Enabled')).toBe('**Enabled:** none');
   });
 
-  it('says only its own rows with no gate above', () => {
+  it('says only its own Requirements with no gate above', () => {
     expect(lineOf(pageOf(world({ locations }), 'location', 'keep'), 'Unlocked')).toBe('**Unlocked:** Brave is active');
   });
 
-  it('names the gate above after its own rows', () => {
-    const gated = locations.map((location) => (location.id === 'vault' ? { ...location, unlockedWhen: rows([{ kind: 'weather', kinds: ['rain'] }]) } : location));
+  it('names the gate above after its own Requirements', () => {
+    const gated = locations.map((location) => (location.id === 'vault' ? { ...location, unlockedWhen: requirements([{ kind: 'weather', kinds: ['rain'] }]) } : location));
     expect(lineOf(pageOf(world({ locations: gated }), 'location', 'vault'), 'Unlocked')).toBe('**Unlocked:** the weather is Rain (also needs Keep)');
   });
 });
@@ -138,7 +138,7 @@ describe('every Routine of an entity', () => {
   const mara: Entity = {
     id: 'mara', name: 'Mara', kind: 'unique',
     routines: [
-      { id: 'r1', name: 'Night Watch', requires: rows([{ kind: 'time', dayparts: ['night'] }]), starts: [{ id: 's1', place: 'gate', weight: 1, schedule: [] }] },
+      { id: 'r1', name: 'Night Watch', requires: requirements([{ kind: 'time', dayparts: ['night'] }]), starts: [{ id: 's1', place: 'gate', weight: 1, schedule: [] }] },
       { id: 'r2', name: ' ', starts: [] },
     ],
   };
@@ -183,7 +183,7 @@ describe('an item’s Slot Rule', () => {
 });
 
 describe('images with a Visibility rule', () => {
-  const requires = rows([{ kind: 'trait', id: 'brave' }]);
+  const requires = requirements([{ kind: 'trait', id: 'brave' }]);
   const gallery: Entity['images'] = [
     { data: 'data:,a', name: 'Portrait', requires },
     { data: 'data:,b' },

@@ -1,8 +1,9 @@
 # Spec: Test Timing
 
-Status: ready-for-agent
+Status: done
 Spec session: test-timing — spec
-Status note: Rulings Q1 to Q22 settled 2026-12-23, then revised the same day after an adversarial review and a mediator check. Q23 added the same day. Tickets 01 to 13.
+Status note: Closed 2026-12-26, tickets 01 to 13, last landing `0d4d577` in `~/.claude`. Review: one bug fixed, spec text corrected. 1 gap deferred to the backlog. Gates green on 2026-12-26.
+Rulings: Q1 to Q22 settled 2026-12-23, then revised the same day after an adversarial review and a mediator check. Q23 added the same day. Tickets 01 to 13. After the trial, the user chose on 2026-12-25 to go on with tickets 08 to 13.
 
 A global workflow for every repo we work in. Its code lives in `~/.claude`. The spec and tickets stay in this tracker, as with the Gate Server Lane effort, because `~/.claude` has no tracker.
 
@@ -61,7 +62,7 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 | Q7 | **Revised.** A gate miss is at least 2× and at least 5 s over its baseline, twice in a row. A file or test miss is at least 2× and at least 0.5 s over its solo baseline. |
 | Q8 | **Revised.** A baseline drops by itself when a run is faster. Claude may raise it only when the test's diff shows the named work. Any other raise needs the user's yes. |
 | Q9 | **Revised.** A file over 10 s alone is flagged on its first solo run. Files that exist on day one are listed and open no miss. |
-| Q10 | One timing file per repo and machine, in the repo's shared git folder. |
+| Q10 | One timing file per repo and machine, in the repo's shared git folder. Refined on 2026-12-25: that is the command's record. Formamorph's suite history is a second file beside it, because Q3 keeps the two apart and the public repo must run without `~/.claude`. |
 | Q12 | A miss never fails a gate. It prints, and it stays open until it has a cause. |
 | Q13 | Replaced by Q14. |
 | Q14 | The workflow is global. It is not written for formamorph alone. |
@@ -144,7 +145,7 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 - Under the limit, it stamps the baseline and prints one line.
 - Over the limit, it runs the file up to two more times and takes the fastest run. Load and a cold cache only add time, so a run under the limit passes on any machine.
 - A run counts whole: the one with the lowest file total. When every run is over, a run inside the startup and load limits counts before a faster one outside them, so a cold first run cannot hide a slow test. Times of single tests are never mixed across runs.
-- A repeat run on a quiet machine that is still over proves the file is over. With no quiet repeat, the result is "not settled". Nothing is stamped, and the file stays on the unchecked list. Otherwise the file is over, and a miss opens when the slow test is new.
+- A repeat run on a quiet machine that is still over proves the file is over. With no quiet repeat, the result is "not settled". Nothing is stamped, and the file stays on the unchecked list. The 10 s rule is the exception (Q9): a new file over 10 s on its first solo run opens a miss on a busy machine too, and a later run of 10 s or less closes it. Otherwise the file is over, and a miss opens when the slow test is new.
 - A red run gives no time verdict. The expectation is kept for the first green run.
 - A miss shows its parts apart: tests, setup (the file total minus its tests), startup, and the load of one file.
 - It also lists open misses, closes one with a cause, raises a baseline, and lists existing tests and past corrections.
@@ -162,6 +163,12 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 | FormamorphServer: logic | 1 / 2 ms | 100 ms | 200 ms | 800 ms | 34 (12.5%) | 2 of 10 |
 | FormamorphServer: server, per 10 requests | 3 / 16 ms | 50 ms | 70 ms | 900 ms | 260 (4.4%) | 61 of 213 |
 | FormamorphServer: script | 91 / 222 ms | 350 ms | 350 ms | 800 ms | 1 (2.6%) | 1 of 3 |
+| StandAndFight: logic | 1 / 50 ms | 50 ms | 200 ms | 1,600 ms | 5 (0.6%) | 5 of 43 |
+| StandAndFight: scene, per scene start | 51 / 516 ms | 400 ms | 1,200 ms | 5,600 ms | 6 (1.2%) | 4 of 52 |
+| StandAndFight: fights | 73 / 1,870 ms | 6,000 ms | 6,000 ms | 1,500 ms | 0 | 0 of 6 |
+| hooks: logic | 12 / 30 ms | 100 ms | 200 ms | 500 ms | 2 (4.7%) | 1 of 2 |
+| hooks: process, per 10 child processes | 350 / 490 ms | 1,500 ms | 1,900 ms | 500 ms | 16 (4.7%) | 6 of 11 |
+| hooks: flow | 3,000 / 4,000 ms | 10,000 ms | 10,000 ms | 500 ms | 4 (1.5%) | 2 of 5 |
 
 - The expected time is the median of the solo sample.
 - About 76 of the 427 test files added in the last 30 days would be over. That is an estimate from a sample of 15 files, made with the limits before ticket 05.
@@ -170,48 +177,58 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 - A real wait is stated in milliseconds for the whole file. It covers the time that all tests together spend over their limits, so one wait does not excuse every test. A test that could use a controlled clock has no reason to wait.
 - Each repo has its own limits. A repo that joins sets them from its own replay.
 - A limit changes only with the user's yes. The list of corrections by kind is the evidence for it.
-- Startup has its own limit for each kind except component and screen. Slow imports and top-level waits count as startup. The limit is 1.5 times the kind's largest normal startup, and at most 2 s over its smallest one, so a 2 s top-level wait is always over. An amount or a wait does not raise it.
+- Startup has its own limit for each kind except component and screen. Slow imports and top-level waits count as startup. The limit is about 1.5 times the kind's largest normal startup, and at most 2 s over its smallest one, so a 2 s top-level wait is always over. The hook kinds start in under 140 ms, so theirs is 500 ms. An amount or a wait does not raise it.
 - Component and screen files load much of the app, and healthy ones start in 0.5 to 7 s. The trial showed that few of their startup flags are useful. So the command prints their startup and does not judge it.
 - Those two kinds have a load limit instead: 500 ms for the test file, and for each repo file that it imports, without that file's own imports. A 2 s top-level wait is still over, and the command names the file that waits. An amount or a wait does not raise this limit.
 - The load times come from an experimental Vitest option. When a run has none, the command says that it did not check the limit. FormamorphServer does not use the option, because its files load with `require`, which gives no time for one file alone.
 - The sample scales each limit by the median of solo time to suite time for the same tests. The replay sorts files by folder, which is only close to the truth, so the sample checks what each file really does.
 - FormamorphServer has the kinds logic, server and script. No file there scans source as its main work. A server test's amount counts in tens of requests, because an ordinary test makes several.
+- StandAndFight (ticket 11, approved 2026-12-25) and the hook tests (ticket 12, approved 2026-12-26) have no suite times. Their last two columns count the solo sample, which holds every test file.
+- In a StandAndFight fights file or a hook flow file, a 2 s delay can stay under the limit, because healthy tests there take that long. A 2 s once-per-class setup in a flow file is not over either; the command prints it apart.
 
 **Finding new tests**
 
 - A test is new when its name is not in the record. A file that is already on the main branch enters the record on its first solo run, and the tests it holds then are known tests.
 - A known test over its limit still prints as over, on every run. It opens no miss (Q21), and its baseline is stored so that a later slowdown shows. A slow test added to such a file before its first solo run counts as known, so only the printed line shows it.
 - Formamorph's own new-test check moves to recorded names too, for the reason in the Problem Statement. There, a test is new when its file changed since the merge base with main and it has fewer than 5 recorded runs. An unchanged file never holds a new test, so a lost or partial history does not make old tests new. With no history at all, such as in CI, no test is new.
-- A new test in an old file uses the file's expectation, or the kind of its folder when the file has none.
+- A new test in an old file uses the file's expectation. When the file has none, the command asks for its kind (Q17).
 
-**Runners.** A repo joins with a run command and a parser for one file.
+**Runners.** A repo joins with a run command, a parser for one file, and a rule that gives each folder a kind.
 
 | Runner | One file alone | Note |
 |---|---|---|
 | Vitest | One file, no name filter | One timing reporter in `~/.claude`, passed on the command line, serves both repos. No repo needs its own. |
-| `dotnet test` | One test class, by filter, with a results file | "Solo" means every test of the class ran and nothing else. One parser covers the rules tests and the Godot tests. |
-| Python unittest | One module, on one worker, in verbose mode | Without verbose mode, tests under 1 ms are not listed. |
+| `dotnet test` | One test class, by filter, with a results file | "Solo" means every test of the class ran and nothing else. One parser covers the rules tests and the Godot tests. The filter uses the full class name, because `MapTest` alone also picks `FightMapTest`. |
+| Python unittest | One module, on one worker, in verbose mode | A small runner in `~/.claude` records each test's time directly, so tests under 1 ms are listed. A class or module setup is in no test's time, so it shows as setup. |
 
 **The hook**
 
 - It refuses a shell command that names a new test file and does not go through the timing command, while that file has no expectation. It names the command to run.
-- A folder run, a full suite and a gate pass. The gate then lists the new tests that have no solo check.
+- A folder run, a full suite and a gate pass. In formamorph, the gate then lists the new tests that have no solo check. The other repos' gates write no such list. A file whose last solo run was "not settled" and that has no stamp has no solo check, unless an earlier solo run opened a miss that is still open. In the trial, two such files stayed unnoticed.
 - "New" means new against the main branch, in a repo that has joined.
 - After the first check, any command may run the file.
+- With `dotnet test`, a filter names a new class when a part of its value is the start of that class's name, in the project that the command runs. A bare `--filter HexLineTest` counts too, because sessions often use it. A filter on a namespace, a trait or a method alone passes.
 
 **The record**
 
 - One untracked JSON file per repo and machine, in the shared git folder, which all worktrees use.
 - An entry per file holds the first and current expectation, the solo baseline, the latest solo run, the open miss, and the raises with date, old value, new value and cause.
 - A write merges into the file on disk and replaces it in one step, because two sessions can write at the same moment.
-- An unreadable record never fails a test run. A broken file is renamed to a dated copy and a new record starts. A locked file is retried, never renamed.
+- An unreadable record never fails a test run. A broken file is renamed to a dated copy and a new record starts. A locked file is retried, never renamed. The suite history also keeps its previous save. After a break it goes on from that save, so it loses one run at most.
 
 **Watching for slowdowns**
 
 - Every solo run through the command is compared with the file's baseline, by Q7. That covers each test, the setup, and the total of the tests that the baseline holds. Startup, load and wall time are left out. The verdict is "slower", and it needs a quiet repeat, as "over" does.
 - A suite run never opens a miss. It names the files to time alone, and the solo run decides. Suite times are compared with a suite reference that holds still, the median of the file's first 5 green suite runs.
-- The gate runner prints the slow-test and new-test lines under `PASS`. Each line stands alone, without an indent. New tests over budget come first, then tests slower than usual, then tests slow from load. At most 10 lines show, then a count of the rest. A test that fits two groups gets only the first line. When a gate runs a test again after a timeout, only the last run of that test counts for these lines.
+- **Which suite runs count.** References start empty when ticket 09 lands, because the older history mixes solo and suite runs. A file gives a time only when all of it is green, and only from a run with at least as many test files as Vitest has workers. A smaller run is close to a solo run. A run with a shared cause gives none.
+- **Tests added later.** The comparison covers only the tests and the setup that the reference holds. An added test gets its own first 5 runs and then joins.
+- **Shared cause.** More than 10 files over their reference in one run is a shared cause. One line gives the count, names the worst file and replaces the single lines. The run's own log keeps every line. The 10 is a starting number, from logs that held no file counts.
+- **Known gap.** The reference never falls. A file that gets faster and then slowly drifts back is not named by a suite. The check against the last 5 runs still names a sudden jump, and a solo baseline does fall (Q8).
+- The gate runner prints the slow-test and new-test lines under `PASS`. Each line stands alone, without an indent. New tests over budget come first, then files to time alone, then tests slower than usual, then tests slow from load. At most 10 lines show, then a count of the rest. A test that fits two groups gets only the first line. When a gate runs a test again after a timeout, only the last run of that test counts for these lines.
 - A gate with a fixed scope is compared with its own past green runs on the same machine. In formamorph those are typecheck and the build gate, and the repo's gate config marks them. With "twice in a row", the logged main-PC runs since 2026-12-15 give 5 misses in 475 typechecks and 2 in 276 build gates.
+- A gate's baseline is its lowest green run, as Q8 says. Runs under 1 s are left out, because a build gate with nothing to build ends in 0.1 s. The usual time that prints before a gate is another number: the median of its last 20 counted runs. A gate has no diff to show new work, so every raise needs the user's yes.
+- A gate that runs on server-pc is not compared and prints no usual time (Q6). Its new test files are still checked against the main PC's record.
+- A new test file counts as checked after a green solo run that was stamped, over or slower. Known gap: an old file with an earlier check stays checked when a test is added. The new-test budget line still names a slow one.
 - A gate that selects its tests is never compared by its total. The same rule flags 34% of those runs.
 
 **Causes**
@@ -220,6 +237,16 @@ Settled on 2026-12-23. "Revised" marks a ruling whose wording changed after the 
 - A machine or code cause is recorded with its reason, and the miss closes on a later run that meets the number. A corrected expectation closes only a miss against a limit. A miss against a baseline closes with a faster run or a raise. A miss on a file that is gone from this checkout and from main closes with the cause "removed" and a reason. After a rename, the new path is checked as a new file.
 - A heavy pure logic test gets a reason that names its work. It keeps its kind, leaves the kind's limit, and is watched by its own baseline. The list of corrections shows every such reason.
 - To raise a baseline, the session names the new work. The command shows the test file's diff since the baseline was first set or last raised. With no diff, it refuses without a flag that records the user's yes.
+
+**The list of existing tests**
+
+- One option of the command lists the stored tests furthest over their limit, for one repo, worst first. It reads the record and the suite history, and writes nothing.
+- A run that was "not settled" is no solo time. Its file uses its baseline or its suite times.
+- A file with no solo time uses its suite times, scaled by the solo sample's ratio for its kind. The line says solo or suite. A suite reference that still has fewer than 5 runs counts too, and the line says how many runs it has.
+- Scaled suite times can be far too high: one test was listed at 5,145 ms and took 481 ms alone. So a file is timed alone before anyone calls it slow.
+- Only formamorph stores suite times for each test. The other repos list only the files that ran alone through the command.
+- A file with no expectation gets the kind of its folder, with amount 1. Where a folder holds more than one kind, the repo's entry names the files that the solo samples found in another one.
+- A test with a recorded reason is left out and counted. A stated wait that covers the file's whole excess counts as a reason.
 
 **The written rule.** The global test rules and the test bar gain the four steps in a few lines. The test bar's text on level budgets points to the command instead.
 
@@ -304,6 +331,6 @@ A good test here gives the code recorded runs and checks what it prints and stor
 
 ## Further Notes
 
-- **Not checked yet:** solo times for the Godot tests, which build step 6 measures. The CPU use that means "not settled" stays at 60%, because the sample held no runs between 40% and 79%.
+- **Not checked yet:** how useful the suite references are. By 2026-12-26 they were full for 1,905 of 2,736 formamorph files. The CPU use that means "not settled" stays at 60%, because the sample held no runs between 40% and 79%.
 - **What a session can still get around:** a dearer kind or a gate-first run. The command prints the kind and limit, and the gate lists unchecked tests, so both show. Neither is blocked.
 - **History of this spec:** the first draft covered only formamorph and only tests that become slow. The user widened both. The second draft used result files, minimal reference tests and load correction, and the review showed that all three fail on real runs.

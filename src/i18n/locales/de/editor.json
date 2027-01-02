@@ -240,6 +240,14 @@
       "worldOption_other": "Der Code von {{owners}} nennt die Weltoption „{{oldName}}“ {{count, number}}-mal. Alle auf „{{newName}}“ aktualisieren?",
       "effect_one": "Der Code von {{owners}} nennt den Effekt „{{oldName}}“ {{count, number}}-mal. Auf „{{newName}}“ aktualisieren?",
       "effect_other": "Der Code von {{owners}} nennt den Effekt „{{oldName}}“ {{count, number}}-mal. Alle auf „{{newName}}“ aktualisieren?",
+      "item_one": "Der Code von {{owners}} nennt den Gegenstand „{{oldName}}“ {{count, number}}-mal. Auf „{{newName}}“ aktualisieren?",
+      "item_other": "Der Code von {{owners}} nennt den Gegenstand „{{oldName}}“ {{count, number}}-mal. Alle auf „{{newName}}“ aktualisieren?",
+      "currency_one": "Der Code von {{owners}} nennt die Währung „{{oldName}}“ {{count, number}}-mal. Auf „{{newName}}“ aktualisieren?",
+      "currency_other": "Der Code von {{owners}} nennt die Währung „{{oldName}}“ {{count, number}}-mal. Alle auf „{{newName}}“ aktualisieren?",
+      "body_one": "Der Code von {{owners}} nennt den Körper „{{oldName}}“ {{count, number}}-mal. Auf „{{newName}}“ aktualisieren?",
+      "body_other": "Der Code von {{owners}} nennt den Körper „{{oldName}}“ {{count, number}}-mal. Alle auf „{{newName}}“ aktualisieren?",
+      "slot_one": "Der Code von {{owners}} nennt den Slot „{{oldName}}“ {{count, number}}-mal. Auf „{{newName}}“ aktualisieren?",
+      "slot_other": "Der Code von {{owners}} nennt den Slot „{{oldName}}“ {{count, number}}-mal. Alle auf „{{newName}}“ aktualisieren?",
       "mediaEntry_one": "Der Code von {{owners}} nennt den Medieneintrag „{{oldName}}“ {{count, number}}-mal. Auf „{{newName}}“ aktualisieren?",
       "mediaEntry_other": "Der Code von {{owners}} nennt den Medieneintrag „{{oldName}}“ {{count, number}}-mal. Alle auf „{{newName}}“ aktualisieren?",
       "layer_one": "Der Code von {{owners}} nennt die Ebene „{{oldName}}“ {{count, number}}-mal. Auf „{{newName}}“ aktualisieren?",
@@ -269,19 +277,23 @@
       "entityStat": "Statuswert „{{name}}“ von {{entity}}",
       "trait": "Eigenschaft „{{name}}“",
       "stat": "Statuswert „{{name}}“",
-      "line": "{{owner}}, Zeile {{line}}"
+      "line": "{{owner}}, Zeile {{line}}",
+      "renamed": "{{where}} · aus „{{oldName}}“ wird „{{newName}}“"
     },
     "sharedName": {
       "layer": "Ein anderes Ebenenbild hat ebenfalls eine Ebene namens „{{oldName}}“",
       "opening": "Ein anderer Besitzer hat vielleicht ebenfalls einen Einstieg namens „{{oldName}}“",
-      "statOnItemHolder": "Eine andere Entität, die den Gegenstand haben kann, hat ebenfalls einen Statuswert namens „{{oldName}}“",
-      "statOnItemOrEffectHolder": "Eine andere Entität, die den Gegenstand oder Effekt haben kann, hat ebenfalls einen Statuswert namens „{{oldName}}“",
-      "statOnEffectHolder": "Eine andere Entität, die den Effekt haben kann, hat ebenfalls einen Statuswert namens „{{oldName}}“"
+      "other": "Etwas anderes in dieser Welt heißt ebenfalls „{{oldName}}“",
+      "several": "Auch anderes in dieser Welt trägt diese Namen"
     },
     "unsureAfterSure_one": "{{sharedName}}. Dieser Verweis könnte stattdessen das andere meinen. Markiere ihn, um ihn ebenfalls zu aktualisieren.",
     "unsureAfterSure_other": "{{sharedName}}. Diese Verweise könnten stattdessen das andere meinen. Markiere die, die ebenfalls aktualisiert werden sollen.",
+    "unsureAfterSureMixed_one": "{{sharedName}}. Dieser Verweis kann stattdessen eines davon meinen. Markiere ihn, um ihn ebenfalls zu aktualisieren.",
+    "unsureAfterSureMixed_other": "{{sharedName}}. Diese Verweise können stattdessen eines davon meinen. Markiere die, die ebenfalls aktualisiert werden sollen.",
     "unsureAlone_one": "{{sharedName}}, daher kann dieser Verweis beide meinen. Markiere ihn, um ihn auf „{{newName}}“ zu aktualisieren.",
-    "unsureAlone_other": "{{sharedName}}, daher können diese Verweise beide meinen. Markiere die, die auf „{{newName}}“ aktualisiert werden sollen."
+    "unsureAlone_other": "{{sharedName}}, daher können diese Verweise beide meinen. Markiere die, die auf „{{newName}}“ aktualisiert werden sollen.",
+    "unsureAloneMixed_one": "{{sharedName}}, daher kann dieser Verweis beide meinen. Markiere ihn, um ihn zu aktualisieren.",
+    "unsureAloneMixed_other": "{{sharedName}}, daher können diese Verweise beide meinen. Markiere die, die aktualisiert werden sollen."
   },
   "colorRowsField": {
     "skin": "Haut",
@@ -428,6 +440,7 @@
     "counter": "{{current, number}} / {{total, number}}",
     "noResults": "Keine Ergebnisse",
     "skippedChipHit": "Chip übersprungen. Ändere einen Chip in seinen „Chip-Optionen“.",
+    "skippedScript": "Übersprungen: Der neue Text würde im Skript in {{item}} einen Syntaxfehler verursachen",
     "skippedFieldChip": "Übersprungen: {{field}} kann keinen Chip aufnehmen",
     "skippedFieldBlueprintChip": "Übersprungen: {{field}} kann keinen Vorlagen-Chip aufnehmen",
     "skippedContainsItself": "Übersprungen: {{item}} kann sich nicht selbst enthalten",
@@ -439,6 +452,8 @@
     "replacedSkippedBlueprintChip_other": "{{count, number}} in {{fields}} übersprungen, die keinen Vorlagen-Chip aufnehmen können.",
     "replacedRefused_one": "{{count, number}} Treffer übersprungen, bei dem der neue Text ungültig ist.",
     "replacedRefused_other": "{{count, number}} Treffer übersprungen, bei denen der neue Text ungültig ist.",
+    "replacedBrokeScript_one": "{{count, number}} Treffer übersprungen, der in einem Skript einen Syntaxfehler verursachen würde.",
+    "replacedBrokeScript_other": "{{count, number}} Treffer übersprungen, die in einem Skript einen Syntaxfehler verursachen würden.",
     "replacedChips_one": "{{count, number}} Chip übersprungen. Ändere einen Chip in seinen „Chip-Optionen“.",
     "replacedChips_other": "{{count, number}} Chips übersprungen. Ändere einen Chip in seinen „Chip-Optionen“.",
     "newPlaceholderName": "Neuer Platzhalter",
@@ -2257,6 +2272,21 @@
       "blueprintLinked_one": "<name/> bleibt in den Vorlagen, weil <owners/> damit oder mit etwas darin verknüpft ist. Entferne zuerst diese Verknüpfungen.",
       "blueprintLinked_other": "<name/> bleibt in den Vorlagen, weil <owners/> damit oder mit etwas darin verknüpft sind. Entferne zuerst diese Verknüpfungen.",
       "requiredBy": "<name/> bleibt außerhalb der Vorlagen, weil <trait/> es voraussetzt. Entferne zuerst diese Voraussetzung.",
+      "requires": {
+        "inBlueprints": "<name/> bleibt in den Vorlagen, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "worldTrait": "<name/> bleibt eine Welt-Eigenschaft, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "worldGroup": "<name/> bleibt eine Welt-Gruppe, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "ownTrait": "<name/> bleibt eine Eigenschaft von <owner/>, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "ownGroup": "<name/> bleibt eine Gruppe von <owner/>, weil <trait/> sie voraussetzt. Entferne zuerst diese Voraussetzung."
+      },
+      "requiresFrom": {
+        "inBlueprints": "<name/> bleibt in den Vorlagen, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "blueprints": "<name/> bleibt außerhalb der Vorlagen, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "worldTrait": "<name/> bleibt eine Welt-Eigenschaft, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "worldGroup": "<name/> bleibt eine Welt-Gruppe, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "ownTrait": "<name/> bleibt eine Eigenschaft von <owner/>, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung.",
+        "ownGroup": "<name/> bleibt eine Gruppe von <owner/>, weil <trait/> eine Eigenschaft aus <group/> voraussetzt. Entferne zuerst diese Voraussetzung."
+      },
       "readByCode": "<name/> bleibt außerhalb der Vorlagen, weil der Code von <stat/> darauf zugreift.",
       "customPersonaTopLevel": "<name/> bleibt auf der obersten Ebene, weil die eigene Persona in keiner Gruppe stehen kann."
     },
@@ -2699,6 +2729,7 @@
     "cannotDraw": "Dieser Browser kann die Wettermaske nicht zeichnen"
   },
   "worldDetailsManager": {
+    "presetRun": "Dieser Text stammt aus der Vorlage „{{preset}}“. Bearbeite ihn unter Einstellungen → Prompts → {{prompt}}.",
     "status": {
       "used": "In dieser Welt verwendet",
       "unchecked": "Nicht verwendet, bis du es oben anhakst",
@@ -2806,24 +2837,39 @@
     "blueprintLinked_other": "<name/> bleibt in den Vorlagen, weil <owners/> damit oder mit etwas darin verknüpft sind. Entferne zuerst diese Verknüpfungen.",
     "root": "<name/> bleibt auf der obersten Ebene, weil die eigene Persona in keiner Gruppe stehen kann.",
     "outOfBlueprints": {
+      "requires": "<name/> bleibt außerhalb der Vorlagen, weil <other/> ihn voraussetzt. Entferne zuerst diese Voraussetzung.",
       "readByWorld": "<name/> bleibt außerhalb der Vorlagen, weil ein Weltskript darauf zugreift.",
       "change": "<name/> bleibt außerhalb der Vorlagen, weil <other/> den Wert ändert. Entferne zuerst diese Statuswertänderung.",
       "readBy": "<name/> bleibt außerhalb der Vorlagen, weil der Code von <other/> darauf zugreift.",
       "readByTrait": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript von <other/> darauf zugreift.",
+      "readByItem": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript des Gegenstands <other/> darauf zugreift.",
+      "readByEffect": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript des Effekts <other/> darauf zugreift.",
+      "readBySkill": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript des Skills <other/> darauf zugreift.",
+      "readByTool": "<name/> bleibt außerhalb der Vorlagen, weil ein Skript des Welt-Tools <other/> darauf zugreift.",
       "reads": "<name/> bleibt außerhalb der Vorlagen, weil sein Code auf <other/> zugreift."
     },
     "worldStat": {
+      "requires": "<name/> bleibt ein Weltstatuswert, weil <other/> ihn voraussetzt. Entferne zuerst diese Voraussetzung.",
       "readByWorld": "<name/> bleibt ein Weltstatuswert, weil ein Weltskript darauf zugreift.",
       "change": "<name/> bleibt ein Weltstatuswert, weil <other/> den Wert ändert. Entferne zuerst diese Statuswertänderung.",
       "readBy": "<name/> bleibt ein Weltstatuswert, weil der Code von <other/> darauf zugreift.",
       "readByTrait": "<name/> bleibt ein Weltstatuswert, weil ein Skript von <other/> darauf zugreift.",
+      "readByItem": "<name/> bleibt ein Weltstatuswert, weil ein Skript des Gegenstands <other/> darauf zugreift.",
+      "readByEffect": "<name/> bleibt ein Weltstatuswert, weil ein Skript des Effekts <other/> darauf zugreift.",
+      "readBySkill": "<name/> bleibt ein Weltstatuswert, weil ein Skript des Skills <other/> darauf zugreift.",
+      "readByTool": "<name/> bleibt ein Weltstatuswert, weil ein Skript des Welt-Tools <other/> darauf zugreift.",
       "reads": "<name/> bleibt ein Weltstatuswert, weil sein Code auf <other/> zugreift."
     },
     "ownerStat": {
+      "requires": "<name/> bleibt ein Statuswert von <owner/>, weil <other/> ihn voraussetzt. Entferne zuerst diese Voraussetzung.",
       "readByWorld": "<name/> bleibt ein Statuswert von <owner/>, weil ein Weltskript darauf zugreift.",
       "change": "<name/> bleibt ein Statuswert von <owner/>, weil <other/> den Wert ändert. Entferne zuerst diese Statuswertänderung.",
       "readBy": "<name/> bleibt ein Statuswert von <owner/>, weil der Code von <other/> darauf zugreift.",
       "readByTrait": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript von <other/> darauf zugreift.",
+      "readByItem": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript des Gegenstands <other/> darauf zugreift.",
+      "readByEffect": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript des Effekts <other/> darauf zugreift.",
+      "readBySkill": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript des Skills <other/> darauf zugreift.",
+      "readByTool": "<name/> bleibt ein Statuswert von <owner/>, weil ein Skript des Welt-Tools <other/> darauf zugreift.",
       "reads": "<name/> bleibt ein Statuswert von <owner/>, weil sein Code auf <other/> zugreift."
     }
   },
@@ -3386,7 +3432,13 @@
         "not": "{{subject}} setzt {{condition}} voraus und nennt damit etwas, das diese Welt nicht mehr hat",
         "notRow": "{{subject}} setzt {{condition}} voraus und nennt damit etwas, das diese Welt nicht mehr hat, daher trifft {{row}} nie zu",
         "gone": "{{subject}} setzt {{condition}} voraus, was diese Welt nicht mehr hat",
-        "goneRow": "{{subject}} setzt {{condition}} voraus, was diese Welt nicht mehr hat, daher trifft {{row}} nie zu"
+        "goneRow": "{{subject}} setzt {{condition}} voraus, was diese Welt nicht mehr hat, daher trifft {{row}} nie zu",
+        "unheld": "{{subject}} setzt {{condition}} voraus und nennt damit ein Merkmal, das der Besitzer nicht hat",
+        "unheldRow": "{{subject}} setzt {{condition}} voraus und nennt damit ein Merkmal, das der Besitzer nicht hat, daher trifft {{row}} nie zu",
+        "unheldNot": "{{subject}} setzt {{condition}} voraus und nennt damit ein Merkmal, das der Besitzer nicht hat, daher trifft es immer zu",
+        "unheldGroup": "{{subject}} setzt {{condition}} voraus und nennt damit eine Gruppe, aus der der Besitzer kein Merkmal hat",
+        "unheldGroupRow": "{{subject}} setzt {{condition}} voraus und nennt damit eine Gruppe, aus der der Besitzer kein Merkmal hat, daher trifft {{row}} nie zu",
+        "unheldGroupNot": "{{subject}} setzt {{condition}} voraus und nennt damit eine Gruppe, aus der der Besitzer kein Merkmal hat, daher trifft es immer zu"
       },
       "traitRequirementRowNeverHolds": {
         "summary_one": "{{count, number}} Voraussetzung kann nie erfüllt werden",
@@ -3439,7 +3491,8 @@
         "worldStat": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, einen Statuswert, den diese Welt nicht hat",
         "worldStatRow": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, einen Statuswert, den diese Welt nicht hat, daher trifft {{row}} nie zu",
         "worldSomething": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, etwas, das diese Welt nicht hat",
-        "worldSomethingRow": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, etwas, das diese Welt nicht hat, daher trifft {{row}} nie zu"
+        "worldSomethingRow": "{{layer}}, „{{variant}}“ setzt {{condition}} voraus, etwas, das diese Welt nicht hat, daher trifft {{row}} nie zu",
+        "variantSubject": "{{layer}}, „{{variant}}“"
       },
       "layeredBottomEmpty": {
         "summary_one": "{{count, number}} Ebenenbild kann die unterste Ebene verlieren",
@@ -3885,6 +3938,10 @@
     "world": "Welt",
     "thisWorld": "Diese Welt",
     "untitled": {
+      "currency": "Währung",
+      "body": "Körper",
+      "slot": "Slot",
+      "option": "Weltoption",
       "location": "Ort",
       "entity": "Entität",
       "stat": "Statuswert",

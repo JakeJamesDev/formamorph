@@ -1,6 +1,6 @@
 /**
  * Stat Availability moves onto the stat: each stat's `enabled: false` and every trait's and Option's stat toggles
- * become the stat's Enabled rows, ANDed with any rows it already has. Raw JSON. Idempotent: a migrated world holds
+ * become the stat's Enabled Requirements, ANDed with any Requirements it already has. Raw JSON. Idempotent: a migrated world holds
  * neither old field.
  *
  * Per stat: a default-on stat gets one row of every "off" toggle as a Not clause, plus one row per "on" toggle, and
@@ -21,8 +21,8 @@ const NEVER: Raw = { kind: 'opening', openings: [] };
 /** The toggles one stat collected: each "on" and "off" toggle's source as a positive Condition. */
 interface Pulls { on: Raw[]; off: Raw[] }
 
-/** One stat's Enabled rows from its default and its toggles. */
-function rowsFrom(defaultOn: boolean, { on, off }: Pulls): Raw[] {
+/** One stat's Enabled Requirements from its default and its toggles. */
+function requirementsFrom(defaultOn: boolean, { on, off }: Pulls): Raw[] {
   const single = on.map((condition) => ({ all: [condition] }));
   if (!defaultOn) return single.length ? single : [{ all: [NEVER] }];
   return off.length ? [{ all: off.map(negated) }, ...single] : [];
@@ -36,7 +36,7 @@ function negated(condition: Raw): Raw {
 }
 
 /* eslint-disable i18next/no-literal-string -- world record field names this migration reads, code */
-/** Two gates ANDed: every pair of rows joined. Either one empty is always on. */
+/** Two gates ANDed: every pair of Requirements joined. Either one empty is always on. */
 function bothHold(a: Raw[], b: Raw[]): Raw[] {
   if (!a.length) return b;
   if (!b.length) return a;
@@ -68,16 +68,16 @@ class Gates {
     return out;
   }
 
-  /** `stat` with its Enabled rows written and its `enabled` default gone; the same stat when it has neither. */
+  /** `stat` with its Enabled Requirements written and its `enabled` default gone; the same stat when it has neither. */
   settle(stat: Raw): Raw {
     if (!this.pulls.has(stat) && !('enabled' in stat)) return stat;
     const { enabled, enabledWhen: _old, ...bare } = stat;
-    const rows = bothHold(recordsOf(stat, 'enabledWhen'), rowsFrom(enabled !== false, this.pullsOf(stat)));
-    return rows.length ? { ...bare, enabledWhen: rows } : bare;
+    const requirements = bothHold(recordsOf(stat, 'enabledWhen'), requirementsFrom(enabled !== false, this.pullsOf(stat)));
+    return requirements.length ? { ...bare, enabledWhen: requirements } : bare;
   }
 }
 
-/** One entity's Link override of a Blueprint stat's `enabled`, which becomes its own Enabled rows override. */
+/** One entity's Link override of a Blueprint stat's `enabled`, which becomes its own Enabled Requirements override. */
 interface LinkSlot {
   /** The key its own toggles pull onto. */
   key: Raw;
@@ -85,7 +85,7 @@ interface LinkSlot {
   value: boolean;
 }
 
-/** `link` with each `enabled` override replaced by an `enabledWhen` override: the Blueprint stat's old rows ANDed
+/** `link` with each `enabled` override replaced by an `enabledWhen` override: the Blueprint stat's old Requirements ANDed
  *  with the rows the Link's own default and every toggle reaching it make. */
 function settleLink(link: Raw, slots: Map<string, LinkSlot>, gates: Gates, settledOriginal: (id: unknown) => Raw | undefined): Raw {
   if (!isRecord(link.overrides)) return link;
@@ -99,10 +99,10 @@ function settleLink(link: Raw, slots: Map<string, LinkSlot>, gates: Gates, settl
     const none: Pulls = { on: [], off: [] };
     // Off-world, or with its original gone, the Link keeps only its own default.
     const value = slot
-      ? bothHold(recordsOf(slot.original, 'enabledWhen'), rowsFrom(slot.value, gates.pullsOf(slot.original, slot.key)))
-      : rowsFrom(enabled.value !== false, none);
+      ? bothHold(recordsOf(slot.original, 'enabledWhen'), requirementsFrom(slot.value, gates.pullsOf(slot.original, slot.key)))
+      : requirementsFrom(enabled.value !== false, none);
     const settled = settledOriginal(statId);
-    const blueprint = settled ? recordsOf(settled, 'enabledWhen') : rowsFrom(enabled.blueprint !== false, none);
+    const blueprint = settled ? recordsOf(settled, 'enabledWhen') : requirementsFrom(enabled.blueprint !== false, none);
     return [statId, { ...rest, enabledWhen: { value, blueprint } }];
   }));
   return changed ? { ...link, overrides } : link;
@@ -258,7 +258,7 @@ function optionPulls(option: Raw, gates: Gates, global: Map<unknown, Raw>, entit
 }
 
 /* eslint-disable i18next/no-literal-string -- world record field names this migration reads, code */
-/** Every stat toggle and `enabled` default in the world as Enabled rows. In place, as the other `migrateWorld` steps
+/** Every stat toggle and `enabled` default in the world as Enabled Requirements. In place, as the other `migrateWorld` steps
  *  run. Not version-gated, since shipped worlds carry the old fields under the current version. */
 export function migrateStatToggles(world: Raw): void {
   const blueprints = blueprintsOf(world);

@@ -5,7 +5,7 @@ import { DrillSlide, type SlideFrom } from '@/components/DrillSlide';
 import { useListAdd } from '@/components/listToolbarHooks';
 import { MENU_ROW } from '@/components/menuRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useDerivedWorld } from '@/contexts/authoredWorldStore';
 import { EntityIcon, LocationIcon } from '@/lib/elementIcons';
 import type { OwnerChoice } from '@/lib/ownerChoices';
 import type { LocationPicker } from '@/lib/openingsTab';
@@ -77,7 +77,7 @@ function LocationLevels({ picker, onPick, onBack }: {
   onBack: () => void;
 }) {
   const { t } = useTranslation('editor');
-  const { placeholders } = useGameData();
+  const placeholders = useDerivedWorld('allPlaceholders');
   const [path, setPath] = useState<GameLocation[]>([]);
   const [from, setFrom] = useState<SlideFrom>(null);
   const go = (next: GameLocation[], side: SlideFrom) => { setPath(next); setFrom(side); };

@@ -37,6 +37,14 @@ describe('the save detector', () => {
     expect(detectSaveFormat(legacySave)).toBe(1);
   });
 
+  it('reads a value that the turns share once, however many turns hold it', () => {
+    let reads = 0;
+    const entry = Object.defineProperty({}, 'text', { enumerable: true, get: () => { reads++; return 'Rain starts.'; } });
+    const states = Array.from({ length: 50 }, () => ({ logEntries: [entry] }));
+    detectSaveFormat({ currentState: states[0], stateHistory: states });
+    expect(reads).toBe(1);
+  });
+
   it('reads world shapes in every snapshot, not only the current one', () => {
     const layered = { id: 'e', name: 'E', images: [{ layered: { mediaId: 'm' } }] };
     const save = { currentState: {}, stateHistory: [{ discoveredEntities: [{ entity: layered }] }] };

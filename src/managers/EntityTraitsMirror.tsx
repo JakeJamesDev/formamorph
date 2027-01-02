@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { useOpeningPickContext } from '@/contexts/OpeningPickContext';
 import { Hint } from '@/components/ui/typography';
-import type { EntityRoot, TraitStore } from '@/contexts/TraitStoreContext';
+import { usePinWorld } from '@/contexts/usePinWorld';
+import { type EntityRoot, type TraitStore } from '@/contexts/TraitStoreContext';
 import { editorGateInput } from '@/lib/owners';
 import { startingGateStats } from '@/lib/gateStats';
 import { ownedTraitWrites } from '@/lib/ownedTraits';
@@ -13,13 +14,24 @@ import EntityTraitsEditor, { type EntityTraitStore } from './EntityTraitsEditor'
 /**
  * A trait store over one world entity: its own traits fill the tree's root, every write lands on it through
  * the world's entity edit, and its links read their originals from the world live. It stays on world: gates
- * read every owner, the requirement picker offers personas, and the pin rows read the world's rivals.
+ * read every owner, the Condition picker offers personas, and the pin rows read the world's rivals.
  */
 function useWorldEntityTraitStore(entity: Entity): EntityTraitStore {
-  const world = useGameData();
-  const { traits, traitGroups, entities, items, options: worldOptions, placeholders, stats, statGroups, placementLetters, placeholderOwners, editEntity } = world;
-  const weather = world.worldOverview?.weather;
-  const defaultTime = world.worldOverview?.defaultTime;
+  const traits = useAuthoredWorld('traits');
+  const traitGroups = useAuthoredWorld('traitGroups');
+  const entities = useAuthoredWorld('entities');
+  const items = useAuthoredWorld('items');
+  const stats = useAuthoredWorld('stats');
+  const statGroups = useAuthoredWorld('statGroups');
+  const worldOptions = useAuthoredWorld('options');
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const { editEntity, retargetConditions } = useWorldActions();
+  const pinWorld = usePinWorld();
+  const weather = worldOverview?.weather;
+  const defaultTime = worldOverview?.defaultTime;
   const openingPick = useOpeningPickContext();
   const opening = openingPick?.pick;
   const openings = openingPick?.groups;
@@ -43,11 +55,12 @@ function useWorldEntityTraitStore(entity: Entity): EntityTraitStore {
       placeholderOwners,
       ...ownedTraitWrites(edit),
       editEntity,
+      retargetConditions,
       gateInput,
-      pinWorld: world,
+      pinWorld,
     };
     return { ...store, entityRoot };
-  }, [entity, traits, traitGroups, placeholders, stats, statGroups, placementLetters, placeholderOwners, editEntity, gateInput, world]);
+  }, [entity, traits, traitGroups, placeholders, stats, statGroups, placementLetters, placeholderOwners, editEntity, retargetConditions, gateInput, pinWorld]);
 }
 
 /**

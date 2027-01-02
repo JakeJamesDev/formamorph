@@ -1,9 +1,10 @@
+import { characterOn, refOf, refOn, sameCharacter, sameOrLooserCharacter, type CharacterRef, type TurnParticipants } from '@/lib/turnParticipants';
 import json5 from 'json5';
 import type { AITurnResult, ChatMessage } from '@/types';
 import type { SceneTurn } from './presence';
 import type { ReadingNames } from './coref/mentionMemory';
-import { sameCharacterName } from './entityMatch';
-import { sameDiary, type TurnTextEdits } from './turnTextEdits';
+import { withNameOf } from './characterIds';
+import type { TurnTextEdits } from './turnTextEdits';
 
 /**
  * Pure helpers for the per-turn memory digest (the "summary step").
@@ -131,20 +132,24 @@ export function applyDigest(history: ChatMessage[], turnId: string, summary: str
   return found ? next : null;
 }
 
+/** The current names of who took part in `turn`. A deleted character is left out. */
+export const participantsNow = (turn: Pick<AITurnResult, 'entities' | 'turnId'>, participants: TurnParticipants): string[] =>
+  (turn.entities ?? []).flatMap((name) => characterOn(participants, name, turn.turnId)?.name ?? []);
+
 /**
  * Who took part across the last `turns` participation-carrying turns, deduped, most-recent turn first.
  * The dedup is load-bearing for the recap's now-line, which renders this list verbatim — a character
  * present for three turns running otherwise reads as "Sarah, Sarah, Sarah present". Turns with no
  * recorded participants are skipped without consuming the window.
  */
-export function recentParticipants(history: ChatMessage[], turns: number): string[] {
+export function recentParticipants(history: ChatMessage[], turns: number, participants: TurnParticipants): string[] {
   const names = new Set<string>();
   let seen = 0;
   for (let i = history.length - 1; i >= 0 && seen < turns; i--) {
     if (history[i].role !== 'assistant') continue;
     const parsed = parseTurnContent(history[i].content);
     if (!parsed || parsed.entities === undefined) continue;
-    for (const name of parsed.entities) names.add(name);
+    for (const name of participantsNow(parsed, participants)) names.add(name);
     seen += 1;
   }
   return [...names];
@@ -152,18 +157,24 @@ export function recentParticipants(history: ChatMessage[], turns: number): strin
 
 /** The last `turns` assistant turns, oldest first, as presence reads them. A turn that recorded no
  *  participants still counts toward the window, joined by those its Mention Reading adds. */
-export function recentSceneTurns(history: ChatMessage[], turns: number, readingNames?: ReadingNames): SceneTurn[] {
+export function recentSceneTurns(history: ChatMessage[], turns: number, participants: TurnParticipants, readingNames?: ReadingNames): SceneTurn[] {
   const out: SceneTurn[] = [];
   for (let i = history.length - 1; i >= 0 && out.length < turns; i--) {
     if (history[i].role !== 'assistant') continue;
     const parsed = parseTurnContent(history[i].content);
     if (!parsed) continue;
-    const stored = parsed.entities ?? [];
+    const stored = (parsed.entities ?? []).flatMap((name) => characterOn(participants, name, parsed.turnId) ?? []);
     const added = readingNames && parsed.turnId
-      ? readingNames(parsed.turnId, parsed.narration ?? '', undefined, parsed.hiddenEntityIds).filter((name) => !stored.some((s) => sameCharacterName(s, name)))
+      ? readingNames(parsed.turnId, parsed.narration ?? '', undefined, parsed.hiddenEntityIds)
+        .flatMap((name) => characterOn(participants, name, parsed.turnId, 'mentions') ?? [])
+        .filter((ref) => !stored.some((s) => sameOrLooserCharacter(s, ref)))
       : [];
-    const participants = added.length ? [...stored, ...added] : stored;
-    out.push({ participants, ...(parsed.locationId ? { locationId: parsed.locationId } : {}) });
+    const present = [...stored, ...added];
+    out.push({
+      participants: present.map(({ name }) => name),
+      ...(present.some(({ id }) => id !== undefined) ? { ids: present.map(({ id }) => id) } : {}),
+      ...(parsed.locationId ? { locationId: parsed.locationId } : {}),
+    });
   }
   return out.reverse();
 }
@@ -199,39 +210,49 @@ function playerDiaries({ turnId, diaries }: Pick<AITurnResult, 'turnId' | 'diari
   return out;
 }
 
-/** The turn's diary entries by name as readers see them: the pass's entry with the player's changes, then that
- *  name's `diary` lines, which the layer never changes. A code line replaces a `nothing notable` entry. Names match
- *  without case, under the entry's spelling. */
+/** One character's diary entry on a turn. */
+export interface TurnDiary extends CharacterRef {
+  text: string;
+}
+
+/** The turn's diary entries as readers see them, one for each character under its current name from `participants`: the
+ *  pass's entry with the player's changes, then that character's `diary` lines, which the layer never changes. A code line
+ *  replaces a `nothing notable` entry. */
 export function turnDiaries(
-  turn: Pick<AITurnResult, 'turnId' | 'diaries' | 'codeDiaries'>, layer: TurnTextEdits | undefined,
-): Record<string, string> {
-  const { codeDiaries } = turn;
-  const diaries = playerDiaries(turn, layer);
-  if (!codeDiaries) return diaries ?? {};
-  const out: Record<string, string> = { ...diaries };
-  for (const [name, lines] of Object.entries(codeDiaries)) {
-    const key = Object.keys(out).find((known) => sameDiary(known, name)) ?? name;
-    const entry = out[key]?.trim();
-    out[key] = [entry && diaryHoldsMemory(entry) ? entry : '', ...lines].filter(Boolean).join(' ');
-  }
+  turn: Pick<AITurnResult, 'turnId' | 'diaries' | 'codeDiaries'>, layer: TurnTextEdits | undefined, participants: TurnParticipants,
+): TurnDiary[] {
+  const out: TurnDiary[] = [];
+  const add = (name: string, lines: readonly string[], raw?: string) => {
+    const who = refOn(participants, name, turn.turnId);
+    const at = out.find((known) => sameCharacter(known, who));
+    if (!at && raw !== undefined) {
+      out.push({ ...who, text: raw });
+      return;
+    }
+    const entry = at?.text.trim();
+    const text = [entry && diaryHoldsMemory(entry) ? entry : '', ...lines].filter(Boolean).join(' ');
+    if (at) at.text = text;
+    else out.push({ ...who, text });
+  };
+  for (const [name, text] of Object.entries(playerDiaries(turn, layer) ?? {})) add(name, [text], text);
+  for (const [name, lines] of Object.entries(turn.codeDiaries ?? {})) add(name, lines);
   return out;
 }
 
 /**
- * A character's own diary entries across the history with the player's changes from `layer`, chronological
- * (oldest first), capped to the last `max`. Key match is case-insensitive (a director cast name may differ in
- * case from the entity name). `nothing notable` and deleted entries carry no memory and are skipped.
+ * A character's own diary entries across the history with the player's changes from `layer`, chronological (oldest first),
+ * capped to the last `max`. `participants` finds each entry's character from the name its turn kept. Names match without
+ * case (a director cast name may differ in case from the entity name). `nothing notable` and deleted entries carry no memory and are skipped.
  */
 export function collectCharacterDiary(
-  history: ChatMessage[], name: string, max: number, layer: TurnTextEdits | undefined,
+  history: ChatMessage[], who: string | CharacterRef, max: number, layer: TurnTextEdits | undefined, participants: TurnParticipants,
 ): string[] {
   const entries: string[] = [];
   for (const message of history) {
     if (message.role !== 'assistant') continue;
     const parsed = parseTurnContent(message.content);
     if (!parsed?.diaries && !parsed?.codeDiaries) continue;
-    const match = Object.entries(turnDiaries(parsed, layer)).find(([k]) => sameDiary(k, name));
-    const text = match?.[1]?.trim();
+    const text = turnDiaries(parsed, layer, participants).find((entry) => sameCharacter(entry, refOf(who)))?.text?.trim();
     if (text && diaryHoldsMemory(text)) entries.push(text);
   }
   // `slice(-0)` is `slice(0)` — it would return the whole array — so guard max === 0 explicitly.
@@ -241,13 +262,15 @@ export function collectCharacterDiary(
 /**
  * Patch one character's diary `text` onto the matching turn (merging into its `diaries` map), returning
  * the new history. Returns `null` if no turn matches (rolled back / regenerated while in flight — the
- * apply-guard). Other turns and other characters' entries are left untouched.
+ * apply-guard). Other turns and other characters' entries are left untouched. With `characterId`, the entry goes under
+ * the name the turn has for that character, whose current name is `name`.
  */
 export function applyDiary(
   history: ChatMessage[],
   turnId: string,
   name: string,
   text: string,
+  characterId?: string,
 ): ChatMessage[] | null {
   let found = false;
   const next = history.map((message) => {
@@ -255,8 +278,10 @@ export function applyDiary(
     const parsed = parseTurnContent(message.content);
     if (!parsed || parsed.turnId !== turnId) return message;
     found = true;
-    const diaries = { ...(parsed.diaries ?? {}), [name]: text };
-    return { ...message, content: serializeTurnContent({ ...parsed, diaries }) };
+    const ids = parsed.characterIds;
+    const under = ids && characterId !== undefined ? withNameOf(ids, characterId, name) : undefined;
+    const diaries = { ...(parsed.diaries ?? {}), [under?.name ?? name]: text };
+    return { ...message, content: serializeTurnContent({ ...parsed, diaries, ...(under && { characterIds: under.ids }) }) };
   });
   return found ? next : null;
 }

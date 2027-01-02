@@ -8,7 +8,7 @@ import { startingLocationIn } from './startingLocation';
 import { evaluateGates, sameVerdicts } from './inPlayGates';
 import { scoped } from './scope';
 import type { GateInput } from './traitGates';
-import type { Connection, GameLocation, OptionRequirement, TraitRequirementRow, WorldOption } from '@/types';
+import type { Connection, GameLocation, OptionCondition, Requirement, WorldOption } from '@/types';
 import { openStartsOf } from '@/test/setupWorld';
 
 /**
@@ -19,13 +19,13 @@ import { openStartsOf } from '@/test/setupWorld';
 
 const GATE: WorldOption = { id: 'gate', name: 'Gate Open', type: 'boolean', shownToPlayer: true, midGame: false, default: false };
 const SEAL: WorldOption = { id: 'seal', name: 'Seal Broken', type: 'boolean', shownToPlayer: false, midGame: false, default: false };
-const open = (id: string): OptionRequirement => ({ kind: 'option', id });
-const rows = (...reqs: OptionRequirement[][]): TraitRequirementRow[] => reqs.map((all) => ({ all }));
+const open = (id: string): OptionCondition => ({ kind: 'option', id });
+const requirements = (...conditions: OptionCondition[][]): Requirement[] => conditions.map((all) => ({ all }));
 
 // Old Town holds the Square, which holds the Well. The Docks stand apart; a quay joins the Docks and the Square,
 // and a ferry joins the Docks and the Isle, which a lane joins to the Square.
 const L = (id: string, parentId?: string, over: Partial<GameLocation> = {}): GameLocation => ({ id, name: id, ...(parentId && { parentId }), ...over });
-const oldTown = L('oldTown', undefined, { unlockedWhen: rows([open('gate')]) });
+const oldTown = L('oldTown', undefined, { unlockedWhen: requirements([open('gate')]) });
 const square = L('square', 'oldTown');
 const well = L('well', 'square');
 const docks = L('docks', undefined, { isStarting: true });
@@ -61,13 +61,13 @@ describe('a location whose Lock gate fails', () => {
     expect(world.isLocked('docks')).toBe(false);
   });
 
-  it('unlocks while a row holds', () => {
+  it('unlocks while a Requirement holds', () => {
     const world = play({ values: { gate: true } });
     for (const id of ['oldTown', 'square', 'well']) expect(world.isLocked(id)).toBe(false);
     expect(world.canEnter('docks', 'well')).toBe(true);
   });
 
-  it('never locks with no rows', () => {
+  it('never locks with no Requirements', () => {
     expect(play({ locations: [L('oldTown', undefined, { unlockedWhen: [] }), docks] }).isLocked('oldTown')).toBe(false);
   });
 });
@@ -87,14 +87,21 @@ describe('the travel gate', () => {
   });
 
   it('still refuses a lock of its own inside the one the player stands in', () => {
-    const locked = [oldTown, square, L('well', 'square', { unlockedWhen: rows([open('seal')]) }), docks];
+    const locked = [oldTown, square, L('well', 'square', { unlockedWhen: requirements([open('seal')]) }), docks];
     const world = play({ locations: locked, playerAt: 'square' });
     expect(world.canEnter('square', 'well')).toBe(false);
     expect(world.canEnter(null, 'well')).toBe(false);
   });
 
+  it('refuses an id the world does not have, and still reads it as on', () => {
+    const world = play();
+    expect(world.canEnter('docks', 'elsewhere')).toBe(false);
+    expect(world.canEnter(null, 'elsewhere')).toBe(false);
+    expect(world.isLocationOn('elsewhere')).toBe(true);
+  });
+
   it('refuses a place that is off', () => {
-    const world = play({ locations: [L('oldTown', undefined, { enabledWhen: rows([open('gate')]) }), square, docks] });
+    const world = play({ locations: [L('oldTown', undefined, { enabledWhen: requirements([open('gate')]) }), square, docks] });
     expect(world.canEnter('docks', 'oldTown')).toBe(false);
   });
 });
@@ -105,9 +112,9 @@ describe('the lock line', () => {
   });
 
   it('never names a hidden Option, reading "Locked" when nothing else is left (Q11)', () => {
-    const sealed = [L('oldTown', undefined, { unlockedWhen: rows([open('seal')]) }), docks];
+    const sealed = [L('oldTown', undefined, { unlockedWhen: requirements([open('seal')]) }), docks];
     expect(line(play({ locations: sealed }), 'oldTown')).toBe('[Locked]');
-    const either = [L('oldTown', undefined, { unlockedWhen: rows([open('seal')], [open('gate')]) }), docks];
+    const either = [L('oldTown', undefined, { unlockedWhen: requirements([open('seal')], [open('gate')]) }), docks];
     expect(line(play({ locations: either }), 'oldTown')).toBe('[Requires: Gate Open is on.]');
   });
 
@@ -122,7 +129,7 @@ describe('the lock line', () => {
     await i18n.changeLanguage(TEST_LANGUAGE);
     const source = { entities: [], locations: [oldTown, square, well, docks], connections: [quay] };
     const state = { playedEntityId: 'ash', playerAt: 'docks', gate: input() };
-    expect(evaluateGates(source, state).lockRoots.get('oldTown')?.rows[0].conditions[0].clause).toBe('Gate Open is on');
+    expect(evaluateGates(source, state).lockRoots.get('oldTown')?.requirements[0].conditions[0].clause).toBe('Gate Open is on');
     expect(line(resolveInPlayWorld(source, state), 'oldTown')).toContain(`Gate Open ${accentText('is on')}`);
   });
 
@@ -180,7 +187,7 @@ describe('verdict identity across commits', () => {
   });
 
   it('changes when a lock’s line changes though the same places stay locked', () => {
-    const either = [L('oldTown', undefined, { unlockedWhen: rows([open('gate')], [open('seal')]) }), square, docks];
+    const either = [L('oldTown', undefined, { unlockedWhen: requirements([open('gate')], [open('seal')]) }), square, docks];
     const shownOnly = [oldTown, square, docks];
     expect(sameVerdicts(verdicts(either), verdicts(shownOnly))).toBe(false);
   });

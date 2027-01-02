@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEditingDraft } from '@/lib/useEditingDraft';
-import { useStatEditorWorld } from '@/lib/useStatEditorWorld';
+import { useStatEditorText } from '@/lib/useStatEditorWorld';
 import { Label } from '@/components/ui/label';
 import PlaceholderField, { PlaceholderNameField } from '@/components/prompt/PlaceholderField';
 import { ListDetailFirstRow } from '@/components/ui/list-detail';
@@ -14,7 +14,7 @@ import type { StatGroup } from '@/types';
  *  group keeps its name and shows nothing else. */
 const StatGroupManager = ({ group, write }: { group: StatGroup; write: (group: StatGroup) => void }) => {
   const { t } = useTranslation('editor');
-  const { placeholders } = useStatEditorWorld();
+  const { placeholders } = useStatEditorText();
   const { draft: editingGroup, setField } = useEditingDraft(group, write);
 
   if (!editingGroup) return null;

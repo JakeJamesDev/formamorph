@@ -17,8 +17,9 @@ import {
   Bold, Italic, Strikethrough, Highlighter, Heading1, Heading2, Heading3, Heading4,
   List, ListOrdered, ListChecks, Link2, Image, Table, SquareCode, Minus, Subscript, Superscript,
   Quote, Code, Undo2, Redo2, ChevronDown, Dices,
-  Maximize2, Columns2, Square,
+  Maximize2, Columns2, Square, Rows3,
 } from 'lucide-react';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tip } from '@/components/ui/tooltip';
 import { Label } from '@/components/ui/label';
@@ -57,8 +58,10 @@ import { ChipTypeaheadPlugin } from './ChipTypeahead';
 import { ChipInsertTargetPlugin, useChipInsertRegistration } from './ChipInsertTarget';
 import { ChipDragPlugin } from './ChipDrag';
 import { PromptTokenPastePlugin, RefusedChipPastePlugin } from './PromptTokenPastePlugin';
-import { TOOLBAR_BTN } from './toolbarStyles';
-import { anchorAt, applyAnchor, captureAnchor, caretOffset, PROMPT_ANCHORS, type ScrollAnchor } from './previewScrollSync';
+import { TOOLBAR_ARROW, TOOLBAR_BTN, TOOLBAR_MENU_ROW } from './toolbarStyles';
+import {
+  anchorAt, applyAnchor, captureAnchor, caretOffset, PROMPT_ANCHORS, REQUEST_ANCHORS, type ScrollAnchor,
+} from './previewScrollSync';
 import { fieldFrame } from '@/lib/historyField';
 
 interface ToolbarItem {
@@ -247,7 +250,7 @@ function SplitButton({ items, label, disabled, apply }: {
             <button
               type="button" disabled={disabled}
               onMouseDown={(event) => event.preventDefault()}
-              className={cn(TOOLBAR_BTN, 'rounded-l-none px-1 py-2 data-[state=open]:bg-accent data-[state=open]:text-foreground')}
+              className={cn(TOOLBAR_BTN, TOOLBAR_ARROW)}
             >
               <ChevronDown className="h-3 w-3" />
             </button>
@@ -261,7 +264,7 @@ function SplitButton({ items, label, disabled, apply }: {
             {items.map((item) => (
               <button
                 key={item.action} type="button" onMouseDown={press(item)}
-                className="flex items-center gap-2 rounded px-2 py-1.5 text-helper text-muted-foreground hover:bg-accent hover:text-foreground"
+                className={TOOLBAR_MENU_ROW}
               >
                 <ItemGlyph item={item} />
                 {item.title}
@@ -401,6 +404,19 @@ const DISABLED_EDITOR_CLASS = 'cursor-default bg-muted text-muted-foreground foc
 
 const EMPTY_CLASS = 'pointer-events-none absolute left-3 top-2 text-helper text-muted-foreground';
 
+/** The editor as one card's body in the whole request: the card is its frame, and the request scrolls. */
+const PART_EDITOR_CLASS = 'min-h-[150px] w-full rounded-b-lg px-3 py-2 text-label outline-none whitespace-pre-wrap';
+
+/** A field that can show the whole request it is sent in. */
+export interface WholeRequest {
+  on: boolean;
+  onToggle: () => void;
+  /** Redraws the Placeholders of every part. Absent when there are none. */
+  onReroll?: () => void;
+  /** The request around this field. `editor` is the live editor for its own part, absent in the Preview. */
+  draw: (part: { editor?: ReactNode; showEditor: () => void }) => ReactNode;
+}
+
 /** The substituted prompt, with each variable's value lightly tinted its accent color (matching the
  *  chip and the Insert key) so it's obvious which text came from which variable. */
 function PreviewPane({ value, previewValues, vocab, scrollRef, onScroll }: {
@@ -475,7 +491,7 @@ function MarkdownPreviewPane({ value, previewValues, vocab, renderer: Renderer, 
  * With `markdown`, it also gains a formatting toolbar and its Preview renders markdown instead of tinting
  * chips — for author-facing prose fields (world description, readme) that the player reads as markdown.
  */
-const PromptField = ({ value, onChange, variables = [], vocabulary, previewValues, chipReads, openValues, onReroll, insertOwnerId, markdown = false, markdownPreview, resizable = false, placeholder, className, readOnly: readOnlyProp = false, disabledReason, ariaLabel, sampleData = false, onRequestEdit, readOnlyReason, onRequestFullscreen, fullscreen: fullscreenProp, insertTrigger, label, info, labelAside, leading, hint, tourAnchor, historyField, children }: {
+const PromptField = ({ value, onChange, variables = [], vocabulary, previewValues, chipReads, openValues, onReroll, insertOwnerId, markdown = false, markdownPreview, resizable = false, placeholder, className, readOnly: readOnlyProp = false, disabledReason, ariaLabel, sampleData = false, onRequestEdit, readOnlyReason, onRequestFullscreen, fullscreen: fullscreenProp, insertTrigger, label, info, labelAside, leading, hint, tourAnchor, historyField, notice, wholeRequest, children }: {
   value: string;
   onChange: (v: string) => void;
   /** Prompt-variable palette (used when no explicit `vocabulary` is given — the default prompt family). */
@@ -550,6 +566,11 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   tourAnchor?: string;
   /** The World Editor field identity, set on the field's own wrapper (see `historyField`). */
   historyField?: string;
+  /** A line below the editor, inside this field's composer. It takes its height from the bottom of the editor,
+   *  so nothing above moves when it shows. */
+  notice?: ReactNode;
+  /** Adds the Show Whole Request button (see `WholeRequest`). */
+  wholeRequest?: WholeRequest;
   /** Extra Lexical plugins, rendered inside this field's composer while it is editable. */
   children?: ReactNode;
 }) => {
@@ -559,15 +580,19 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   const [tab, setTab] = useState<FieldTab>('edit');
   // A markdown field always has something to preview (the rendered prose); a plain chip field only earns
   // the toggle once there are values to swap in.
-  const showTabs = markdown || !!previewValues;
+  const whole = !!wholeRequest?.on;
+  const showTabs = markdown || !!previewValues || whole;
   // ...but with no chip in the text the preview is character-identical to the editor, so Preview disables.
   // Disabled rather than hidden: the tab strip taking height away exactly as the author inserts their
   // first chip is a reflow around the caret, worse than the strip idling.
   const hasChips = useMemo(() => vocab.parse(value).some((seg) => seg.type === 'variable'), [vocab, value]);
-  const previewEnabled = markdown || hasChips;
+  // The whole request has filled parts of its own to preview.
+  const previewEnabled = markdown || hasChips || whole;
   // Values opens the chips in place, so it needs chips to open whatever the field's kind.
   const valuesOffered = showTabs && !!previewValues && !!openValues;
   const valuesEnabled = valuesOffered && hasChips;
+  // The whole request shows values the field's own text may not name.
+  const redraw = whole ? wholeRequest.onReroll : hasChips ? onReroll : undefined;
   // The value can change under an open tab (a preset switch, a find-bar replace). If that disables the tab,
   // land back on Edit — a disabled tab must not stay the active one.
   useEffect(() => {
@@ -646,6 +671,8 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   // True while we're programmatically scrolling, so our own scroll events don't clobber the proxy.
   const applying = useRef(false);
 
+  const anchors = whole ? REQUEST_ANCHORS : PROMPT_ANCHORS;
+
   // Scroll the preview to wherever the caret is. Shares the `applying` gate with the scroll sync, so the
   // preview's resulting scroll event is never mistaken for the reader scrolling it themselves.
   const followCaret = useCallback(() => {
@@ -654,12 +681,12 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
     if (!split || !edit || !target) return;
     const offset = caretOffset(edit);
     if (offset === null) return;
-    const anchor = anchorAt(edit, PROMPT_ANCHORS.edit, offset);
+    const anchor = anchorAt(edit, anchors.edit, offset);
     proxyAnchor.current = anchor;
     applying.current = true;
-    applyAnchor(target, PROMPT_ANCHORS.preview, anchor);
+    applyAnchor(target, anchors.preview, anchor);
     releaseApplying();
-  }, [split]);
+  }, [split, anchors]);
 
   // Re-open the gate once the scroll event our own `applyAnchor` provoked has been and gone. rAF alone
   // would strand it: a hidden or non-compositing tab stops firing frames, and a gate that never re-opens
@@ -678,13 +705,13 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     if (applying.current) return;
     const from: keyof typeof PROMPT_ANCHORS = e.currentTarget === editScrollRef.current ? 'edit' : 'preview';
-    const anchor = captureAnchor(e.currentTarget, PROMPT_ANCHORS[from]);
+    const anchor = captureAnchor(e.currentTarget, anchors[from]);
     proxyAnchor.current = anchor;
     if (!split || !anchor) return;
     const target = from === 'edit' ? previewScrollRef.current : editScrollRef.current;
     if (!target) return;
     applying.current = true;
-    applyAnchor(target, from === 'edit' ? PROMPT_ANCHORS.preview : PROMPT_ANCHORS.edit, anchor);
+    applyAnchor(target, from === 'edit' ? anchors.preview : anchors.edit, anchor);
     releaseApplying();
   };
 
@@ -714,7 +741,7 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
     const run = () => {
       const el = tab === 'preview' ? previewScrollRef.current : editScrollRef.current;
       if (!el) { applying.current = false; return; }
-      applyAnchor(el, tab === 'preview' ? PROMPT_ANCHORS.preview : PROMPT_ANCHORS.edit, anchor);
+      applyAnchor(el, tab === 'preview' ? anchors.preview : anchors.edit, anchor);
       if (el.scrollHeight !== prevHeight && tries < 10) {
         prevHeight = el.scrollHeight;
         tries++;
@@ -727,7 +754,13 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
     };
     raf = requestAnimationFrame(run);
     return () => { cancelAnimationFrame(raf); applying.current = false; };
-  }, [tab]);
+    // The button changes `anchors` too, but it clears the anchor first.
+  }, [tab, anchors]);
+  // The two layouts share no anchor, so each starts at its own top.
+  const toggleWholeRequest = () => {
+    proxyAnchor.current = null;
+    wholeRequest?.onToggle();
+  };
   // Capture `value` at mount; live edits flow through ValueSyncPlugin, external resets through it too.
   const initialConfig = useMemo(
     () => ({
@@ -748,6 +781,8 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   // resize writes is ignored. Unset, it sizes to content (floored at min-h) exactly as before.
   // A dragged height only makes sense inline: fullscreen owns its own height.
   const resizeClass = resizable && !fullscreen && 'flex-none resize-y overflow-hidden min-h-[160px]';
+  // The whole request has no content height to size from, so a docked one takes a fixed, draggable height.
+  const wholeClass = whole && !fullscreen && ['h-[32rem] flex-none', resizable && 'resize-y overflow-hidden'];
   const editorSurface = (
     <div
       className={cn('relative flex-1 min-h-0', !showTabs && resizeClass)}
@@ -760,9 +795,9 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
       <PlainTextPlugin
         contentEditable={
           <ContentEditable
-            ref={editScrollRef}
-            onScroll={handleScroll}
-            className={cn(EDITOR_CLASS, disabled && DISABLED_EDITOR_CLASS)}
+            ref={whole ? undefined : editScrollRef}
+            onScroll={whole ? undefined : handleScroll}
+            className={cn(whole ? PART_EDITOR_CLASS : EDITOR_CLASS, disabled && DISABLED_EDITOR_CLASS)}
             aria-label={ariaLabel}
             aria-describedby={disabled ? reasonId : undefined}
             tabIndex={disabled ? 0 : undefined}
@@ -776,16 +811,32 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
     </div>
   );
 
+  // Where a click on the field's own text in the Preview goes: its tab, or the editor beside it.
+  const showEditor = () => {
+    if (split) bodyRef.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+    else setTab('edit');
+  };
+  /** One pane of the whole request, which scrolls its cards. */
+  const requestPane = (scrollRef: React.RefObject<HTMLDivElement | null>, editor?: ReactNode) => (
+    <ScrollArea className="flex-1 min-h-0" viewportRef={scrollRef} viewportProps={{ onScroll: handleScroll }}>
+      {wholeRequest!.draw({ editor, showEditor })}
+    </ScrollArea>
+  );
+  const editPane = whole ? requestPane(editScrollRef, editorSurface) : editorSurface;
+
   const previewSurface = (
     <div className="relative flex flex-1 min-h-0 flex-col">
-      {markdown ? (
+      {whole ? requestPane(previewScrollRef) : markdown ? (
         <MarkdownPreviewPane value={value} previewValues={previewValues} vocab={vocab} renderer={markdownPreview} scrollRef={previewScrollRef} onScroll={handleScroll} />
       ) : (
         <PreviewPane value={value} previewValues={previewValues ?? {}} vocab={vocab} scrollRef={previewScrollRef} onScroll={handleScroll} />
       )}
       {/* Stand-in content, not this player's world — say so on the pane rather than in a tooltip nobody opens. */}
       {sampleData && (
-        <span className="pointer-events-none absolute right-2 top-2 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground ring-1 ring-border">
+        <span
+          // The whole request's first header sits in the top corner.
+          className={cn('pointer-events-none absolute right-2 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground ring-1 ring-border', whole ? 'bottom-2' : 'top-2')}
+        >
           {typeof sampleData === 'string' ? sampleData : t(($) => $.game.promptEditor.field.sampleData)}
         </span>
       )}
@@ -849,12 +900,12 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
           </>
         )}
         {/* Redrawing is its own group, left of history: it changes what the Preview shows, never the text,
-            so it has no place among the edits undo walks back through. Only offered while there is a chip
+            so it has no place among the edits undo walks back through. Only offered while there is a value
             to redraw. */}
-        {onReroll && hasChips && (
+        {redraw && (
           <>
             <Tip tip={t(($) => $.game.promptEditor.field.reroll)}>
-              <button type="button" className={TOOLBAR_BTN} onClick={onReroll}>
+              <button type="button" className={TOOLBAR_BTN} onClick={redraw}>
                 <Dices className="h-4 w-4" />
               </button>
             </Tip>
@@ -863,7 +914,19 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
         )}
         {/* A disabled field can still take back the clear that disabled it. */}
         <HistoryButtons disabled={readOnlyProp || previewOnly} />
-        {(canSplit || !fullscreen) && <span className="mx-0.5 w-hairline self-stretch bg-border" />}
+        {(!!wholeRequest || canSplit || !fullscreen) && <span className="mx-0.5 w-hairline self-stretch bg-border" />}
+        {wholeRequest && (
+          <Tip tip={t(($) => $.game.promptEditor.toolbar.showWholeRequest)}>
+            <button
+              type="button"
+              aria-pressed={wholeRequest.on}
+              onClick={toggleWholeRequest}
+              className={cn(TOOLBAR_BTN, 'aria-pressed:bg-accent aria-pressed:text-foreground')}
+            >
+              <Rows3 className="h-4 w-4" />
+            </button>
+          </Tip>
+        )}
         {canSplit && (
           <Tip tip={split ? t(($) => $.game.promptEditor.toolbar.showOnePane) : t(($) => $.game.promptEditor.toolbar.showSideBySide)}>
             <button
@@ -896,7 +959,7 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   );
 
   const panes = split ? (
-    <div className="flex flex-1 min-h-0 gap-3">
+    <div className={cn('flex flex-1 min-h-0 gap-3', wholeClass)}>
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Values takes Edit's seat beside the Preview. */}
         {valuesOffered && (
@@ -907,12 +970,12 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
             </TabsList>
           </Tabs>
         )}
-        {editorSurface}
+        {editPane}
       </div>
       <div className="flex-1 min-w-0 flex flex-col">{previewSurface}</div>
     </div>
   ) : showTabs ? (
-    <Tabs value={tab} onValueChange={selectTab} className={cn('flex flex-col flex-1 min-h-0', resizeClass)}>
+    <Tabs value={tab} onValueChange={selectTab} className={cn('flex flex-col flex-1 min-h-0', resizeClass, wholeClass)}>
       {swipeable ? (
         // Dots, not tab buttons: the gesture is the control, and a full-width tab bar on mobile spends
         // height the editor just got back.
@@ -929,11 +992,11 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
         </TabsList>
       )}
       <TabsContent value="edit" className="mt-2 flex-1 min-h-0 data-[state=active]:flex flex-col" {...swipeHandlers}>
-        {editorSurface}
+        {editPane}
       </TabsContent>
       {valuesOffered && (
         <TabsContent value="values" className="mt-2 flex-1 min-h-0 data-[state=active]:flex flex-col" {...swipeHandlers}>
-          {editorSurface}
+          {editPane}
         </TabsContent>
       )}
       <TabsContent value="preview" className="mt-2 flex-1 min-h-0 data-[state=active]:flex flex-col" {...swipeHandlers}>
@@ -941,7 +1004,7 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
       </TabsContent>
     </Tabs>
   ) : (
-    editorSurface
+    editPane
   );
 
   // A read-only editor looks broken rather than protected — the caret simply does nothing — and that reads
@@ -984,6 +1047,7 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
       {chrome}
       {!markdown && hint && <Hint className="flex-shrink-0">{hint}</Hint>}
       {panes}
+      {notice}
     </div>
   );
 

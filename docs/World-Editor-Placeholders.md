@@ -266,7 +266,7 @@ A copy is a placeholder that an entity owns. It follows its blueprint's values a
 
 - **A copy appears when a trait needs it.** Add, link or move a trait that pins or places a blueprint, and its owner gets a copy. Copies of the blueprints that its values place come with it.
 - **A top-level trait makes copies for every Playable and Persona-Only entity** and for the Custom Persona entity, so each playable persona can customize them.
-- **A copy is named after its blueprint**, such as *Albus.Class Garb*. You can't rename it. Each owner has one copy per blueprint.
+- **A copy is named after its blueprint**, such as *Albus.Class Garb*. You can't rename it. Rename the blueprint, and each copy takes the new name. Each owner has one copy per blueprint.
 - **A copy stays with its owner.** A drag to another owner, the world list or a group is refused. **Duplicate** is hidden.
 - **An untouched copy goes when its last use leaves.** A copy you edited stays, so your work is never deleted. The Test Bench notes it.
 
@@ -296,7 +296,9 @@ When an entity joins a world, each copy binds to a blueprint by id, then by uniq
 
 A blueprint chip reads the owner's own copy. It shows the Blueprint icon. Write one *Paladin* description with a *Class Garb* chip, and each Paladin's text reads that Paladin's garb.
 
-Blueprint chips work in the text of an original trait, and in the values of a blueprint or a copy. Every other field refuses them, because a blueprint chip needs an owner. The refusal covers typing, paste, the palette strip, find and replace, and import.
+Blueprint chips work in the text of an original trait, and in the values of a blueprint or a copy. Every other field refuses them, because a blueprint chip needs an owner. The refusal covers typing, paste, the palette strip, and find and replace.
+
+Content from your library or a file can hold a blueprint chip in one of those fields. Formamorph removes the chip when the content is added, updated or replaced. A notice says how many it removed.
 
 - **An original's Preview reads the blueprint's own values.** You see sensible text without picking an owner.
 - **The Test Bench can read the chip for a real owner.** Use it to check each owner's text.

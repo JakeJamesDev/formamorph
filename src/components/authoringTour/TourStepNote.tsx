@@ -8,7 +8,11 @@ import { Meta } from '@/components/ui/typography';
 
 /** The current tour step's note, beside its field. Hidden while the field is off screen or covered.
  *  `onShowEffect` adds Show Effect, which opens In Game on mobile. */
-export function TourStepNote({ tour, onShowEffect }: { tour: AuthoringTour; onShowEffect?: () => void }) {
+export function TourStepNote({ tour, onShowEffect }: {
+  tour: Pick<AuthoringTour, 'step' | 'stepNumber' | 'total' | 'complete' | 'canUseExample' | 'saving' | 'showSaveNote'>
+    & { prev: () => void; next: () => void; applyExample: () => void; play: (() => void) | null };
+  onShowEffect?: () => void;
+}) {
   const { t } = useTranslation('help');
   const onTop = useTutorialScreenOnTop('worldEditor');
   const anchor = useTourAnchor(tour.step?.anchor ?? null);
@@ -40,13 +44,13 @@ export function TourStepNote({ tour, onShowEffect }: { tour: AuthoringTour; onSh
           <Button
             size="xs"
             variant={last && tour.play ? 'outline' : 'default'}
-            onClick={() => { void tour.next(); }}
+            onClick={tour.next}
             disabled={!tour.complete || tour.saving}
           >
             {last ? t(($) => $.help.tour.finish) : t(($) => $.help.tour.next)}
           </Button>
           {last && tour.play && (
-            <Button size="xs" onClick={() => { void tour.play?.(); }} disabled={!tour.complete || tour.saving}>
+            <Button size="xs" onClick={() => tour.play?.()} disabled={!tour.complete || tour.saving}>
               {t(($) => $.help.tour.play)}
             </Button>
           )}

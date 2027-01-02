@@ -6,7 +6,7 @@ import { PersonaRow } from './PersonaRow';
 import { EntityModal } from '@/components/modals/EntityModal';
 
 import { renderInGame, statFixture, type Gameplay, type TurnFixture } from '@/test/gamePanels';
-import type { Entity, EntityStatValues, GalleryImage, SceneEntity, StatRequirement } from '@/types';
+import type { Entity, EntityStatValues, GalleryImage, SceneEntity, StatCondition } from '@/types';
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
@@ -19,7 +19,7 @@ const ARMORED = 'data:image/png;base64,YXJtb3JlZA';
 const MODEL = { name: 'ash.glb', type: 'model/gltf-binary', data: 'data:model/gltf-binary;base64,AAAA' };
 
 const health = statFixture('Health', 50);
-const hurt: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'percent' };
+const hurt: StatCondition = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'percent' };
 const whenHurt = (data: string): GalleryImage => ({ data, requires: [{ all: [hurt] }] });
 /** Wounded leads while Ash is hurt; calm is the fallback; armored never shows here. */
 const gallery: GalleryImage[] = [

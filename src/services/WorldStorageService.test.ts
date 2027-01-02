@@ -4,7 +4,8 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import WorldStorageService, { type StoredWorldRecord } from './WorldStorageService';
 import { bindCopyViewer } from '@/lib/supporterCopyVisibility';
-import { clearDeletedDefaultWorlds, readDeletedDefaultWorlds } from '@/lib/defaultWorlds';
+import { clearDeletedDefaultWorlds, readDeletedDefaultWorlds, tombstoneDefaultWorld } from '@/lib/defaultWorlds';
+import { transactionDone } from '@/lib/idb';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import AuthService from './AuthService';
 import { getDownloadState } from '@/lib/downloadState';
@@ -572,6 +573,18 @@ const writeRaw = async (record: StoredWorldRecord): Promise<void> => {
   }
 };
 
+/** A record with no metadata, which is what the library reports as unreadable. */
+const putWorldOnly = async (record: StoredWorldRecord): Promise<void> => {
+  const db = await openWorldLibrary();
+  try {
+    const transaction = db.transaction(['worlds'], 'readwrite');
+    transaction.objectStore('worlds').put(record);
+    await transactionDone(transaction);
+  } finally {
+    db.close();
+  }
+};
+
 describe('linkWorldToListing', () => {
   const world: StoredWorldRecord = {
     id: 'link-1',
@@ -887,6 +900,34 @@ describe('default worlds: seed vs. the player deleting one', () => {
     await WorldStorageService.deleteWorld('rampage');
     for (let i = 0; i < 3; i++) await WorldStorageService.loadDefaultWorlds(RAMPAGE, bundledWorlds);
     await expect(WorldStorageService.getWorldData('rampage')).rejects.toBe('World not found');
+  });
+
+  it('keeps the mark of a default deleted between the two launch reads', async () => {
+    await WorldStorageService.loadDefaultWorlds(RAMPAGE, bundledWorlds);
+    const readIds = WorldStorageService.getWorldIds.bind(WorldStorageService);
+    // The ids still name the world, as when the delete lands just after that read.
+    const spy = vi.spyOn(WorldStorageService, 'getWorldIds').mockImplementationOnce(async () => {
+      const ids = await readIds();
+      await WorldStorageService.deleteWorld('rampage');
+      return ids;
+    });
+
+    // A changed bundle, so a load that missed the delete would seed the world again.
+    await WorldStorageService.loadDefaultWorlds(RAMPAGE, { ...bundledWorlds, hashOf: async () => 'NEXT-VERSION' });
+    spy.mockRestore();
+
+    expect(readDeletedDefaultWorlds().has('rampage')).toBe(true);
+    await expect(WorldStorageService.getWorldData('rampage')).rejects.toBe('World not found');
+  });
+
+  it('does not replace a stored default it cannot read, even one still marked as deleted', async () => {
+    await putWorldOnly({ id: 'rampage', name: 'Unreadable', data: {} } as StoredWorldRecord);
+    tombstoneDefaultWorld('rampage');
+
+    await WorldStorageService.loadDefaultWorlds(RAMPAGE, bundledWorlds);
+
+    expect((await readRaw('rampage'))?.name).toBe('Unreadable');
+    await WorldStorageService.deleteWorld('rampage');
   });
 
   it('still seeds the other defaults after one is deleted', async () => {

@@ -55,8 +55,12 @@ export interface TraitRuntimeState {
   entityStats?: EntityStatValues;
 }
 
+/** A loss gates read before the turn applies it. `from` is the stat's value as the run began; a `moved` stat
+ *  holds a Script's own value, which takes no loss. */
+export type PendingLosses = Scoped<Readonly<Record<string, { loss: number; from: number; moved?: boolean }>>>;
+
 /** The authored world, for exclusive-group lookups and gates. Absent `entities` or `persona`, no "playing
- *  as" requirement holds. */
+ *  as" Condition holds. */
 export type TraitWorld = {
   traits: Trait[];
   groups: TraitGroup[];
@@ -80,7 +84,9 @@ export type TraitWorld = {
   optionValues?: GateInput['optionValues'];
   /** The stats whose Enabled gate failed at the last commit, per holder. Absent ⇒ every gate holds. */
   statGatesOff?: StatGatesOff;
-  knownNames?: GateInput['knownNames'];
+  /** The turn's starvation losses, which every gate read over this world takes. */
+  pendingLoss?: PendingLosses;
+  knownOwners?: GateInput['knownOwners'];
 } & (
   | { entities?: readonly GateEntity[]; global?: undefined; owners?: undefined }
   /** Global scope's tree and every present entity owner as the gate module reads them (see lib/owners).
@@ -827,10 +833,16 @@ export function traitSwitchEvents(
 }
 
 /** One owner's stats as a stat Condition reads them; a stat whose Enabled gate fails is inert. */
-function ownerGateStats(stats: readonly PlayerStat[], off: ReadonlySet<string>): Record<string, GateStat> {
+function ownerGateStats(
+  stats: readonly PlayerStat[], off: ReadonlySet<string>, pending: PendingLosses['global'] | undefined,
+): Record<string, GateStat> {
   const enabled = activeStatEnabled(stats, off);
+  const read = (s: PlayerStat) => {
+    const owed = pending?.[s.id];
+    return owed && !owed.moved ? clamp(s.value - owed.loss, s.min, s.max) : s.value;
+  };
   return Object.fromEntries(stats.map((s): [string, GateStat] => [s.id, {
-    name: s.name, value: s.value, min: s.min, max: s.max,
+    name: s.name, value: read(s), min: s.min, max: s.max,
     ...(enabled[s.id] === false ? { inert: true } : {}),
     ...(s.hidden ? { hidden: true } : {}),
   }]));
@@ -847,9 +859,9 @@ export type GateStatState = TraitForceState & {
  *  bounds. */
 export function gateStatsOf(state: GateStatState, world: TraitWorld): GateStats {
   return scoped(
-    ownerGateStats(state.stats, statsOffFor(world.statGatesOff, null)),
+    ownerGateStats(state.stats, statsOffFor(world.statGatesOff, null), world.pendingLoss?.global),
     Object.fromEntries(Object.entries(state.entityStats ?? {}).map(([ownerId, stats]) =>
-      [ownerId, ownerGateStats(stats, statsOffFor(world.statGatesOff, ownerId))])),
+      [ownerId, ownerGateStats(stats, statsOffFor(world.statGatesOff, ownerId), world.pendingLoss?.owners[ownerId])])),
   );
 }
 
@@ -948,7 +960,7 @@ export const traitGateInput = (state: GateStatState, world: TraitWorld): GateInp
   ...(world.optionValues ? { optionValues: world.optionValues } : {}),
   ...grantInput(state.ownedTraits),
   entities: world.entities ?? [],
-  ...(world.knownNames ? { knownNames: world.knownNames } : {}),
+  ...(world.knownOwners ? { knownOwners: world.knownOwners } : {}),
   persona: world.persona ?? { source: 'none' },
   originals: { traits: world.traits, groups: world.groups },
   reader: 'player',
@@ -969,7 +981,7 @@ function grantInput(states: OwnedTraitStates | undefined): Pick<GateInput, 'gran
 /** Every owner's gate on each of its traits, for one read of the state. */
 export const traitGates = (state: GateStatState, world: TraitWorld): GateStates => gateStates(traitGateInput(state, world));
 
-/** Whether the owner's requirements on a trait hold in `gates`. A trait with no gate state is open. */
+/** Whether the owner's Conditions on a trait hold in `gates`. A trait with no gate state is open. */
 export const traitUnlocked = (gates: GateStates, ownerId: OwnerId, traitId: string): boolean =>
   gateOf(gates, ownerId, traitId)?.unlocked !== false;
 
@@ -1107,10 +1119,11 @@ export interface GrantSwitch {
  * Sets the traits item grants hold for each owner (Q52): an extra source beside the picks. A newly held trait
  * that is not already on switches on when its gate holds, else waits for it (Q119). A trait no longer held
  * switches off only when the grant alone held it on. Owners absent from `held` hold none. Grants retire no
- * sibling and count toward no Pick Count. `switched` lists the traits whose in-force state moved.
+ * sibling and count toward no Pick Count. `switched` lists the traits whose in-force state moved. `gates` are the
+ * live ones unless the caller holds them still.
  */
 export function setGrantedTraits(
-  state: TraitRuntimeState, held: Readonly<Record<string, readonly string[]>>, world: TraitWorld,
+  state: TraitRuntimeState, held: Readonly<Record<string, readonly string[]>>, world: TraitWorld, gates?: GateStates,
 ): { state: TraitRuntimeState; switched: GrantSwitch[] } {
   let next = state;
   const switched: GrantSwitch[] = [];
@@ -1137,7 +1150,7 @@ export function setGrantedTraits(
       const granted = [...owned?.granted ?? [], traitId];
       if (ownedOn(next, ownerId, traitId)) {
         next = withGrantLists(next, ownerId, granted, owned?.grantedOff ?? []);
-      } else if (isLocked(next, world, ownerId, traitId)) {
+      } else if (gates ? !traitUnlocked(gates, ownerId, traitId) : isLocked(next, world, ownerId, traitId)) {
         next = withGrantLists(next, ownerId, granted, [...owned?.grantedOff ?? [], traitId]);
       } else {
         next = moveGrantStats(withGrantLists(next, ownerId, granted, owned?.grantedOff ?? []), ownerId, found.trait, true, world);
@@ -1257,6 +1270,23 @@ export function settleTraits(
     cascade: off.map(({ trait }) => trait),
     cascadeNames,
   };
+}
+
+/** The banner names of the traits a requirement holds off in `after` and not in `before`; Hidden ones have none. */
+export function requirementOffNames(
+  before: TraitRuntimeState, after: TraitRuntimeState, world: TraitWorld, nameOf: (trait: Trait) => string,
+): string[] {
+  const label = labeler(world, nameOf);
+  const named = (trait: Trait | undefined, ownerId: OwnerId) => (trait && !isHidden(trait) ? [label(trait, ownerId)] : []);
+  const global = (after.cascadeOffTraitIds?.global ?? []).flatMap((id) =>
+    (before.cascadeOffTraitIds?.global?.includes(id) ? [] : named(after.traits.find((t) => t.id === id), null)));
+  const owners = new Set([...Object.keys(after.cascadeOffTraitIds?.owners ?? {}), ...Object.keys(after.ownedTraits ?? {})]);
+  return [...global, ...[...owners].flatMap((ownerId) => {
+    const picks = (after.cascadeOffTraitIds?.owners?.[ownerId] ?? []).filter((id) => !before.cascadeOffTraitIds?.owners?.[ownerId]?.includes(id));
+    // A grant that arrives locked was never on, so only one that was on counts.
+    const grants = (after.ownedTraits?.[ownerId]?.grantedOff ?? []).filter((id) => inForceOwned(before, ownerId, id));
+    return [...new Set([...picks, ...grants])].flatMap((id) => named(ownedTrait(world, id, ownerId)?.trait, ownerId));
+  })];
 }
 
 /**

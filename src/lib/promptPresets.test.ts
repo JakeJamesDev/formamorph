@@ -8,7 +8,9 @@ import {
   activeStyle,
   activeValues,
   setActive,
-  addPreset,
+  addFullPreset,
+  duplicatePreset,
+  markEdited,
   renamePreset,
   deletePreset,
   resetPreset,
@@ -16,6 +18,7 @@ import {
   type PromptValues,
   type PromptPresetStore,
 } from './promptPresets';
+import { LOCKED_CHIP_MARK } from './lockedChips';
 
 // Minimal full value-sets built from the key list, so tests don't hardcode 15 fields.
 const defaults: PromptValues = Object.fromEntries(
@@ -34,7 +37,7 @@ const storeWith = (preset: { id: string; name: string; values?: Partial<PromptVa
 
 describe('presetStoreCodec', () => {
   it('round-trips a store', () => {
-    const store = addPreset(emptyStore, 'p1', 'Mine', defaults, 'markdown');
+    const store = addFullPreset(emptyStore, 'p1', { name: 'Mine', values: defaults, style: 'markdown' });
     expect(presetStoreCodec.parse(presetStoreCodec.serialize(store))).toEqual(store);
   });
 
@@ -56,7 +59,7 @@ describe('presetStoreCodec', () => {
         promptEndpoints: { milestoneSelect: 'ep-1', summary: 'ep-2' },
       }],
     };
-    const [preset] = presetStoreCodec.parse(JSON.stringify(stored)).presets;
+    const [preset] = presetStoreCodec.parse(JSON.stringify({ ...stored, lockedChips: LOCKED_CHIP_MARK })).presets;
     expect(preset.values).toEqual(defaults);
     expect(preset.samplers).toEqual({ summary: { temperature: { custom: true, value: 0.2 } } });
     expect(preset.reasoning).toEqual({ summary: { enabled: false, level: 'global' } });
@@ -101,14 +104,25 @@ describe('activeStyle', () => {
   });
 });
 
-describe('addPreset', () => {
-  it('appends a copy of the given values + style and selects it', () => {
-    const store = addPreset(emptyStore, 'p1', 'Mine', simpleValues, 'labels');
+describe('duplicatePreset', () => {
+  it('appends a copy of the active preset and selects it', () => {
+    const store = duplicatePreset(setActive(emptyStore, 'simple'), 'p1', 'Mine', builtinValues, {});
     expect(store.activeId).toBe('p1');
     expect(store.presets).toHaveLength(1);
     expect(store.presets[0].style).toBe('labels');
     expect(store.presets[0].values).not.toBe(simpleValues); // copy, not reference
     expect(store.presets[0].values).toEqual(simpleValues);
+  });
+});
+
+describe('markEdited', () => {
+  const linked = (extra: object): PromptPresetStore => ({
+    activeId: 'p1', presets: [{ id: 'p1', name: 'Mine', values: defaults, sourceId: 'listing', ...extra }],
+  });
+
+  it('reads an absent map as an empty one', () => {
+    const next = markEdited(linked({}), linked({ samplers: {}, enabledTools: {} }), 'p1', 'now', defaults);
+    expect(next.presets[0].dirty).toBeUndefined();
   });
 });
 

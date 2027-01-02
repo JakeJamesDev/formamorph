@@ -7,6 +7,7 @@ vi.mock('@/contexts/GameDataContext', () => ({
   useGameData: () => ({ placeholders: [] }),
   useGameDataOptional: () => ({ placeholders: [] }),
 }));
+vi.mock('@/contexts/authoredWorldStore', () => import('@/test/authoredWorldMock'));
 // The chip fields are not under test; plain controls with the same label, value and change callback stand in.
 vi.mock('@/components/prompt/PlaceholderField', () => ({
   default: ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (

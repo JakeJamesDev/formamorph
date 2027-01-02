@@ -13,6 +13,15 @@ export const DEV_BACKUPS: BackupFile[] = SIZES.map((size, n) => {
   return { name: backupName(n < 2 ? 'aaaaaaaaaaaa' : 'bbbbbbbbbbbb', time), time, size };
 });
 
+/** An autosave of Harbor Town, `turn` minutes into the day. */
+const autosave = (turn: number) => ({
+  id: `dev-auto-${turn}`, name: `Autosave · Turn ${turn}`, isAutosave: true, worldId: 'dev-harbor',
+  currentState: { worldName: 'Harbor Town', timestamp: new Date(NEWEST - DAY + turn * 60_000).toISOString() },
+});
+
+/** A PNG of one clear pixel, as base64. */
+const DEV_PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 async function* sampleBundle() {
   yield JSON.stringify({
     formamorphBackup: 1,
@@ -20,10 +29,14 @@ async function* sampleBundle() {
     exportedAt: new Date(NEWEST).toISOString(),
     data: {
       worlds: [{ id: 'dev-harbor', name: 'Harbor Town', data: {} }],
-      saves: [{ id: 'dev-save', name: 'Turn 12', data: {} }],
+      // Autosaves Kept is 1 by default, so two of these show disabled.
+      saves: [{ id: 'dev-save', name: 'Turn 12', data: {} }, autosave(10), autosave(11), autosave(12)],
       entities: [{ id: 'dev-mara', name: 'Mara', data: {} }, { id: 'dev-heron', name: 'Heron', data: {} }],
       dictionaries: [],
       avatars: [],
+      statTemplates: [{ id: 'dev-template', name: 'Drain Hunger', description: '', code: 'return 1;', kind: 'script', timings: ['after'] }],
+      mascots: [{ id: 'dev-mascot', name: 'Captain Reed', rig: { base: { kind: 'stored', id: 'dev-mascot-base' }, layers: [] } }],
+      mascotImages: [{ id: 'dev-mascot-base', type: 'image/png', file: DEV_PIXEL }],
     },
   });
 }

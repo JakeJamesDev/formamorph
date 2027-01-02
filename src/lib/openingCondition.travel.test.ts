@@ -5,11 +5,11 @@ import { duplicateEntityNode } from './entityGroupTree';
 import { editorGateInput } from './owners';
 import { gateOf, gateStates } from './traitGates';
 import type { OpeningKey } from './drawnOpening';
-import type { Entity, OpeningRequirement, TraitRequirementRow } from '@/types';
+import type { Entity, OpeningCondition, Requirement } from '@/types';
 
 const own: OpeningKey = { ownerId: 'aki', openingId: 'a1' };
 const worlds: OpeningKey = { ownerId: null, openingId: 'w1' };
-const onOpening = (openings: OpeningKey[]): OpeningRequirement => ({ kind: 'opening', openings });
+const onOpening = (openings: OpeningKey[]): OpeningCondition => ({ kind: 'opening', openings });
 
 const aki: Entity = {
   id: 'aki', name: 'Aki', description: '', locations: [],
@@ -20,7 +20,7 @@ const aki: Entity = {
   ],
 } as Entity;
 
-const requiresOf = (e: Entity, id: string): TraitRequirementRow[] | undefined => e.traits?.find((t) => t.id === id || t.name === id)?.requires;
+const requiresOf = (e: Entity, id: string): Requirement[] | undefined => e.traits?.find((t) => t.id === id || t.name === id)?.requires;
 
 describe('an Opening Condition on an entity card', () => {
   const imported = parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(aki))));

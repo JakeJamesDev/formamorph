@@ -21,9 +21,11 @@ import { cn } from '@/lib/utils';
 import { randomUUID } from '@/lib/uuid';
 import { playerEdit, restoreAll, restoreMemory } from '@/lib/namedMemories';
 import {
-  deletedMemoryIds, diaryKey, hasDiaryChanges, hasMemoryChanges, withDiaryDeleted, withDiaryText, withMemoryDeleted, withMemoryText,
+  deletedMemoryIds, hasDiaryChanges, hasMemoryChanges, withDiaryDeleted, withDiaryText, withMemoryDeleted, withMemoryText,
   withoutDiaryChanges, withoutDiaryText, withoutMemoryChanges, withoutMemoryText,
 } from '@/lib/turnTextEdits';
+import { nameKey } from '@/lib/nameKey';
+import { refOf, type CharacterRef, type TurnParticipants } from '@/lib/turnParticipants';
 import { buildDiaries, diaryCounts, visibleDiaryEntries, type DiaryEntry } from '@/lib/diaryView';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -58,7 +60,7 @@ const filters: MemoryFilter[] = ['all', 'verbatim', 'summary', 'held', 'letGo', 
 const STORY_VIEW = 'story';
 /** A diary's tab value. The prefix keeps a character named "story" apart. */
 // eslint-disable-next-line i18next/no-literal-string -- a tab value, not text
-const diaryTabValue = (name: string) => `diary:${diaryKey(name)}`;
+const diaryTabValue = ({ id, name }: CharacterRef) => (id === undefined ? `diary:${nameKey(name)}` : `diary-id:${id}`);
 const RAIL_STORAGE_KEY = 'formamorph.memories.navRail';
 
 /** The header count under each filter; `all` reads as a bare total, since "5 of 5" says nothing. */
@@ -81,11 +83,14 @@ export const MemoryManagerModal = ({
   onRegenerate,
   onRegenerateDiary,
   initialDiary,
+  participants,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The diary to open on, by name; Story when absent or when the save has no such diary. */
-  initialDiary?: string;
+  /** The diary to open on, by character or by name; Story when absent or when the save has no such diary. */
+  initialDiary?: string | CharacterRef;
+  /** Finds the current name of each diary's character. */
+  participants: TurnParticipants;
   /** Re-run the digest prompt for a turn, waiting behind other AI work; `signal` cancels it. Resolves the new
    *  text, null when there's nothing to summarize or it failed, and undefined when it was canceled. */
   onRegenerate?: (turnId: string, signal: AbortSignal) => Promise<string | null | undefined>;
@@ -126,7 +131,7 @@ export const MemoryManagerModal = ({
   // Each opening starts on the asked-for diary, or on Story.
   useEffect(() => {
     if (!isOpen) return;
-    setView(initialDiary ? diaryTabValue(initialDiary) : STORY_VIEW);
+    setView(initialDiary ? diaryTabValue(refOf(initialDiary)) : STORY_VIEW);
     setQuery('');
     setShowHidden(false);
   }, [isOpen, initialDiary]);
@@ -165,7 +170,9 @@ export const MemoryManagerModal = ({
     });
   }, [ledger.rows, filter, query, preview?.id]);
 
-  const diaries = useMemo(() => buildDiaries(fullMessageHistory, turnTextEdits), [fullMessageHistory, turnTextEdits]);
+  const diaries = useMemo(
+    () => buildDiaries(fullMessageHistory, turnTextEdits, participants), [fullMessageHistory, turnTextEdits, participants],
+  );
 
   // The turn can vanish while the preview is open (undo, re-roll): the preview closes and nothing is written.
   useEffect(() => {
@@ -175,8 +182,9 @@ export const MemoryManagerModal = ({
     if (!live) setPreview(null);
   }, [preview, ledger.rows, diaries]);
   // A diary the save doesn't have shows Story; each opening sets the view again.
-  const diary = view === STORY_VIEW ? undefined : diaries.find((d) => diaryTabValue(d.name) === view);
-  const shownView = diary ? view : STORY_VIEW;
+  const diary = view === STORY_VIEW ? undefined : diaries.find((d) => diaryTabValue(d) === view)
+    ?? diaries.find(({ name }) => diaryTabValue({ name }) === view);
+  const shownView = diary ? diaryTabValue(diary) : STORY_VIEW;
 
   const selectView = (next: string) => {
     setView(next);
@@ -202,7 +210,7 @@ export const MemoryManagerModal = ({
 
   const railGroups: NavRailGroup[] = [
     { id: 'story', tabs: [{ value: STORY_VIEW, label: t(($) => $.game.memoryManager.story), icon: ScrollText }] },
-    { id: 'diaries', tabs: diaries.map((d) => ({ value: diaryTabValue(d.name), label: t(($) => $.game.memoryManager.diaryTab, { name: d.name }), icon: NotebookPen })) },
+    { id: 'diaries', tabs: diaries.map((d) => ({ value: diaryTabValue(d), label: t(($) => $.game.memoryManager.diaryTab, { name: d.name }), icon: NotebookPen })) },
   ];
   const railed = diaries.length > 0;
 
@@ -301,8 +309,7 @@ export const MemoryManagerModal = ({
 
   const resetAll = () => {
     if (diary) {
-      const { name } = diary;
-      setTurnTextEdits((prev) => withoutDiaryChanges(prev, name));
+      setTurnTextEdits((prev) => withoutDiaryChanges(prev, diary, participants));
     } else {
       setMemoryNotes((prev) => restoreAll(prev, deletedMemoryIds(turnTextEdits)).notes);
       setTurnTextEdits(withoutMemoryChanges);
@@ -310,7 +317,7 @@ export const MemoryManagerModal = ({
     }
     setConfirmReset(false);
   };
-  const canReset = diary ? hasDiaryChanges(turnTextEdits, diary.name) : hasChanges;
+  const canReset = diary ? hasDiaryChanges(turnTextEdits, diary, participants) : hasChanges;
 
   const counter = (
     <span className={cn('text-[10px]', !diary && draft.length > MEMORY_SOFT_LIMIT ? 'text-amber-500' : 'text-muted-foreground')}>

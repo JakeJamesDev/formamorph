@@ -102,6 +102,6 @@ describe('the New Year scene on the main menu', () => {
     reduceMotion(true);
     await menuOn(2026, 12, 31);
     expect(signBulbs().length).toBeGreaterThan(40);
-    for (const bulb of signBulbs()) expect(getComputedStyle(bulb).animationName).toBe('');
+    for (const bulb of signBulbs()) expect(getComputedStyle(bulb).animationName).toBe('none');
   });
 });

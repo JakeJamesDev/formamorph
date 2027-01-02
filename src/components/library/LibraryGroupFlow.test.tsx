@@ -6,6 +6,7 @@ import { useLibraryTiles, type LibraryTiles } from '@/lib/useLibraryTiles';
 import { LibraryTileContextMenu } from './LibraryTileContextMenu';
 import { LibraryTileGrid } from './LibraryTileGrid';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { cssValue } from '@/test/cssValue';
 
 const ITEM_IDS = ['world', 'other', 'resident0', 'resident1', 'resident2', 'resident3', 'resident4'];
 const names = ['Archive of Very Long Expeditions and Unfinished Maps', 'Favorites', 'Coastal Mysteries', 'Favorites', 'Quiet Horror'];
@@ -335,7 +336,7 @@ describe('the folder face', () => {
     const cellWidth = (1000 - 7 * gap) / 8;
     const largeWidth = 4 * cellWidth + 3 * gap;
     const board = tileOf('gS').querySelector<HTMLElement>('[data-folder-face] > div');
-    expect(board?.style.transform).toBe(`scale(${cellWidth / largeWidth})`);
+    expect(board?.style.transform).toBe(cssValue('transform', `scale(${cellWidth / largeWidth})`));
   });
 
   it('repacks with the board when the column count changes', async () => {

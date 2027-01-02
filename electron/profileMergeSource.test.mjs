@@ -1,6 +1,6 @@
 // Node's Blob survives fake-indexeddb's clone; the dom project's does not.
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import source from './profileMergeSource.cjs';
 import profileMerge from './profileMerge.cjs';
 
@@ -47,6 +47,16 @@ describe('AppData reader', () => {
     expect(rows.find((row) => row.id === 'plain').dirty).toBeUndefined();
   });
 
+  it('tells an autosave from any other save', async () => {
+    const saves = await open(SOURCE_STORES.saves.db, SOURCE_STORES.saves.store);
+    await put(saves, SOURCE_STORES.saves.store, { id: 'auto', isAutosave: true });
+    await put(saves, SOURCE_STORES.saves.store, { id: 'by-hand' });
+    saves.close();
+    const { saves: rows } = await pageSummaries([{ key: 'saves', ...SOURCE_STORES.saves }]);
+    expect(rows.find((row) => row.id === 'auto').autosave).toBe(true);
+    expect(rows.find((row) => row.id === 'by-hand').autosave).toBeUndefined();
+  });
+
   it('weighs a record by its file, not by its JSON', async () => {
     const out = await pageSummaries([
       { key: 'avatars', ...SOURCE_STORES.avatars },
@@ -68,6 +78,15 @@ describe('AppData reader', () => {
     const record = await pageRecord({ ...SOURCE_STORES.mascotImages, id: 'img' });
     expect(record.blob).toMatchObject({ __blob: true, type: 'image/png' });
     expect(atob(record.blob.base64)).toBe('png');
+  });
+
+  it('sends a file it cannot read as null, so the run goes on', async () => {
+    const gone = vi.spyOn(Blob.prototype, 'arrayBuffer').mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+    try {
+      expect(await pageRecord({ ...SOURCE_STORES.mascotImages, id: 'img' })).toEqual({ id: 'img', blob: null });
+    } finally {
+      gone.mockRestore();
+    }
   });
 
   it('answers null for an id or a database the profile lacks', async () => {

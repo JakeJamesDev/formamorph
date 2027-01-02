@@ -10,6 +10,7 @@ vi.mock('@/lib/openExternal', () => ({ openExternal: (url: string) => openExtern
 
 import { HostedSession } from '@/lib/hostedAi/hostedSession';
 import { HOSTED_STATE_URL, hostedAckUrl } from '@/lib/hostedAi/hostedUrls';
+import { waitSoon } from '@/test/waitSoon';
 import { showHostedNotices } from './hostedNotices';
 
 const BASE = {
@@ -43,7 +44,7 @@ describe('the allowance notices after a turn commits', () => {
     usage(s, 91);
     showHostedNotices(() => {}, s);
     expect(info).toHaveBeenCalledTimes(1);
-    await vi.waitFor(() => expect(acks).toEqual([hostedAckUrl(75), hostedAckUrl(90)]));
+    await waitSoon(() => expect(acks).toEqual([hostedAckUrl(75), hostedAckUrl(90)]));
     render(<>{body(info)}</>);
     expect(screen.getByText(/used 90% of this week's/)).toBeTruthy();
     // A later turn at the same level raises nothing.

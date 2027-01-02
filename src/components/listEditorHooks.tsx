@@ -107,33 +107,61 @@ export type ListEditorParts = {
   onBack: () => void;
 };
 
-/**
- * The List Editor's state and parts: the search, the switch between the tree and the flat search list, the
- * detail and its footer, and the empty hint. The caller holds the selection; this clears one the list doesn't
- * hold, on mount included, since a host that keys the editor remounts it with the old selection in hand.
- * A host that shares one search box across lists passes its own `search`.
- */
-export function useListEditor(
-  adapter: ListEditorAdapter,
-  { selectedId, onSelect, search: hostSearch }: {
-    selectedId: string | null;
-    onSelect: (id: string | null) => void;
-    search?: ListSearch;
-  },
-): ListEditorParts {
+/** The adapter's list side: what the toolbar and the list draw. */
+export type ListSideAdapter = Omit<ListEditorAdapter, 'detail' | 'footer' | 'fills' | 'onDropStale'>;
+
+/** What the list alone draws from, without what only its toolbar reads. */
+export type ListRowsAdapter = Omit<ListSideAdapter, 'add' | 'placeholder'>;
+
+/** The adapter's detail side: what the selected item's panel draws. */
+export type DetailSideAdapter = Pick<ListEditorAdapter, 'detail' | 'footer' | 'fills' | 'holds'>;
+
+type Selection = { selectedId: string | null; onSelect: (id: string | null) => void };
+
+const heldSelection = (holds: (id: string) => boolean, selectedId: string | null) =>
+  (selectedId && holds(selectedId) ? selectedId : null);
+
+/** What a list's toolbar reads of its adapter. */
+export type ListToolbarAdapter = Pick<ListEditorAdapter, 'add' | 'placeholder' | 'collapse' | 'isEmpty' | 'ownsSlot'>;
+
+/** The search box, the + control and Collapse All. It reads no row and no tree, so a tab's toolbar runs no list. */
+export function listEditorToolbar(
+  { add, placeholder, collapse, isEmpty, ownsSlot }: ListToolbarAdapter,
+  { search }: { search: ListSearch },
+): ListEditorParts['toolbar'] {
+  // A typed search draws the flat list, except over a list that owns its slot.
+  const searching = !!search.typed && !ownsSlot;
+  const collapseAll = collapse && <TreeCollapseAllButton collapse={collapse} shown={!searching && !isEmpty} />;
+  const toolbar: ListEditorParts['toolbar'] = (className, extras) => (
+    <ListSearchToolbar
+      className={className}
+      search={search}
+      placeholder={placeholder}
+      add={add}
+      after={collapseAll ? <>{collapseAll}{extras?.after}</> : extras?.after}
+      target={extras?.target}
+    >
+      {extras?.children}
+    </ListSearchToolbar>
+  );
+  return toolbar;
+}
+
+/** The toolbar and the list. */
+export function useListEditorList(
+  adapter: ListSideAdapter, options: Selection & { search: ListSearch },
+): Pick<ListEditorParts, 'toolbar' | 'list' | 'ownsSlot'> {
+  return { toolbar: listEditorToolbar(adapter, options), ...useListEditorRows(adapter, options) };
+}
+
+/** The list alone: the switch between the tree and the flat search list. */
+export function useListEditorRows(
+  adapter: ListRowsAdapter,
+  { selectedId, onSelect, search }: Selection & { search: ListSearch },
+): Pick<ListEditorParts, 'list' | 'ownsSlot'> {
   const { t } = useTranslation('game');
-  const ownSearch = useListSearch();
-  const search = hostSearch ?? ownSearch;
-  const { names, onDropStale } = adapter;
-  const heldId = selectedId && adapter.holds(selectedId) ? selectedId : null;
-
-  const stale = !!selectedId && heldId === null;
-  useEffect(() => {
-    if (!stale) return;
-    onSelect(null);
-    onDropStale?.();
-  }, [stale, onSelect, onDropStale]);
-
+  const { names } = adapter;
+  const heldId = heldSelection(adapter.holds, selectedId);
   const ownsSlot = !!adapter.ownsSlot;
   const matches = search.typed && !ownsSlot ? adapter.rows().filter((row) => matchesListSearch(row.name, search.term, names)) : null;
 
@@ -179,29 +207,53 @@ export function useListEditor(
   ) : list);
 
   const { collapse } = adapter;
-  const collapseAll = collapse && <TreeCollapseAllButton collapse={collapse} shown={!matches && !adapter.isEmpty} />;
   const tree = collapse?.rows && adapter.tree ? <TreeFit collapse={collapse} selectedId={heldId}>{adapter.tree}</TreeFit> : adapter.tree;
 
   return {
-    search,
-    toolbar: (className, extras) => (
-      <ListSearchToolbar
-        className={className}
-        search={search}
-        placeholder={adapter.placeholder}
-        add={adapter.add}
-        after={collapseAll ? <>{collapseAll}{extras?.after}</> : extras?.after}
-        target={extras?.target}
-      >
-        {extras?.children}
-      </ListSearchToolbar>
-    ),
     list: ownsSlot ? adapter.tree : withPinned(matches ? searchList(matches) : adapter.isEmpty ? adapter.emptyHint : tree ?? searchList(adapter.rows())),
+    ownsSlot,
+  };
+}
+
+/** The selected item's panel and footer. */
+export function listEditorDetail(
+  adapter: DetailSideAdapter, selectedId: string | null,
+): Pick<ListEditorParts, 'detail' | 'footer' | 'fills' | 'showDetail'> {
+  const heldId = heldSelection(adapter.holds, selectedId);
+  return {
     detail: adapter.detail(heldId),
     footer: heldId !== null ? adapter.footer?.(heldId) : undefined,
     fills: heldId !== null && !!adapter.fills?.(heldId),
-    ownsSlot,
     showDetail: heldId !== null,
+  };
+}
+
+/**
+ * The List Editor's state and parts. The caller holds the selection; this clears one the list doesn't hold, on
+ * mount included, for a host that keys the editor. A host that shares one search box passes its own `search`.
+ */
+export function useListEditor(
+  adapter: ListEditorAdapter,
+  { selectedId, onSelect, search: hostSearch, clearsStale = true }: Selection & {
+    search?: ListSearch;
+    clearsStale?: boolean;
+  },
+): ListEditorParts {
+  const ownSearch = useListSearch();
+  const search = hostSearch ?? ownSearch;
+  const { onDropStale } = adapter;
+
+  const stale = clearsStale && !!selectedId && !adapter.holds(selectedId);
+  useEffect(() => {
+    if (!stale) return;
+    onSelect(null);
+    onDropStale?.();
+  }, [stale, onSelect, onDropStale]);
+
+  return {
+    search,
+    ...useListEditorList(adapter, { selectedId, onSelect, search }),
+    ...listEditorDetail(adapter, selectedId),
     onBack: () => onSelect(null),
   };
 }

@@ -89,7 +89,6 @@ export type AIRequestType =
   | 'narratedMove'
   | 'entityLocation'
   | 'summary'
-  | 'milestoneSelect'
   | 'diary'
   | 'discoverEntity'
   | 'timePassed'
@@ -99,21 +98,26 @@ export type AIRequestType =
   | 'itemPick'
   | 'skillUses'
   | 'inventory'
-  | EditorRequestType;
+  | 'itemDescription'
+  | HelperRequestType
+  | EditorRequestType
+  | RetiredRequestType;
 
 /** Requests the app no longer sends; past usage still names and groups them. */
-export type RetiredRequestType = 'milestoneSelect';
+export type RetiredRequestType = 'milestoneSelect' | 'descriptionBridge';
 
 /** The requests the app sends. */
 export type LiveRequestType = Exclude<AIRequestType, RetiredRequestType>;
 
 /** The requests a Tool can be offered to. The picks are not: tools ride on the passes they gate. The Skill pass only
- *  names what the narration shows. */
-export type ToolTargetType = Exclude<AIRequestType, 'statPick' | 'itemPick' | 'skillUses'>;
+ *  names what the narration shows, and a helper prompt runs outside play. */
+export type ToolTargetType = Exclude<AIRequestType, 'statPick' | 'itemPick' | 'skillUses' | HelperRequestType>;
 
-/** The World Editor's generate buttons and the Formaquestion help prompt. No preset rows: they follow the
- *  active endpoint with reasoning off. */
-export type EditorRequestType = 'descriptionSummary' | 'descriptionBridge' | 'imageTags' | 'help';
+/** The World Editor's description buttons. Their prompts and options are part of the Prompt Preset. */
+export type HelperRequestType = 'descriptionSummary' | 'playerDescription' | 'aiDescription';
+
+/** The image tag buttons and the Formaquestion help prompt. No preset rows: they follow the active endpoint. */
+export type EditorRequestType = 'imageTags' | 'help';
 
 /** The value type of a Tool parameter; `enum` takes one of the parameter's `options`. */
 export type ToolParamType = 'string' | 'number' | 'boolean' | 'enum';
@@ -201,6 +205,10 @@ export interface TurnSkillUse {
   hit: boolean;
 }
 
+/** A name on a stored turn → the id of its character, or null where a load found nobody for it. A name that is not here is
+ *  a new one. */
+export type CharacterIds = Readonly<Record<string, string | null>>;
+
 /**
  * Structured payload the game stores per turn (mirrors the JSON the app round-trips).
  * `turnId`/`summary` are additive memory-digest fields — absent on pre-digest saves.
@@ -223,6 +231,9 @@ export interface AITurnResult {
   /** Names of the entities that took part in this turn (from the narration parse, plus staged ad-hoc
    *  characters confirmed by the narration). Drives the choices filter and participation rehydration. */
   entities?: string[];
+  /** The character each name on this turn means, which a rename or a delete leaves as it is. Absent on saves written
+   *  before the field. */
+  characterIds?: CharacterIds;
   /** The ids of the entities the player hid when this turn's narration was requested, which the narration naming
    *  does not make participants. Absent when none were, and on saves written before the field. */
   hiddenEntityIds?: string[];

@@ -9,11 +9,13 @@ import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
 import { buildSharedPreset, serializeSharedJson, serializeSharedCode, parseSharedJson, parseSharedCode } from './promptPresetShare';
 import { PROMPT_TEXT_DEFAULTS } from '@/components/game/GamePrompts';
 
+// A whole-text chip has no editable part, so no Header (`chipVocabulary.test.ts`).
+const headed = ALL_PROMPT_VARIABLES.filter(v => !v.wholeText);
 const vocab = promptVocabulary(ALL_PROMPT_VARIABLES);
-const raw = ALL_PROMPT_VARIABLES.filter(v => !variableAxes(v).some(axis => axis.id === 'format'));
+const raw = headed.filter(v => !variableAxes(v).some(axis => axis.id === 'format'));
 
 describe('Header-only formatting', () => {
-  it.each(ALL_PROMPT_VARIABLES)('offers Header for $label through the shared vocabulary', variable => {
+  it.each(headed)('offers Header for $label through the shared vocabulary', variable => {
     expect(vocab.header!(variable.token)).toBe('');
     const token = vocab.setHeader!(variable.token, 'player notes');
     expect(vocab.header!(token)).toBe('player notes');

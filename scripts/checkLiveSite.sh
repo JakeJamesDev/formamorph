@@ -110,6 +110,15 @@ battery() {
     *"Privacy Policy"*) echo "ok    /privacy serves the policy" >> "$REPORT" ;;
     *) echo "FAIL  /privacy serves the policy - the served page does not name it" >> "$REPORT"; fail=1 ;;
   esac
+
+  # The Steam policy pages, each with the version number it declares.
+  for page in terms privacy; do
+    STEAM_BODY=$(curl -sSL --max-time 20 "$BASE_AI/steam/$page")
+    case "$STEAM_BODY" in
+      *'name="policy-version"'*) echo "ok    /steam/$page names its version" >> "$REPORT" ;;
+      *) echo "FAIL  /steam/$page names its version - the served page does not hold it" >> "$REPORT"; fail=1 ;;
+    esac
+  done
 }
 
 attempt=1

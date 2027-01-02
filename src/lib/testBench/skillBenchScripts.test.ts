@@ -115,6 +115,22 @@ describe('a use\u2019s script in the Bench', () => {
     expect(data.userStats).toBe('Vigor 31/100');
   });
 
+  const drink = 'for (const one of owner.items) one.use();';
+  it.each([
+    ['a drink before it ends the Effect', `${drink} effects.Venom.remove(owner);`, 10, ['Venom started', 'Venom ended']],
+    ['a drink after it ends the Effect', `effects.Venom.apply(owner); effects.Venom.remove(owner); ${drink}`, 11, ['Venom started', 'Venom ended', 'Venom started']],
+  ])('lands and lists its item and Effect calls in order: %s', async (_name, code, vigorNow, lines) => {
+    const vial = { ...blankItem('vial', 'Vial'), uses: 5, modifiers: [{ id: 'v', kind: 'effect', when: 'used', effectId: 'venom' }] };
+    const from = world({ scripts: [used(`owner.stats.Vigor.value = 10 + owner.effects.length; ${code}`)] }, {
+      items: [vial], effects: [{ id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
+      placements: [{ id: 'p', source: { kind: 'item', itemId: 'vial' }, where: { kind: 'entity', id: 'wren' }, quantity: 1, chance: 100 }],
+    });
+    const data = await after(from, {}, 2);
+    // The second use's script reads what the first one left.
+    expect(data.userStats).toBe(`Vigor ${vigorNow}/100`);
+    expect(data.uses[1].changes.flatMap((one) => one.lines)).toEqual(['Mend: Vigor +9', ...lines]);
+  });
+
   it('waits for a question that a trait switched on by a given item asks', async () => {
     const coin = { ...blankItem('coin', 'Coin'), modifiers: [{ id: 'm', kind: 'trait', traitId: 'brave', when: 'owned' }] };
     const from = world({ scripts: [used('items.Coin.give(owner);')] }, { items: [coin] });

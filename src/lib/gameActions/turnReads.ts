@@ -1,16 +1,22 @@
 import type { useSettings } from '@/contexts/SettingsContext';
 import { outputCaps, type AiSettingsSnapshot } from '@/lib/aiRequest/aiRequestSpec';
 import { wearableSlots } from '@/lib/bodies';
-import { chipValues } from '@/lib/chipValues/chipValues';
+import { isWaiting, toldActions, usedSkillsOf } from '@/lib/actionList';
+import { castNamesIn, storedNamesOf } from '@/lib/castNames';
+import { chipValues, entityStatsField, playerEffectLines } from '@/lib/chipValues/chipValues';
 import type { SceneMention } from '@/lib/chipValues/chipScene';
 import { liveChipScene, sceneRosterValues, type LiveSceneSources, type SceneWrites } from '@/lib/chipValues/liveScene';
 import { currenciesSettle } from '@/lib/currency';
 import { embedTexts, isEmbeddingModelReady } from '@/lib/embeddingWorkerClient';
 import { embeddingModelNeeds, needsEmbeddingModel } from '@/lib/embeddingModelNeeds';
-import { findEntityNames } from '@/lib/entityMatch';
+import { entityMoveRequests } from '@/lib/entityFollowing';
+import { sameCharacterName } from '@/lib/entityMatch';
+import { positionedCast } from '@/lib/entityPresence';
 import { personaStatOwners, statOwnerEntities, statRequestOwners } from '@/lib/entityStats';
-import { buildStamper, hoursByPosition } from '@/lib/gameClock';
+import { currentBook } from '@/lib/followerBook';
+import { buildStamper, hoursByPosition, storyMinute } from '@/lib/gameClock';
 import { planHistoryRecall, type HistoryPicks } from '@/lib/historyRecall';
+import { statEffectItems } from '@/lib/inventory';
 import { loreEntries, playthroughBooks } from '@/lib/loreToggles';
 import { minorMemories } from '@/lib/memoryFilter';
 import { buildRelevanceScores, EMBED_BOUND_MS } from '@/lib/memoryRelevance';
@@ -19,6 +25,9 @@ import { agedMilestoneCandidates, memoryEligibility } from '@/lib/milestoneMemor
 import { outputReserve } from '@/lib/outputLength';
 import type { PlayState } from '@/lib/playReads';
 import type { PlaythroughStore } from '@/lib/playthroughState';
+import { placeAll } from '@/lib/positionPlay';
+import { IN_SCENE_TURNS } from '@/lib/presence';
+import type { PreviewTurn } from '@/lib/previewValuePool';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues, omitValues, type TokenValues } from '@/lib/promptValues';
 import { variableForToken } from '@/lib/promptVariables';
@@ -26,13 +35,17 @@ import { schemaAccepted } from '@/lib/reasoningEffort';
 import type { AnatomyRun } from '@/lib/requestAnatomy';
 import { resolveDictionaryEntryNames, resolveStatGroupTexts, resolveStatNames } from '@/lib/resolveWorldNames';
 import { selectSemanticRehydrations } from '@/lib/semanticRehydration';
+import { rollSkillOutcomes } from '@/lib/skillOutcomes';
+import { rolledSkillStats, usedSkillStats } from '@/lib/skillPass';
 import { createStatRequest, keyedScene, statAddress, type StatRequestSnapshot, type StatRequestTarget } from '@/lib/statRequest';
 import { statTextFor } from '@/lib/statTextPrompts';
 import { enabledStats, statsOffFor } from '@/lib/traitEffects';
 import { buildBandedHistory, buildVerbatimHistory, extractKeywords, historyReserve, parseTurns, type BandCounts, type TakeScene } from '@/lib/turnBanding';
+import { recentParticipants } from '@/lib/turnDigest';
 import type { TurnCodeState } from '@/lib/turnPipeline/scriptLanding';
 import type { TurnPassSubject, TurnPlanInput, TurnPrompts, TurnSettings } from '@/lib/turnPipeline/turnPlan';
 import { statPassOmits } from '@/lib/turnPipeline/turnPasses';
+import { isDaylight, offeredWeatherKinds } from '@/lib/weather';
 import { appliedWorldPrompt, resolveWorldPrompt, worldPromptChipValues } from '@/lib/worldPrompt';
 import type { ChatMessage, DictionaryEntry, Entity, EntityStatValues, GameLocation, PlayerStat } from '@/types';
 import type { Handle } from './runControl';
@@ -164,7 +177,8 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
     const inputs = play.read();
     const now = [
       inputs.playWorld, inputs.libraryPersona.libraryPersona, inputs.playSession,
-      inputs.narrationVerbatimTurns, inputs.characterMentions, inputs.sceneSwitches,
+      inputs.narrationVerbatimTurns, inputs.characterMentions, inputs.sceneSwitches, run.runningTurn.current?.reads.options?.(),
+      run.runningTurn.current?.reads.names,
     ];
     if (now.some((value, i) => value !== cachedInputs[i])) {
       resolvedCache = new WeakMap();
@@ -197,6 +211,17 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
     if (!sources) sourcesCache.set(state, sources = readsOf(state).chipSceneSources());
     return sources;
   };
+  /** `mention` with the names the running turn's characters had before a rename. */
+  const withFormer = (mention: SceneMention): SceneMention => {
+    const former = run.runningTurn.current?.reads.names?.former.characters;
+    return former?.length ? { ...mention, former } : mention;
+  };
+  /** The names the history holds for the characters `action` names. */
+  const actionNames = (action: string, allEntities: Entity[]): string[] => {
+    const names = run.runningTurn.current?.reads.names;
+    const found = castNamesIn(action, allEntities, names?.former.characters, { requireCapital: false });
+    return names ? [...new Set(found.flatMap((name) => storedNamesOf(names, name)))] : found;
+  };
   /** The Chip Scene a turn, a run and a landing read over the target, at a turn's location and under a before box in flight. */
   const liveScene = (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(sourcesOf(target()), location, box);
 
@@ -211,7 +236,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
     mention?: SceneMention,
   ): TokenValues => {
     const live = liveScene(locationOverride, box);
-    const base = mention ? { ...live, mention } : live;
+    const base = mention ? { ...live, mention: withFormer(mention) } : live;
     const scene = statRequest ? keyedScene(base, statRequest) : base;
     // Lore activates per turn inside the narration prompt builder, so the scene-level lore blocks are
     // dropped here. The lore chip is the one in-game token the Preview tab reads from the pool's samples.
@@ -222,7 +247,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
 
   /** Scene-roster override for the entity chips: choices and re-roll prompts see who is in the scene, and whom `mention` names. */
   const sceneEntityOverride = (sceneLoc: GameLocation | null, sceneEntities: Entity[], mention: SceneMention, box?: SceneWrites | null): TokenValues =>
-    sceneRosterValues(liveScene(sceneLoc, box), sceneLoc, sceneEntities, mention);
+    sceneRosterValues(liveScene(sceneLoc, box), sceneLoc, sceneEntities, withFormer(mention));
 
   /** The lore a running turn's prompts read under its code's lore writes; the entries of `at` when they changed none. */
   const turnLore = (at: PlayState, over: TurnCodeState | null, view: SceneWrites | null): DictionaryEntry[] => {
@@ -268,7 +293,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       const { dictionary, allEntities, location } = resolved(at);
       const keywords = extractKeywords(action, turnView.dictionary ?? dictionary);
       // Entities the action references (case-insensitive — actions are lowercase) drive participation rehydration.
-      const actionEntities = findEntityNames(action, allEntities, { requireCapital: false });
+      const actionEntities = actionNames(action, allEntities);
       const rehydrateCap = Math.round(Math.max(0, contextWindow - promptTokens - reserveTokens) * 0.25);
       // Scene Recall offers the old scenes this action returns to; the floor and band split approximates buildBandedHistory's.
       const select = settings.sceneRecall && actionVec ? (blocked: ReadonlySet<string>, take: TakeScene) => {
@@ -387,14 +412,20 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       entityLocation: settings.entityLocationPrompt,
       entityLocationUser: settings.entityLocationUserPrompt,
       thinking: settings.thinkingPrompt,
+      thinkingUser: settings.thinkingUserPrompt,
       director: settings.directorPrompt,
       directorUser: settings.directorUserPrompt,
       character: settings.characterPrompt,
+      characterUser: settings.characterUserPrompt,
       storyboard: settings.storyboardPrompt,
+      storyboardUser: settings.storyboardUserPrompt,
       narrationUser: settings.narrationUserPrompt,
       oocDirective: settings.oocDirectivePrompt,
       actionList: settings.actionListPrompt,
       effects: settings.effectsPrompt,
+      skills: settings.skillsMessagePrompt,
+      inlinePlan: settings.inlinePlanPrompt,
+      turnPlan: settings.turnPlanPrompt,
       // This session's opening, resolved: an old save's history holds the sentinel rather than the text.
       openingCue: port.openingCue(),
       choices: resolveWorldPrompt(worldOverview, 'choices', settings.choicesPrompt, declinedWorldPrompts),
@@ -413,6 +444,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       weather: settings.weatherPrompt,
       weatherUser: settings.weatherUserPrompt,
       diary: settings.diaryPrompt,
+      diaryUser: settings.diaryUserPrompt,
       discoverEntity: settings.discoverEntityPrompt,
       discoverEntityUser: settings.discoverEntityUserPrompt,
       sceneTags: settings.sceneTagsPrompt,
@@ -423,6 +455,8 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       itemPickUser: settings.itemPickUserPrompt,
       skillUses: settings.skillUsesPrompt,
       skillUsesUser: settings.skillUsesUserPrompt,
+      itemDescription: settings.itemDescriptionPrompt,
+      itemDescriptionUser: settings.itemDescriptionUserPrompt,
     };
   };
 
@@ -474,8 +508,9 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
   /** The stat request over `stats`, the played entities and the `present` ones; `picked` narrows it to a Stat Pick's. */
   const statRequestFor = (
     at: PlayState, stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues,
-    { statsOff, resolve, picked }: {
+    { statsOff, resolve, picked, textPass = !schemaAccepted(settingsNow().settings.resolveEndpointForKind('statUpdates').reasoning) }: {
       statsOff?: ReturnType<ReturnType<typeof readsOf>['inPlay']>['offStats']; resolve?: (text: string) => string; picked?: readonly StatRequestTarget[];
+      textPass?: boolean;
     } = {},
   ): StatRequestSnapshot => {
     const reads = readsOf(at);
@@ -489,7 +524,7 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
       (groups) => resolveStatGroupTexts(groups, resolveName),
     );
     return createStatRequest(stats, {
-      textPass: !schemaAccepted(settingsNow().settings.resolveEndpointForKind('statUpdates').reasoning),
+      textPass,
       placement: { groups: resolveStatGroupTexts(statGroups, resolveName), authored: playStats },
       // Every played entity's stats are the Player Character's.
       persona: playedOwners.find((owner) => owner.id === persona?.entity.id),
@@ -507,11 +542,52 @@ export const turnReadsOver = (deps: TurnReadsDeps) => {
   /** The position engine's view of the world `at` holds at `now`, with the player at `playerAt`. */
   const positionWorldAt = (at: PlayState, now: number, playerAt: string | undefined) => readsOf(at).positionWorld(now, playerAt);
 
+  /** The turn the game would send now, for the prompt previews. Its data is what the requests read at a send. */
+  const previewTurn = (): PreviewTurn => {
+    const at = target();
+    const { reads, location, allEntities, resolvePH } = resolved(at);
+    const { items, effects, worldOverview } = world();
+    const scene = liveScene(location);
+    const calendar = reads.calendar();
+    const now = storyMinute(at.gameTime, calendar);
+    const present = scene.entities.filter(({ id }) => scene.presentIds.includes(id));
+    // An empty seed is no game's, so the preview never gives away what the next turn rolls.
+    const skills = rollSkillOutcomes(reads.skillPlay(scene.presentIds), { seed: '', turn: 0 }, scene);
+    const { stats, entityStats = {} } = reads.traitState();
+    const request = statRequestFor(at, enabledStats(stats, reads.statEnabled()), present, entityStats, { textPass: false });
+    const positions = positionWorldAt(at, now, location?.id);
+    const { locations, connections } = reads.places();
+    const runtime = reads.discovered();
+    const recent = recentParticipants(at.fullMessageHistory, IN_SCENE_TURNS, reads.participants());
+    return {
+      slots: wearableSlots(reads.inventoryWorld()).map((slot) => slot.name),
+      weather: { current: at.weather, offered: offeredWeatherKinds(worldOverview?.weather, isDaylight(at.gameTime, calendar)), startWeatherSet: false },
+      calendar,
+      statRequest: { ...request, context: layerValues(contextValues(location, null, request), request.context) },
+      statItems: statEffectItems(at.itemInstances, items, { locationId: location?.id, entityIds: scene.presentIds }).map((item) => resolvePH(item.name)),
+      // As the turn: with no Skill Updates prompt, nothing finds the story's uses.
+      skillStats: [
+        ...usedSkillStats(usedSkillsOf(at.actionList), world(), scene),
+        ...(turnPrompts().skillUses !== '' ? rolledSkillStats(skills, effects ?? []) : []),
+      ],
+      skills,
+      // A queued Skill has no result until the send lands it.
+      toldActions: toldActions(at.actionList.filter((entry) => !isWaiting(entry))),
+      heldEffects: playerEffectLines(scene),
+      present: present.map((entity) => ({ entity, stats: entityStatsField(scene, entity) })),
+      moves: entityMoveRequests(
+        positionedCast(allEntities, at.personaRef), reads.cast().entities, placeAll(currentBook({ get: (key) => at[key] }), positions), location?.id, positions,
+        locations, connections,
+        { runtime, inScene: new Set(runtime.filter((d) => recent.some((name) => sameCharacterName(name, d.entity.name))).map((d) => d.entity.id)) },
+      ),
+    };
+  };
+
   /** The lore `at` holds, resolved. One copy per state, so a turn can tell when its code changed the lore. */
   const dictionaryAt = (at: PlayState): DictionaryEntry[] => resolved(at).dictionary;
 
   return {
-    dictionaryAt, liveScene, contextValues, sceneEntityOverride, turnLore, memoryOverrides, effectiveNotes, parseEffectiveTurns, milestoneDrop, pinnedMemories,
+    dictionaryAt, liveScene, contextValues, previewTurn, sceneEntityOverride, turnLore, memoryOverrides, effectiveNotes, parseEffectiveTurns, milestoneDrop, pinnedMemories,
     trimmedHistory, embedQuery, embedActionVec, relevanceScores, minorMemoryIds, requestStatCount, turnPrompts, turnSettings, standalonePassInput,
     statRequestFor, positionWorldAt, worldStatPromptApplies,
   };

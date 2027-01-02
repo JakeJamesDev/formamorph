@@ -4,13 +4,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, landScriptRun, runScriptRun, type ScriptRunInput } from './scriptLanding';
-import { authoredData, bold, livePlaythrough, mira, rook, stat, strength, worn } from '@/test/scriptLandingFixture';
+import { authoredData, bold, instance, livePlaythrough, mira, rook, stat, strength, worn } from '@/test/scriptLandingFixture';
 import { fakeScriptLanding, type FakeLandingOptions } from '@/test/scriptLandingFake';
 import { openOutputRun } from '@/lib/outputRun';
 import { runStatCodeTurn } from '@/lib/statCodeTurn';
 import { phValues } from '@/test/placeholderValues';
 import { partOf } from '@/lib/scope';
-import type { Dictionary, Effect, MediaList, Placeholder, Script, ScriptTiming, Trait } from '@/types';
+import type { Dictionary, Effect, Item, MediaList, Placeholder, Script, ScriptTiming, Trait } from '@/types';
 
 const mood: Placeholder = { id: 'mood', name: 'Mood', values: phValues(['calm', 'angry']) };
 const lore: Dictionary = { id: 'lore', name: 'Lore', entries: [{ id: 'sealed', name: 'Sealed', key: ['vault'], value: 'Hidden.', enabled: false }] };
@@ -101,6 +101,22 @@ describe('the live landing', () => {
     const still = landingOf();
     const plain = assembleScriptRun(world(script('after', 'traits.Bold.enabled = true;')), livePlaythrough([strength(6)], [worn]), inputOf('after'));
     expect((await runScriptRun(still.landing, plain, { mode: 'live' }))?.settled).toBeUndefined();
+  });
+
+  it('logs each Effect line of an item a script uses once', async () => {
+    const tonic: Item = {
+      id: 'tonic', name: 'Tonic', stackable: false, equipRequires: [],
+      modifiers: [{ id: 'fx', kind: 'effect', when: 'used', effectId: 'fx-poison' }, { id: 'heal', kind: 'stat', when: 'used', statId: 'health', facet: 'value', amount: 2 }],
+    };
+    const bottle = instance('c-tonic', 'tonic');
+    const owned = { entityStats: { mira: [health(10)] } };
+    const fake = landingOf({ items: [tonic], instances: [bottle], state: owned });
+    const read = { ...livePlaythrough([strength(6)], [bottle]), ...owned, inventoryAt: () => fake.landing.reads(fake.state()).inventoryReads(() => null) };
+    const code = 'for (const copy of persona.items) if (copy.item === "Tonic") copy.use();';
+    const authored = { ...world(script('after', code)), items: [tonic], inventoryWorld: { ...world().inventoryWorld, items: [tonic] } };
+    await runScriptRun(fake.landing, assembleScriptRun(authored, read, inputOf('after')), { mode: 'live' });
+    expect(fake.state().entityStats.mira[0].value).toBe(12);
+    expect(fake.log).toEqual(['Poisoned started', 'Tonic: Health +2']);
   });
 
   it('lands nothing from a run whose stop signal fires while it executes', async () => {

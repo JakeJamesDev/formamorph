@@ -11,12 +11,12 @@ import {
   type DownscaleDeps,
   type ImageCap,
 } from './imageOptim';
-import type { Entity, TraitRequirementRow, World } from '@/types';
+import type { Entity, Requirement, World } from '@/types';
 import { applyEntityImagesOptimize, type ImageCodec } from './imageOptimCore';
 import { worldImageItems } from './mediaIndex';
 import { migrateWorld } from './version';
 
-const WOUNDED: TraitRequirementRow[] = [{ all: [{ kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' }] }];
+const WOUNDED: Requirement[] = [{ all: [{ kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' }] }];
 
 describe('fitWithin', () => {
   it('never upscales an image already within the cap', () => {

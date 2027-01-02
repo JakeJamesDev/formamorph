@@ -24,7 +24,7 @@ const entity: Entity = {
 
 describe('importing a JSON entity file', () => {
   it('points a backup to Restore', async () => {
-    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [] } };
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [], avatars: [], statTemplates: [], mascots: [], mascotImages: [] } };
     const file = new File([JSON.stringify(backup)], 'formamorph-backup-2026-09-10.json', { type: 'application/json' });
     await expect(importCharacterFile(file)).rejects.toThrow("That's a backup file. Restore it in Settings, on the Data tab.");
   });
@@ -482,7 +482,7 @@ describe('a character card’s owned stats', () => {
   });
 });
 
-/** Owned traits on a character card: the card names what a requirement points at outside the entity. */
+/** Owned traits on a character card: the card names what a Condition points at outside the entity. */
 describe('a character card’s owned traits', () => {
   const tamer: Entity = {
     id: 'ash', name: 'Ash', persona: true,

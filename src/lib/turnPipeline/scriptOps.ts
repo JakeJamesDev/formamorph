@@ -3,24 +3,27 @@
 import { randomUUID } from '@/lib/uuid';
 import { applyInventoryOps, bodyPicksInPlay, equipRequirement, type InventoryOp } from '@/lib/inventory';
 import { effectLog, type EffectEvent } from '@/lib/modifierSettle';
+import { withLatest, type LatestValues } from '@/lib/gateWorld';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
-import type { BodyPick, ItemInstance, WorldOptionValues } from '@/types';
+import type { BodyPick, ItemInstance } from '@/types';
 import type { HeldItems, InventoryOpsReads, QuietReplay } from './scriptLanding';
 import type { PlayEffects } from './playEffects';
 
-/** `world` with its gates reading the `items` and Option values a replay holds. */
-export const worldHolding = (world: TraitWorld, items: HeldItems | undefined, optionValues?: WorldOptionValues): TraitWorld => (
-  items || optionValues ? { ...world, ...(items && { itemInstances: items.instances }), ...(optionValues && { optionValues }) } : world
-);
+/** `world` with its gates reading the `items` and the latest values a run holds. */
+export const worldHolding = (world: TraitWorld, items: HeldItems | undefined, latest: LatestValues = {}): TraitWorld => {
+  const held = withLatest(world, latest);
+  return items ? { ...held, itemInstances: items.instances } : held;
+};
 
 /** Script inventory writes through the Inventory module, checked against `over`, else the live state, and the
- *  Bodies in force under it with `baseWrites` on top (Q41, Q58). The render's Bodies can be behind a write. */
+ *  Bodies in force under it with `baseWrites` on top (Q41, Q58). The render's Bodies can be behind a write.
+ *  A chain's write gates under `gate`, its Gate World. */
 export function applyScriptOps(
   at: InventoryOpsReads, instances: readonly ItemInstance[], ops: readonly InventoryOp[], over: TraitRuntimeState = at.liveTraits(),
-  replay?: Pick<QuietReplay, 'items' | 'optionValues'>, baseWrites?: Record<string, BodyPick>,
+  replay?: Pick<QuietReplay, 'items' | 'optionValues'>, baseWrites?: Record<string, BodyPick>, gate?: TraitWorld,
 ) {
   const { effects, modifierCopies: copies, bodies: heldBodies } = replay?.items ?? at.liveItems();
-  const gateWorld = worldHolding(at.gatedWorld(), replay?.items, replay?.optionValues);
+  const gateWorld = gate ?? worldHolding(at.gatedWorld(), replay?.items, replay);
   return applyInventoryOps(instances, ops, {
     world: {
       ...at.world, modifierPicks: bodyPicksInPlay(heldBodies, over, gateWorld, { items: at.items, effects: at.effects }),

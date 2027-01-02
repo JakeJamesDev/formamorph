@@ -25,7 +25,7 @@ export {
   INVENTORY_TEXT_FORMAT, PASS_OP_KINDS, passOwners, type InventoryPassResult, type PassMoney, type PassOwner, type PassScene,
 } from './pass';
 export {
-  equipRequirement, settleInventory, settleTraitsWithItems, bodyPicksInPlay, SETTLE_CAP, type InventorySettleResult, type InventorySettleState, type InventorySettleWorld,
+  equipRequirement, hasBrokenEquip, settleInventory, settleTraitsWithItems, bodyPicksInPlay, SETTLE_CAP, type InventorySettleResult, type InventorySettleState, type InventorySettleWorld,
 } from './settle';
 
 /** Makes a fresh Item Instance id. */
@@ -50,6 +50,9 @@ export const instancesAt = (instances: readonly ItemInstance[], where: ItemInsta
 export const visibleWorn = (instances: readonly ItemInstance[], where: ItemInstanceWhere): ItemInstance[] =>
   instancesAt(instances, where).filter((c) => c.equipped && c.visibility === 'visible').sort(byEquipOrder);
 
+/** Whether the stat request names `item`: it has a stat row of its own. */
+export const itemMovesStats = (item: Pick<Item, 'modifiers'>): boolean => item.modifiers.some((row) => row.kind === 'stat');
+
 /**
  * The items with stat effects that the stat request names (Q53, Q149): visible Item Instances held by you or a
  * present entity, or lying at `scene.locationId`. In authored order.
@@ -60,7 +63,7 @@ export function statEffectItems(
   const here = (where: ItemInstanceWhere) => where.kind === 'you'
     || (where.kind === 'entity' ? scene.entityIds.includes(where.id) : where.id === scene.locationId);
   const ids = new Set(instances.flatMap((c) => (c.item.kind === 'item' && c.visibility === 'visible' && here(c.where) ? [c.item.itemId] : [])));
-  return items.filter((item) => ids.has(item.id) && item.modifiers.some((row) => row.kind === 'stat'));
+  return items.filter((item) => ids.has(item.id) && itemMovesStats(item));
 }
 
 /** Where a placement's Item Instances go under `persona`, or null when its owner is not in play (Q54, Q82). */
@@ -207,6 +210,10 @@ export interface InventoryResult {
   instances: ItemInstance[];
   /** One per use of an authored item, in order: what starts its After Use effects. */
   itemUses: ItemUse[];
+  /** The place in the call's operations of the one that made each of `itemUses`. */
+  useOps: number[];
+  /** Each authored item an operation brought to an owner, `at` that operation's place in the call. */
+  gains: (Pick<ItemScriptEvent, 'itemId' | 'where'> & { at: number })[];
   /** One line per skipped operation (Q22). */
   diagnostics: string[];
   /** How many of the operations were skipped. */
@@ -347,6 +354,8 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
   let list: ItemInstance[] = [...instances];
   const diagnostics: string[] = [];
   const itemUses: ItemUse[] = [];
+  const useOps: number[] = [];
+  const gains: InventoryResult['gains'] = [];
   const events: ItemScriptEvent[] = [];
   /** Records an event of `ref`'s item; none for a runtime item. */
   const fire = (
@@ -535,7 +544,7 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
           if (slotsOf(out).every((id) => unitsLeft(id, without) >= (taken.includes(id) ? 1 : 0))) leaving.splice(leaving.indexOf(out), 1);
         }
         const swapped = leaving.reduce((next, out) => put(next, unequipped(out)), list);
-        // The requirement reads the slot after the swap-out, so an item leaving it never counts.
+        // The Requirements read the slot after the swap-out, so an item leaving it never counts.
         const refused = call.requirement?.(swapped.find((c) => c.id === instance.id) ?? instance, swapped);
         if (refused) return { kind: 'requirement', refusal: refused };
         list = swapped;
@@ -559,13 +568,16 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
   };
 
   let skipped = 0;
-  for (const op of ops) {
+  for (const [at, op] of ops.entries()) {
+    const fired = events.length;
     const skip = one(op);
+    for (const { timing, itemId, where } of events.slice(fired)) if (timing === 'gained') gains.push({ at, itemId, where });
+    while (useOps.length < itemUses.length) useOps.push(at);
     if (!skip) continue;
     skipped += 1;
     diagnostics.push(opSkipLine(call.source, skip));
   }
-  return { instances: list, itemUses, diagnostics, events, skipped };
+  return { instances: list, itemUses, useOps, gains, diagnostics, events, skipped };
 }
 
 /** What still exists for Item Instances to point at. */

@@ -200,6 +200,26 @@ describe('an Effect\'s fields', () => {
     expect(renderEffectsTab(world({ effects: [hidden] }), 'simple').ctx().getWorldData().effects).toEqual([hidden]);
   });
 
+  it('keeps the caret in the middle of the text while the author types there', () => {
+    const { ctx } = renderEffectsTab(world({ effects: [steady] }), 'simple');
+    selectEffect('Steady');
+    const field = screen.getByLabelText<HTMLTextAreaElement>('Description');
+    const setText = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    // As a browser does: the text and the caret change, then the event fires.
+    const type = (letter: string) => {
+      const at = field.selectionStart;
+      setText.call(field, field.value.slice(0, at) + letter + field.value.slice(at));
+      field.setSelectionRange(at + 1, at + 1);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    field.focus();
+    field.setSelectionRange(5, 5);
+    act(() => { type('l'); type('y'); });
+    expect(field).toHaveValue('Calm lyhands.');
+    expect(field.selectionStart).toBe(7);
+    expect(ctx().effects[0].description).toBe(field.value);
+  });
+
   it('names a new Effect, sets its duration and a stat row', () => {
     const { ctx } = renderEffectsTab(world(), 'simple');
     fireEvent.click(screen.getByRole('button', { name: 'Add to Effects' }));

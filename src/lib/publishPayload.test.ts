@@ -365,7 +365,7 @@ describe('promptPublishPayload', () => {
     const payload = promptPublishPayload(shared());
     expect(payload.contentData).toMatchObject({
       formamorphKind: 'prompt',
-      format: 2,
+      format: 3,
       appVersion: '2.0.3',
       values: { systemPrompt: 'Be terse.' },
       samplers: stored.samplers,

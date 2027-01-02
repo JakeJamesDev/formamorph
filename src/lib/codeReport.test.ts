@@ -67,6 +67,6 @@ describe('the model input in game.codeReport', () => {
   // set the new hash here. The copy fault sweep must not reword these keys by accident.
   it('keeps its English text', () => {
     const hash = createHash('sha256').update(JSON.stringify(game.codeReport)).digest('hex');
-    expect(hash).toBe('7c652ba047c2fe61e4853bdbe19a30f8ec5d5742b7fe03988d897d1d45f3ff65');
+    expect(hash).toBe('9f08422d8104a025c9b28228b71866501122df72f71b1e85c274a1bfbce95b20');
   });
 });

@@ -2,45 +2,45 @@ import { describe, it, expect } from 'vitest';
 import { gateLine } from './traitGateLine';
 import { gateOf, gateStates, type ConditionState, type GateInput, type GateOwner, type GateState } from './traitGates';
 import { scoped } from './scope';
-import type { Trait, TraitRequirement } from '@/types';
+import type { Trait, Condition } from '@/types';
 
 const c = (clause: string, holds = false, hidden = false): ConditionState => ({ clause, holds, unresolved: false, hidden });
-/** A gate of `rows`, each row holding when every Condition in it holds. */
+/** A gate of `requirements`, each Requirement holding when every Condition in it holds. */
 const gate = (...rows: ConditionState[][]): GateState => {
   const states = rows.map((conditions) => ({ holds: conditions.every((x) => x.holds), conditions }));
-  return { unlocked: states.length === 0 || states.some((r) => r.holds), rows: states };
+  return { unlocked: states.length === 0 || states.some((r) => r.holds), requirements: states };
 };
 
 describe('gateLine', () => {
-  it('reads nothing for a trait with no rows', () => {
+  it('reads nothing for a trait with no Requirements', () => {
     expect(gateLine(gate())).toBeNull();
     expect(gateLine(undefined)).toBeNull();
   });
 
-  it('reads one-clause rows joined by "or", with a colon and a final period', () => {
+  it('reads one-clause Requirements joined by "or", with a colon and a final period', () => {
     expect(gateLine(gate([c('you have Paladin')]))).toBe('Requires: you have Paladin.');
     expect(gateLine(gate([c('you have Paladin')], [c('you have Knight')]))).toBe('Requires: you have Paladin or you have Knight.');
     expect(gateLine(gate([c('A')], [c('B')], [c('C')]))).toBe('Requires: A, B, or C.');
   });
 
-  it('joins clauses in a row with "and", and closes the row with a comma before "or"', () => {
+  it('joins clauses in a Requirement with "and", and closes the Requirement with a comma before "or"', () => {
     expect(gateLine(gate([c('A'), c('B')]))).toBe('Requires: A and B.');
     expect(gateLine(gate([c('A'), c('B')], [c('C')]))).toBe('Requires: A and B, or C.');
     expect(gateLine(gate([c('C')], [c('A'), c('B')]))).toBe('Requires: C, or A and B.');
   });
 
-  it('names only the rows that hold on an open trait', () => {
+  it('names only the Requirements that hold on an open trait', () => {
     expect(gateLine(gate([c('A', true), c('B', true)], [c('C')]))).toBe('Unlocked by: A and B.');
     expect(gateLine(gate([c('A', true), c('B')], [c('C', true)]))).toBe('Unlocked by: C.');
   });
 
-  it('leaves a Hidden Condition out of its row, and drops a row with none left (Q12)', () => {
+  it('leaves a Hidden Condition out of its Requirement, and drops a Requirement with none left (Q12)', () => {
     expect(gateLine(gate([c('A'), c('S', false, true)], [c('C')]))).toBe('Requires: A or C.');
     expect(gateLine(gate([c('S', false, true)], [c('C')]))).toBe('Requires: C.');
     expect(gateLine(gate([c('S', true, true)], [c('C', true)]))).toBe('Unlocked by: C.');
   });
 
-  it('reads a bare "Locked" when every row is Hidden, and nothing when only a Hidden row opened it', () => {
+  it('reads a bare "Locked" when every Requirement is Hidden, and nothing when only a Hidden Requirement opened it', () => {
     expect(gateLine(gate([c('S', false, true)], [c('O', false, true)]))).toBe('Locked');
     expect(gateLine(gate([c('S', true, true)]))).toBeNull();
   });
@@ -52,8 +52,8 @@ describe('gateLine', () => {
 
 describe('gateLine from real Conditions', () => {
   const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
-  const not = (req: TraitRequirement): TraitRequirement => ({ ...req, not: true }) as TraitRequirement;
-  const trait = (id: string, extra: Partial<TraitRequirement> = {}) => ({ kind: 'trait', id, ...extra }) as TraitRequirement;
+  const not = (condition: Condition): Condition => ({ ...condition, not: true }) as Condition;
+  const trait = (id: string, extra: Partial<Condition> = {}) => ({ kind: 'trait', id, ...extra }) as Condition;
   const wolf: GateOwner = { id: 'wolf', name: 'Ash', groups: [], traits: [T('Tamed')] };
   const lineOf = (gated: Trait, active: string[] = [], extra: Partial<GateInput> = {}) => {
     const traits = [T('Knight', { groupId: 'Class' }), T('Paladin'), T('Mercenary'), T('Bond', { mode: 'hidden' }), gated];

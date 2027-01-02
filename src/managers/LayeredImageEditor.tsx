@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Hint, Meta } from '@/components/ui/typography';
 import { useIsMobile } from '@/lib/useIsMobile';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useAuthoredWorldOptional } from '@/contexts/authoredWorldStore';
 import { layeredEntry } from '@/lib/mediaList';
 import { cn } from '@/lib/utils';
 import type { MediaLayer } from '@/types';
@@ -79,7 +79,7 @@ export function EditLayersButton({ entryId, previewAs, variant = 'outline', size
   className?: string;
 }) {
   const { t } = useTranslation('editor');
-  const entry = layeredEntry(useGameDataOptional()?.worldOverview.mediaList, entryId);
+  const entry = layeredEntry(useAuthoredWorldOptional('worldOverview')?.mediaList, entryId);
   const mobile = useIsMobile();
   const [open, setOpen] = useState(openOnMount);
   if (!entry) return null;

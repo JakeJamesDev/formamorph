@@ -36,6 +36,8 @@ On an endpoint that can't take that format, the request falls back to stat-chang
 
 > 💡 A saved world prompt for **Stats** or your own **Stat Updates** preset keeps its own layout. To get entity stats back in it, see [How to Get Entity Stats Into a Custom Stat Prompt](Prompt-Chips#how-to-get-entity-stats-into-a-custom-stat-prompt).
 
+> ⚠️ A world prompt for **Stats** needs the **Item Effects** and **Skill Effects** chips. Without them, the AI can count the same stat change twice. See [The Item Effects and Skill Effects Chips](Prompt-Chips#the-item-effects-and-skill-effects-chips).
+
 ## How to Add a Stat
 <!-- keywords: attribute, health, hp, meter, number, bar, create, new, variable, gauge, mana, counter, currency, gold, score, hunger, resource, skill level, track money -->
 <!-- route: worldEditor.stats#list-toolbar -->
@@ -285,6 +287,8 @@ The code runs in an isolated sandbox with no page and no network. The editor sug
 <!-- route: worldEditor.stats -->
 
 The **Stats** tab shows a node for each entity that owns stats. Select a stat under a node to edit it there. Drag stats and groups between owners.
+
+> ⚠️ **A drag is refused when a requirement would stop working.** This covers a move between owners and a move into Blueprints. The drag is also refused when a trait changes the stat, or when a script reads it. This covers scripts of the world, stats, traits, items, Effects, Skills and World Tools. A note names the first one. Remove it, then drag again.
 
 **Advanced mode only.** A link gives a blueprint stat to an entity without a copy. Stat links follow the same model as [trait links](World-Editor-Blueprints#links).
 

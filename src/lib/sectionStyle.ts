@@ -1,4 +1,5 @@
-import { PROMPT_TEXT_KEYS, type PromptValues, type SectionStyle } from './promptPresets';
+import { PROMPT_TEXT_KEYS, type PromptTextKey, type PromptValues, type SectionStyle } from './promptPresets';
+import { placeLockedChips } from './lockedChips';
 import { parsePromptTemplate, serializeSegments } from './promptTemplate';
 import { variableForToken, variableAxes, decodeVariant, encodeVariant, baseToken, tokenVariant, splitToken, joinToken } from './promptVariables';
 
@@ -118,9 +119,15 @@ export function styleTemplate(text: string, style: SectionStyle): string {
   return setChipFormat(restyle(text, style), style === 'labels' ? null : style);
 }
 
-/** Style built-in prose sections and chip formats without changing raw Headers or affix content. */
+/** The helper prompts, which read the same in every built-in preset. */
+export const UNSTYLED_KEYS: ReadonlySet<PromptTextKey> = new Set<PromptTextKey>([
+  'itemDescriptionPrompt', 'itemDescriptionUserPrompt',
+  'descriptionSummaryPrompt', 'playerDescriptionPrompt', 'aiDescriptionPrompt',
+]);
+
+/** Every canonical text in `style`, with its Locked Chips. Raw Headers and affix content stay as they are. */
 export function buildStyledValues(canonical: PromptValues, style: SectionStyle): PromptValues {
   const out = {} as PromptValues;
-  for (const key of PROMPT_TEXT_KEYS) out[key] = styleTemplate(canonical[key], style);
-  return out;
+  for (const key of PROMPT_TEXT_KEYS) out[key] = UNSTYLED_KEYS.has(key) ? canonical[key] : styleTemplate(canonical[key], style);
+  return placeLockedChips(out);
 }

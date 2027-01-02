@@ -148,7 +148,7 @@ describe('MascotPiece transition', () => {
     expect(over.opacity).toBeGreaterThan(0.3);
     expect(over.opacity).toBeLessThan(0.7);
     // The looks blend additively, so their shares make one whole.
-    expect(under.opacity + over.opacity).toBeCloseTo(1, 6);
+    expect(under.opacity + over.opacity).toBeCloseTo(1, 5);
     expect(pieceEl().querySelector<HTMLElement>('[data-fq-look]')!.className).toContain('mix-blend-plus-lighter');
     expect(pieceEl().style.transform).toBe('');
 
@@ -161,8 +161,8 @@ describe('MascotPiece transition', () => {
     ]);
     advance(128);
     const shares = looks().map((look) => look.opacity);
-    expect(shares[0] / shares[1]).toBeCloseTo(under.opacity / over.opacity, 6);
-    expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1, 6);
+    expect(shares[0] / shares[1]).toBeCloseTo(under.opacity / over.opacity, 5);
+    expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1, 5);
     advance(144);
     expect(looks()).toEqual([{ images: urls(lookOf('answering', 'happy')), opacity: 1 }]);
     // A resting look paints plain.

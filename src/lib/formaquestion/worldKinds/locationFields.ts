@@ -14,7 +14,6 @@ import type { PageContext } from './pageContext';
 import { authoredField } from './pageText';
 import { pinsText } from './pinLines';
 import { startingItemsText } from './startingItems';
-import { placesWorldOf } from './places';
 import { skip } from './skips';
 
 const ID = skip('An id');
@@ -54,19 +53,19 @@ function connectionsBlock(location: GameLocation, page: PageContext): string | u
 }
 
 function entitiesHere(location: GameLocation, page: PageContext): string | undefined {
-  const here = presenceLines(location.id, page.world.entities, placesWorldOf(page));
+  const here = presenceLines(location.id, page.world.entities, page.placesWorld, page.presence);
   return here.length ? `**Entities Here:**\n${here.map((line) => `- ${line.entity.name}: ${line.reasons.join('; ')}`).join('\n')}` : undefined;
 }
 
 // The editor's name for a location with none; a test pins it to the English catalog.
 export const UNNAMED_LOCATION_LABEL = 'Unnamed Location';
 
-// A location above with the same gate holds this one too. With no rows it follows that gate; with rows it needs both.
+// A location above with the same gate holds this one too. With no Requirements it follows that gate; with Requirements it needs both.
 function gateText(location: GameLocation, page: PageContext, key: 'enabledWhen' | 'unlockedWhen', hasGate: (l: GameLocation) => boolean): string {
-  const rows = location[key];
+  const requirements = location[key];
   const above = followedLocationName(page.world.locations, location.id, hasGate, (name) => name.trim() || UNNAMED_LOCATION_LABEL);
-  const text = page.conditions.rows({ kind: 'persona' }, rows);
-  return above ? `${text} (${rows?.length ? 'also needs' : 'follows'} ${above})` : text;
+  const text = page.conditions.requirements({ kind: 'persona' }, requirements);
+  return above ? `${text} (${requirements?.length ? 'also needs' : 'follows'} ${above})` : text;
 }
 
 /** Its own Locked Text, else whose text shows: in play, the nearest lock above holds the player with its own text. */
@@ -76,7 +75,7 @@ function lockedTextField(location: GameLocation, page: PageContext): string | un
   const above = gatedLocationAbove(page.world.locations, location.id, hasLockGate);
   if (!above?.lockedText?.trim()) return undefined;
   const name = above.name.trim() || UNNAMED_LOCATION_LABEL;
-  // With its own rows closed, play shows its own lock line, so the text above shows only while that lock alone is closed.
+  // With its own Requirements closed, play shows its own lock line, so the text above shows only while that lock alone is closed.
   return `**Locked Text:** none (shows ${name}'s text while ${location.unlockedWhen?.length ? 'only ' : ''}${name} is locked)`;
 }
 

@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useRef } from 'react';
+import { copyNamesOf } from '@/lib/blueprintCopies';
 import type { OpeningOwnerRef } from '@/lib/openingNameCode';
 import type { CodeRenameSubject, MediaRenameNoun, RenamedStat, RenameRoot } from '@/lib/statCodeRename';
 
@@ -21,6 +22,8 @@ export interface CodeRenameRequest {
   /** Which node of the placeholder tree moved, where the rename moved one. Code reaches a placeholder by
    *  the path the editor shows, and only the node itself says which paths that rename touches. */
   subject?: CodeRenameSubject;
+  /** The renamed Blueprint placeholder's Copies, id → stored name before the edit. */
+  copyNames?: Readonly<Record<string, string>>;
   /** The renamed trait, so the rename follows it into the trait maps of the entities that hold it. */
   traitId?: string;
   /** The renamed stat, so the rename follows every route that reaches it and no other. */
@@ -63,7 +66,7 @@ export function useRenameField({ root, value, siblings, ownId, codeNameOf, subje
   /** The field's current text. */
   value: string;
   /** Every entry of this kind in the world, this one included. */
-  siblings: readonly { id: string; name: string }[];
+  siblings: readonly { id: string; name: string; blueprintId?: string }[];
   /** Which of `siblings` this field edits, so its own name is not read as a duplicate. */
   ownId: string;
   /** The name as code reads it, where that differs from the field's text. Stats and traits pass their
@@ -79,13 +82,17 @@ export function useRenameField({ root, value, siblings, ownId, codeNameOf, subje
   openingOwner?: OpeningOwnerRef;
 }): RenameFieldHandlers {
   const offer = useCodeRenameOffer();
+  const blueprintId = subject?.kind === 'placeholder' ? subject.id : undefined;
+  const copyNames = useMemo(() => (blueprintId ? copyNamesOf(siblings, blueprintId) : undefined), [siblings, blueprintId]);
+  // A Copy takes the new name with its Blueprint, so it is no other entry.
   const otherNames = useMemo(
-    () => siblings.filter((entry) => entry.id !== ownId).map((entry) => entry.name),
-    [siblings, ownId],
+    () => siblings.filter((entry) => entry.id !== ownId && !copyNames?.[entry.id]).map((entry) => entry.name),
+    [siblings, ownId, copyNames],
   );
-  const latest = useRef({ value, otherNames, codeNameOf, subject, traitId, stat, openingOwner });
-  latest.current = { value, otherNames, codeNameOf, subject, traitId, stat, openingOwner };
-  const baseline = useRef<string | null>(null);
+  const latest = useRef({ value, otherNames, codeNameOf, subject, copyNames, traitId, stat, openingOwner });
+  latest.current = { value, otherNames, codeNameOf, subject, copyNames, traitId, stat, openingOwner };
+  const baseline = useRef<{ value: string; copyNames?: Record<string, string> } | null>(null);
+  const takeBaseline = () => ({ value: latest.current.value, copyNames: latest.current.copyNames });
 
   return useMemo(() => {
     // `stillFocused` is what separates Enter from blur: Enter leaves the caret in the field, so the name it
@@ -93,16 +100,17 @@ export function useRenameField({ root, value, siblings, ownId, codeNameOf, subje
     const commit = (stillFocused: boolean) => {
       const started = baseline.current;
       const { value: now, otherNames: taken, codeNameOf: name, subject: node, traitId: trait, stat: renamed, openingOwner: owner } = latest.current;
-      baseline.current = stillFocused ? now : null;
-      if (started === null || started === now) return;
+      baseline.current = stillFocused ? takeBaseline() : null;
+      if (started === null || started.value === now) return;
       const read = name ?? ((text: string) => text);
       offer({
-        root, oldName: read(started), newName: read(now), otherNames: taken.map(read), subject: node, traitId: trait, stat: renamed,
+        root, oldName: read(started.value), newName: read(now), otherNames: taken.map(read), subject: node, traitId: trait, stat: renamed,
+        ...(started.copyNames && { copyNames: started.copyNames }),
         ...(owner && { openingOwner: owner }),
       });
     };
     return {
-      onFocus: () => { baseline.current = latest.current.value; },
+      onFocus: () => { baseline.current = takeBaseline(); },
       onBlur: () => commit(false),
       onSubmit: () => commit(true),
     };

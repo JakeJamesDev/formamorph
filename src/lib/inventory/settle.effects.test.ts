@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { scriptCalls } from '@/lib/inventory/scriptCalls';
 import { effectTraitOwnerOf, wantedGrants } from './grants';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
@@ -77,6 +78,44 @@ describe('an item use that applies an Effect', () => {
     expect(strength(play)).toBe(7);
   });
 
+  describe('with a stronger dose already held', () => {
+    const strong = (play: Play): Play => {
+      const settled = settleInventory({
+        instances: play.instances, previous: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, now: 0,
+        calls: scriptCalls([], [{ kind: 'apply', effectId: 'might', holder: { kind: 'you' }, power: 2 }]),
+      }, world);
+      return { ...play, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers };
+    };
+
+    it('logs that an item\'s weaker dose was too weak', () => {
+      const play = strong(act(start(), [gain('tonic')]));
+      expect(act(play, [use(play, 'tonic')], 1).log).toEqual(['Might was too weak to apply']);
+    });
+
+    it('logs that a script\'s weaker dose was too weak', () => {
+      const play = strong(start());
+      const settled = settleInventory({
+        instances: [], traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, now: 1,
+        calls: scriptCalls([], [{ kind: 'apply', effectId: 'might', holder: { kind: 'you' } }]),
+      }, world);
+      expect(settled.log).toEqual(['Might was too weak to apply']);
+    });
+
+    it.each([
+      ['an unidentified', { state: { unidentified: true as const } }, 'Murky Vial was too weak to apply'],
+      ['a hidden', { visibility: 'hidden' as const }, 'An item was too weak to apply'],
+    ])('keeps %s item\'s cover name', (_label, face, line) => {
+      const covered = { ...tonic, unidentifiedName: 'Murky Vial' };
+      const play = strong(act(start(), [gain('tonic')]));
+      const instances = play.instances.map((one) => ({ ...one, ...face }));
+      const settled = settleInventory({
+        instances, previous: instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, now: 1,
+        itemUses: applyInventoryOps(instances, [use(play, 'tonic')], { world: { items }, source: 'script', newId: () => 'n', runtimeItems: [] }).itemUses,
+      }, { ...world, items: [covered, draught, charm] });
+      expect(settled.log).toEqual([line]);
+    });
+  });
+
   it('takes the row\'s duration override', () => {
     let play = act(start(), [gain('draught')]);
     play = act(play, [use(play, 'draught')], 1);
@@ -95,14 +134,14 @@ describe('an item use that applies an Effect', () => {
     const play = start();
     const settled = settleInventory({
       instances: [], traits: play.traits, ledger: undefined, modifiers: {}, now: 4,
-      effectWrites: [{ kind: 'apply', effectId: 'might', holder: { kind: 'you' }, duration: { kind: 'time', hours: 1 } }],
+      calls: scriptCalls([], [{ kind: 'apply', effectId: 'might', holder: { kind: 'you' }, duration: { kind: 'time', hours: 1 } }]),
     }, world);
     expect(settled.modifiers.hero).toEqual([{ copyId: 'hero:might:4', origin: { kind: 'effect', effectId: 'might' }, startedAt: 4, endsAt: 5, values: { strength: 2 } }]);
     expect(activeOwnedTraitIds(settled.traits.ownedTraits ?? {}).hero).toEqual(['emboldened']);
     expect(settled.log.slice(0, 2)).toEqual(['Might started', 'Might: Strength +2']);
     const removed = settleInventory({
       instances: [], traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers, now: 4.5,
-      effectWrites: [{ kind: 'remove', effectId: 'might', holder: { kind: 'entity', id: 'hero' } }],
+      calls: scriptCalls([], [{ kind: 'remove', effectId: 'might', holder: { kind: 'entity', id: 'hero' } }]),
     }, world);
     expect(removed.modifiers).toEqual({});
     expect(removed.traits.entityStats!.hero.find((s) => s.id === 'strength')!.value).toBe(5);
@@ -121,7 +160,7 @@ describe('an item use that applies an Effect', () => {
   it('lands a script apply\'s power and source, the source on its stat owner', () => {
     const settled = settleInventory({
       instances: [], traits: start().traits, ledger: undefined, modifiers: {}, now: 0,
-      effectWrites: [{ kind: 'apply', effectId: 'might', holder: { kind: 'entity', id: 'hero' }, power: 1.5, from: { kind: 'you' } }],
+      calls: scriptCalls([], [{ kind: 'apply', effectId: 'might', holder: { kind: 'entity', id: 'hero' }, power: 1.5, from: { kind: 'you' } }]),
     }, world);
     expect(settled.modifiers.hero[0]).toMatchObject({ power: 1.5, from: 'hero', values: { strength: 3 } });
   });
@@ -129,7 +168,7 @@ describe('an item use that applies an Effect', () => {
   it('grants an Instant Effect\'s trait for good, kept through later settles', () => {
     const settled = settleInventory({
       instances: [], traits: start().traits, ledger: undefined, modifiers: {}, now: 0,
-      effectWrites: [{ kind: 'apply', effectId: 'might', holder: { kind: 'entity', id: 'hero' }, duration: { kind: 'instant' } }],
+      calls: scriptCalls([], [{ kind: 'apply', effectId: 'might', holder: { kind: 'entity', id: 'hero' }, duration: { kind: 'instant' } }]),
     }, world);
     expect(settled.modifiers).toEqual({});
     expect(settled.ledger?.firstObtainTraits).toEqual({ hero: ['emboldened'] });
@@ -142,10 +181,35 @@ describe('an item use that applies an Effect', () => {
   it('refuses an Instant Effect\'s Automatic trait row with a diagnostic', () => {
     const settled = settleInventory({
       instances: [], traits: start().traits, ledger: undefined, modifiers: {}, now: 0,
-      effectWrites: [{ kind: 'apply', effectId: 'omen', holder: { kind: 'entity', id: 'hero' }, duration: { kind: 'instant' } }],
+      calls: scriptCalls([], [{ kind: 'apply', effectId: 'omen', holder: { kind: 'entity', id: 'hero' }, duration: { kind: 'instant' } }]),
     }, world);
     expect(settled.ledger?.firstObtainTraits).toBeUndefined();
     expect(settled.log).toContain('Effect Omen: trait Fated is Automatic');
+  });
+
+  it('writes a held row\'s diagnostic once for a run with calls in several groups', () => {
+    const holder = { kind: 'entity', id: 'hero' } as const;
+    const omened = act(act(start(), [gain('charm')]), [{ kind: 'use', instanceId: 'c0' }]);
+    const settled = settleInventory({
+      instances: [], traits: omened.traits, ledger: omened.ledger, modifiers: omened.modifiers, now: 0,
+      calls: scriptCalls([{ kind: 'unequip', instanceId: 'c0' }], [
+        { kind: 'apply', effectId: 'might', holder, itemCallsBefore: 0 }, { kind: 'remove', effectId: 'might', holder, itemCallsBefore: 1 },
+      ]),
+    }, world);
+    const line = 'Effect Omen: trait Fated is Automatic';
+    expect(settled.log.filter((each) => each === line)).toHaveLength(1);
+    expect(settled.notes.filter((each) => each === line)).toHaveLength(1);
+  });
+
+  it('switches on a trait whose gate the same Effect opens, and logs it as that grant', () => {
+    const sturdy = trait('sturdy', { requires: [{ all: [{ kind: 'stat', id: 'strength', operator: '>=', value: 7, unit: 'raw' }] }] });
+    const brawn: Effect = { ...might, id: 'brawn', name: 'Brawn', modifiers: [might.modifiers[0], { id: 'b2', kind: 'trait', traitId: 'sturdy' }] };
+    const settled = settleInventory({
+      instances: [], traits: start().traits, ledger: undefined, modifiers: {}, now: 0,
+      calls: scriptCalls([], [{ kind: 'apply', effectId: 'brawn', holder: { kind: 'entity', id: 'hero' } }]),
+    }, { ...world, effects: [brawn], traits: { ...traitWorld, owners: [{ ...owners[0], traits: [sturdy] }] } });
+    expect(settled.log).toEqual(['Brawn started', 'Brawn: Strength +2', 'Trait switched on: Sturdy']);
+    expect(settled.grantLines).toEqual([{ ownerId: 'hero', traitId: 'sturdy', on: true, at: 2 }]);
   });
 
   it('refuses an Automatic trait row with a diagnostic', () => {

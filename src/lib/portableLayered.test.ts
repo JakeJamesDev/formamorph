@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { EmbeddedLayeredImage, Entity, LayeredMediaEntry, MediaEntry, MediaList, Trait, TraitRequirementRow } from '@/types';
+import type { EmbeddedLayeredImage, Entity, LayeredMediaEntry, MediaEntry, MediaList, Trait, Requirement } from '@/types';
 import { loadMediaHashes, loadMediaLookup, placeEntityMedia } from './libraryMedia';
 import { toLibraryItem } from './librarySources';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
@@ -12,7 +12,7 @@ import { isLayeredPicture } from './layeredImages';
 import { bindOwnedTraits, traitWorldOf } from './portableTraits';
 import { flattenLayered, type Raster, type RasterIO } from './layeredFlatten';
 
-const KNIGHT: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
+const KNIGHT: Requirement[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
 const BODY = 'data:image/png;base64,Qk9EWQ==';
 const SMILE = 'data:image/png;base64,U01JTEU=';
 const FROWN = 'data:image/png;base64,RlJPV04=';

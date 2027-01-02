@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Tip } from '@/components/ui/tooltip';
 import { BlueprintFooter, EditBlueprintButton, FieldReset, LabelRow } from '@/components/editor/BlueprintReset';
 import PlaceholderField, { PlaceholderNameField } from '@/components/prompt/PlaceholderField';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderCalls, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { focusOn, useHelpFocus } from '@/lib/formaquestion/helpFocus';
 import {
   copyValueState, effectiveCopy, removeCopyValue, resetCopyOverrides, resetCopyValue, setCopyValueText, setCopyValueWeight,
@@ -77,7 +77,8 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
  */
 export function PlaceholderCopyEditor({ copy, blueprint, ownerName }: { copy: Placeholder; blueprint: Placeholder; ownerName: string }) {
   const { t } = useTranslation('editor');
-  const { placeholders, updatePlaceholder } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
+  const { updatePlaceholder } = usePlaceholderCalls();
   const effective = effectiveCopy(copy, blueprint);
   useHelpFocus(focusOn('placeholder', effective, placeholders));
   const weighable = placeholderIsChoice(effective);
@@ -176,7 +177,7 @@ export function PlaceholderCopyEditor({ copy, blueprint, ownerName }: { copy: Pl
 
 /** The copy's frozen footer: Reset to Blueprint, and Edit Blueprint where the blueprint can be opened. */
 export function PlaceholderCopyFooter({ copy, onEditBlueprint }: { copy: Placeholder; onEditBlueprint?: () => void }) {
-  const { updatePlaceholder } = usePlaceholderStore();
+  const { updatePlaceholder } = usePlaceholderCalls();
   const overridden = !!copy.valueOverrides && Object.keys(copy.valueOverrides).length > 0;
   return (
     <BlueprintFooter canReset={overridden} onReset={() => updatePlaceholder(resetCopyOverrides(copy))}>

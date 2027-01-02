@@ -138,6 +138,8 @@ return health;
 
 A name with a space needs brackets: `stats["Hit Points"].value`. An unknown name reads as a blank entry, with every number `0` and `enabled` false. A typo never throws.
 
+The editor underlines an unknown name and offers the nearest one. It checks text too, such as `location.move("<Location>")` or `location.name === "<Location>"`.
+
 In an entity's script, read the entity's own stats through `owner.stats`. Read another entity's stats through `entities.<Entity>.stats`:
 
 ```javascript
@@ -146,12 +148,21 @@ const alert = stats["Alert Level"].value;
 return owner.stats.Rage.value + alert / 2;
 ```
 
-You can rename a stat, a trait, a placeholder, a location or an Opening that code names. The **Update Code References** dialog then asks whether to change the name in that code too:
+You can rename a stat, a trait, a placeholder, an entity, a dictionary, a location, an item, a Currency, a Body, a slot, an Effect, a Skill, a World Option or an Opening that code names. The **Update Code References** dialog then asks whether to change the name in that code too. This covers a name written as text, such as `location.move("Cellar")`, `items.Torch.give("Cellar")`, `location.name === "Cellar"` or a `switch` case. **Replace** in **Find and Replace** asks too for some names. These are items, Effects, Skills, Currencies, Bodies, slots and World Options.
 
 - **Update Code** changes the name in that code.
 - **Leave Code** keeps the code as it is.
 
-Item scripts are included. In an item script, `owner` is whoever holds the item. So when you rename a character's stat and another character also has a stat of that name, the dialog lists each `owner.stats` reference for you to check.
+Renaming a placeholder can also rename what holds its chip, such as an item called `{{Metal}} Sword`. The dialog updates code that uses those names too. Renaming a [blueprint](World-Editor-Placeholders#blueprints) renames its copies. The dialog also covers code such as `entities.Mara.placeholders.Coat`.
+
+Sometimes the editor can't tell which one your code means. The dialog then lists that line for you to check:
+
+- Two locations, Effects, Skills or other things of one kind have the same name.
+- A call such as `give` accepts both an entity and a location, and one of each has the name.
+- The code says `owner`, and more than one entity that it can be has a stat, trait or placeholder of that name.
+- The code reads an entity from a list, such as `location.present.some((e) => e.traits.Brave)`, and more than one entity has a stat, trait or placeholder of that name.
+
+In an item's script, `self.placeholders` is that item's own placeholders, so renaming one changes only that item's code. A `persona` reference stays as written when different playable entities could resolve it.
 
 Renaming an Opening changes the names that `opening.name` is compared with, such as `opening.name === "ambush"`. Two owners can each have an Opening of the same name, so the dialog reads the owner your code tests:
 
@@ -700,7 +711,7 @@ Each timing reads `location`, `following`, `waiting`, `action`, `held` and `pres
 - **A move the narration describes is known only when the narration ends.** Until then, scripts read the entities as the turn began.
 - **After the AI scripts read the end of the turn.** Each entity is where its routine puts it when the turn ends, and `action` and `held` read that same time.
 - **A turn that begins with no current location is the exception.** After the AI scripts then read the entities, with their `action` and `held`, as the turn began.
-- **After the AI scripts' own writes come later.** Their entity writes, and a `clock.advance` they call, apply once the turn's item scripts run. A re-roll reads the entities from before those writes, as the turn did.
+- **After the AI scripts' own writes come later.** Their entity writes apply once the turn's item scripts run. So do the entity moves that a `clock.advance` of theirs brings. A re-roll reads the entities from before those writes, as the turn did.
 
 Which scripts read an entity write before the turn ends:
 
@@ -828,9 +839,9 @@ Change the inventory through verbs. A target is an entity, the persona or a loca
 - **The next script reads the Item Instances with these writes applied.** A `give` in one script is in `items` and `persona.items` in the scripts below it. So is an equip, and any item that unequips as a result.
 - **The item scripts a write fires run before the next script.** **When Gained** and the other item timings run at once, up to 3 levels deep. One action runs item scripts at most 100 times in all, counting the runs it starts between turns. Past either limit, the write still applies and no item script runs. The log says so.
 - **During AI Output waits.** Scripts read the Item Instances from sentence to sentence, but item scripts run once, when the reply ends. A stopped reply applies none of it.
-- **An item's stat effects and granted traits wait for the end of the turn.** A later script reads the new Item Instance, but not the effects it brings.
+- **An item's stat effects and granted traits wait for the end of the turn.** A later script reads the new Item Instance, but not the effects it brings. Only equip requirements count those effects at once. See [Order of Effects](#order-of-effects).
 - **An equip's requirement reads what the scripts above it wrote.** A script can raise a stat, and the next script can equip the item that needs it.
-- **An equip fits the Body that a script above it wrote.** A script can set `persona.body`, then equip an item in a slot of that Body. Items the new Body has no slot for unequip at once.
+- **An equip fits the Body that a script above it wrote.** A script can set `persona.body`, then equip an item in a slot of that Body. That equip also unequips the items the new Body has no slot for.
 - **Bound stops the player only.** A script can remove or move a **Bound** Item Instance.
 - **A script can give to an entity that is not present.**
 - **Under a library persona, the Custom Persona entity means the player.** A `give` or a `pay` that names it reaches the player.
@@ -911,10 +922,14 @@ effects.Poisoned.apply(persona, { hours: 1, power: 2, from: entities.Viper });
 ```
 
 - **A call lands when the script ends.** The change goes through the same rules as an item's: a second **apply** follows the Effect's **When Applied Again** setting, and each change undoes itself when the Effect ends.
+- **Effect calls and item calls apply in the order you wrote them.** Remove Poisoned, then use a vial that applies it, and the persona ends up Poisoned. Use the vial first, and the **remove** ends its Effect too.
+- **An item's On First Obtain applies at the call that first brought the item.** That call is a **give**, a **moveTo**, or a use that turns an item into it. Give the item, then **remove** its Effect, and the Effect ends. An item that leaves again in the same script applies nothing.
+- **Some things don't follow that order.** A script's own stat, trait and Body writes apply before its item and Effect calls. A later script's Body write overwrites the Body that an earlier script's item or instant Effect set. A payment's items move after the script's own calls. An item's own script runs after the whole script that used the item.
 - **`power` multiplies every stat row.** Trait rows ignore it. Under **Refresh** and **Extend**, a lower power than the held Effect's is refused; an equal or higher one takes over its power and time.
 - **`from` matters under Separate by Source.** Each source keeps its own copies. A call without `from` counts as the world.
 - **`"instant"` acts once and keeps no Effect.** Nothing gives it back.
 - **`effects` on a holder reads the start of the script.** A call in the same script doesn't change it.
+- **`hoursLeft` follows `clock`.** After a `clock.advance`, the next script reads fewer hours for an Effect the holder had before the turn. An Effect that starts in During AI Output or After the AI keeps its full hours. It starts when the turn ends, however long the turn is. One that starts earlier in the turn loses hours to an advance.
 - **A tag matches in any letter case.** `"Poison"` and `"poison"` are one tag.
 - **Scripts see every Effect, hidden ones included.**
 - **An unknown Effect or holder stops the script with an error.**
@@ -952,6 +967,7 @@ else args.targets.forEach((target) => effects.Poisoned.apply(target, 2));
 
 - **A script can't write to Skills.** Both lists are read-only. To give an entity a Skill, switch on a trait or apply an Effect that has it.
 - **`skills` on an entity reads the start of the script.** A change in the same script doesn't update it.
+- **Cooldowns follow `clock`.** After a `clock.advance`, the next script reads the new `hoursLeft` and `usable`. A Skill is ready once the advance passes its cooldown.
 - **An After the AI script reads a Skill the story used this turn as ready.** That cooldown starts after the timing. A Skill used from the **Skills** tab is already on cooldown.
 - **Scripts see every Skill an entity has**, those a Hidden Effect gives included.
 - **Test Code** runs the script as the **Test User**, on a hit or a miss. A Skill with the target **One Entity** has **Test Target** too. Every other Skill reaches the entities it would at the start of the story. **All Enemies** reaches none.
@@ -974,6 +990,9 @@ if (turn.action.includes('lever')) options["Vault Open"] = true;
 
 - **A script can set any Option,** one the player picked at the start included.
 - **A value applies when the script ends.** Scripts later in the same timing read the new value. A trait or image that requires the Option follows at once.
+- **The rest of the turn reads the new value.** Later timings use it, and so do Skill results. So do the prompts sent after the script runs, and the placeholder values the Option pins in them.
+- **Lists of names keep this turn's names.** Some requests list locations or entities by name. An Option that renames one changes those lists from the next turn.
+- **A During AI Output write applies when the reply ends.** An On Call Tool that runs in the middle of the reply reads the old value. After the AI scripts and later prompts read the new one.
 - **A Number snaps to its step and stays inside its range.** Writing `99` to an Option that goes up to 10 sets 10.
 - **A value the Option can't hold stops the script with an error:** a Choice value that isn't on its list, text on an On or Off, or text on a Number.
 - **A write to an unknown name is ignored and reported.** The editor underlines the name.
@@ -1001,7 +1020,8 @@ persona.body = "Wolf";
 - **Assign a Body name to set the owner's base Body.** Assign `null` for no Body. The name is the Body's name in the **Equipment Settings** editor. Of two Bodies with one name, the first in the list is the match.
 - **An active trait's Body still wins.** `body` reads the trait's Body until the trait ends. Then the base Body returns.
 - **A name the world has no Body for stops the script with an error.** The Test Bench reports a literal name that is not a Body.
-- **The write settles at once.** Items in a slot the new Body lacks, or past a smaller capacity, unequip and stay carried. Their effects reverse, **When Unequipped** runs and the log names the Body and the items. This holds in a **When a Trait Switches** script and an item script.
+- **The write unequips when it applies.** A script's writes apply when its timing ends, so the next script still reads every item as equipped. When the same script also writes an item, they unequip right away.
+- **Items with no room unequip.** Items in a slot the new Body lacks, or past a smaller capacity, unequip and stay carried. Their effects reverse, **When Unequipped** runs and the log names the Body and the items. This holds in a **When a Trait Switches** script and an item script.
 - **`body` reads the new Body in the same run,** with the items equipped in its slots.
 - **The base Body is saved with the game.** A script cannot return the base to the Body the world picked. Assign that Body's name.
 
@@ -1069,10 +1089,16 @@ if (traits.Ritual.enabled) world.weather = "storm";
 if (location.name === "Cellar" && world.weather === "rain") world.weather = "clear";
 ```
 
-- **Reading gives the kind.** It reads the weather as the turn began, not the Weather Pass's new answer. A later script reads what an earlier script set.
+- **Reading gives the kind.** A script reads the last weather an earlier script set in the turn. When none set one, it reads the weather from before the turn. The Weather Pass's new answer counts once the turn ends.
+- **Requirements follow it.** A trait, item or Skill that requires a weather checks the same weather that the next script reads.
+- **A During AI Output write applies when the reply ends.** An On Call Tool that runs in the middle of the reply reads the old weather.
+- **Between turns, a weather applies when the script ends.**
+- **Three cases work differently:**
+  - **Weather set after the After the AI scripts waits until the turn ends.** That late, these scripts run: **Each Turn** scripts, item scripts that the story's item changes start, scripts of Skills the story used, and **When a Trait Switches** scripts for traits that switch at the turn's end.
+  - **Regenerate Stats keeps the turn's weather.** While it runs, scripts read the weather they set. Then the turn's own weather applies again. A trait that requires a different one turns off.
+  - **Bright Sun becomes Clear when the turn ends at night.** Scripts read `"brightSun"` until then. A trait that requires it turns off.
 - **The kind must be one the world allows.** A kind the world does not allow stops the script with an error that names it. A world with no kinds picked allows Clear.
 - **The change lands with the turn.** It replaces what the Weather Pass chose. The player sees it as a weather change, with the full-screen effect when the new weather is not Clear.
-- **Bright Sun still turns into Clear at nightfall.** A set to `"brightSun"` in a turn that ends at night becomes Clear, with no effect.
 - **A rewind past the turn undoes it.** The weather is saved with the turn.
 
 ### Layers
@@ -1166,6 +1192,7 @@ placeholders.Route.pin(path);
 
 - **At Game Start and Before the AI** show it above the turn's narration, while the reply loads.
 - **During AI Output** shows it right after the sentence that just completed. It appears when the reveal reaches that sentence. A sentence inside a quote holds the image until the quote ends.
+- **A When a Trait Switches script** that a script's change starts follows that script's timing. So one that a Before the AI change starts shows above the narration. One that starts at the end of the reply or between turns shows below.
 - **Every other timing** shows it below the narration, in call order with the messages.
 - **An item script** shows it below the narration when the item changes at the end of the reply, or between turns. An item change that a Tool call makes during the turn runs before the narration, so it shows above.
 - **A World Tool's On Call script** follows when it runs. Called during the turn, before the narration starts, it shows above. A Tool set to run After the AI shows below.
@@ -1308,6 +1335,26 @@ Each timing is a separate run. Within one run, scripts run one by one, in the or
 
 Two scripts that each write `stats.Health.value -= 5` take 10 from Health.
 
+**Requirements read the stats, traits, items, Options, weather and time that the scripts above wrote.** Each write counts at once for trait `available`, trait switches, Skill `usable`, image and Layer rules, and equip requirements.
+
+**A trait settles between scripts.** When a script's write breaks a requirement, the trait turns off before the next script. It turns on again when the requirement holds. An **Automatic** trait turns on the same way. Each switch runs its **When a Trait Switches** scripts.
+
+**An item unequips between scripts too.** When a write breaks an equip requirement, the item unequips before the next script, and **When Unequipped** runs. The item does not equip again by itself.
+
+- **After the AI settles traits before its first script.** It reads the AI's stat changes, Regen and the time at the turn's end. A turn with no After the AI script settles traits when it ends.
+- **A trait can turn itself off.** When its own **When a Trait Switches** script breaks its requirement, it turns off at once.
+- **During AI Output settles traits for the next sentence.** Their **When a Trait Switches** scripts wait until the reply ends. Items unequip then too.
+- **An After the AI script is too late to keep an item equipped.** When the AI's stat change or the time breaks an equip requirement, the item unequips before the first script.
+
+Note these cases for requirements:
+
+- **`stats` and traits wait for an item's effects until the turn ends.** After a script equips a belt that gives 5 Strength, the next script still reads the old Strength. Trait `available` reads it too, and a trait that the belt gives reads as off.
+- **Equip requirements count an item's effects at once.** The next script can equip a sword that needs the belt's Strength, or a trait that the belt gives.
+- **An item can unequip because another item's bonus is gone.** A script unequips the belt, and the sword that needed its Strength unequips before the next script. That script still reads the Strength with the belt's bonus.
+- **`stats` shows Health before the loss from low Hunger.** When Hunger is 20 or less, the turn takes Health. Requirements count that loss at once.
+- **A trait's Body does not unequip items between scripts.** Items that no longer fit stay equipped until the turn ends. A script's item write or Body write unequips them sooner.
+- **Enabled** and **Unlocked** requirements of stats, entities and locations keep their result for the whole turn.
+
 After each script, its effects apply in this order:
 
 1. Trait switches
@@ -1322,10 +1369,11 @@ A bound that a stat writes applies at the written number, after that script's tr
 - **A switch applies to the scripts below it.** A script that an earlier script switched off is skipped. A script that an earlier script switched on runs if it is lower in the list.
 - **`previous` holds the start value.** In After the AI, it is the value at the start of the turn. In every other timing, it is the value when the timing began. `value` and `delta.actual` include earlier scripts' writes. `delta.ai` and `delta.regen` keep their meaning.
 - **During AI Output scripts read each other's writes on each sentence.** The writes still land with After the AI, and a stopped turn applies none.
-- **A stat re-roll applies the During AI Output writes again.** The save keeps the changes that the scripts and Tools made to stats, traits, placeholders, items, Effects and Bodies. The re-roll applies those changes before After the AI and doesn't run those scripts. A change that switches a trait or moves an item still runs the scripts for that event.
+- **A stat re-roll applies the During AI Output writes again.** The save keeps the changes that the scripts and Tools made to stats, traits, placeholders, items, Effects and Bodies. The re-roll applies those changes before After the AI and doesn't run those scripts. The turn keeps its weather and its story time. A change that switches a trait or moves an item still runs the scripts for that event.
 - **A World Tool's writes come first.** On a re-roll, its saved writes apply before the list, and every script reads them.
 - **During AI Output scripts read an On Call Tool's writes.** When the AI calls a Tool during the reply, the Tool's writes apply at once, and scripts on later sentences read them. Item scripts and Currency payments read them too.
 - **A switch runs its When a Trait Switches scripts at once.** They run before the next script in the list, and the next script reads their result. A World Tool's switch does the same. Two scripts that switch one trait on and then off run these scripts twice, in that order.
+- **The story's own switches come before After the AI.** The story can give an item or use a Skill that switches a trait. That trait's **When a Trait Switches** scripts finish first, so the After the AI scripts read their Options, weather and stats. A choices re-roll does not run those switch scripts.
 - **During AI Output switches wait.** A switch in this timing runs its scripts once, with After the AI. A later script on the sentence doesn't read their result.
 - **An inventory write runs its item scripts at once.** They run before the next script in the list, and the next script reads their result. See [Items](#items).
 - **A later script reads the earlier scripts' Body, location, clock, memory, discovery and entity writes.** `location` with its `present` and `exits`, `clock`, `memories`, `entities` and `body` read as the earlier scripts left them.
@@ -1364,6 +1412,14 @@ The timings run in order against each other. Everything a Before the AI script w
 
 - **Calls add up.** Two scripts that each call `clock.advance(30)` make the turn take one hour.
 - **Later scripts read the new time.** After a call, the scripts below it read the later `clock.day`, `clock.hour` and `clock.elapsedHours`. `clock.previous` keeps the turn's start. The rest of the same script reads the clock as it was.
+- **Requirements, cooldowns and Effect hours follow `clock`.** A trait, item or Skill that requires a time of day checks the same `clock.daypart` that the next script reads.
+- **The first call can move the clock back.** The AI measured an eight-hour turn from 22:00. After `clock.advance(30)`, the next script reads 22:30, and requirements check night.
+- **Calls from the turn's earlier timings add up too.** A call in At Game Start, Before the AI, an On Call Tool or During AI Output counts in the time After the AI starts from.
+- **A During AI Output call counts when the reply ends.** An On Call Tool that runs in the middle of the reply reads the old time.
+- **After the AI runs after Regen and the loss from low Hunger apply.** A call there that shortens the turn takes none of them back. One that makes it longer adds them for the extra hours. A call in an earlier timing sets the hours for both.
+- **A Skill used from the Skills tab doesn't change how long the turn takes.** When its script calls `clock.advance`, only later scripts of that same use read the new time.
+- **Between turns, a call moves no story time.** The same is true after the After the AI scripts. That late, these scripts run: **Each Turn** scripts, item scripts that the story's item changes start, scripts of Skills the story used, and **When a Trait Switches** scripts for traits that switch at the turn's end.
+- **A When a Trait Switches script moves story time only when it runs with a timing's own scripts.** A switch that a script in At Game Start, Before the AI, an On Call Tool or After the AI makes counts. So does a switch that a During AI Output script makes, and one from the settle before the first After the AI script. A switch from the turn's end or from between turns moves none. Neither does the switch of a trait that an item or Effect gives.
 - **The number must be 0 or more.** A negative or non-finite number stops the script with an error, and its writes are discarded.
 
 ```js
@@ -1466,6 +1522,8 @@ if (opening?.name === "ambush") stats.Health.value -= 20;
 | `image` | The name of the Media List image the location shows first, or `null`. Assign an image's name to show it. See [Media](#media) |
 | `ambience` | The name of the Media List sound the location plays, or `null`. Assign a sound's name to play it. See [Media](#media) |
 | `layers` | The Layers of the Layered Image the location shows, by name. See [Layers](#layers) |
+
+> ℹ️ **In code, a placeholder chip in a location name reads as the placeholder's own name.** A location named `{{Town}} Gate` is `locations["Town Gate"]` in every playthrough, whatever the chip rolled. The player still sees the rolled name. For the rolled value, read `placeholders.Town.text`.
 
 In a world with no location, `location.id` and `location.name` are empty, and `location.present` is an empty list. An unknown location name reads as a blank entry.
 

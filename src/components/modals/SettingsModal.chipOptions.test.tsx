@@ -8,6 +8,7 @@ import { SettingsModal } from './SettingsModal';
 import { SURFACE_LABELS } from '@/lib/promptGroups';
 import { SAMPLE_PREVIEW_VALUES } from '@/lib/previewValuePool';
 import { resolveToken } from '@/lib/promptTemplate';
+import { STAT_PICK_FORMAT } from '@/components/game/GamePrompts';
 import { DEFAULT_TAG_PROMPT } from '@/lib/imagePrompt';
 
 /** Settings hands Chip Options the scene the spec names (Q22): the sample world, or the live values a game gives. */
@@ -61,6 +62,13 @@ describe('Chip Options in Settings', () => {
     expect(reads).not.toHaveTextContent('Wren');
   });
 
+  it('reads the reply format of the open prompt on its Reply Format chip', async () => {
+    openSettings({ initialTab: 'prompts', initialPromptTab: 'statpick' });
+    fireEvent.click(await screen.findByRole('button', { name: SURFACE_LABELS.system }));
+    const reads = await readsOf('Reply Format');
+    expect(reads.textContent).toContain(STAT_PICK_FORMAT.trim());
+  });
+
   it('renders the Subject chip in the Image Tag Prompt field with its sample value', async () => {
     expect(DEFAULT_TAG_PROMPT).toContain('<SUBJECT>');
     openSettings({ initialTab: 'endpoints', initialEndpointTab: 'img-tagprompt' });
@@ -68,5 +76,14 @@ describe('Chip Options in Settings', () => {
     const sample = resolveToken('<SUBJECT>', SAMPLE_PREVIEW_VALUES);
     expect(sample).not.toBe('');
     expect(reads.lastElementChild?.textContent).toBe(sample);
+  });
+
+  it('shows both image tag texts as the dialog saved them', async () => {
+    localStorage.setItem('FORMAMORPH_imageTagPrompt', 'List tags.');
+    localStorage.setItem('FORMAMORPH_imageTagUserPrompt', 'Tag this.');
+    openSettings({ initialTab: 'endpoints', initialEndpointTab: 'img-tagprompt' });
+    expect(await screen.findByRole('textbox', { name: 'Image Tag Prompt' })).toHaveTextContent('List tags.');
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'User Message' }), { button: 0 });
+    expect(await screen.findByRole('textbox', { name: 'Image Tag User Message' })).toHaveTextContent('Tag this.');
   });
 });

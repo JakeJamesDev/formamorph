@@ -1252,7 +1252,7 @@ describe('migrateWorld — exclusive groups to pick counts', () => {
   });
 });
 
-describe('migrateWorld — flat requirements to rows', () => {
+describe('migrateWorld — flat Conditions to Requirements', () => {
   const paladin = { kind: 'trait', id: 'paladin', name: 'Paladin' };
   const orders = { kind: 'group', id: 'orders', bearer: { kind: 'you' } };
   const ownedOrders = { kind: 'group', id: 'orders', owner: { kind: 'you' } };
@@ -1307,7 +1307,7 @@ describe('migrateWorld — flat requirements to rows', () => {
   });
 });
 
-describe('migrateWorld — requirement bearer key to owner', () => {
+describe('migrateWorld — Condition bearer key to owner', () => {
   const mira = { kind: 'entity', id: 'mira', name: 'Mira' };
   const onMira = { kind: 'trait', id: 'brave', bearer: mira };
   const onYou = { kind: 'stat', id: 'rage', bearer: { kind: 'you' }, operator: '>=', value: 80, unit: 'raw' };

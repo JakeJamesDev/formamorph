@@ -34,12 +34,11 @@ const legsOf = (c: Connection): { from: string; to: string }[] => [
 ];
 
 function referenceDestinations(
-  id: string, locations: GameLocation[], connections: Connection[],
+  id: string, pairs: [string, string][], authored: Set<string>, connections: Connection[],
 ): Map<string, "implicit" | "connection"> {
-  const authored = referenceAuthored(connections);
   const out = new Map<string, "implicit" | "connection">();
-  for (const [a, b] of referencePairs(locations)) {
-    if (authored.has(pairKey(a, b))) continue;
+  for (const [a, b] of pairs) {
+    if ((a !== id && b !== id) || authored.has(pairKey(a, b))) continue;
     if (a === id) out.set(b, "implicit");
     if (b === id) out.set(a, "implicit");
   }
@@ -91,7 +90,7 @@ function expectParity(locations: GameLocation[], connections: Connection[]) {
     expect(
       sorted(effectiveDestinations(loc.id, locations, connections).keys()),
       `destinations of ${loc.id}`,
-    ).toEqual(sorted(referenceDestinations(loc.id, locations, connections).keys()));
+    ).toEqual(sorted(referenceDestinations(loc.id, reference, authored, connections).keys()));
   }
 
   const ids = locations.map((l) => l.id);

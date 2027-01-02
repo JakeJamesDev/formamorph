@@ -82,6 +82,8 @@ describe('description experiment controls', () => {
       "Descriptions of the player character's current stat values.",
       "The player character's active characteristics and conditions.",
       'The place where the player character currently is.',
+      // The Far Bank and the Common Green, each across a Connection, fill the reachable locations section.
+      'Places the player can reach from the current location.',
       // Tomas, one Connection away on the Far Bank, fills the reachable entities section.
       'Summaries of characters, creatures, or objects associated with reachable locations.',
       'Additional authored information about the world, its concepts, and its terminology.',

@@ -1,8 +1,9 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onFakeClock, passTime } from '@/test/fakeClock';
 import { renderMainMenu } from '@/test/mainMenu';
-import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
+import { markTutorialSeen, resetTutorials, TUTORIAL_APPEAR_DELAY_MS, TUTORIALS } from '@/lib/tutorials';
 import { useSettings } from '@/contexts/SettingsContext';
 import { i18n } from '@/i18n/instance';
 import { resetTranslationNoticeForTests, TRANSLATION_NOTICE_DISMISSED_KEY } from '@/components/menu/TranslationNotice';
@@ -58,6 +59,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -73,17 +75,21 @@ describe('the new-translation notice on the main menu', () => {
 
   it('waits for the main menu tour, then shows', async () => {
     resetTutorials();
-    const user = userEvent.setup();
-    await startIn('ru');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    await act(() => i18n.changeLanguage('ru'));
+    renderMainMenu({}, { children: <AiLanguage /> });
     // The tour's appear delay: the tip is not on screen yet, but it is due.
+    await passTime(TUTORIAL_APPEAR_DELAY_MS - 1);
     expect(screen.queryByRole('dialog', { name: 'Sign In' })).toBeNull();
     expect(notice()).not.toBeInTheDocument();
-    const tip = await screen.findByRole('dialog', { name: 'Sign In' });
+    await passTime(1);
+    const tip = screen.getByRole('dialog', { name: 'Sign In' });
     expect(notice()).not.toBeInTheDocument();
 
-    await user.click(within(tip).getByRole('button'));
-
-    expect(await screen.findByRole('region', { name: 'New Translation' })).toBeInTheDocument();
+    await onFakeClock(async (user) => {
+      await user.click(within(tip).getByRole('button'));
+      expect(await screen.findByRole('region', { name: 'New Translation' })).toBeInTheDocument();
+    });
   });
 
   it('stays hidden for English', async () => {

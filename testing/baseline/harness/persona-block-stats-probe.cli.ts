@@ -40,12 +40,13 @@ import { personaContextValues } from '@/lib/personaContext';
 import { resolveEntityText } from '@/lib/placeholders';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues, type ValueLookup } from '@/lib/promptValues';
-import { buildStoryboardUserMessage } from '@/lib/stagedPlanning';
+import { storyboardMessageValues } from '@/lib/stagedPlanning';
 import { statPlacementOf } from '@/lib/statContext';
 import { stripMarkdown } from '@/lib/stripMarkdown';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { migrateWorld } from '@/lib/version';
 import type { Entity, PlayerStat, Stat, Trait } from '@/types';
+import { SENT_PROMPTS } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -192,9 +193,9 @@ function request(sceneId: SceneId, arm: Arm, c: Case): { system: string; user: s
   if (c.kind === 'planning') {
     return {
       system: renderPromptTemplate(TEMPLATES[arm].planning, ctx),
-      user: buildStoryboardUserMessage({
-        recap: '', scene: typeof c.scene === 'string' ? c.scene : '', intents: c.intents ?? [], overflow: [], action: c.action ?? '',
-      }),
+      user: renderPromptTemplate(SENT_PROMPTS.storyboardUserPrompt, storyboardMessageValues({
+        lastNarration: '', scene: typeof c.scene === 'string' ? c.scene : '', intents: c.intents ?? [], overflow: [], action: c.action ?? '',
+      })),
     };
   }
   if (c.kind === 'choices') {

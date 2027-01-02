@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { Check, X } from 'lucide-react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useLiveWorldData } from '@/contexts/authoredWorldStore';
 import { useSettings } from '@/contexts/SettingsContext';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Label } from '@/components/ui/label';
@@ -306,11 +306,9 @@ export function TourInPlay({ worldId, step, testLineEdit, onTestLineEdit }: {
   testLineEdit: string | null;
   onTestLineEdit: (value: string) => void;
 }) {
-  const { getWorldData } = useGameData();
   const { systemPrompt, locationChangePromptText, statUpdatesPrompt } = useSettings();
   const items = useTourRecord(worldId)?.items;
-  // `getWorldData` is memoized on the world arrays, so its identity changes with each edit.
-  const world = useMemo(() => getWorldData(), [getWorldData]);
+  const world = useLiveWorldData();
   const templates = useMemo((): TourPromptTemplates => ({
     'Narration Prompt': systemPrompt,
     'Player Move: Action Prompt': locationChangePromptText,

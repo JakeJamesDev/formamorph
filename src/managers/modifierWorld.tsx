@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { slicesToRead, useAuthoredWorldPick, useDerivedWorldOptional } from '@/contexts/authoredWorldStore';
 import { useRuleSource } from '@/contexts/RuleSourceContext';
 import { effectsInTabOrder } from '@/lib/effectGroupTree';
 import { labelPlaceholders } from '@/lib/placementLetters';
@@ -22,22 +22,17 @@ export interface ModifierWorld {
 /** A fixed world for a host with no loaded world, such as the Design System reference. */
 export const ModifierWorldContext = createContext<ModifierWorld | null>(null);
 
+const reads = slicesToRead('stats', 'statGroups', 'entities', 'effects', 'effectGroups', 'bodies', 'skills', 'skillGroups');
+
 /** The fixed world in scope, else the loaded world's; empty outside both. */
 export function useModifierWorld(): ModifierWorld {
   const fixed = useContext(ModifierWorldContext);
-  const data = useGameDataOptional();
+  const data = useAuthoredWorldPick(reads);
   const source = useRuleSource();
-  const stats = data?.stats;
-  const statGroups = data?.statGroups;
-  const entities = data?.entities;
-  const effects = data?.effects;
-  const effectGroups = data?.effectGroups;
-  const bodies = data?.bodies;
-  const skills = data?.skills;
-  const skillGroups = data?.skillGroups;
-  const placeholders = data?.placeholders;
+  const placeholders = useDerivedWorldOptional('allPlaceholders');
   return useMemo(() => {
     if (fixed) return fixed;
+    const { stats, statGroups, entities, effects, effectGroups, bodies, skills, skillGroups } = data ?? {};
     const seen = new Set<string>();
     const statOwners = stats && statGroups && entities
       ? entities.flatMap((entity) => {
@@ -54,5 +49,5 @@ export function useModifierWorld(): ModifierWorld {
       label: (name: string) => (placeholders ? labelPlaceholders(name, placeholders) : name),
       traitLabel: (name: string) => (source ? labelPlaceholders(name, source.placeholders) : name),
     };
-  }, [fixed, stats, statGroups, entities, source, effects, effectGroups, bodies, skills, skillGroups, placeholders]);
+  }, [fixed, data, source, placeholders]);
 }

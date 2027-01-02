@@ -37,6 +37,12 @@ describe('cardAnnouncement', () => {
         + 'Allowed Values: calm weight 2, giddy weight 0 and 1 more');
   });
 
+  it('draws and reads a record’s description under the general line', () => {
+    const card = { from: 0, to: 4, signature: { kind: 'global' as const, path: 'self' }, description: 'The Effect.', recordDescription: 'Slow venom.' };
+    expect([...renderCodeCard(card).querySelectorAll('p')].map((p) => p.textContent)).toEqual(['The Effect.', 'Slow venom.']);
+    expect(cardAnnouncement(card)).toContain('The Effect. Slow venom');
+  });
+
   it('skips the badge and the description a card lacks', () => {
     expect(cardAnnouncement({ from: 0, to: 5, signature: { kind: 'stat', path: 'stats.Fatigue', type: 'Stat' } }))
       .toBe('stat stats.Fatigue: Stat');

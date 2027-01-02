@@ -1,6 +1,8 @@
 import type { Entity, GameLocation, SceneEntity } from "@/types";
 import { idsAt, positionsIn } from "../entityPlaces";
-import { findEntityNames, matchNames, matchNamesLoose, sameCharacterName, stripQuotedSpeech } from "../entityMatch";
+import { castNamesIn, looseNamesIn } from "../castNames";
+import { formerRowsIn, type OldNames } from "../oldNames";
+import { isNameAmong, matchNames, matchNamesLoose, sameCharacterName, stripQuotedSpeech } from "../entityMatch";
 import { extractCharacterCandidates, collectCandidateEvidence, type CandidateExclusions } from "../characterCandidates";
 import { buildSceneList, type DirectorCastMember } from "../stagedPlanning";
 import { selectReachableVisitors } from "../runtimeCharacters";
@@ -28,6 +30,10 @@ export interface NarrationReadingInput {
   mentionReading?: MentionReading | null;
   /** Whom the player hid when the narration was requested: named or not, they take no part in the turn. */
   hiddenEntityIds?: readonly string[];
+  /** Characters the turn renamed, as they read before. The narration can still use those names. */
+  former?: readonly Entity[];
+  /** The names characters had on earlier turns, which the narration can still use. */
+  old?: OldNames;
 }
 
 export interface NarrationReading {
@@ -55,32 +61,37 @@ export interface NarrationReading {
  * governs.
  */
 export function readNarration(input: NarrationReadingInput): NarrationReading {
-  const { narration, priorNarration, entities, directorCandidates, adHocCandidates, exclusions, sceneCast, mentionReading } = input;
-  const isHidden = hiddenNameCheck(input.hiddenEntityIds, entities);
+  const { narration, priorNarration, entities, directorCandidates, adHocCandidates, exclusions, sceneCast, mentionReading, former = [], old } = input;
+  const hidden = hiddenNameCheck(input.hiddenEntityIds, entities);
+  const leftOut = (name: string) => hidden(name) || !!old?.isDeleted(name);
 
   const prose = stripQuotedSpeech(narration);
-  const narratedNames = extractCharacterCandidates(prose, exclusions, collectCandidateEvidence(priorNarration));
+  const inProse = [...formerRowsIn(prose, former), ...old?.rowsIn(prose) ?? []];
+  const inNarration = [...formerRowsIn(narration, former), ...old?.rowsIn(narration) ?? []];
+  // An old name counts by the match below, and only where this reply has it: earlier turns keep its evidence.
+  const narratedNames = extractCharacterCandidates(prose, exclusions, collectCandidateEvidence(priorNarration))
+    .filter((name) => !old || old.nameNow(name) === name);
   const participants = [
     ...new Set([
-      ...findEntityNames(prose, entities),
-      ...matchNamesLoose(narration, directorCandidates),
+      ...castNamesIn(prose, entities, inProse),
+      ...looseNamesIn(narration, directorCandidates, entities, inNarration),
       ...matchNames(narration, adHocCandidates),
       ...narratedNames,
       ...readingParticipants(narration, mentionReading, entities),
     ]),
-  ].filter((name) => !isHidden(name));
+  ].filter((name) => !leftOut(name));
 
   // Presence is the planner's cast (so a merely-mentioned character never shows); a name reveals once it has
   // appeared in the narration. With no planner it falls back to the narration parse. Narration-only names join
   // too: buildSceneList resolves against KNOWN entities, so a character being discovered this very turn would
   // otherwise be missing from the panel until the next turn — the describe request lands moments later and the
   // row goes live in place.
-  const sceneList = buildSceneList({ cast: sceneCast, entities, narrationSoFar: narration, priorNarration });
+  const sceneList = buildSceneList({ cast: sceneCast, entities, former: inNarration, narrationSoFar: narration, priorNarration });
   const sceneNames = new Set(sceneList.map((se) => se.name.toLowerCase()));
   const visibleEntities = [
     ...sceneList,
     ...narratedNames.filter((name) => !sceneNames.has(name.toLowerCase())).map((name) => ({ name, revealed: true })),
-  ].filter((row) => !isHidden(row.name));
+  ].filter((row) => !leftOut(row.name));
 
   return { prose, narratedNames, participants, visibleEntities };
 }
@@ -95,6 +106,8 @@ export interface EditedNarrationInput {
   previousScene: SceneEntity[];
   /** The edited turn's `hiddenEntityIds`. */
   hiddenEntityIds?: readonly string[];
+  /** The names characters had on earlier turns, which the narration can still use. */
+  old?: OldNames;
 }
 
 /**
@@ -113,7 +126,7 @@ export function readEditedNarration(input: EditedNarrationInput): { participants
   const revealedIn = `${input.priorNarration}\n${input.narration}`;
   const isHidden = hiddenNameCheck(input.hiddenEntityIds, input.entities);
   const kept = previousScene
-    .filter((se) => !isHidden(se.name))
+    .filter((se) => !isHidden(se.name) && !input.old?.isDeleted(se.name))
     .filter((se) => matchNamesLoose(prose, se.alias ? [se.name, se.alias] : [se.name]).length > 0)
     .map((se) => ({ ...se, revealed: se.revealed || matchNames(revealedIn, [se.name]).length > 0 }));
   const keptNames = new Set(kept.map((se) => se.name.toLowerCase()));
@@ -126,6 +139,8 @@ export interface VisitorInput {
   entities: Entity[];
   /** Every entity the turn can resolve against, authored plus discovered. */
   allEntities: Entity[];
+  /** Characters the turn renamed, as they read before. */
+  former?: readonly Entity[];
   location: GameLocation;
   /** Where each tracked character stands after the turn's moves, and its engine state. */
   book: PositionBook;
@@ -144,8 +159,8 @@ export interface VisitorInput {
  * spoken about, and a full name inside dialogue still hits.
  */
 export function selectVisitorAdditions(input: VisitorInput): PositionBook {
-  const { prose, entities, allEntities, location, book, world } = input;
-  const visitorParticipants = findEntityNames(prose, allEntities, { partial: false });
+  const { prose, entities, allEntities, former, location, book, world } = input;
+  const visitorParticipants = castNamesIn(prose, allEntities, former, { partial: false });
   const presentIds = idsAt(location.id, allEntities, positionsIn(book));
   const { scene } = withPlayerAt(world, location.id);
   const nearby = nearbyPlaces(location.id, scene.locations, scene.connections);
@@ -174,7 +189,7 @@ export function splitParticipants(
       .filter(known)
       .map((name) => ({ name, entity: entities.find((e) => sameCharacterName(e.name, name)) })),
     discoverEntity: participants
-      .filter((name) => !known(name) && !suppressed.some((blocked) => sameCharacterName(name, blocked)))
+      .filter((name) => !known(name) && !isNameAmong(name, suppressed))
       .map((name) => ({ name })),
   };
 }

@@ -8,7 +8,7 @@ import { STAT_CODE_SURFACE } from './statCodeSurface';
 import { statCodeOwners } from './statCodeTargets';
 import { entityTraitNames, worldTraitPlaces } from './statCodeTraits';
 import type { OpeningKey } from './drawnOpening';
-import type { Opening, OpeningRequirement, Stat, Trait } from '@/types';
+import type { Opening, OpeningCondition, Stat, Trait } from '@/types';
 
 /** A trait's Opening Condition reads the picked Openings' names on its code card, as the editor reads them. */
 
@@ -17,8 +17,8 @@ const ambush: Opening = { id: 'o1', text: 'Ambush!', kind: 'action', name: 'ambu
 const quiet: Opening = { id: 'o2', text: 'Quiet.', kind: 'action' };
 const key = (openingId: string): OpeningKey => ({ ownerId: null, openingId });
 
-const gated = (name: string, req: OpeningRequirement): Trait =>
-  ({ id: name, name, modifiers: [], requires: [{ all: [req] }] });
+const gated = (name: string, condition: OpeningCondition): Trait =>
+  ({ id: name, name, modifiers: [], requires: [{ all: [condition] }] });
 
 const world: CodeCardWorld = {
   traits: [

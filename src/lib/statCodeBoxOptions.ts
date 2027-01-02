@@ -4,7 +4,7 @@
  * reads a box another way.
  */
 
-import type { CodeSurface } from './codeSurface';
+import { isHeldSurface, type CodeSurface } from './codeSurface';
 import { effectsInTabOrder } from './effectGroupTree';
 import { skillsInTabOrder } from './skillGroupTree';
 import type { CodeCardWorld, CodeWorldLookup } from './codeWorldLookup';
@@ -16,7 +16,7 @@ import { codeDictionaries } from './statCodePlaceholders';
 import { STAT_CODE_SURFACE } from './statCodeSurface';
 import { playStatWorld } from './statLinks';
 import { entityCodeStats, entityTraitNames, worldTraitPlaces } from './statCodeTraits';
-import type { Currency, Dictionary, Effect, EffectGroup, Entity, EntityGroup, GameLocation, Item, Placeholder, Skill, SkillGroup, Stat, Trait, TraitGroup, WorldOption } from '@/types';
+import type { Body, Currency, Dictionary, Effect, EffectGroup, Entity, EntityGroup, GameLocation, Item, Placeholder, Skill, SkillGroup, Slot, Stat, Trait, TraitGroup, WorldOption } from '@/types';
 
 /** The names a run reads and the editor's reader checks, all under their code names. */
 export interface StatCodeNames {
@@ -44,10 +44,15 @@ export interface StatCodeNames {
   effects: { id: string; name: string }[];
   /** The world's Skills under their code names, which `skills` keys. */
   skills: { id: string; name: string }[];
+  /** The world's Bodies and Equipment Slots under the names the author typed, which text in code names. */
+  bodies: { id: string; name: string }[];
+  equipSlots: { id: string; name: string }[];
   /** The World Option names `options` keys, in Options-tab order. */
   optionNames: string[];
   /** The names the world's Openings carry, any owner. Absent ⇒ unchecked. */
   openingNames?: string[];
+  /** No world is open, as in the library: its records and places are unknown rather than none. */
+  offWorld?: true;
 }
 
 /** The world as play reads it, with links read through their Blueprints. */
@@ -68,8 +73,11 @@ export interface StatCodeNameWorld {
   effectGroups?: readonly EffectGroup[];
   skills?: readonly Pick<Skill, 'id' | 'name' | 'groupId' | 'order'>[];
   skillGroups?: readonly SkillGroup[];
+  bodies?: readonly Pick<Body, 'id' | 'name'>[];
+  slots?: readonly Pick<Slot, 'id' | 'name'>[];
   options?: readonly Pick<WorldOption, 'name' | 'type'>[];
   openingNames?: readonly string[];
+  offWorld?: true;
 }
 
 /** `locations` under their code names, standing where a run with no playthrough stands: the starting one, else
@@ -100,8 +108,11 @@ export function statCodeWorldNames(world: StatCodeNameWorld): StatCodeNames {
     currencies: (world.currencies ?? []).map(({ id, name }) => ({ id, name: statCodeName(name, placeholders) })),
     effects: effectsInTabOrder(world.effectGroups, world.effects ?? []).map(({ id, name }) => ({ id, name: statCodeName(name, placeholders) })),
     skills: skillsInTabOrder(world.skillGroups, world.skills ?? []).map(({ id, name }) => ({ id, name: statCodeName(name, placeholders) })),
+    bodies: (world.bodies ?? []).filter((body) => body.name).map(({ id, name }) => ({ id, name })),
+    equipSlots: (world.slots ?? []).filter((slot) => slot.name).map(({ id, name }) => ({ id, name })),
     optionNames: (world.options ?? []).filter((option) => option.type !== 'preset').map((option) => option.name),
     ...(world.openingNames && { openingNames: [...world.openingNames] }),
+    ...(world.offWorld && { offWorld: world.offWorld }),
   };
 }
 
@@ -120,18 +131,32 @@ export interface StatBoxSpec {
   lookup?: CodeWorldLookup;
   /** Absent = stat code's. */
   surface?: CodeSurface;
+  /** The item, Effect or Skill that has the script. */
+  selfEntry?: { id: string; name: string };
 }
+
+/** What `owner`'s names are checked against in such a box: every entity's, or nothing off world. */
+const anyOwnerOptions = (entities: StatCodeNames['entities'], offWorld: true | undefined) =>
+  (offWorld ? {} : { anyOwner: true as const, ownerStatNames: [...new Set(entities.flatMap((entity) => entity.stats ?? []))] });
 
 /** The reader's options for one stat code box under the world's `names`. */
 export const statBoxAnalysisOptions = (
-  { placeholders, traitNames, entities, statNames, places, optionNames, openingNames }: Pick<StatCodeNames, 'placeholders' | 'traitNames' | 'entities' | 'statNames' | 'places'>
-    & Partial<Pick<StatCodeNames, 'optionNames' | 'openingNames'>>,
-  { selfName, owner, lookup, surface = STAT_CODE_SURFACE }: StatBoxSpec = {},
+  { placeholders, traitNames, entities, statNames, places, optionNames, openingNames, items, currencies, effects, skills, bodies, equipSlots, offWorld }: Pick<StatCodeNames, 'placeholders' | 'traitNames' | 'entities' | 'statNames' | 'places'>
+    & Partial<Pick<StatCodeNames, 'optionNames' | 'openingNames' | 'items' | 'currencies' | 'effects' | 'skills' | 'bodies' | 'equipSlots' | 'offWorld'>>,
+  { selfName, selfEntry, owner, lookup, surface = STAT_CODE_SURFACE }: StatBoxSpec = {},
 ): SurfaceAnalysisOptions => ({
   surface,
   placeholders, traits: traitNames, entities, statNames, ...(optionNames && { optionNames }), ...(openingNames && { openingNames }),
-  ...(places && { locations: places.locations.map((location) => location.name) }),
+  // Off world these lists are unknown, so none of their names is offered or checked.
+  ...(!offWorld && {
+    ...(places && { locations: places.locations.map((location) => location.name), locationIds: places.locations.map((location) => location.id) }),
+    ...(items && { items }), ...(currencies && { currencies }), ...(effects && { effects }), ...(skills && { skills }),
+    ...(bodies && { bodies }), ...(equipSlots && { equipSlots }),
+  }),
+  ...(offWorld && { offWorld }),
+  ...(selfEntry && { selfEntry: { ...selfEntry, ...(offWorld && { ownsList: true as const }) } }),
   // A global box's `owner.stats` is empty; an owner given no names leaves them unchecked.
-  ...(!owner ? { ownerStatNames: [] } : owner.statNames ? { ownerStatNames: owner.statNames } : {}),
+  ...(owner ? owner.statNames && { ownerStatNames: owner.statNames }
+    : isHeldSurface(surface.kind) ? anyOwnerOptions(entities, offWorld) : { ownerStatNames: [] }),
   ...(owner && { owner: owner.kind }), ...(selfName && { selfName }), ...(lookup && { lookup }),
 });

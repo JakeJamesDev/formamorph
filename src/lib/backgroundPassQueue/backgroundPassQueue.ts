@@ -1,7 +1,9 @@
+import { refOn, sameCharacter, sameOrLooserCharacter, type CharacterRef, type NameSource, type TurnParticipants } from '@/lib/turnParticipants';
 import type { ChatMessage, RuntimeItem } from '@/types';
+import type { Named } from '@/lib/characterIds';
 import type { TransportRequest } from '@/lib/aiRequest/requestTransport';
 import { applyDiary, applyDigest, parseTurnContent } from '@/lib/turnDigest';
-import { sameCharacterName, sameNameSpelling } from '@/lib/entityMatch';
+import { isNameAmong, sameCharacterName, sameNameSpelling } from '@/lib/entityMatch';
 import { isDiaryDeleted, type TurnTextEdits } from '@/lib/turnTextEdits';
 import { cleanDiscoveredDescription } from '@/lib/runtimeCharacters';
 import { cleanItemDescription, dueItemDescriptions, type DescribeItemTarget } from '@/lib/inventory/describe';
@@ -32,12 +34,18 @@ export interface QueueSnapshot {
   latestTurnFirst?: boolean;
   memoryDigests: boolean;
   describeCharacters: boolean;
+  /** The Item Descriptions prompt has text, so a new item gets a description. */
+  describeItems: boolean;
   /** Character Diaries is on and Staged thinking reads them. */
   characterDiaries: boolean;
   /** The cast: every entity a diary can be written as. */
   entityNames: readonly string[];
   /** Deleted characters, never described again. */
   suppressedNames: readonly string[];
+  /** By turn id, the names a re-rolled turn replaced. That turn gets no description of one. */
+  keptNames?: ReadonlyMap<string, readonly Named[]>;
+  /** Names each stored turn's characters. A character renamed since is nobody new. */
+  participants: TurnParticipants;
   /** The save's runtime items; one with no description is due for one. Absent ⇒ none. */
   runtimeItems?: readonly RuntimeItem[];
   /** A stored turn's participants from its Mention Reading, beside its stored ones. Absent ⇒ none. */
@@ -65,9 +73,11 @@ export interface DiscoverTarget extends TurnTarget {
   locationId?: string;
 }
 
-/** One participant of a stored turn who has no diary entry yet. */
+/** One participant of a stored turn who has no diary entry yet, by the name that turn stored. */
 export interface DiaryTarget extends TurnTarget {
   name: string;
+  /** The character the turn's saved ids give the name, under its current name. */
+  character?: CharacterRef;
 }
 
 /** What the view supplies: the request path, the request builders and the state writers. */
@@ -81,6 +91,10 @@ export interface QueueEnv {
   setHistory(update: (prev: ChatMessage[]) => ChatMessage[]): void;
   /** Adds the described character to the save's discovered entities. */
   addDiscovered(target: DiscoverTarget, description: string): void;
+  /** The history with the ids that the cast of now gives its names. */
+  adoptIds(history: ChatMessage[]): ChatMessage[];
+  /** Whether a turn after `turnId` introduced the character. */
+  isIntroducedAfter(characterId: string, turnId: string): boolean;
   /** Sets the runtime item's description unless it already has one (Q144). */
   describeItem(target: DescribeItemTarget, description: string): void;
   /** The view's session counter, bumped on load and on new game. */
@@ -200,10 +214,20 @@ function narrationOf(history: ChatMessage[], turnId: string): string | undefined
 
 const isKnown = (name: string, names: readonly string[]) => names.some((known) => sameCharacterName(name, known));
 
-/** The assistant turns a pass can read: an id, narration and participants, `readingNames` among them. Oldest first. */
-function participantTurns(history: ChatMessage[], readingNames?: ReadingNames) {
+/** One participant as the queue reads it: the name its turn has for it, and who that is now. */
+interface Participant {
+  name: string;
+  character: CharacterRef;
+  /** The name can be a new character. */
+  isNew: boolean;
+}
+
+/** The assistant turns a pass can read: an id, narration and participants, `readingNames` among them. Oldest first.
+ *  `participants` keeps a renamed participant from counting again under the current name its reading gives, and leaves
+ *  out a deleted one. */
+function participantTurns(history: ChatMessage[], participants: TurnParticipants, readingNames?: ReadingNames) {
   const turns: Array<{
-    turnId: string; narration: string; names: string[]; diaries: Record<string, string> | undefined; locationId?: string;
+    turnId: string; narration: string; names: Participant[]; diaries: Record<string, string> | undefined; locationId?: string;
     spellings?: ReadonlyMap<string, string>;
   }> = [];
   const prior: StoredTurn[] = [];
@@ -221,10 +245,21 @@ function participantTurns(history: ChatMessage[], readingNames?: ReadingNames) {
       const pooled = spellings?.get(name);
       return pooled !== undefined && sameNameSpelling(name, pooled) ? pooled : name;
     };
-    const stored = [...new Set((turn.entities ?? []).map(pooledAs))];
-    const added = readingNames?.(turn.turnId, narration, prior, turn.hiddenEntityIds).filter((name) => !stored.some((s) => sameCharacterName(s, name))) ?? [];
+    /** `name`, or nobody for a deleted character. A pooled spelling is whoever a spelling under it is. */
+    const participant = (name: string, from?: NameSource, spelled: readonly string[] = []): Participant[] => {
+      const isTold = (form: string) => participants.idOf(form, turn.turnId, from) !== undefined || participants.isDeleted(form, turn.turnId, from);
+      const told = [name, ...spelled].find(isTold) ?? name;
+      if (participants.isDeleted(told, turn.turnId, from)) return [];
+      return [{ name, character: refOn(participants, told, turn.turnId, from), isNew: participants.isNew(told, turn.turnId, from) }];
+    };
+    const entities = turn.entities ?? [];
+    const stored = [...new Set(entities.map(pooledAs))]
+      .flatMap((name) => participant(name, undefined, entities.filter((form) => form !== name && pooledAs(form) === name)));
+    const isStored = ({ character }: Participant) => stored.some((held) => sameOrLooserCharacter(held.character, character));
+    const added = (readingNames?.(turn.turnId, narration, prior, turn.hiddenEntityIds) ?? [])
+      .flatMap((name) => participant(name, 'mentions')).filter((one) => !isStored(one));
     prior.push({ turnId: turn.turnId, narration });
-    const names = added.length ? [...stored, ...added] : stored;
+    const names = [...stored, ...added];
     if (!names.length) continue;
     turns.push({ turnId: turn.turnId, narration, names, diaries: turn.diaries, locationId: turn.locationId, spellings });
   }
@@ -233,13 +268,19 @@ function participantTurns(history: ChatMessage[], readingNames?: ReadingNames) {
 
 /** Every (turn, name) pair a name no entity backs makes due for a description, oldest turn first. A pooled name
  *  is backed when any spelling pooled under it is (Q73). */
-export function dueDiscoveries(history: ChatMessage[], knownNames: readonly string[], readingNames?: ReadingNames): DiscoverTarget[] {
+export function dueDiscoveries(
+  history: ChatMessage[], knownNames: readonly string[], participants: TurnParticipants, readingNames?: ReadingNames,
+  suppressedAt: (turnId: string) => readonly string[] = () => [],
+): DiscoverTarget[] {
   const due: DiscoverTarget[] = [];
-  for (const turn of participantTurns(history, readingNames)) {
-    const pooledKnown = (name: string) => [...(turn.spellings ?? [])]
-      .some(([spelling, pooled]) => pooled === name && sameNameSpelling(spelling, pooled) && isKnown(spelling, knownNames));
-    for (const name of turn.names) {
-      if (name.trim() && !isKnown(name, knownNames) && !pooledKnown(name)) {
+  for (const turn of participantTurns(history, participants, readingNames)) {
+    const spellingsOf = (name: string) => [...(turn.spellings ?? [])]
+      .flatMap(([spelling, pooled]) => (pooled === name && sameNameSpelling(spelling, pooled) ? [spelling] : []));
+    const forms = (name: string) => [name, ...spellingsOf(name)];
+    const isBacked = (name: string, names: readonly string[]) => forms(name).some((form) => isKnown(form, names));
+    const isSuppressed = (name: string) => forms(name).some((form) => isNameAmong(form, suppressedAt(turn.turnId)));
+    for (const { name, isNew } of turn.names) {
+      if (isNew && name.trim() && !isBacked(name, knownNames) && !isSuppressed(name)) {
         due.push({ turnId: turn.turnId, name, narration: turn.narration, locationId: turn.locationId });
       }
     }
@@ -248,11 +289,16 @@ export function dueDiscoveries(history: ChatMessage[], knownNames: readonly stri
 }
 
 /** Every (turn, name) pair still missing a diary entry the player didn't delete, oldest turn first. */
-export function dueDiaries(history: ChatMessage[], readingNames?: ReadingNames, textEdits?: TurnTextEdits): DiaryTarget[] {
+export function dueDiaries(
+  history: ChatMessage[], participants: TurnParticipants, readingNames?: ReadingNames, textEdits?: TurnTextEdits,
+): DiaryTarget[] {
   const due: DiaryTarget[] = [];
-  for (const turn of participantTurns(history, readingNames)) {
-    for (const name of turn.names) {
-      if (turn.diaries?.[name] === undefined && !isDiaryDeleted(textEdits, turn.turnId, name)) due.push({ turnId: turn.turnId, name, narration: turn.narration });
+  for (const { turnId, narration, names, diaries } of participantTurns(history, participants, readingNames)) {
+    const written = Object.keys(diaries ?? {}).map((name) => refOn(participants, name, turnId));
+    for (const { name, character } of names) {
+      if (written.some((one) => sameCharacter(one, character)) || isDiaryDeleted(textEdits, turnId, character, participants)) continue;
+      written.push(character);
+      due.push({ turnId, name, narration, ...(character.id !== undefined && { character }) });
     }
   }
   return due;
@@ -262,8 +308,9 @@ export function dueDiaries(history: ChatMessage[], readingNames?: ReadingNames, 
 function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
   const items: DueItem[] = [];
   if (snapshot.describeCharacters) {
-    const known = [...snapshot.entityNames, ...snapshot.suppressedNames];
-    for (const target of dueDiscoveries(snapshot.history, known, snapshot.readingNames)) {
+    const { history, entityNames, participants, readingNames, suppressedNames, keptNames } = snapshot;
+    const suppressedAt = (turnId: string) => [...suppressedNames, ...(keptNames?.get(turnId) ?? []).map(({ name }) => name)];
+    for (const target of dueDiscoveries(history, entityNames, participants, readingNames, suppressedAt)) {
       items.push({
         kind: 'discover',
         key: `discover:${target.turnId}:${target.name}`,
@@ -283,7 +330,7 @@ function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
       });
     }
   }
-  for (const target of dueItemDescriptions(snapshot.history, snapshot.runtimeItems ?? [])) {
+  for (const target of snapshot.describeItems ? dueItemDescriptions(snapshot.history, snapshot.runtimeItems ?? []) : []) {
     items.push({
       kind: 'describeItem',
       key: `describeItem:${target.runtimeItemId}`,
@@ -319,10 +366,11 @@ function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
     });
   }
   if (snapshot.characterDiaries) {
-    for (const target of dueDiaries(snapshot.history, snapshot.readingNames, snapshot.textEdits)) {
+    for (const target of dueDiaries(snapshot.history, snapshot.participants, snapshot.readingNames, snapshot.textEdits)) {
       // A new name waits until its entity shows in a snapshot, so the request reads the description. A name
       // no entity backs and no discover is coming for never gets one.
-      if (!isKnown(target.name, snapshot.entityNames)) continue;
+      const { name, id } = target.character ?? { name: snapshot.participants.nameNow(target.name, target.turnId) };
+      if (!isKnown(name, snapshot.entityNames)) continue;
       items.push({
         kind: 'diary',
         key: `diary:${target.turnId}:${target.name}`,
@@ -334,7 +382,10 @@ function dueItems(snapshot: QueueSnapshot, env: QueueEnv): DueItem[] {
           return {
             request: env.diaryRequest(input.target),
             // An empty entry is stored too, so the participant is not asked again.
-            apply: (reply, write) => storeOnTurn(write, (prev) => applyDiary(prev, target.turnId, target.name, input.scrub(reply))),
+            apply: (reply, write) => {
+              const saved = id !== undefined && env.isIntroducedAfter(id, target.turnId) ? undefined : id;
+              return storeOnTurn(write, (prev) => applyDiary(prev, target.turnId, saved === undefined ? target.name : name, input.scrub(reply), saved));
+            },
           };
         },
       });
@@ -419,7 +470,11 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
         else if (!snapshot || !isCurrent(snapshot.history)) outcome = 'dropped';
         else {
           const write: PassWriter = {
-            history: writeHistory, discovered: env.addDiscovered,
+            history: writeHistory,
+            discovered: (target, description) => {
+              env.addDiscovered(target, description);
+              writeHistory((prev) => env.adoptIds(prev));
+            },
             itemDescribed: env.describeItem, isCurrent,
           };
           outcome = prepared.apply((reply ?? '').trim(), write) ? 'applied' : 'setAside';

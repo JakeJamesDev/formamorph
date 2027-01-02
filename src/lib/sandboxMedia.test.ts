@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LayeredMediaEntry, MediaList, StatRequirement, Trait } from '@/types';
+import type { LayeredMediaEntry, MediaList, StatCondition, Trait } from '@/types';
 import type { GateInput } from './traitGates';
 import { sandboxMediaOf } from './sandboxMedia';
 
@@ -16,7 +16,7 @@ const gateAt = (health: number): GateInput => ({
   stats: { global: {}, owners: { mira: { health: { name: 'Health', value: health, min: 0, max: 100 } } } },
   entities: [{ id: 'mira', name: 'Mira' }], persona: { source: 'none' },
 });
-const low: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
+const low: StatCondition = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
 
 const mediaAt = (health: number) => sandboxMediaOf({
   list, overrides: { music: 'm-rain' },

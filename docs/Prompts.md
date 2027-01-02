@@ -19,7 +19,9 @@ The built-in presets are read-only. To change a prompt, make your own preset fir
 3. Type a name in the **New Preset** dialog.
 4. Select **Save**.
 
-The new preset is a copy of the preset that was active. It is now the active preset. To copy a preset in one step, select the **Duplicate** button next to the **Preset** list. A read-only notice has **Duplicate & Edit** for the same step. The copy is named "*preset name* (copy)".
+The new preset starts from **Default**, whichever preset was active. It is now the active preset.
+
+To copy a preset in one step, select the **Duplicate** button next to the **Preset** list. A read-only notice has **Duplicate & Edit** for the same step. The copy is named "*preset name* (copy)". It keeps everything in the original, including each prompt's **Endpoint**. A copy of a downloaded preset gets no updates from Community Creations.
 
 ## How to Edit a Prompt
 <!-- keywords: change, rewrite, customize, system, instructions, tweak, modify, writing style, tone, longer responses, ai behavior, rules, restore shipped text, preview result, second person, narrator personality -->
@@ -122,7 +124,7 @@ The icon buttons next to the **Preset** list manage your presets. Hover an icon 
 | **Import** | Adds a preset from a share code or a `.json` file. See [How to Share a Prompt Preset](#how-to-share-a-prompt-preset). |
 | **Export** | Opens the share code and the `.json` download. Built-in presets have it too. |
 | **Publish** | Lists your preset in Community Creations. Shows while you are logged in. |
-| **Reset** | Sets every prompt in your preset back to its shipped text |
+| **Reset** | Sets every prompt in your preset back to its shipped text, and every option and **Endpoint** back to its default |
 | **Delete** | Removes your preset |
 
 **Reset** and **Delete** ask you to confirm. Neither can be undone.
@@ -144,7 +146,17 @@ A share code and a `.json` file hold the same preset:
 
 A shared preset never holds a prompt's **Endpoint**. Endpoint presets exist only on your device.
 
-The **Import Preset** dialog shows warnings before you import. A preset with a Script Tool warns you, because a script runs code when the AI calls it. Clear the tuning checkbox to import the prompt text only. When you already have a preset with that name, a checkbox offers to overwrite it. Without it, the import adds a separate copy.
+A preset from an older version of Formamorph can lack the [**Reply Format**](Prompt-Chips#the-reply-format-chip), [**Item Effects**, **Skill Effects**](Prompt-Chips#the-item-effects-and-skill-effects-chips) and [**Equipment Slots**](Prompt-Chips#the-equipment-slots-chip) chips, and the [chips of the narration messages](Prompt-Chips#the-narration-message-chips). The import adds them at the end of the prompts and messages that use them. It also adds the **Item Descriptions** prompt, with a copy of the preset's **Inventory Updates** options. A version of Formamorph without these chips can't import a preset you export.
+
+The **Import Preset** dialog shows warnings before you import. A preset with a Script Tool warns you, because a script runs code when the AI calls it. When you already have a preset with that name, a checkbox offers to overwrite it. Without it, the import adds a separate copy.
+
+The tuning checkbox shows when the file has tuning, or when you overwrite a preset. It starts checked.
+
+| Import | Checked | Unchecked |
+|---|---|---|
+| New preset | Uses the file's tuning | Uses the default tuning |
+| Overwrite, file with tuning | Replaces the preset's tuning | Keeps the preset's tuning |
+| Overwrite, file without tuning | Resets the preset's tuning to the defaults | Keeps the preset's tuning |
 
 ### The Overview
 
@@ -163,6 +175,8 @@ The **Import Preset** dialog shows warnings before you import. A preset with a S
 
 The list on the left groups the prompts by the job they do. A prompt shows only while its feature is on. When you turn a feature off, its prompt is not in the list, and the app sends nothing for it.
 
+The prompts behind the World Editor's ✨ description and summary buttons are not in this list. You open them from the arrow beside each button. They belong to the same preset, so an exported preset holds them too. See [How to Change What a Button Writes](World-Editor-Entities#how-to-change-what-a-button-writes).
+
 | Prompt | Group | What it does in a turn | Shows while |
 |---|---|---|---|
 | **Narration** | Story | Writes the story text you read each turn | Always |
@@ -175,11 +189,12 @@ The list on the left groups the prompts by the job they do. A prompt shows only 
 | **Player Move: Action** | Movement | Decides before narration if your action takes you to a new location. Sent only with **Move Automatically** on. | **Location Change** is on |
 | **Player Move: Check** | Movement | Asks, after narration, if the narration took you out of your location. If the answer is no, **Player Move: Narration** isn't sent. If you clear this prompt, **Player Move: Narration** goes out without the question. | **Location Change** is on |
 | **Player Move: Narration** | Movement | Decides after narration if the narration ends with you in a new location. With **Move Automatically** on, it runs when your action went nowhere, and the move applies at once. Otherwise it offers the move. When the narration ends somewhere it can't move you to, it answers **Elsewhere**, and you stay where you are. It isn't sent when **Player Move: Check** says no. | **Location Change** is on |
-| **Entity Move** | Movement | Decides, for each entity that follows you and each one here that's free to leave, whether it comes along, keeps following, waits, parts ways, or goes to a nearby place alone. A wait lasts about an hour, to the end of this part of the day, or to the end of the next. One request covers all of them. The game adds the time and each entity's list of answers after the User Message. | **Location Change** and **Entity Movement** are on |
+| **Entity Move** | Movement | Decides, for each entity that follows you and each one here that's free to leave, whether it comes along, keeps following, waits, parts ways, or goes to a nearby place alone. A wait lasts about an hour, to the end of this part of the day, or to the end of the next. One request covers all of them. The **Reply Format** chip in its User Message holds the time and each entity's list of answers. | **Location Change** and **Entity Movement** are on |
 | **Stat Pick** | Trackers | Names the stats the turn changed, after narration. If it names none, **Stat Updates** isn't sent. Skipped when the **Stat Updates** endpoint can't reply in JSON. | **Stat Updates** is on, and the world has no custom **Stat Updates** prompt |
 | **Stat Updates** | Trackers | Reads the turn after narration and records which stats changed | **Stat Updates** is on |
 | **Item Pick** | Trackers | Names the items and money the turn changed, after narration. If it names none, **Inventory Updates** isn't sent. Skipped when the **Inventory Updates** endpoint can't reply in JSON. | Always |
 | **Inventory Updates** | Trackers | Reads the turn after narration and records who gained, lost, moved, equipped, used or found an item | Always |
+| **Item Descriptions** | Trackers | Writes a one-sentence description for each new item the story adds. If you clear this prompt, it isn't sent, and new items have no description. | Always |
 | **Skill Updates** | Trackers | Finds the Skills the story used, so their costs and changes happen. Sent only when the player or an entity present has a Skill that can be used. | Always |
 | **Clock** | Trackers | Measures how much story time the turn took. Runs after narration. | **Measured Clock** is on |
 | **Opening** | Trackers | Reads the opening scene once, at the start, to set the time of day | **Measured Clock** is on |
@@ -199,13 +214,15 @@ Select a prompt to open its **Anatomy**. The rows under the prompt open its othe
 |---|---|---|
 | **Anatomy** | The request this prompt sends, built from your current settings | Every prompt |
 | **System Prompt** | The instructions the AI reads first | Every prompt |
-| **User Message** | The message that asks for the reply, such as your action | **Narration** with **Thinking** set to **Native**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Skill Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Opening**, **Summaries**, **Director**, **Discover Entity**, **Scene Tags** |
-| **Messages** | Extra lines in the narration history | **Narration**, while one of its messages is live |
+| **User Message** | The message that asks for the reply, such as your action | **Narration**, **Choices**, **Stat Pick**, **Stat Updates**, **Item Pick**, **Inventory Updates**, **Item Descriptions**, **Skill Updates**, **Player Move: Action**, **Player Move: Check**, **Player Move: Narration**, **Entity Move**, **Clock**, **Weather**, **Opening**, **Summaries**, **Diary**, **Planning**, **Director**, **Character**, **Storyboard**, **Discover Entity**, **Scene Tags** |
+| **Messages** | The lines the app adds around your action and the story so far | **Narration** |
 | **Options** | Per-prompt settings | Every prompt |
 
 The **View full screen** button opens the whole panel, with the list, in a large window.
 
 ### Anatomy
+<!-- keywords: request map, what gets sent, see the whole request, chips and preview tabs -->
+<!-- route: settingsPromptSurfaces.anatomy -->
 
 **Anatomy** shows the Request Anatomy: a labeled map of every message in the request this prompt sends. It uses your live settings. In a game, it uses that game's values. Outside a game, it uses sample values.
 
@@ -214,39 +231,59 @@ The **View full screen** button opens the whole panel, with the list, in a large
 | **Chips** | Your template, with each value as its chip. Dashed chips are parts the app fills in. Select one to open the prompt that writes it. |
 | **Preview** | The full text of the request. The highlighted parts are text you typed. Select one to open the editor you typed it in. |
 
+Some prompts also send the JSON that the reply must match. **JSON Reply Shape** shows it after the messages. It is a setting of the request, not a message, and you can't edit it. Prompts that send no JSON show no block.
+
 On a wide screen, a button shows **Chips** and **Preview** side by side. When your settings never send this request, **Anatomy** says so and shows nothing.
 
 ### System Prompt
+<!-- keywords: main instructions, what the ai reads first, edit the prompt text -->
+<!-- route: settingsPromptSurfaces.system -->
 
 The **System Prompt** is the main text of the prompt. It tells the AI its job and holds the chips for the world, the scene and the story so far. Edit it in [the chip editor](Prompt-Chips#the-chip-editor).
 
 ### User Message
+<!-- keywords: last message, my action in the prompt, user message in planning mode -->
+<!-- route: settingsPromptSurfaces.user -->
 
-The **User Message** is the last message of the request. It usually holds your action or the narration, and the task for this reply. **Narration** has it only while **Thinking** is **Native**. In the other thinking modes, the app writes that message itself.
+The **User Message** is the last message of the request. It usually holds your action or the narration, and the task for this reply. **Narration** sends its User Message in every **Thinking** mode.
+
+**Planning**, **Character**, **Storyboard** and **Diary** hold the story so far in chips, such as **Last Narration** and **Intentions**. A chip with nothing to send leaves out its label too. See [The Planning and Diary Chips](Prompt-Chips#the-planning-and-diary-chips).
 
 ### Messages
+<!-- keywords: recap message, skills message, inline plan, turn plan message, since last turn message, effects message, stop sending the plan -->
+<!-- route: settingsPromptSurfaces.messages -->
 
-**Messages** holds the extra lines that **Narration** puts in its history. Each field shows when the app sends it, and has its own **Reset**.
+**Messages** holds the lines that **Narration** adds around your action and the story so far. Each field shows when the app sends it, and has its own **Reset**. Clear a field to remove its text from the request.
 
 | Message | Sent when |
 |---|---|
 | **Recap Message** | **Memory Summaries** has condensed older turns. It asks for the story so far, and the summaries answer it. |
 | **Now Message** | At the end of the recap. It says where things stand now. |
 | **Recall Message** | **Scene Recall** brings back an old turn. It marks the scene as the past. |
-| **Direction Message** | Your action has text in `[square brackets]`, while **Thinking** is **Native**. It tells the AI the brackets are your direction as the author. |
-| **Effects Message** | Your persona is under an Effect, while **Thinking** is **Native**. It comes before one line for each Effect, with its name, time left, and what it does. |
+| **Direction Message** | Your action has text in `[square brackets]`. It tells the AI the brackets are your direction as the author. |
+| **Since Last Turn Message** | **Since Last Turn** lists an action for the AI. Its **Listed Actions** chip holds one line for each action. |
+| **Effects Message** | Your persona is under an Effect. Its **Held Effects** chip holds one line for each Effect, with its name, time left, and what it does. |
+| **Skills Message** | You or an entity here has a Skill. Its **Skills** chip holds each Skill with this turn's result. |
+| **Inline Plan Message** | **Thinking** is **Inline**. It asks the AI to plan before it writes. |
+| **Turn Plan Message** | **Thinking** is **Planning** or **Staged**, and the turn has a plan. Its **Turn Plan** chip holds the plan. |
 
-A field shows only while its feature can send it.
+- **A plan message shows only in the thinking modes that send it.** Its text stays when you change the mode.
+- **Every other message goes out in every thinking mode,** when it has data.
+- **Without the Skills Message, the AI makes up how a Skill turns out.** You can also move the **Skills** or **Turn Plan** chip to the User Message and clear its field here.
 
 ### Options
+<!-- keywords: prompt temperature, max output of one prompt, reset prompt options -->
+<!-- route: settingsPromptSurfaces.options -->
 
 **Options** holds the settings of one prompt. On a built-in preset they are read-only.
+
+To set them back, select **Reset** at the bottom right, then confirm. It changes the options on screen for this prompt, **Endpoint** included. The button stays off while each option has its default.
 
 | Option | What it does | Shows on |
 |---|---|---|
 | **Endpoint** | Sends this prompt to an endpoint preset. **Use Active Endpoint** follows the **Endpoints** tab. See [How to Route a Prompt to Another Endpoint](#how-to-route-a-prompt-to-another-endpoint). | Every prompt but **Stat Pick**, which goes where **Stat Updates** goes, and **Item Pick**, which goes where **Inventory Updates** goes |
 | **Include Attachments** | Sends the images attached to your action with this prompt. On for **Narration** only, by default. | Prompts that send your action, while **Image Attachments** is on |
-| **Max Output** | Caps the answer length of this prompt. Off shows **Auto** and the shipped cap. It does not cap reasoning. | **Planning**, **Director**, **Character**, **Storyboard**, **Choices**, **Discover Entity**, **Summaries**, **Diary**, **Scene Tags**, **Inventory Updates** |
+| **Max Output** | Caps the answer length of this prompt. Off shows **Auto** and the shipped cap. It does not cap reasoning. | **Planning**, **Director**, **Character**, **Storyboard**, **Choices**, **Discover Entity**, **Summaries**, **Diary**, **Scene Tags**, **Inventory Updates**, **Item Descriptions** |
 | **Verbatim Turns** | Sets how many recent turns go word for word. Older turns go as summaries. | **Narration**, **Planning**, **Choices**, **Stat Updates**, **Player Move: Action**, **Summaries**, while **Memory Summaries** is on |
 | **Native Reasoning** | Sets whether this prompt reasons, and how hard. Clear the checkbox and the prompt does no reasoning. **Global** follows **Native Reasoning** in Settings → **Output**. **Model Default** sends no hint. Where no **Reasoning Budget** slider shows, a readout gives the prompt's Thinking Room, such as "Low · 1,024 tok". | Endpoints whose model reasons. Not on **Narration** with **Thinking** set to **Inline**. |
 | **Reasoning Budget** | Sets the reasoning tokens as a percent of the endpoint's **Max Output Tokens**. The answer keeps its full length. | Endpoints that take a token budget, such as the desktop engine and llama.cpp |
@@ -260,6 +297,8 @@ A field shows only while its feature can send it.
 <!-- route: worldPrompts -->
 
 A world can bring its own **Narration**, **Choices** or **Stats** prompt. An author writes them under **Custom Prompts** in the World Editor's **Overview** tab. See [World Editor Overview](World-Editor-Overview). A world prompt takes the place of your preset's prompt for that pass.
+
+> ⚠️ **A world's own Stats prompt needs the Item Effects and Skill Effects chips.** Without them, the AI can count the same stat change twice. See [The Item Effects and Skill Effects Chips](Prompt-Chips#the-item-effects-and-skill-effects-chips).
 
 Select such a world on the main menu, and a notice under its details names its custom prompts, such as "This world uses a custom narration prompt." Select **View** on the notice to open **Custom Prompts**.
 

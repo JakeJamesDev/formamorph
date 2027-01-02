@@ -6,7 +6,7 @@ import { setTurnChromeEnterMsForTests, TURN_CHROME_ENTER_MS } from '@/lib/turnCh
 import { parseTurnContent } from '@/lib/turnDigest';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { harbor, setupTurnActions as setup, type Sent } from '@/test/turnActionsFixture';
-import type { Entity, PlayerStat, Script, Skill } from '@/types';
+import type { AmountScale, Effect, Entity, PlayerStat, Script, Skill } from '@/types';
 
 /** A Skill the story uses, through a whole turn: from the request to the store, and again on a stat re-roll. */
 
@@ -26,8 +26,8 @@ const person = (id: string, name: string, stats: PlayerStat[], over: Partial<Ent
   ({ id, name, locations: ['harbor'], stats, ...over }) as unknown as Entity;
 const USED = '{"uses":[{"skill":"Ines/Mend","targets":["Bram"]}]}';
 
-const game = (reply = USED, scripts: Script[] = [], skill = mend) => {
-  const ines = [statOf('mana', 'Mana', 6)];
+const game = (reply = USED, scripts: Script[] = [], skill = mend, more: PlayerStat[] = []) => {
+  const ines = [statOf('mana', 'Mana', 6), ...more];
   const bram = [statOf('health', 'Health', 4)];
   const t = setup({
     skills: [skill], scripts, entities: [person('ines', 'Ines', ines, { skills: ['mend'] }), person('bram', 'Bram', bram)],
@@ -42,7 +42,7 @@ const game = (reply = USED, scripts: Script[] = [], skill = mend) => {
   t.playStore.set('gameStates', [buildStateSnapshot(t.playStore.snapshot(), { timestamp: 'played', gameplayText: '', currentPage: 1 })]);
   const valueOf = (id: string, statId: string) => t.playStore.get('entityStats')[id]?.find((s) => s.id === statId)?.value;
   const turn = () => parseTurnContent(t.playStore.get('fullMessageHistory').at(-1)?.content ?? '');
-  return { ...t, turn, readings: () => [valueOf('ines', 'mana'), valueOf('bram', 'health')] };
+  return { ...t, turn, valueOf, readings: () => [valueOf('ines', 'mana'), valueOf('bram', 'health')] };
 };
 type Game = ReturnType<typeof game>;
 const systemsOf = (sent: Sent[], kind: string) => sent.filter((request) => request.kind === kind)
@@ -66,11 +66,11 @@ const own = () => [wide('health', 'Health', 45), wide('focus', 'Focus', 55)];
 
 /** `caster` throws an Ember Dart at `target`, and the stat pass answers `reply`. Wren is the player's persona when
  *  `played`, so those stats are the player's own. */
-const attack = (target: string, reply: string, { caster = 'Wren', played = false } = {}) => {
+const attack = (target: string, reply: string, { caster = 'Wren', played = false, skill = ember, effects = [] as Effect[] } = {}) => {
   const cast = ['Wren', 'Bram', 'Odette'].map((name) =>
     person(name.toLowerCase(), name, own(), { ...(name === caster && { skills: ['ember'] }), ...(name === 'Wren' && { persona: played }) }));
   const t = setup({
-    skills: [ember], entities: cast,
+    skills: [skill], effects, entities: cast,
     reply: {
       skillUses: () => sseResponse(sseReply(`{"uses":[{"skill":"${caster}/Ember Dart","targets":["${target}"]}]}`)),
       narration: () => sseResponse(sseReply(`A dart of fire leaves ${caster} and catches ${target}, as Bram and Odette watch.`)),
@@ -108,6 +108,37 @@ describe('a stat pass that repeats a Skill\'s change', () => {
     await t.actions.send('I wait.');
     expect(t.read('wren')).toEqual([25, 50]);
     expect(t.turn()?.statAsks).toEqual([{ ownerId: 'wren', id: 'focus', value: -5, max: 0 }]);
+  });
+});
+
+describe('a stat pass that adds to a blocked hit', () => {
+  const burnt: Effect = {
+    id: 'burnt', name: 'Burnt', description: '', duration: { kind: 'instant' }, modifiers: [{ id: 'm', kind: 'stat', statId: 'health', facet: 'value', amount: -20 }],
+  };
+  // The target's Health of 45 stands in for armor: at 0.5 a point it stops all of the 20.
+  const scale: AmountScale = { direction: 'lower', terms: [{ id: 't', of: 'target', statId: 'health', part: 'value', multiplier: -0.5 }] };
+  const row: Skill['rows'][number] = { id: 'r', kind: 'stat', statId: 'health', facet: 'value', amount: 20, scale };
+  const blocked: Skill = { ...ember, rows: [row] };
+  const weak: Skill = { ...ember, rows: [{ id: 'r', kind: 'effect', effectId: 'burnt', power: 1, scale: { terms: scale.terms } }] };
+
+  it.each([['a stat change', blocked], ['an Effect', weak]])('lands no wound on the target of %s that came out at 0, live and on a re-roll', async (_what, skill) => {
+    const t = attack('Bram', saved([-15, -5], [-12, 0]), { skill, effects: [burnt] });
+    // Bram's Focus and Odette's Health are no result of the dart, so both changes land.
+    const once = () => expect([t.read('bram'), t.read('odette')]).toEqual([[45, 50], [33, 55]]);
+    await t.actions.send('I wait.');
+    once();
+    t.actions.handleRegenerateStats();
+    await settled(t);
+    once();
+  });
+
+  it('lands no wound on the player, live and on a re-roll', async () => {
+    const t = attack('Wren', '{"Player Character": {"Health": -15, "Focus": 0}}', { caster: 'Bram', played: true, skill: blocked });
+    await t.actions.send('I wait.');
+    expect(t.read('wren')).toEqual([45, 55]);
+    t.actions.handleRegenerateStats();
+    await settled(t);
+    expect(t.read('wren')).toEqual([45, 55]);
   });
 });
 
@@ -187,5 +218,52 @@ describe('a Skill the story uses', () => {
     await t.actions.send('I wait.');
     expect(t.sent.some(({ kind }) => kind === 'skillUses')).toBe(false);
     expect(systemsOf(t.sent, 'stats')[0]).not.toContain('Ines/Mend');
+  });
+});
+
+describe('a Skill whose change reads a stat', () => {
+  /** Restores half the user's Nerve in Health, over a base of 1. Nerve is on only while Calm is 5 or more. */
+  const inspire: Skill = {
+    ...mend,
+    rows: [{
+      id: 'r', kind: 'stat', statId: 'health', facet: 'value', amount: 1,
+      scale: { direction: 'raise', terms: [{ id: 't', of: 'user', statId: 'nerve', part: 'value', multiplier: 0.5 }] },
+    }],
+  };
+  const READS: Script = { id: 'read', timing: 'after', code: 'turn.choices.push(`Health ${entities.Bram.stats.Health.value}`);' };
+  const calmGame = (calm: number, scripts: Script[], skill = inspire) => {
+    const nerve: PlayerStat = { ...statOf('nerve', 'Nerve', 4), enabledWhen: [{ all: [{ kind: 'stat', id: 'calm', operator: '>=', value: 5, unit: 'raw' }] }] };
+    return game(USED, scripts, skill, [nerve, statOf('calm', 'Calm', calm)]);
+  };
+
+  it.each([
+    ['off', 9, 0, 7],
+    ['on', 0, 9, 5],
+  ])('changes as much on a stat re-roll and a choices rerun, by the switches the turn was sent with, when the narration turns the stat %s', async (_way, calm, then, healed) => {
+    const t = calmGame(calm, [{ id: 's', timing: 'output', code: `entities.Ines.stats.Calm.value = ${then};` }, READS]);
+    await t.actions.send('I wait.');
+    // The script did move the gate before the use landed.
+    expect(t.valueOf('ines', 'calm')).toBe(then);
+    expect(t.valueOf('bram', 'health')).toBe(healed);
+    t.actions.handleRegenerateStats();
+    await settled(t);
+    expect(t.sent.filter(({ kind }) => kind === 'stats')).toHaveLength(2);
+    expect(t.valueOf('bram', 'health')).toBe(healed);
+    // A choices rerun works the use out again over the saved turn, for the scripts that read it.
+    t.actions.handleRegenerateChoices();
+    await vi.waitFor(() => expect(t.playStore.get('choices')).toContain(`Health ${healed}`));
+  });
+
+  it('sends the stat request a plain Skill sends, live and on a re-roll', async () => {
+    const statBodies = async (skill: Skill) => {
+      const t = calmGame(9, [], skill);
+      await t.actions.send('I wait.');
+      t.actions.handleRegenerateStats();
+      await settled(t);
+      return t.sent.filter(({ kind }) => kind === 'stats').map(({ body }) => body);
+    };
+    const [scaled, plain] = [await statBodies(inspire), await statBodies(mend)];
+    expect(scaled).toHaveLength(2);
+    expect(scaled).toEqual(plain);
   });
 });

@@ -19,12 +19,12 @@ export function signatureText({ kind, path, type }: CodeCardSignature): string {
 }
 
 /** What a screen reader hears when a card opens: the signature, the badge, the description and World Details. */
-export function cardAnnouncement({ signature, access, description, rows = [], allowedValues }: CodeCard): string {
+export function cardAnnouncement({ signature, access, description, recordDescription, rows = [], allowedValues }: CodeCard): string {
   const values = allowedValues?.values.map(({ text, weight }) => (
     weight === undefined ? text : i18n.t(($) => $.game.promptEditor.codeCard.valueWeight, { text, weight })
   )) ?? [];
   const parts = [
-    `${scopedKind(signature)} ${signatureText(signature)}`, access ? accessLabel(access) : '', description ?? '',
+    `${scopedKind(signature)} ${signatureText(signature)}`, access ? accessLabel(access) : '', description ?? '', recordDescription ?? '',
     ...rows.map((row) => i18n.t(($) => $.game.promptEditor.codeCard.rowAnnouncement, { label: row.label, value: formatList(row.value.split('\n'), 'unit') })),
     values.length ? allowedValuesAnnouncement(formatList(values, 'unit'), allowedValues?.more ?? 0) : '',
   ];
@@ -83,10 +83,11 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
   }
   root.append(signature);
 
-  if (card.description) {
+  for (const text of [card.description, card.recordDescription]) {
+    if (!text) continue;
     // Three lines at most (Q6). Clamped inside the padding, so no part of a fourth line shows.
     const description = element('section', 'px-2.5 py-1.5 text-muted-foreground');
-    description.append(element('p', 'line-clamp-3', card.description));
+    description.append(element('p', 'line-clamp-3', text));
     root.append(description);
   }
 
@@ -94,7 +95,7 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
     const rows = element('dl', 'grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 px-2.5 py-1.5');
     rows.setAttribute('aria-label', i18n.t(($) => $.game.promptEditor.codeCard.worldDetails));
     for (const row of card.rows) {
-      // A multi-line value, such as one Requirement Row per line, keeps its lines.
+      // A multi-line value, such as one Requirement per line, keeps its lines.
       rows.append(element('dt', 'text-muted-foreground', row.label), element('dd', 'min-w-0 whitespace-pre-line break-words text-popover-foreground', row.value));
     }
     root.append(rows);

@@ -24,13 +24,23 @@ The editor has **Undo** and **Redo** buttons. **Edit full screen** opens the edi
 | **Dictionary**, **Length Guidance**, **Markdown Guidance** | **Narration** |
 | **Language** | **Narration** and **Choices**. It carries the **AI Language** setting, and sends nothing for English. |
 | **Active Character Guidance** | **Director** |
-| **Character** | **Character**, and the User Message of **Discover Entity** |
+| **Character** | **Character**, and the User Message of **Character**, **Diary** and **Discover Entity** |
 | **Player Action** | User Messages that send your action |
 | **Narration** | User Messages that send the turn's narration |
 | **In Frame** | The User Message of **Scene Tags** |
 | **First Passage**, **Later Material** | The User Message of **Discover Entity** |
+| **Reply Format** | The System Prompt of **Stat Pick** and **Item Pick**, and the User Message of **Inventory Updates**, **Skill Updates**, **Clock**, **Weather** and **Entity Move**. See [The Reply Format Chip](#the-reply-format-chip). |
+| **Item Effects**, **Skill Effects** | The System Prompt of **Stat Pick** and **Stat Updates**, and a world's own **Stats** prompt. See [The Item Effects and Skill Effects Chips](#the-item-effects-and-skill-effects-chips). |
+| **Equipment Slots** | The System Prompt of **Inventory Updates**. See [The Equipment Slots Chip](#the-equipment-slots-chip). |
+| **Item** | The User Message of **Item Descriptions**. It sends the new item's name. |
+| **Description** | The **User Message** of the [Tag Prompt](Endpoint-Settings#tag-prompt). It sends the description to turn into image tags. |
+| **Subject**, **Subject Details** | The prompts behind the World Editor's **Generate player-facing description** and **Generate AI-facing description** buttons. **Subject** sends "this character" or "this place". **Subject Details** sends what the description covers, such as appearance for an entity and layout for a location. See [How to Change What a Button Writes](World-Editor-Entities#how-to-change-what-a-button-writes). |
+| **Recap**, **Last Narration**, **Character Identity**, **Character Stats**, **Character Diary**, **Character Stance**, **Scene**, **Intentions**, **Others Present** | The User Message of **Planning**, **Character**, **Storyboard** and **Diary**. See [The Planning and Diary Chips](#the-planning-and-diary-chips). |
+| **Skills** | The User Message of **Narration**, **Planning**, **Director**, **Character** and **Storyboard**, the **Skills Message**, and the System Prompt of **Skill Updates**. See [The Narration Message Chips](#the-narration-message-chips). |
+| **Turn Plan** | The User Message of **Narration**, and the **Turn Plan Message** |
+| **Listed Actions**, **Held Effects** | The **Since Last Turn Message** and the **Effects Message** |
 
-> 💡 **Entity Move** asks about every entity in one request, and the game adds each entity's state and answers after the User Message. An older template's **Move State** and **Move Options** chips send nothing, and its **Character** chip sends "each character listed".
+> 💡 **Entity Move** asks about every entity in one request. Its **Reply Format** chip holds each entity's state and answers. An older template's **Move State** and **Move Options** chips send nothing, and its **Character** chip sends "each character listed".
 
 The **Now Message** offers **Location**, **Entities**, **Time** and **Notes**.
 
@@ -67,6 +77,7 @@ The **Now Message** offers **Location**, **Entities**, **Time** and **Notes**.
 - **Movement is on by default.** An entity beside the player reads as following, waiting or staying. One in a nearby place reads as staying when it can't leave right now. A Generic entity gets no tag.
 - **Include Stats off turns off Stat Detail.**
 - **A chip with no picks sends its default text.**
+- **Prepend and Append can hold any text, double quotes included.** An older version of Formamorph can't open a world whose prompts hold a chip with a double quote there.
 
 > ⚠️ **An older version of Formamorph can't read these picks.** A preset or world that uses **Only With**, **Include** or **Stat Detail** picks shows the raw chip text there, and the AI reads it as text.
 
@@ -100,6 +111,85 @@ The **Effects** chip tells the AI which Effects you and the entities in the scen
 - **A Hidden Effect is marked unknown to the player.** The AI can show its signs, so a curse you can't see can still show in the story. An Effect from a hidden or unidentified item is marked the same way.
 - **When neither you nor an entity in the scene has an Effect with Tell the AI checked, the chip sends `N/A`.** With a **Header**, **Prepend** or **Append**, it sends nothing.
 - **The built-in presets hold it in the narration prompt.** A preset you made keeps its prompts as you saved them. To add the chip, select **Effects** in the bar above the editor.
+
+## The Reply Format Chip
+<!-- keywords: reply format chip, answer format, output format, json instructions, how the ai must answer, tracker stopped working, can't edit reply format, missing reply format, plain text reply -->
+<!-- route: chipOptions -->
+
+The **Reply Format** chip tells the AI how to write its answer, so the game can read it. Each prompt that has the chip sends its own text. To read that text, select the chip and look at **What the AI Reads**.
+
+- **You can move or delete the chip, but not change its text.** The chip has no options.
+- **Without the chip, the request says nothing about the format.** The AI can then answer in a way the game can't read, and that turn's update is lost. A warning shows below the prompt. Select **Add Reply Format** there to put the chip back in its built-in place.
+- **The text follows the endpoint.** An endpoint that replies in JSON gets the JSON format. Another endpoint gets a plain-text format, except in **Stat Pick** and **Item Pick**, which aren't sent there.
+- **In Entity Move, the chip also holds the time, the question, and each entity's state and answers.**
+
+## The Item Effects and Skill Effects Chips
+<!-- keywords: item effects chip, skill effects chip, stat changed twice, potion heals twice, double damage, skill counted twice, item changes counted twice, stat prompt note, world stat prompt items -->
+<!-- route: chipOptions -->
+
+The game changes stats itself when an item or a Skill is used. These two chips tell the AI which changes the game makes, so the AI doesn't count them a second time.
+
+| Chip | What it sends |
+|---|---|
+| **Item Effects** | The names of the items in the scene that change stats when they're equipped, used or consumed |
+| **Skill Effects** | One line for each Skill that the turn used or could have used, with the stats it changes |
+
+- **The names and lines come from the game.** The instruction around them is in the chip's **Prepend** and **Append**, and you can change it there.
+- **With no such item or Skill, the chip sends nothing.** Its **Prepend** and **Append** aren't sent either.
+- **The built-in presets hold both chips.** A chip you add from the bar above the editor starts with no instruction. To get the instruction too, copy the chip from a built-in preset.
+- **A world's own Stats prompt needs them too.** Without them, the AI can count the same stat change twice. If one is missing and the world's items or Skills change stats, a warning shows below the prompt in the World Editor. An item that only applies an Effect does not count. Select **Add Item Effects** or **Add Skill Effects** there to add the chip with its instruction. A new **Stats** prompt in the World Editor starts from your preset's text, which has both chips unless you removed them.
+
+> ⚠️ **An older version of Formamorph can't open a world that uses these chips.**
+
+## The Equipment Slots Chip
+<!-- keywords: equipment slots chip, slot names, new item wrong slot, body slots in the prompt, what can be worn, inventory updates slots -->
+<!-- route: chipOptions -->
+
+The **Equipment Slots** chip sends the names of the world's equipment slots to **Inventory Updates**. The AI then knows which slots a new item can go in.
+
+- **The names come from the world.** The instruction around them is in the chip's **Prepend** and **Append**, and you can change it there.
+- **In a world with no equipment slots, the chip sends nothing.** It also sends nothing to an endpoint that can't reply in JSON.
+
+## The Narration Message Chips
+<!-- keywords: skills chip, turn plan chip, listed actions chip, held effects chip, skill results in the prompt, where the plan goes, remove the plan, stop sending effects, since last turn lines, plan twice -->
+<!-- route: settingsPrompts.narration -->
+
+Four chips hold what this turn adds to your action. Each is in a field on **Narration**'s [**Messages**](Prompts#messages).
+
+| Chip | What it sends |
+|---|---|
+| **Listed Actions** | One line for each action **Since Last Turn** tells the AI |
+| **Held Effects** | One line for each Effect on your persona, with its name, time left, and what it does |
+| **Skills** | Your Skills and those of each entity here, with the result each one gets this turn. **Skill Updates** gets a list of names to pick from instead. |
+| **Turn Plan** | The plan that **Planning** or **Staged** wrote for this turn |
+
+- **You can change the text around a chip, but not what the chip sends.**
+- **With nothing to list, the message isn't sent.**
+- **A chip in two places sends its text twice.** To put **Skills** or **Turn Plan** in the User Message, clear its field on **Messages**.
+- **Skill Updates needs the Skills chip.** Without it, the AI doesn't know which Skills it can report. A warning shows below the prompt. Select **Add Skills** there to put the chip back in its built-in place.
+
+## The Planning and Diary Chips
+<!-- keywords: recap chip, last narration chip, character identity chip, character stats chip, character diary chip, stance chip, scene chip, intentions chip, others present chip, edit planning message, edit character message, edit storyboard message, edit diary message -->
+<!-- route: chipOptions -->
+
+These chips hold what the **Planning**, **Character**, **Storyboard** and **Diary** prompts read about the story.
+
+| Chip | What it sends | Offered in the User Message of |
+|---|---|---|
+| **Recap** | The summaries of older turns, with the memories you added yourself, while **Memory Summaries** is on | **Planning** |
+| **Last Narration** | The narration before this turn | **Planning**, **Character**, **Storyboard** |
+| **Character Identity** | Who the character is: their name, with their **AI-Facing Summary** or description | **Character**, **Diary** |
+| **Character Stats** | The character's own stats | **Character** |
+| **Character Diary** | The character's diary entries, oldest first | **Character** |
+| **Character Stance** | Where **Director** placed the character, and what they are doing | **Character** |
+| **Scene** | The scene as **Director** set it | **Character**, **Storyboard** |
+| **Intentions** | What each character wants to do this turn, one line each | **Storyboard** |
+| **Others Present** | The names of characters in the scene who got no **Character** request | **Storyboard** |
+
+- **You can change the text around a chip, but not what the chip sends.** The label, such as "What just happened:", is in the chip's **Prepend**.
+- **With nothing to send, the chip and its label are left out.** In the opening, for example, there is no **Last Narration** yet.
+- **Character Identity also covers a character that Director made up.** In **Character**, it then asks the AI to play them as a minor presence. In **Diary**, it sends only their name.
+- **A preset saved without these messages sends the built-in ones.**
 
 ## How to Send Only Entities With Stats
 <!-- keywords: only entities with stats, only npcs with stats, filter entities by stats, skip entities without stats, send only characters that own stats, entities that have traits, keep cast short, trim the entity list, stat pass cast -->
@@ -141,6 +231,7 @@ The default **Stat Updates** prompt reads four blocks. A **Stat Updates** prompt
 
 - **An entity's reply key is its name, as the block shows it.** A name that clashes with an earlier owner reads as "*name* (2)".
 - **Set the Persona chip's Only With, Content and Include rows the same way.** Keep its **Header** as `Player Character`. A persona with no stats sends no block.
+- **The Item Effects and Skill Effects chips keep the AI from counting a change twice.** See [The Item Effects and Skill Effects Chips](#the-item-effects-and-skill-effects-chips).
 - **A world's own Stats prompt follows the same steps.** See [World Prompts and the Diff Viewer](Prompts#world-prompts-and-the-diff-viewer).
 
 ## Related

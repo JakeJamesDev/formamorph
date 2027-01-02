@@ -2,6 +2,7 @@
  * @vitest-environment node
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
+import { opsOf } from '@/lib/inventory/scriptCalls';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ItemScriptEvent } from './inventory';
 import { openOutputRun } from './outputRun';
@@ -179,7 +180,8 @@ describe('an item event a script fires', () => {
 describe('a loop of item events and switch runs', () => {
   it('stays bounded when each run branches, and logs one line past the total', async () => {
     // Three levels of a broad tree: 1 + 12 + 144 runs without the total.
-    const fan = item('fan', 'Fan', { scripts: scripts('gained', 'stats.Echo.value += 1; for (let i = 0; i < 12; i += 1) items.Fan.give(persona);') });
+    // Stackable, so the runs share one copy and none carries 1,200 of them.
+    const fan = item('fan', 'Fan', { stackable: true, scripts: scripts('gained', 'stats.Echo.value += 1; for (let i = 0; i < 12; i += 1) items.Fan.give(persona);') });
     const out = await runStatCodeTurn(turnOf({ items: [fan], worldScripts: scripts('after', 'items.Fan.give(persona);', 'stats.Echo.value = stats.Echo.value + 0;') }));
     expect(echoOf(out)).toBe(ITEM_RUN_TOTAL);
     expect(out.items?.log.filter((line) => line.includes(`${ITEM_RUN_TOTAL} runs`))).toHaveLength(1);
@@ -292,7 +294,7 @@ describe('what the result holds', () => {
     );
     expect(apply).toHaveBeenCalledTimes(1);
     expect(out.instances.find((c) => c.id === 'c-gold')?.quantity).toBe(3);
-    expect(out.ops).toEqual([{ kind: 'gain', itemId: 'gold', to: { kind: 'you' }, quantity: 2 }]);
+    expect(opsOf(out.calls)).toEqual([{ kind: 'gain', itemId: 'gold', to: { kind: 'you' }, quantity: 2 }]);
     // The runner hands the writes back apart, so a landing of the result can't apply them again.
     expect(out.result?.worldWrites?.inventory).toBeUndefined();
     expect(out.result?.items).toBeUndefined();
@@ -324,9 +326,9 @@ describe('During AI Output', () => {
       items: [gem], itemInstances: [worn], worldScripts: scripts('output', 'persona.items[0].setUses(0);'),
       inventory: {
         ...stateInventory({ items: [gem] }),
-        apply: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [{ instanceId: 'c-gem' } as never] }),
-        settle: (instances, uses) => {
-          settled.push(uses.length);
+        apply: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [{ instanceId: 'c-gem' } as never], useOps: [0], gains: [] }),
+        settle: (instances, calls) => {
+          settled.push(calls.filter((call) => call.kind === 'item' && call.use).length);
           const held = instances.find((c) => c.equipped);
           return held ? {
             instances: instances.map((c) => (c === held ? { ...c, equipped: undefined } : c)),

@@ -4,6 +4,7 @@
 // release list so an offline launch can still show the last-known state.
 
 import { APP_VERSION } from '@/lib/version';
+import { SELF_UPDATE_ENABLED } from '@/lib/featureFlags';
 import { isNewer, parseVersion, compareSemver } from '@/lib/updates/semver';
 import type { UpdateChannel } from '@/contexts/settingsDefaults';
 import { i18n } from '@/i18n/instance';
@@ -224,6 +225,8 @@ export async function releaseBodies(
   version: string,
   timeoutMs: number,
 ): Promise<{ live: string | null; cached: string | null }> {
+  // A build that does not update itself shows only its bundled notes.
+  if (!SELF_UPDATE_ENABLED) return { live: null, cached: null };
   let releases = lastLive;
   if (!releases) {
     let timer: ReturnType<typeof setTimeout> | undefined;

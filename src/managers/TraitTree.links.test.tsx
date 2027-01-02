@@ -24,24 +24,25 @@ const ash: Entity = {
 };
 const bob: Entity = { id: 'bob', name: 'Bob', traitLinks: [{ id: 'l-bob', originalId: 'brave', kind: 'trait', originalName: 'Brave', groupId: null }] };
 
-function setup(start: Entity[] = [ash, bob]) {
+function setup(start: Entity[] = [ash, bob], statWorld: Partial<Pick<TraitStore, 'stats' | 'statGroups'>> = {}) {
   const onSelect = vi.fn();
   const removeTrait = vi.fn();
   const removeTraitGroup = vi.fn();
+  const retargetConditions = vi.fn<NonNullable<TraitStore['retargetConditions']>>();
   let entities: Entity[] = [];
   function Harness() {
     const [current, setCurrent] = useState<Entity[]>(start);
     entities = current;
     const store = {
-      traits, traitGroups, entities: current, placeholders: [], stats: [],
+      traits, traitGroups, entities: current, placeholders: [], stats: [], ...statWorld,
       gateInput: { global: { traits: [], groups: [] }, owners: [], active: NO_ACTIVE, entities: [], persona: { source: 'none' } },
-      setTraits: vi.fn(), setTraitGroups: vi.fn(), removeTrait, removeTraitGroup,
+      setTraits: vi.fn(), setTraitGroups: vi.fn(), removeTrait, removeTraitGroup, retargetConditions,
       editEntity: (id: string, edit: (e: Entity) => Entity) => setCurrent((es) => es.map((e) => (e.id === id ? edit(e) : e))),
     } as unknown as TraitStore;
     return <TraitStoreContext.Provider value={store}><TraitTree selectedId={null} onSelect={onSelect} /></TraitStoreContext.Provider>;
   }
   render(<Harness />);
-  return { onSelect, removeTrait, removeTraitGroup, entity: (id: string) => entities.find((e) => e.id === id)! };
+  return { onSelect, removeTrait, removeTraitGroup, retargetConditions, entity: (id: string) => entities.find((e) => e.id === id)! };
 }
 
 // The row holding the nth label with this text; world and link rows share their original's name.
@@ -107,6 +108,24 @@ describe('TraitTree link rows', () => {
     expect(copy?.id).not.toBe('calm');
     expect(onSelect).toHaveBeenCalledWith(copy?.id);
     expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it("hands the rest of the world a rewrite for the Conditions that name the detaching entity", () => {
+    const { entity, retargetConditions } = setup();
+    fireEvent.click(action('Calm', 1, 'Detach')!);
+    const follow = retargetConditions.mock.calls[0][0];
+    expect(follow({ kind: 'trait', id: 'calm', owner: { kind: 'entity', id: 'ash' } }))
+      .toMatchObject({ id: entity('ash').traits!.find((t) => t.name === 'Calm')!.id });
+  });
+
+  it('stores the rewrite on a stat Link that reads the detached trait', () => {
+    const stat = { id: 's', name: 's', type: 'number' as const, description: '', min: 0, max: 10, regen: 0, descriptors: [], groupId: 'sbp',
+      enabledWhen: [{ all: [{ kind: 'trait' as const, id: 'calm' }] }] };
+    const linked: Entity = { ...ash, statLinks: [{ id: 'l-s', originalId: 's', kind: 'stat', originalName: 's', groupId: null }] };
+    const { entity } = setup([linked, bob], { stats: [stat], statGroups: [{ id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' }] });
+    fireEvent.click(action('Calm', 1, 'Detach')!);
+    expect(entity('ash').statLinks![0].overrides!.s.enabledWhen!.value)
+      .toEqual([{ all: [{ kind: 'trait', id: entity('ash').traits!.find((t) => t.name === 'Calm')!.id }] }]);
   });
 
   it('detaches a link with stat effects at once, the copy keeping them', () => {

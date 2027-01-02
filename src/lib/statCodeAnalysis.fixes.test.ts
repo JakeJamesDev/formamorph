@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { codeDiagnostics, statCodeDiagnostics, type AnalysisOptions } from './statCodeAnalysis';
-import { spliced } from './statCodeRename';
+import { spliced } from './codeRenameChains';
 import { toolScriptSurface } from './tools/toolScriptSurface';
 import type { Placeholder } from '@/types';
 

@@ -282,7 +282,7 @@ describe('entity, dictionary and persona cards', () => {
   });
 
   it('cards the enabled entry of a shared name over a later disabled one (Q26)', () => {
-    expect(rowsOf(cardAt('return dictionaries.Fauna.entries.He|ron.value;', worldBox))).toEqual({ 'Trigger Keywords': 'heron' });
+    expect(rowsOf(cardAt('return dictionaries.Fauna.entries.He|ron.value;', worldBox))).toEqual({ 'Trigger Keywords': 'heron', 'Same Name': '2 entries' });
   });
 
   it('completes a dictionary’s entry names and an entry’s fields', () => {

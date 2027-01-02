@@ -1,6 +1,6 @@
 # 05: Limits From a Solo Sample
 
-Status: ready-for-human
+Status: done
 Blocked by: 04
 Recommended model: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 Reasoning effort: medium

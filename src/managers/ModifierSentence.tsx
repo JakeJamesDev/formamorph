@@ -4,7 +4,7 @@ import { i18n } from '@/i18n/instance';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { QuietTrashButton } from '@/components/ui/quiet-trash-button';
 import { SentenceToken } from '@/components/ui/sentence-token';
-import { fieldFrame } from '@/lib/historyField';
+import { fieldFrame, fieldHolds } from '@/lib/historyField';
 import { regenUnitOf, rowAmountShown, rowShowing } from '@/lib/regenUnits';
 import { durationLabel } from '@/lib/timedRowMigration';
 import { randomUUID } from '@/lib/uuid';
@@ -92,11 +92,22 @@ export interface StatTokenOverride<T> {
   editor: (row: T & StatModifierRow, onPick: (row: T & StatModifierRow) => void, frame: ReturnType<typeof fieldFrame>) => ReactNode;
 }
 
+/** A Skill row's own amount or power editor, and what it does to the sentence. */
+export interface StrengthToken {
+  editor: ReactNode;
+  /** What the token shows for a scaled amount or power: its text, and the same with a broken part marked. */
+  equation?: { text: string; shown: ReactNode; broken?: string };
+  /** The result is worked out for each of several targets, so the sentence ends by saying what lands. */
+  perTarget?: boolean;
+}
+
 /** The row fields a token edits, by their history-frame names. */
 type RowField = 'duration' | 'statId' | 'facet' | 'amount' | 'regenUnit' | 'traitId' | 'pick' | 'effectId' | 'power' | 'skillId';
 
-/** A token wrapped in the history frame of the field it edits. */
-const framed = (list: string, rowId: string, field: RowField, token: ReactNode) => <span {...fieldFrame(list, rowId, field)}>{token}</span>;
+/** A token in the history frame of its field. A `scaled` one also stands in for the row's closed scale fields. */
+const framed = (list: string, rowId: string, field: RowField, token: ReactNode, scaled = false) => (
+  <span {...fieldFrame(list, rowId, field)} {...(scaled && fieldHolds(list, rowId, 'scale'))}>{token}</span>
+);
 
 /** How long a once row lasts, as the words after its action. A plain row's Instant change stays for good; an Apply
  *  Effect row's absent duration is the Effect's own. */
@@ -111,10 +122,13 @@ const durationWords = (duration: ItemEffectDuration | undefined, effect: boolean
 type SentenceParts = Record<string, ReactElement>;
 
 /** One row's sentence in its kind's shape: led by the caller's `lead` or not, with a duration token or not. */
-function RowSentence({ kind, led, lasting, parts }: { kind: ModifierRow['kind']; led: boolean; lasting: boolean; parts: SentenceParts }) {
+function RowSentence({ kind, led, lasting, perTarget, parts }: {
+  kind: ModifierRow['kind']; led: boolean; lasting: boolean; perTarget?: boolean; parts: SentenceParts;
+}) {
   const { t } = useTranslation('editor');
   switch (kind) {
     case 'stat':
+      if (perTarget) return <Trans t={t} i18nKey={($) => $.editor.modifierSentence.stat.ledEachTarget} components={parts} />;
       if (led) {
         return lasting
           ? <Trans t={t} i18nKey={($) => $.editor.modifierSentence.stat.ledLasting} components={parts} />
@@ -142,6 +156,7 @@ function RowSentence({ kind, led, lasting, parts }: { kind: ModifierRow['kind'];
         ? <Trans t={t} i18nKey={($) => $.editor.modifierSentence.body.lasting} components={parts} />
         : <Trans t={t} i18nKey={($) => $.editor.modifierSentence.body.plain} components={parts} />;
     case 'effect':
+      if (perTarget) return <Trans t={t} i18nKey={($) => $.editor.modifierSentence.effect.ledStrongest} components={parts} />;
       if (led) {
         return lasting
           ? <Trans t={t} i18nKey={($) => $.editor.modifierSentence.effect.ledLasting} components={parts} />
@@ -164,7 +179,7 @@ function RowSentence({ kind, led, lasting, parts }: { kind: ModifierRow['kind'];
  */
 export function ModifierSentence<T extends ModifierRow>({
   // eslint-disable-next-line no-restricted-syntax -- a record field name for history frames, not text
-  row, onChange, onRemove, once, lead, statToken, traitOwnerId, list = 'modifiers', facets,
+  row, onChange, onRemove, once, lead, statToken, traitOwnerId, list = 'modifiers', facets, strength,
 }: {
   row: T;
   onChange: (row: T) => void;
@@ -178,6 +193,8 @@ export function ModifierSentence<T extends ModifierRow>({
   list?: string;
   /** The facets the stat token offers, in place of the item facets. */
   facets?: FacetSet;
+  /** A Skill row's amount or power, which can grow with stats. `perTarget` needs a `lead`. */
+  strength?: StrengthToken;
 }) {
   const { t } = useTranslation('editor');
   const world = useModifierWorld();
@@ -226,6 +243,7 @@ export function ModifierSentence<T extends ModifierRow>({
       )),
     };
   };
+  const scaled = strength?.equation && { flow: true, brokenPart: strength.equation.broken };
   const ledBy: SentenceParts = lead ? { lead: <>{lead}</> } : {};
 
   let parts: SentenceParts;
@@ -235,7 +253,7 @@ export function ModifierSentence<T extends ModifierRow>({
     const shown = rowAmountShown(stat);
     const regen = stat.facet === 'regen';
     const unit = regenUnitOf(stat);
-    const amount = amountText(shown, regen ? unit : null);
+    const amount = strength?.equation?.text ?? amountText(shown, regen ? unit : null);
     const statText = facetName(stat.facet, name);
     // A row that turns to Regen reads per its stat's unit; the number shown stays.
     const setFacet = (facet: ItemStatFacet) => {
@@ -255,7 +273,7 @@ export function ModifierSentence<T extends ModifierRow>({
         )}>{statText}</SentenceToken>
       ))),
       amount: framed(list, row.id, 'amount', (
-        <SentenceToken fit label={t(($) => $.editor.modifierSentence.label.amount, { amount })} editor={(
+        <SentenceToken fit {...scaled} label={t(($) => $.editor.modifierSentence.label.amount, { amount })} editor={strength?.editor ?? (
           <div className="flex items-center gap-2">
             <AmountInput amount={shown} frame={frame('amount')} onChange={(next) => onChange(rowShowing(stat, next))} />
             {regen && (
@@ -265,8 +283,8 @@ export function ModifierSentence<T extends ModifierRow>({
               </>
             )}
           </div>
-        )}>{amount}</SentenceToken>
-      )),
+        )}>{strength?.equation?.shown ?? amount}</SentenceToken>
+      ), !!strength),
       ...duration(false),
     };
   } else if (row.kind === 'trait') {
@@ -310,9 +328,9 @@ export function ModifierSentence<T extends ModifierRow>({
     };
   } else {
     const name = effectName(row.effectId);
-    const power = row.power === undefined || row.power === 1
+    const power = strength?.equation?.text ?? (row.power === undefined || row.power === 1
       ? t(($) => $.editor.modifierSentence.fullPower)
-      : t(($) => $.editor.modifierSentence.power, { power: row.power });
+      : t(($) => $.editor.modifierSentence.power, { power: row.power }));
     parts = {
       ...ledBy,
       effect: framed(list, row.id, 'effectId', (
@@ -332,7 +350,7 @@ export function ModifierSentence<T extends ModifierRow>({
         )}>{name}</SentenceToken>
       )),
       power: framed(list, row.id, 'power', (
-        <SentenceToken fit label={t(($) => $.editor.modifierSentence.label.power, { power })} editor={(
+        <SentenceToken fit {...scaled} label={t(($) => $.editor.modifierSentence.label.power, { power })} editor={strength?.editor ?? (
           <PowerInput
             power={row.power} frame={frame('power')}
             onChange={(next) => {
@@ -340,15 +358,15 @@ export function ModifierSentence<T extends ModifierRow>({
               onChange((next === undefined ? rest : { ...rest, power: next }) as T);
             }}
           />
-        )}>{power}</SentenceToken>
-      )),
+        )}>{strength?.equation?.shown ?? power}</SentenceToken>
+      ), !!strength),
       ...duration(true),
     };
   }
 
   return (
     <div className="flex items-start justify-between gap-2">
-      <p className="min-w-0 text-label leading-8"><RowSentence kind={row.kind} led={!!lead} lasting={once} parts={parts} /></p>
+      <p className="min-w-0 text-label leading-8"><RowSentence kind={row.kind} led={!!lead} lasting={once} perTarget={strength?.perTarget} parts={parts} /></p>
       <QuietTrashButton label={removeLabel(row.kind)} onClick={onRemove} />
     </div>
   );

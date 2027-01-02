@@ -36,10 +36,10 @@ Phase 1 extends it to:
 | Rule | Value |
 |---|---|
 | Order | Always base, then variant, then `pre`, then `post`. Any other order does not match. |
-| Distinguishing a variant from an affix | Variant ids never contain `=`; a part beginning `pre=` or `post=` is an affix. No ambiguity. |
+| Distinguishing a variant from an affix | Variant ids never contain `=`; a part beginning `pre=`, `prejson=`, `post=` or `postjson=` is an affix. No ambiguity. |
 | Delimiter | Double quotes, so leading/trailing spaces are visible in raw text: `pre=", inside "` |
-| Reserved character | `"` only. It cannot appear in affix text and the editor blocks it. `>` and `|` are safe because the quotes delimit — this is what stops a stray `>` silently truncating a token. |
-| Escape scheme | None. One banned character beats an escape grammar for a field that holds connective words. |
+| Reserved character | `"` only. A text that holds one takes the second spelling below. `>` and `|` are safe because the quotes delimit — this is what stops a stray `>` silently truncating a token. |
+| Escape scheme | None in `pre` and `post`, which are literal. A text that holds a `"` is stored as `prejson="…"` or `postjson="…"`, a JSON string body. The second name keeps a stored backslash literal. A world with this spelling needs format 16. |
 | Length cap | 40 characters per affix. |
 | Emitted only when non-empty | `pre=""` is never written; the part is omitted instead. |
 

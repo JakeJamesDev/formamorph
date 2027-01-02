@@ -69,6 +69,18 @@ export class ImageConnectionError extends DetailedError {
   }
 }
 
+/** The player's image service refused their API Token, or needs one and has none. */
+export class ImageTokenError extends DetailedError {
+  readonly noReport = true;
+  override name = 'ImageTokenError';
+}
+
+/** The player's image service refused the request because of a limit on their account. */
+export class ImageLimitError extends DetailedError {
+  readonly noReport = true;
+  override name = 'ImageLimitError';
+}
+
 /** Player-facing advice for a request that got no response from the image server. */
 export function imageConnectionMessage(provider: ImageProviderId, endpointUrl: string): string {
   const base = trimUrl(endpointUrl);

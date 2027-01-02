@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import type { GalleryLink, LayeredMediaEntry, MediaFileEntry, TraitRequirementRow, World } from '@/types';
+import type { GalleryLink, LayeredMediaEntry, MediaFileEntry, Requirement, World } from '@/types';
 import { fileEntries } from './mediaList';
 import { migrateWorld } from './version';
 import { relinkGallery, galleryView, layeredTile, composedPictures, embeddedGalleryView } from './mediaGallery';
 import { entityImages } from './entityImages';
 import { locationImages } from './locationImages';
 
-const WOUNDED: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'wounded' }] }];
+const WOUNDED: Requirement[] = [{ all: [{ kind: 'trait', id: 'wounded' }] }];
 // "ABC" under two MIME labels: one file's bytes, two strings.
 const ABC_PNG = 'data:image/png;base64,QUJD';
 const ABC_RAW = 'data:application/octet-stream;base64,QUJD';

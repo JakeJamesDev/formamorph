@@ -3,6 +3,7 @@ import { Pin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tip } from '@/components/ui/tooltip';
 import { PlaceholderPinRows } from '@/components/editor/PlaceholderPinRows';
 import type { PinEditorWorld, PinSourceRef } from '@/lib/placeholderPins';
@@ -50,14 +51,19 @@ export function PinPopoverButton({ pins, onChange, source, world, placeholders, 
       </Tip>
       <PopoverContent align="start" className="w-[28rem] max-w-[calc(100vw-2rem)] space-y-2">
         <Label className="text-meta text-muted-foreground">{t(($) => $.editor.pinPopoverButton.placeholderPins)}</Label>
-        <PlaceholderPinRows
-          pins={pins}
-          onChange={onChange}
-          source={source}
-          world={world}
-          placeholders={placeholders}
-          excludeId={excludeId}
-        />
+        {/* Under half the screen, so the popover always fits above or below its button. */}
+        <ScrollArea className="-mr-3 max-h-[calc(var(--app-h,100dvh)/2-6rem)]">
+          <div className="p-0.5">
+            <PlaceholderPinRows
+              pins={pins}
+              onChange={onChange}
+              source={source}
+              world={world}
+              placeholders={placeholders}
+              excludeId={excludeId}
+            />
+          </div>
+        </ScrollArea>
       </PopoverContent>
     </Popover>
   );

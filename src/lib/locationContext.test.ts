@@ -176,7 +176,7 @@ describe("buildReachableLocationsContext / buildReachableEntitiesContext", () =>
   const mayor: Entity = { id: "mayor", name: "Mayor", aiDescription: "Runs the town.", locations: ["town"] };
 
   it("reachable locations: the containing location and its neighbors — not self, not children", () => {
-    const out = buildReachableLocationsContext(houseA, locs);
+    const out = buildReachableLocationsContext(houseA, locs, []);
     expect(out).toContain("Town: A small town.");
     expect(out).toContain("Sarah's House: Where Sarah lives.");
     expect(out).toContain("Mall: A big mall.");
@@ -185,25 +185,64 @@ describe("buildReachableLocationsContext / buildReachableEntitiesContext", () =>
   });
 
   it("reachable locations: the containing location comes first", () => {
-    const lines = buildReachableLocationsContext(houseA, locs).trim().split("\n");
+    const lines = buildReachableLocationsContext(houseA, locs, []).trim().split("\n");
     expect(lines[0]).toContain("Town");
   });
 
   it("reachable locations: an only child still reaches the place that contains it", () => {
     // Room A has no siblings and no children. Without the parent this is N/A and the router has no candidates
     // at all — the player walks in and can never leave.
-    expect(buildReachableLocationsContext(roomA, locs)).toContain("House A");
+    expect(buildReachableLocationsContext(roomA, locs, [])).toContain("House A");
   });
 
-  it("reachable locations: N/A for a top-level location, which has no containing region", () => {
-    expect(buildReachableLocationsContext(top, locs)).toBe(NONE_PLACEHOLDER);
+  it("reachable locations: N/A for a top-level location with no Connection", () => {
+    expect(buildReachableLocationsContext(top, locs, [])).toBe(NONE_PLACEHOLDER);
   });
 
   it("reachable locations: a parentId pointing at nothing still lists the neighbors", () => {
     const orphaned = [houseA, sarahs, mall]; // no Town in the world
-    const out = buildReachableLocationsContext(houseA, orphaned);
+    const out = buildReachableLocationsContext(houseA, orphaned, []);
     expect(out).toContain("Sarah's House");
     expect(out).not.toContain("Town");
+  });
+
+  describe("with Connections", () => {
+    const harbor: GameLocation = { id: "h", name: "Harbor", aiDescription: "Salt and rope." }; // top-level
+    const world = [...locs, harbor];
+    const names = (at: GameLocation, connections: Connection[]) => buildReachableLocationsContext(at, world, connections, { nameOnly: true });
+
+    it("lists a place a Connection leads to, from both ends of a two-way one", () => {
+      const road: Connection = { id: "road", a: "top", b: "h", aToB: {}, bToA: {} };
+      expect(buildReachableLocationsContext(top, world, [road]).trim()).toBe("Harbor: Salt and rope.");
+      expect(names(harbor, [road])).toBe("Overworld");
+    });
+
+    it("lists the containing location first, then its neighbors, then the places across a Connection", () => {
+      expect(names(houseA, [{ id: "road", a: "h", b: "a", aToB: {}, bToA: {} }])).toBe("Town, Sarah's House, Mall, Harbor");
+      // A Connection to the containing location itself does not move it down the list.
+      expect(names(houseA, [{ id: "door", a: "a", b: "town", aToB: {}, bToA: {} }])).toBe("Town, Sarah's House, Mall");
+    });
+
+    it("lists a one-way Connection only from the end the player can leave", () => {
+      const drop: Connection = { id: "drop", a: "top", b: "h", aToB: {} };
+      expect(names(top, [drop])).toBe("Harbor");
+      expect(names(harbor, [drop])).toBe(NONE_PLACEHOLDER);
+    });
+
+    it("leaves out a neighbor whose only way is a one-way Connection in", () => {
+      expect(names(houseA, [{ id: "chute", a: "m", b: "a", aToB: {} }])).toBe("Town, Sarah's House");
+    });
+
+    it("leaves a sub-location to its own chip, even across a Connection", () => {
+      const connections: Connection[] = [{ id: "stairs", a: "a", b: "ra", aToB: {}, bToA: {} }];
+      expect(names(houseA, connections)).toBe("Town, Sarah's House, Mall");
+      expect(buildSublocationsContext(houseA, world, { nameOnly: true })).toBe("Room A");
+    });
+
+    it("keeps a Far place, and skips one the world no longer has", () => {
+      expect(names(top, [{ id: "sea", a: "top", b: "h", aToB: {}, bToA: {}, distance: "far" }])).toBe("Harbor");
+      expect(names(top, [{ id: "gone", a: "top", b: "missing", aToB: {}, bToA: {} }])).toBe(NONE_PLACEHOLDER);
+    });
   });
 
   it("reachable entities: gathers the containing location's cast alongside the neighbors'", () => {

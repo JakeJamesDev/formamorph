@@ -121,15 +121,49 @@ export function useHelpWorldSource(snapshot: ToolSnapshotSource, authored: StatC
 /** How long the World Index waits after the last edit before it rebuilds. */
 export const WORLD_INDEX_DEBOUNCE_MS = 500;
 
+let reading = false;
+const readingListeners = new Set<() => void>();
+const onReading = (listener: () => void) => {
+  readingListeners.add(listener);
+  return () => readingListeners.delete(listener);
+};
+
+/** Says whether a question could read the open world now: Formaquestion is open with Read the World on. */
+export function setWorldReading(next: boolean): void {
+  if (next === reading) return;
+  reading = next;
+  readingListeners.forEach((listener) => listener());
+}
+
 /**
- * Rebuilds the World Index once the world rests, so a question after an edit seldom waits for the build. A
- * question asked sooner builds it then, from the same live world.
+ * While a question could read the world, rebuilds the World Index once the world rests, so a question after an edit
+ * seldom waits for the build. A question asked sooner builds it then, from the same live world.
  */
-export function useWorldIndexWarmup(world: () => WorldIndexInput, { library = false } = {}): void {
+export function useWorldIndexWarmup(
+  world: () => WorldIndexInput,
+  { library = false, subscribe, restMs = WORLD_INDEX_DEBOUNCE_MS }: {
+    library?: boolean;
+    /** For a `world` that reads edits without a new identity. */
+    subscribe?: (edited: () => void) => () => void;
+    restMs?: number;
+  } = {},
+): void {
+  const wanted = useSyncExternalStore(onReading, () => reading, () => reading);
   useEffect(() => {
-    const timer = setTimeout(() => worldIndexOf(world(), { library }), WORLD_INDEX_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [world, library]);
+    if (!wanted) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      clearTimeout(timer);
+      // The rest starts after the edit's redraw, so a slow redraw does not count as rest.
+      timer = setTimeout(() => { timer = setTimeout(() => worldIndexOf(world(), { library }), restMs); });
+    };
+    arm();
+    const stop = subscribe?.(arm);
+    return () => {
+      clearTimeout(timer);
+      stop?.();
+    };
+  }, [wanted, world, library, subscribe, restMs]);
 }
 
 /** The open world, or none. */

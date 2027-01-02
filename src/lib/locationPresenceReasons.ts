@@ -1,7 +1,7 @@
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { isGeneric, isUnique } from '@/lib/entityKind';
-import { presenceOf, type PlacesWorld } from '@/lib/entityPlaces';
+import { presenceOf, type PlacesWorld, type Presence } from '@/lib/entityPlaces';
 import { startingLocationIds } from '@/lib/locationGraph';
 import { chancePercent, FIXED_DAYPART_NAMES, rangeText } from '@/lib/routineTime';
 import type { Entity, ScheduleAction, ScheduleRow } from '@/types';
@@ -96,13 +96,15 @@ const namedWords = (routine: string, words: ReasonWords): ReasonWords => {
 
 /** The Presence reasons of `entity` at `locationId` in words, each led by its Routine's name when the entity has
  *  two or more (Q18). A Generic entity has no chance and no led-to line. */
-function reasonWords(entity: Entity, locationId: string, world: PlacesWorld): ReasonWords[] {
+function reasonWords(entity: Entity, locationId: string, world: PlacesWorld, presence: Presence): ReasonWords[] {
+  const here = presence.places.find((p) => p.place === locationId);
+  if (!here) return [];
   const routines = entity.routines ?? [];
   // A Player's Starting Location Start is certain here only when it stands for one place.
   const playerStartCertain = startingLocationIds(world.locations).length === 1;
   const words: ReasonWords[] = [];
   const add = (next: ReasonWords) => { if (!words.some((w) => w.fixed === next.fixed)) words.push(next); };
-  for (const reason of presenceOf(entity, world).places.find((p) => p.place === locationId)?.reasons ?? []) {
+  for (const reason of here.reasons) {
     if (reason.kind === 'member') continue;
     const routine = routines.find((r) => r.id === reason.routineId);
     const starts = routine?.starts ?? [];
@@ -124,12 +126,16 @@ function reasonWords(entity: Entity, locationId: string, world: PlacesWorld): Re
 
 /**
  * Every entity of `entities` that can be at `locationId` by its Presence in `world`, in the order given, with the
- * reasons. An entity with no kind (the persona, the played entity) never counts.
+ * reasons. An entity with no kind (the persona, the played entity) never counts. A caller that asks for many
+ * locations passes a `presenceReader` of `world`.
  */
-export function presenceLines(locationId: string, entities: readonly Entity[], world: PlacesWorld): PresenceLine[] {
+export function presenceLines(
+  locationId: string, entities: readonly Entity[], world: PlacesWorld,
+  presence: (entity: Entity) => Presence = (entity) => presenceOf(entity, world),
+): PresenceLine[] {
   return entities.flatMap((entity) => {
     if (!(isGeneric(entity) || isUnique(entity))) return [];
-    const words = reasonWords(entity, locationId, world);
+    const words = reasonWords(entity, locationId, world, presence(entity));
     return words.length
       ? [{ entity, reasons: words.map((w) => w.fixed), shown: words.map((w, at) => (at === 0 ? w.lead : w.shown)) }]
       : [];

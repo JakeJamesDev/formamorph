@@ -37,6 +37,8 @@ export interface PlayContext {
   subscribe?: (listener: () => void) => () => void;
   /** The game's gate memo, which every play read and In-Play World hook shares. */
   gates?: GateMemo;
+  /** Whether the game view has supplied its inputs; its first render runs before that. */
+  ready?: () => boolean;
 }
 
 const sameInputs = (a: PlayInputs, b: PlayInputs): boolean =>
@@ -57,6 +59,7 @@ export const createPlayContext = (): { play: PlayContext; set: (inputs: PlayInpu
         return () => { listeners.delete(listener); };
       },
       gates: createGateMemo(),
+      ready: () => inputs !== null,
     },
     set: (next) => {
       // Equal inputs keep the held object, so a watch keyed on `read()` sees no change.

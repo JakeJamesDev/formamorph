@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Tool } from '@/types';
+import type { PlayerStat, Tool } from '@/types';
+import { createStatRequest, statRequestSchema } from '@/lib/statRequest';
 import { defaultEndpointSamplerOverrides } from '@/lib/endpointSamplers';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import { sseFrame, sseResponse, sseTokens, textSnapshot, textTarget } from '@/test/aiTextFixtures';
@@ -241,6 +242,22 @@ describe('the length cap', () => {
     const { text } = await send(request({ type: 'statUpdates' }), context(fetchImpl));
     expect(text).toBe('Health: -2. Gold: +5');
   });
+
+  it('keeps the finished changes of a capped schema stats reply, and only of a capped one', async () => {
+    const stat: PlayerStat = { id: 'gold', name: 'Gold', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
+    const statRequest = createStatRequest([stat]);
+    const req = request({ type: 'statUpdates', statRequest, responseSchema: statRequestSchema(statRequest) });
+    const reply = async (tail: string, finish: string) => {
+      const { text, events } = await send(req, context(scripted([() => sseResponse(sseTokens(['{"Global Stats": {"Gold": -1', tail], finish))])));
+      const capture = events.find((e) => e.type === 'responseCaptured')!.response;
+      return { text, response: capture.response, diagnostics: capture.statDiagnostics };
+    };
+    const shown = '{"Global Stats": {"Gold": -1';
+    expect(await reply('\n  \n', 'length')).toEqual({ text: '{"Global Stats":{"Gold":-1}}', response: shown, diagnostics: [] });
+    const unread = { text: shown, response: shown, diagnostics: [{ name: shown, reason: 'invalid' }] };
+    expect(await reply('', 'length')).toEqual(unread);
+    expect(await reply('\n  \n', 'stop')).toEqual(unread);
+  });
 });
 
 describe('stopping a request', () => {
@@ -402,7 +419,7 @@ describe('a refused schema', () => {
       record(refused), record(() => sseResponse(sseTokens(['gain | Rusty Key | 1 |  | you']))),
     ]), { noteSchemaRejected });
     const pass = inventoryRequest(
-      { system: 'ITEMS', user: '<NARRATION>' }, { ctx: {}, action: 'I open the drawer.', narration: 'A key lies inside.' },
+      { system: 'ITEMS', user: '<NARRATION>\n\n<REPLY FORMAT>' }, { ctx: {}, action: 'I open the drawer.', narration: 'A key lies inside.' },
       { textPass: false, quiet: false },
     );
     const { text } = await send(pass, ctx);

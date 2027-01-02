@@ -8,22 +8,22 @@ import { CLOCK_SCHEMA_FORMAT } from '@/lib/gameClock';
 import { TURN_PASS_CAPS } from './turnPasses';
 import {
   defaultChoicesPrompt, defaultChoicesUserPrompt,
-  defaultDiaryPrompt, defaultDirectorPrompt, defaultDirectorUserPrompt,
+  defaultDiaryPrompt, defaultDirectorPrompt,
   defaultCharacterPrompt, defaultStoryboardPrompt, defaultDiscoverEntityPrompt, defaultDiscoverEntityUserPrompt,
-  defaultSceneTagsPrompt, defaultSceneTagsUserPrompt, defaultInventoryPrompt, defaultInventoryUserPrompt,
-  defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt, defaultEntityLocationPrompt, defaultEntityLocationUserPrompt,
-  defaultNarrationUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
+  defaultSceneTagsPrompt, defaultSceneTagsUserPrompt,
+  defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt, defaultEntityLocationPrompt,
+  defaultNarrationUserPrompt, defaultOocDirectivePrompt,
   defaultOpeningTimePrompt, defaultOpeningTimeUserPrompt, OPENING_SCENE_CUE,
-  defaultStatPickPrompt,
-  defaultItemPickPrompt,
   defaultItemPickUserPrompt,
-  defaultSkillUsesPrompt,
-  defaultSkillUsesUserPrompt,
   defaultStatPickUserPrompt,
-  defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt, textStatUpdatesPrompt, textStatUpdatesUserPrompt,
+  defaultStatUpdatesUserPrompt,
   defaultSummaryPrompt, defaultSummaryUserPrompt,
-  defaultThinkingPrompt, defaultTimePassedPrompt, defaultTimePassedUserPrompt, defaultWeatherPrompt, defaultWeatherUserPrompt,
+  defaultThinkingPrompt, defaultTimePassedPrompt, defaultWeatherPrompt,
+  PROMPT_TEXT_DEFAULTS,
 } from '@/components/game/GamePrompts';
+import { placeLockedChips } from '@/lib/lockedChips';
+import { splitToken } from '@/lib/promptVariables';
+import { builtinStatTextPrompts } from '@/lib/statTextPrompts';
 
 /**
  * The recorded run every parity test replays, plus the settings and prompts it ran with. Shared by the plan's
@@ -64,6 +64,9 @@ export const PARITY_SETTINGS: TurnSettings = {
   stripLinksAndImages: false,
 };
 
+/** The current defaults with their Locked Chips, as the Default preset holds them. */
+const PLACED = placeLockedChips(PROMPT_TEXT_DEFAULTS);
+
 /** Current defaults for request previews and assembly tests. */
 export const PARITY_PROMPTS: TurnPrompts = {
   locationChange: defaultLocationChangePrompt,
@@ -73,49 +76,59 @@ export const PARITY_PROMPTS: TurnPrompts = {
   narratedMove: defaultNarratedMovePrompt,
   narratedMoveUser: defaultNarratedMoveUserPrompt,
   entityLocation: defaultEntityLocationPrompt,
-  entityLocationUser: defaultEntityLocationUserPrompt,
+  entityLocationUser: PLACED.entityLocationUserPrompt,
   thinking: defaultThinkingPrompt,
+  thinkingUser: PLACED.thinkingUserPrompt,
   director: defaultDirectorPrompt,
-  directorUser: defaultDirectorUserPrompt,
+  directorUser: PLACED.directorUserPrompt,
   character: defaultCharacterPrompt,
+  characterUser: PLACED.characterUserPrompt,
   storyboard: defaultStoryboardPrompt,
+  storyboardUser: PLACED.storyboardUserPrompt,
   narrationUser: defaultNarrationUserPrompt,
   oocDirective: defaultOocDirectivePrompt,
-  actionList: defaultActionListPrompt,
-  effects: defaultEffectsPrompt,
+  actionList: PLACED.actionListPrompt,
+  effects: PLACED.effectsPrompt,
+  skills: PLACED.skillsMessagePrompt,
+  inlinePlan: PLACED.inlinePlanPrompt,
+  turnPlan: PLACED.turnPlanPrompt,
   openingCue: OPENING_SCENE_CUE,
   choices: defaultChoicesPrompt,
   choicesUser: defaultChoicesUserPrompt,
-  statPick: defaultStatPickPrompt,
+  statPick: PLACED.statPickPrompt,
   statPickUser: defaultStatPickUserPrompt,
-  statUpdates: defaultStatUpdatesPrompt,
+  statUpdates: PLACED.statUpdatesPrompt,
   statUpdatesUser: defaultStatUpdatesUserPrompt,
-  statText: { system: textStatUpdatesPrompt, user: textStatUpdatesUserPrompt },
+  statText: builtinStatTextPrompts('markdown'),
   summary: defaultSummaryPrompt,
   summaryUser: defaultSummaryUserPrompt,
   timePassed: defaultTimePassedPrompt,
-  timePassedUser: defaultTimePassedUserPrompt,
+  timePassedUser: PLACED.timePassedUserPrompt,
   openingTime: defaultOpeningTimePrompt,
   openingTimeUser: defaultOpeningTimeUserPrompt,
   weather: defaultWeatherPrompt,
-  weatherUser: defaultWeatherUserPrompt,
+  weatherUser: PLACED.weatherUserPrompt,
   diary: defaultDiaryPrompt,
+  diaryUser: PLACED.diaryUserPrompt,
   discoverEntity: defaultDiscoverEntityPrompt,
   discoverEntityUser: defaultDiscoverEntityUserPrompt,
   // The recording is of a turn, and the scene-tag pass is dispatched by the scene-image flow instead, so
   // these carry the shipped defaults for completeness rather than because the capture used them.
   sceneTags: defaultSceneTagsPrompt,
   sceneTagsUser: defaultSceneTagsUserPrompt,
-  inventory: defaultInventoryPrompt,
-  inventoryUser: defaultInventoryUserPrompt,
-  itemPick: defaultItemPickPrompt,
+  inventory: PLACED.inventoryPrompt,
+  inventoryUser: PLACED.inventoryUserPrompt,
+  itemPick: PLACED.itemPickPrompt,
   itemPickUser: defaultItemPickUserPrompt,
-  skillUses: defaultSkillUsesPrompt,
-  skillUsesUser: defaultSkillUsesUserPrompt,
+  skillUses: PLACED.skillUsesPrompt,
+  skillUsesUser: PLACED.skillUsesUserPrompt,
+  itemDescription: PLACED.itemDescriptionPrompt,
+  itemDescriptionUser: PLACED.itemDescriptionUserPrompt,
 };
 
 // Historical replay uses the exact user templates that produced the recorded messages.
 const RECORDED_USER_PROMPTS: Partial<TurnPrompts> = {
+  narrationUser: '<PLAYER ACTION>',
   directorUser: `What just happened:
 <NARRATION>
 
@@ -138,7 +151,9 @@ Now record what this turn changed - the player's action and its outcome - in one
 What happened:
 <NARRATION>
 
-How much in-world time passed?`,
+How much in-world time passed?
+
+<REPLY FORMAT>`,
   openingTimeUser: `The opening scene:
 <NARRATION>
 
@@ -203,7 +218,7 @@ const RECORDED_SHAPES: Partial<Record<TurnPassId, RecordedShape>> = {
   // The run predates the falling-asleep line and the schema request: its reply format sat in the system prompt, not after the user message.
   timePassed: {
     cap: TURN_PASS_CAPS.timePassedSchema,
-    messages: (recorded) => recorded.map((m, i) => (i === recorded.length - 1 ? { ...m, content: m.content + CLOCK_SCHEMA_FORMAT } : m)),
+    messages: (recorded) => recorded.map((m, i) => (i === recorded.length - 1 ? { ...m, content: `${m.content}\n\n${CLOCK_SCHEMA_FORMAT}` } : m)),
     systemPrompt: (template) => `${template.replace(/^- Lying down or falling asleep.*\n/m, '').replace(
       'Decide how long it took.',
       'Decide how long it took, then write that as a count followed by its unit. Always write the count first - a bare unit letter is not an answer. Use m for minutes, h for hours, d for days, w for weeks.',
@@ -220,6 +235,14 @@ export const expectedCap = (id: TurnPassId, request: ParityRequestRecord): numbe
 /** The messages a replayed pass must send. */
 export const expectedMessages = (id: TurnPassId, messages: ChatMessage[]): ChatMessage[] =>
   RECORDED_SHAPES[id]?.messages?.(messages) ?? messages;
+
+/** The plan the narrator was handed, recovered from the recorded narration message. */
+export const recordedTurnPlan = (messages: ChatMessage[]): string => {
+  const last = messages[messages.length - 1].content;
+  const marker = `\n\n${splitToken(PARITY_PROMPTS.turnPlan)!.pre}`.replace(/\n$/, '');
+  const at = last.indexOf(marker);
+  return at === -1 ? '' : last.slice(at + marker.length + 1);
+};
 
 /** The system template as the recorded run rendered it. */
 export const recordedTemplate = (id: TurnPassId, template: string): string =>

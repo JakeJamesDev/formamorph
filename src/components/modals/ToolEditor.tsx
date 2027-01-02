@@ -455,6 +455,14 @@ export function WorldToolCodeArea({ tool, worldCode, onChange, ariaLabel }: {
       placeholders={worldAnalysis.placeholders}
       entities={worldAnalysis.entities}
       locations={worldAnalysis.locations}
+      locationIds={worldAnalysis.locationIds}
+      items={worldAnalysis.items}
+      currencies={worldAnalysis.currencies}
+      effects={worldAnalysis.effects}
+      skills={worldAnalysis.skills}
+      bodies={worldAnalysis.bodies}
+      equipSlots={worldAnalysis.equipSlots}
+      optionNames={worldAnalysis.optionNames}
       traits={worldCode?.names.traitPlaces}
       owner={null}
       lookup={worldAnalysis.lookup}
@@ -585,6 +593,15 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
           placeholders={userAnalysis.placeholders}
           entities={userAnalysis.entities}
           locations={userAnalysis.locations}
+          locationIds={userAnalysis.locationIds}
+          offWorld
+          items={userAnalysis.items}
+          currencies={userAnalysis.currencies}
+          effects={userAnalysis.effects}
+          skills={userAnalysis.skills}
+          bodies={userAnalysis.bodies}
+          equipSlots={userAnalysis.equipSlots}
+          optionNames={userAnalysis.optionNames}
           traits={codeNames?.traitPlaces}
           owner={null}
           info={<ScriptReference globals={userAnalysis.surface.globals} />}
@@ -621,7 +638,7 @@ function fixesToSave(draft: Tool, problems: DraftProblems): string | null {
 export function ToolEditor({
   draft, onDraftChange, keptHandlers, editTab, onEditTabChange, userTools, reservedNames = [], editing, world, fullscreen, fullscreenButton,
   // eslint-disable-next-line no-restricted-syntax -- 'user' is a ToolHome id, not text
-  onCancel, onSave, home = 'user', nameNote, worldCode,
+  onCancel, onSave, home = 'user', nameNote, worldCode, back,
 }: {
   draft: Tool;
   /** Takes the new kept handlers too when a handler type switch changed them. */
@@ -636,6 +653,8 @@ export function ToolEditor({
   nameNote?: string | null;
   /** The open world's names for a World Tool's script. */
   worldCode?: WorldToolCode;
+  /** A pushed detail's back arrow, left of the title. */
+  back?: ReactNode;
   /** The caller's fixed function names, which the name check refuses as built-in. */
   reservedNames?: readonly string[];
   /** True when the draft edits a saved Tool, false for a new one. */
@@ -666,7 +685,10 @@ export function ToolEditor({
   return (
     <div className="flex flex-col flex-1 min-h-0 gap-3">
       <div className="flex items-center justify-between gap-2 flex-shrink-0">
-        <p className="text-label font-medium truncate">{editing ? t(($) => $.game.toolEditor.editToolTitle, { name: draft.name }) : t(($) => $.game.toolEditor.newToolTitle)}</p>
+        <div className="flex min-w-0 items-center gap-2">
+          {back}
+          <p className="text-label font-medium truncate">{editing ? t(($) => $.game.toolEditor.editToolTitle, { name: draft.name }) : t(($) => $.game.toolEditor.newToolTitle)}</p>
+        </div>
         {fullscreenButton}
       </div>
       <Tabs

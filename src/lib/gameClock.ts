@@ -12,6 +12,7 @@
  */
 
 import { i18n } from '@/i18n/instance';
+import type { StatClock } from '@/lib/statCodeExecutor';
 import type { Daypart } from '@/types';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
@@ -97,10 +98,8 @@ export function parseClockReading(reply: string): ClockReading | null {
   return { anchor: until ? (until[1].toLowerCase() as ClockAnchor) : null, amount };
 }
 
-/** The clock pass's text reply format, which rides after the user message out of the author's reach. */
-export const CLOCK_TEXT_FORMAT = fixedEnglish(`
-
-Write how long it took as a count followed by its unit: m for minutes, h for hours, d for days, w for weeks. Always write the count first - a bare unit letter is not an answer. When the passage ends at a time of day rather than after a length of time, answer with the word until and that time of day instead of a count. The times of day are: ${CLOCK_ANCHORS.join(', ')}. Your entire reply is that count and its unit, or until and a time of day, with nothing before or after it.`);
+/** The clock pass's text reply format, which the Reply Format chip sends. */
+export const CLOCK_TEXT_FORMAT = fixedEnglish(`Write how long it took as a count followed by its unit: m for minutes, h for hours, d for days, w for weeks. Always write the count first - a bare unit letter is not an answer. When the passage ends at a time of day rather than after a length of time, answer with the word until and that time of day instead of a count. The times of day are: ${CLOCK_ANCHORS.join(', ')}. Your entire reply is that count and its unit, or until and a time of day, with nothing before or after it.`);
 
 /** The clock pass's reply schema: the anchor first, then the unit before its count. */
 export const clockReadingSchema = (): ResponseSchema => ({
@@ -119,9 +118,7 @@ export const clockReadingSchema = (): ResponseSchema => ({
 });
 
 /** The schema request's reply format, which describes the fields. */
-export const CLOCK_SCHEMA_FORMAT = fixedEnglish(`
-
-Answer with three fields:
+export const CLOCK_SCHEMA_FORMAT = fixedEnglish(`Answer with three fields:
 - lasts_until: when the passage runs on until a time of day it shows or names, that time of day. Otherwise none. The time of day the scene happens at is not enough on its own. A time of day that someone only says, writes or plans for is none.
 - unit and count: how long it took. Choose the unit first - minutes, hours, days, weeks - then the whole number of that unit.`);
 
@@ -312,6 +309,17 @@ export const clampClockEdit = (target: number, now: number, mergedFrom?: number)
 
 /** The daypart after `elapsed` story hours, read off the rounded minute the clock stamp and scripts share. */
 export const daypartAt = (elapsed: number, calendar?: WorldCalendar): Daypart => clockReading(elapsed, calendar).daypart;
+
+/** The story hours `clock` reads. */
+export const clockHours = (clock: StatClock): number => clock.elapsedHours ?? clock.deltaHours ?? FLAT_HOURS_PER_TURN;
+
+/** `clock` after a script advances it by `minutes`. The advances replace the turn's own duration, as the commit lands
+ *  them, and each one moves the turn's end and its length together, so `previous` keeps the turn's start. */
+export function advancedStatClock(clock: StatClock, minutes: number): StatClock {
+  const delta = clock.deltaHours ?? FLAT_HOURS_PER_TURN;
+  const advanced = (clock.advancedHours ?? 0) + minutes / 60;
+  return { ...clock, advancedHours: advanced, deltaHours: advanced, elapsedHours: clockHours(clock) - delta + advanced };
+}
 
 /** The daypart a story opens at when nothing set its hour: what authoring lenses read. */
 export const OPENING_DAYPART: Daypart = daypart(DEFAULT_START_HOUR);

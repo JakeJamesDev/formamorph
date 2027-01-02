@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Placeholder, PlayerStat } from '@/types';
 import {
-  createStatRequest, readStatResponse, applyStatResponse, statResponseChanges, statRequestSchema, GLOBAL_STATS_HEADING,
+  createStatRequest, readStatResponse, repairCutStatReply, applyStatResponse, statResponseChanges, statRequestSchema, GLOBAL_STATS_HEADING,
   type StatRequestSnapshot, type StatResponse, type StatUpdateDiagnostic,
 } from './statRequest';
 import type { ResponseSchemaNode } from './aiRequest/responseSchema';
@@ -34,7 +34,7 @@ describe('stat request names', () => {
       ...material, statRequest: snapshot,
     });
     expect(request.systemPrompt).toContain('- **Health:** 100/100 — Physical condition.');
-    expect(request.statRequest?.targets).toEqual([{ id: 'health', name, plainName: 'Health', ownerId: null, ownerKey: GLOBAL_STATS_HEADING, key: 'Health', maxKey: 'Health max' }]);
+    expect(request.statRequest?.targets).toEqual([{ id: 'health', name, plainName: 'Health', ownerId: null, ownerKey: GLOBAL_STATS_HEADING, key: 'Health', maxKey: 'Health max', reading: 100, range: 100 }]);
     expect(snapshot.context('<STATS DESCRIPTION>')).not.toContain(name === '`Health`' ? '`' : name);
   });
 
@@ -128,8 +128,8 @@ describe('stat request names', () => {
 
   it('keeps two owners of one stat id apart in the reply', () => {
     const snapshot: StatRequestSnapshot = { id: 'r', context: () => undefined, entityKeys: [], inSceneIds: [], targets: [
-      { ownerId: null, id: 'health', name: 'Health', plainName: 'Health', ownerKey: GLOBAL_STATS_HEADING, key: 'Health', maxKey: 'Health max' },
-      { ownerId: 'bram', id: 'health', name: 'Bram Health', plainName: 'Bram Health', ownerKey: 'Bram', key: 'Health', maxKey: 'Health max' },
+      { ownerId: null, id: 'health', name: 'Health', plainName: 'Health', ownerKey: GLOBAL_STATS_HEADING, key: 'Health', maxKey: 'Health max', reading: 100, range: 100 },
+      { ownerId: 'bram', id: 'health', name: 'Bram Health', plainName: 'Bram Health', ownerKey: 'Bram', key: 'Health', maxKey: 'Health max', reading: 100, range: 100 },
     ] };
     expect(readStatResponse('Health: -5\nBram Health: -9', snapshot).updates).toEqual([
       { ownerId: null, id: 'health', name: 'Health', value: -5, max: 0 },
@@ -240,6 +240,42 @@ describe('the schema request', () => {
   });
 });
 
+describe('a stat reply the length cap cut', () => {
+  const pad = '\n  '.repeat(20);
+  const global = [stat({ value: 50 }), stat({ id: 'stamina', name: 'Stamina', value: 40 }), stat({ id: 'say', name: 'Say "}"', value: 30 })];
+  const persona = { id: 'ada', name: 'Ada', stats: [stat({ id: 'calm', name: 'Calm', value: 60 })] };
+  const bram = { id: 'bram', name: 'Bram', stats: [stat({ id: 'stamina', name: 'Stamina', value: 70 })] };
+  const snapshot = createStatRequest(global, { persona, entities: [bram] });
+  const moved = (text: string) => readStatResponse(repairCutStatReply(text, snapshot), snapshot).updates
+    .map(({ ownerId, id, value, max }) => [ownerId, id, value, max]);
+
+  it('asks for the global stats before every owner', () => {
+    expect(Object.keys((statRequestSchema(snapshot).schema as Extract<ResponseSchemaNode, { type: 'object' }>).properties))
+      .toEqual([GLOBAL_STATS_HEADING, 'Player Character', 'Bram']);
+  });
+
+  it('keeps each finished change under its own owner', () => {
+    expect(moved(`{"Global Stats": {"Health": -5, "Health max": 0, "Stamina": -20, "Stamina max": 0, "Say \\"}\\"": 4}, "Bram": {"Stamina": -15${pad}`))
+      .toEqual([[null, 'health', -5, 0], [null, 'stamina', -20, 0], [null, 'say', 4, 0], ['bram', 'stamina', -15, 0]]);
+  });
+
+  it('leaves out a last number the cap may have split', () => {
+    expect(moved('{"Global Stats": {"Health": -5, "Stamina": -1')).toEqual([[null, 'health', -5, 0]]);
+    expect(moved('{"Global Stats": {"Health": -5, "Stamina": -1 ')).toEqual([[null, 'health', -5, 0], [null, 'stamina', -1, 0]]);
+  });
+
+  it('leaves out maximums, impossible changes and repeated readings', () => {
+    expect(moved(`{"Global Stats": {"Health": -5, "Health max": 100, "Stamina": 40, "Say \\"}\\"": -1867345678987654321}, "Bram": {"Stamina": 40${pad}`))
+      .toEqual([[null, 'health', -5, 0], ['bram', 'stamina', 40, 0]]);
+  });
+
+  it('leaves a complete reply and one with nothing to keep as they are', () => {
+    for (const text of ['{"Global Stats": {"Health": 2, "Health max": 5}}\n\n', `{"Global Stats": {${pad}`, 'Health: -5\nStamina: -1']) {
+      expect(repairCutStatReply(text, snapshot)).toBe(text);
+    }
+  });
+});
+
 it.each([false, true])('carries stat identities through a full turn with concurrent requests=%s', async (concurrentTurnRequests) => {
   const snapshot = createStatRequest([stat({ name: '**Health**' })]);
   const input = testInput({}, { concurrentTurnRequests, thinkingMode: 'off' });
@@ -259,7 +295,7 @@ it.each([false, true])('carries stat identities through a full turn with concurr
       ? { narration: event.outcomes[0].raw } : undefined,
   });
   const commit = computeTurnCommit({ result, plan, context: {
-    participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
+    participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 0,
   } });
   expect(commit?.statResponse).not.toBeNull();
   const applied = applyStatResponse(liveStats, commit!.statResponse!, new Set(liveStats.map((s) => s.id)));

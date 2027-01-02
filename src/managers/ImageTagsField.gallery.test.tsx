@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { IMAGE_CAPS } from '../lib/imageOptim';
 import ImageTagsField from './ImageTagsField';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import type { GalleryImage, TraitRequirementRow } from '@/types';
+import type { GalleryImage, Requirement } from '@/types';
 
 // The uploader itself is covered by its own tests; here it stands in as a marker carrying the slot's value
 // and the id its file input would use, which is what the add tile's label points at.
@@ -303,8 +303,8 @@ describe('ImageTagsField gallery', () => {
 });
 
 describe('ImageTagsField gallery — each image’s Visibility rule', () => {
-  const hurt: TraitRequirementRow[] = [{ all: [{ kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' }] }];
-  const knight: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
+  const hurt: Requirement[] = [{ all: [{ kind: 'stat', id: 'hp', operator: '<', value: 20, unit: 'percent' }] }];
+  const knight: Requirement[] = [{ all: [{ kind: 'trait', id: 'knight' }] }];
   const gallery = (): GalleryImage[] => [{ data: A, requires: hurt }, { data: B, requires: knight }, { data: C }];
 
   beforeEach(() => { vi.clearAllMocks(); });

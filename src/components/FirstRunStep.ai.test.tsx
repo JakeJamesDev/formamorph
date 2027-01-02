@@ -14,11 +14,12 @@ import { resetAiSetup } from '@/lib/aiSetup/aiSetupStore';
 import { getModelReturn, reloadModelReturn } from '@/lib/aiSetup/modelReturn';
 import type { SetupStart } from '@/lib/firstTimeFlow';
 import { isSemanticModelTold } from '@/lib/firstTimeFlowStore';
-import { DOWNLOAD_PAUSED } from '@/lib/imageGen/desktop';
 import { groupModelsByFit, LOCAL_MODELS } from '@/lib/localModels';
 import { BUILTIN_ENGINE_PRESET_ID, DEFAULT_TEXT_PRESET_ID } from '@/lib/textEndpointPresets';
 import { pastClickGuard } from '@/test/clickGuard';
+import { useMovingClock } from '@/test/fakeClock';
 import { resetEmbeddingModel, stubEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
+import { fakeShell } from '@/test/fakeDesktopShell';
 import { funnelPosts, stubFunnel } from '@/test/funnelPosts';
 import { toastTexts } from '@/test/toastText';
 import { FirstRunStep } from './FirstRunStep';
@@ -42,88 +43,13 @@ vi.mock('@/lib/vramClass', async (orig) => {
   };
   return { ...actual, useVramClass };
 });
-// A short click guard: these tests cross many steps. SetupWindow.test.tsx holds the real length.
-vi.mock('@/lib/useLingering', async (orig) => ({
-  ...(await orig<typeof import('@/lib/useLingering')>()),
-  DOUBLE_CLICK_GUARD_MS: 60,
-}));
 vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(() => 'toast-id'), { update: vi.fn(), dismiss: vi.fn(), error: vi.fn() }),
 }));
 
-type Status = 'stopped' | 'loading' | 'ready' | 'error';
-interface Progress { fileName: string; received: number; total: number; done: boolean }
-
 const FIRST = groupModelsByFit('tier8').recommended!;
 const OTHER = LOCAL_MODELS.find((m) => m.id !== FIRST.id)!;
 const GB = 1e9;
-
-/** The shell: one download at a time, and Cancel ends it as a pause a moment later, as the real one does. */
-function fakeShell() {
-  let state: { status: Status; modelId: string | null; error: string | null } = { status: 'stopped', modelId: null, error: null };
-  const engine = new Set<(s: typeof state) => void>();
-  const bytes = new Set<(p: Progress) => void>();
-  const log: string[] = [];
-  /** The load inside the download call. */
-  let load: { resolve: () => void; reject: (e: Error) => void } | null = null;
-  let current: { fileName: string; resolve: () => void; reject: (e: Error) => void } | null = null;
-  const push = (status: Status, error: string | null = null) => {
-    state = { status, modelId: status === 'ready' || status === 'loading' ? log.filter((l) => l.startsWith('download')).at(-1)?.slice(9) ?? null : null, error };
-    engine.forEach((cb) => cb(state));
-    if (status === 'ready') { load?.resolve(); load = null; }
-    if (status === 'error') { load?.reject(new Error(error ?? 'Load failed.')); load = null; }
-  };
-  window.formamorphDesktop = {
-    fetch: () => Promise.resolve({ ok: false, status: 0, body: '' }),
-    llm: {
-      status: async () => state,
-      onStatus: (cb: (s: typeof state) => void) => { engine.add(cb); return () => { engine.delete(cb); }; },
-      listModels: async () => [],
-      listInstalled: async () => [],
-      setOptions: async () => state,
-      setContextOverflow: async () => 'truncate',
-      stop: async () => {
-        log.push('stop');
-        // A stop before the launch finds nothing to stop, so the load goes on.
-        if (state.status !== 'stopped') { push('stopped'); load?.reject(new Error('Stopped.')); load = null; }
-        return state;
-      },
-      load: async () => state,
-      download: ({ fileName }: { fileName: string }) => {
-        if (current) return Promise.reject(new Error('Another model is downloading.'));
-        log.push(`download ${fileName}`);
-        return new Promise<{ path: string }>((resolve, reject) => {
-          current = { fileName, resolve: () => resolve({ path: fileName }), reject };
-        });
-      },
-      cancelDownload: async () => {
-        log.push('cancel');
-        setTimeout(() => { const ended = current; current = null; ended?.reject(new Error(DOWNLOAD_PAUSED)); }, 5);
-        return true;
-      },
-      onDownloadProgress: (cb: (p: Progress) => void) => { bytes.add(cb); return () => { bytes.delete(cb); }; },
-    },
-    // Only the bridge members these components call.
-  } as unknown as Window['formamorphDesktop'];
-  const report = (received: number, done = false) => {
-    const { fileName } = current!;
-    bytes.forEach((cb) => cb({ fileName, received, total: 4 * GB, done }));
-  };
-  return {
-    log,
-    downloads: () => log.filter((l) => l.startsWith('download')).map((l) => l.slice(9)),
-    progress: (received: number) => act(async () => report(received)),
-    fail: (message: string) => act(async () => { const ended = current!; current = null; ended.reject(new Error(message)); }),
-    /** The file is on disk and the engine starts to load it. */
-    downloaded: ({ launched = true } = {}) => act(async () => {
-      report(4 * GB, true);
-      load = current;
-      current = null;
-      if (launched) push('loading');
-    }),
-    engine: (status: Status, error?: string) => act(async () => push(status, error)),
-  };
-}
 
 let shell: ReturnType<typeof fakeShell>;
 let settings!: ReturnType<typeof useSettings>;
@@ -168,6 +94,9 @@ const footer = () => within(screen.getByRole('dialog')).getAllByRole('button').m
 const active = () => settings.activeTextEndpointPresetId;
 const DEMO = 'Play Now on the Demo AI';
 const WAIT = 'Wait for My Model';
+
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => {
   vi.clearAllMocks();

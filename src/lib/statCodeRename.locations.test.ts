@@ -47,9 +47,14 @@ describe('a location rename in location.move', () => {
 
   it('leaves a name that is not the renamed one, a computed name and a comparison alone', () => {
     const plan = rename({
-      worldScripts: [{ id: 'w', timing: 'after', code: 'location.move("Moon"); location.move(where); if (location.name === "Inn") {}' }],
+      worldScripts: [{ id: 'w', timing: 'after', code: 'location.move("Moon"); location.move(where); if (location.id === "Inn") {}' }],
     });
     expect(plan).toBeNull();
+  });
+
+  it('rewrites a comparison with the location name', () => {
+    const plan = rename({ worldScripts: [{ id: 'w', timing: 'after', code: 'if (location.name === "Inn") {}' }] });
+    expect(plan?.edits[0].scripts.w).not.toContain('"Inn"');
   });
 
   it('offers nothing for a name another location already carries, or an unchanged name', () => {
@@ -57,9 +62,10 @@ describe('a location rename in location.move', () => {
     expect(rename({ worldScripts: scripts, newName: 'Inn' })).toBeNull();
   });
 
-  // Calls by a shared name reach the first location with it, so a rename of one of the two can't say which calls moved.
-  it('offers nothing while another location still carries the old name', () => {
-    expect(rename({ worldScripts: scripts, otherNames: ['Inn'] })).toBeNull();
+  it('lists a call for the author while another location still carries the old name, and changes none', () => {
+    const plan = rename({ worldScripts: scripts, otherNames: ['Inn'] });
+    expect(plan?.edits).toEqual([]);
+    expect(plan?.pickBoxes?.flatMap((box) => box.unsure.map((reference) => reference.text))).toEqual(['location.move("Inn");']);
   });
 
   it('reads a location’s find-and-replace target as a location rename', () => {

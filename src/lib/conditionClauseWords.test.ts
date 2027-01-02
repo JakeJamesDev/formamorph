@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { accentText } from '../../electron/generatedLanguage.cjs';
 import { i18n } from '@/i18n/instance';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
-import type { PersonaRef, RequirementOwner, Trait, TraitRequirement, WorldOption } from '@/types';
+import type { PersonaRef, ConditionOwner, Trait, Condition, WorldOption } from '@/types';
 import { clauseWords, COMPARISONS, shapeParts } from './conditionClauseWords';
 import { DAYPARTS } from './gameClock';
 import {
@@ -91,7 +91,7 @@ const BASE: Omit<GateInput, 'active' | 'persona'> = {
 const ALBUS_PERSONA: PersonaRef = { source: 'world', entityId: 'albus' };
 
 /** The owned families' Conditions on Mira's tree, the world's for the subjectless ones. */
-const owned = (owner?: RequirementOwner): TraitRequirement[] => [
+const owned = (owner?: ConditionOwner): Condition[] => [
   { kind: 'trait', id: 'Knight', ...(owner && { owner }) },
   { kind: 'group', id: 'arms', ...(owner && { owner }) },
   { kind: 'item', id: 'lantern', status: 'owned', ...(owner && { owner }) },
@@ -101,7 +101,7 @@ const owned = (owner?: RequirementOwner): TraitRequirement[] => [
 const MIRA: ClauseHost = { kind: 'entity', id: 'mira', name: 'Mira' };
 
 /** One case per shape family and subject kind, each read plain, with Not, and opening a sentence. */
-const CASES: [string, TraitRequirement[], ClauseView, 'author' | 'player'][] = [
+const CASES: [string, Condition[], ClauseView, 'author' | 'player'][] = [
   ['you', owned({ kind: 'you' }), { host: MIRA }, 'player'],
   ['the player', owned({ kind: 'you' }), { host: MIRA }, 'author'],
   ['a named owner', owned({ kind: 'entity', id: 'albus' }), { host: MIRA }, 'author'],
@@ -132,44 +132,44 @@ describe('the fixed-mode readers under the UI Language (Q7)', () => {
   it('keeps the rule states that sandbox media and the other non-screen readers get by default', async () => {
     await i18n.changeLanguage(TEST_LANGUAGE);
     const input: GateInput = { ...BASE, active: scoped([], { mira: [] }), persona: { source: 'none' } };
-    const rows = [{ all: [{ kind: 'weather', kinds: ['rain'] }, { kind: 'trait', id: 'Knight' }] as TraitRequirement[] }];
-    expect(ruleStates(input, 'mira', rows)[0].conditions.map((c) => c.clause)).toEqual(['the weather is Rain', 'Mira has Knight']);
-    expect(ruleStates(input, 'mira', rows, undefined, 'ui')[0].conditions.map((c) => c.clause))
+    const requirements = [{ all: [{ kind: 'weather', kinds: ['rain'] }, { kind: 'trait', id: 'Knight' }] as Condition[] }];
+    expect(ruleStates(input, 'mira', requirements)[0].conditions.map((c) => c.clause)).toEqual(['the weather is Rain', 'Mira has Knight']);
+    expect(ruleStates(input, 'mira', requirements, undefined, 'ui')[0].conditions.map((c) => c.clause))
       .toEqual([`${accentText('the weather is')} ${accentText('Rain')}`, `Mira ${accentText('has')} Knight`]);
   });
 });
 
-const variants = (req: TraitRequirement): TraitRequirement[] => [req, { ...req, not: true } as TraitRequirement];
-const read = (reqs: readonly TraitRequirement[], view: ClauseView, reader: 'author' | 'player', text: 'fixed' | 'ui') => {
+const variants = (condition: Condition): Condition[] => [condition, { ...condition, not: true } as Condition];
+const read = (conditions: readonly Condition[], view: ClauseView, reader: 'author' | 'player', text: 'fixed' | 'ui') => {
   const clauses = conditionClauses({ ...BASE, ...(reader === 'player' && { reader, persona: ALBUS_PERSONA }) }, text);
-  return reqs.flatMap(variants).flatMap((req) => [clauses(req, view), clauses(req, { ...view, sentenceStart: true })]);
+  return conditions.flatMap(variants).flatMap((condition) => [clauses(condition, view), clauses(condition, { ...view, sentenceStart: true })]);
 };
 
 describe('the clause in UI mode', () => {
-  it.each(CASES)('reads %s the same as fixed mode in English, part for part with roles and broken marks', (_name, reqs, view, reader) => {
-    expect(read(reqs, view, reader, 'ui')).toEqual(read(reqs, view, reader, 'fixed'));
+  it.each(CASES)('reads %s the same as fixed mode in English, part for part with roles and broken marks', (_name, conditions, view, reader) => {
+    expect(read(conditions, view, reader, 'ui')).toEqual(read(conditions, view, reader, 'fixed'));
   });
 
   it('opens a sentence with the lead form of a Not', () => {
     const start = { host: MIRA, sentenceStart: true };
-    const ui = (req: TraitRequirement, reader: 'author' | 'player' = 'author') =>
-      clauseText(conditionClauses({ ...BASE, ...(reader === 'player' && { reader, persona: ALBUS_PERSONA }) }, 'ui')(req, start));
+    const ui = (condition: Condition, reader: 'author' | 'player' = 'author') =>
+      clauseText(conditionClauses({ ...BASE, ...(reader === 'player' && { reader, persona: ALBUS_PERSONA }) }, 'ui')(condition, start));
     expect(ui({ kind: 'time', dayparts: ['night'], not: true })).toBe('It is not night');
     expect(ui({ kind: 'trait', id: 'Knight', owner: { kind: 'you' }, not: true }, 'player')).toBe("You don't have Knight");
     expect(ui({ kind: 'group', id: 'combat', not: true })).toBe('No trait in Combat is active');
   });
 
   it('formats a number in the region format, the planned number change (Q2); fixed mode keeps the plain number', () => {
-    const req: TraitRequirement = { kind: 'stat', id: 'gold', operator: '>=', value: 1000, unit: 'raw' };
-    expect(clauseText(conditionClauses(BASE, 'ui')(req, { host: { kind: 'world' } }))).toBe('Gold is at least 1,000');
-    expect(clauseText(conditionClauses(BASE)(req, { host: { kind: 'world' } }))).toBe('Gold is at least 1000');
+    const condition: Condition = { kind: 'stat', id: 'gold', operator: '>=', value: 1000, unit: 'raw' };
+    expect(clauseText(conditionClauses(BASE, 'ui')(condition, { host: { kind: 'world' } }))).toBe('Gold is at least 1,000');
+    expect(clauseText(conditionClauses(BASE)(condition, { host: { kind: 'world' } }))).toBe('Gold is at least 1000');
   });
 
-  it.each(CASES)('reads %s in the UI Language while fixed mode keeps its English', async (_name, reqs, view, reader) => {
-    const fixed = read(reqs, view, reader, 'fixed').map(clauseText);
+  it.each(CASES)('reads %s in the UI Language while fixed mode keeps its English', async (_name, conditions, view, reader) => {
+    const fixed = read(conditions, view, reader, 'fixed').map(clauseText);
     await i18n.changeLanguage(TEST_LANGUAGE);
-    expect(read(reqs, view, reader, 'fixed').map(clauseText)).toEqual(fixed);
-    const shown = read(reqs, view, reader, 'ui').map(clauseText);
+    expect(read(conditions, view, reader, 'fixed').map(clauseText)).toEqual(fixed);
+    const shown = read(conditions, view, reader, 'ui').map(clauseText);
     shown.forEach((text, i) => expect(text).not.toBe(fixed[i]));
   });
 });

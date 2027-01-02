@@ -10,7 +10,7 @@ import { analyzeBackup, applyBackup, readBackupIndex } from '@/lib/backup';
 import { LIBRARY_WRITE_CHANNEL, onLibraryWrite, raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import { applyMerge, type CategoryPlan } from '@/lib/profileMerge/engine';
 
-const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false };
+const NO_OVERWRITE = { worlds: false, saves: false, entities: false, dictionaries: false, avatars: false, statTemplates: false, mascots: false };
 const entitiesIndex = (entities: { id: string; name: string }[]) =>
   readBackupIndex(new Blob([JSON.stringify({ formamorphBackup: 1, data: { entities } })]));
 
@@ -52,7 +52,7 @@ describe('a restore', () => {
   it('raises the signal once, when it ends', async () => {
     const listener = listen();
     const index = await entitiesIndex([{ id: 'e1', name: 'A' }, { id: 'e2', name: 'B' }]);
-    await applyBackup(index, await analyzeBackup(index), NO_OVERWRITE, async (_, record) => {
+    await applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE, async (_, record) => {
       expect(listener).not.toHaveBeenCalled();
       return record;
     });
@@ -63,7 +63,7 @@ describe('a restore', () => {
     const listener = listen();
     const index = await entitiesIndex([{ id: 'f1', name: 'A' }, { id: 'f2', name: 'B' }]);
     let reads = 0;
-    await expect(applyBackup(index, await analyzeBackup(index), NO_OVERWRITE, async (_, record) => {
+    await expect(applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE, async (_, record) => {
       if (++reads === 2) throw new Error('image failed');
       return record;
     })).rejects.toThrow('image failed');
@@ -73,7 +73,7 @@ describe('a restore', () => {
   it('raises nothing when it fails before writing', async () => {
     const listener = listen();
     const index = await entitiesIndex([{ id: 'g1', name: 'A' }]);
-    await expect(applyBackup(index, await analyzeBackup(index), NO_OVERWRITE, async () => {
+    await expect(applyBackup(index, await analyzeBackup(index, 1), NO_OVERWRITE, async () => {
       throw new Error('image failed');
     })).rejects.toThrow('image failed');
     expect(listener).not.toHaveBeenCalled();

@@ -78,7 +78,7 @@ describe('linkedTraits', () => {
     expect(linkedTraits(world, { ...l, overrides: { paladin: off(true) } }, 'paladin')).toMatchObject([{ id: 'paladin', isDefault: false }]);
   });
 
-  it('reads an overridden requirement list, toggle and stat changes, leaving the rest of the trait live', () => {
+  it('reads an overridden `requires` list, toggle and stat changes, leaving the rest of the trait live', () => {
     const l = link('l1', 'paladin', 'trait', {
       overrides: {
         paladin: {

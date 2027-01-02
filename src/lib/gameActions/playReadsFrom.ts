@@ -1,5 +1,7 @@
 import { createPlayReads, type PlayContext as ReadsContext, type PlayReads, type PlayState } from '@/lib/playReads';
 import type { PlayContext } from './playContext';
+import { turnParticipantsFrom } from './turnParticipantsFrom';
+import { latestOf } from '@/lib/turnPipeline/runningTurn';
 import type { RunControl } from './runControl';
 
 /** The derived reads over `state`, with the play inputs read now and the turn running now. */
@@ -17,7 +19,8 @@ export const playReadsFrom = (
     switches: inputs.sceneSwitches,
     gates: play.gates,
     // Read at each use, so reads kept from a call see the turn running now.
-    get sentOptions() { return run.runningTurn.current?.reads.options ?? undefined; },
+    latest: () => latestOf(run.runningTurn.current),
+    participants: (cast) => turnParticipantsFrom(state, play, run, cast),
     ...over,
   });
 };

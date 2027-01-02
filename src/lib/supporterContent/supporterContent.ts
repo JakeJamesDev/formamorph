@@ -8,6 +8,7 @@
  */
 import { i18n } from '@/i18n/instance';
 import { CLIENT_UPDATE_REQUIRED, type ClientRequestInit } from '@/lib/clientIdentity';
+import { withDownloadRetry } from '@/lib/downloadRetry';
 import { NewerContentError, READABLE_FORMATS, gateContent, lockedFormat } from '@/lib/contentFormat';
 import { isSupporterTier, tierNotOpenMessage } from '@/lib/supporterSchedule';
 import { PRIVACY_REQUIRED } from '@/services/PolicyService';
@@ -108,6 +109,8 @@ const asItemRef = (value: unknown): SupporterItemRef | null => {
 /** Whether the server refused the session itself: a sign-in it no longer takes, or an unaccepted Privacy Policy. */
 const refusesSession = ({ status, body }: { status: number; body: unknown }): boolean =>
   status === 401 || (status === 403 && asObject(body)?.code === PRIVACY_REQUIRED);
+
+const contentPath = (id: string): string => `/worlds/${encodeURIComponent(id)}/supporter-content`;
 
 const refOf = ({ id, kind, revision }: SupporterItemRef): SupporterItemRef => ({ id, kind, revision });
 
@@ -258,6 +261,18 @@ export function createSupporterContent(deps: SupporterContentDeps) {
     }
   };
 
+  /** GET one listing's content for a download the player started, with one retry on a lost connection. */
+  const getContent = (session: SupporterSession, id: string, options?: ClientRequestInit) =>
+    withDownloadRetry(async (connectionLost) => {
+      try {
+        return await getJson(session, contentPath(id), timeouts.install, options);
+      } catch (error) {
+        // `getJson` rejects only on a stall or a broken connection.
+        connectionLost();
+        throw error;
+      }
+    });
+
   /** The entitlement route's answer, or null when the check failed in any way. */
   const fetchEntitlement = async (session: SupporterSession): Promise<Entitlement | null> => {
     try {
@@ -299,13 +314,17 @@ export function createSupporterContent(deps: SupporterContentDeps) {
 
   /**
    * Fetch one listing from the gated route and store it in place of any other revision. A Mascot in a newer
-   * format is not stored, so the cached revision stays whole.
+   * format is not stored, so the cached revision stays whole. A `background` update has no retry: it holds the
+   * queue, and a later check fetches it again.
    */
-  const fetchAndStore = async (session: SupporterSession, id: string): Promise<void> => {
+  const fetchAndStore = async (session: SupporterSession, id: string, { background = false } = {}): Promise<void> => {
     const listed = usableCheck()?.entitled.find((item) => item.id === id);
     const mascot = listed?.kind === 'mascot' ? listed : undefined;
     // A Mascot refusal shows in the Mascot tab, so a background check raises no dialog for it.
-    const response = await getJson(session, `/worlds/${encodeURIComponent(id)}/supporter-content`, timeouts.install, { ownsUpdateRefusal: !!mascot });
+    const options = { ownsUpdateRefusal: !!mascot };
+    const response = await (background
+      ? getJson(session, contentPath(id), timeouts.install, options)
+      : getContent(session, id, options));
     const body = asObject(response.body);
     if (mascot && response.status === 426 && body?.code === CLIENT_UPDATE_REQUIRED) {
       // The refusal names no format, only that it is above this app's.
@@ -358,7 +377,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
     const stale = items.filter((item) => (listed.get(item.id)?.revision ?? item.revision) > item.revision);
     for (const item of stale) {
       try {
-        await fetchAndStore(session, item.id);
+        await fetchAndStore(session, item.id, { background: true });
       } catch (error) {
         // The installed copy stays until a later check fetches the new revision.
         console.error('Failed to update Supporter content:', error);
@@ -439,7 +458,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
      */
     fetchWorld: (id: string): Promise<SupporterWorldDownload> => serial(async () => {
       const session = await entitledSession(id);
-      const response = await getJson(session, `/worlds/${encodeURIComponent(id)}/supporter-content`, timeouts.install);
+      const response = await getContent(session, id);
       if (!response.ok) return failDownload(response);
       const data = asObject(asObject(response.body)?.data);
       if (!data || data.contentData === undefined || !Number.isInteger(data.revision)) {

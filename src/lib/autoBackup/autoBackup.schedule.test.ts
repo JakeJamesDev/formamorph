@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { backupName, parseBackupName } from '../../../electron/backupName.cjs';
-import { createAutoBackup } from './autoBackup';
+import { createAutoBackup, type BackupFailure } from './autoBackup';
 import type { BackupTarget } from './target';
 
 const OWN = 'aaaaaaaaaaaa';
@@ -13,7 +13,7 @@ const OLD = backupName(OWN, NOW - 12 * HOUR);
 const flush = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
 
 /** One launch over a folder in memory, a clock the test moves, and timers that fire with it. */
-function launch(names: string[] = [OLD], failedAt: number | null = null, skipped = 0) {
+function launch(names: string[] = [OLD], failedAt: number | null = null, skipped = 0, failed: Partial<BackupFailure> = {}) {
   const files = new Set(names);
   const before = new Set(names);
   const clock = { now: NOW };
@@ -52,7 +52,7 @@ function launch(names: string[] = [OLD], failedAt: number | null = null, skipped
     },
     probe: async () => ({ hasContent: true, skipped: 0, wiped: false }),
     now: () => clock.now,
-    failures: { read: () => (failedAt === null ? null : { at: failedAt, message: 'ENOSPC' }), write: () => {} },
+    failures: { read: () => (failedAt === null ? null : { at: failedAt, message: 'ENOSPC', ...failed }), write: () => {} },
     unstored: { read: () => null, write: () => {} },
     onFirstFailure: () => {},
     timers: {
@@ -284,5 +284,27 @@ describe('a backup after library changes', () => {
     await autoBackup.settingsClosed(7, 0);
     await advance(3 * HOUR);
     expect(newMinutes()).toEqual([]);
+  });
+});
+
+describe('after a backup the app died in', () => {
+  it.each([
+    ['the hour', 1, 60],
+    ['four hours, after three deaths in a row', 3, 4 * 60],
+    ['a day at most', 9, 24 * 60],
+  ])('makes it with no further write once the wait ends: %s', async (_label, interrupted, minutes) => {
+    const { autoBackup, advance, newMinutes } = launch([], NOW, 0, { interrupted });
+    await autoBackup.start(7);
+    await advance((minutes - 1) * MIN);
+    expect(newMinutes()).toEqual([]);
+    await advance(MIN);
+    expect(newMinutes()).toEqual([minutes]);
+  });
+
+  it('makes none when a later backup is there', async () => {
+    const { autoBackup, advance, builds } = launch([backupName(OWN, NOW)], NOW - MIN, 0, { interrupted: 1 });
+    await autoBackup.start(7);
+    await advance(3 * HOUR);
+    expect(builds).toEqual([]);
   });
 });

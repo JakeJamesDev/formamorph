@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { downloadStalledMessage, fetchCatalogContent } from './fetchCatalogContent';
+import { DOWNLOAD_RETRY_DELAY_MS } from './downloadRetry';
 import AuthService from '@/services/AuthService';
+import { toast } from 'react-toastify';
 
 /** A response whose body streams `chunks` back, so the progress path is exercised. */
 const streaming = (chunks: (string | Uint8Array)[], headers: Record<string, string> = {}): Response => {
@@ -26,6 +28,7 @@ const plain = (body: unknown, ok = true): Response =>
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn());
   vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(toast, 'info').mockReturnValue('download-retry');
   AuthService.token = null;
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -138,8 +141,10 @@ describe('fetchCatalogContent', () => {
     try {
       const p = fetchCatalogContent('w1', () => {}, { stallTimeoutMs: 1000 });
       const assertion = expect(p).rejects.toThrow(downloadStalledMessage(1000));
-      await vi.advanceTimersByTimeAsync(1100); // past the stall window → controller aborts the fetch
+      // Past the stall window of the first try, the wait, and the stall window of the retry.
+      await vi.advanceTimersByTimeAsync(1000 + DOWNLOAD_RETRY_DELAY_MS + 1100);
       await assertion;
+      expect(fetch).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
     }
@@ -197,7 +202,7 @@ describe('fetchCatalogContent', () => {
       vi.mocked(fetch).mockImplementation(dripping(100, [5000], true));
       const p = fetchCatalogContent('w1', () => {}, { stallTimeoutMs: 1000 });
       const assertion = expect(p).rejects.toThrow(downloadStalledMessage(1000));
-      await vi.advanceTimersByTimeAsync(1200);
+      await vi.advanceTimersByTimeAsync(1100 + DOWNLOAD_RETRY_DELAY_MS + 1200);
       await assertion;
     });
 
@@ -237,6 +242,8 @@ describe('fetchCatalogContent', () => {
       await vi.advanceTimersByTimeAsync(5000);
       page.show();
       await vi.advanceTimersByTimeAsync(1100);
+      expect(toast.info).toHaveBeenCalledTimes(1); // the first try ended one window after the page showed
+      await vi.advanceTimersByTimeAsync(DOWNLOAD_RETRY_DELAY_MS + 1100);
       await assertion;
     });
 
@@ -248,6 +255,77 @@ describe('fetchCatalogContent', () => {
       vi.setSystemTime(Date.now() + 40_000);
       await vi.advanceTimersByTimeAsync(1100);
       await expect(p).resolves.toEqual({ name: 'Sedge' });
+    });
+  });
+
+  describe('automatic retry', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    const json = JSON.stringify({ success: true, data: { contentData: { name: 'Sedge' } } });
+    const whole = () => streaming([json], { 'Content-Length': String(json.length) });
+    /** A reply that sends half its body, then loses the connection. */
+    const broken = () => {
+      const half = new TextEncoder().encode(json.slice(0, json.length / 2));
+      const read = vi.fn()
+        .mockResolvedValueOnce({ done: false, value: half })
+        .mockRejectedValueOnce(new TypeError('network error'));
+      return { ok: true, headers: new Headers({ 'Content-Length': String(json.length) }), body: { getReader: () => ({ read }) } } as unknown as Response;
+    };
+
+    it('downloads the whole body again after the connection breaks partway', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(broken()).mockResolvedValueOnce(whole());
+      const seen: number[] = [];
+      const p = fetchCatalogContent('w1', (f) => seen.push(f));
+      await vi.advanceTimersByTimeAsync(DOWNLOAD_RETRY_DELAY_MS);
+
+      await expect(p).resolves.toEqual({ name: 'Sedge' });
+      expect(seen).toEqual([expect.closeTo(0.5, 1), -1, 1]); // the bar starts over
+      expect(toast.info).toHaveBeenCalledTimes(1);
+    });
+
+    it('downloads after a first try that got no answer', async () => {
+      vi.mocked(fetch).mockImplementationOnce(stalling()).mockResolvedValueOnce(whole());
+      const p = fetchCatalogContent('w1', () => {}, { stallTimeoutMs: 1000 });
+      await vi.advanceTimersByTimeAsync(1000 + DOWNLOAD_RETRY_DELAY_MS);
+      await expect(p).resolves.toEqual({ name: 'Sedge' });
+    });
+
+    it('stops after the second lost connection', async () => {
+      vi.mocked(fetch).mockImplementation(async () => broken());
+      const assertion = expect(fetchCatalogContent('w1', () => {})).rejects.toThrow('network error');
+      await vi.advanceTimersByTimeAsync(DOWNLOAD_RETRY_DELAY_MS * 10);
+      await assertion;
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it.each([
+      ['a server refusal', () => plain({ error: 'Not found' }, false)],
+      ['a reply with no data', () => streaming([JSON.stringify({ success: false })])],
+      ['a reply that is not JSON', () => streaming(['<html>'])],
+    ])('asks only once after %s', async (_name, reply) => {
+      vi.mocked(fetch).mockImplementation(async () => reply());
+      const assertion = expect(fetchCatalogContent('w1', () => {})).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(DOWNLOAD_RETRY_DELAY_MS * 10);
+      await assertion;
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(toast.info).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['while the first try runs', 500],
+      ['during the wait before the retry', 1500],
+    ])('does not retry when the caller cancels %s', async (_name, cancelAt) => {
+      vi.mocked(fetch).mockImplementation(stalling());
+      const ac = new AbortController();
+      const assertion = expect(fetchCatalogContent('w1', () => {}, { signal: ac.signal, stallTimeoutMs: 1000 }))
+        .rejects.toThrow('User canceled');
+      await vi.advanceTimersByTimeAsync(cancelAt);
+      ac.abort(new DOMException('User canceled', 'AbortError'));
+      await assertion;
+      expect(vi.getTimerCount()).toBe(0);
+      expect(fetch).toHaveBeenCalledTimes(1);
     });
   });
 

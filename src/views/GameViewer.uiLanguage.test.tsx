@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
+import { passTime, useMovingClock } from '@/test/fakeClock';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { accentText } from '../../electron/generatedLanguage.cjs';
 import { ENGLISH, i18n } from '@/i18n/instance';
@@ -42,6 +43,7 @@ function stubEndpoint() {
 }
 
 beforeEach(() => {
+  useMovingClock();
   localStorage.clear();
   // The library seeds no bundled world, so no load outlives the test.
   DEFAULT_WORLDS.forEach(({ id }) => tombstoneDefaultWorld(id));
@@ -50,7 +52,10 @@ beforeEach(() => {
   localStorage.setItem('FORMAMORPH_timeContext', 'true');
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 /** A control's English text, or its test-language text once the text is in the catalog. */
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -72,7 +77,9 @@ async function bodiesOfTurn(language: string, thinkingMode: string) {
   const input = await screen.findByPlaceholderText(either('Type your action. Text in [square brackets] directs the story as the author.'));
   const send = screen.getByRole('button', { name: either('Send') });
   const regenerate = screen.getByRole('button', { name: either('Regenerate Stats') });
-  // The check changes what a request carries, so the turn waits for its stored answer.
+  // The settings check the endpoint a second after mount. The check changes what a request carries, so the turn
+  // waits for its stored answer.
+  await passTime(1000);
   await waitFor(() => expect(localStorage.getItem(CAPABILITY_KEY) ?? '').toContain(ENDPOINT), { timeout: 10_000 });
   fireEvent.change(input, { target: { value: 'I wait.' } });
   fireEvent.click(send);

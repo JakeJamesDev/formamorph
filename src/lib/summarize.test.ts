@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { summarizeDescription, SUMMARIZE_PROMPT } from './summarize';
+import { summarizeDescription } from './summarize';
 import { sentBody, sseReply, stubStream, textSnapshot } from '@/test/aiTextFixtures';
 
-const opts = { snapshot: textSnapshot() };
+const opts = { prompt: 'Cut it to one line.', snapshot: textSnapshot() };
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,7 +20,7 @@ describe('summarizeDescription', () => {
     expect(body.stream).toBe(true);
     expect(body.max_tokens).toBe(80);
     expect(body.temperature).toBe(0.3);
-    expect(body.messages).toEqual([{ role: 'system', content: SUMMARIZE_PROMPT }, { role: 'user', content: 'desc' }]);
+    expect(body.messages).toEqual([{ role: 'system', content: 'Cut it to one line.' }, { role: 'user', content: 'desc' }]);
     expect((spy.mock.calls[0][1].headers as Record<string, string>).Authorization).toBe('Bearer t');
   });
 

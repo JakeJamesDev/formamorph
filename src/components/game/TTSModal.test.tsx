@@ -179,6 +179,63 @@ describe('a loaded model', () => {
     expect(playback.append).not.toHaveBeenCalled();
   });
 
+  describe('stopped by a loaded save', () => {
+    /** The next audio stays in progress until the returned call. */
+    const slowAudio = () => {
+      let finish = () => {};
+      model.generate.mockReturnValueOnce(new Promise((resolve) => { finish = () => resolve(audio); }));
+      return () => act(async () => finish());
+    };
+
+    it('drops the audio still being made, and the next reading uses the chosen voice', async () => {
+      const { handle } = await loaded();
+      fireEvent.click(screen.getByRole('combobox'));
+      fireEvent.click(await screen.findByRole('option', { name: /emma/i }));
+      const finish = slowAudio();
+      const progress = vi.fn();
+      let read: Promise<boolean> | undefined;
+      act(() => { read = handle.current!.regenerate('First one. Second one.', progress); });
+      await waitFor(() => expect(model.generate).toHaveBeenCalledOnce());
+      playback.reset.mockClear();
+
+      await act(async () => {
+        handle.current!.stop();
+        // Ends at once, and true keeps the caller from opening the window.
+        await expect(read).resolves.toBe(true);
+      });
+      expect(playback.reset).toHaveBeenCalledOnce();
+      await finish();
+      expect(playback.append).not.toHaveBeenCalled();
+      expect(playback.finalize).not.toHaveBeenCalled();
+      expect(progress.mock.calls).toEqual([[{ done: 0, total: 2 }]]);
+      expect(model.generate).toHaveBeenCalledOnce();
+      expect(model.dispose).not.toHaveBeenCalled();
+
+      model.generate.mockResolvedValue(audio);
+      await act(async () => { await expect(handle.current!.regenerate('The save.')).resolves.toBe(true); });
+      expect(playback.append).toHaveBeenCalledOnce();
+      const voices = model.generate.mock.calls.map(([, options]) => (options as { voice: string }).voice);
+      expect(voices).toEqual(['bf_emma', 'bf_emma']);
+    });
+
+    it('drops a narration that streams, its queued sentences included', async () => {
+      const { handle } = await loaded();
+      const finish = slowAudio();
+      act(() => {
+        handle.current!.streamStart();
+        handle.current!.streamSentence('First one.');
+        handle.current!.streamSentence('Second one.');
+      });
+      await waitFor(() => expect(model.generate).toHaveBeenCalledOnce());
+      playback.reset.mockClear();
+      act(() => handle.current!.stop());
+      expect(playback.reset).toHaveBeenCalledOnce();
+      await finish();
+      expect(playback.append).not.toHaveBeenCalled();
+      expect(model.generate).toHaveBeenCalledOnce();
+    });
+  });
+
   it('frees the model when the player leaves the game', async () => {
     const { unmount } = await loaded();
     unmount();

@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useCallback, useLayoutEffect } from 'react';
@@ -51,6 +52,7 @@ const PlayReader = () => {
     // GameData holds every list the gates read under the same names; the view's other PlayWorld fields stay unread.
     const world = data as unknown as PlayWorld;
     readNow = () => Array.from({ length: PLAY_READERS }, () => createPlayReads(store.snapshot(), world, {
+      participants: () => namesAsStored,
       libraryPersona, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
       switches: { timeContext: false, aiClock: false, startWeatherSet: false }, gates: play.gates,
     }).inPlay().isEntityOn(GULL));
@@ -100,6 +102,7 @@ describe('the gate memo on a past page', () => {
       const readsOf = useCallback((state: PlayState) => {
         lookWeather.push(state.weather);
         return createPlayReads(state, world, {
+          participants: () => namesAsStored,
           libraryPersona, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
           switches: { timeContext: false, aiClock: false, startWeatherSet: false }, gates: play.gates,
         });

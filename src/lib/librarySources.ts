@@ -174,7 +174,7 @@ function carriedPlaces(entity: Entity, worldLocations: readonly GameLocation[]):
  * `available` is the world's combined placeholder pool, which is what those chips currently point at.
  * `worldLocations` names the places an entity stood in; the entity keeps the references, and the world
  * receiving it decides which of its own locations each one means. `traitWorld` names what an entity's owned
- * trait requirements point at outside it (see lib/portableTraits). `mediaList` is the world's, which an entity's
+ * trait Conditions point at outside it (see lib/portableTraits). `mediaList` is the world's, which an entity's
  * gallery links resolve against: the item holds the files, each named as its entry (Q18).
  */
 export function toLibraryItem<T extends LinkableContent>(

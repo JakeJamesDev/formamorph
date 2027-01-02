@@ -22,7 +22,7 @@ const answerList = (offered: readonly WeatherKind[]): string[] =>
   [NO_WEATHER_CHANGE, ...offered.map((kind) => WEATHER_ANSWER_WORDS[kind])];
 
 const beforeLine = (current: WeatherKind | null): string =>
-  (current ? `\n\nThe weather before this passage: ${WEATHER_ANSWER_WORDS[current]}.` : '');
+  (current ? `The weather before this passage: ${WEATHER_ANSWER_WORDS[current]}.\n\n` : '');
 
 /** The gate the pass answers before the kind: does the scene itself show the weather (page one) or its change? */
 const shownRule = (current: WeatherKind | null): string =>
@@ -30,19 +30,15 @@ const shownRule = (current: WeatherKind | null): string =>
     ? 'yes when the narrator shows the sky or the air around the character changing during this passage. no when it stays as it was, or when weather appears only in what someone says, remembers or compares.'
     : 'yes when the narrator shows weather in the sky or the air around the character. no when it shows none, or when weather appears only in what someone says, remembers or compares.');
 
-/** The text request's reply format, which rides after the user message out of the author's reach. */
+/** The text request's reply format, which the Reply Format chip sends. */
 export const weatherTextFormat = ({ current, offered }: WeatherPassOffer): string =>
-  `${beforeLine(current)}
-
-First write ${shownRule(current)} Then name the weather at the end of the passage, one of: ${answerList(offered).join(', ')}.
+  `${beforeLine(current)}First write ${shownRule(current)} Then name the weather at the end of the passage, one of: ${answerList(offered).join(', ')}.
 
 Your entire reply is one line: yes or no, a dash, then that weather, with nothing before or after it.`;
 
 /** The schema request's reply format, which describes its two fields. */
 export const weatherSchemaFormat = ({ current, offered }: WeatherPassOffer): string =>
-  `${beforeLine(current)}
-
-Answer with two fields:
+  `${beforeLine(current)}Answer with two fields:
 - shown: ${shownRule(current)}
 - weather: ${NO_WEATHER_CHANGE}, or the weather at the end of the passage. The choices are: ${answerList(offered).join(', ')}.`;
 

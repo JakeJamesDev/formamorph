@@ -17,11 +17,11 @@ export const PROMPT_TAB_FOR_REQUEST: Partial<Record<AIRequestType, PromptTab>> =
   (Object.entries(PROMPT_TAB_REQUESTS) as [PromptTab, AIRequestType][]).map(([tab, type]) => [type, tab]),
 );
 
-/** The conditional narration lines the Messages view stacks, each its own field there. */
-export type MessageField = 'recap' | 'now' | 'recall' | 'direction' | 'action-list' | 'effects';
+/** The narration messages the Messages view stacks, each its own field there. */
+export type MessageField = 'recap' | 'now' | 'recall' | 'direction' | 'action-list' | 'effects' | 'skills' | 'inline-plan' | 'turn-plan';
 
 // eslint-disable-next-line no-restricted-syntax -- message field ids, not text
-const MESSAGE_FIELDS: readonly AnatomySource[] = ['recap', 'now', 'recall', 'direction', 'action-list', 'effects'];
+const MESSAGE_FIELDS: readonly AnatomySource[] = ['recap', 'now', 'recall', 'direction', 'action-list', 'effects', 'skills', 'inline-plan', 'turn-plan'];
 
 /**
  * Where a click lands: which prompt, which editor, which stacked field to scroll to and focus, and which
@@ -66,17 +66,13 @@ export function resolveChipJump(
  * hub, so the hub reads as a map of the turn: a block here, the request that produced it one click away.
  *
  * Absent labels are absent for one of two reasons. Most name content nobody authored — the player's own
- * action, the turns already played, their notes, the directive a Thinking mode adds — so a chip for one of
- * those stays inert. `narration` and `scene-cast` do have an author, but every run carrying them comes
- * from a template chip (`<NARRATION>`, `<IN FRAME>`), and a template chip's click already goes to the more
- * specific place: its own placement in the editor that holds it. An owner row for either could never fire.
+ * action, the turns already played, their notes — so a chip for one of those stays inert. `narration`,
+ * `scene-cast` and `turn-plan` do have an author, but every run carrying them comes from a template chip
+ * (`<NARRATION>`, `<IN FRAME>`, `<TURN PLAN>`). Its click already goes to the more specific place: its own
+ * placement in the editor that holds it. An owner row for one could never fire.
  */
 /* eslint-disable no-restricted-syntax -- context label and prompt tab ids, not text */
 export const CONTEXT_OWNER: Partial<Record<ContextLabel, PromptTab>> = {
-  'turn-plan': 'thinking',
-  'character-brief': 'character',
-  intents: 'character',
-  'diary-brief': 'diary',
   condensed: 'summary',
 };
 /* eslint-enable no-restricted-syntax */

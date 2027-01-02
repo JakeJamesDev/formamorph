@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import { createPlayReads, playStateOf, type PlayContext, type PlayWorld } from './playReads';
 import { createPlaythroughStore, emptyPlaythrough } from './playthroughState';
@@ -31,6 +32,7 @@ const world: PlayWorld = {
   stats: [], worldPlaceholders: [hero], placeholderGroups: [], placeholders: [hero], placeholderOwners: new Map(), dictionaries: [],
 };
 const context: PlayContext = {
+  participants: () => namesAsStored,
   libraryPersona: null, session: { placeholders: [hero], rolls: { world: { hero: 'Ada' } } }, verbatimTurns: 1, characterMentions: false,
   switches: { timeContext: false, aiClock: false, startWeatherSet: false },
 };
@@ -91,13 +93,19 @@ describe('the gated world', () => {
     expect(createPlayReads(store.snapshot(), world, context).gatedWorld().entities?.map((e) => e.id)).toContain('guard');
   });
 
-  it('reads the Options a Running Turn was sent with while the store holds what they were sent over', () => {
-    const over = {};
-    const sent = { diff: 'hard' };
-    const ctx = { ...context, sentOptions: { sent, over } };
-    expect(reads({ worldOptionValues: over }, ctx).gatedWorld().optionValues).toBe(sent);
-    const changed = { diff: 'easy' };
-    expect(reads({ worldOptionValues: changed }, ctx).gatedWorld().optionValues).toBe(changed);
+  it('reads a Running Turn’s latest Options over those of the state it was sent from', () => {
+    const latest = { diff: 'easy' };
+    const ctx = { ...context, latest: () => ({ optionValues: latest }) };
+    expect(reads({ worldOptionValues: { diff: 'hard' } }, ctx).gatedWorld().optionValues).toBe(latest);
+    expect(reads({ worldOptionValues: { diff: 'hard' } }).gatedWorld().optionValues).toEqual({ diff: 'hard' });
+  });
+
+  it('reads a Running Turn’s latest time in gates and Skills over the state’s', () => {
+    // The story starts at 08:00, so hour 2 is morning and hour 15 is night.
+    const ahead = reads({ gameTime: 2 }, { ...context, latest: () => ({ clock: { elapsedHours: 15 } }) });
+    expect([ahead.gatedWorld().daypart, ahead.skillPlay([]).now, ahead.skillPlay([]).gates.daypart]).toEqual(['night', 15, 'night']);
+    const held = reads({ gameTime: 2 });
+    expect([held.gatedWorld().daypart, held.skillPlay([]).now, held.skillPlay([]).gates.daypart]).toEqual(['morning', 2, 'morning']);
   });
 });
 

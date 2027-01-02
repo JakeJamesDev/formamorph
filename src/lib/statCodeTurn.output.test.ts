@@ -7,6 +7,7 @@ import { runStatCodeTurn, type StatCodeTurn } from './statCodeTurn';
 import type { StatCodeOwners } from './statCodeTraits';
 import type { PlayerStat, Script } from '@/types';
 import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixture';
+import { onSteppedClock } from '@/test/steppedClock';
 
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
@@ -96,7 +97,7 @@ describe('runStatCodeTurn at During AI Output', () => {
   });
 
   it('passes the sentence unchanged when a script times out', async () => {
-    const out = await runStatCodeTurn(output({ stats: [], worldScripts: [script('while (true) {}'), script(append('-next'))] }));
+    const out = await onSteppedClock(20, () => runStatCodeTurn(output({ stats: [], worldScripts: [script('while (true) {}'), script(append('-next'))] })));
     expect(out.sentence).toBe('The door creaks.-next');
     expect(failure).toHaveBeenCalledWith(expect.stringMatching(/During AI Output/), expect.stringMatching(/timed out/i));
   });

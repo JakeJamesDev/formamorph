@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hasDataLoss, noteDataLoss, resetDataLoss, subscribeDataLoss } from './storageDataLoss';
 import { cachedConnection } from './idb';
+import { testDbName } from '@/test/testDbName';
 import { WORLD_LIBRARY_DB, openWorldLibrary } from './worldLibrary';
 import { clearOnNextOpen } from '@/test/idbDataLoss';
 
@@ -39,7 +40,7 @@ describe('noteDataLoss', () => {
 describe('database opens', () => {
   it('a shared connection reports a cleared store', async () => {
     clearOnNextOpen('cache-db');
-    const db = await cachedConnection('cache-db', 1, [{ name: 'rows', keyPath: 'id' }])();
+    const db = await cachedConnection(testDbName('cache-db'), 1, [{ name: 'rows', keyPath: 'id' }])();
     expect(db.objectStoreNames.contains('rows')).toBe(true);
     expect(hasDataLoss()).toBe(true);
   });
@@ -53,7 +54,7 @@ describe('database opens', () => {
 
   it('a normal first open reports nothing', async () => {
     (await openWorldLibrary()).close();
-    await cachedConnection('cache-db', 1, [{ name: 'rows', keyPath: 'id' }])();
+    await cachedConnection(testDbName('cache-db'), 1, [{ name: 'rows', keyPath: 'id' }])();
     expect(hasDataLoss()).toBe(false);
   });
 });

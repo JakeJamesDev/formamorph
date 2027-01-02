@@ -1,15 +1,17 @@
 import { randomUUID } from "@/lib/uuid";
 import { cachedConnection, getAllReadable, promisifyRequest, transactionDone } from '@/lib/idb';
 import { withStoredFormat } from '@/lib/contentFormat';
+import { unpackSaveOrKeep } from '@/lib/savePack';
 import { raiseLibraryWrite } from '@/lib/libraryWriteSignal';
 import type { SaveRecord } from '@/types';
+import { PLAYER_STORES } from '../../../electron/playerStores.cjs';
 
-export const DB_NAME = 'FORMAMORPH_DB';
+export const DB_NAME = PLAYER_STORES.saves.db;
 /** Pre-folders store, keyed by save `name`. Read once during migration, then cleared. */
 // eslint-disable-next-line no-restricted-syntax -- IndexedDB store name
 export const LEGACY_STORE = 'saves';
 /** Current save store, keyed by a stable `id` so identical names can coexist across/within worlds. */
-export const STORE_NAME = 'saveRecords';
+export const STORE_NAME = PLAYER_STORES.saves.store;
 /** Device-local ordering (folder order + per-folder save order); never part of an exported save. */
 export const ORDER_STORE = 'saveOrder';
 export const DB_VERSION = 2;
@@ -46,8 +48,11 @@ export const writeSaveRecord = async (record: SaveRecord) => {
   await transactionDone(transaction);
 };
 
-export const getSaveRecord = async (id: string) =>
-  promisifyRequest((await store(STORE_NAME, 'readonly')).get(id)) as Promise<SaveRecord | undefined>;
+// A version from before the packed form stores a restored packed record as it is, so each read unpacks.
+export const getSaveRecord = async (id: string): Promise<SaveRecord | undefined> => {
+  const record = await promisifyRequest((await store(STORE_NAME, 'readonly')).get(id)) as SaveRecord | undefined;
+  return record && unpackSaveOrKeep(record);
+};
 
 /** Keys of unreadable rows already warned about this session. */
 const warnedUnreadable = new Set<IDBValidKey>();
@@ -57,7 +62,7 @@ const warnedUnreadable = new Set<IDBValidKey>();
 export const getAllSaveRecords = async (): Promise<SaveRecord[]> => {
   const readable = await getAllReadable<SaveRecord>(await initDB(), STORE_NAME);
   void warnUnreadable(readable);
-  return readable;
+  return readable.map(unpackSaveOrKeep);
 };
 
 /** Warns once per key for each stored row the read left out. */

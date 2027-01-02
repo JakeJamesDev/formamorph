@@ -9,6 +9,7 @@ import FeedbackService from '@/services/FeedbackService';
 import { DEFAULT_CATEGORY, SEARCH_LABELS } from '@/lib/feedbackPresentation';
 import type { FeedbackThread, FeedbackType } from '@/types';
 import { toastFeedbackNotify } from '@/lib/feedbackToast';
+import { startFakeClock } from '@/test/fakeClock';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
@@ -53,6 +54,7 @@ const lastCall = () => calls().at(-1)!;
 const searchesSent = () => calls().map((options) => options.search ?? '');
 
 beforeEach(() => {
+  startFakeClock();
   threadProps.last = null;
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(FeedbackService, 'list').mockImplementation(async ({ type, page = 1, limit = 10, search }) => {
@@ -69,6 +71,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -102,7 +105,6 @@ describe.each(TABS)('search in $name, $type', ({ type, renderTab, empty }) => {
     render(renderTab(type));
     await pageTo(3);
 
-    vi.useFakeTimers();
     type_(type, 'T');
     type_(type, 'Thr');
     type_(type, 'Thread 1');
@@ -184,7 +186,6 @@ describe.each(TABS)('search in $name, $type', ({ type, renderTab, empty }) => {
 
 describe('the search input', () => {
   it('drops typing cut off by unmount', async () => {
-    vi.useFakeTimers();
     const onSearch = vi.fn();
     const { unmount } = render(<FeedbackSearchInput value="" onSearch={onSearch} label="Search Reports" />);
 

@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const flags = vi.hoisted(() => ({ available: true }));
 // The real base ends in `/api`, so the route must not add it again.
 vi.mock('@/lib/apiBase', () => ({ API_BASE_URL: 'https://api.test/api' }));
-vi.mock('@/lib/hostedAi/hostedUrls', () => ({
-  get HOSTED_AI_AVAILABLE() { return flags.available; },
+vi.mock('@/lib/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/featureFlags')>()),
+  get USAGE_REPORTS_ENABLED() { return flags.available; },
 }));
 
 import { FUNNEL_STEPS, sendFunnelStep } from '@/lib/funnel';
@@ -53,7 +54,7 @@ describe('sendFunnelStep', () => {
     expect(() => sendFunnelStep('locked_see_levels')).not.toThrow();
   });
 
-  it('sends nothing in a build without hosted AI', () => {
+  it('sends nothing in a build with usage reports off', () => {
     flags.available = false;
     sendFunnelStep('engine_see_levels');
     expect(fetchMock).not.toHaveBeenCalled();

@@ -8,6 +8,9 @@ vi.mock('@/lib/openExternal', () => ({ openExternal: (url: string) => openExtern
 import { ThemedToastContainer } from '@/components/ThemedToastContainer';
 import { PATREON_PAGE_URL } from '@/components/PatreonSection';
 import { HostedSession } from '@/lib/hostedAi/hostedSession';
+import { HOSTED_ENDPOINT } from '@/contexts/settingsDefaults';
+import { normalizeEndpointUrl } from '@/lib/endpointUrl';
+import { toastError } from '@/lib/linkToast';
 import { HOSTED_CHAT_URL, HOSTED_STATE_URL } from '@/lib/hostedAi/hostedUrls';
 import { closeErrorDetails } from '@/lib/errorDetails';
 import { defaultEndpointSamplerOverrides } from '@/lib/endpointSamplers';
@@ -34,18 +37,18 @@ const spec: AiRequestSpec = {
 };
 
 /** The error the real stream throws when the endpoint answers with this response. */
-async function streamFailure(respond: () => Promise<Response>): Promise<unknown> {
+async function streamFailure(respond: () => Promise<Response>, request: AiRequestSpec = spec): Promise<unknown> {
   const fetchImpl = (() => respond()) as unknown as typeof fetch;
   try {
-    for await (const _event of streamAiRequest(spec, { fetchImpl })) { /* drain */ }
+    for await (const _event of streamAiRequest(request, { fetchImpl })) { /* drain */ }
   } catch (error) {
     return error;
   }
   throw new Error('The stream did not fail');
 }
 
-const rejection = (status: number, error: Record<string, string>) =>
-  streamFailure(async () => new Response(JSON.stringify({ error }), { status }));
+const rejection = (status: number, error: Record<string, string>, request?: AiRequestSpec) =>
+  streamFailure(async () => new Response(JSON.stringify({ error }), { status }), request);
 
 afterEach(() => act(() => {
   toast.dismiss();
@@ -96,6 +99,73 @@ describe('toastAiRequestFailure for a refused token', () => {
 
     await screen.findByText('Failed to process AI request');
     expect(screen.queryByRole('button', { name: 'Fix connection →' })).toBeNull();
+  });
+});
+
+describe('Report Bug on a refusal', () => {
+  const openDetails = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'View Details →' }));
+    return screen.findByRole('dialog', { name: 'Error Details' });
+  };
+  const demoAiUrl = normalizeEndpointUrl(HOSTED_ENDPOINT);
+  const demoAi: AiRequestSpec = { ...spec, url: demoAiUrl, target: { ...spec.target, url: demoAiUrl } };
+  const engine: AiRequestSpec = { ...spec, target: { ...spec.target, localEngine: true } };
+
+  it('names the limit on a 429 from the player\'s own server and leaves out Report Bug', async () => {
+    const error = await rejection(429, { message: 'temporarily rate-limited upstream' });
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText('Your AI server is limiting requests. Try again later.');
+    const dialog = await openDetails();
+    expect(dialog.textContent).toContain('Status: 429');
+    expect(dialog.textContent).toContain('Message: temporarily rate-limited upstream');
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Report Bug' })).toBeNull();
+  });
+
+  it.each([
+    ['the Demo AI', 401, demoAi], ['the Demo AI', 429, demoAi],
+    ['the built-in engine', 401, engine], ['the built-in engine', 429, engine],
+  ])('keeps the plain failure and Report Bug when %s answers %i', async (_name, status, request) => {
+    const error = await rejection(status, { message: 'refused' }, request);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText('Failed to process AI request');
+    await openDetails();
+    expect(screen.getByRole('button', { name: 'Report Bug' })).toBeTruthy();
+  });
+
+  it('keeps Report Bug when Formamorph AI answers 429', async () => {
+    const hosted: AiRequestSpec = { ...spec, url: HOSTED_CHAT_URL, target: { ...spec.target, url: HOSTED_CHAT_URL, hosted: true } };
+    const fetchImpl = (async () => new Response(JSON.stringify({ error: { message: 'Slow down' } }), { status: 429 })) as unknown as typeof fetch;
+    // No state read, so the call goes out and the refusal comes from the server's answer.
+    const hostedSession = new HostedSession({ credential: () => 'token-a', fetchImpl });
+    const error = await (async () => {
+      try { for await (const _event of streamAiRequest(hosted, { fetchImpl, hostedSession })) { /* drain */ } } catch (e) { return e; }
+      throw new Error('The stream did not fail');
+    })();
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await openDetails();
+    expect(screen.queryByText('Your AI server is limiting requests. Try again later.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Report Bug' })).toBeTruthy();
+  });
+
+  // The World Editor's generate buttons and the scene tags toast the error without toastAiRequestFailure.
+  it.each([
+    [401, "Your AI server didn't accept your “API Token”."],
+    [429, 'Your AI server is limiting requests. Try again later.'],
+  ])('carries the %i sentence and the missing Report Bug to a plain error toast', async (status, sentence) => {
+    const error = await rejection(status, { message: 'refused' });
+    render(<ThemedToastContainer />);
+    act(() => toastError(error, { headline: 'Could not generate text' }));
+
+    await screen.findByText('Could not generate text');
+    expect((await openDetails()).textContent).toContain(sentence);
+    expect(screen.queryByRole('button', { name: 'Report Bug' })).toBeNull();
   });
 });
 

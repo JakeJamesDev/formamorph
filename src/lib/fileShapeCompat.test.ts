@@ -5,6 +5,7 @@ import { buildDictionaryFile, parseDictionaryFile } from './dictionaryFile';
 import { buildEntityCardData, parseEntityCardData } from './entityFile';
 import { readComponentFileLinks } from './componentFileLinks';
 import { resolveBundledLinks } from './worldBundle';
+import { joinToken, splitToken } from './promptVariables';
 import type { ContentLink, Dictionary, Entity, World } from '@/types';
 
 // The export path serializes off the main thread; the worker is the transport, not the shape under test.
@@ -126,6 +127,22 @@ describe('a world file carries its relationships', () => {
 
     expect(written.entities[0].aiDescription).toBe('A marsh guide.');
     expect(written.dictionaries[0].entries).toHaveLength(1);
+  });
+});
+
+describe('a world file carries the chips of its own prompts', () => {
+  it.each([
+    ['in the spelling for a quote', { pre: '\n\nKnown as "the Stray" (C:\\notes\\new):\r\n\t', post: '\\"\n' }, 16],
+    ['in the released spelling', { pre: '\n\nKnown as (C:\\notes\\new):\r\n\t', post: '\\n.' }, 1],
+  ] as const)('%s, and reads their Prepend and Append back the same', async (_case, affixes, format) => {
+    const token = joinToken({ base: '<PERSONA>', variantId: 'name', ...affixes });
+    const value = { ...world({ entities: [], dictionaries: [] }) as World, worldOverview: { name: 'Sedge Landing', description: 'Wet.', author: 'Ann', thumbnail: '', promptOverrides: { systemPrompt: `Tell it. ${token}` } } };
+    const text = await worldFileText(value);
+    const read = migrateWorld(JSON.parse(text)) as unknown as World;
+    const prompt = read.worldOverview.promptOverrides!.systemPrompt!;
+    expect(prompt).toBe(`Tell it. ${token}`);
+    expect(splitToken(prompt.slice('Tell it. '.length))).toMatchObject(affixes);
+    expect((JSON.parse(text) as { format: number }).format).toBe(format);
   });
 });
 

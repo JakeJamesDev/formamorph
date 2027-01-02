@@ -3,7 +3,6 @@ import type { Entity, Placeholder, Stat, Trait } from '@/types';
 import { encodePlaceholderToken } from './placeholders';
 import { phValues } from '@/test/placeholderValues';
 import { planCodeRename } from './statCodeRename';
-import { traitOwnerMaps } from './statCodeTraits';
 import { boxScripts } from '@/test/scriptFixtures';
 
 const stat = (id: string, code: string): Stat => ({ id, name: id, type: 'number', value: 0, min: 0, max: 100, scripts: boxScripts({ after: code }) } as Stat);
@@ -21,7 +20,7 @@ const world = { traits: [brave], traitGroups: [], entities: [mira, ash, rook] };
 /** A trait rename of `traitId` from `oldName` to `newName`, planned over one stat's code. */
 const renameTrait = (code: string, traitId: string, oldName: string, newName: string) => planCodeRename({
   root: 'traits', oldName, newName, stats: [stat('a', code)], otherNames: [],
-  traitOwnerMaps: traitOwnerMaps(world, [], traitId),
+  traitId, traits: world.traits, entities: world.entities,
 });
 
 describe('a trait rename in entity trait maps', () => {
@@ -93,7 +92,7 @@ describe('a trait rename when two playable entities own the old name', () => {
   const rename = (traitId: string) => planCodeRename({
     root: 'traits', oldName: 'Scarred', newName: 'Marked', otherNames: [],
     stats: [stat('a', 'persona.traits.Scarred.enabled + entities.Mira.traits.Scarred.enabled + entities.Kira.traits.Scarred.enabled')],
-    traitOwnerMaps: traitOwnerMaps(both, [], traitId),
+    traitId, traits: both.traits, entities: both.entities,
   })?.edits[0].scripts.after;
 
   it('leaves the persona path and rewrites the owner’s own', () => {
@@ -104,7 +103,7 @@ describe('a trait rename when two playable entities own the old name', () => {
     const solo = { ...both, entities: [mira, { ...kira, traits: [{ ...kit, name: 'Hurt' }] }] };
     const plan = planCodeRename({
       root: 'traits', oldName: 'Scarred', newName: 'Marked', otherNames: [], stats: [stat('a', 'persona.traits.Scarred.enabled')],
-      traitOwnerMaps: traitOwnerMaps(solo, [], 'm-scarred'),
+      traitId: 'm-scarred', traits: solo.traits, entities: solo.entities,
     });
     expect(plan?.edits[0].scripts.after).toBe('persona.traits.Marked.enabled');
   });
@@ -115,7 +114,7 @@ describe('a trait rename when two playable entities own the old name', () => {
     const linked = { traits: [brave], traitGroups: [], entities: [mirrorMira, linker] };
     const plan = planCodeRename({
       root: 'traits', oldName: 'Brave', newName: 'Bold', otherNames: [], stats: [stat('a', 'persona.traits.Brave.enabled')],
-      traitOwnerMaps: traitOwnerMaps(linked, [], 'brave'),
+      traitId: 'brave', traits: linked.traits, entities: linked.entities,
     });
     expect(plan?.edits[0].scripts.after).toBe('persona.traits.Bold.enabled');
   });

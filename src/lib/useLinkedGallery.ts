@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { composedPictures, editGallery, galleryView, type GalleryMedia } from './mediaGallery';
 import { OUTSIDE_PLAY, type LayerReads } from './layeredImages';
 import type { GalleryImage, GalleryLink } from '@/types';
@@ -10,8 +10,8 @@ import type { GalleryImage, GalleryLink } from '@/types';
  * `reads` is what its Layered Images read.
  */
 export function useLinkedGallery(links: GalleryLink[], write: (links: GalleryLink[]) => void, subject: string | undefined, { layered = false, reads = OUTSIDE_PLAY }: { layered?: boolean; reads?: LayerReads } = {}) {
-  const { worldOverview, addMedia } = useGameData();
-  const list = worldOverview.mediaList;
+  const list = useAuthoredWorld('worldOverview').mediaList;
+  const { addMedia } = useWorldActions();
   const view = galleryView(links, list);
   const { images } = view;
   // A world without a list keeps its pictures embedded, and its slots stay plain uploaders (Q26).

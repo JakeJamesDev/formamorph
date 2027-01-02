@@ -6,6 +6,7 @@ import { createDownloads } from '@/lib/downloads/downloads';
 import { textToSpeechDownload } from '@/lib/downloads/textToSpeechDownload';
 import { embeddingFileUrl } from '@/lib/embeddingModelFiles';
 import { CONFIG, FakeCaches, FakeHub, VOICE_BYTES, WEIGHTS } from '@/test/voiceRig';
+import { waitSoon } from '@/test/waitSoon';
 import { DEFAULT_VOICE, MODEL_CACHE_NAME, OFFICIAL_FILE_URLS, VOICE_CACHE_NAME, voiceUrl } from './kokoroModelFiles';
 import { createVoiceModel, type SpeechAudio, type SpeechModel } from './voiceModel';
 
@@ -34,7 +35,7 @@ function rig(partial: { gpu?: boolean; hub?: FakeHub; caches?: FakeCaches; partB
   };
   const game = new AbortController();
   const item = () => module.getItems()[0];
-  const until = (check: () => void) => vi.waitFor(check, { interval: 2 });
+  const until = (check: () => void) => waitSoon(check);
   return {
     hub, caches, voice, module, model, engine, speech, game, item, until,
     start: () => voice.start(engine, game.signal),

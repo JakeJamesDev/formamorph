@@ -2,13 +2,13 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useState } from 'react';
 import { fireEvent, render, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { EditorView } from '@codemirror/view';
 import { CodeArea } from './CodeArea';
 import { registerDocsOpener } from '@/lib/formaquestion/docsOpener';
 import { STAT_CODE_SURFACE } from '@/lib/statCodeSurface';
 import { toolScriptSurface } from '@/lib/tools/toolScriptSurface';
 import type { CodeSurface } from '@/lib/codeSurface';
+import { setupClockUser, skipUntil, startFakeClock } from '@/test/fakeClock';
 
 /** A global card's Read in the Guide: a real link, opened in the reader where one is mounted. */
 
@@ -17,7 +17,7 @@ function Harness({ initial, surface = STAT_CODE_SURFACE }: { initial: string; su
   return <CodeArea value={value} onChange={setValue} ariaLabel="Stat code" surface={surface} />;
 }
 
-const editor = () => waitFor(() => {
+const editor = () => skipUntil(() => {
   const field = document.querySelectorAll<HTMLElement>('[aria-label="Stat code"]');
   const live = [...field].find((element) => element.closest('.cm-editor'));
   expect(live).toBeTruthy();
@@ -26,12 +26,17 @@ const editor = () => waitFor(() => {
 
 // jsdom lays nothing out. These stand in for layout only: a pointer's x reads as the document offset under it.
 beforeEach(() => {
+  startFakeClock();
   vi.spyOn(EditorView.prototype, 'posAtCoords').mockImplementation(
     ((coords: { x: number }) => Math.floor(coords.x)) as EditorView['posAtCoords'],
   );
   vi.spyOn(EditorView.prototype, 'coordsAtPos').mockImplementation((pos: number) => ({ left: pos, right: pos + 1, top: 0, bottom: 10 }));
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function hover(field: HTMLElement, text: string) {
   const at = field.textContent!.indexOf(text);
@@ -54,7 +59,7 @@ describe('Read in the Guide on a code card', () => {
     const opener = vi.fn();
     const unregister = registerDocsOpener(opener);
     try {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness initial="return self.value;" />);
       hover(await editor(), 'self');
       await user.click(guideLink(await openCard()));
@@ -98,7 +103,7 @@ describe('Read in the Guide on a code card', () => {
     const opener = vi.fn();
     const unregister = registerDocsOpener(opener);
     try {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness initial="" />);
       const field = await editor();
       await user.click(field);

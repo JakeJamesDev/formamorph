@@ -739,6 +739,26 @@ export function drawOpenPlaceholderValues(
   });
 }
 
+/** Fills one text of an author draw. `entity` owns the text, and the Entity Name chip reads it. */
+export type AuthorTextResolver = (text: string, entity?: { name: string } | null) => string;
+
+/**
+ * {@link resolvePlaceholders} for several texts on one screen, over the editor's shared store: one author draw,
+ * so a stepped-to stop, and a value pin that any of the texts lays, hold in all of them. `walk` may run again.
+ */
+export function resolveAuthorTexts<T>(
+  placeholders: Placeholder[],
+  store: AuthorDrawStore,
+  walk: (resolve: AuthorTextResolver) => T,
+): T {
+  return drawWithValuePins(authorDraw(placeholders, weightedPick, store), (ctx) => {
+    const fill = (text: string, character: string | null) => (!text || !hasPlaceholders(text)
+      ? text
+      : renderBuiltins(resolveText(text, ctx), { kind: 'reference', character }));
+    return walk((text, entity) => fill(text, entity ? fill(entity.name, null) : null));
+  });
+}
+
 /** How many walks an author draw makes to read its own pins. A walk can only lay a pin its predecessor
  *  did not through a chip a pin's text carries, so a chain this long is already an authoring oddity. */
 const DRAW_PIN_WALKS = 4;

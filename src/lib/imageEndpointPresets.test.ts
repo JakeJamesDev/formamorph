@@ -127,6 +127,21 @@ describe('provider switching', () => {
     expect(providerSwitchValues(local, 'novelai').endpoint).toBe('');
   });
 
+  it.each([
+    ['openai', 'novelai', 'gpt-image-1'],
+    ['openai', 'novelai', 'nai-diffusion-3'],
+    ['novelai', 'openai', 'nai-diffusion-3'],
+    ['novelai', 'comfyui', 'nai-diffusion-3'],
+  ] as const)('clears the token on a change from %s to %s with the model %s', (from, to, model) => {
+    const values = { ...DEFAULT_IMAGE_ENDPOINT_VALUES, provider: from, model, apiToken: 'sk-previous' };
+    expect(providerSwitchValues(values, to).apiToken).toBe('');
+  });
+
+  it('keeps the token when the same provider is picked again', () => {
+    const values = { ...DEFAULT_IMAGE_ENDPOINT_VALUES, provider: 'novelai' as const, apiToken: 'pst-own' };
+    expect(providerSwitchValues(values, 'novelai')).toEqual(values);
+  });
+
   it('keeps a deliberate proxy endpoint on an already-configured NovelAI preset', () => {
     const proxied = {
       ...DEFAULT_IMAGE_ENDPOINT_VALUES, provider: 'a1111' as const,

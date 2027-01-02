@@ -620,6 +620,24 @@ export const settingsCopy = () => ({
     get sentWhen() { return i18n.t(($) => $.settings.copy.effectsMessage.sentWhen); },
     get info() { return i18n.t(($) => $.settings.copy.effectsMessage.info); },
   },
+  skillsMessage: {
+    get label() { return i18n.t(($) => $.settings.copy.skillsMessage.label); },
+    get description() { return i18n.t(($) => $.settings.copy.skillsMessage.description); },
+    get sentWhen() { return i18n.t(($) => $.settings.copy.skillsMessage.sentWhen); },
+    get info() { return i18n.t(($) => $.settings.copy.skillsMessage.info); },
+  },
+  inlinePlanMessage: {
+    get label() { return i18n.t(($) => $.settings.copy.inlinePlanMessage.label); },
+    get description() { return i18n.t(($) => $.settings.copy.inlinePlanMessage.description); },
+    get sentWhen() { return i18n.t(($) => $.settings.copy.inlinePlanMessage.sentWhen); },
+    get info() { return i18n.t(($) => $.settings.copy.inlinePlanMessage.info); },
+  },
+  turnPlanMessage: {
+    get label() { return i18n.t(($) => $.settings.copy.turnPlanMessage.label); },
+    get description() { return i18n.t(($) => $.settings.copy.turnPlanMessage.description); },
+    get sentWhen() { return i18n.t(($) => $.settings.copy.turnPlanMessage.sentWhen); },
+    get info() { return i18n.t(($) => $.settings.copy.turnPlanMessage.info); },
+  },
   directionMessage: {
     get label() { return i18n.t(($) => $.settings.copy.directionMessage.label); },
     get description() { return i18n.t(($) => $.settings.copy.directionMessage.description); },
@@ -752,10 +770,6 @@ export const settingsConfirms = () => ({
   resetWorkflow: {
     get title() { return i18n.t(($) => $.settings.confirms.resetWorkflow.title); },
     get description() { return i18n.t(($) => $.settings.confirms.resetWorkflow.description); },
-  },
-  resetTagPrompt: {
-    get title() { return i18n.t(($) => $.settings.confirms.resetTagPrompt.title); },
-    get description() { return i18n.t(($) => $.settings.confirms.resetTagPrompt.description); },
   },
 } as const satisfies Record<string, ConfirmCopy>);
 

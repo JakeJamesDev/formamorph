@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, afterEach, vi } from 'vitest';
 import { updateBridge } from '@/lib/updates/updateBridge';
+import { waitSoon } from '@/test/waitSoon';
 
 type Shell = { formamorphDesktop?: unknown; Capacitor?: unknown };
 
@@ -122,7 +123,7 @@ describe('the Android adapter', () => {
     expect(addListener).toHaveBeenCalledWith('downloadProgress', cb);
 
     off();
-    await vi.waitFor(() => expect(remove).toHaveBeenCalled());
+    await waitSoon(() => expect(remove).toHaveBeenCalled());
   });
 
   it('subscribes to the finished download and removes the listener on unsubscribe', async () => {
@@ -135,6 +136,6 @@ describe('the Android adapter', () => {
     expect(addListener).toHaveBeenCalledWith('downloaded', cb);
 
     off();
-    await vi.waitFor(() => expect(remove).toHaveBeenCalled());
+    await waitSoon(() => expect(remove).toHaveBeenCalled());
   });
 });

@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ListCollapse, TreeCollapse } from '@/components/treeCollapse';
 import { ListEditor } from '@/components/ListEditor';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
 import type { PlaceholderRowNode } from '@/lib/placeholderScopes';
 import { placeholderRows } from '@/lib/placeholderTree';
@@ -26,7 +26,7 @@ const LibraryPlaceholdersEditor = ({ ownerName, carriedBlueprints, detailHeader,
   collapse?: TreeCollapse;
 }) => {
   const { t } = useTranslation('editor');
-  const { placeholders } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
   const letters = usePlacementLetters();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { detail, footer, fills } = usePlaceholderDetail({ selectedId, onSelect: setSelectedId, ownerName, carriedBlueprints });

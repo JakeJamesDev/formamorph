@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import { createGateMemo, type GateMemo } from './gateMemo';
 import { daypartAt } from './gameClock';
@@ -5,7 +6,7 @@ import { createPlayReads, type PlayContext, type PlayState, type PlayWorld } fro
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState } from './playthroughState';
 import { storeLandTarget } from './turnPipeline/landTarget';
 import type { InPlayWorld } from './inPlayWorld';
-import type { Entity, GameLocation, ItemInstance, PlayerStat, Trait, TraitRequirement, ValuedWorldOption } from '@/types';
+import type { Entity, GameLocation, ItemInstance, PlayerStat, Trait, Condition, ValuedWorldOption } from '@/types';
 
 const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [] };
 const swift: Trait = { id: 'swift', name: 'Swift', modifiers: [] };
@@ -22,7 +23,7 @@ const lit: ValuedWorldOption = { id: 'lit', name: 'Lit', type: 'boolean', shownT
 const ring: ItemInstance = { id: 'i1', item: { kind: 'item', itemId: 'ring' }, where: { kind: 'you' }, quantity: 1, visibility: 'visible' };
 const hp: PlayerStat = { ...grit, id: 'hp', name: 'HP' };
 
-const gatedBy = (row: TraitRequirement): Entity => ({ id: 'gated', name: 'Gated', locations: ['harbor'], enabledWhen: [{ all: [row] }] });
+const gatedBy = (condition: Condition): Entity => ({ id: 'gated', name: 'Gated', locations: ['harbor'], enabledWhen: [{ all: [condition] }] });
 
 const worldWith = (extra: Entity[], locations: GameLocation[] = [harbor, market]): PlayWorld => ({
   traits: [brave], traitGroups: [], locations, connections: [], playEntities: [mira, tam, gale, ...extra], playStats: [],
@@ -37,6 +38,7 @@ const base = (): PlaythroughState => ({
 const START_DAYPART = daypartAt(10, { startHour: 8 });
 
 const context: PlayContext = {
+  participants: () => namesAsStored,
   libraryPersona: null, session: { placeholders: [], rolls: {} }, verbatimTurns: 1, characterMentions: false,
   switches: { timeContext: false, aiClock: false, startWeatherSet: false },
 };

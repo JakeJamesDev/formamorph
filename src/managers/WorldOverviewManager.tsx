@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
 import { Label } from "@/components/ui/label";
 import { TokenAutocomplete } from "@/components/TokenAutocomplete";
 import { useDanbooruTags } from "@/lib/useDanbooruTags";
@@ -34,7 +34,10 @@ const NONE = 'none';
 /** The persona a new player starts on. Advanced only; the player's default writes no field. */
 const StartPersonaField = () => {
   const { t } = useTranslation('editor');
-  const { worldOverview, updateWorldOverview, entities, placeholders } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const entities = useAuthoredWorld('entities');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const { updateWorldOverview } = useWorldActions();
   const start = worldStartPersona(worldOverview);
   const personas = useMemo(() => entities.filter((entity) => entity.persona === true), [entities]);
   const custom = useMemo(() => customPersonaEntity(entities), [entities]);
@@ -73,7 +76,8 @@ const StartPersonaField = () => {
 
 const WorldOverviewManager = () => {
   const { t } = useTranslation('editor');
-  const { worldOverview, updateWorldOverview } = useGameData();
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const { updateWorldOverview } = useWorldActions();
   const placeCover = useSinglePlacement(coverSubject());
   const { advanced } = useEditorMode();
   const tagOptions = useDanbooruTags();

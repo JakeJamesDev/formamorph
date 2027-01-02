@@ -4,13 +4,13 @@ import { setDeviceRegionForTests } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { bodyFixture } from '@/test/bodyFixture';
-import { applyInventoryOps, equipRequirement, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
+import { applyInventoryOps, equipRequirement, hasBrokenEquip, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { groupPickStates } from '@/lib/traitGates';
 import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
 import { applyCodeTraitSwitches, seedStatBases, switchPlayerTrait, traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import type {
   Body, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemModifierRow, ItemTiming, ModifierLedger, PlayerStat, Slot, StatChange, Trait, TraitGroup,
-  TraitRequirementRow,
+  Requirement,
 } from '@/types';
 
 const stat = (id: string, value: number, max = 10): PlayerStat => ({ id, name: id[0].toUpperCase() + id.slice(1), value, min: 0, max } as PlayerStat);
@@ -18,7 +18,7 @@ let r = 0;
 const statRow = (statId: string, amount: number, when: ItemTiming = 'equipped'): ItemModifierRow =>
   ({ id: `s${r++}`, kind: 'stat', statId, facet: 'value', when, amount });
 const grant = (traitId: string, when: ItemTiming): ItemModifierRow => ({ id: `t${r++}`, kind: 'trait', traitId, when });
-const needs = (statId: string, value: number): TraitRequirementRow[] =>
+const needs = (statId: string, value: number): Requirement[] =>
   [{ all: [{ kind: 'stat', id: statId, operator: '>=', value, unit: 'raw' }] }];
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
   ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
@@ -235,7 +235,7 @@ describe('item trait grants', () => {
 });
 
 describe('equip requirements', () => {
-  it('refuses an equip whose requirement does not hold, with a diagnostic', () => {
+  it('refuses an equip whose Requirements do not hold, with a diagnostic', () => {
     let play = act(start([stat('strength', 4)]), [gain('strong')]);
     play = act(play, [equip(play, 'strong')]);
     expect(instanceOf(play, 'strong').equipped).toBeUndefined();
@@ -250,7 +250,7 @@ describe('equip requirements', () => {
     expect(play.skipped[0]).toMatch(/: Oathblade requires that your Strength is at least 5 and your Luck is at least 3, or your Luck is at least 9$/);
   });
 
-  it('closes an "and" row with a comma before "or" in the refusal', () => {
+  it('closes an "and" Requirement with a comma before "or" in the refusal', () => {
     let play = act(start([stat('strength', 1), stat('luck', 0)]), [gain('oath')]);
     play = act(play, [equip(play, 'oath')]);
     expect(play.skipped).toEqual(['Inventory (script) skipped equip: Oathblade requires that your Strength is at least 5 and your Luck is at least 3, or your Luck is at least 9']);
@@ -263,7 +263,7 @@ describe('equip requirements', () => {
     expect(play.skipped).toEqual(['Inventory (script) skipped equip: Trident requires that your Strength is at least 5, your Luck is at least 9, or your Strength is at least 9']);
   });
 
-  it('reads the requirement after the swap-out, so an item leaving the slot never counts', () => {
+  it('reads the Requirements after the swap-out, so an item leaving the slot never counts', () => {
     let play = act(start([stat('strength', 3)]), [gain('band'), gain('signet')]);
     play = act(play, [equip(play, 'band')]);
     play = act(play, [equip(play, 'signet')]);
@@ -290,7 +290,7 @@ describe('equip requirements', () => {
     expect(instanceOf(play, 'weak').equipped).toBeDefined();
   });
 
-  it('unequips an item whose requirement stops holding and reverses its effects', () => {
+  it('unequips an item whose Requirements stop holding and reverses its effects', () => {
     let play = act(start([stat('strength', 6)]), [gain('strong')]);
     play = act(play, [equip(play, 'strong')]);
     play = settle(withStat(play, 'strength', 4));
@@ -317,5 +317,43 @@ describe('equip requirements', () => {
     play = settle(withStat(play, 'luck', 0), 2);
     expect(play.log).toContain('Inventory settle stopped after 2 passes');
     expect(instanceOf(play, 'strong').equipped).toBeDefined();
+  });
+});
+
+describe('the check for a broken equip with no settle', () => {
+  const equipped = (itemId: string, strength: number): Play => {
+    let play = act(start([stat('strength', strength, 20), stat('luck', 5)]), [gain(itemId)]);
+    play = act(play, [equip(play, itemId)]);
+    expect(instanceOf(play, itemId).equipped).toBeTruthy();
+    return play;
+  };
+  const broken = (play: Play) => hasBrokenEquip({ instances: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers }, world());
+
+  it('reads a Requirement without the item’s own bonus on the required stat', () => {
+    const play = equipped('strong', 6);
+    expect(heroStat(play, 'strength')).toBe(8);
+    expect(broken(play)).toBe(false);
+    // 6 meets the need of 5, but 2 of it is the sword's own.
+    expect(broken(withStat(play, 'strength', 6))).toBe(true);
+  });
+
+  it('reads without the item when its bonus holds up a trait that meets the Requirement', () => {
+    const boots = item('boots', 'Boots', { equipRequires: needs('luck', 3), modifiers: [statRow('strength', 2)] });
+    const mighty = trait('mighty', { mode: 'alwaysOn', requires: needs('strength', 5) }, [{ statId: 'luck', value: 2, type: 'starting' }]);
+    const booted: InventorySettleWorld = { items: [boots], traits: { ...traitWorld(), items: [boots], entities: [{ id: 'hero', name: 'Hero' }], global: { traits: [], groups: [] }, owners: [{ id: 'hero', name: 'Hero', traits: [mighty], groups: [] }] } };
+    const settleOver = (play: Play) => settleInventory({ instances: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers }, booted);
+    const worn: Play = { ...start([stat('strength', 6, 20), stat('luck', 1)]), instances: [{ id: 'b', item: { kind: 'item', itemId: 'boots' }, where: hero, quantity: 1, equipped: { slotId: 'hand', order: 1 } } as ItemInstance] };
+    const first = settleOver(worn);
+    expect(first.instances[0].equipped).toBeTruthy();
+    // 6 keeps the trait on, and the trait’s luck meets the need. 2 of the 6 is the boots’ own.
+    const play = withStat({ ...worn, instances: first.instances, traits: first.traits, ledger: first.ledger, modifiers: first.modifiers }, 'strength', 6);
+    expect(settleOver(play).instances[0].equipped).toBeFalsy();
+    expect(hasBrokenEquip({ instances: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers }, booted)).toBe(true);
+  });
+
+  it('reads the stats as they stand for an item whose bonus is on another stat', () => {
+    const play = equipped('gauntlet', 6);
+    expect(broken(play)).toBe(false);
+    expect(broken(withStat(play, 'luck', 0))).toBe(true);
   });
 });

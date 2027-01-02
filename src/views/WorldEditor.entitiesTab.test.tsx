@@ -31,13 +31,17 @@ vi.mock('react-toastify', () => ({
 
 // dnd-kit's pointer path needs layout jsdom does not have, so a drop is played through the handler each
 // sortable list hands its context.
-const drops: ((event: { active: { id: string }; over: { id: string } | null }) => void)[] = [];
+// One handler per mounted tree, in mount order: a tree that redraws alone keeps its place.
+const drops = new Map<string, (event: { active: { id: string }; over: { id: string } | null }) => void>();
 vi.mock('@/components/dnd/EditorDndContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/dnd/EditorDndContext')>();
+  const { useEffect, useId } = await import('react');
   return {
     ...actual,
     EditorDndContext: (props: Parameters<typeof actual.EditorDndContext>[0]) => {
-      if (props.onDragEnd) drops.push(props.onDragEnd as (typeof drops)[number]);
+      const id = useId();
+      useEffect(() => () => { drops.delete(id); }, [id]);
+      if (props.onDragEnd) drops.set(id, props.onDragEnd as Parameters<typeof drops.set>[1]);
       return <actual.EditorDndContext {...props} />;
     },
   };
@@ -208,7 +212,7 @@ describe("an entity card's Add in the World Editor", () => {
 
 {
 const drop = (activeId: string, overId: string) =>
-  act(() => drops[drops.length - 1]({ active: { id: activeId }, over: { id: overId } }));
+  act(() => [...drops.values()].at(-1)!({ active: { id: activeId }, over: { id: overId } }));
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat => ({
   id, name, type: 'number', description: '', min: 0, max: 10, value: 4, regen: 0, descriptors: [], ...extra,
@@ -248,7 +252,7 @@ const panelOpen = () => !!screen.queryByRole('tablist', { name: 'Stat Fields' })
 const numberField = (name: 'Base Value' | 'Min' | 'Max' | 'Regen') =>
   screen.getAllByRole('spinbutton')[['Base Value', 'Min', 'Max', 'Regen'].indexOf(name)];
 
-beforeEach(() => { localStorage.clear(); drops.length = 0; });
+beforeEach(() => { localStorage.clear(); drops.clear(); });
 
 describe('the entity Stats tab', () => {
   it('adds a stat to the entity only, names it from the search text, and slides its panel in', () => {

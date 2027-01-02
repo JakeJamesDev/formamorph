@@ -21,8 +21,6 @@ const timeMs = async (code: string, dictionaries: readonly SandboxDictionary[]):
   return performance.now() - started;
 };
 
-const median = (times: number[]) => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)];
-
 /** The fastest time of each world's `return 1;` run, the worlds taking turns so a load spike hits both. Load only adds time. */
 async function fastestPair(worlds: readonly (readonly SandboxDictionary[])[], runs = 11): Promise<number[]> {
   for (const world of worlds) await timeMs('return 1;', world);
@@ -63,9 +61,7 @@ describe('the prelude cost (Q37, Q48)', () => {
   it('keeps a run that reads no entry near the empty world’s cost', async () => {
     const book = bigBook(10_000);
     const [empty, full] = await fastestPair([[], [book]]);
-    const readEntries = () => timeMs('return Object.keys(dictionaries.Lore.entries).length;', [book]);
-    const reading = median([await readEntries(), await readEntries(), await readEntries()]);
-    console.info(`return 1: empty world ${empty.toFixed(1)} ms, 10,000 entries of 1 KB ${full.toFixed(1)} ms; reading one book’s entries ${reading.toFixed(1)} ms`);
+    console.info(`return 1: empty world ${empty.toFixed(1)} ms, 10,000 entries of 1 KB ${full.toFixed(1)} ms`);
     expect(full).toBeLessThanOrEqual(3 * empty);
     // A smaller book than the cost runs: all 10,000 entries can pass the script time limit on a slow machine.
     const read = await executeStatCode('return Object.keys(dictionaries.Lore.entries).length;', [], null, { dictionaries: [bigBook(2_000)], args: {} });

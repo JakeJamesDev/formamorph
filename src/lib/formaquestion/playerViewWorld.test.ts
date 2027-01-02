@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage, Connection, Entity, GameLocation, GameState, Item, ItemInstance, PlayerStat, Trait } from '@/types';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
@@ -146,7 +147,7 @@ describe('playerViewMemory', () => {
       }),
     },
   ]);
-  const memory = { history, overrides: null, verbatimFloor: 0 };
+  const memory = { history, overrides: null, verbatimFloor: 0, participants: namesAsStored };
   const scene = playerViewScene({
     overview: '', stats: [], traits: [], traitGroups: [], persona: null, location: null, locations: [], connections: [],
     entities: [], presentIds: [], placesOf: () => [], inSceneIds: [], lore: [], notes: '', time: null, resolve: (text) => text,

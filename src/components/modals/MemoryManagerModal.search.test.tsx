@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -20,7 +21,7 @@ afterEach(cleanup);
 describe('the Memory Manager search', () => {
   it('empties the box and keeps the cursor in it when the X is selected', async () => {
     const user = userEvent.setup();
-    render(<MemoryManagerModal isOpen onOpenChange={() => {}} />);
+    render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} />);
     const box = screen.getByPlaceholderText('Search memories');
     await user.type(box, 'harbor');
 

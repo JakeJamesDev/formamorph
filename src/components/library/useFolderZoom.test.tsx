@@ -7,6 +7,7 @@ import { useLibraryTiles } from '@/lib/useLibraryTiles';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LibraryTileGrid } from './LibraryTileGrid';
 import { useFolderZoom } from './useFolderZoom';
+import { cssValue } from '@/test/cssValue';
 
 /** The zoom's own overlay for the frozen board, which is the bulk of what it adds to the document. */
 const overlay = () => document.querySelector<HTMLElement>('[data-folder-overlay="board"]');
@@ -389,12 +390,12 @@ describe('folder fly-in', () => {
     // straight edge for the whole motion. The clip reaches back up to the board area instead, and
     // every other edge stays where the viewport had it.
     expect(viewport.style.overflow).toBe('visible');
-    expect(viewport.style.clipPath).toBe(`inset(${-escape}px 0px 0px 0px)`);
+    expect(viewport.style.clipPath).toBe(cssValue('clip-path', `inset(${-escape}px 0px 0px 0px)`));
     // The scroll area's own root clips too, at the same rectangle. Widening the viewport alone left
     // the root cutting on the very same line, which is why the first attempt changed nothing.
     const root = viewport.parentElement as HTMLElement;
     expect(root.style.overflow).toBe('visible');
-    expect(root.style.clipPath).toBe(`inset(${-escape}px 0px 0px 0px)`);
+    expect(root.style.clipPath).toBe(cssValue('clip-path', `inset(${-escape}px 0px 0px 0px)`));
     // The frame above them already covers the board area, so it keeps the clip that holds the app in.
     const appFrame = root.parentElement as HTMLElement;
     expect(appFrame.style.overflow).toBe('');

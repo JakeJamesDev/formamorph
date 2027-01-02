@@ -56,7 +56,7 @@ describe('the card of a place named in location.move', () => {
     expect(card?.rows).toEqual([{ label: 'Present', value: 'None' }]);
   });
 
-  it('gives a card to a name the world lacks, with no details, rather than none', () => {
+  it('gives a bare card to an unlisted name where the editor has no location list', () => {
     const card = cardAt('location.move("Mo|on");');
     expect(card?.signature).toEqual({ kind: 'location', path: 'Moon', type: 'Location' });
     expect(card?.item).toBeUndefined();
@@ -64,7 +64,6 @@ describe('the card of a place named in location.move', () => {
 
   it('gives a string anywhere else no card', () => {
     expect(cardAt('const a = "In|n";')).toBeNull();
-    expect(cardAt('if (location.name === "In|n") {}')).toBeNull();
     expect(cardAt('location.move(where, "In|n");')).toBeNull();
   });
 });
@@ -82,15 +81,15 @@ describe('Find All Uses for a location', () => {
     expect(uses.find((use) => use.world)).toMatchObject({ rowId: 'weather', scriptId: 'weather', world: true });
   });
 
-  // The sandbox takes the first location with the name (`location.move` finds by id, else the first name).
-  it('reads a name two locations share as the first one, as the move does', () => {
+  // The sandbox takes the first location with the name, so the call is a use of that one only.
+  it('shows the first of two locations on the card, and lists the call for that one', () => {
     const twin: GameLocation = { id: 'inn-two', name: 'Inn' };
     const shared: CodeCardWorld = { ...world, locations: [inn, twin, gate] };
     const sharedLookup = statBoxLookup(statCodeOwners(shared), { owner: null, timing: 'after', self: traitBoxSelf('', '') }, shared);
     const card = codeCard('location.move("Inn");', 17, { surface: options.surface, lookup: sharedLookup });
     expect(card?.item).toEqual({ kind: 'location', locationId: 'inn' });
+    expect(rows(sharedLookup.uses({ kind: 'location', locationId: 'inn' }))).toEqual(['World after 2', 'Calm after 1', 'go after 2']);
     expect(rows(sharedLookup.uses({ kind: 'location', locationId: 'inn-two' }))).toEqual([]);
-    expect(rows(sharedLookup.uses({ kind: 'location', locationId: 'inn' })).length).toBeGreaterThan(0);
   });
 
   it('keeps a location apart from another that a call also names', () => {

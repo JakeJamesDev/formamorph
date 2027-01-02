@@ -1,17 +1,22 @@
 import { describe, it, expect } from 'vitest';
-import { TURN_PASSES, TURN_PASS_CAPS, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, statItemEffectsLine, statPassOmits } from './turnPasses';
+import { TURN_PASSES, TURN_PASS_CAPS, itemDescriptionPass, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, statPassOmits } from './turnPasses';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema } from '@/lib/inventory/pass';
-import { defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
+import { ITEM_PICK_FORMAT, PROMPT_TEXT_DEFAULTS, STAT_PICK_FORMAT, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
+import { SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT } from '@/lib/skillPass';
+import { weatherSchemaFormat, weatherTextFormat } from '@/lib/weatherPass';
 import {
-  INLINE_THINKING_DIRECTIVE, OPENING_SCENE_CUE, planDirective, defaultChoicesPrompt,
+  OPENING_SCENE_CUE, defaultChoicesPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt,
 } from '@/components/game/GamePrompts';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
+import { placeLockedChips } from '@/lib/lockedChips';
+import { joinToken, PROMPT_KIND_USER_VARIABLES } from '@/lib/promptVariables';
 import { planTurn } from './planTurn';
 import type { ChatMessage, Currency, Entity, GameLocation, PlayerStat } from '@/types';
 import type { TurnMaterial, TurnPassId, TurnPassRecord, TurnPassRequest, TurnPassSubject, TurnPlanInput, TurnPrompts, TurnSettings } from './turnPlan';
-import type { SectionStyle } from '@/lib/promptPresets';
+import { BUILTIN_PRESETS, type SectionStyle } from '@/lib/promptPresets';
+import { buildStyledValues } from '@/lib/sectionStyle';
 import { runsTile } from '@/lib/requestAnatomy';
 import { ownSkillsBlock, skillsBlock, storyboardSkillsBlock, type SkillOutcome, type SkillOutcomeTable } from '@/lib/skillOutcomes';
 import { CLOCK_SCHEMA_FORMAT, CLOCK_TEXT_FORMAT, clockReadingSchema } from '@/lib/gameClock';
@@ -24,6 +29,17 @@ import { oneRoutine } from '@/test/routines';
 // are recognizable, so a token rendered from the wrong context (or a cap that drifts) is visible.
 
 const input = testInput;
+
+const MODES = ['off', 'inline', 'precall', 'staged'] as const;
+
+/** One listed action, and a turn with data for every message after the action. */
+const TOLD: TurnPlanInput['toldActions'] = [{ facts: { kind: 'use', item: { key: 'potion', name: 'Healing Potion' }, instanceId: 'c1' }, count: 1 }];
+const FULL: Partial<TurnMaterial> = {
+  action: 'I wait. [it rains]', effectiveAction: 'I wait. [it rains]', playerEffects: 'Chilled.', turnPlan: 'Bram waits.',
+  skillOutcomes: [{ user: { kind: 'you' }, name: 'Player Character', rows: [{
+    skill: { id: 'mend', name: 'Mend', description: '', target: 'one', rows: [] }, name: 'Mend', description: '', reach: '', outcome: { kind: 'rolled', hit: true },
+  }] }],
+};
 
 const BRAM: Entity = { id: 'e1', name: 'Bram', aiSummary: 'The one-armed ferryman.' } as Entity;
 
@@ -76,6 +92,8 @@ const playerStat = (id: string, name: string): PlayerStat => ({
 
 describe('the stat request', () => {
   const health = createStatRequest([playerStat('health', 'Health')]);
+  /** What a built-in text prompt reads in a turn where the game changes no stat itself. */
+  const noEffects = { '<ITEM EFFECTS>': '', '<SKILL EFFECTS>': '' };
   const builtin = (style: SectionStyle) => statTextFor(builtinStatTextPrompts(style), { worldPrompt: false });
   const shipped = (over: Partial<TurnMaterial>, prompts: Partial<TurnPrompts> = {}) =>
     pass('statUpdates').buildRequest(
@@ -95,7 +113,7 @@ describe('the stat request', () => {
     expect(request.systemPrompt).toContain('Your entire output is one JSON object');
     expect(request.systemPrompt).toContain('## Global Stats\n- **Health:** 80/100');
     expect(request.messages[0].content).toContain('0 for every value and maximum it did not move');
-    expect(request.textFallback?.systemPrompt).toBe(renderPromptTemplate(text.system, layerValues(material().ctx, health.context)));
+    expect(request.textFallback?.systemPrompt).toBe(renderPromptTemplate(text.system, layerValues(material().ctx, health.context, noEffects)));
     expect(request.textFallback?.messages[0].content)
       .toBe(renderPromptTemplate(text.user, { '<NARRATION>': material().narration }));
     expect(request.textFallback?.maxTokens).toBe(32);
@@ -108,7 +126,7 @@ describe('the stat request', () => {
   ] as const)('runs the text pair of a %s built-in in that style on a schema refusal', (style, marker, markdown) => {
     const request = shipped({ statRequest: health }, { statText: builtin(style) });
     const text = builtinStatTextPrompts(style);
-    expect(request.textFallback?.systemPrompt).toBe(renderPromptTemplate(text.system, layerValues(material().ctx, health.context)));
+    expect(request.textFallback?.systemPrompt).toBe(renderPromptTemplate(text.system, layerValues(material().ctx, health.context, noEffects)));
     expect(request.textFallback?.systemPrompt).toContain('Your entire output is stat-change lines');
     expect(request.textFallback?.systemPrompt).toContain(marker);
     expect(request.textFallback?.systemPrompt).not.toContain(markdown);
@@ -390,19 +408,10 @@ describe('turn pass requests', () => {
       expect(request.maxTokens).toBeNull();
     });
 
-    it('applies the user template only with thinking off', () => {
-      expect(lastMessage('narration', {}, {}, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
-      for (const mode of ['precall', 'inline', 'staged'] as const) {
-        expect(lastMessage('narration', {}, {}, { thinkingMode: mode })).toContain('I read the notices.');
-        expect(lastMessage('narration', {}, {}, { thinkingMode: mode })).not.toContain('Player: ');
-      }
-    });
-
-    it('rides the OOC rider on bracket turns only, and only with thinking off', () => {
+    it('rides the OOC rider on bracket turns only', () => {
       const bracket = { action: 'I wait. [make her leave]', effectiveAction: 'I wait. [make her leave]' };
       expect(lastMessage('narration', bracket, {}, { thinkingMode: 'off' })).toBe('Player: I wait. [make her leave]\n\nOOC RIDER');
       expect(lastMessage('narration', {}, {}, { thinkingMode: 'off' })).not.toContain('OOC RIDER');
-      expect(lastMessage('narration', bracket, {}, { thinkingMode: 'staged' })).not.toContain('OOC RIDER');
       // An empty rider prompt adds nothing, even on a bracket turn.
       expect(
         lastMessage('narration', bracket, { prompts: { ...TEST_PROMPTS, oocDirective: '  ' } }, { thinkingMode: 'off' }),
@@ -416,7 +425,7 @@ describe('turn pass requests', () => {
         { facts: { kind: 'give', item: { key: 'coin', name: 'Coin' }, quantity: 3, to: { id: 'bram', name: 'Bram' } }, count: 1 },
       ];
 
-      it('ends the request with the wrapper and one line per told entry, with thinking off', () => {
+      it('ends the request with the wrapper and one line per told entry', () => {
         expect(lastMessage('narration', {}, { toldActions: told }, { thinkingMode: 'off' })).toBe(
           'Player: I read the notices.\n\nACTION LIST\n- Used Healing Potion ×2\n- Gave 3× Coin to Bram',
         );
@@ -429,17 +438,13 @@ describe('turn pass requests', () => {
         );
       });
 
-      it('adds nothing with no told entries, or with thinking on', () => {
+      it('adds nothing with no told entries', () => {
         expect(lastMessage('narration', {}, { toldActions: [] }, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
-        for (const mode of ['precall', 'inline', 'staged'] as const) {
-          const message = lastMessage('narration', {}, { toldActions: told }, { thinkingMode: mode });
-          expect([mode, message.includes('ACTION LIST'), message.includes('Healing Potion')]).toEqual([mode, false, false]);
-        }
       });
 
-      it('sends the lines alone under a blank wrapper', () => {
+      it('sends the lines alone under the chip alone', () => {
         expect(
-          lastMessage('narration', {}, { toldActions: told.slice(0, 1), prompts: { ...TEST_PROMPTS, actionList: ' ' } }, { thinkingMode: 'off' }),
+          lastMessage('narration', {}, { toldActions: told.slice(0, 1), prompts: { ...TEST_PROMPTS, actionList: '<LISTED ACTIONS>' } }, { thinkingMode: 'off' }),
         ).toBe('Player: I read the notices.\n\n- Used Healing Potion ×2');
       });
 
@@ -459,12 +464,12 @@ describe('turn pass requests', () => {
         }
       });
 
-      it('marks the wrapper as its own editor and the lines as assembled context', () => {
+      it('marks the wrapper as its own editor and the lines as its chip', () => {
         const request = build('narration', {}, { toldActions: told }, { thinkingMode: 'off' });
         const content = request.messages[request.messages.length - 1].content as string;
         const runs = request.anatomy!.messages[request.messages.length - 1];
         expect(runsTile(content, runs)).toBe(true);
-        const textOf = (label: string) => runs.filter((r) => (r.source ?? r.contextLabel) === label).map((r) => content.slice(r.start, r.end));
+        const textOf = (label: string) => runs.filter((r) => (r.contextLabel ?? r.source) === label).map((r) => content.slice(r.start, r.end));
         expect(textOf('action-list')).toEqual(['ACTION LIST\n']);
         expect(textOf('listed-actions')).toEqual(['- Used Healing Potion ×2\n- Gave 3× Coin to Bram']);
       });
@@ -473,7 +478,7 @@ describe('turn pass requests', () => {
     describe("the player's Effects", () => {
       const playerEffects = '- Fire Tonic (3 hours left): Warms the blood.\n- Poisoned: Venom works through the blood.';
 
-      it('ends the request with the Effects line and the player’s Effects, with thinking off', () => {
+      it('ends the request with the Effects line and the player’s Effects', () => {
         expect(lastMessage('narration', { playerEffects }, {}, { thinkingMode: 'off' })).toBe(`Player: I read the notices.\n\nEFFECTS\n${playerEffects}`);
       });
 
@@ -483,17 +488,13 @@ describe('turn pass requests', () => {
           .toBe(`Player: I read the notices.\n\nACTION LIST\n- Used Healing Potion\n\nEFFECTS\n${playerEffects}`);
       });
 
-      it('adds nothing when the player holds none, or with thinking on', () => {
+      it('adds nothing when the player holds none', () => {
         expect(lastMessage('narration', { playerEffects: '' }, {}, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
         expect(lastMessage('narration', {}, {}, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
-        for (const mode of ['precall', 'inline', 'staged'] as const) {
-          const message = lastMessage('narration', { playerEffects }, {}, { thinkingMode: mode });
-          expect([mode, message.includes('EFFECTS'), message.includes('Fire Tonic')]).toEqual([mode, false, false]);
-        }
       });
 
-      it('sends the lines alone under a blank Effects line', () => {
-        expect(lastMessage('narration', { playerEffects }, { prompts: { ...TEST_PROMPTS, effects: ' ' } }, { thinkingMode: 'off' }))
+      it('sends the lines alone under the chip alone', () => {
+        expect(lastMessage('narration', { playerEffects }, { prompts: { ...TEST_PROMPTS, effects: '<HELD EFFECTS>' } }, { thinkingMode: 'off' }))
           .toBe(`Player: I read the notices.\n\n${playerEffects}`);
       });
 
@@ -508,28 +509,28 @@ describe('turn pass requests', () => {
         }
       });
 
-      it('marks the Effects line as its own editor and the lines as assembled context', () => {
+      it('marks the Effects line as its own editor and the lines as its chip', () => {
         const request = build('narration', { playerEffects }, {}, { thinkingMode: 'off' });
         const content = request.messages[request.messages.length - 1].content as string;
         const runs = request.anatomy!.messages[request.messages.length - 1];
         expect(runsTile(content, runs)).toBe(true);
-        const textOf = (label: string) => runs.filter((r) => (r.source ?? r.contextLabel) === label).map((r) => content.slice(r.start, r.end));
+        const textOf = (label: string) => runs.filter((r) => (r.contextLabel ?? r.source) === label).map((r) => content.slice(r.start, r.end));
         expect(textOf('effects')).toEqual(['EFFECTS\n']);
         expect(textOf('held-effects')).toEqual([playerEffects]);
       });
     });
 
     it('rides the inline think directive in inline mode only', () => {
-      expect(lastMessage('narration', {}, {}, { thinkingMode: 'inline' })).toBe(
-        `I read the notices.${INLINE_THINKING_DIRECTIVE}`,
-      );
-      expect(lastMessage('narration', {}, {}, { thinkingMode: 'off' })).not.toContain(INLINE_THINKING_DIRECTIVE);
+      expect(lastMessage('narration', {}, {}, { thinkingMode: 'inline' })).toBe('Player: I read the notices.\n\nPLAN INLINE');
+      for (const thinkingMode of ['off', 'precall', 'staged'] as const) {
+        expect(lastMessage('narration', { turnPlan: 'Scene: dusk.' }, {}, { thinkingMode })).not.toContain('PLAN INLINE');
+      }
     });
 
     it('attaches the turn plan as stage directions, after the action', () => {
       const withPlan = lastMessage('narration', { turnPlan: 'Scene: dusk.' }, {}, { thinkingMode: 'staged' });
-      expect(withPlan).toBe(`I read the notices.${planDirective('Scene: dusk.')}`);
-      expect(lastMessage('narration', {}, {}, { thinkingMode: 'staged' })).not.toContain('Rough notes');
+      expect(withPlan).toBe('Player: I read the notices.\n\nTURN PLAN\nScene: dusk.');
+      expect(lastMessage('narration', {}, {}, { thinkingMode: 'staged' })).toBe('Player: I read the notices.');
     });
 
     it('sends the opening cue verbatim, and maps the legacy sentinel to the default cue', () => {
@@ -945,16 +946,62 @@ describe('the narration request anatomy', () => {
       ['direction', 'OOC RIDER'],
     ]);
     expect(finalRuns({}, { thinkingMode: 'off' }).some(([label]) => label === 'direction')).toBe(false);
-    // Thinking on: no user template and no rider, so the action stands alone as context.
-    expect(finalRuns(bracket, { thinkingMode: 'staged' })).toEqual([['action', 'I wait. [make her leave]']]);
   });
 
-  it('labels the inline thinking directive and the turn plan as context, not as anything authored', () => {
-    const inline = finalRuns({}, { thinkingMode: 'inline' });
-    expect(inline[inline.length - 1][0]).toBe('mode-directive');
-    const planned = finalRuns({ turnPlan: 'Scene: dusk.' }, { thinkingMode: 'staged' });
-    expect(planned[planned.length - 1][0]).toBe('turn-plan');
-    expect(planned[planned.length - 1][1]).toContain('Scene: dusk.');
+  it('marks the plan messages as their own editors, and names the message behind each chip', () => {
+    expect(finalRuns({}, { thinkingMode: 'inline' }).at(-1)).toEqual(['inline-plan', 'PLAN INLINE']);
+    expect(finalRuns({ turnPlan: 'Scene: dusk.' }, { thinkingMode: 'staged' }).at(-1)).toEqual(['<TURN PLAN>', 'TURN PLAN\nScene: dusk.']);
+    for (const thinkingMode of MODES) {
+      const runs = build('narration', { ...withHistory, ...FULL }, { toldActions: TOLD }, { thinkingMode }).anatomy!.messages.at(-1)!;
+      // Every chip run names the message that holds it, which is where its click goes.
+      expect(runs.filter((r) => r.chip && !r.source)).toEqual([]);
+    }
+  });
+});
+
+describe('the messages after the action, as the author writes them', () => {
+  /** What `over` sends when the turn has data for every message. */
+  const sent = (thinkingMode: TurnSettings['thinkingMode'], over: Partial<TurnPrompts> = {}) => lastMessage(
+    'narration', FULL, { toldActions: TOLD, prompts: { ...TEST_PROMPTS, ...over } }, { thinkingMode },
+  );
+  const SKILLS = skillsBlock(FULL.skillOutcomes!);
+  const PLANNED = ['precall', 'staged'] as const;
+
+  it('follow in their fixed order', () => {
+    const told = `Player: I wait. [it rains]\n\nOOC RIDER\n\nACTION LIST\n- Used Healing Potion\n\nEFFECTS\nChilled.\n\n${SKILLS}`;
+    expect(sent('inline')).toBe(`${told}\n\nPLAN INLINE\n\nTURN PLAN\nBram waits.`);
+    for (const mode of ['off', ...PLANNED] as const) expect(sent(mode)).toBe(`${told}\n\nTURN PLAN\nBram waits.`);
+  });
+
+  it.each([
+    ['actionList', 'Healing Potion'], ['effects', 'Chilled.'], ['skills', SKILLS], ['inlinePlan', 'PLAN INLINE'], ['turnPlan', 'Bram waits.'],
+  ] as const)('a cleared %s sends none of its text, and no gap, in every mode', (key, text) => {
+    for (const mode of MODES) {
+      for (const cleared of ['', ' \n']) {
+        const message = sent(mode, { [key]: cleared });
+        expect([mode, message.includes(text), /\n{3}|\s$/.test(message)]).toEqual([mode, false, false]);
+      }
+    }
+  });
+
+  it.each([
+    ['skills', '<SKILLS>', SKILLS, MODES], ['turnPlan', '<TURN PLAN>', 'Bram waits.', PLANNED],
+  ] as const)('the %s chip in the user message sends that message and its data once in each mode', (key, chip, text, modes) => {
+    for (const mode of modes) {
+      const message = sent(mode, { [key]: '', narrationUser: `Player: <PLAYER ACTION>\n\n${chip}` });
+      expect(message.startsWith(`Player: I wait. [it rains]\n\n${text}`)).toBe(true);
+      expect(message.split(text)).toHaveLength(2);
+    }
+  });
+
+  it('sends nothing of a message whose chip has no data', () => {
+    expect(lastMessage('narration', {}, { toldActions: [] }, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
+  });
+
+  it('sends nothing of a message with text around its chip when the chip has no data', () => {
+    const texts = { actionList: 'Since then: <LISTED ACTIONS>', effects: 'Held: <HELD EFFECTS>', skills: 'Skills: <SKILLS>', turnPlan: 'Plan: <TURN PLAN>' };
+    const input = { toldActions: [], prompts: { ...TEST_PROMPTS, ...texts } };
+    expect(lastMessage('narration', {}, input, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
   });
 });
 
@@ -971,7 +1018,7 @@ describe('the Skills block in a turn’s requests', () => {
     const content = request.messages.at(-1)!.content;
     const runs = request.anatomy!.messages.at(-1)!;
     expect(runsTile(content, runs)).toBe(true);
-    const labeled = runs.filter((r) => r.contextLabel === 'skills').map((r) => content.slice(r.start, r.end).trim());
+    const labeled = runs.filter((r) => r.contextLabel === 'skills' && r.end > r.start).map((r) => content.slice(r.start, r.end).trim());
     return { content, labeled };
   };
 
@@ -979,7 +1026,7 @@ describe('the Skills block in a turn’s requests', () => {
     const turnPlan = thinkingMode === 'precall' || thinkingMode === 'staged' ? 'Bram waits.' : '';
     const { content, labeled } = skillRun('narration', { turnPlan }, { thinkingMode });
     expect(labeled).toEqual([skillsBlock(skillOutcomes)]);
-    const directive = thinkingMode === 'inline' ? INLINE_THINKING_DIRECTIVE : turnPlan && planDirective(turnPlan);
+    const directive = thinkingMode === 'inline' ? '\n\nPLAN INLINE' : turnPlan && `\n\nTURN PLAN\n${turnPlan}`;
     expect(content.endsWith(`${labeled[0]}${directive}`)).toBe(true);
   });
 
@@ -1014,26 +1061,68 @@ describe('the Skills block in a turn’s requests', () => {
   });
 });
 
+describe('the planning and Diary messages, as the author writes them', () => {
+  const FIELDS = [
+    ['thinking', 'thinkingUser'], ['character', 'characterUser'], ['storyboard', 'storyboardUser'], ['diary', 'diaryUser'],
+  ] as const;
+  const [player] = FULL.skillOutcomes!;
+  const skillOutcomes: SkillOutcomeTable = [player, { ...player, user: { kind: 'entity', id: BRAM.id }, name: 'Bram' }];
+  const full: Partial<TurnMaterial> = {
+    plannerRecap: 'Older turns, condensed.', skillOutcomes,
+    subject: { name: 'Bram', entity: BRAM, stance: 'at the rail', stats: '- **Trust:** 9/10\n', diary: ['I kept quiet.', 'I spoke.'] },
+  };
+  /** Every chip the message offers, each between the author's own marks. */
+  const marked = (kind: 'thinking' | 'character' | 'storyboard' | 'diary') =>
+    PROMPT_KIND_USER_VARIABLES[kind]!.map(({ token }, i) => `[${i}:${token}]`).join(' ');
+
+  it.each(FIELDS)('an edited %s message goes out as written, with every chip it offers filled in', (id, field) => {
+    const template = `Mine first.\n${marked(id)}\nMine last.`;
+    const message = lastMessage(id, full, { prompts: { ...TEST_PROMPTS, [field]: template } });
+    expect(message.startsWith('Mine first.\n[0:')).toBe(true);
+    expect(message.endsWith(']\nMine last.')).toBe(true);
+    // No chip is sent as its raw tag, and none is blank on a turn with data for all of them.
+    expect(message).not.toMatch(/<[A-Z ]+>/);
+    expect(message).not.toMatch(/\[\d+:\]/);
+  });
+
+  it('a blank message sends nothing of the shipped one', () => {
+    for (const [id, field] of FIELDS) {
+      expect(lastMessage(id, full, { prompts: { ...TEST_PROMPTS, [field]: '' } })).toBe('');
+    }
+  });
+
+  it.each([
+    ['thinking', 'thinkingUser', ['<STORY RECAP>', '<LAST NARRATION>', '<SKILLS>']],
+    ['character', 'characterUser', ['<CHARACTER STATS>', '<CHARACTER DIARY>', '<LAST NARRATION>', '<CHARACTER STANCE>', '<DIRECTOR SCENE>', '<SKILLS>']],
+    ['storyboard', 'storyboardUser', ['<LAST NARRATION>', '<DIRECTOR SCENE>', '<OTHERS PRESENT>', '<SKILLS>']],
+  ] as const)('a chip with no data takes its Prepend and Append with it (%s)', (id, field, chips) => {
+    const bare = { plannerRecap: '', lastStory: '', directorScene: '', intents: [], overflow: [], skillOutcomes: [], subject: { name: 'A drifter' } };
+    const template = `Mine.${chips.map((base) => joinToken({ base, pre: ' before ', post: ' after' })).join('')}`;
+    const prompts = { ...TEST_PROMPTS, [field]: template };
+    expect(lastMessage(id, bare, { prompts })).toBe('Mine.');
+    expect(lastMessage(id, full, { prompts }).split(' before ')).toHaveLength(chips.length + 1);
+  });
+});
+
 describe('every pass request anatomy', () => {
   /** Which sources each pass's own assembly is expected to name. The narration's system prompt is handed
-   *  to it already assembled, so it names nothing there; a fully assembled user message names nothing
-   *  either — there is no field to point at. */
+   *  to it already assembled, so it names nothing there. */
   const SOURCES: Record<string, { system: boolean; user: boolean }> = {
     locationAuto: { system: true, user: true },
     locationSuggest: { system: true, user: true },
     entityLocationAuto: { system: true, user: true },
     entityLocationSuggest: { system: true, user: true },
-    thinking: { system: true, user: false },
+    thinking: { system: true, user: true },
     director: { system: true, user: true },
-    character: { system: true, user: false },
-    storyboard: { system: true, user: false },
+    character: { system: true, user: true },
+    storyboard: { system: true, user: true },
     narration: { system: false, user: true },
     choices: { system: true, user: true },
     statUpdates: { system: true, user: true },
     summary: { system: true, user: true },
     timePassed: { system: true, user: true },
     openingTime: { system: true, user: true },
-    diary: { system: true, user: false },
+    diary: { system: true, user: true },
     discoverEntity: { system: true, user: true },
     inventory: { system: true, user: true },
   };
@@ -1079,28 +1168,22 @@ describe('every pass request anatomy', () => {
   });
 
   it('names the director’s narration as the past — nothing has been written this turn yet', () => {
-    const runs = build('director').anatomy!.messages[0];
-    expect(runs.map((r) => r.contextLabel).filter(Boolean)).toEqual(['past-narration', 'action']);
+    const runs = build('director', { skillOutcomes: FULL.skillOutcomes }).anatomy!.messages[0];
+    expect(runs.map((r) => r.contextLabel).filter(Boolean)).toEqual(['past-narration', 'action', 'skills']);
   });
 
-  it('splits the planner’s assembled message into the parts it was built from', () => {
-    const request = build('thinking', { plannerRecap: 'Older turns, condensed.' });
+  it('splits the planner’s message into the author’s words and the chips, each with its Prepend', () => {
+    const thinkingUser = '<STORY RECAP|post="\n\n"><LAST NARRATION|pre="Before:\n"|post="\n\n">Next: <PLAYER ACTION>\n\nPlan it.';
+    const request = build('thinking', { plannerRecap: 'Older turns, condensed.' }, { prompts: { ...TEST_PROMPTS, thinkingUser } });
     const content = request.messages[0].content;
-    const runs = request.anatomy!.messages[0];
-    expect(runs.map((r) => [r.contextLabel, content.slice(r.start, r.end)])).toEqual([
-      ['condensed', 'Older turns, condensed.\n\n'],
-      ['past-narration', 'What just happened:\nThe dock is damp.\n\n'],
-      ['action', "The player's next action: I read the notices.\n\n"],
-      ['mode-directive', 'List the cast and lay out the beats now. Do not narrate.'],
+    const runs = request.anatomy!.messages[0].filter((r) => r.end > r.start);
+    expect(runs.map((r) => [r.chip ?? r.source, r.contextLabel, content.slice(r.start, r.end)])).toEqual([
+      ['<STORY RECAP>', 'condensed', 'Older turns, condensed.\n\n'],
+      ['<LAST NARRATION>', 'past-narration', 'Before:\nThe dock is damp.\n\n'],
+      ['user-template', undefined, 'Next: '],
+      ['<PLAYER ACTION>', 'action', 'I read the notices.'],
+      ['user-template', undefined, '\n\nPlan it.'],
     ]);
-  });
-
-  it('names a wholly assembled user message for what it is, with nothing authored in it', () => {
-    for (const [id, label] of [['character', 'character-brief'], ['storyboard', 'intents'], ['diary', 'diary-brief']] as const) {
-      const runs = build(id, subject).anatomy!.messages[0];
-      expect(runs.map((r) => r.contextLabel)).toEqual([label]);
-      expect(runs.some((r) => r.source)).toBe(false);
-    }
   });
 
   it('clamps the choices system runs to the trim its language chip leaves behind', () => {
@@ -1152,6 +1235,47 @@ describe('the scene-tag pass', () => {
   });
 });
 
+describe('the item description pass', () => {
+  const itemMaterial = (over: Partial<TurnMaterial> = {}) =>
+    material({ narration: ' You lift the lantern. \n', subject: { name: 'Brass Lantern' }, ...over });
+  const prompts = { ...TEST_PROMPTS, itemDescription: 'DESCRIBE <WORLD DESCRIPTION>', itemDescriptionUser: 'Item <ITEM>. Passage: <NARRATION>' };
+
+  it('is not dispatched by the turn runner, because the background queue drives it', () => {
+    expect(TURN_PASSES.some((p) => p.id === 'itemDescription')).toBe(false);
+  });
+
+  it('fills both prompts and runs unseen on the turn that added the item', () => {
+    const request = itemDescriptionPass.buildRequest(input({ prompts }), itemMaterial());
+    expect(request).toMatchObject({ type: 'itemDescription', silent: true, attachTurnId: 'turn-1', maxTokens: 80 });
+    expect(request.systemPrompt).toBe('DESCRIBE TURN-LOCATION');
+    const content = request.messages[0].content as string;
+    expect(content).toBe('Item Brass Lantern. Passage: You lift the lantern.');
+    expect(request.anatomy!.messages[0].map((r) => [r.chip ?? r.source, content.slice(r.start, r.end)])).toEqual([
+      ['user-template', 'Item '],
+      ['<ITEM>', 'Brass Lantern'],
+      ['user-template', '. Passage: '],
+      ['<NARRATION>', 'You lift the lantern.'],
+    ]);
+  });
+
+  it.each(BUILTIN_PRESETS)('sends the same text from the built-in $name preset', ({ style }) => {
+    const { itemDescriptionPrompt, itemDescriptionUserPrompt } = buildStyledValues(PROMPT_TEXT_DEFAULTS, style);
+    const request = itemDescriptionPass.buildRequest(
+      input({ prompts: { ...TEST_PROMPTS, itemDescription: itemDescriptionPrompt, itemDescriptionUser: itemDescriptionUserPrompt } }), itemMaterial());
+    expect(request.systemPrompt).toMatch(/^You describe one item from an interactive story\..*Write only that sentence\.$/);
+    expect(request.messages[0].content).toBe('## Passage\nYou lift the lantern.\n\n## Item\nBrass Lantern');
+  });
+
+  it('is off only when its system prompt is empty', () => {
+    const due = (itemDescription: string) => itemDescriptionPass.isDue(input({ prompts: { ...prompts, itemDescription } }));
+    expect([due(''), due(' '), due('Describe.')]).toEqual([false, true, true]);
+  });
+
+  it('reads the reply as the named item’s description', () => {
+    expect(itemDescriptionPass.parseResponse('**Brass Lantern:** A dented lamp.\nMore.', itemMaterial())).toBe('A dented lamp.');
+  });
+});
+
 describe('Strip Links And Images at the request', () => {
   const diary = ['I saw the [gate](https://a.test/g) ![crest](https://a.test/c.png) today.', 'Nothing to report.'];
   const STRIPPED = '- I saw the gate today.\n- Nothing to report.';
@@ -1191,6 +1315,8 @@ describe('Strip Links And Images at the request', () => {
 describe('the Inventory pass', () => {
   const due = { inventoryDue: true };
 
+  const inventoryPrompts = { inventory: placeLockedChips({ inventoryPrompt: TEST_PROMPTS.inventory }).inventoryPrompt };
+
   it('is due only in a world with items or Item Instances (Q37)', () => {
     expect(planTurn(input()).passes.map((p) => p.id)).not.toContain('inventory');
     expect(planTurn(input({}, due)).passes.map((p) => p.id)).toContain('inventory');
@@ -1208,10 +1334,10 @@ describe('the Inventory pass', () => {
     expect(request.responseSchema).toEqual(inventoryPassSchema());
     expect(request.systemPrompt).toBe('ITEMS TURN-LOCATION');
     const user = 'Items: I read the notices. | The notices are damp and half-illegible.';
-    expect(request.messages[0].content).toBe(user + INVENTORY_JSON_FORMAT);
+    expect(request.messages[0].content).toBe(`${user}\n\n${INVENTORY_JSON_FORMAT}`);
     expect(runsTile(request.messages[0].content, request.anatomy!.messages[0])).toBe(true);
     expect(request.textFallback?.systemPrompt).toBe(request.systemPrompt);
-    expect(request.textFallback?.messages[0].content).toBe(user + INVENTORY_TEXT_FORMAT);
+    expect(request.textFallback?.messages[0].content).toBe(`${user}\n\n${INVENTORY_TEXT_FORMAT}`);
     expect(request.maxTokens).toBe(TURN_PASS_CAPS.inventory);
     const fallback = request.textFallback!;
     expect(runsTile(fallback.messages[0].content, fallback.anatomy!.messages[0])).toBe(true);
@@ -1225,7 +1351,8 @@ describe('the Inventory pass', () => {
   });
 
   it('names the world\'s slots in the schema request when items can be worn, and leaves the text request alone (Q2)', () => {
-    const request = build('inventory', {}, {}, { ...due, inventorySlots: ['Head', ' Main Hand ', 'Head', ''] });
+    const prompts = { ...TEST_PROMPTS, ...inventoryPrompts };
+    const request = build('inventory', {}, { prompts }, { ...due, inventorySlots: ['Head', ' Main Hand ', 'Head', ''] });
     const content = request.messages[0].content as string;
     expect(request.responseSchema).toEqual(inventoryPassSchema(['Head', 'Main Hand']));
     expect(request.systemPrompt).toContain('slots: Head, Main Hand.');
@@ -1235,10 +1362,18 @@ describe('the Inventory pass', () => {
     expect(runsTile(request.systemPrompt, request.anatomy!.system)).toBe(true);
     expect(runsTile(content, request.anatomy!.messages[0])).toBe(true);
     expect(request.maxTokens).toBe(TURN_PASS_CAPS.inventorySlots);
-    expect(request.textFallback).toEqual(build('inventory', {}, {}, due).textFallback);
-    expect(build('inventory', {}, {}, due).maxTokens).toBe(TURN_PASS_CAPS.inventory);
-    expect(build('inventory', {}, {}, { ...due, inventoryTextPass: true, inventorySlots: ['Head'] }))
-      .toEqual(build('inventory', {}, {}, { ...due, inventoryTextPass: true }));
+    const slotless = build('inventory', {}, { prompts }, due);
+    expect(request.textFallback).toEqual(slotless.textFallback);
+    expect(slotless.maxTokens).toBe(TURN_PASS_CAPS.inventory);
+    for (const sent of [slotless, slotless.textFallback!]) expect(sent.systemPrompt).toBe('ITEMS TURN-LOCATION');
+    expect(build('inventory', {}, { prompts }, { ...due, inventoryTextPass: true, inventorySlots: ['Head'] }))
+      .toEqual(build('inventory', {}, { prompts }, { ...due, inventoryTextPass: true }));
+  });
+
+  it('sends an edited slot note with the names filled in where the author put it', () => {
+    const prompts = { ...TEST_PROMPTS, inventory: 'FIRST<EQUIPMENT SLOTS|pre="\n\nWear: "|post=" only.">\nLAST' };
+    expect(build('inventory', {}, { prompts }, { ...due, inventorySlots: ['Head', 'Feet'] }).systemPrompt).toBe('FIRST\n\nWear: Head, Feet only.\nLAST');
+    expect(build('inventory', {}, { prompts }, due).systemPrompt).toBe('FIRST\nLAST');
   });
 });
 
@@ -1270,40 +1405,87 @@ describe('the stat pass and money (Q9, Q27)', () => {
   });
 });
 
-describe('the stat request item line (Q53)', () => {
-  const health = createStatRequest([playerStat('health', 'Health')]);
-  const stat = (settings: Partial<TurnSettings>, over: Partial<TurnMaterial> = {}) =>
-    pass('statUpdates').buildRequest(input({}, { statCount: 1, ...settings }), material({ statRequest: health, ...over }));
+describe('the effects chips', () => {
+  const HELD = [{ holder: 'Albus', skill: 'Lay On Hands', own: ['health'], reached: ['vigor'] }];
+  const mara = { id: 'mara', name: 'Mara', stats: [playerStat('vigor', 'Vigor')] };
+  const statRequest = createStatRequest([playerStat('health', 'Health')], { entities: [mara] });
+  const data: Partial<TurnMaterial> = { statRequest, statItemNames: ['Healing Potion', 'Kelp Tonic'], skillStats: HELD };
+  const due: Partial<TurnSettings> = { statCount: 1, inventoryDue: true };
+  const placed = placeLockedChips({ statPickPrompt: 'PICK', statUpdatesPrompt: 'STATS' });
+  /** The three stat requests: the pick, the JSON request and its plain-text fallback. */
+  const sent = (prompts: Partial<TurnPrompts>, over: Partial<TurnMaterial> = data, settings: Partial<TurnSettings> = due) => {
+    const plan = input({ prompts: { ...TEST_PROMPTS, statPick: placed.statPickPrompt, statUpdates: placed.statUpdatesPrompt, ...prompts } }, settings);
+    const updates = pass('statUpdates').buildRequest(plan, material(over));
+    return { pick: pass('statPick').buildRequest(plan, material(over)), json: updates, text: updates.textFallback! };
+  };
 
-  it('names the present items whose effects the game applies, on both paths, while the Inventory pass is due', () => {
-    const request = stat({ inventoryDue: true }, { statItemNames: ['Healing Potion'] });
-    const line = statItemEffectsLine(['Healing Potion']);
-    expect(request.systemPrompt.endsWith(line)).toBe(true);
-    expect(request.textFallback?.systemPrompt.endsWith(line)).toBe(true);
-    expect(runsTile(request.systemPrompt, request.anatomy!.system)).toBe(true);
+  it('name the items and each Skill in all three stat requests, in the order items, then Skills', () => {
+    for (const request of Object.values(sent({}))) {
+      expect(request.systemPrompt).toContain('used or consumed: Healing Potion, Kelp Tonic. The readings');
+      expect(request.systemPrompt.indexOf('Kelp Tonic')).toBeLessThan(request.systemPrompt.indexOf("- Albus/Lay On Hands: Albus's Health"));
+      expect(request.systemPrompt).not.toContain('<');
+    }
   });
 
-  it('leaves the request byte-equal in a world where the pass is not due, or with no item to name', () => {
-    const plain = stat({});
-    expect(stat({}, { statItemNames: ['Healing Potion'] })).toEqual(plain);
-    expect(stat({ inventoryDue: true }, { statItemNames: [] })).toEqual(plain);
+  it('list only the stats that each request asks about', () => {
+    const { pick, json, text } = sent({});
+    for (const request of [pick, json]) expect(request.systemPrompt.endsWith("- Albus/Lay On Hands: Albus's Health, its target's Vigor")).toBe(true);
+    // The plain-text request asks about the global stats alone.
+    expect(text.systemPrompt.endsWith("- Albus/Lay On Hands: Albus's Health")).toBe(true);
+  });
+
+  it('say how each reply leaves a counted stat out: a 0 in JSON, no line in a pick or a built-in text reply', () => {
+    const { pick, json, text } = sent({ statText: statTextFor(builtinStatTextPrompts('markdown'), { worldPrompt: false }) });
+    expect(json.systemPrompt).toContain('so it gets 0 here');
+    for (const request of [pick, text]) expect(request.systemPrompt).toContain('so it stays off the list here');
+  });
+
+  it('send an edited note with the data filled in, and neither the note nor its blank line without data', () => {
+    const edited = {
+      statPick: 'FIRST<ITEM EFFECTS|pre="\n\nSkip "|post=".">\nLAST',
+      statUpdates: 'FIRST<ITEM EFFECTS|pre="\n\nSkip "|post="."><SKILL EFFECTS|pre="\n\nCounted:\n">\nLAST',
+    };
+    const full = sent(edited);
+    expect(full.pick.systemPrompt).toBe('FIRST\n\nSkip Healing Potion, Kelp Tonic.\nLAST');
+    expect(full.text.systemPrompt).toBe("FIRST\n\nSkip Healing Potion, Kelp Tonic.\n\nCounted:\n- Albus/Lay On Hands: Albus's Health\nLAST");
+    const empties: [Partial<TurnMaterial>, Partial<TurnSettings>][] = [
+      [{ statRequest }, due], [{ statRequest, statItemNames: [], skillStats: [] }, due], [{ statRequest, statItemNames: data.statItemNames }, { statCount: 1 }],
+    ];
+    for (const [over, settings] of empties) {
+      for (const request of Object.values(sent(edited, over, settings))) expect(request.systemPrompt).toBe('FIRST\nLAST');
+    }
+  });
+
+  it('add no note to a world stat prompt without the chips', () => {
+    const { json, text } = sent({ statUpdates: 'WORLD STATS', statText: statTextFor(builtinStatTextPrompts('markdown'), { worldPrompt: true }) });
+    expect(json.systemPrompt).toBe('WORLD STATS');
+    expect(text.systemPrompt).toBe('WORLD STATS');
+  });
+
+  it('show in the anatomy as chips, not as text the app adds', () => {
+    for (const { systemPrompt, anatomy } of Object.values(sent({}))) {
+      const runs = anatomy!.system;
+      expect(runsTile(systemPrompt, runs)).toBe(true);
+      expect(runs.flatMap(({ chip }) => (chip?.endsWith('EFFECTS>') ? [chip] : []))).toEqual(['<ITEM EFFECTS>', '<SKILL EFFECTS>']);
+      expect(runs.filter(({ contextLabel }) => contextLabel)).toEqual([]);
+    }
   });
 });
 
 describe('the clock pass request', () => {
-  /** The reply-format run that closes `request`'s user message, and the text it covers. */
+  /** The chip run that closes `request`'s user message, and the text it covers. */
   const formatRun = (request: Pick<TurnPassRequest<ChatMessage>, 'messages' | 'anatomy'>) => {
     const content = request.messages[0].content;
     const runs = request.anatomy!.messages[0];
     expect(runsTile(content, runs)).toBe(true);
     const last = runs[runs.length - 1];
-    return [last.contextLabel, content.slice(last.start, last.end)];
+    return [last.chip, content.slice(last.start, last.end)];
   };
 
   it('asks for the schema, with the schema reply format as its own run after the user message', () => {
     const request = build('timePassed');
     expect(request.responseSchema).toEqual(clockReadingSchema());
-    expect(formatRun(request)).toEqual(['reply-format', CLOCK_SCHEMA_FORMAT]);
+    expect(formatRun(request)).toEqual(['<REPLY FORMAT>', CLOCK_SCHEMA_FORMAT]);
     expect(request.messages[0].content.startsWith('Time: I read the notices. | ')).toBe(true);
   });
 
@@ -1311,7 +1493,7 @@ describe('the clock pass request', () => {
     const request = build('timePassed');
     const fallback = request.textFallback!;
     expect(fallback.systemPrompt).toBe(request.systemPrompt);
-    expect(formatRun(fallback)).toEqual(['reply-format', CLOCK_TEXT_FORMAT]);
+    expect(formatRun(fallback)).toEqual(['<REPLY FORMAT>', CLOCK_TEXT_FORMAT]);
     expect(fallback.messages[0].content.replace(CLOCK_TEXT_FORMAT, '')).toBe(request.messages[0].content.replace(CLOCK_SCHEMA_FORMAT, ''));
   });
 
@@ -1320,13 +1502,88 @@ describe('the clock pass request', () => {
     expect(request).not.toHaveProperty('responseSchema');
     expect(request).not.toHaveProperty('textFallback');
     expect(request.maxTokens).toBe(TURN_PASS_CAPS.timePassed);
-    expect(formatRun(request)).toEqual(['reply-format', CLOCK_TEXT_FORMAT]);
+    expect(formatRun(request)).toEqual(['<REPLY FORMAT>', CLOCK_TEXT_FORMAT]);
   });
 
   it('keeps both reply formats under a clock prompt the player edited', () => {
-    const request = build('timePassed', {}, { prompts: { ...TEST_PROMPTS, timePassedUser: 'How long? <NARRATION>' } });
+    const request = build('timePassed', {}, { prompts: { ...TEST_PROMPTS, timePassedUser: 'How long? <NARRATION>\n\n<REPLY FORMAT>' } });
     expect(request.messages[0].content.startsWith('How long? ')).toBe(true);
     expect(request.messages[0].content.endsWith(CLOCK_SCHEMA_FORMAT)).toBe(true);
     expect(request.textFallback!.messages[0].content.endsWith(CLOCK_TEXT_FORMAT)).toBe(true);
+  });
+});
+
+describe('the Reply Format chip', () => {
+  const CHIP = '<REPLY FORMAT>';
+  const albus = { name: 'Albus', entity: { id: 'e1', name: 'Albus', kind: 'unique', routines: oneRoutine([], 'anywhere') } as Entity, moves: ['stay', 'comeAlong'] as TurnPassSubject['moves'], moveClock: 0 };
+  const scene: Partial<TurnMaterial> = {
+    statRequest: createStatRequest([playerStat('health', 'Health')]),
+    skillOutcomes: [],
+    subjects: { entityLocationAuto: [albus], entityLocationSuggest: [albus] },
+  };
+  const plan: Partial<TurnPlanInput> = { weather: RAIN_WEATHER };
+  type Field = Exclude<keyof TurnPrompts, 'statText'>;
+  /** The pass, the text that holds its chip, and a line that only its reply format says, in JSON and in text. */
+  const PROMPTS: [id: TurnPassId, field: Field, json: string, text?: string][] = [
+    ['statPick', 'statPick', STAT_PICK_FORMAT],
+    ['itemPick', 'itemPick', ITEM_PICK_FORMAT],
+    ['inventory', 'inventoryUser', INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT],
+    ['skillUses', 'skillUsesUser', SKILL_JSON_FORMAT, SKILL_TEXT_FORMAT],
+    ['timePassed', 'timePassedUser', CLOCK_SCHEMA_FORMAT, CLOCK_TEXT_FORMAT],
+    ['weather', 'weatherUser', weatherSchemaFormat(RAIN_WEATHER), weatherTextFormat(RAIN_WEATHER)],
+    ['entityLocationAuto', 'entityLocationUser', 'Reply for each character with the one line', 'Reply with one row per character'],
+  ];
+  const requestWith = (id: TurnPassId, field: Field, template: string) =>
+    build(id, scene, { ...plan, prompts: { ...TEST_PROMPTS, [field]: template } });
+  type Sent = Pick<TurnPassRequest<ChatMessage>, 'systemPrompt' | 'messages' | 'anatomy'>;
+  const textOf = (request: Sent, field: Field) => (field.endsWith('User') ? request.messages[0].content as string : request.systemPrompt);
+  const runsOf = (request: Sent, field: Field) => (field.endsWith('User') ? request.anatomy!.messages[0] : request.anatomy!.system);
+
+  it.each(PROMPTS)('%s: sends the format where the chip sits, in the JSON request and in the plain-text one', (id, field, json, text) => {
+    const request = requestWith(id, field, `FIRST\n${CHIP}\nLAST`);
+    const expectMoved = (sent: Sent, format: string) => {
+      const content = textOf(sent, field);
+      expect(content.startsWith('FIRST\n')).toBe(true);
+      expect(content.split(format)).toHaveLength(2);
+      expect(content.endsWith('\nLAST')).toBe(true);
+    };
+    expectMoved(request, json);
+    if (text === undefined) expect(request.textFallback).toBeUndefined();
+    else expectMoved(request.textFallback as Sent, text);
+  });
+
+  it.each(PROMPTS)('%s: sends no reply format without the chip', (id, field) => {
+    const request = requestWith(id, field, 'ONLY THIS');
+    expect(textOf(request, field)).toBe('ONLY THIS');
+    if (request.textFallback) expect(textOf(request.textFallback as Sent, field)).toBe('ONLY THIS');
+  });
+
+  it.each(PROMPTS)('%s: shows in the anatomy as the chip, not as text the app adds', (id, field, json) => {
+    const request = requestWith(id, field, `FIRST\n${CHIP}`);
+    const content = textOf(request, field);
+    const runs = runsOf(request, field);
+    expect(runsTile(content, runs)).toBe(true);
+    const own = runs.filter(({ chip }) => chip === CHIP);
+    expect(own).toHaveLength(1);
+    expect(own[0].contextLabel).toBeUndefined();
+    expect(content.slice(own[0].start, own[0].end)).toContain(json);
+    expect(runs.filter(({ contextLabel }) => contextLabel)).toEqual([]);
+  });
+
+  it('sends one empty line before the entity moves where the move chips leave more, and keeps the blank lines after them', () => {
+    const request = requestWith('entityLocationAuto', 'entityLocationUser', `Move: <MOVE STATE>\n\n<MOVE OPTIONS>\n\n${CHIP}\n\n\nLAST`);
+    const content = request.messages[0].content as string;
+    expect(content.startsWith('Move:\n\nThe time is')).toBe(true);
+    expect(content.endsWith('\n\n\nLAST')).toBe(true);
+  });
+
+  it('keeps a single line break before the entity moves', () => {
+    const request = requestWith('entityLocationAuto', 'entityLocationUser', `FIRST\n${CHIP}`);
+    expect(request.messages[0].content as string).toMatch(/^FIRST\nThe time is/);
+  });
+
+  it('keeps the author’s blank lines after the entity moves where the chip comes first', () => {
+    const request = requestWith('entityLocationAuto', 'entityLocationUser', `${CHIP}\nLAST\n\n`);
+    expect((request.messages[0].content as string).endsWith('\nLAST\n\n')).toBe(true);
   });
 });

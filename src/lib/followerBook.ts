@@ -34,7 +34,7 @@ export function trackRuntimeIds(store: PlaythroughStore): () => void {
 export const currentFollowers = (at: Book): string[] => followerIds(at.get('uniqueStates'));
 
 /** Where every Unique entity and Generic Entity Instance stands and its engine state, as the latest write left them. */
-export const currentBook = (at: Book): FollowerState => ({
+export const currentBook = (at: Pick<Book, 'get'>): FollowerState => ({
   positions: { ...runtimePositions(at.get('discoveredEntities')), ...at.get('entityPositions') },
   uniques: at.get('uniqueStates'),
   generics: at.get('genericStates'),

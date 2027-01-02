@@ -1,3 +1,4 @@
+import { namesAsStored } from '@/lib/turnParticipants';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -80,7 +81,7 @@ async function menuItems(i = 0) {
 }
 const regenDisabled = async (i = 0) => (await menuItems(i)).find((item) => item.name === 'Regenerate Memory')?.disabled;
 const open = (onRegenerate: (id: string, signal: AbortSignal) => Promise<string | null | undefined>) =>
-  render(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
+  render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
 
 describe('regenerating a memory in the Memory Manager', () => {
   it('shows a spinner and a Stop while the request waits, even during a turn', async () => {
@@ -193,13 +194,13 @@ describe('the regenerate preview', () => {
     await screen.findByText('They docked at dusk.');
     ctx.history = [];
     act(() => mocks.store().set('fullMessageHistory', ctx.history));
-    view.rerender(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={async () => 'x'} />);
+    view.rerender(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} onRegenerate={async () => 'x'} />);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull());
     expect(ctx.setLayer).not.toHaveBeenCalled();
     // A stale preview must not come back when the same turn id returns (a re-roll lands under the old id).
     ctx.history = [{ role: 'user', content: 'Go to the dock.' }, turn('t1', 'The party reached the dock.')];
     act(() => mocks.store().set('fullMessageHistory', ctx.history));
-    view.rerender(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={async () => 'x'} />);
+    view.rerender(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} onRegenerate={async () => 'x'} />);
     expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
     expect(screen.getByText('The party reached the dock.')).toBeTruthy();
   });
@@ -211,12 +212,12 @@ describe('the regenerate preview', () => {
       captured = signal;
       return new Promise<string>((r) => { resolve = r; });
     };
-    const view = render(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
+    const view = render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
     await regen();
-    view.rerender(<MemoryManagerModal isOpen={false} onOpenChange={() => {}} onRegenerate={onRegenerate} />);
+    view.rerender(<MemoryManagerModal participants={namesAsStored} isOpen={false} onOpenChange={() => {}} onRegenerate={onRegenerate} />);
     expect(captured!.aborted).toBe(true);
     resolve('They docked at dusk.');
-    view.rerender(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
+    view.rerender(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
     await waitFor(() => expect(spinning()).toBe(false));
     expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
   });
@@ -232,11 +233,11 @@ describe('the regenerate preview', () => {
 
   it('drops the preview when the window closes', async () => {
     const onRegenerate = async () => 'They docked at dusk.';
-    const view = render(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
+    const view = render(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
     await regen();
     await screen.findByText('They docked at dusk.');
-    view.rerender(<MemoryManagerModal isOpen={false} onOpenChange={() => {}} onRegenerate={onRegenerate} />);
-    view.rerender(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
+    view.rerender(<MemoryManagerModal participants={namesAsStored} isOpen={false} onOpenChange={() => {}} onRegenerate={onRegenerate} />);
+    view.rerender(<MemoryManagerModal participants={namesAsStored} isOpen onOpenChange={() => {}} onRegenerate={onRegenerate} />);
     expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
     expect(screen.getByText('The party reached the dock.')).toBeTruthy();
   });

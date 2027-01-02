@@ -16,6 +16,7 @@ import type { IdRecord } from './backupIndex';
 import { requestClientUpdate } from '@/components/modals/UpdateRequiredDialog';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
+import { skipUntil, useMovingClock } from '@/test/fakeClock';
 
 vi.mock('@/components/modals/UpdateRequiredDialog', () => ({ requestClientUpdate: vi.fn() }));
 
@@ -32,6 +33,9 @@ const setup = (records: LibraryRecord[] = [], store: Store = vi.fn()) => {
     useLibraryDownload<AvatarListingContent>({ kind: 'model', records, store, refresh: vi.fn() }));
   return { hook, store };
 };
+
+beforeEach(() => { useMovingClock(); });
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => {
   vi.spyOn(fetchModule, 'fetchCatalogContent').mockResolvedValue(content);
@@ -234,7 +238,7 @@ describe.each(['entity', 'dictionary'] as const)('downloading into the %s librar
   it('asks before it fetches, and a yes replaces the copy under a new revision', async () => {
     await hold('mine');
     const { hook, refresh } = start();
-    await waitFor(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
+    await skipUntil(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
     expect(fetchModule.fetchCatalogContent).not.toHaveBeenCalled();
     expect(await text()).toBe('mine');
 
@@ -250,13 +254,13 @@ describe.each(['entity', 'dictionary'] as const)('downloading into the %s librar
   it('leaves the copy alone when the player says no, and can ask again', async () => {
     await hold('mine');
     const { hook } = start();
-    await waitFor(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
+    await skipUntil(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
 
     act(() => { hook.result.current.dismissDirtyConfirm(); });
     expect(hook.result.current.dirtyConfirm).toBeNull();
     act(() => { hook.result.current.startDownload(listing('L1')); });
 
-    await waitFor(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
+    await skipUntil(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
     expect(fetchModule.fetchCatalogContent).not.toHaveBeenCalled();
     expect(await text()).toBe('mine');
   });
@@ -268,11 +272,11 @@ describe.each(['entity', 'dictionary'] as const)('downloading into the %s librar
       return published('new');
     });
     const { hook, refresh } = start();
-    await waitFor(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
+    await skipUntil(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
     act(() => { hook.result.current.confirmDirtyDownload(); });
     expect(hook.result.current.dirtyConfirm).toBeNull();
 
-    await waitFor(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
+    await skipUntil(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
     expect(await text()).toBe('mine, later');
     expect(refresh).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
@@ -292,7 +296,7 @@ describe.each(['entity', 'dictionary'] as const)('downloading into the %s librar
     });
     const { hook } = start();
 
-    await waitFor(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
+    await skipUntil(() => expect(hook.result.current.dirtyConfirm).not.toBeNull());
     expect(await text()).toBe('mine');
   });
 

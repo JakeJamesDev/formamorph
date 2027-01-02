@@ -10,7 +10,7 @@ import { hostedSession } from '@/lib/hostedAi/hostedSession';
 import { HOSTED_STATE_URL } from '@/lib/hostedAi/hostedUrls';
 
 // The flag hoists per file, so the build with the community features off has its own file.
-vi.mock('@/lib/featureFlags', () => ({ COMMUNITY_ENABLED: false }));
+vi.hoisted(() => { vi.stubEnv('VITE_ENABLE_COMMUNITY', 'false'); });
 
 const STATE = {
   tier: 'supporter', state: 'ready', window: 24000, maxTokens: 200, tokenMargin: 800,

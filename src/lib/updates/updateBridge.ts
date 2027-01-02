@@ -8,6 +8,7 @@
 
 import { i18n } from '@/i18n/instance';
 import { registerPlugin } from '@capacitor/core';
+import { SELF_UPDATE_ENABLED } from '@/lib/featureFlags';
 
 /** Which release a download is for, and where its files are. */
 export interface UpdateDownloadTarget {
@@ -129,12 +130,12 @@ function androidAdapter(plugin: AndroidUpdatePlugin): UpdateBridge {
 }
 
 /**
- * The update bridge this build talks to, or null in the browser.
+ * The update bridge this build talks to, or null in the browser and on a build that does not update itself.
  *
  * @returns The bridge, or null where the platform has no way to install anything
  */
 export function updateBridge(): UpdateBridge | null {
-  if (typeof window === 'undefined') return null;
+  if (!SELF_UPDATE_ENABLED || typeof window === 'undefined') return null;
   const desktop = window.formamorphDesktop?.update;
   if (desktop) return desktop;
 

@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { FilePlus, FolderPlus } from 'lucide-react';
 import { BlueprintIcon } from '@/lib/elementIcons';
-import type { ListEditorAdapter } from '@/components/listEditorHooks';
+import type { DetailSideAdapter, ListEditorAdapter, ListSideAdapter, ListToolbarAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
-import { useGameData } from '@/contexts/GameDataContext';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
+import { usePlaceholderLists, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { useEditorMode } from '@/lib/editorMode';
 import { blueprintsPlaceholderGroup } from '@/lib/placeholderBlueprints';
-import { placeholderOwnerRef, type PlaceholderOwnerRef } from '@/lib/placeholderHomes';
+import { placeholderOwnerRef, type PlaceholderHomesWorld, type PlaceholderOwnerRef } from '@/lib/placeholderHomes';
 import { newPlaceholder } from '@/lib/placeholders';
 import { ownerIdOfNode, placeholderTreeNodes } from '@/lib/placeholderScopes';
 import type { TreeCollapse } from '@/components/treeCollapse';
@@ -20,30 +20,42 @@ import { usePlaceholderDetail } from './PlaceholderDetail';
 import { placeholderSearchRows } from './placeholderSearchRows';
 import { usePlaceholderRowActions } from './usePlaceholderRowActions';
 
-/**
- * The World Editor's Placeholders tab as a List Editor adapter: the world's placeholder tree, a flat search over
- * each placeholder's own row, and the detail router's pane. `ownerId` is whose placeholder is open, for the
- * palette; `dialog` is the delete confirmation the search rows open, which the host renders.
- */
-export function useWorldPlaceholdersAdapter({ selectedId, onSelect, collapse, onOpenOwner, tab, onTabChange }: {
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
+type PlaceholdersSelection = { selectedId: string | null; onSelect: (id: string | null) => void };
+
+export type PlaceholdersListOptions = PlaceholdersSelection & {
   /** The tree's collapsed groups, held by the World Editor for the visit. */
   collapse: TreeCollapse;
+};
+
+export type PlaceholdersDetailOptions = PlaceholdersSelection & {
   onOpenOwner: (owner: PlaceholderOwnerRef) => void;
   tab: PlaceholderPanelTab;
   onTabChange: (tab: PlaceholderPanelTab) => void;
-}): { adapter: ListEditorAdapter; ownerId?: string; dialog: ReactNode } {
-  const { t } = useTranslation('editor');
-  const { placementLetters, placeholderOwners, placeholderGroups, addPlaceholder, addPlaceholderGroup } = useGameData();
-  const { placeholders, lists } = usePlaceholderStore();
-  const { advanced } = useEditorMode();
-  const { detail, footer, ownerId, fills } = usePlaceholderDetail({ selectedId, onSelect, onOpenOwner, tab, onTabChange });
-  const { rowRules, dialog } = usePlaceholderRowActions({ selectedId, onSelect });
+};
 
+/** What the detail router resolves: a drawn row or folder, an owner, or a bare placeholder id. */
+export const holdsPlaceholderRow = (
+  id: string, nodeIds: () => ReadonlySet<string>, placeholders: readonly { id: string }[], lists: PlaceholderHomesWorld | undefined,
+): boolean => {
+  if (placeholders.some((p) => p.id === id)) return true;
+  const owner = ownerIdOfNode(id);
+  if (owner && lists && placeholderOwnerRef(lists, owner)) return true;
+  // Last, so the tree walk runs only for a row the cheaper checks miss.
+  return nodeIds().has(id);
+};
+
+function usePlaceholderNodes() {
+  const lists = usePlaceholderLists();
   const nodes = useMemo(() => (lists ? placeholderTreeNodes(lists) : []), [lists]);
-  const nodeIds = useMemo(() => new Set(nodes.map((n) => n.id)), [nodes]);
   const parents = useMemo(() => [...new Set(nodes.flatMap((n) => (n.parentId === null ? [] : [n.parentId])))], [nodes]);
+  return { nodes, parents };
+}
+
+function usePlaceholdersAdd(onSelect: (id: string | null) => void): ListSideAdapter['add'] {
+  const { t } = useTranslation('editor');
+  const placeholderGroups = useAuthoredWorld('placeholderGroups');
+  const { addPlaceholder, addPlaceholderGroup } = useWorldActions();
+  const { advanced } = useEditorMode();
 
   const handleAddPlaceholder = (typed: string) => {
     const p = newPlaceholder(typed || i18n.t(($) => $.editor.editorFindBar.newPlaceholderName));
@@ -64,38 +76,82 @@ export function useWorldPlaceholdersAdapter({ selectedId, onSelect, collapse, on
     onSelect(id);
   };
 
-  const adapter: ListEditorAdapter = {
+  return advanced ? {
+    label: t(($) => $.editor.useWorldPlaceholdersAdapter.addToPlaceholders),
+    menu: (
+      <>
+        <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldPlaceholdersAdapter.addGroup)} onAdd={handleAddGroup} />
+        <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldPlaceholdersAdapter.addPlaceholder)} onAdd={handleAddPlaceholder} />
+        {!blueprintsPlaceholderGroup(placeholderGroups) && (
+          <ListMenuRow icon={<BlueprintIcon className="h-4 w-4" />} label={t(($) => $.editor.useWorldPlaceholdersAdapter.addBlueprintsGroup)} onAdd={handleAddBlueprints} />
+        )}
+      </>
+    ),
+  } : { label: t(($) => $.editor.useWorldPlaceholdersAdapter.addToPlaceholders), onAdd: handleAddPlaceholder };
+}
+
+/** What the Placeholders toolbar reads: it draws no row. */
+export function useWorldPlaceholdersToolbar({ onSelect, collapse }: Pick<PlaceholdersListOptions, 'onSelect' | 'collapse'>): ListToolbarAdapter {
+  const { t } = useTranslation('editor');
+  const { parents } = usePlaceholderNodes();
+  return {
+    collapse: { noun: 'placeholders', parents, state: collapse },
+    add: usePlaceholdersAdd(onSelect),
+    placeholder: t(($) => $.editor.useWorldPlaceholdersAdapter.filterPlaceholders),
+    isEmpty: false,
+  };
+}
+
+/** The Placeholders tab's list: the world's placeholder tree and a flat search over each placeholder's own row. */
+export function useWorldPlaceholdersList({ selectedId, onSelect, collapse }: PlaceholdersListOptions):
+{ adapter: ListSideAdapter; dialog: ReactNode } {
+  const { t } = useTranslation('editor');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const placeholders = usePlaceholders();
+  const lists = usePlaceholderLists();
+  const { rowRules, dialog } = usePlaceholderRowActions({ selectedId, onSelect });
+  const { nodes, parents } = usePlaceholderNodes();
+  const nodeIds = useMemo(() => new Set(nodes.map((n) => n.id)), [nodes]);
+
+  const adapter: ListSideAdapter = {
     tree: <PlaceholderList selectedId={selectedId} onSelect={onSelect} collapse={collapse} />,
     collapse: { noun: 'placeholders', parents, rows: nodes, state: collapse },
     rows: () => (lists ? placeholderSearchRows(nodes, lists, rowRules, { withOwner: true }) : []),
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
     noun: 'placeholders',
-    detail: (id) => id && detail,
-    footer: () => footer,
-    // The tabbed panel keeps its strip above a body that scrolls itself.
-    fills: (id) => id === selectedId && fills,
-    add: advanced ? {
-      label: t(($) => $.editor.useWorldPlaceholdersAdapter.addToPlaceholders),
-      menu: (
-        <>
-          <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldPlaceholdersAdapter.addGroup)} onAdd={handleAddGroup} />
-          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldPlaceholdersAdapter.addPlaceholder)} onAdd={handleAddPlaceholder} />
-          {!blueprintsPlaceholderGroup(placeholderGroups) && (
-            <ListMenuRow icon={<BlueprintIcon className="h-4 w-4" />} label={t(($) => $.editor.useWorldPlaceholdersAdapter.addBlueprintsGroup)} onAdd={handleAddBlueprints} />
-          )}
-        </>
-      ),
-    } : { label: t(($) => $.editor.useWorldPlaceholdersAdapter.addToPlaceholders), onAdd: handleAddPlaceholder },
+    add: usePlaceholdersAdd(onSelect),
     placeholder: t(($) => $.editor.useWorldPlaceholdersAdapter.filterPlaceholders),
-    // What the detail router resolves: a drawn row or folder, an owner, or a bare placeholder id.
-    holds: (id) => {
-      if (nodeIds.has(id) || placeholders.some((p) => p.id === id)) return true;
-      const owner = ownerIdOfNode(id);
-      return !!owner && !!lists && !!placeholderOwnerRef(lists, owner);
-    },
+    holds: (id) => holdsPlaceholderRow(id, () => nodeIds, placeholders, lists),
     // The tree draws its own empty hint.
     isEmpty: false,
     emptyHint: null,
   };
-  return { adapter, ownerId, dialog };
+  return { adapter, dialog };
+}
+
+/** The Placeholders tab's detail: the detail router's pane and the copy's footer. `ownerId` is whose placeholder is open, for the palette. */
+export function useWorldPlaceholdersDetail({ selectedId, onSelect, onOpenOwner, tab, onTabChange }: PlaceholdersDetailOptions):
+DetailSideAdapter & { ownerId?: string } {
+  const placeholders = usePlaceholders();
+  const lists = usePlaceholderLists();
+  const { detail, footer, ownerId, fills } = usePlaceholderDetail({ selectedId, onSelect, onOpenOwner, tab, onTabChange });
+  const { nodes } = usePlaceholderNodes();
+  const nodeIds = useMemo(() => new Set(nodes.map((n) => n.id)), [nodes]);
+  return {
+    detail: (id) => id && detail,
+    footer: () => footer,
+    // The tabbed panel keeps its strip above a body that scrolls itself.
+    fills: (id) => id === selectedId && fills,
+    holds: (id) => holdsPlaceholderRow(id, () => nodeIds, placeholders, lists),
+    ownerId,
+  };
+}
+
+/** The Placeholders tab as one List Editor adapter. `dialog` is the delete confirmation the search rows open. */
+export function useWorldPlaceholdersAdapter(options: PlaceholdersListOptions & PlaceholdersDetailOptions):
+{ adapter: ListEditorAdapter; ownerId?: string; dialog: ReactNode } {
+  const { adapter, dialog } = useWorldPlaceholdersList(options);
+  const { ownerId, ...detail } = useWorldPlaceholdersDetail(options);
+  return { adapter: { ...adapter, ...detail }, ownerId, dialog };
 }

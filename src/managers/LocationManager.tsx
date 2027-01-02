@@ -5,7 +5,8 @@ import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useRenameField } from '@/lib/useCodeRename';
 import { statCodeName } from '@/lib/statCodeNames';
-import { useGameData } from '@/contexts/GameDataContext';
+import { useAuthoredWorld, useDerivedWorld, useWorldActions } from '@/contexts/authoredWorldStore';
+import { usePinWorld } from '@/contexts/usePinWorld';
 import { entitiesInTreeOrder } from '@/lib/entityGroupTree';
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,7 +29,7 @@ import { PlaceholderPinRows } from '@/components/editor/PlaceholderPinRows';
 import { LocationEnabledField, LocationLockField } from '@/components/editor/HostGateField';
 import PlacementsSection from './PlacementsSection';
 import { locationPanelTabsFor, locationTabForField, type LocationPanelTab } from '@/views/locationPanelTabs';
-import type { Entity, FocusFieldHint, GameLocation, PlaceholderPin } from '@/types';
+import type { Entity, FocusFieldHint, GameLocation, PlaceholderPin, Placeholder } from '@/types';
 import { fieldFrame } from '@/lib/historyField';
 import { aiSummaryInfo } from './EntityFields';
 import { hasWeather, weatherKindsOf } from '@/lib/weather';
@@ -55,6 +56,17 @@ export const shelteredInfo = (): string => i18n.t(($) => $.editor.locationManage
 // eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
 export const lockedTextInfo = (): string => i18n.t(($) => $.editor.locationManager.lockedTextInfo);
 
+/** The location's pin rows. The pin facts read many lists, so only the open Pins tab follows them. */
+const LocationPinRows = ({ pins, onChange, locationId, placeholders }: {
+  pins: PlaceholderPin[];
+  onChange: (next: PlaceholderPin[]) => void;
+  locationId: string;
+  placeholders: readonly Placeholder[];
+}) => {
+  const pinWorld = usePinWorld();
+  return <PlaceholderPinRows pins={pins} onChange={onChange} source={{ kind: 'location', id: locationId }} world={pinWorld} placeholders={placeholders} />;
+};
+
 const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpen, onConnectionOpened, onOpenEntityRoutine, entityPick }: {
   location: GameLocation;
   tab: LocationPanelTab;
@@ -69,17 +81,24 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
   entityPick?: EntityPick;
 }) => {
   const { t } = useTranslation('editor');
-  const world = useGameData();
-  const { updateLocation, entities, updateEntity, entityGroups, placeholders, placementLetters, placeholderOwners } = world;
+  const locations = useAuthoredWorld('locations');
+  const connections = useAuthoredWorld('connections');
+  const entities = useAuthoredWorld('entities');
+  const entityGroups = useAuthoredWorld('entityGroups');
+  const worldOverview = useAuthoredWorld('worldOverview');
+  const placeholders = useDerivedWorld('allPlaceholders');
+  const placementLetters = useDerivedWorld('placementLetters');
+  const placeholderOwners = useDerivedWorld('placeholderOwners');
+  const { updateLocation, updateEntity } = useWorldActions();
   const { draft: editingLocation, setField: handleChange, apply } = useEditingDraft(location, updateLocation);
   const { advanced } = useEditorMode();
-  const weatherKinds = weatherKindsOf(world.worldOverview);
-  const weatherOn = hasWeather(world.worldOverview?.weather);
+  const weatherKinds = weatherKindsOf(worldOverview);
+  const weatherOn = hasWeather(worldOverview?.weather);
   // `location.move` names a place by its code name, so the rename offer compares the names the way code reads them.
   const rename = useRenameField({
     root: 'locations',
     value: editingLocation.name ?? '',
-    siblings: world.locations,
+    siblings: locations,
     ownId: location.id,
     codeNameOf: (name) => statCodeName(name, placeholders),
   });
@@ -91,10 +110,10 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
   const label = (name: string) => labelPlaceholders(name, placeholders, { letters: placementLetters, owners: placeholderOwners });
   const entityLabel = (e: Entity) => label(e.name);
   const locationLabel = (id: string) => {
-    const found = world.locations.find((l) => l.id === id);
+    const found = locations.find((l) => l.id === id);
     return found ? label(found.name) : t(($) => $.editor.locationManager.unknownLocation);
   };
-  const followed = (hasGate: (l: GameLocation) => boolean) => followedLocationName(world.locations, location.id, hasGate, label);
+  const followed = (hasGate: (l: GameLocation) => boolean) => followedLocationName(locations, location.id, hasGate, label);
   // Before the reveal, which is a timer behind this render: the field it looks for has to be mounting by
   // then. A key no tab claims leaves the panel where the author put it.
   useEffect(() => {
@@ -209,14 +228,14 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
 
       <PanelTabContent value="presence">
         <LocationEnabledField
-          rows={editingLocation.enabledWhen ?? []}
+          requirements={editingLocation.enabledWhen ?? []}
           follows={followed(hasEnabledGate)}
-          onChange={(rows) => apply({ enabledWhen: rows.length ? rows : undefined })}
+          onChange={(requirements) => apply({ enabledWhen: requirements.length ? requirements : undefined })}
         />
         <LocationLockField
-          rows={editingLocation.unlockedWhen ?? []}
+          requirements={editingLocation.unlockedWhen ?? []}
           follows={lockFollows}
-          onChange={(rows) => apply({ unlockedWhen: rows.length ? rows : undefined })}
+          onChange={(requirements) => apply({ unlockedWhen: requirements.length ? requirements : undefined })}
         />
         <PlaceholderField
           label={t(($) => $.editor.locationManager.lockedText)}
@@ -231,8 +250,8 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
         <LocationEntitiesHere
           locationId={editingLocation.id}
           entities={treeOrder}
-          locations={world.locations}
-          connections={world.connections}
+          locations={locations}
+          connections={connections}
           labelOf={entityLabel}
           onOpenRoutine={onOpenEntityRoutine}
           pick={entityPick?.shown ? entityPick.pick : null}
@@ -242,7 +261,7 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
         />
         <LocationKnownHere
           location={editingLocation}
-          locations={world.locations}
+          locations={locations}
           entities={treeOrder}
           labelOf={entityLabel}
           locationLabel={locationLabel}
@@ -287,13 +306,7 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
             <Label>{t(($) => $.editor.locationManager.placeholderPins)}</Label>
             <HelpButton topicId="worldEditor.locationPins" className="h-6 w-6" />
           </div>
-          <PlaceholderPinRows
-            pins={pins}
-            onChange={setPins}
-            source={{ kind: 'location', id: editingLocation.id }}
-            world={world}
-            placeholders={placeholders}
-          />
+          <LocationPinRows pins={pins} onChange={setPins} locationId={editingLocation.id} placeholders={placeholders} />
         </PanelTabContent>
       )}
 

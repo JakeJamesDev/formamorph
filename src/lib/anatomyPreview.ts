@@ -1,23 +1,24 @@
-import type { AIRequestType, ChatMessage, Entity } from '@/types';
+import type { AIRequestType, ChatMessage } from '@/types';
+import type { ResponseSchema } from './aiRequest/responseSchema';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
-import { narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
+import { itemDescriptionPass, narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
 import {
   emptyTurnMaterial,
-  type TurnMaterial, type TurnPassId, type TurnPassRecord, type TurnPassRequest, type TurnPlanInput, type TurnPrompts,
+  type TurnMaterial, type TurnPassId, type TurnPassRecord, type TurnPassRequest, type TurnPassSubject, type TurnPlanInput, type TurnPrompts,
 } from './turnPipeline/turnPlan';
 import { parseTurns, buildBandedHistory, type BandStamp } from './turnBanding';
 import { renderPromptTemplate } from './promptTemplate';
 import { readValue, type TokenValues } from './promptValues';
 import { estimateTokens } from './memoryUtils';
 import { buildStamper, hoursByPosition } from './gameClock';
-import type { ToldAction } from './actionList';
 import type { SectionStyle } from './promptPresets';
-import type { SkillOutcomeTable } from './skillOutcomes';
+import { skillPassList } from './skillPass';
 import { outputReserve, type ParagraphLimit } from './outputLength';
 import { toAnatomyBlocks, type AnatomyBlock } from './requestAnatomy';
-import { SAMPLE_TURN } from './previewValuePool';
+import { previewTurnFor, SAMPLE_PREVIEW_TURN, SAMPLE_TURN, type PreviewTurn } from './previewValuePool';
+import { PROMPT_KIND_USER_VARIABLES, REPLY_FORMAT_CHIP, SKILLS_CHIP, type PromptKind } from './promptVariables';
 
 /**
  * The Anatomy hub shown in Settings → Prompts the moment a prompt is selected: the whole request that
@@ -31,8 +32,9 @@ import { SAMPLE_TURN } from './previewValuePool';
  *
  * The world comes from the caller's preview values (the same pool the prompt editor's Preview panes use, so
  * a loaded game shows its own world and the main menu shows the sample one); the settings come from the
- * caller too. Only what a single save or a single run supplies is canned: the playthrough below, the turn
- * plan a planning mode's earlier pass would have written, and the cast a scene would have put on stage.
+ * caller too. In a game, so does the turn: who is present, the Skills, the effects, the slots and the weather.
+ * Only what a request in flight supplies stays canned: the playthrough below, the turn plan a planning mode's
+ * earlier pass would have written, and what each character wants.
  */
 
 /** Which conditional pieces the preview is drawn with. Each is a real assembly condition, not a display
@@ -73,8 +75,8 @@ export interface AnatomyPreviewSettings {
  * Which conditions this configuration can produce at all. The builder gates on this, so a caller asking
  * for a condition the settings rule out draws the request without it rather than a lie.
  *
- * These are the Recap and Recall editor surfaces' own availability conditions. Brackets and listed actions
- * are never gated: the riders answering them only with thinking off are the thing worth showing.
+ * These are the Recap and Recall editor surfaces' own availability conditions. Brackets, listed actions and
+ * held Effects are never gated: no setting rules them out.
  */
 export function anatomyToggleAvailability(
   settings: AnatomyPreviewSettings,
@@ -153,47 +155,19 @@ const FIXTURE_SCENE_CAST = SAMPLE_TURN.sceneCast;
 /** The authorial direction a bracketed action carries. */
 const FIXTURE_BRACKET = ' [keep the tide going out through this scene]';
 
-/** The panel actions a send tells the AI. */
-const FIXTURE_TOLD: ToldAction[] = [
-  { facts: { kind: 'use', item: { key: 'lamp-oil', name: 'Lamp Oil' }, instanceId: 'c1' }, count: 1 },
-  { facts: { kind: 'give', item: { key: 'map', name: 'Tide Map' }, quantity: 1, to: { id: 'wren', name: 'Wren' } }, count: 1 },
-];
-
-/** The player's own Effects, as the Effects block words them. */
-const FIXTURE_HELD_EFFECTS = '- Salt Chill (2 hours left): Wet clothes cling and draw the warmth out of the body.';
-
-/** The plan a planning mode hands the narration. Canned with the narrations, and for the same reason: a
- *  plan is what an earlier pass's model wrote this run, not something a setting decides. */
-const FIXTURE_TURN_PLAN = `- The traveler pockets the map and leaves the Landing for the stair.
-- Wren does not follow. She says the water is still going out, and to be back before it turns.
-- The causeway stones are showing; Harrow's stall is still shut.
-- The beat to land: the leaving itself, and Wren watching them go.`;
-
 /** What the earlier staged passes put on stage, for the passes that read it. */
 const FIXTURE_SCENE = 'Low tide at the Landing. Wren is at the rail with the scraping pole; the lamp is lit.';
-const FIXTURE_INTENTS = [
-  { name: 'Wren', text: 'I want them back before the water turns, and I will not say so outright.' },
-];
-const FIXTURE_OVERFLOW = ['Harrow'];
-
-/** The cast member the fan-out hubs stand one request up for. */
-const FIXTURE_SUBJECT_ENTITY: Entity = {
-  id: 'preview-wren',
-  name: SAMPLE_TURN.character.name,
-  aiSummary: SAMPLE_TURN.character.summary,
-};
-const FIXTURE_SUBJECT = {
-  name: FIXTURE_SUBJECT_ENTITY.name,
-  stance: 'at the rail, pole across her knees',
-  entity: FIXTURE_SUBJECT_ENTITY,
-  diary: ['I told them about the crate and not about Harrow. Let them find the stall shut themselves.'],
-  // The entity location request's story minute: early evening on day one.
-  moveClock: 18 * 60,
-};
+const FIXTURE_INTENT = 'I want them back before the water turns, and I will not say so outright.';
+const FIXTURE_STANCE = 'at the rail, pole across her knees';
+const FIXTURE_DIARY = ['I told them about the crate and not about Harrow. Let them find the stall shut themselves.'];
 
 /** Where the location router could send this turn. Parse-side only — never rendered into a request. */
 const FIXTURE_DESTINATIONS = ['The Causeway', 'The Town Stair'];
 /* eslint-enable no-restricted-syntax */
+
+/** The character the fan-out hubs stand one request up for. */
+const exampleSubject = ({ present: [{ entity, stats }] }: PreviewTurn): TurnPassSubject =>
+  ({ name: entity.name, stance: FIXTURE_STANCE, entity, stats, diary: FIXTURE_DIARY });
 
 /** The fixture playthrough as flat chat history, in the shape a stored game holds it. */
 function fixtureHistory(): ChatMessage[] {
@@ -217,14 +191,15 @@ const PREVIEW_HEADROOM = 32_768;
  * already hides a prompt whose feature is off. The settings that change what a request *contains*, and the
  * one that decides which location request a turn sends, are the player's own.
  */
-function previewInput(prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSettings, recap: boolean): TurnPlanInput {
+function previewInput(prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSettings, recap: boolean, turn: PreviewTurn): TurnPlanInput {
   return {
     action: FIXTURE_ACTION,
     isGameStarted: true,
     destinationCount: FIXTURE_DESTINATIONS.length,
     locationCount: 3,
     hasCurrentLocation: true,
-    weather: { current: 'rain', offered: ['clear', 'rain', 'snow', 'storm', 'brightSun'], startWeatherSet: false },
+    weather: turn.weather,
+    ...(turn.calendar && { calendar: turn.calendar }),
     prompts: prompts.turn,
     settings: {
       thinkingMode: settings.thinkingMode,
@@ -232,7 +207,7 @@ function previewInput(prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSe
       choicesEnabled: true, statUpdatesEnabled: true, worldStatPrompt: false, statCount: 3,
       locationChangeEnabled: true, locationAutoApply: settings.locationAutoApply, entityMovement: true,
       aiClock: true, memoryDigests: recap, characterDiaries: true, describeCharacters: true,
-      inventoryDue: true, inventoryTextPass: false, inventorySlots: [], skillUsesDue: true, skillUsesTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
+      inventoryDue: true, inventoryTextPass: false, inventorySlots: turn.slots, skillUsesDue: true, skillUsesTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
       imageAttachments: false, promptAttachments: {}, language: settings.language,
       stripLinksAndImages: false,
     },
@@ -241,7 +216,8 @@ function previewInput(prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSe
 
 /** The material every hub but the narration's is drawn from: a mid-story turn whose narration has landed
  *  and whose planning stages have all answered. */
-function previewMaterial(values: TokenValues, action: string, plannerRecap: string): TurnMaterial {
+function previewMaterial(values: TokenValues, action: string, plannerRecap: string, turn: PreviewTurn): TurnMaterial {
+  const [first, ...others] = turn.present.map(({ entity }) => entity.name);
   return {
     ...emptyTurnMaterial({
       action,
@@ -255,29 +231,23 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
     narration: FIXTURE_NARRATION,
     lastStory: FIXTURE_TURNS[FIXTURE_TURNS.length - 1].narration,
     plannerRecap,
-    turnPlan: FIXTURE_TURN_PLAN,
+    turnPlan: SAMPLE_TURN.turnPlan,
     // eslint-disable-next-line i18next/no-literal-string -- a prompt token's name
     activeCharacterGuidance: readValue(values, '<ACTIVE CHARACTER GUIDANCE>') ?? '',
     directorScene: FIXTURE_SCENE,
-    npcCastSize: FIXTURE_INTENTS.length,
-    intents: FIXTURE_INTENTS,
-    overflow: FIXTURE_OVERFLOW,
+    npcCastSize: 1,
+    intents: [{ name: first, text: FIXTURE_INTENT }],
+    overflow: others,
     sceneCast: FIXTURE_SCENE_CAST,
-    subject: FIXTURE_SUBJECT,
-    subjects: { entityLocationAuto: [FIXTURE_SUBJECT], entityLocationSuggest: [FIXTURE_SUBJECT] },
+    statRequest: turn.statRequest,
+    statItemNames: turn.statItems,
+    skillStats: turn.skillStats,
+    skillRowStats: turn.skillRowStats,
+    skillOutcomes: turn.skills,
+    subject: exampleSubject(turn),
+    subjects: { entityLocationAuto: turn.moves, entityLocationSuggest: turn.moves },
   };
 }
-
-/** The Skill the Skill Updates hub asks about: the subject's own. */
-/* eslint-disable no-restricted-syntax -- sample request text, which the AI reads in English */
-const FIXTURE_SKILLS: SkillOutcomeTable = [{
-  user: { kind: 'entity', id: FIXTURE_SUBJECT_ENTITY.id }, name: FIXTURE_SUBJECT.name,
-  rows: [{
-    skill: { id: 'steady', name: 'Steady the Boat', description: '', target: 'everyone', rows: [] },
-    name: 'Steady the Boat', description: 'Holds the ferry level through rough water.', reach: 'everyone here', outcome: { kind: 'rolled', hit: true },
-  }],
-}];
-/* eslint-enable no-restricted-syntax */
 
 /** One request in a hub, ready to draw. */
 export interface AnatomyRequestPreview {
@@ -287,6 +257,8 @@ export interface AnatomyRequestPreview {
   /** Said above the request when a hub shows more than one, or when one stands for many. */
   caption?: string;
   blocks: AnatomyBlock[];
+  /** The JSON shape the request asks for beside its messages. Absent on a request that sends none. */
+  responseSchema?: ResponseSchema;
 }
 
 const passById = (id: TurnPassId): TurnPassRecord => {
@@ -297,7 +269,7 @@ const passById = (id: TurnPassId): TurnPassRecord => {
 
 /** What a fan-out hub says above the one request it draws: which subject the example is. When the request
  *  is sent, and how often, is the prompt description's job, shown over every surface. */
-const exampleCaption = (): string => i18n.t(($) => $.game.anatomyPreview.example, { name: FIXTURE_SUBJECT.name });
+const exampleCaption = (turn: PreviewTurn): string => i18n.t(($) => $.game.anatomyPreview.example, { name: turn.present[0].entity.name });
 
 /** Which pass each prompt's hub draws, beyond the two that decide for themselves. */
 const hubPass: Record<string, TurnPassId> = {
@@ -320,11 +292,11 @@ const hubPass: Record<string, TurnPassId> = {
 };
 
 /** The caption above a hub's one request, by tab. */
-function hubCaption(tab: string): string | undefined {
+function hubCaption(tab: string, turn: PreviewTurn): string | undefined {
   switch (tab) {
     case 'character':
     case 'discover':
-    case 'diary': return exampleCaption();
+    case 'diary': return exampleCaption(turn);
     default: return undefined;
   }
 }
@@ -350,11 +322,11 @@ const locationHubs: Record<string, { id: TurnPassId; readonly caption: string }[
 };
 
 /** The entity location prompt rides beside whichever location request the turn sends. */
-const entityLocationCaption = (): string => i18n.t(($) => $.game.anatomyPreview.entityLocation, { name: FIXTURE_SUBJECT.name });
-const entityLocationPasses: { id: TurnPassId; readonly caption: string }[] = [
-  { id: 'entityLocationAuto', get caption() { return entityLocationCaption(); } },
-  { id: 'entityLocationSuggest', get caption() { return entityLocationCaption(); } },
-];
+const entityLocationPasses: readonly TurnPassId[] = ['entityLocationAuto', 'entityLocationSuggest'];
+/** One request asks about everyone in `moves`. Only the example's needs a name, so that it does not read as the game's own. */
+const entityLocationCaption = ({ moves }: PreviewTurn): string => (moves === SAMPLE_PREVIEW_TURN.moves
+  ? i18n.t(($) => $.game.anatomyPreview.entityLocation, { name: moves[0].name })
+  : i18n.t(($) => $.game.anatomyPreview.entityLocationLive));
 
 /**
  * Every request one prompt is part of, drawn under the player's own settings. An empty list means this
@@ -362,7 +334,8 @@ const entityLocationPasses: { id: TurnPassId; readonly caption: string }[] = [
  * drawing a request that would never leave.
  *
  * `values` is the chip value pool (see `composePreviewValues`) — the same one the editor's Preview shows,
- * so the world data the anatomy calls out is the world data the player is already looking at.
+ * so the world data the anatomy calls out is the world data the player is already looking at. `liveTurn` is the
+ * running game's turn; absent, the example turn is drawn.
  */
 export function buildAnatomyHub(
   tab: string,
@@ -370,23 +343,24 @@ export function buildAnatomyHub(
   values: TokenValues,
   conditions: AnatomyConditions,
   settings: AnatomyPreviewSettings,
+  liveTurn?: PreviewTurn,
 ): AnatomyRequestPreview[] {
+  const turn = previewTurnFor(liveTurn, tab);
   if (tab === 'narration') {
-    return [{ key: 'narration', type: 'narration', blocks: buildNarrationAnatomy(prompts, values, conditions, settings) }];
+    return [{ key: 'narration', type: 'narration', blocks: buildNarrationAnatomy(prompts, values, conditions, settings, turn) }];
   }
   // A toggle the settings don't offer can't be honored, and no hub but the narration's offers any.
   const recap = anatomyToggleAvailability(settings).recap;
-  const input = previewInput(prompts, settings, recap);
+  const input = previewInput(prompts, settings, recap, turn);
   // The banded recap costs a whole narration assembly to produce, and only the planner is led with one.
   const plannerRecap = recap && tab === 'thinking' ? fixtureRecap(prompts, values, settings) : '';
-  const material = {
-    ...previewMaterial(values, FIXTURE_ACTION, plannerRecap), ...(tab === 'skilluses' && { skillOutcomes: FIXTURE_SKILLS }),
-  };
+  const material = previewMaterial(values, FIXTURE_ACTION, plannerRecap, turn);
   const drawRequest = (key: string, request: TurnPassRequest, caption?: string): AnatomyRequestPreview => ({
     key,
     type: request.type,
     ...(caption ? { caption } : {}),
     blocks: toAnatomyBlocks([{ role: 'system', content: request.systemPrompt }, ...request.messages], request.anatomy),
+    ...(request.responseSchema && { responseSchema: request.responseSchema }),
   });
   const draw = (pass: TurnPassRecord, caption?: string): AnatomyRequestPreview =>
     drawRequest(pass.id, pass.buildRequest(input, material), caption);
@@ -406,13 +380,74 @@ export function buildAnatomyHub(
   }
   if (tab === 'entitylocation') {
     return entityLocationPasses
-      .filter(({ id }) => passById(id).isDue(input))
-      .map(({ id, caption }) => draw(passById(id), caption));
+      .filter((id) => passById(id).isDue(input))
+      .map((id) => draw(passById(id), entityLocationCaption(turn)));
   }
   if (tab === 'scenetags') return [draw(sceneTagsPass)];
+  if (tab === 'itemdescription') {
+    return [drawRequest(itemDescriptionPass.id, itemDescriptionPass.buildRequest(input, { ...material, subject: { name: SAMPLE_TURN.newItem } }))];
+  }
   const id = hubPass[tab];
-  return id ? [draw(passById(id), hubCaption(tab))] : [];
+  return id ? [draw(passById(id), hubCaption(tab, turn))] : [];
 }
+
+/** Each prompt tab with a Reply Format chip: the pass that fills it, the text that holds it, and that text's editor. */
+const replyFormatPasses: Partial<Record<string, { pass: TurnPassId; field: Exclude<keyof TurnPrompts, 'statText'>; surface: 'system' | 'user' }>> = {
+  statpick: { pass: 'statPick', field: 'statPick', surface: 'system' },
+  itempick: { pass: 'itemPick', field: 'itemPick', surface: 'system' },
+  inventory: { pass: 'inventory', field: 'inventoryUser', surface: 'user' },
+  skilluses: { pass: 'skillUses', field: 'skillUsesUser', surface: 'user' },
+  timepassed: { pass: 'timePassed', field: 'timePassedUser', surface: 'user' },
+  weather: { pass: 'weather', field: 'weatherUser', surface: 'user' },
+  entitylocation: { pass: 'entityLocationSuggest', field: 'entityLocationUser', surface: 'user' },
+};
+
+/**
+ * The Reply Format chip's value in one prompt, read from the pass's own request over the hub's playthrough, so an
+ * editor shows the text the hub shows. Empty for an editor whose request text has no value for the chip.
+ */
+export function replyFormatPreviewValue(
+  tab: string, surface: 'system' | 'user', prompts: AnatomyPreviewPrompts, settings: AnatomyPreviewSettings, liveTurn?: PreviewTurn,
+): Record<string, string> {
+  const turn = previewTurnFor(liveTurn, tab);
+  const entry = replyFormatPasses[tab];
+  if (entry?.surface !== surface) return {};
+  const chipAlone = { ...prompts, turn: { ...prompts.turn, [entry.field]: REPLY_FORMAT_CHIP } };
+  const request = passById(entry.pass).buildRequest(previewInput(chipAlone, settings, false, turn), previewMaterial({}, FIXTURE_ACTION, '', turn));
+  const blocks = toAnatomyBlocks([{ role: 'system', content: request.systemPrompt }, ...request.messages], request.anatomy);
+  const format = blocks.flatMap(({ content, runs }) =>
+    runs.filter(({ chip }) => chip === REPLY_FORMAT_CHIP).map(({ start, end }) => content.slice(start, end)))[0];
+  return { [REPLY_FORMAT_CHIP]: format };
+}
+
+/** Each planning prompt and the Diary: the user message whose chips only its own request can fill. */
+const userMessageFields: Partial<Record<string, 'thinkingUser' | 'characterUser' | 'storyboardUser' | 'diaryUser'>> = {
+  thinking: 'thinkingUser', character: 'characterUser', storyboard: 'storyboardUser', diary: 'diaryUser',
+};
+
+/**
+ * The value of every chip one of those prompts offers, read from its own request over the hub's playthrough, so an
+ * editor shows the text the hub shows. A chip the request leaves out is blank. Empty for any other editor.
+ */
+export function userMessagePreviewValues(
+  tab: string, surface: 'system' | 'user', prompts: AnatomyPreviewPrompts, values: TokenValues, settings: AnatomyPreviewSettings,
+  liveTurn?: PreviewTurn,
+): Record<string, string> {
+  const field = userMessageFields[tab];
+  if (!field || surface !== 'user') return {};
+  const tokens = (PROMPT_KIND_USER_VARIABLES[tab as PromptKind] ?? []).map(({ token }) => token);
+  const chipsAlone = { ...prompts, turn: { ...prompts.turn, [field]: tokens.join('\n') } };
+  const [request] = buildAnatomyHub(tab, chipsAlone, values, { recap: true, recall: false, brackets: false, listedActions: false, heldEffects: false }, settings, liveTurn);
+  const user = request.blocks[request.blocks.length - 1];
+  return Object.fromEntries(tokens.map((token) => {
+    const run = user.runs.find(({ chip }) => chip === token);
+    return [token, run ? user.content.slice(run.start, run.end) : ''];
+  }));
+}
+
+/** The Skills chip's value where a request fills it in its own form: the names that the Skill Updates reply picks from. */
+export const skillsPreviewValue = (tab: string, liveTurn?: PreviewTurn): Record<string, string> =>
+  (tab === 'skilluses' ? { [SKILLS_CHIP]: skillPassList(previewTurnFor(liveTurn, tab).skills) } : {});
 
 /** The digested older turns the precall planner is led with — the same band the narration is built on. */
 function fixtureRecap(
@@ -492,21 +527,22 @@ function buildNarrationAnatomy(
   values: TokenValues,
   conditions: AnatomyConditions,
   settings: AnatomyPreviewSettings,
+  turn: PreviewTurn,
 ): AnatomyBlock[] {
   const { prompt, runs, band, action, recap } = narrationBand(prompts, values, conditions, settings);
-  const input = previewInput(prompts, settings, recap);
+  const input = previewInput(prompts, settings, recap, turn);
   const planningMode = settings.thinkingMode === 'precall' || settings.thinkingMode === 'staged';
-  const told = conditions.listedActions ? { toldActions: FIXTURE_TOLD } : {};
+  const told = conditions.listedActions ? { toldActions: turn.toldActions } : {};
   const request = narrationPass.buildRequest({ ...input, action, ...told }, {
-    ...previewMaterial(values, action, band.recap),
+    ...previewMaterial(values, action, band.recap, turn),
     // The narration is what this request asks for, so nothing has been written yet.
     narration: '',
     narrationSystemPrompt: prompt,
     narrationSystemPromptRuns: runs,
-    playerEffects: conditions.heldEffects ? FIXTURE_HELD_EFFECTS : '',
+    playerEffects: conditions.heldEffects ? turn.heldEffects : '',
     trimmedHistory: band.messages,
     historyRuns: band.runs,
-    turnPlan: planningMode ? FIXTURE_TURN_PLAN : '',
+    turnPlan: planningMode ? SAMPLE_TURN.turnPlan : '',
   });
 
   return toAnatomyBlocks([{ role: 'system', content: request.systemPrompt }, ...request.messages], request.anatomy);

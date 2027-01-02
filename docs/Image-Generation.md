@@ -195,7 +195,7 @@ The image is made in these steps:
 
 1. Your text AI writes tags for the action in the turn. The **Scene Tags** prompt does this. See [Prompts](Prompts).
 2. The game adds the **Image Tags** of the location and of up to two entities in the scene. Your own entity counts as one of the two when it is in the image.
-3. An entity or location with no **Image Tags** gets tags from its description, through the [Tag Prompt](Endpoint-Settings#tag-prompt).
+3. An entity or location with no **Image Tags** gets tags from its description, through the [Tag Prompt](Endpoint-Settings#tag-prompt). An empty **System Prompt** there skips this step.
 4. The image server draws the tags at the **Landscape** size of the current preset.
 
 The image shows on the turn, above your action. Select it to zoom. A turn can keep several images:

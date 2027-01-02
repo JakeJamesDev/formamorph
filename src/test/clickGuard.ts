@@ -1,5 +1,5 @@
-import { act } from '@testing-library/react';
+import { passTime } from './fakeClock';
 import { DOUBLE_CLICK_GUARD_MS } from '@/lib/useLingering';
 
-/** Waits out the time a new step ignores clicks, as a player who reads it does. */
-export const pastClickGuard = () => act(() => new Promise((resolve) => setTimeout(resolve, DOUBLE_CLICK_GUARD_MS)));
+/** Passes the time a new step ignores clicks, as a player who reads it does. The test runs on `useMovingClock`. */
+export const pastClickGuard = () => passTime(DOUBLE_CLICK_GUARD_MS);

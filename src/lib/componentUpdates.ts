@@ -28,7 +28,7 @@ import { comparableGallery, comparableSound, type MediaLookup } from '@/lib/libr
 import { PLAYER_START } from '@/lib/playerStart';
 import type {
   ContentLink, Dictionary, DictionaryEntry, EntityKind, EntityRoutine, EntityStart, GalleryLink, GameLocation, MediaAsset, MediaRef, ScheduleRow,
-  TraitRequirementRow, Traversable, VrmPick,
+  Requirement, Traversable, VrmPick,
 } from '@/types';
 
 /** What one world does with the update offered to its copy. */
@@ -282,9 +282,9 @@ function startsText(starts: readonly EntityStart[] | undefined, kind: EntityKind
 const traversableText = (value: Traversable | undefined, nameOf: (id: string) => string): string =>
   (value === 'anywhere' ? i18n.t(($) => $.game.componentUpdates.anywhere) : valueText(value?.map(nameOf)));
 
-/** A Routine's Requires as text, in the editor's words by the names the copy stores; "Always" with no rows. */
-const requiresText = (rows: readonly TraitRequirementRow[] | undefined): string =>
-  (rows?.length ? ruleText(rows.map((row) => row.all.map((req) => storedConditionText(req)))) : i18n.t(($) => $.game.componentUpdates.always));
+/** A Routine's Requires as text, in the editor's words by the names the copy stores; "Always" with no Requirements. */
+const requiresText = (requirements: readonly Requirement[] | undefined): string =>
+  (requirements?.length ? ruleText(requirements.map((requirement) => requirement.all.map((condition) => storedConditionText(condition)))) : i18n.t(($) => $.game.componentUpdates.always));
 
 /**
  * The routine rows of an entity with a kind: what the copy holds against what an update would write, the source's

@@ -39,6 +39,12 @@ export function resolveOwnerKey(
   return null;
 }
 
+/** The owner list's folds while a search is typed; new text opens them all again. */
+export interface OpeningsSearchFolds {
+  query: string;
+  collapsed: ReadonlySet<string>;
+}
+
 /** One listed owner, with the group its pane draws. */
 export interface OpeningsTabOwner {
   key: string;

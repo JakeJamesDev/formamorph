@@ -21,7 +21,6 @@
 // The text request never asks for a slot, so there is no text arm.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultInventoryPrompt, defaultInventoryUserPrompt } from '@/components/game/GamePrompts';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { parseBodies, wearableSlots } from '@/lib/bodies';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
@@ -36,6 +35,7 @@ import { brokenReply } from './brokenReply';
 import { openRun } from './runRecord.mjs';
 import { NAMESPACES, startI18n } from '@/i18n/instance';
 import game from '@/i18n/locales/en/game.json';
+import { SENT_PROMPTS } from './sent-prompts';
 
 // The pass's skip lines are catalog text.
 startI18n({ english: { game }, namespaces: NAMESPACES, load: () => undefined });
@@ -91,7 +91,7 @@ const owners = baseScene.presentIds.flatMap((id) => {
 });
 
 const requestOf = (arm: Arm, c: Case) => inventoryRequest(
-  { system: defaultInventoryPrompt, user: defaultInventoryUserPrompt },
+  { system: SENT_PROMPTS.inventoryPrompt, user: SENT_PROMPTS.inventoryUserPrompt },
   {
     ctx: chipValues({ ...baseScene, items, itemInstances: START, currencies: [MONEY], placements: [], equipment: { world: worldOf(c) } }),
     action: c.action, narration: c.narration,
@@ -169,7 +169,7 @@ const run = openRun({
     { id: 'broken', label: 'Broken reply', explain: 'The reply is no JSON, which counts as a miss.', better: 'lower' },
   ],
   settings: { set: set || 'all' },
-}, { prompts: { inventory: defaultInventoryPrompt } });
+}, { prompts: { inventory: SENT_PROMPTS.inventoryPrompt } });
 console.log(`run ${run.id} · model ${model} · runs ${runs} per arm per case · pool ${pool} · ${cases.length * runs * ARMS.length} requests`);
 
 type Row = { arm: Arm; c: Case; s: Score };

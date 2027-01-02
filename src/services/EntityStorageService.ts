@@ -7,6 +7,7 @@ import { EMPTY_LETTERS, entityPlacementLetters, labelPlaceholders } from '@/lib/
 import { migrateCarriedPlaceholders, migrateLibraryEntity } from '@/lib/version';
 import { carriedPlaceholders } from '@/lib/placeholderHomes';
 import type { Entity, EntityMetadata } from '@/types';
+import { PLAYER_STORES } from '../../electron/playerStores.cjs';
 
 /** A locally-stored character ("entity") plus its library timestamps, and (via `StoredRecord`) the
  *  community-link fields so a character can be published to and downloaded from the community server. */
@@ -17,9 +18,8 @@ export type StoredEntityRecord = StoredRecord<Entity>;
 class EntityStorageService {
   private readonly listeners = new Set<(id: string) => void>();
   private readonly store = new LibraryStore<Entity, EntityMetadata>({
-    dbName: 'entitiesDB',
-    // eslint-disable-next-line i18next/no-literal-string -- an IndexedDB store name
-    storeName: 'entities',
+    dbName: PLAYER_STORES.entities.db,
+    storeName: PLAYER_STORES.entities.store,
     // eslint-disable-next-line i18next/no-literal-string -- the display noun of developer error messages
     noun: 'Entity',
     stamp: (data) => withStoredFormat('entity', data),

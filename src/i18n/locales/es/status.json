@@ -2324,17 +2324,9 @@
       "state": "draft",
       "hash": "953ff75c7c415daa"
     },
-    "codeRenameOffer.sharedName.statOnEffectHolder": {
+    "codeRenameOffer.sharedName.other": {
       "state": "draft",
-      "hash": "31e5f73fa1d9e55a"
-    },
-    "codeRenameOffer.sharedName.statOnItemHolder": {
-      "state": "draft",
-      "hash": "20e6517d2748f9b2"
-    },
-    "codeRenameOffer.sharedName.statOnItemOrEffectHolder": {
-      "state": "draft",
-      "hash": "d899357802fe670e"
+      "hash": "f81f66f32b757268"
     },
     "codeRenameOffer.title": {
       "state": "draft",
@@ -9508,6 +9500,50 @@
       "state": "draft",
       "hash": "aa16a6094aaec27b"
     },
+    "traitTree.refusal.requires.inBlueprints": {
+      "state": "draft",
+      "hash": "9f76ed76b99caa47"
+    },
+    "traitTree.refusal.requires.ownGroup": {
+      "state": "draft",
+      "hash": "07c40f6a1c0e3cda"
+    },
+    "traitTree.refusal.requires.ownTrait": {
+      "state": "draft",
+      "hash": "f795ae8a192f6540"
+    },
+    "traitTree.refusal.requires.worldGroup": {
+      "state": "draft",
+      "hash": "566993761fadb463"
+    },
+    "traitTree.refusal.requires.worldTrait": {
+      "state": "draft",
+      "hash": "3080a1f634608daf"
+    },
+    "traitTree.refusal.requiresFrom.blueprints": {
+      "state": "draft",
+      "hash": "5730a34da26da3af"
+    },
+    "traitTree.refusal.requiresFrom.inBlueprints": {
+      "state": "draft",
+      "hash": "a2e4120274ce6e89"
+    },
+    "traitTree.refusal.requiresFrom.ownGroup": {
+      "state": "draft",
+      "hash": "5216b0aaba5799d6"
+    },
+    "traitTree.refusal.requiresFrom.ownTrait": {
+      "state": "draft",
+      "hash": "ae2ae4a18eda413c"
+    },
+    "traitTree.refusal.requiresFrom.worldGroup": {
+      "state": "draft",
+      "hash": "580b833cded91654"
+    },
+    "traitTree.refusal.requiresFrom.worldTrait": {
+      "state": "draft",
+      "hash": "db70eb1985c0f9c5"
+    },
     "traitTree.remove": {
       "state": "draft",
       "hash": "c3812fc4acb861d5"
@@ -11252,6 +11288,22 @@
       "state": "draft",
       "hash": "070556502cc2c502"
     },
+    "worldStatTree.outOfBlueprints.readByEffect": {
+      "state": "draft",
+      "hash": "ac45d3181aa865e1"
+    },
+    "worldStatTree.outOfBlueprints.readByItem": {
+      "state": "draft",
+      "hash": "0f6a8eff24372a9b"
+    },
+    "worldStatTree.outOfBlueprints.readBySkill": {
+      "state": "draft",
+      "hash": "0dc455af06a3a33c"
+    },
+    "worldStatTree.outOfBlueprints.readByTool": {
+      "state": "draft",
+      "hash": "10d29a61049e88f0"
+    },
     "worldStatTree.outOfBlueprints.readByTrait": {
       "state": "draft",
       "hash": "b21bdf8bb7ea7d00"
@@ -11264,6 +11316,10 @@
       "state": "draft",
       "hash": "76ae356f9ce1fa24"
     },
+    "worldStatTree.outOfBlueprints.requires": {
+      "state": "draft",
+      "hash": "73d12a81a9564a28"
+    },
     "worldStatTree.ownerStat.change": {
       "state": "draft",
       "hash": "adde5dfd2958d357"
@@ -11271,6 +11327,22 @@
     "worldStatTree.ownerStat.readBy": {
       "state": "draft",
       "hash": "92474ed95741062a"
+    },
+    "worldStatTree.ownerStat.readByEffect": {
+      "state": "draft",
+      "hash": "e5b75a206b82ff46"
+    },
+    "worldStatTree.ownerStat.readByItem": {
+      "state": "draft",
+      "hash": "d06fd9d8d2046342"
+    },
+    "worldStatTree.ownerStat.readBySkill": {
+      "state": "draft",
+      "hash": "25dfd0f1756f78c7"
+    },
+    "worldStatTree.ownerStat.readByTool": {
+      "state": "draft",
+      "hash": "babdacadf02ed116"
     },
     "worldStatTree.ownerStat.readByTrait": {
       "state": "draft",
@@ -11284,6 +11356,10 @@
       "state": "draft",
       "hash": "b6b5fd21f3e5067f"
     },
+    "worldStatTree.ownerStat.requires": {
+      "state": "draft",
+      "hash": "2fc665c780bc8aa7"
+    },
     "worldStatTree.root": {
       "state": "draft",
       "hash": "af2cb5c3a8eeec6a"
@@ -11296,6 +11372,22 @@
       "state": "draft",
       "hash": "c3861b7040ed4eb7"
     },
+    "worldStatTree.worldStat.readByEffect": {
+      "state": "draft",
+      "hash": "b25df0047abd6ac0"
+    },
+    "worldStatTree.worldStat.readByItem": {
+      "state": "draft",
+      "hash": "21d3620b0200f40e"
+    },
+    "worldStatTree.worldStat.readBySkill": {
+      "state": "draft",
+      "hash": "b7aabf783da3afe0"
+    },
+    "worldStatTree.worldStat.readByTool": {
+      "state": "draft",
+      "hash": "ebaca8dd5ef116b2"
+    },
     "worldStatTree.worldStat.readByTrait": {
       "state": "draft",
       "hash": "302b73a0a5be0938"
@@ -11307,6 +11399,10 @@
     "worldStatTree.worldStat.reads": {
       "state": "draft",
       "hash": "1122494ecab66e9e"
+    },
+    "worldStatTree.worldStat.requires": {
+      "state": "draft",
+      "hash": "9e413bc6960b9049"
     },
     "worldWeatherFields.defaultWeather": {
       "state": "draft",
@@ -12412,6 +12508,10 @@
       "state": "draft",
       "hash": "7885a40f543fd23f"
     },
+    "anatomyPreview.entityLocationLive": {
+      "state": "draft",
+      "hash": "b14d383456397c41"
+    },
     "anatomyPreview.example": {
       "state": "draft",
       "hash": "13b0b713bb9ada3c"
@@ -12566,7 +12666,7 @@
     },
     "autoBackup.failedSkipped": {
       "state": "draft",
-      "hash": "88da3af8e5fe9248"
+      "hash": "1df3bc26bdea531c"
     },
     "autosave.name": {
       "state": "draft",
@@ -12746,7 +12846,7 @@
     },
     "backup.nothingRead": {
       "state": "draft",
-      "hash": "11d841227fde012e"
+      "hash": "6906a59fa4a7a2f9"
     },
     "backupReminder.backUp": {
       "state": "draft",
@@ -12874,7 +12974,7 @@
     },
     "backupRestore.savedWithout": {
       "state": "draft",
-      "hash": "e9191a405407d991"
+      "hash": "0de4147d149cae26"
     },
     "backupRestore.selectBackup": {
       "state": "draft",
@@ -12924,14 +13024,6 @@
       "state": "draft",
       "hash": "2ec942684bce233c"
     },
-    "blueprintChips.removedByImport": {
-      "state": "draft",
-      "hash": "984c018336dd306b"
-    },
-    "blueprintChips.removedByImportOne": {
-      "state": "draft",
-      "hash": "451b890f6dc1df26"
-    },
     "blueprintChips.removedByPaste": {
       "state": "draft",
       "hash": "8a59fcafd7ece1d9"
@@ -12939,6 +13031,14 @@
     "blueprintChips.removedByPasteOne": {
       "state": "draft",
       "hash": "0cd2d10c033c506d"
+    },
+    "blueprintChips.removedFromNewContent": {
+      "state": "draft",
+      "hash": "93e7c9df10ece848"
+    },
+    "blueprintChips.removedFromNewContentOne": {
+      "state": "draft",
+      "hash": "4a7d4e0bf22ba9c3"
     },
     "bodies.unnamedBody": {
       "state": "draft",
@@ -12951,14 +13051,6 @@
     "bodyMorphs.headFeatures": {
       "state": "draft",
       "hash": "a73371a1aba09564"
-    },
-    "breakdownRollup.editor.descriptionBridge": {
-      "state": "draft",
-      "hash": "bfad64bb8dd4efe6"
-    },
-    "breakdownRollup.editor.descriptionSummary": {
-      "state": "draft",
-      "hash": "922a150af2af77ff"
     },
     "breakdownRollup.editor.help": {
       "state": "draft",
@@ -17280,6 +17372,42 @@
       "state": "draft",
       "hash": "08e017eaa70ff696"
     },
+    "helperPrompt.editPrompt": {
+      "state": "draft",
+      "hash": "b667c5f51daa8cc6"
+    },
+    "helperPrompt.empty": {
+      "state": "draft",
+      "hash": "96cc138f9b57878d"
+    },
+    "helperPrompt.emptySimple": {
+      "state": "draft",
+      "hash": "9bd889aa6b20b1be"
+    },
+    "helperPrompt.imageTagPrompt": {
+      "state": "draft",
+      "hash": "d179903d17ad6555"
+    },
+    "helperPrompt.imageTagUserMessage": {
+      "state": "draft",
+      "hash": "0718723587935eb2"
+    },
+    "helperPrompt.promptTab": {
+      "state": "draft",
+      "hash": "5c39123805ffb4e2"
+    },
+    "helperPrompt.savedForAll": {
+      "state": "draft",
+      "hash": "193c0a6bea4cac7c"
+    },
+    "helperPrompt.savedIn": {
+      "state": "draft",
+      "hash": "ce76d4b56028f5f0"
+    },
+    "helperPrompt.title": {
+      "state": "draft",
+      "hash": "a36c5daa6bc87c90"
+    },
     "hereMark.names": {
       "state": "draft",
       "hash": "f6c7d61ba8f9ec31"
@@ -21560,17 +21688,9 @@
       "state": "draft",
       "hash": "5e98ff7e496ce359"
     },
-    "profileMergeCopy.imageNumbered": {
-      "state": "draft",
-      "hash": "6a40acf4a3244a08"
-    },
     "profileMergeCopy.localModels": {
       "state": "draft",
       "hash": "de8607d083639781"
-    },
-    "profileMergeCopy.mascotImages": {
-      "state": "draft",
-      "hash": "2ec91500ee56e4c8"
     },
     "profileMergeCopy.modelFolder": {
       "state": "draft",
@@ -21952,6 +22072,26 @@
       "state": "draft",
       "hash": "bf368fd72091a6bf"
     },
+    "promptEditor.missingChipNotice.add": {
+      "state": "draft",
+      "hash": "0290d864bd23c100"
+    },
+    "promptEditor.missingChipNotice.itemEffects": {
+      "state": "draft",
+      "hash": "a93601f432ca04ba"
+    },
+    "promptEditor.missingChipNotice.replyFormat": {
+      "state": "draft",
+      "hash": "6eaa805d89225cc9"
+    },
+    "promptEditor.missingChipNotice.skillEffects": {
+      "state": "draft",
+      "hash": "c0b4ba14dbbc2649"
+    },
+    "promptEditor.missingChipNotice.skills": {
+      "state": "draft",
+      "hash": "7ea1704e6564ba93"
+    },
     "promptEditor.openValue.next": {
       "state": "draft",
       "hash": "2cc96d87d6ff82b0"
@@ -21975,6 +22115,18 @@
     "promptEditor.openValue.valuePosition": {
       "state": "draft",
       "hash": "107f1354cfc70464"
+    },
+    "promptEditor.optionsReset.confirm": {
+      "state": "draft",
+      "hash": "26b569248796cb4a"
+    },
+    "promptEditor.optionsReset.hint": {
+      "state": "draft",
+      "hash": "f1ac900b1db4b6db"
+    },
+    "promptEditor.optionsReset.title": {
+      "state": "draft",
+      "hash": "4c1efad5346688ad"
     },
     "promptEditor.owner.dictionary": {
       "state": "draft",
@@ -22176,6 +22328,10 @@
       "state": "draft",
       "hash": "c1c28059562ad84b"
     },
+    "promptGroups.descriptions.itemdescription": {
+      "state": "draft",
+      "hash": "8a8a498fc1bb1db4"
+    },
     "promptGroups.descriptions.itempick": {
       "state": "draft",
       "hash": "ab88c829261e3c5f"
@@ -22256,6 +22412,10 @@
       "state": "draft",
       "hash": "7d345569180b5b45"
     },
+    "promptGroups.labels.aiDescription": {
+      "state": "draft",
+      "hash": "2c73df5d77f5f5b5"
+    },
     "promptGroups.labels.character": {
       "state": "draft",
       "hash": "1405a63e8a78b85c"
@@ -22263,6 +22423,14 @@
     "promptGroups.labels.choices": {
       "state": "draft",
       "hash": "2f75b64ac9163e81"
+    },
+    "promptGroups.labels.descriptionBridge": {
+      "state": "draft",
+      "hash": "bfad64bb8dd4efe6"
+    },
+    "promptGroups.labels.descriptionSummary": {
+      "state": "draft",
+      "hash": "668b049696e859f9"
     },
     "promptGroups.labels.diary": {
       "state": "draft",
@@ -22283,6 +22451,10 @@
     "promptGroups.labels.inventory": {
       "state": "draft",
       "hash": "8e63e7224efd3eb5"
+    },
+    "promptGroups.labels.itemdescription": {
+      "state": "draft",
+      "hash": "9e7387c023d43eaa"
     },
     "promptGroups.labels.itempick": {
       "state": "draft",
@@ -22307,6 +22479,10 @@
     "promptGroups.labels.narration": {
       "state": "draft",
       "hash": "d90a31d7b5657632"
+    },
+    "promptGroups.labels.playerDescription": {
+      "state": "draft",
+      "hash": "d3419efc758210b2"
     },
     "promptGroups.labels.scenetags": {
       "state": "draft",
@@ -22432,9 +22608,29 @@
       "state": "draft",
       "hash": "1405a63e8a78b85c"
     },
+    "promptVariables.chips.characterDiary": {
+      "state": "draft",
+      "hash": "57491b508ec8a751"
+    },
+    "promptVariables.chips.characterIdentity": {
+      "state": "draft",
+      "hash": "2770dce3110bad6a"
+    },
+    "promptVariables.chips.characterStance": {
+      "state": "draft",
+      "hash": "365e6d0c42d01d23"
+    },
+    "promptVariables.chips.characterStats": {
+      "state": "draft",
+      "hash": "0e9db1e343df9c34"
+    },
     "promptVariables.chips.dictionary": {
       "state": "draft",
       "hash": "f12e2c9be9b1c548"
+    },
+    "promptVariables.chips.directorScene": {
+      "state": "draft",
+      "hash": "477e5af2fd7e4472"
     },
     "promptVariables.chips.effects": {
       "state": "draft",
@@ -22444,21 +22640,45 @@
       "state": "draft",
       "hash": "7fdb3ccec0e0d236"
     },
+    "promptVariables.chips.equipmentSlots": {
+      "state": "draft",
+      "hash": "9ee4ebb2976170b8"
+    },
     "promptVariables.chips.firstPassage": {
       "state": "draft",
       "hash": "7c2ef1412552d1b6"
+    },
+    "promptVariables.chips.heldEffects": {
+      "state": "draft",
+      "hash": "95567f785e511f04"
     },
     "promptVariables.chips.inFrame": {
       "state": "draft",
       "hash": "d9ffad01a6c00fb9"
     },
+    "promptVariables.chips.intentions": {
+      "state": "draft",
+      "hash": "83e5d1e7112653f2"
+    },
     "promptVariables.chips.inventory": {
       "state": "draft",
       "hash": "758f487fe8e9fcc5"
     },
+    "promptVariables.chips.item": {
+      "state": "draft",
+      "hash": "652bcc3a47842889"
+    },
+    "promptVariables.chips.itemEffects": {
+      "state": "draft",
+      "hash": "4a20860bee907d47"
+    },
     "promptVariables.chips.language": {
       "state": "draft",
       "hash": "a4fe65264ef7dbb3"
+    },
+    "promptVariables.chips.lastNarration": {
+      "state": "draft",
+      "hash": "ae114d8b3f536465"
     },
     "promptVariables.chips.laterMaterial": {
       "state": "draft",
@@ -22467,6 +22687,10 @@
     "promptVariables.chips.lengthGuidance": {
       "state": "draft",
       "hash": "c2c2a3e3d56b6e40"
+    },
+    "promptVariables.chips.listedActions": {
+      "state": "draft",
+      "hash": "f75274775297c6ad"
     },
     "promptVariables.chips.location": {
       "state": "draft",
@@ -22492,6 +22716,10 @@
       "state": "draft",
       "hash": "8a7525b1492fb848"
     },
+    "promptVariables.chips.othersPresent": {
+      "state": "draft",
+      "hash": "8b6d6c3ef7061b09"
+    },
     "promptVariables.chips.persona": {
       "state": "draft",
       "hash": "31bdeef94e7d9a9c"
@@ -22499,6 +22727,22 @@
     "promptVariables.chips.playerAction": {
       "state": "draft",
       "hash": "cc530f2a0c65bd2b"
+    },
+    "promptVariables.chips.recap": {
+      "state": "draft",
+      "hash": "31056c37942fe322"
+    },
+    "promptVariables.chips.replyFormat": {
+      "state": "draft",
+      "hash": "cadd47b5a3b36b04"
+    },
+    "promptVariables.chips.skillEffects": {
+      "state": "draft",
+      "hash": "7ea1952379e80a12"
+    },
+    "promptVariables.chips.skills": {
+      "state": "draft",
+      "hash": "66d0f523a379b2de"
     },
     "promptVariables.chips.stats": {
       "state": "draft",
@@ -22508,6 +22752,14 @@
       "state": "draft",
       "hash": "68971283841aecdf"
     },
+    "promptVariables.chips.subjectDescription": {
+      "state": "draft",
+      "hash": "526e0087cc3f254d"
+    },
+    "promptVariables.chips.subjectDetails": {
+      "state": "draft",
+      "hash": "3628f952ab820cf1"
+    },
     "promptVariables.chips.time": {
       "state": "draft",
       "hash": "33b93476cf597a33"
@@ -22515,6 +22767,10 @@
     "promptVariables.chips.traits": {
       "state": "draft",
       "hash": "e0ab4adb01b26f98"
+    },
+    "promptVariables.chips.turnPlan": {
+      "state": "draft",
+      "hash": "4461ce03ac2e5f50"
     },
     "promptVariables.chips.weather": {
       "state": "draft",
@@ -22622,7 +22878,7 @@
     },
     "promptVariables.entityScope.reachableHelp": {
       "state": "draft",
-      "hash": "f7e5f709f27d400f"
+      "hash": "ef755077a8201d6f"
     },
     "promptVariables.entityScope.roster": {
       "state": "draft",
@@ -22750,7 +23006,7 @@
     },
     "promptVariables.locationScope.reachableHelp": {
       "state": "draft",
-      "hash": "fa9365b79236b69a"
+      "hash": "eafd58ae2d7a5158"
     },
     "promptVariables.locationScope.selected": {
       "state": "draft",
@@ -23480,6 +23736,10 @@
       "state": "draft",
       "hash": "d65de8c9eeab0578"
     },
+    "requestAnatomy.contextJump.itemdescription": {
+      "state": "draft",
+      "hash": "3097cd8a3b1d41bb"
+    },
     "requestAnatomy.contextJump.itempick": {
       "state": "draft",
       "hash": "d70e66bcd716b4ba"
@@ -23536,6 +23796,14 @@
       "state": "draft",
       "hash": "e1047b576eb1a72e"
     },
+    "requestAnatomy.jsonShape": {
+      "state": "draft",
+      "hash": "775b2343212244ae"
+    },
+    "requestAnatomy.jsonShapeHint": {
+      "state": "draft",
+      "hash": "124407ba1817c983"
+    },
     "requestAnatomy.messages": {
       "state": "draft",
       "hash": "04d7b48339271ea6"
@@ -23560,6 +23828,10 @@
       "state": "draft",
       "hash": "d2991727cfce4077"
     },
+    "requestAnatomy.openSource.inlinePlan": {
+      "state": "draft",
+      "hash": "87ece2354415b602"
+    },
     "requestAnatomy.openSource.now": {
       "state": "draft",
       "hash": "5827d03a01c12c70"
@@ -23572,9 +23844,17 @@
       "state": "draft",
       "hash": "0f9ff08a375c5000"
     },
+    "requestAnatomy.openSource.skills": {
+      "state": "draft",
+      "hash": "6d557412a0b3333a"
+    },
     "requestAnatomy.openSource.systemTemplate": {
       "state": "draft",
       "hash": "5d439f06356c31c4"
+    },
+    "requestAnatomy.openSource.turnPlan": {
+      "state": "draft",
+      "hash": "063b9d02bb73f6f1"
     },
     "requestAnatomy.openSource.userTemplate": {
       "state": "draft",
@@ -23592,6 +23872,10 @@
       "state": "draft",
       "hash": "4c4cf2d0beed9f4d"
     },
+    "requestAnatomy.showChip.inlinePlan": {
+      "state": "draft",
+      "hash": "172fac379cd414f3"
+    },
     "requestAnatomy.showChip.now": {
       "state": "draft",
       "hash": "fb8d767d19940ed1"
@@ -23604,9 +23888,17 @@
       "state": "draft",
       "hash": "f1db860b8fb2e47c"
     },
+    "requestAnatomy.showChip.skills": {
+      "state": "draft",
+      "hash": "202f65bd37d0734b"
+    },
     "requestAnatomy.showChip.systemTemplate": {
       "state": "draft",
       "hash": "799e2f31b9dc12e0"
+    },
+    "requestAnatomy.showChip.turnPlan": {
+      "state": "draft",
+      "hash": "b753dc80b52c5b25"
     },
     "requestAnatomy.showChip.userTemplate": {
       "state": "draft",
@@ -23624,33 +23916,17 @@
       "state": "draft",
       "hash": "19f34bf8ec74b300"
     },
-    "requestAnatomyLib.contextHints.characterBrief": {
-      "state": "draft",
-      "hash": "09d5a18c0823abfc"
-    },
     "requestAnatomyLib.contextHints.condensed": {
       "state": "draft",
       "hash": "ccc75c704644c5b4"
-    },
-    "requestAnatomyLib.contextHints.diaryBrief": {
-      "state": "draft",
-      "hash": "243c5ff863c75726"
     },
     "requestAnatomyLib.contextHints.heldEffects": {
       "state": "draft",
       "hash": "bb896e16146a6cf0"
     },
-    "requestAnatomyLib.contextHints.intents": {
-      "state": "draft",
-      "hash": "f9c6297f88e2df61"
-    },
     "requestAnatomyLib.contextHints.listedActions": {
       "state": "draft",
       "hash": "47948c27e6e0d9bf"
-    },
-    "requestAnatomyLib.contextHints.modeDirective": {
-      "state": "draft",
-      "hash": "db07f8cd2ea7ba93"
     },
     "requestAnatomyLib.contextHints.narration": {
       "state": "draft",
@@ -23676,10 +23952,6 @@
       "state": "draft",
       "hash": "170cf1b57a5a200a"
     },
-    "requestAnatomyLib.contextHints.replyFormat": {
-      "state": "draft",
-      "hash": "8fe263b3d22a5e6f"
-    },
     "requestAnatomyLib.contextHints.sceneCast": {
       "state": "draft",
       "hash": "af3cc8e64ceda76f"
@@ -23692,33 +23964,17 @@
       "state": "draft",
       "hash": "a3d76ce2b3593723"
     },
-    "requestAnatomyLib.contextLabels.characterBrief": {
-      "state": "draft",
-      "hash": "8fbd27781127687b"
-    },
     "requestAnatomyLib.contextLabels.condensed": {
       "state": "draft",
       "hash": "835cb5c9d3306d69"
-    },
-    "requestAnatomyLib.contextLabels.diaryBrief": {
-      "state": "draft",
-      "hash": "4bb16d154d179ad2"
     },
     "requestAnatomyLib.contextLabels.heldEffects": {
       "state": "draft",
       "hash": "cda966fc6e1bbb4f"
     },
-    "requestAnatomyLib.contextLabels.intents": {
-      "state": "draft",
-      "hash": "f20a464664f1872a"
-    },
     "requestAnatomyLib.contextLabels.listedActions": {
       "state": "draft",
       "hash": "431ce0ac23c15654"
-    },
-    "requestAnatomyLib.contextLabels.modeDirective": {
-      "state": "draft",
-      "hash": "e7a88cf9d27f899f"
     },
     "requestAnatomyLib.contextLabels.narration": {
       "state": "draft",
@@ -23744,10 +24000,6 @@
       "state": "draft",
       "hash": "037bf7ed59fbdc01"
     },
-    "requestAnatomyLib.contextLabels.replyFormat": {
-      "state": "draft",
-      "hash": "cadd47b5a3b36b04"
-    },
     "requestAnatomyLib.contextLabels.sceneCast": {
       "state": "draft",
       "hash": "71588139455c1f33"
@@ -23768,6 +24020,10 @@
       "state": "draft",
       "hash": "a4f3752b948baa43"
     },
+    "requestAnatomyLib.sources.inlinePlan": {
+      "state": "draft",
+      "hash": "1a125bdc70c3edcf"
+    },
     "requestAnatomyLib.sources.now": {
       "state": "draft",
       "hash": "538af3b97ce1764e"
@@ -23780,9 +24036,17 @@
       "state": "draft",
       "hash": "e6ec60ec5da7a28c"
     },
+    "requestAnatomyLib.sources.skills": {
+      "state": "draft",
+      "hash": "66d4289b29497a63"
+    },
     "requestAnatomyLib.sources.systemTemplate": {
       "state": "draft",
       "hash": "692bd1c84c427f03"
+    },
+    "requestAnatomyLib.sources.turnPlan": {
+      "state": "draft",
+      "hash": "47637f55ae1d2eb1"
     },
     "requestAnatomyLib.sources.userTemplate": {
       "state": "draft",
@@ -23815,6 +24079,10 @@
     "requestStatus.generating.inventory": {
       "state": "draft",
       "hash": "bc01806357e04dec"
+    },
+    "requestStatus.generating.itemDescription": {
+      "state": "draft",
+      "hash": "b88d3b09297eeed7"
     },
     "requestStatus.generating.itemPick": {
       "state": "draft",
@@ -28435,6 +28703,14 @@
     "traitMoveReaders.entityTrait": {
       "state": "draft",
       "hash": "7772923422fb87f1"
+    },
+    "traitMoveReaders.image": {
+      "state": "draft",
+      "hash": "40c671a8f0de00a2"
+    },
+    "traitMoveReaders.mapImage": {
+      "state": "draft",
+      "hash": "2e22565d47048b33"
     },
     "traitRuntime.ownedTrait": {
       "state": "draft",
@@ -33700,7 +33976,7 @@
     },
     "panels.rewindDescription": {
       "state": "draft",
-      "hash": "ec0017e5a583ce5d"
+      "hash": "d3b28009fa8d7b01"
     },
     "panels.rewindTitle": {
       "state": "draft",
@@ -34106,7 +34382,7 @@
     },
     "autoBackup.failedSkipped": {
       "state": "draft",
-      "hash": "280c17fb5f251dbc"
+      "hash": "464054342d6127b2"
     },
     "autoBackup.folder": {
       "state": "draft",
@@ -34276,14 +34552,6 @@
       "state": "draft",
       "hash": "f3983eb77b2983b2"
     },
-    "confirms.resetTagPrompt.description": {
-      "state": "draft",
-      "hash": "85315e0ed6e8a81a"
-    },
-    "confirms.resetTagPrompt.title": {
-      "state": "draft",
-      "hash": "4a0b17e029661c0d"
-    },
     "confirms.resetTutorials.description": {
       "state": "draft",
       "hash": "e1673e525a1cdd5e"
@@ -34314,7 +34582,7 @@
     },
     "copy.actionListMessage.info": {
       "state": "draft",
-      "hash": "8c4bff8e17c0717e"
+      "hash": "f64caa0dbe2513be"
     },
     "copy.actionListMessage.label": {
       "state": "draft",
@@ -34594,7 +34862,7 @@
     },
     "copy.effectsMessage.info": {
       "state": "draft",
-      "hash": "e0c576b46e28155b"
+      "hash": "7ba905d3fb1bd1c6"
     },
     "copy.effectsMessage.label": {
       "state": "draft",
@@ -34779,6 +35047,22 @@
     "copy.imageWorkflow.label": {
       "state": "draft",
       "hash": "2e2d5c5649b718b5"
+    },
+    "copy.inlinePlanMessage.description": {
+      "state": "draft",
+      "hash": "06370d8886dbd3d8"
+    },
+    "copy.inlinePlanMessage.info": {
+      "state": "draft",
+      "hash": "dd0b02b8d2575df2"
+    },
+    "copy.inlinePlanMessage.label": {
+      "state": "draft",
+      "hash": "1a125bdc70c3edcf"
+    },
+    "copy.inlinePlanMessage.sentWhen": {
+      "state": "draft",
+      "hash": "125bbc12a47b9827"
     },
     "copy.invokeBoard.description": {
       "state": "draft",
@@ -35536,6 +35820,22 @@
       "state": "draft",
       "hash": "90b27c56bdefb63d"
     },
+    "copy.skillsMessage.description": {
+      "state": "draft",
+      "hash": "5f8a42fd52c62f2a"
+    },
+    "copy.skillsMessage.info": {
+      "state": "draft",
+      "hash": "ea43c7f38e5b1975"
+    },
+    "copy.skillsMessage.label": {
+      "state": "draft",
+      "hash": "66d4289b29497a63"
+    },
+    "copy.skillsMessage.sentWhen": {
+      "state": "draft",
+      "hash": "d8ec7de6285d223f"
+    },
     "copy.stepsCfg.description": {
       "state": "draft",
       "hash": "b3b8e4ac50128c5f"
@@ -35635,6 +35935,22 @@
     "copy.tools.label": {
       "state": "draft",
       "hash": "ea93d6a262ecb87a"
+    },
+    "copy.turnPlanMessage.description": {
+      "state": "draft",
+      "hash": "5f0267cff4422d09"
+    },
+    "copy.turnPlanMessage.info": {
+      "state": "draft",
+      "hash": "b7bbd23fba447ffb"
+    },
+    "copy.turnPlanMessage.label": {
+      "state": "draft",
+      "hash": "47637f55ae1d2eb1"
+    },
+    "copy.turnPlanMessage.sentWhen": {
+      "state": "draft",
+      "hash": "d8c182b3970ed9a7"
     },
     "copy.uiLanguage.description": {
       "state": "draft",
@@ -36498,7 +36814,7 @@
     },
     "presetShareDialogs.includeTuning": {
       "state": "draft",
-      "hash": "485473470b5bb1ba"
+      "hash": "5f158e0175b2d517"
     },
     "presetShareDialogs.nameLabel": {
       "state": "draft",
@@ -36519,6 +36835,14 @@
     "presetShareDialogs.overwrite": {
       "state": "draft",
       "hash": "b24963ea2cbc74b9"
+    },
+    "presetShareDialogs.replaceTuning": {
+      "state": "draft",
+      "hash": "fcc25d39389cc17d"
+    },
+    "presetShareDialogs.resetTuning": {
+      "state": "draft",
+      "hash": "ec3e76ace93124cf"
     },
     "presetShareDialogs.warning": {
       "state": "draft",
@@ -36602,7 +36926,7 @@
     },
     "requestAnatomyPanel.howToRead": {
       "state": "draft",
-      "hash": "b3ac946208584819"
+      "hash": "0b145c0c1fff050c"
     },
     "requestAnatomyPanel.neverSent": {
       "state": "draft",
@@ -36806,7 +37130,7 @@
     },
     "settingsModal.resetPromptPresetConfirm": {
       "state": "draft",
-      "hash": "8cb30346107cddc8"
+      "hash": "19e578a1dd7d717c"
     },
     "settingsModal.resetTitle": {
       "state": "draft",

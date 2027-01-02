@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Entity, EntityRoutine, EntityStart, Trait, TraitRequirementRow } from '@/types';
+import type { Entity, EntityRoutine, EntityStart, Trait, Requirement } from '@/types';
 import { diffContent } from './componentUpdates';
 import { contentMatchesSource } from './linkedContent';
 import { bindOwnedTraits, type TraitWorld } from './portableTraits';
@@ -8,7 +8,7 @@ import { bindOwnedTraits, type TraitWorld } from './portableTraits';
 
 const LOCATIONS = [{ id: 'pier', name: 'Pier' }, { id: 'tavern', name: 'Tavern' }];
 const start = (id: string, place: string): EntityStart => ({ id, place, weight: 1, schedule: [] });
-const futa = (id: string): TraitRequirementRow[] => [{ all: [{ kind: 'trait', id, name: 'Futanari' }] }];
+const futa = (id: string): Requirement[] => [{ all: [{ kind: 'trait', id, name: 'Futanari' }] }];
 
 const day: EntityRoutine = { id: 'day', name: 'Day Job', traversable: 'anywhere', starts: [start('d1', 'pier')] };
 const night: EntityRoutine = { id: 'night', name: 'Night Life', requires: futa('w-futa'), traversable: ['tavern'], starts: [start('n1', 'tavern')] };

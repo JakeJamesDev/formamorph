@@ -73,6 +73,8 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
   // What the remaining worlds need, held outside render because the connection step walks them one by one.
   const queue = useRef<PendingWorld[]>([]);
   const placing = useRef<{ content: LinkableContent; source: LibrarySource } | null>(null);
+  // One notice for the whole run, over the worlds that took the copy.
+  const chipsRemoved = useRef(0);
 
   /** Write one world's copy, reporting a world that could not take it without stopping the rest. */
   const place = useCallback(async (world: PendingWorld, plan: ConnectionPlan) => {
@@ -80,7 +82,7 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
     if (!held) return;
     try {
       const { blueprintChipsDropped } = await addCopyToStoredWorld(world.worldId, held.content, held.source, plan);
-      if (blueprintChipsDropped) toast.info(blueprintChipsRemovedNotice(blueprintChipsDropped, 'import'));
+      chipsRemoved.current += blueprintChipsDropped;
     } catch (error) {
       console.error('Could not add the imported component to a world:', error);
       toastError(error, { headline: i18n.t(($) => $.game.useComponentFileImport.addToWorldFailed, { name: held.source.name, world: world.worldName }) });
@@ -93,6 +95,8 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
     for (;;) {
       const next = queue.current.shift();
       if (!next || !held) {
+        if (chipsRemoved.current) toast.info(blueprintChipsRemovedNotice(chipsRemoved.current, 'arrival'));
+        chipsRemoved.current = 0;
         placing.current = null;
         setConnect(null);
         setChoices({});

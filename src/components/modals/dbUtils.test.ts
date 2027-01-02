@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { promisifyRequest, transactionDone } from '@/lib/idb';
+import { withStoredFormat } from '@/lib/contentFormat';
+import { packSave } from '@/lib/savePack';
 import { refuseReads } from '@/test/idbRefusal';
+import { waitSoon } from '@/test/waitSoon';
 import type { SaveRecord } from '@/types';
 
 /**
@@ -46,12 +49,12 @@ describe('getAllSaveRecords', () => {
     expect(records.map((r) => r.id)).toEqual(['a', 'c']);
     expect(() => autosavesToTrim(records, null, 'w1', 1)).not.toThrow();
 
-    await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(warn).toHaveBeenCalledTimes(1));
     expect(warn.mock.calls[0][0]).toContain('id b');
     const keyReads = vi.spyOn(IDBObjectStore.prototype, 'getAllKeys');
     await db.getAllSaveRecords();
     // The second read's warn pass has opened its key read; a later readwrite on the store waits for it.
-    await vi.waitFor(() => expect(keyReads).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(keyReads).toHaveBeenCalledTimes(1));
     await transactionDone((await db.initDB()).transaction([db.STORE_NAME], 'readwrite'));
     expect(warn).toHaveBeenCalledTimes(1); // once per key, not on every read
     keyReads.mockRestore();
@@ -72,7 +75,7 @@ describe('a save whose file is lost', () => {
     expect((await db.getAllSaveRecords()).map((r) => r.id)).toEqual(['a', 'c']);
 
     restore();
-    await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
+    await waitSoon(() => expect(warn).toHaveBeenCalledTimes(1));
     expect(warn.mock.calls[0][0]).toContain('id b');
     warn.mockRestore();
   });
@@ -100,6 +103,27 @@ describe('a save whose file is lost', () => {
     const left = await promisifyRequest(conn.transaction([db.LEGACY_STORE]).objectStore(db.LEGACY_STORE).getAllKeys());
     expect(left).toEqual(['old-lost']);
     expect((await db.getAllSaveRecords()).map((r) => [r.name, r.worldId])).toEqual([['old-a', 'w1']]);
+  });
+});
+
+describe('a packed save in the store', () => {
+  // A version from before the packed form restores a packed record as it is.
+  const save = (id: string) => withStoredFormat('save', {
+    id, name: id, currentState: { gameTime: 2 }, stateHistory: [{ gameTime: 1 }],
+  }) as unknown as SaveRecord;
+  const packed = (id: string) => packSave(save(id)) as SaveRecord;
+
+  it('is listed and read with its history', async () => {
+    await db.copySaveRecord(packed('a'));
+    expect(await db.getSaveRecord('a')).toEqual(save('a'));
+    expect(await db.getAllSaveRecords()).toEqual([save('a')]);
+  });
+
+  it('leaves the others listed when its history is damaged', async () => {
+    const damaged = { ...packed('b'), packedHistory: [{ n: 3 }] } as unknown as SaveRecord;
+    for (const record of [save('a'), damaged, packed('c')]) await db.copySaveRecord(record);
+    expect(await db.getAllSaveRecords()).toEqual([save('a'), damaged, save('c')]);
+    expect(await db.getSaveRecord('b')).toEqual(damaged);
   });
 });
 

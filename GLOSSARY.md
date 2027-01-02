@@ -32,6 +32,18 @@ _Avoid_: sentence splitter, narration sink, reveal feed
 The module that runs the silent passes a turn leaves behind — discover, digest, diary — while no turn and no scene render is running. It keeps one dependency: a new character's diary waits for that character's discover; a name that will never become an **entity** gets no diary. Independent passes run together when Concurrent Requests is on, and one at a time, in that order, when it is off. A pass that fails is set aside for the rest of the idle window. A running pass finishes when a new turn starts; leaving the game or loading a save cancels it. A memory or character regenerate waits behind it and holds it while it runs.
 _Avoid_: drainer, idle loop, background worker (the embedding batch is not one of these)
 
+**Prompt Preset**:
+One full set of the text the app sends for each AI request, with its section style, **Tuning**, **Endpoint Routing**, Overview and **Tool** switches. A built-in one is read-only and has no Tuning or Endpoint Routing. The player's own can be shared as a file or a community listing. A duplicate holds everything the original holds except its link to a listing. When a shared preset replaces a held one, whatever a shared preset can never carry stays.
+_Avoid_: Preset alone (a **World Option** type), prompt set, profile
+
+**Tuning**:
+The per-prompt request options a **Prompt Preset** holds: samplers, reasoning, reasoning budget, max output, attachments and verbatim turns. It is shared with the preset. **Endpoint Routing** is not part of it.
+_Avoid_: options (the tab, which also shows the endpoint), overrides, parameters
+
+**Endpoint Routing**:
+A **Prompt Preset**'s choice of text endpoint for each prompt; a prompt without one uses the active endpoint. It names endpoints on this device, so it is never exported or published.
+_Avoid_: pin (a **Pin** is a placeholder's), endpoint override
+
 **Tool**:
 A function the AI may call during a request to get information it does not have, such as an **entity**'s full entry. A catalog or user Tool is defined once in settings and enabled per prompt preset; a **World Tool** lives on a world. Each is offered only to the prompts it names, and only on endpoints known to support tools. A Tool in settings is read-only: it never changes the world or the playthrough. A **Formaquestion Tool** is the same shape in a second list, switched per device for the help request.
 _Avoid_: function (wire-format word), instrument (a Test Bench part)
@@ -126,6 +138,10 @@ _Avoid_: map visibility, map presence, hidden on map
 The **entities** here that took part in the story in one of the last 3 turns. An entity takes part when the prose shows it or the planner casts it. A name inside dialogue does not count. When the player moves, only followers keep the turns from before the move. An entity that leaves the player's place is out of scene at once. The In Scene set feeds the stat picker, the Traits tab and Give.
 _Avoid_: present, visible, participants
 
+**Turn Participant**:
+A character that a stored turn records as having taken part, known by its id, with the name it had then. After a rename it is still the same character. **In Scene** reads the Turn Participants of the last 3 turns.
+_Avoid_: past cast, participant name
+
 **Generic (entity kind)**:
 An **entity** met in several places at once: a herd, a swarm, an enemy type, one Mimic in each dungeon. Every **Start** runs at the same time as its own **Generic Entity Instance**, each on its own **Schedule**, but it is one entity with one set of stats, inventory and memory. Two Generic Entity Instances in one place count once. It is never pulled and never follows.
 _Avoid_: Group (entity kind), Everywhere Listed
@@ -215,15 +231,19 @@ A named, timed condition in the world's Effects list, such as Poisoned or Blesse
 _Avoid_: buff, debuff, status, condition (as a term), effect (lowercase: an item effect row)
 
 **Skill**:
-A named action in the world's Skills list, such as Heal or Drain Life. It has a description for the player and one for the AI, a cost in one of the user's stats, a cooldown in story time, a **Condition**, a target kind, a Where (Combat, Out of Combat or Both), a success chance and one list of result rows in the author's order. A result row changes a stat at once (value or max), applies an **Effect**, or removes Effects by Effect or by tag, and acts on the target or on the user. Anything timed, and any trait or **Body** change, comes from an applied Effect. Its When Used **scripts** run once per **Skill Use**, on a hit and on a miss, after the turn's item scripts. The user is whoever uses it, and a Condition with no owner reads the user. An **entity** lists the ids of the Skills it has; the played persona's are the player's. A **Grant Skill** row gives one too. Skills live in the World Editor's Skills tab, under Combat.
+A named action in the world's Skills list, such as Heal or Drain Life. It has a description for the player and one for the AI, a cost in one of the user's stats, a cooldown in story time, a **Condition**, a target kind, a Where (Combat, Out of Combat or Both), a success chance and one list of result rows in the author's order. A result row changes a stat at once (value or max), applies an **Effect**, or removes Effects by Effect or by tag, and acts on the target or on the user. A stat amount or an Effect's power can grow with **Stat Terms**. Anything timed, and any trait or **Body** change, comes from an applied Effect. Its When Used **scripts** run once per **Skill Use**, on a hit and on a miss, after the turn's item scripts. The user is whoever uses it, and a Condition with no owner reads the user. An **entity** lists the ids of the Skills it has; the played persona's are the player's. A **Grant Skill** row gives one too. Skills live in the World Editor's Skills tab, under Combat.
 _Avoid_: ability, spell, move, power (that is an Effect's power)
+
+**Stat Term**:
+One stat reading that a **Skill**'s result row adds to its base: whose stat (the user's or the target's), which stat, which part of it (value, max, missing amount or percent full) and a signed multiplier. A row's **scale** holds its terms, an optional At Least and At Most, and for a stat row the direction (raise or lower) and whether it rounds. The row's own amount or power is then the base. The sum stops at 0 before it rounds, and the limits apply last. A stat its holder lacks, a switched-off stat and a Global Stat read as 0. An entity's switches are those the turn was sent with; a use queued in the Skills tab reads them as they stand.
+_Avoid_: formula, bonus, stat modifier
 
 **Grant Skill**:
 A row on a trait, an **Effect** or an **item** that gives its holder a **Skill** while the source is in force: the trait is on, the **Effect Copy** is held, or the item is owned or equipped. An item row takes only those two Whens. An Instant Effect keeps no copy, so its row grants nothing. What a holder has is worked out on each read and never saved: the row is not a **Modifier**, and a save's copy of a trait leaves it out. So a **Cooldown** outlasts a lost grant. A Skill from several places is held once.
 _Avoid_: skill modifier, learned skill
 
 **Skill Use**:
-One use of a **Skill** by one user on its targets. The first check that fails refuses it, in this order: Where, no valid target, **Condition**, **Cooldown**, cost. A use that passes pays the cost, starts the Cooldown and rolls once against the success chance; a miss lands no result rows. A hit lands in a fixed order: the cost, then Remove Effects, then the other rows. Out of combat it reaches over the player and everyone present. The roll comes from the **Playthrough Seed**, the turn number, the user and the Skill, so the same use on the same turn always rolls the same. A use the player queues in the Skills tab waits in the **Action List** and lands at Send, before the Before the AI scripts.
+One use of a **Skill** by one user on its targets. The first check that fails refuses it, in this order: Where, no valid target, **Condition**, **Cooldown**, cost. A use that passes pays the cost, starts the Cooldown and rolls once against the success chance; a miss lands no result rows. A hit lands in a fixed order: the cost, then Remove Effects, then the other rows. Every **Stat Term** of one use reads the stats from before its cost, and each target gets its own result. A scaled result of 0 still counts as the Skill's change, so the stat pass does not move that stat that way. Out of combat it reaches over the player and everyone present. The roll comes from the **Playthrough Seed**, the turn number, the user and the Skill, so the same use on the same turn always rolls the same. A use the player queues in the Skills tab waits in the **Action List** and lands at Send, before the Before the AI scripts.
 _Avoid_: cast, activation, skill check
 
 **Skill Outcomes**:
@@ -275,7 +295,7 @@ _Avoid_: consumable, on empty
 
 **State**:
 A short free-text word one **Item Instance** holds, like an **entity**'s Type: sealed, lit, soaked. The **Item** holds the starting State. The Inventory pass and **scripts** change it; the Inventory tab only shows it. Instances with different States never stack; the compare ignores case and surrounding spaces. Blank means none.
-_Avoid_: status, condition (that is a Requirement Row's)
+_Avoid_: status, condition (that is a Requirement's)
 
 **Unidentified**:
 An **Item Instance** that shows the player its **item**'s unidentified face: the Unidentified Name and Unidentified Description, each falling back to the normal value when blank. An item with either field starts every instance unidentified. It is apart from visibility, so a hidden instance can be unidentified too. A reveal on a visible unidentified instance identifies it. Its effects apply; the narrator sees both faces.
@@ -444,7 +464,7 @@ _Avoid_: box, container
 
 **Nearby**:
 The distance of a link whose far end the narrator hears about: **entities** there reach context and can be called over. Every implicit link is Nearby, and so is a **Connection** with no distance. Nearby reach is one link from the player's place, in either direction, never chained.
-_Avoid_: close, adjacent, reachable (the `<LOCATION|reachable>` chip is the tree only)
+_Avoid_: close, adjacent, reachable (the `<LOCATION|reachable>` chip lists the places one move away, Far ones included)
 
 **Far**:
 The distance of a **Connection** whose far end the narrator never hears about: no context, no pulls. Travel and following are unchanged. Stored on the Connection for the pair, both legs.
@@ -478,9 +498,17 @@ _Avoid_: fan, voter
 A world the server picks for its **likes** in the last 60 days, set against few downloads in that window. Up to three at a time, rotated every 12 hours. The app shows them in slots 3, 6 and 9 of page 1 on the Worlds tab, in the plain browse view only.
 _Avoid_: featured, spotlight, trending
 
+**Player Store**:
+One kind of the player's own data that the app keeps on this device: worlds, saves, library entities, library dictionaries, **Avatars**, Code Templates, or the **Mascots** with their images. Backups and the merge of AppData data carry every Player Store. A cache, a setting and **Supporter** content are not Player Stores.
+_Avoid_: category (the dialogs' rows), database, local storage
+
 **Library Arrival**:
 An **entity** or dictionary from outside that reaches the player's library: a download, an imported file, or an item a downloaded world requires. One set of rules matches it to the item the library already holds and decides whether it is new, the same, a replacement, or in conflict with the player's own changes. An **Avatar**, a preset and a Mascot do not arrive this way.
 _Avoid_: import (files only), download (listings only), install (an **Install** is a copy of the app's storage)
+
+**World Arrival**:
+An **entity** or dictionary that reaches a world: from the library, from a file, or from the older copy of a world that an update replaces. One set of rules places its **Avatar**, images and sound in the world's stores. From the library or a file, it also binds its **Blueprints** and placeholders, and removes the chips its text can't hold. A copy the player keeps through a world update keeps its text as it is, and brings the **Blueprints**, **Skills** and **Body** it uses. A cast addition in Enter World does not arrive this way: it stays in the save.
+_Avoid_: add, import (each names one path), placement (a **Placement** is a starting item)
 
 **Listing Changelog**:
 The author-maintained update history on a published listing (any kind) — a date-sorted list of **Changelog Entries**, newest first. Listing metadata, not world content: it never travels with downloads or exports, and editing it never marks the listing as updated.
@@ -599,7 +627,7 @@ The ordered application of a **Turn Commit** to the game: output-script writes, 
 _Avoid_: apply step, turn apply, commit handler
 
 **Running Turn**:
-The record of one turn in flight, from send until its **Turn Landing** ends or it is discarded: where its scripts read the place, cast, clock and memories, the slices its runs wrote, which a discard puts back, and the run state it carries from one run to the next. None exists between turns or during a choices re-roll, where runs read the live game. A stat re-roll runs as one; a clock edit does not. A run whose Running Turn was discarded writes nothing. So does a run with no Running Turn, or a landed one, once a later discard puts an item slice back (Item Instances, item effects, Modifiers or Bodies). The Effect time, the held writes and the choices hold are not part of it.
+The record of one turn in flight, from send until its **Turn Landing** ends or it is discarded: where its scripts read the place, cast, clock, memories, Options and weather, the names its cast and places have now and had at send, the slices its runs wrote, which a discard puts back, and the run state it carries from one run to the next. None exists between turns or during a choices re-roll, where runs read the live game. A stat re-roll runs as one; a clock edit does not. A run whose Running Turn was discarded writes nothing. So does a run with no Running Turn, or a landed one, once a later discard puts an item slice back (Item Instances, item effects, Modifiers or Bodies). The Effect time, the held writes and the choices hold are not part of it.
 _Avoid_: turn refs, current turn state
 
 **Turn Replay**:
@@ -613,6 +641,18 @@ _Avoid_: game state store, gameplay state (for this module)
 **Game View Store**:
 The module outside React that holds one mounted game's UI state: the open tab, the input box and its attachments, the reveal flags, the page the player paged back to, and the read-aloud position and sentences. Nothing in it is saved. One exists for each mounted game; tests and the **Test Bench** make their own. Panels read it through per-value hooks, as they read the **Playthrough Store**.
 _Avoid_: UI context, view state
+
+**Editor View Store**:
+The module outside React that holds what one mounted World Editor remembers but never saves: the open tab, each tab's selection and sub-tab, the Locations view, the folds of each tree, the list filter, the find bar's open state, the field a jump asks for and the open dialog. It also holds what the Test Bench and the Authoring Tour publish for their parts, such as findings, the publish size and the tour step. It holds no authored world data; an unsaved Tool draft stays here until Save Tool writes it to the world. Each mounted editor makes its own. Parts of the editor read it through per-value hooks.
+_Avoid_: editor context, editor state
+
+**Authored World Store**:
+The module outside React that holds the open world as its author wrote it: the overview and each world list, one value each. A write applies at once, and the parts that read that value redraw together. The world's id, its last saved copy and the unsaved-changes flag are not in it. One exists for each loaded-world provider. World Editor parts read it through per-value hooks; the game reads the whole world through one hook. Undo, save and the unsaved-changes check read the world as last drawn, not the store. A library editor hides it from everything inside.
+_Avoid_: world store, world state, game data store
+
+**View Lifetime**:
+How long one value of the **Game View Store**, or one run handle of the **Game Actions**, lasts: the session, the play or the turn. A session value stays until the player leaves the game. A play value ends when a load replaces the playthrough. A turn value ends when its turn stops being the latest one: at the next send, a roll back, a regenerate or a load. Every value has exactly one.
+_Avoid_: reset scope, clear list, slice scope
 
 **Game Actions**:
 The action modules of one mounted game, in seven families: turn actions, scene image actions, page and history actions, clock and panel actions, narration tools, save actions, and new game actions. Each action reads the **Playthrough Store** and the **Game View Store** when it runs, never a render value. One context hands the panels the bound actions object, built once for the mounted game and stable for its life. The mutable handles of a run (abort controllers, the running turn, the re-roll handles, the held choices) live in a run-control holder that Game Actions own; the inputs that are in no store (the authored world, the library persona, the placeholder session) live in a play context that an action reads when it runs.
@@ -635,7 +675,7 @@ What pictures, trait gates and Skills read for the turn on the page the player i
 _Avoid_: turn gates (the gates a turn was sent with), page gates, live gates
 
 **Save Codec**:
-The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It reads and writes no storage, and it reports what a load did as notices.
+The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It also packs a save record for a file or a backup, and unpacks it. It reads and writes no storage, and it reports what a load did as notices.
 _Avoid_: save loader, save serializer
 
 **Stat Request**:
@@ -645,6 +685,10 @@ _Avoid_: stat update (the prompt's name), player stats (for global stats), other
 **Request Anatomy**:
 The labeled map of one assembled request — every message split into runs and marked as either the player's own prompt text or context the app assembled. Rendered in the AI Context viewer for real turns, and in Settings → Prompts → Narration → Anatomy for an example one built under the player's live generation settings. A sidecar alongside the messages, never part of them, so it never reaches an endpoint.
 _Avoid_: request breakdown, prompt map
+
+**Locked Chip**:
+A prompt chip whose value the app supplies and the author can't change. The author can move it or delete it, and with no chip the app sends nothing in its place. It looks and works like every other prompt chip. The Locked Chips are **Reply Format**, **Item Effects**, **Skill Effects**, **Equipment Slots**, **Skills**, **Turn Plan**, **Listed Actions**, **Held Effects**, **Recap**, **Last Narration**, **Character Identity**, **Character Stats**, **Character Diary**, **Character Stance**, **Scene**, **Intentions**, **Others Present** and **Item**. All but the first hold live data. The author can change the text around it, in the message or in the chip's Prepend and Append, and only the data is locked. A preset from before a Locked Chip existed gets the chip once, at the place where the app sent the same text.
+_Avoid_: fixed chip, system chip, built-in chip (the Persona Name and Entity Name placeholders)
 
 **Authored Run**:
 A stretch of a message that came from one of the six prompt-editor surfaces a player can type in — System Prompt, User Message, Recap, Now, Recall, Direction. Highlighted and named by the field that owns it.
@@ -713,19 +757,19 @@ A **World Option** type whose values each set a bundle of setup values in one cl
 _Avoid_: macro, template, start profile
 
 **Enabled** (entity):
-An **entity**'s gate: **Requirement Rows** that keep it in play while any row holds; with no rows it is always on. A **Condition** with no **owner** reads the entity itself. Off, the entity is hidden from the player and the AI and inert: its stats, regen, traits, scripts and routine pause and resume where they paused. Every gate is read in one pass against committed state, an off entity's own state frozen. The played **persona** is always on.
+An **entity**'s **Gate**: its **Requirements** keep it in play while any one holds; with none it is always on. A **Condition** with no **owner** reads the entity itself. Off, the entity is hidden from the player and the AI and inert: its stats, regen, traits, scripts and routine pause and resume where they paused. Every gate is read in one pass against committed state, an off entity's own state frozen. The played **persona** is always on.
 _Avoid_: active, visible, spawned, present (that is presence)
 
 **Enabled** (location):
-A location's gate: **Requirement Rows** that keep it in the world while any row holds; with no rows it is always on. A **Condition** with no **owner** reads the played **persona**. Off, the location is absent with its whole subtree, and connections through it break. The player's place and its subtree stay while they stand there. An on **entity** whose every place is off is **stranded**: in no scene and out of the AI's reach, its stats and scripts still running.
+A location's **Gate**: its **Requirements** keep it in the world while any one holds; with none it is always on. A **Condition** with no **owner** reads the played **persona**. Off, the location is absent with its whole subtree, and connections through it break. The player's place and its subtree stay while they stand there. An on **entity** whose every place is off is **stranded**: in no scene and out of the AI's reach, its stats and scripts still running.
 _Avoid_: closed, hidden, locked (that is the Lock gate)
 
 **Enabled** (stat):
-A stat's gate: **Requirement Rows** that keep it live while any row holds; with no rows it is always on. A **Condition** with no **owner** reads the stat's holder: the player for a world stat, the **entity** for an entity's own or linked stat, and the entity that holds a **Blueprint** for its stats. Off, the stat is hidden from the player and the AI and its regen and scripts pause, as an off stat is. Read per holder in the same one pass as the entity gates, against committed state; a stat Condition reads another stat by its value whatever that stat's own gate says. A stat **Link** may carry its own rows, which replace the Blueprint stat's for that entity. Stat availability has no other home.
+A stat's **Gate**: its **Requirements** keep it live while any one holds; with none it is always on. A **Condition** with no **owner** reads the stat's holder: the player for a world stat, the **entity** for an entity's own or linked stat, and the entity that holds a **Blueprint** for its stats. Off, the stat is hidden from the player and the AI and its regen and scripts pause, as an off stat is. Read per holder in the same one pass as the entity gates, against committed state; a stat Condition reads another stat by its value whatever that stat's own gate says. A stat **Link** may carry its own Requirements, which replace the Blueprint stat's for that entity. Stat availability has no other home.
 _Avoid_: available, active, Stat Availability, stat toggle, On by Default
 
 **Locked** (location):
-A location whose Lock gate fails, or one inside such a location. The Lock gate is **Requirement Rows** (`unlockedWhen`) that let the player travel in while any row holds; with no rows it never locks. A **Condition** with no **owner** reads the played **persona**. Locked, it stays on and visible to the player and the AI, but the travel gate refuses every player move into it: the List, the **Map**, the Move-to chip, the router's walk and the start pick. A **script**'s `location.move` ignores it. A player already inside moves freely within it. The player reads its Locked text, else the nearest lock's line with hidden Options left out.
+A location whose Lock gate fails, or one inside such a location. The Lock gate is a **Gate** (`unlockedWhen`): its **Requirements** let the player travel in while any one holds; with none it never locks. A **Condition** with no **owner** reads the played **persona**. Locked, it stays on and visible to the player and the AI, but the travel gate refuses every player move into it: the List, the **Map**, the Move-to chip, the router's walk and the start pick. A **script**'s `location.move` ignores it. A player already inside moves freely within it. The player reads its Locked text, else the nearest lock's line with hidden Options left out.
 _Avoid_: closed, disabled, off (that is Enabled)
 
 **Placeholder Set**:
@@ -733,7 +777,7 @@ The read side of a list of **Placeholders**, bound once to whichever list a text
 _Avoid_: placeholder list, defs, vocabulary (that is the editor's chip menu)
 
 **Placeholder Store**:
-The write side of the same list: the editing operations the placeholder widgets need, bound to whichever list is being edited.
+The two sides of the same list, bound to whichever list is being edited. The write side holds the editing calls the placeholder widgets need, and they stay stable. The read side gives one value for each read, so a widget redraws only when what it reads changes.
 _Avoid_: placeholder context, editor state
 
 **Acquired**:
@@ -780,6 +824,10 @@ _Avoid_: self (the running stat's own entry), persona (the played entity)
 One box of JavaScript with a **Timing**, kept on a stat, on a trait, on the world or on an **item**. Its home decides what `self` is and when the script is in force; the surface is otherwise the same. It reads the world and writes through `self`, other stats, **placeholders** and traits. A script that names `player` can tell or ask the player.
 _Avoid_: stat code, code box, formula (a returned number is one use), macro
 
+**Script Name**:
+A place where a **Script** names a part of the world: a map key such as `effects.Poisoned`, or text in a call, an assignment or a comparison, such as `location.name === "Cellar"`. One module says which kind of part it means. A name breaks when the part is renamed and the Script is not.
+_Avoid_: reference, identifier, symbol
+
 **Timing**:
 When a **Script** runs: **Before the AI**, **After the AI**, **During AI Output**, **At Game Start** or **When a Trait Switches**. An **item**'s scripts have five Timings of their own, the **item timings**. The Timing menu is the only way to move a script between timings. Inside one timing, scripts run one by one in the Scripts tab's order, and an optional `order` decides who runs first.
 _Avoid_: hook, phase, trigger (a Test Bench Instrument), event
@@ -789,12 +837,16 @@ The **Scripts** of one **Timing** run one after another, each over the state the
 _Avoid_: script stack, pipeline
 
 **Script Landing**:
-One **Timing**'s run from start to finish: the state its **Script Chain** reads is built from the playthrough, the chain runs, and its writes land in one order, nested switch and item runs included. One module with three modes: the live turn, the replay, and the runs between turns. The **Turn Landing** calls it. The **Test Bench** does not: its script check takes the chain's **Sandbox Snapshot** and walks the Scripts in its own loop.
+One **Timing**'s run from start to finish: the state its **Script Chain** reads is built from the playthrough, the chain runs, and its writes land in one order, nested switch and item runs included. Stats and traits land first. Then one settle lands the items, Effects and Body, with item and Effect calls in the order the Script made them and each Script's Body write ahead of its own calls. One module with three modes: the live turn, the replay, and the runs between turns. The **Turn Landing** calls it. The **Test Bench**'s Skills instrument calls it on a store of its own. Its script check does not: it takes the chain's **Sandbox Snapshot** and walks the Scripts in its own loop.
 _Avoid_: stat code run, script apply, finish step
 
 **Sandbox Snapshot**:
 A frozen read of one playthrough state that one **Script** runs against: the stats and which are on, the **Owners** and their stats, the traits in force, the **placeholders**, the dictionaries, the places, the discovered cast and the clock. Play takes one per Script, over what the Script before it left. Test Code and the **Test Bench** start from the authored world at turn one, so an editor run and a real turn read the same board. Taken once per Script, read by that Script alone.
 _Avoid_: sandbox context, run options, script world, code scene
+
+**Gate World**:
+The one set of values that every **Gate** a **Script** meets reads: the traits and which are on, the stats, the **Item Instances**, the **World Options**, the weather, the time of day, and the authored world behind them. The **Script Chain** lays each Script's writes on it before the next Script runs, so all Gates agree.
+_Avoid_: trait world (its type in code), gated world, gate input
 
 **Before the AI**:
 The **Timing** that runs at the start of a turn, before the prompt is built. Its writes are in that turn's prompt. No AI change, regen or clock time exists yet, so `previous` reads as the stat when the Timing began and `delta.ai` and `delta.regen` read zero.
@@ -825,23 +877,23 @@ The world trait, group or stat a **Link** points at, at the root or under **Blue
 _Avoid_: source (a listing's term), template, parent
 
 **Automatic**:
-A trait Mode. The trait is active exactly when its gate holds, and no one can switch it: not the player, not a **script**. With no **Requirement Rows** it is always active. A curse is an Automatic trait that requires the cursed **item**. Automatic traits count toward their group's **Pick Count**. The stored value stays `alwaysOn`.
+A trait Mode. The trait is active exactly when its gate holds, and no one can switch it: not the player, not a **script**. With no **Requirements** it is always active. A curse is an Automatic trait that requires the cursed **item**. Automatic traits count toward their group's **Pick Count**. The stored value stays `alwaysOn`.
 _Avoid_: Always On (the old name), forced, mandatory, locked (a Locked trait is one whose gate fails), permanent
 
-**Requirement**:
-The gate on a trait: a list of **Requirement Rows**. The trait is available when it has no rows, or when any one row holds. The editor field is **Requires**; the player reads the same rule as the lock line, such as "Requires: you have Knight and you don't have Paladin, or you have Mercenary."
-_Avoid_: prerequisite, lock (a Locked trait is one whose gate fails), rule (a rule is Test Bench's word)
+**Gate**:
+Any place that holds **Requirements**: a trait's, Skill's or **Routine**'s Requires, an entity's, stat's or location's Enabled, a location's Lock gate, an item's Equip Requirements, and the **Visibility rule** of an image or a **Variant**. A Gate is open while any one of its Requirements holds, or when it has none. A **Link**'s **Override** of a Gate is a Gate too. Our word only: the app shows each Gate's own name.
+_Avoid_: lock (a Locked trait is one whose Gate fails), host (that is the record a Gate is on), requirement (that is one alternative in a Gate)
 
-**Requirement Row**:
-One alternative in a **Requirement**. A row holds when every **Condition** in it holds ("and"). Rows join by "or". A row has at least one Condition; removing the last one removes the row. The editor reads each row as one sentence. The muted "and…" at the end of a sentence adds a Condition to that row, and the muted "or…" after the last row adds a row.
-_Avoid_: clause, branch, group (a group is a trait group)
+**Requirement**:
+One alternative in a **Gate**. It holds when every **Condition** in it holds ("and"). Requirements join by "or". A Requirement has at least one Condition; removing the last one removes the Requirement. The editor reads each as one sentence. The muted "and…" at the end of a sentence adds a Condition to that Requirement, and the muted "or…" after the last one adds a Requirement. The player reads a trait's Gate as the lock line, such as "Requires: you have Knight and you don't have Paladin, or you have Mercenary."
+_Avoid_: Requirement Row (the old name), clause, branch, group (a group is a trait group), prerequisite, rule (a rule is Test Bench's word)
 
 **Condition**:
-One check in a **Requirement Row**: a trait, any trait in a group, a **persona** the player plays as, a stat, or an **item**, with an optional **owner**, or the time of day, or the weather, or a **World Option**. A Condition can carry the Not flag, and then it holds while its target is off. Not is a flag on a Condition, not a separate item. On a Time, Weather or Opening Condition it inverts the set test.
-_Avoid_: exclusion, negation, rule, requirement (a Requirement is the whole gate)
+One check in a **Requirement**: a trait, any trait in a group, a **persona** the player plays as, a stat, or an **item**, with an optional **owner**, or the time of day, or the weather, or a **World Option**. A Condition can carry the Not flag, and then it holds while its target is off. Not is a flag on a Condition, not a separate item. On a Time, Weather or Opening Condition it inverts the set test.
+_Avoid_: exclusion, negation, rule, requirement (a Requirement is one or more Conditions)
 
 **Stat Condition**:
-A **Condition** that compares an **owner**'s stat to a number with one of six operators (`>`, `<`, `>=`, `<=`, `=`, `≠`). The number is raw, in the stat's units, or a percent of the stat's min-to-max span; the author picks per Condition. Traits and image **Visibility rules** share it. The game reads stats once per **turn commit**, after the stat pass, and a Condition on an inert or missing stat does not hold.
+A **Condition** that compares an **owner**'s stat to a number with one of six operators (`>`, `<`, `>=`, `<=`, `=`, `≠`). The number is raw, in the stat's units, or a percent of the stat's min-to-max span; the author picks per Condition. Traits and image **Visibility rules** share it. The game reads stats at the **turn commit**, after the stat pass, and again after a **Script** that moves a stat a Condition reads. A Condition on an inert or missing stat does not hold.
 _Avoid_: stat gate, stat requirement, threshold (a descriptor's word)
 
 **Item Condition**:
@@ -849,11 +901,11 @@ A **Condition** that holds while an **owner** has an **Item Instance** of an **i
 _Avoid_: item gate, inventory check
 
 **Time Condition**:
-A **Condition** that holds while the story clock's daypart is one of a set: night, dawn, morning, midday, afternoon, evening. Dayparts split the day by fraction, as the narration's do. With Not it holds in every other daypart. An empty set never holds, Not or not. It has no **owner**, and it never tests the day number or an hour. The game reads it once per **turn commit**, after the turn's time passes. Outside play it reads the opening hour, which is morning. Traits and image **Visibility rules** share it.
+A **Condition** that holds while the story clock's daypart is one of a set: night, dawn, morning, midday, afternoon, evening. Dayparts split the day by fraction, as the narration's do. With Not it holds in every other daypart. An empty set never holds, Not or not. It has no **owner**, and it never tests the day number or an hour. The game reads it at the **turn commit**, after the turn's time passes, and again after a **Script** that changes the time. Outside play it reads the opening hour, which is morning. Traits and image **Visibility rules** share it.
 _Avoid_: time gate, schedule, hour condition
 
 **Weather Condition**:
-A **Condition** that holds while the World Weather is one of a set of kinds, Clear included. With Not it holds under every other kind, over all kinds and not just the allowed ones. An empty set never holds, Not or not. It has no **owner**. It reads the World Weather, not the experienced weather, so a Sheltered player still holds it. The game reads it once per **turn commit**, after the Weather Pass, the nightfall rule and script sets. Outside play it reads Default Weather, or Clear when that is unset. The editor offers it only while Weather is on. Traits and image **Visibility rules** share it.
+A **Condition** that holds while the World Weather is one of a set of kinds, Clear included. With Not it holds under every other kind, over all kinds and not just the allowed ones. An empty set never holds, Not or not. It has no **owner**. It reads the World Weather, not the experienced weather, so a Sheltered player still holds it. The game reads it at the **turn commit**, after the Weather Pass, the nightfall rule and script sets, and again after a **Script** that sets the weather. Outside play it reads Default Weather, or Clear when that is unset. The editor offers it only while Weather is on. Traits and image **Visibility rules** share it.
 _Avoid_: weather gate, climate condition
 
 **Opening Condition**:
@@ -865,8 +917,8 @@ A **Condition** on a **World Option**. On a choice it holds while the Option hol
 _Avoid_: option gate, setting condition
 
 **Visibility rule**:
-**Requirement Rows** on one gallery image. In play the image shows while any row holds, and an image with no rows always shows. The primary is the first visible image in author order. Outside play slot 0 shows and rules are ignored. The summary reads "Shown while …". The trait side of the same rows is a **Requirement**.
-_Avoid_: image condition, image gate, hide rule (a rule only shows; Not covers hiding), image requirement
+The **Gate** on one gallery image. In play the image shows while any **Requirement** holds, and an image with none always shows. The primary is the first visible image in author order. Outside play slot 0 shows and rules are ignored. The summary reads "Shown while …".
+_Avoid_: image condition, hide rule (a rule only shows; Not covers hiding), image requirement
 
 **Hidden (trait)**:
 A trait Mode that is **Automatic** and never shown to the player. The AI reads it like any active trait. Only dev tools, the Prompt viewer and **Test Bench** show its name. Its Stat changes apply.

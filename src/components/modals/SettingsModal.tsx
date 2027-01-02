@@ -30,9 +30,7 @@ import { formatPause } from '@/lib/formatPause';
 import { settingsCopy, settingsButtons, settingsConfirms, settingsNotes } from '@/components/modals/settingsCopy';
 import { rowCopy } from '@/components/modals/settingsRowCopy';
 import TagField from '@/components/prompt/TagField';
-import { reasoningRuledOut, toolsSupported, defaultPromptReasoningSetting, resolveReasoningBudgetPct, nativeReasoningSuppressed, type PromptReasoningSetting } from '@/lib/reasoningEffort';
-import { MaxOutputControl, PromptReasoningField, type MaxOutputControlProps } from './PromptOptionFields';
-import { promptReasoningFieldProps, type PromptReasoningFieldProps } from './promptReasoningField';
+import { reasoningRuledOut, toolsSupported } from '@/lib/reasoningEffort';
 import { DisplaySettingsSection } from './DisplaySettingsSection';
 import { OutputSettingsSection } from './OutputSettingsSection';
 import type { SettingsSource } from './settingsSource';
@@ -45,7 +43,7 @@ import { usePresetPublish } from '@/components/modals/usePresetPublish';
 import { type SharedPreset } from '@/lib/promptPresetShare';
 import { APP_VERSION } from '@/lib/version';
 import { computePromptTabAvailability } from '@/lib/promptTabAvailability';
-import { hasOwnEndpoint } from '@/lib/promptEndpoints';
+import { optionsChanged, shownOptions } from '@/lib/promptOptionRows';
 import { PresetOverviewPanel } from './PresetOverviewPanel';
 import { useEndpointModelSuggestions } from './useEndpointModelSuggestions';
 import { usePromptCatalogSuggestions } from './usePromptCatalogSuggestions';
@@ -55,28 +53,25 @@ import type { MessageField, PromptJumpTarget } from '@/lib/promptJump';
 import { revealEditorChip, cancelEditorReveals } from '@/lib/editorFieldFocus';
 import type { AnatomyViewMode } from '@/components/game/RequestAnatomyView';
 import { RequestAnatomyPanel } from './RequestAnatomyPanel';
+import { replyFormatPreviewValue, skillsPreviewValue, userMessagePreviewValues } from '@/lib/anatomyPreview';
 import { Settings } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogTitleRow } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { PanelShell } from "@/components/PanelShell";
 import { useMorphFullscreen } from "@/lib/useMorphFullscreen";
-import { composePreviewValues, languagePreviewValue } from "@/lib/previewValuePool";
+import { composePreviewValues, languagePreviewValue, type LivePreview } from "@/lib/previewValuePool";
 import { layerValues, type TokenValues } from "@/lib/promptValues";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectSeparator, SelectGroup, SelectLabel } from "@/components/ui/select";
 import PromptField from '../prompt/PromptField';
-import { PROMPT_KIND_VARIABLES, PROMPT_KIND_USER_VARIABLES, NOW_LINE_VARIABLES, SUBJECT, type PromptVariable } from '@/lib/promptVariables';
-import { defaultPromptSampler } from '@/lib/promptSamplers';
+import { PROMPT_KIND_VARIABLES, PROMPT_KIND_USER_VARIABLES, NOW_LINE_VARIABLES, ACTION_LIST_MESSAGE_VARIABLES, EFFECTS_MESSAGE_VARIABLES, SKILLS_MESSAGE_VARIABLES, TURN_PLAN_MESSAGE_VARIABLES, REPLY_FORMAT_CHIP, SKILLS_CHIP, type PromptVariable } from '@/lib/promptVariables';
 import { numInput } from '@/lib/numInput';
 import { MAX_AUTOSAVE_SLOTS } from '@/lib/autosave';
 import { FieldError, Hint } from '@/components/ui/typography';
-import { SamplerControl, type SamplerControlProps } from './SamplerControl';
-import { EndpointRouteField } from './EndpointRouteField';
 import { EndpointReachabilityBadge } from './EndpointReachabilityBadge';
 import { imageReachabilityTarget } from '@/lib/imageGen/probe';
 import { TextEndpointEditor } from './TextEndpointEditor';
@@ -87,14 +82,16 @@ import { HOSTED_PRESET_STATES, type HostedPresetState } from '@/lib/hostedAi/ref
 import type { HostedState } from '@/lib/hostedAi/hostedState';
 import { showExhaustedNotice, showWarningNotice } from './hostedNotices';
 
-import { ReadOnlyNotice } from '@/components/prompt/ReadOnlyNotice';
+import { MissingReplyFormatNotice, MissingSkillsNotice } from '@/components/prompt/MissingChipNotice';
 import { PromptCompareDialog } from '@/components/prompt/PromptCompareDialog';
 import { DevChipOptions } from '@/components/prompt/DevChipOptions';
+import { PromptOptionsPanel } from './PromptOptionsPanel';
+import { usePresetLock } from './usePresetLock';
+import { usePromptOptionRows } from './usePromptOptionRows';
+import { PromptOptionsReset } from '@/components/prompt/PromptOptionsReset';
 import { PromptResetCompare } from '@/components/prompt/PromptResetCompare';
 import { promptVocabulary } from '@/lib/chipVocabulary';
-import { ATTACHMENT_PROMPTS, includesAttachments } from '@/lib/promptAttachments';
-import { useImageAttachments } from '@/lib/useImageAttachments';
-import { isMaxOutputKind, shippedMaxOutput } from '@/lib/promptMaxOutput';
+import { lacksShippedChip, promptIsOff } from '@/lib/missingChip';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
@@ -108,9 +105,9 @@ import { workflowOwnModels } from '@/lib/imageGen/comfyui';
 import { DEFAULT_IMAGE_FILE_NAME } from '@/lib/imageGen/fileName';
 import { PresetHeader } from '@/components/presetHeader/PresetHeader';
 import { presetHeaderActions } from '@/lib/presetHeaderActions';
-import { OPENING_SCENE_CUE, PROMPT_TEXT_DEFAULTS } from '../game/GamePrompts';
+import { PROMPT_TEXT_DEFAULTS } from '../game/GamePrompts';
 import { buildStyledValues } from '@/lib/sectionStyle';
-import { statTextFor } from '@/lib/statTextPrompts';
+import { useAnatomyHubInputs } from './useAnatomyHubInputs';
 import { isDesktop } from '@/lib/imageGen/desktop';
 import { fetchComfyMeta, DEFAULT_COMFY_WORKFLOW, type ComfyMeta } from '@/lib/imageGen/comfyui';
 import { fetchInvokeMeta, invokeConnectionMessage, encodersFor, vaesFor, PREFIXED_BASES, type InvokeMeta } from '@/lib/imageGen/invokeai';
@@ -119,7 +116,8 @@ import { DEFAULT_ENDPOINT_BY_PROVIDER, resolveImageEndpoint } from '@/lib/imageG
 import { TokenAutocomplete } from '@/components/TokenAutocomplete';
 import ImageSetupGuide from './ImageSetupGuide';
 import ComfyWorkflowGuide from './ComfyWorkflowGuide';
-import { DEFAULT_TAG_PROMPT, SUBJECT_GUIDANCE } from '@/lib/imagePrompt';
+import { SUBJECT_GUIDANCE } from '@/lib/imagePrompt';
+import { ImageTagPromptEditors } from '@/components/ImageTagPrompt';
 import { resetTutorials, useSeenTutorialCount, useTutorial } from '@/lib/tutorials';
 
 /** One editable prompt template: its text, its shipped default, its setter and its chip palette. */
@@ -140,6 +138,24 @@ type EditablePrompt = { value: string; def: string; set: (s: string) => void; va
 const NO_VARIABLES: PromptVariable[] = [];
 const NO_VARIABLES_VOCABULARY = promptVocabulary(NO_VARIABLES);
 const NOW_LINE_VOCABULARY = promptVocabulary(NOW_LINE_VARIABLES);
+const ACTION_LIST_MESSAGE_VOCABULARY = promptVocabulary(ACTION_LIST_MESSAGE_VARIABLES);
+const EFFECTS_MESSAGE_VOCABULARY = promptVocabulary(EFFECTS_MESSAGE_VARIABLES);
+const SKILLS_MESSAGE_VOCABULARY = promptVocabulary(SKILLS_MESSAGE_VARIABLES);
+const TURN_PLAN_MESSAGE_VOCABULARY = promptVocabulary(TURN_PLAN_MESSAGE_VARIABLES);
+
+/** One field of Narration's Messages view. */
+interface MessageFieldRow {
+  key: MessageField;
+  label: string;
+  description: string;
+  sentWhen: string;
+  info: string;
+  value: string;
+  set: (value: string) => void;
+  def: string;
+  variables?: PromptVariable[];
+  vocabulary: typeof NO_VARIABLES_VOCABULARY;
+}
 const NARRATION_VOCABULARY = promptVocabulary(PROMPT_KIND_VARIABLES.narration);
 
 /** What the Model trigger shows for a NovelAI preset with no model set — the id the provider falls back to. */
@@ -154,97 +170,13 @@ const UNCATEGORIZED_BOARD = '__uncategorized__';
 const firstPromptTab: PromptTab = 'narration';
 
 
-/** Per-prompt control: how many recent turns this prompt receives verbatim (the rest are summarized). */
-function VerbatimTurnsField({ id, value, onChange, disabled }: { id: string; value: number; onChange: (n: number) => void; disabled?: boolean }) {
-  const c = settingsCopy().verbatimTurns;
-  return (
-    <div className="flex items-center gap-2 flex-shrink-0">
-      <label htmlFor={id} className="text-label">{c.label}</label>
-      <Input
-        id={id}
-        type="number"
-        min={0}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(Math.max(0, Math.floor(Number(e.target.value)) || 0))}
-        className="w-20"
-      />
-      <Hint as="span" className="hidden sm:inline">{c.description}</Hint>
-      <HintInfo>{c.info}</HintInfo>
-    </div>
-  );
-}
-
-/** A prompt's Include Attachments row. On sends the turn's attached images with this prompt's request. */
-interface AttachmentsControlProps {
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (include: boolean) => void;
-}
-function AttachmentsControl({ checked, disabled, onChange }: AttachmentsControlProps) {
-  return (
-    <div className="flex items-center gap-2">
-      <Checkbox id="promptAttachments" checked={checked} disabled={disabled} onCheckedChange={(c) => onChange(c === true)} />
-      <label htmlFor="promptAttachments" className="text-label">{settingsCopy().promptAttachments.label}</label>
-      <Hint as="span" className="hidden sm:inline">{settingsCopy().promptAttachments.description}</Hint>
-    </div>
-  );
-}
-
-/** The per-prompt Options sub-tab: the verbatim-turns control (only when digests are on and the prompt uses
- *  them), the per-prompt Native Reasoning override (the effort level on external endpoints, or the token budget
- *  on the local engine), plus one override row per tunable sampler.
- *  `disabled` locks every control when the active prompt preset is built-in (Default/Simple). */
-function PromptOptionsPanel({ endpoint, attachments, maxOutput, verbatim, reasoning, samplers, disabled, readOnlyReason, onRequestEdit }: {
-  /** Read-only under a built-in prompt preset, like the rest of the panel. */
-  /** Null on a prompt that sends where another prompt sends. */
-  endpoint: React.ComponentProps<typeof EndpointRouteField> | null;
-  /** Absent while Image Attachments is off. */
-  attachments: Omit<AttachmentsControlProps, 'disabled'> | null;
-  /** Absent on a prompt without a Max Output row. */
-  maxOutput: Omit<MaxOutputControlProps, 'disabled'> | null;
-  verbatim: { value: number; set: (n: number) => void } | null;
-  reasoning: Omit<PromptReasoningFieldProps, 'disabled'> | null;
-  samplers: SamplerControlProps[];
-  disabled: boolean;
-  /** What is read-only, named in the notice. Absent on an editable preset. */
-  readOnlyReason?: string;
-  onRequestEdit?: () => void;
-}) {
-  return (
-    <>
-      {/* Same notice the editor carries: every control below is inert under a built-in, and a panel of dead
-          checkboxes and sliders reads as broken rather than protected unless it says why. Outside the padded
-          box so it lands at the same height as the editor's — inside, the panel's own top padding nudged it
-          down and it visibly shifted when moving between a prompt's sub-tabs. */}
-      {disabled && readOnlyReason && (
-        <ReadOnlyNotice reason={readOnlyReason} onRequestEdit={onRequestEdit} />
-      )}
-      {/* Flush with the editor beside it. The slider thumb's clearance is on the slider rows themselves, so
-          it no longer narrows the whole panel; the scroll frame supplies the right-hand gutter. */}
-      <div className="space-y-5 py-3">
-        {endpoint && (
-          <div {...targetAttribute('settingsPromptSurfaces.options', 'prompt-endpoint')}>
-            <EndpointRouteField {...endpoint} disabled={disabled} />
-          </div>
-        )}
-        {attachments && <AttachmentsControl {...attachments} disabled={disabled} />}
-        {maxOutput && <MaxOutputControl {...maxOutput} disabled={disabled} />}
-        {verbatim && <VerbatimTurnsField id="promptVerbatim" value={verbatim.value} onChange={verbatim.set} disabled={disabled} />}
-        {reasoning && <PromptReasoningField {...reasoning} disabled={disabled} />}
-        {samplers.map((s) => <SamplerControl key={s.id} {...s} disabled={disabled} />)}
-      </div>
-    </>
-  );
-}
-
 /** The mode select is the target of the tab it sits over; the other tabs use Data's. */
 const MODE_SELECT_TARGETS: Record<string, TargetAttribute> & { data: TargetAttribute } = {
   output: targetAttribute('settings.output', 'settings-mode'),
   data: targetAttribute('settings.data', 'settings-mode'),
 };
 
-export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreviewValues, readPreviewValues, subscribePreviewValues, toolWorld, initialTab, initialEndpointTab, initialPromptTab, initialPromptSurface, initialPromptField, initialTarget, requestKey: landingKey, onWorldsRestored, onStartAuthoringTour, onOpenBackup, forcedMode }: {
+export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreviewValues, readPreview, subscribePreview, toolWorld, initialTab, initialEndpointTab, initialPromptTab, initialPromptSurface, initialPromptField, initialTarget, requestKey: landingKey, onWorldsRestored, onStartAuthoringTour, onOpenBackup, forcedMode }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   /** Called after Restore Default Worlds re-seeds, so a world list on screen can refresh. */
@@ -255,10 +187,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   onOpenBackup?: (start: BackupStart) => void;
   /** Live variable values for the prompt-editor Preview tab. Supplied only in game; absent, it shows samples. */
   previewValues?: TokenValues;
-  /** Builds the live values when asked; read and followed while the Prompts tab shows. Wins over `previewValues`. */
-  readPreviewValues?: () => TokenValues;
-  /** Calls the listener when `readPreviewValues` may build something new. */
-  subscribePreviewValues?: (listener: () => void) => () => void;
+  /** Builds the live values and turn when asked; read and followed while the Prompts tab shows. Wins over `previewValues`. */
+  readPreview?: () => LivePreview;
+  /** Calls the listener when `readPreview` may build something new. */
+  subscribePreview?: (listener: () => void) => () => void;
   /** The open world as a Tool Snapshot, for Try It. Supplied only in game; absent, Try It uses the sample world. */
   toolWorld?: () => ToolSnapshot;
   /** DEV dev-router: open on this top-level tab instead of the default (see `devRouter.ts`). */
@@ -391,15 +323,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     if (import.meta.env.DEV && initialTab === 'data' && initialPromptTab) landTarget(routeText('settings.data', initialPromptTab));
   }, [initialTab, initialPromptTab, requestKey, landTarget]);
   const settings = useSettings();
-  const imageAttachmentsOn = useImageAttachments();
   const {
     language,
     endpointUrl,
     maxTokens,
-    builtinTextEndpointPresets,
-    textEndpointPresets,
-    activeTextEndpointPresetName,
-    activeTextEndpointPresetId,
     systemPrompt,
     setSystemPrompt,
     choicesPrompt,
@@ -411,7 +338,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     choicesEnabled,
     statUpdatesEnabled,
     locationChangeEnabled,
-    locationAutoApply,
+
     entityMovement,
     narrationVerbatimTurns,
     setNarrationVerbatimTurns,
@@ -429,30 +356,29 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     limitActiveCharacters,
     activeCharacterLimit,
     reasoningCapability,
-    nativeReasoning,
-    promptReasoningSettings,
-    setPromptReasoning,
-    promptReasoningBudget,
-    setPromptReasoningBudget,
-    promptAttachments,
-    setPromptAttachments,
-    promptMaxOutput,
-    setPromptMaxOutputCustom,
-    setPromptMaxOutputValue,
+    resetPromptOptions,
     thinkingPrompt,
     setThinkingPrompt,
+    thinkingUserPrompt,
+    setThinkingUserPrompt,
     summaryPrompt,
     setSummaryPrompt,
     diaryPrompt,
     setDiaryPrompt,
+    diaryUserPrompt,
+    setDiaryUserPrompt,
     directorPrompt,
     setDirectorPrompt,
     directorUserPrompt,
     setDirectorUserPrompt,
     characterPrompt,
     setCharacterPrompt,
+    characterUserPrompt,
+    setCharacterUserPrompt,
     storyboardPrompt,
     setStoryboardPrompt,
+    storyboardUserPrompt,
+    setStoryboardUserPrompt,
     narrationUserPrompt,
     setNarrationUserPrompt,
     recapUserPrompt,
@@ -465,6 +391,12 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     setActionListPrompt,
     effectsPrompt,
     setEffectsPrompt,
+    skillsMessagePrompt,
+    setSkillsMessagePrompt,
+    inlinePlanPrompt,
+    setInlinePlanPrompt,
+    turnPlanPrompt,
+    setTurnPlanPrompt,
     choicesUserPrompt,
     setChoicesUserPrompt,
     statUpdatesUserPrompt,
@@ -518,6 +450,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     setSkillUsesPrompt,
     skillUsesUserPrompt,
     setSkillUsesUserPrompt,
+    itemDescriptionPrompt,
+    setItemDescriptionPrompt,
+    itemDescriptionUserPrompt,
+    setItemDescriptionUserPrompt,
     itemPickPrompt,
     setItemPickPrompt,
     itemPickUserPrompt,
@@ -527,7 +463,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     builtinPresets,
     activePresetId,
     activeSectionStyle,
-    statTextPrompts,
+
     presetPinnedToWorld,
     activePresetIsBuiltIn,
     selectPreset,
@@ -547,7 +483,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     importPreset,
     memoryDigests,
     sceneRecall,
-    timeContext,
+
     aiClock,
     toolsEnabled,
     autosaveEnabled,
@@ -564,13 +500,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     setDailySendEnabled,
     characterDiaries,
     describeCharacters,
-    genTemperature,
-    genRepetitionPenalty,
-    promptSamplers,
-    setPromptSamplerCustom,
-    setPromptSamplerValue,
-    promptEndpoints,
-    setPromptEndpoint,
     resolveEndpointForKind,
     paragraphLimit,
     markdownOutput,
@@ -624,8 +553,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     renameImageEndpointPreset,
     deleteImageEndpointPreset,
     resetImageEndpointPreset,
-    imageTagPrompt,
-    setImageTagPrompt,
   } = settings;
   // Autosaves Kept as it stood when Settings opened: lowering it below that warns until Settings closes.
   const [autosaveSlotsAtOpen, setAutosaveSlotsAtOpen] = useState(autosaveSlots);
@@ -645,19 +572,17 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   const ADD_PRESET_SENTINEL = '__add_preset__';
   const [exportShared, setExportShared] = useState<SharedPreset | null>(null);
   const [importOpen, setImportOpen] = useState(false);
-  const activePresetName = [...builtinPresets, ...promptPresets].find((p) => p.id === activePresetId)?.name ?? '';
+  const { presetName: activePresetName, readOnlyReason, duplicate: duplicateActivePreset } = usePresetLock();
   const handlePresetSelect = (v: string) => {
     if (v === ADD_PRESET_SENTINEL) setPresetDialog({ mode: 'add' });
     else selectPreset(v);
   };
-  // `addPreset` clones the active values and selects the result, so a copy needs no dialog.
-  const duplicatePreset = () => addPreset(t(($) => $.settings.settingsModal.presetCopyName, { name: activePresetName }));
   const presetPublish = usePresetPublish(() => {
     setOverviewOpen(true);
     setFocusModels((n) => n + 1);
   });
   const presetActions = presetHeaderActions(activePresetIsBuiltIn, {
-    duplicate: duplicatePreset,
+    duplicate: duplicateActivePreset,
     rename: () => setPresetDialog({ mode: 'rename' }),
     import: () => setImportOpen(true),
     export: () => setExportShared(exportActivePreset(APP_VERSION)),
@@ -675,8 +600,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     if (presetDialog?.mode === 'add') addPreset(name);
     else if (presetDialog?.mode === 'rename') renamePreset(activePresetId, name);
   };
-  // Short enough for one line on mobile; the notice puts the whole sentence on hover.
-  const readOnlyReason = activePresetIsBuiltIn ? t(($) => $.settings.settingsModal.presetReadOnly, { name: activePresetName }) : undefined;
 
   // Endpoints → Image preset name dialog (mirrors the prompt preset one; all presets editable).
   const [imagePresetDialog, setImagePresetDialog] = useState<{ mode: 'add' | 'rename' } | null>(null);
@@ -767,8 +690,9 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   // so the stand-in content is never mistaken for the player's own world.
   // Guidance follows the player's own settings and is real either way; only the world-state tokens are
   // stand-ins, which is what the badge speaks to.
-  const livePreviewValues = useLivePreviewValues(readPreviewValues, subscribePreviewValues, isOpen && activeTab === 'prompts');
-  const previewValues = livePreviewValues ?? heldPreviewValues;
+  const livePreview = useLivePreviewValues(readPreview, subscribePreview, isOpen && activeTab === 'prompts');
+  const previewValues = livePreview?.values ?? heldPreviewValues;
+  const previewTurn = livePreview?.turn;
   const usingSampleValues = !previewValues;
   // Both preview surfaces describe narration, so use the exact cap its request resolves to.
   const narrationPreviewMaxTokens = resolveEndpointForKind('narration').maxTokens;
@@ -777,8 +701,9 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     () => composePreviewValues(
       { paragraphLimit, maxTokens: narrationPreviewMaxTokens, markdownOutput, sectionStyle: activeSectionStyle, limitActiveCharacters, activeCharacterLimit, language },
       previewValues,
+      previewTurn,
     ),
-    [paragraphLimit, narrationPreviewMaxTokens, markdownOutput, activeSectionStyle, limitActiveCharacters, activeCharacterLimit, language, previewValues],
+    [paragraphLimit, narrationPreviewMaxTokens, markdownOutput, activeSectionStyle, limitActiveCharacters, activeCharacterLimit, language, previewValues, previewTurn],
   );
   // The choices prompt's language chip names itself in the directive, so its preview says "choices" where
   // the pool's default says "narration".
@@ -828,6 +753,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     discover: { label: PROMPT_LABELS.discover, value: discoverEntityPrompt, def: styledDefaults.discoverEntityPrompt, set: setDiscoverEntityPrompt, variables: PROMPT_KIND_VARIABLES.discover },
     itempick: { label: PROMPT_LABELS.itempick, value: itemPickPrompt, def: styledDefaults.itemPickPrompt, set: setItemPickPrompt, variables: PROMPT_KIND_VARIABLES.itempick },
     inventory: { label: PROMPT_LABELS.inventory, value: inventoryPrompt, def: styledDefaults.inventoryPrompt, set: setInventoryPrompt, variables: PROMPT_KIND_VARIABLES.inventory },
+    itemdescription: { label: PROMPT_LABELS.itemdescription, value: itemDescriptionPrompt, def: styledDefaults.itemDescriptionPrompt, set: setItemDescriptionPrompt, variables: PROMPT_KIND_VARIABLES.itemdescription },
     skilluses: { label: PROMPT_LABELS.skilluses, value: skillUsesPrompt, def: styledDefaults.skillUsesPrompt, set: setSkillUsesPrompt, variables: PROMPT_KIND_VARIABLES.skilluses },
     storyboard: { label: PROMPT_LABELS.storyboard, value: storyboardPrompt, def: styledDefaults.storyboardPrompt, set: setStoryboardPrompt, variables: PROMPT_KIND_VARIABLES.storyboard },
   };
@@ -913,9 +839,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   // The rail's groups, with prompts whose feature is off already removed.
   const railGroups = visibleGroups(promptAvailable);
   const userPrompts: Record<string, EditablePrompt> = {
-    // Narration's user template applies only with thinking off (GameViewer guard); hide the editor
-    // in other modes so a change there can't silently do nothing.
-    ...(thinkingMode === 'off' ? { narration: { value: narrationUserPrompt, set: setNarrationUserPrompt, def: styledDefaults.narrationUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.narration ?? NO_VARIABLES } } : {}),
+    narration: { value: narrationUserPrompt, set: setNarrationUserPrompt, def: styledDefaults.narrationUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.narration ?? NO_VARIABLES },
     choices: { value: choicesUserPrompt, set: setChoicesUserPrompt, def: styledDefaults.choicesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.choices ?? NO_VARIABLES },
     statpick: { value: statPickUserPrompt, set: setStatPickUserPrompt, def: styledDefaults.statPickUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.statpick ?? NO_VARIABLES },
     statupdates: { value: statUpdatesUserPrompt, set: setStatUpdatesUserPrompt, def: styledDefaults.statUpdatesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.statupdates ?? NO_VARIABLES },
@@ -928,10 +852,15 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
     timeopening: { value: openingTimeUserPrompt, set: setOpeningTimeUserPrompt, def: styledDefaults.openingTimeUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.timeopening ?? NO_VARIABLES },
     weather: { value: weatherUserPrompt, set: setWeatherUserPrompt, def: styledDefaults.weatherUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.weather ?? NO_VARIABLES },
     director: { value: directorUserPrompt, set: setDirectorUserPrompt, def: styledDefaults.directorUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.director ?? NO_VARIABLES },
+    thinking: { value: thinkingUserPrompt, set: setThinkingUserPrompt, def: styledDefaults.thinkingUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.thinking ?? NO_VARIABLES },
+    character: { value: characterUserPrompt, set: setCharacterUserPrompt, def: styledDefaults.characterUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.character ?? NO_VARIABLES },
+    storyboard: { value: storyboardUserPrompt, set: setStoryboardUserPrompt, def: styledDefaults.storyboardUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.storyboard ?? NO_VARIABLES },
+    diary: { value: diaryUserPrompt, set: setDiaryUserPrompt, def: styledDefaults.diaryUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.diary ?? NO_VARIABLES },
     scenetags: { value: sceneTagsUserPrompt, set: setSceneTagsUserPrompt, def: styledDefaults.sceneTagsUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.scenetags ?? NO_VARIABLES },
     discover: { value: discoverEntityUserPrompt, set: setDiscoverEntityUserPrompt, def: styledDefaults.discoverEntityUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.discover ?? NO_VARIABLES },
     itempick: { value: itemPickUserPrompt, set: setItemPickUserPrompt, def: styledDefaults.itemPickUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.itempick ?? NO_VARIABLES },
     inventory: { value: inventoryUserPrompt, set: setInventoryUserPrompt, def: styledDefaults.inventoryUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.inventory ?? NO_VARIABLES },
+    itemdescription: { value: itemDescriptionUserPrompt, set: setItemDescriptionUserPrompt, def: styledDefaults.itemDescriptionUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.itemdescription ?? NO_VARIABLES },
     skilluses: { value: skillUsesUserPrompt, set: setSkillUsesUserPrompt, def: styledDefaults.skillUsesUserPrompt, variables: PROMPT_KIND_USER_VARIABLES.skilluses ?? NO_VARIABLES },
   };
   const activeUserPrompt = userPrompts[activePromptTab];
@@ -943,42 +872,54 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   const nowAvailable = recapAvailable;
   // The recall line rides only while Scene Recall is on — same hide-with-the-feature rule as the recap.
   const recallAvailable = activePromptTab === 'narration' && memoryDigests && sceneRecall;
-  // The direction rider and the Since Last Turn lines ride only with thinking off (same guard as the User template).
-  const thinkingOffMessages = activePromptTab === 'narration' && thinkingMode === 'off';
-  // The Messages view stacks whichever of the conditional narration lines are live.
-  const messagesAvailable = recapAvailable || nowAvailable || recallAvailable || thinkingOffMessages;
+  const messagesAvailable = activePromptTab === 'narration';
   const showingMessages = promptView === 'messages' && messagesAvailable;
-  // The stacked fields the Messages view renders — one per live line, each with its own reset.
-  const messageFields = [
+  // The stacked fields the Messages view renders, each with its own reset.
+  const messageFields: MessageFieldRow[] = [
     ...(recapAvailable ? [{
-      key: 'recap', ...settingsCopy().recapMessage,
+      key: 'recap' as const, ...settingsCopy().recapMessage,
       value: recapUserPrompt, set: setRecapUserPrompt, def: styledDefaults.recapUserPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     }] : []),
     ...(nowAvailable ? [{
-      key: 'now', ...settingsCopy().nowMessage,
+      key: 'now' as const, ...settingsCopy().nowMessage,
       value: nowLinePrompt, set: setNowLinePrompt, def: styledDefaults.nowLinePrompt,
       variables: NOW_LINE_VARIABLES, vocabulary: NOW_LINE_VOCABULARY,
     }] : []),
     ...(recallAvailable ? [{
-      key: 'recall', ...settingsCopy().recallMessage,
+      key: 'recall' as const, ...settingsCopy().recallMessage,
       value: rehydrateUserPrompt, set: setRehydrateUserPrompt, def: styledDefaults.rehydrateUserPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     }] : []),
-    ...(thinkingOffMessages ? [{
+    {
       key: 'direction', ...settingsCopy().directionMessage,
       value: oocDirectivePrompt, set: setOocDirectivePrompt, def: styledDefaults.oocDirectivePrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
-    }] : []),
-    ...(thinkingOffMessages ? [{
+    },
+    {
       key: 'action-list', ...settingsCopy().actionListMessage,
       value: actionListPrompt, set: setActionListPrompt, def: styledDefaults.actionListPrompt,
-      variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
-    }] : []),
-    ...(thinkingOffMessages ? [{
+      variables: ACTION_LIST_MESSAGE_VARIABLES, vocabulary: ACTION_LIST_MESSAGE_VOCABULARY,
+    },
+    {
       key: 'effects', ...settingsCopy().effectsMessage,
       value: effectsPrompt, set: setEffectsPrompt, def: styledDefaults.effectsPrompt,
+      variables: EFFECTS_MESSAGE_VARIABLES, vocabulary: EFFECTS_MESSAGE_VOCABULARY,
+    },
+    {
+      key: 'skills', ...settingsCopy().skillsMessage,
+      value: skillsMessagePrompt, set: setSkillsMessagePrompt, def: styledDefaults.skillsMessagePrompt,
+      variables: SKILLS_MESSAGE_VARIABLES, vocabulary: SKILLS_MESSAGE_VOCABULARY,
+    },
+    ...(thinkingMode === 'inline' ? [{
+      key: 'inline-plan' as const, ...settingsCopy().inlinePlanMessage,
+      value: inlinePlanPrompt, set: setInlinePlanPrompt, def: styledDefaults.inlinePlanPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
+    }] : []),
+    ...(thinkingMode === 'precall' || thinkingMode === 'staged' ? [{
+      key: 'turn-plan' as const, ...settingsCopy().turnPlanMessage,
+      value: turnPlanPrompt, set: setTurnPlanPrompt, def: styledDefaults.turnPlanPrompt,
+      variables: TURN_PLAN_MESSAGE_VARIABLES, vocabulary: TURN_PLAN_MESSAGE_VOCABULARY,
     }] : []),
   ];
   // A chip jump lands on the editor holding it; the reveal waits out that editor's mount on its own.
@@ -990,81 +931,16 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   // Its own effect: the jump effect re-runs as soon as it clears `jumpChip`, which would cancel the reveal.
   useEffect(() => cancelEditorReveals, []);
 
-  // The generation settings the Anatomy hub draws under. Memoized alongside its prompts and its value pool
-  // so all three inputs are stable: a hub re-runs a turn's worth of assembly, and a fresh object on any of
-  // them would redo that for every unrelated state change in the modal.
-  const hubSettings = useMemo(() => ({
-    thinkingMode, sectionStyle: activeSectionStyle, markdownOutput, paragraphLimit,
-    language, maxTokens: narrationPreviewMaxTokens, memoryDigests, sceneRecall, timeContext,
-    locationAutoApply,
-  }), [
-    thinkingMode, activeSectionStyle, markdownOutput, paragraphLimit, language, narrationPreviewMaxTokens,
-    memoryDigests, sceneRecall, timeContext, locationAutoApply,
-  ]);
-
-  // Every prompt the Anatomy hub renders a request from, as authored.
-  const hubPrompts = useMemo(() => ({
-    system: systemPrompt,
-    recap: recapUserPrompt,
-    now: nowLinePrompt,
-    recall: rehydrateUserPrompt,
-    turn: {
-      locationChange: locationChangePromptText || '',
-      locationChangeUser: locationChangeUserPrompt,
-      moveCheck: moveCheckPrompt,
-      moveCheckUser: moveCheckUserPrompt,
-      narratedMove: narratedMovePrompt,
-      narratedMoveUser: narratedMoveUserPrompt,
-      entityLocation: entityLocationPrompt,
-      entityLocationUser: entityLocationUserPrompt,
-      thinking: thinkingPrompt,
-      director: directorPrompt,
-      directorUser: directorUserPrompt,
-      character: characterPrompt,
-      storyboard: storyboardPrompt,
-      narrationUser: narrationUserPrompt,
-      oocDirective: oocDirectivePrompt,
-      actionList: actionListPrompt,
-      effects: effectsPrompt,
-      // The hub draws a mid-story turn, so the opening cue is along for the shape only.
-      openingCue: OPENING_SCENE_CUE,
-      discoverEntity: discoverEntityPrompt,
-      discoverEntityUser: discoverEntityUserPrompt,
-      choices: choicesPrompt,
-      choicesUser: choicesUserPrompt,
-      statPick: statPickPrompt,
-      statPickUser: statPickUserPrompt,
-      statUpdates: statUpdatesPrompt,
-      statUpdatesUser: statUpdatesUserPrompt,
-      statText: statTextFor(statTextPrompts, { worldPrompt: false }),
-      summary: summaryPrompt,
-      summaryUser: summaryUserPrompt,
-      timePassed: timePassedPrompt,
-      timePassedUser: timePassedUserPrompt,
-      openingTime: openingTimePrompt,
-      openingTimeUser: openingTimeUserPrompt,
-      weather: weatherPrompt,
-      weatherUser: weatherUserPrompt,
-      diary: diaryPrompt,
-      sceneTags: sceneTagsPrompt,
-      sceneTagsUser: sceneTagsUserPrompt,
-      inventory: inventoryPrompt,
-      inventoryUser: inventoryUserPrompt,
-      skillUses: skillUsesPrompt,
-      skillUsesUser: skillUsesUserPrompt,
-      itemPick: itemPickPrompt,
-      itemPickUser: itemPickUserPrompt,
-    },
-  }), [
-    systemPrompt, recapUserPrompt, nowLinePrompt, rehydrateUserPrompt,
-    locationChangePromptText, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, thinkingPrompt, directorPrompt, directorUserPrompt,
-    characterPrompt, storyboardPrompt, narrationUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt,
-    choicesPrompt, choicesUserPrompt, statPickPrompt, statPickUserPrompt, statUpdatesPrompt, statUpdatesUserPrompt, statTextPrompts,
-    summaryPrompt, summaryUserPrompt, timePassedPrompt, timePassedUserPrompt,
-    openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, diaryPrompt, sceneTagsPrompt, sceneTagsUserPrompt,
-    discoverEntityPrompt, discoverEntityUserPrompt, inventoryPrompt, inventoryUserPrompt, itemPickPrompt, itemPickUserPrompt,
-    skillUsesPrompt, skillUsesUserPrompt,
-  ]);
+  const { hubPrompts, hubSettings } = useAnatomyHubInputs();
+  // These chips read differently per prompt, so the open editor layers its own values over the pool.
+  const editorPreviewValues = useMemo(
+    () => layerValues(effectivePreviewValues, {
+      ...replyFormatPreviewValue(activePromptTab, showingUser ? 'user' : 'system', hubPrompts, hubSettings, previewTurn),
+      ...skillsPreviewValue(activePromptTab, previewTurn),
+      ...userMessagePreviewValues(activePromptTab, showingUser ? 'user' : 'system', hubPrompts, effectivePreviewValues, hubSettings, previewTurn),
+    }),
+    [effectivePreviewValues, activePromptTab, showingUser, hubPrompts, hubSettings, previewTurn],
+  );
 
   // Which editors the open prompt actually has — the rail lists exactly these under it.
   const surfaceShown: Record<PromptSurface, boolean> = { system: true, user: !!activeUserPrompt, messages: messagesAvailable, options: true };
@@ -1078,6 +954,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   const footerPrompt = showingUser && activeUserPrompt
     ? { name: t(($) => $.settings.settingsModal.messageName, { label: selectedPrompt.label }), ...activeUserPrompt }
     : { name: t(($) => $.settings.settingsModal.promptName, { label: selectedPrompt.label }), ...selectedPrompt };
+  // A prompt that is off sends nothing, so nothing is missing from it.
+  const lacksChip = (chip: string) => lacksShippedChip(footerPrompt.value, footerPrompt.def, chip)
+    && !promptIsOff(activePromptTab, (tab) => editablePrompts[tab].value);
+  const replyFormatNotice = lacksChip(REPLY_FORMAT_CHIP) && <MissingReplyFormatNotice shipped={footerPrompt.def} />;
+  const skillsNotice = activePromptTab === 'skilluses' && lacksChip(SKILLS_CHIP) && <MissingSkillsNotice shipped={footerPrompt.def} />;
   const footerVocabulary = useMemo(() => promptVocabulary(footerPrompt.variables), [footerPrompt.variables]);
 
   // Verbatim-turns control for the active prompt, shown once in the footer (like Reset).
@@ -1092,20 +973,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   const activeVerbatimEntry = promptVerbatim[activePromptTab];
   const verbatimApplicable = memoryDigests && !!activeVerbatimEntry;
 
-  // Per-prompt samplers for the active tab. Off shows the kind's default (read-only); on shows the stored
-  // custom value (seeded to the default on first enable). A default of `undefined` means the prompt omits the
-  // sampler (a non-pinned prompt on a custom endpoint) — the panel names its endpoint state.
   const activeKind = isPromptTab(activePromptTab) ? PROMPT_TAB_REQUESTS[activePromptTab] : PROMPT_TAB_REQUESTS[firstPromptTab];
-  const activeSamplers = promptSamplers[activeKind];
-  // Endpoint routing for this prompt. A pin naming a preset that no longer exists shows as Use Active Endpoint —
-  // the same thing it actually resolves to at request time.
-  const routableEndpoints = [...builtinTextEndpointPresets, ...textEndpointPresets];
-  const pinnedEndpointId = promptEndpoints[activeKind];
-  // The rest of the panel describes what this prompt will actually send, so its engine flag and reasoning
-  // support come from the routed target — a prompt pinned off the bundled engine gets the external-endpoint
-  // controls even while the engine is running, and vice versa.
-  const promptTarget = resolveEndpointForKind(activeKind);
-  const promptLocalEngine = promptTarget.localEngine;
   // The model a ComfyUI workflow loads itself, when it ignores the Model setting.
   const workflowModels = useMemo(
     () => (imageProvider === 'comfyui' ? workflowOwnModels(imageWorkflow) : []),
@@ -1113,83 +981,12 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
   );
   // A custom workflow without %prefix% ignores the File Name setting.
   const workflowIgnoresFileName = imageWorkflow.trim() !== '' && !imageWorkflow.includes('%prefix%');
-  const pinnedEndpoint = routableEndpoints.find((p) => p.id === pinnedEndpointId);
-  const endpointControl = {
-    label: settingsCopy().promptEndpoint.label,
-    description: settingsCopy().promptEndpoint.description,
-    // The ⓘ names the current target; the fixed description does not.
-    info: pinnedEndpoint
-      ? t(($) => $.settings.settingsModal.endpointPinnedInfo, { name: pinnedEndpoint.name })
-      : t(($) => $.settings.settingsModal.endpointFollowsInfo),
-    value: pinnedEndpoint ? pinnedEndpoint.id : null,
-    activeId: activeTextEndpointPresetId,
-    activeName: activeTextEndpointPresetName,
-    presets: routableEndpoints,
-    onChange: (id: string | null) => setPromptEndpoint(activeKind, id),
-    // Probed only while pinned — an unpinned prompt uses the active endpoint, which the setup gate covers.
-    reachability: {
-      url: promptTarget.url,
-      apiToken: promptTarget.apiToken,
-      model: promptTarget.model,
-      enabled: promptTarget.presetId !== null,
-    },
-  };
-  // Hidden while Image Attachments is off, and on prompts that never send the action; the stored flags stay.
-  const attachmentsControl = imageAttachmentsOn && ATTACHMENT_PROMPTS.has(activeKind)
-    ? { checked: includesAttachments(promptAttachments, activeKind), onChange: (include: boolean) => setPromptAttachments(activeKind, include) }
-    : null;
-  // The cap this prompt sends, which the Max Output row reads.
-  const maxOutputControl = isMaxOutputKind(activeKind)
-    ? {
-        custom: promptMaxOutput[activeKind]?.custom ?? false,
-        value: promptMaxOutput[activeKind]?.value ?? shippedMaxOutput(activeKind),
-        shipped: shippedMaxOutput(activeKind),
-        onCustomChange: (c: boolean) => setPromptMaxOutputCustom(activeKind, c),
-        onValueChange: (v: number) => setPromptMaxOutputValue(activeKind, v),
-      }
-    : null;
-  const samplerControls: SamplerControlProps[] = [
-    {
-      id: 'customTemp',
-      label: settingsCopy().customTemperature.label,
-      hint: settingsCopy().customTemperature.description,
-      min: 0, max: 2, step: 0.05,
-      custom: activeSamplers?.temperature?.custom ?? false,
-      value: activeSamplers?.temperature?.value ?? defaultPromptSampler(activeKind, 'temperature', genTemperature, promptLocalEngine) ?? genTemperature,
-      defaultValue: defaultPromptSampler(activeKind, 'temperature', genTemperature, promptLocalEngine),
-      fallbackLabel: promptTarget.samplerOverrides.temperature.enabled ? 'Endpoint Override' : 'Endpoint Default',
-      onCustomChange: (c) => setPromptSamplerCustom(activeKind, 'temperature', c),
-      onValueChange: (v) => setPromptSamplerValue(activeKind, 'temperature', v),
-    },
-    {
-      id: 'customRepPen',
-      label: settingsCopy().customRepetitionPenalty.label,
-      hint: settingsCopy().customRepetitionPenalty.description,
-      min: 1, max: 1.5, step: 0.02,
-      custom: activeSamplers?.repetitionPenalty?.custom ?? false,
-      value: activeSamplers?.repetitionPenalty?.value ?? defaultPromptSampler(activeKind, 'repetitionPenalty', genRepetitionPenalty, promptLocalEngine) ?? genRepetitionPenalty,
-      defaultValue: defaultPromptSampler(activeKind, 'repetitionPenalty', genRepetitionPenalty, promptLocalEngine),
-      fallbackLabel: promptTarget.samplerOverrides.repetitionPenalty.enabled ? 'Endpoint Override' : 'Endpoint Default',
-      onCustomChange: (c) => setPromptSamplerCustom(activeKind, 'repetitionPenalty', c),
-      onValueChange: (v) => setPromptSamplerValue(activeKind, 'repetitionPenalty', v),
-    },
-  ];
   // The Output row reads the ACTIVE endpoint's record, not the selected prompt's routed target. It is the
   // endpoint-wide strength every Global prompt follows, routed ones included, so it gives way only where
   // the active model is ruled out entirely.
   const activeNoNativeReasoning = reasoningRuledOut(reasoningCapability);
   const activeToolsSupported = toolsSupported(reasoningCapability);
-  // Beside a budget, the stored level still goes out; the Output row is its visible control.
-  const reasoningControl = promptReasoningFieldProps({
-    target: promptTarget,
-    kind: activeKind,
-    setting: promptReasoningSettings[activeKind] ?? defaultPromptReasoningSetting(activeKind),
-    budgetPct: resolveReasoningBudgetPct(activeKind, promptReasoningBudget),
-    global: nativeReasoning,
-    suppressed: nativeReasoningSuppressed(thinkingMode, activeKind),
-    onChange: (v: PromptReasoningSetting) => setPromptReasoning(activeKind, v),
-    onBudgetChange: (v: number) => setPromptReasoningBudget(activeKind, v),
-  });
+  const optionRows = usePromptOptionRows(activeKind, verbatimApplicable ? activeVerbatimEntry : null);
 
   // Only meaningful in Simple mode, where the settings it reports on are the ones out of sight. Most hidden
   // rows sit behind a switch Simple still shows (Thinking, the image Provider), so Advanced can always reach
@@ -1351,7 +1148,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   placeholder={DEFAULT_ENDPOINT_BY_PROVIDER[imageProvider] || 'https://api.openai.com'}
                 />
               </Row>
-              <Row htmlFor="imageApiToken" {...rowCopy('imageApiToken')}>
+              <Row htmlFor="imageApiToken" target={targetAttribute('settingsEndpoints.image', 'api-token')} {...rowCopy('imageApiToken')}>
                 <Input id="imageApiToken" type="password" value={imageApiToken} onChange={(e) => setImageApiToken(e.target.value)} />
               </Row>
               <Row htmlFor="imageModel" {...rowCopy('imageModel')}>
@@ -1591,25 +1388,19 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               </TabsContent>
               {!imageGenDisabled && advanced && (
               <TabsContent value="img-tagprompt" className="pt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-2">
-                <Hint className="flex-shrink-0">
-                  <Trans
-                    t={t}
-                    i18nKey={($) => $.settings.settingsModal.tagPromptHint}
-                    values={{ entity: SUBJECT_GUIDANCE.character, location: SUBJECT_GUIDANCE.location, world: SUBJECT_GUIDANCE.world }}
-                    components={{ subject: <span className="mx-1 font-medium" /> }}
-                  />
-                </Hint>
-                <PromptField value={imageTagPrompt} onChange={setImageTagPrompt} variables={[SUBJECT]} chipReads={effectivePreviewValues} />
-                <div className="flex justify-start flex-shrink-0">
-                  <ConfirmDialog
-                    {...settingsConfirms().resetTagPrompt}
-                    onConfirm={() => setImageTagPrompt(DEFAULT_TAG_PROMPT)}
-                  >
-                    <Button variant="outline" size="sm" disabled={imageTagPrompt === DEFAULT_TAG_PROMPT}>
-                      {settingsButtons().resetToDefaults}
-                    </Button>
-                  </ConfirmDialog>
-                </div>
+                <ImageTagPromptEditors
+                  chipReads={effectivePreviewValues}
+                  promptHint={(
+                    <Hint className="flex-shrink-0">
+                      <Trans
+                        t={t}
+                        i18nKey={($) => $.settings.settingsModal.tagPromptHint}
+                        values={{ entity: SUBJECT_GUIDANCE.character, location: SUBJECT_GUIDANCE.location, world: SUBJECT_GUIDANCE.world }}
+                        components={{ subject: <span className="mx-1 font-medium" /> }}
+                      />
+                    </Hint>
+                  )}
+                />
               </TabsContent>
               )}
             </Tabs>
@@ -1757,15 +1548,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {showingOptions && (
                 <ScrollArea landingRoom className="mt-4 flex-1 min-h-0">
                   <PromptOptionsPanel
-                    endpoint={hasOwnEndpoint(activeKind) ? endpointControl : null}
-                    attachments={attachmentsControl}
-                    maxOutput={maxOutputControl}
-                    verbatim={verbatimApplicable ? activeVerbatimEntry : null}
-                    reasoning={reasoningControl}
-                    samplers={samplerControls}
+                    {...optionRows}
                     disabled={activePresetIsBuiltIn}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                   />
                 </ScrollArea>
               )}
@@ -1776,6 +1562,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   description={PROMPT_DESCRIPTIONS[activePromptTab]}
                   prompts={hubPrompts}
                   values={effectivePreviewValues}
+                  turn={previewTurn}
                   settings={hubSettings}
                   mode={anatomyMode}
                   onModeChange={setAnatomyMode}
@@ -1827,7 +1614,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                             previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                             readOnly={activePresetIsBuiltIn}
@@ -1845,7 +1632,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -1856,13 +1643,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {thinkingMode === 'precall' && (
                 <TabsContent value="thinking" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col">
                   <PromptField
-                    value={thinkingPrompt}
-                    onChange={setThinkingPrompt}
-                    variables={PROMPT_KIND_VARIABLES.thinking}
-                    previewValues={effectivePreviewValues}
+                    value={showingUser ? thinkingUserPrompt : thinkingPrompt}
+                    onChange={showingUser ? setThinkingUserPrompt : setThinkingPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.thinking ?? []) : PROMPT_KIND_VARIABLES.thinking}
+                    previewValues={editorPreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -1879,7 +1666,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={choicesPreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -1893,10 +1680,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? statPickUserPrompt : statPickPrompt}
                     onChange={showingUser ? setStatPickUserPrompt : setStatPickPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.statpick ?? []) : PROMPT_KIND_VARIABLES.statpick}
-                    previewValues={effectivePreviewValues}
+                    previewValues={editorPreviewValues}
+                    notice={replyFormatNotice}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -1913,7 +1701,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -1930,7 +1718,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -1947,7 +1735,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -1964,7 +1752,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -1978,10 +1766,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? entityLocationUserPrompt : entityLocationPrompt}
                     onChange={showingUser ? setEntityLocationUserPrompt : setEntityLocationPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.entitylocation ?? []) : PROMPT_KIND_VARIABLES.entitylocation}
-                    previewValues={effectivePreviewValues}
+                    previewValues={editorPreviewValues}
+                    notice={replyFormatNotice}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -1998,7 +1787,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -2012,10 +1801,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     value={showingUser ? timePassedUserPrompt : timePassedPrompt}
                     onChange={showingUser ? setTimePassedUserPrompt : setTimePassedPrompt}
                     variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.timepassed ?? []) : PROMPT_KIND_VARIABLES.timepassed}
-                    previewValues={effectivePreviewValues}
+                    previewValues={editorPreviewValues}
+                    notice={replyFormatNotice}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -2032,7 +1822,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -2045,10 +1835,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? weatherUserPrompt : weatherPrompt}
                   onChange={showingUser ? setWeatherUserPrompt : setWeatherPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.weather ?? []) : PROMPT_KIND_VARIABLES.weather}
-                  previewValues={effectivePreviewValues}
+                  previewValues={editorPreviewValues}
+                  notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
-                  onRequestEdit={duplicatePreset}
+                  onRequestEdit={duplicateActivePreset}
                   fullscreen={promptsFullscreen}
                   onRequestFullscreen={promptsMorph.toggle}
                   readOnly={activePresetIsBuiltIn}
@@ -2064,7 +1855,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -2075,13 +1866,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {characterDiaries && (
                 <TabsContent value="diary" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
                   <PromptField
-                    value={diaryPrompt}
-                    onChange={setDiaryPrompt}
-                    variables={PROMPT_KIND_VARIABLES.diary}
-                    previewValues={effectivePreviewValues}
+                    value={showingUser ? diaryUserPrompt : diaryPrompt}
+                    onChange={showingUser ? setDiaryUserPrompt : setDiaryPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.diary ?? []) : PROMPT_KIND_VARIABLES.diary}
+                    previewValues={editorPreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -2098,7 +1889,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -2109,13 +1900,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {thinkingMode === 'staged' && (
                 <TabsContent value="character" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
                   <PromptField
-                    value={characterPrompt}
-                    onChange={setCharacterPrompt}
-                    variables={PROMPT_KIND_VARIABLES.character}
-                    previewValues={effectivePreviewValues}
+                    value={showingUser ? characterUserPrompt : characterPrompt}
+                    onChange={showingUser ? setCharacterUserPrompt : setCharacterPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.character ?? []) : PROMPT_KIND_VARIABLES.character}
+                    previewValues={editorPreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -2128,10 +1919,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? itemPickUserPrompt : itemPickPrompt}
                   onChange={showingUser ? setItemPickUserPrompt : setItemPickPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.itempick ?? []) : PROMPT_KIND_VARIABLES.itempick}
-                  previewValues={effectivePreviewValues}
+                  previewValues={editorPreviewValues}
+                  notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
-                  onRequestEdit={duplicatePreset}
+                  onRequestEdit={duplicateActivePreset}
                   fullscreen={promptsFullscreen}
                   onRequestFullscreen={promptsMorph.toggle}
                   readOnly={activePresetIsBuiltIn}
@@ -2143,10 +1935,26 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? inventoryUserPrompt : inventoryPrompt}
                   onChange={showingUser ? setInventoryUserPrompt : setInventoryPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.inventory ?? []) : PROMPT_KIND_VARIABLES.inventory}
-                  previewValues={effectivePreviewValues}
+                  previewValues={editorPreviewValues}
+                  notice={replyFormatNotice}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
-                  onRequestEdit={duplicatePreset}
+                  onRequestEdit={duplicateActivePreset}
+                  fullscreen={promptsFullscreen}
+                  onRequestFullscreen={promptsMorph.toggle}
+                  readOnly={activePresetIsBuiltIn}
+                />
+              </TabsContent>
+
+              <TabsContent value="itemdescription" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
+                <PromptField
+                  value={showingUser ? itemDescriptionUserPrompt : itemDescriptionPrompt}
+                  onChange={showingUser ? setItemDescriptionUserPrompt : setItemDescriptionPrompt}
+                  variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.itemdescription ?? []) : PROMPT_KIND_VARIABLES.itemdescription}
+                  previewValues={editorPreviewValues}
+                  sampleData={usingSampleValues}
+                  readOnlyReason={readOnlyReason}
+                  onRequestEdit={duplicateActivePreset}
                   fullscreen={promptsFullscreen}
                   onRequestFullscreen={promptsMorph.toggle}
                   readOnly={activePresetIsBuiltIn}
@@ -2158,10 +1966,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                   value={showingUser ? skillUsesUserPrompt : skillUsesPrompt}
                   onChange={showingUser ? setSkillUsesUserPrompt : setSkillUsesPrompt}
                   variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.skilluses ?? []) : PROMPT_KIND_VARIABLES.skilluses}
-                  previewValues={effectivePreviewValues}
+                  previewValues={editorPreviewValues}
+                  notice={skillsNotice || replyFormatNotice ? <>{skillsNotice}{replyFormatNotice}</> : undefined}
                   sampleData={usingSampleValues}
                   readOnlyReason={readOnlyReason}
-                  onRequestEdit={duplicatePreset}
+                  onRequestEdit={duplicateActivePreset}
                   fullscreen={promptsFullscreen}
                   onRequestFullscreen={promptsMorph.toggle}
                   readOnly={activePresetIsBuiltIn}
@@ -2177,7 +1986,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                     previewValues={effectivePreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -2188,13 +1997,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
               {thinkingMode === 'staged' && (
                 <TabsContent value="storyboard" className="mt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-1">
                   <PromptField
-                    value={storyboardPrompt}
-                    onChange={setStoryboardPrompt}
-                    variables={PROMPT_KIND_VARIABLES.storyboard}
-                    previewValues={effectivePreviewValues}
+                    value={showingUser ? storyboardUserPrompt : storyboardPrompt}
+                    onChange={showingUser ? setStoryboardUserPrompt : setStoryboardPrompt}
+                    variables={showingUser ? (PROMPT_KIND_USER_VARIABLES.storyboard ?? []) : PROMPT_KIND_VARIABLES.storyboard}
+                    previewValues={editorPreviewValues}
                     sampleData={usingSampleValues}
                     readOnlyReason={readOnlyReason}
-                    onRequestEdit={duplicatePreset}
+                    onRequestEdit={duplicateActivePreset}
                     fullscreen={promptsFullscreen}
                     onRequestFullscreen={promptsMorph.toggle}
                     readOnly={activePresetIsBuiltIn}
@@ -2219,6 +2028,14 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues: heldPreview
                 onReset={() => footerPrompt.set(footerPrompt.def)}
                 vocabulary={footerVocabulary}
                 surface="settingsCompare"
+              />
+            )}
+            {!activePresetIsBuiltIn && !showingOverview && showingOptions && (
+              <PromptOptionsReset
+                className="flex-shrink-0"
+                name={selectedPrompt.label}
+                disabled={!optionsChanged(optionRows, activeKind)}
+                onReset={() => resetPromptOptions(activeKind, shownOptions(optionRows))}
               />
             )}
             <PresetNameDialog

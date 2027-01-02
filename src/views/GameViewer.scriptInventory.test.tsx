@@ -125,7 +125,7 @@ describe('a turn’s script inventory writes', () => {
     expect(instancesOf('box')).toHaveLength(0);
   });
 
-  it('check an equip’s requirement against what an earlier script wrote', async () => {
+  it('check an equip’s Requirements against what an earlier script wrote', async () => {
     const sword = item('sword', 'Sword', {
       slotRule: { mode: 'either', slotIds: ['hand'] },
       equipRequires: [{ all: [{ kind: 'stat', id: 'vigor', operator: '>=', value: 90, unit: 'raw' }] }],

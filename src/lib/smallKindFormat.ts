@@ -1,6 +1,6 @@
 /**
- * Formats of the small file kinds. A file with the standard fields is format 2; a released file carries its
- * count in the kind's own old field instead.
+ * Formats of the small file kinds. A file with the standard fields is format 2 or above; a released file carries
+ * its count in the kind's own old field instead.
  */
 import { stampedFormat } from './contentStamp';
 
@@ -9,7 +9,8 @@ export type SmallKind = 'mascot' | 'prompt' | 'toolPack' | 'helpPreset' | 'statT
 /** Per kind: the format its writer stamps, which is also the highest this app reads. */
 export const SMALL_KIND_FORMATS: Readonly<Record<SmallKind, number>> = {
   mascot: 2,
-  prompt: 2,
+  // From format 3 a preset's prompts hold their Locked Chips, so a missing one was deleted.
+  prompt: 3,
   toolPack: 2,
   helpPreset: 2,
   statTemplatePack: 2,

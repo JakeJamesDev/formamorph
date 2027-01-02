@@ -18,15 +18,16 @@
 //        in the entry's words, `{rows}` standing for its rows; --arms keeps the named stats and pick arms alone.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import {
-  defaultSkillUsesPrompt, defaultSkillUsesUserPrompt, defaultStatPickPrompt, defaultStatPickUserPrompt, defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt,
-} from '@/components/game/GamePrompts';
+import { defaultStatPickUserPrompt, defaultStatUpdatesUserPrompt } from '@/components/game/GamePrompts';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
+import { SKILL_EFFECTS_MOVED_NOTE, SKILL_EFFECTS_NOTE } from '@/lib/lockedChips';
 import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
+import { renderPromptTemplate } from '@/lib/promptTemplate';
+import { SKILL_EFFECTS_CHIP } from '@/lib/promptVariables';
 import type { SkillOutcomeTable } from '@/lib/skillOutcomes';
-import { parseSkillUses, rolledSkillStats, skillStatsLine, type SkillStats } from '@/lib/skillPass';
+import { parseSkillUses, rolledSkillStats, skillStatRows, type SkillStats } from '@/lib/skillPass';
 import { createStatRequest, keyedScene, readStatResponse } from '@/lib/statRequest';
 import { readStatPick, skillUsesRequest, statPickRequest, statUpdatesRequest } from '@/lib/turnPipeline/turnPasses';
 import type { TurnPassRequest } from '@/lib/turnPipeline/turnPlan';
@@ -35,6 +36,7 @@ import { LOCAL_CHAT_ENDPOINT, loadedModelId } from './localEndpoint.mjs';
 import { openRun } from './runRecord.mjs';
 import { gradePass, gradeStats, tallyPicks, type NpcRow, type WantedUse } from './skill-pass-score';
 import { BASELINE, ctx, EVEN, evenTable, fixture, forced, location, PRESENT, specOf, tableOf, world, type Case, type Outcome } from './skill-probe-scene';
+import { SENT_PROMPTS } from './sent-prompts';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -63,7 +65,7 @@ const cases = JSON.parse(readFileSync(path.join(BASELINE, 'skill-pass-cases.json
 // --- The requests -----------------------------------------------------------------------------------------
 
 const passRequest = (action: string, narration: string, table: SkillOutcomeTable) => skillUsesRequest(
-  { system: defaultSkillUsesPrompt, user: defaultSkillUsesUserPrompt }, { ctx, action, narration }, { table, textPass, quiet: false },
+  { system: SENT_PROMPTS.skillUsesPrompt, user: SENT_PROMPTS.skillUsesUserPrompt }, { ctx, action, narration }, { table, textPass, quiet: false },
 );
 
 /** Everyone's own Health, Focus and Guard, mid-range so a change either way has room. */
@@ -139,10 +141,11 @@ for (const kind of ['stats', 'pick'] as const) {
     const snapshot = statRequestFor();
     const values = { ctx: chipValues(keyedScene(statScene, snapshot)), action: c.action, narration: c.narration };
     const base = { statCount: snapshot.targets.length, statRequest: snapshot, quiet: false, skillStats: lineFor(arm, c) };
-    const landed = skillStatsLine(base.skillStats, snapshot.targets, kind === 'pick');
+    const note = kind === 'pick' ? SKILL_EFFECTS_MOVED_NOTE : SKILL_EFFECTS_NOTE;
+    const landed = renderPromptTemplate(note, { [SKILL_EFFECTS_CHIP]: skillStatRows(base.skillStats, snapshot.targets) });
     const request = relined(kind === 'stats'
-      ? statUpdatesRequest({ system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt, text: { system: null, user: null } }, values, base)
-      : statPickRequest({ system: defaultStatPickPrompt, user: defaultStatPickUserPrompt }, values, base), arm, landed);
+      ? statUpdatesRequest({ system: SENT_PROMPTS.statUpdatesPrompt, user: defaultStatUpdatesUserPrompt, text: { system: null, user: null } }, values, base)
+      : statPickRequest({ system: SENT_PROMPTS.statPickPrompt, user: defaultStatPickUserPrompt }, values, base), arm, landed);
     jobs.push({
       set: kind, id: c.id, arm: `${kind}-${arm}`, run, request,
       grade: (raw) => {
@@ -236,7 +239,7 @@ const record = openRun({
     { id: 'wrongTargets', label: 'Wrong targets', better: 'lower' }, { id: 'doubled', label: 'Stats a Skill changed, moved again', better: 'lower' },
     { id: 'lost', label: 'Real changes lost', better: 'lower' }, { id: 'invented', label: 'Stats moved with no cause', better: 'lower' },
   ],
-}, { prompts: { skillUses: defaultSkillUsesPrompt, skillUsesUser: defaultSkillUsesUserPrompt, statUpdates: defaultStatUpdatesPrompt, statPick: defaultStatPickPrompt } });
+}, { prompts: { skillUses: SENT_PROMPTS.skillUsesPrompt, skillUsesUser: SENT_PROMPTS.skillUsesUserPrompt, statUpdates: SENT_PROMPTS.statUpdatesPrompt, statPick: SENT_PROMPTS.statPickPrompt } });
 
 console.log(`${jobs.length} requests · ${model} · ${record.id}`);
 const done: (Job & { metrics: Metrics })[] = [];

@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { useState, type ComponentProps } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { CodeArea } from './CodeArea';
 import type { CodeSurface } from '@/lib/codeSurface';
 import { scriptSurface, STAT_CODE_SURFACE, STAT_FIELDS, WORLD_SCRIPT_SURFACE } from '@/lib/statCodeSurface';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { passTime, setupClockUser, skipUntil, startFakeClock } from '@/test/fakeClock';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { SCRIPT_SURFACE as SCRIPT } from '@/test/scriptSurface';
 import { phValues } from '@/test/placeholderValues';
@@ -48,7 +48,7 @@ const fields = () => labeled().filter(element => element.getAttribute('role') ==
 
 /** The editor arrives on its own chunk, so every test starts by waiting for it to land. */
 async function editor(): Promise<HTMLElement> {
-  await waitFor(() => expect(fields()[0]?.closest('.cm-editor')).toBeTruthy());
+  await skipUntil(() => expect(fields()[0]?.closest('.cm-editor')).toBeTruthy());
   return fields()[0];
 }
 
@@ -60,7 +60,7 @@ const owned = () => screen.getByTestId('owned').textContent;
  *  maps what has been typed so far to the value the parent should hold (default: the typed text is
  *  the whole value, i.e. typing into an empty field). */
 async function type(
-  user: ReturnType<typeof userEvent.setup>,
+  user: ReturnType<typeof setupClockUser>,
   text: string,
   expected: (typed: string) => string = (typed) => typed,
 ) {
@@ -75,13 +75,19 @@ async function type(
  *  keys aimed at a list that has only just opened (`interactionDelay`, 75ms). Both are measured from the
  *  event rather than from the test, so clearing the longer of the two is enough on any machine — a slow
  *  run pushes the event later too. This is the beat a real author takes; nothing here polls for it. */
-const settle = () => new Promise(resolve => { setTimeout(resolve, 150); });
+const settle = () => passTime(150);
+
+beforeEach(startFakeClock);
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 /** A name level's row, by its name alone: the row's own name also carries its trail. */
 const nameRow = (name: string) => screen.getAllByRole('option').find((option) => within(option).queryByText(name));
 
 /** Opens the Variable menu and clicks down the named rows, the last one a field. */
-async function pick(user: ReturnType<typeof userEvent.setup>, ...rows: string[]) {
+async function pick(user: ReturnType<typeof setupClockUser>, ...rows: string[]) {
   await user.click(screen.getByLabelText('Variable'));
   for (const row of rows) {
     // A plain row by its name, else a name level's row; the last lookup fails with the row's name.
@@ -135,7 +141,7 @@ describe('CodeArea', () => {
   beforeEach(() => localStorage.clear());
 
   it('hands typing straight to the parent that owns the text', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return 1;');
@@ -144,7 +150,7 @@ describe('CodeArea', () => {
   });
 
   it('steps back and forward through the edit history from the toolbar', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'alpha');
@@ -164,7 +170,7 @@ describe('CodeArea', () => {
   });
 
   it('stops offering redo once typing resumes', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'alpha');
@@ -177,7 +183,7 @@ describe('CodeArea', () => {
   });
 
   it('inserts a variable at the caret, not at the end', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return  + 1;');
@@ -190,7 +196,7 @@ describe('CodeArea', () => {
   });
 
   it('leaves the part of a slot the author should rename selected, ready to type over', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness slots />);
     await editor();
     await user.click(screen.getByLabelText('Slot'));
@@ -203,7 +209,7 @@ describe('CodeArea', () => {
   });
 
   it('makes an insert one undo step, separate from the typing around it', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return ');
@@ -252,7 +258,7 @@ describe('CodeArea', () => {
   });
 
   it('hands the one editor to the overlay, history and all, and takes it back', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return 1;');
@@ -278,7 +284,7 @@ describe('CodeArea', () => {
   });
 
   it('numbers the lines in both views, and spends the second gutter column only in full screen', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     const field = await editor();
     const inline = field.closest('.cm-editor')!;
@@ -295,7 +301,7 @@ describe('CodeArea', () => {
   });
 
   it('puts the lint marks outside the line numbers, where a digit more cannot shift them', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await editor();
     await user.click(screen.getByLabelText('Edit full screen'));
@@ -318,7 +324,7 @@ describe('CodeArea', () => {
   });
 
   it('positions the completion popup against the window, so no box it sits in can clip it', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return cloc');
@@ -344,7 +350,7 @@ describe('CodeArea', () => {
   });
 
   it('shows the preview on its tab', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness preview />);
     await editor();
     await user.click(screen.getByRole('tab', { name: 'Preview' }));
@@ -353,7 +359,7 @@ describe('CodeArea', () => {
 
   // The tab primitive unmounts the pane it isn't showing, taking the box the editor lives in with it.
   it('still holds the editor after a trip to the preview and back', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness preview />);
     await user.click(await editor());
     await type(user, 'return 1;');
@@ -366,14 +372,14 @@ describe('CodeArea', () => {
     // Still a live editor, not a leftover rendering of the text.
     await user.click(back);
     await user.keyboard('2');
+    await waitFor(() => expect(owned()).toHaveLength('return 1;2'.length));
     expect(owned()).toContain('return 1;');
-    expect(owned()).toHaveLength('return 1;2'.length);
   });
 
   // VS Code types an indent where the caret stands rather than shifting the line under it, and that is
   // the muscle memory an author brings to a code field.
   it('types an indent at the caret rather than shoving the whole line sideways', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return 1;');
@@ -383,7 +389,7 @@ describe('CodeArea', () => {
   });
 
   it('lets Escape hand the next Tab back for moving on', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     const field = await editor();
     await user.click(field);
@@ -398,7 +404,7 @@ describe('CodeArea', () => {
   });
 
   it('replaces a selection inside one line, the way typing would', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return abc;');
@@ -409,7 +415,7 @@ describe('CodeArea', () => {
   });
 
   it('shifts every line of a selection that spans more than one', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial={'return 1;\nreturn 2;'} />);
     await user.click(await editor());
     await user.keyboard('{Control>}a{/Control}');
@@ -423,7 +429,7 @@ describe('CodeArea', () => {
   // A whole line selected is a block indent even though it is only one line — otherwise selecting a line
   // and pressing Tab would delete it.
   it('shifts a whole selected line instead of typing over it', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial="return 1;" />);
     await user.click(await editor());
     await user.keyboard('{Control>}a{/Control}');
@@ -433,7 +439,7 @@ describe('CodeArea', () => {
 
   // One keypress to start a nested line: the depth comes from the code around it, not from a fixed unit.
   it('takes a blank line to the depth its surroundings ask for', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness initial={'function f() {\n  if (x) {\n'} />);
     await user.click(await editor());
     await user.keyboard('{Control>}{End}{/Control}');
@@ -443,7 +449,7 @@ describe('CodeArea', () => {
   });
 
   it('carries the pair into full screen as a split, and back to one pane on request', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness preview />);
     await editor();
     await user.click(screen.getByLabelText('Edit full screen'));
@@ -462,7 +468,7 @@ describe('CodeArea', () => {
   const popup = () => document.querySelector('.cm-tooltip-autocomplete') as HTMLElement | null;
 
   it('offers the sandbox’s own names as they are typed, and applies the one picked', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return cloc');
@@ -477,7 +483,7 @@ describe('CodeArea', () => {
   });
 
   it('offers the owner’s stats after owner.stats. and the world’s after stats., from the box’s own lists', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     const owner = { kind: 'entity', entity: { id: 'e', name: 'Ash', persona: false, traits: [], stats: ['Trust', 'Fury'] } } as const;
     render(<Harness statNames={['Health', 'Stamina']} extra={{ owner }} />);
     await user.click(await editor());
@@ -493,7 +499,7 @@ describe('CodeArea', () => {
   });
 
   it('offers the world’s stat names inside a string literal', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness statNames={['Health', 'Stamina']} />);
     await user.click(await editor());
     await type(user, 'return "');
@@ -504,7 +510,7 @@ describe('CodeArea', () => {
 
   // Story 5 of the parent spec: Escape is the way out of the field, and the popup must not spend it.
   it('closes the popup on Escape, and still hands the next Tab back after a second one', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return cloc');
@@ -521,20 +527,21 @@ describe('CodeArea', () => {
     expect(owned()).toBe('return cloc  ');
   });
 
+  function InDialog() {
+    const [open, setOpen] = useState(true);
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogTitle>Template</DialogTitle>
+          <Harness />
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   // A dialog takes Escape on the document in the capture phase, ahead of the editor's own keymap.
   it('closes the popup inside a dialog without closing the dialog, and the next Escape closes it', async () => {
-    const user = userEvent.setup();
-    function InDialog() {
-      const [open, setOpen] = useState(true);
-      return (
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent>
-            <DialogTitle>Template</DialogTitle>
-            <Harness />
-          </DialogContent>
-        </Dialog>
-      );
-    }
+    const user = setupClockUser();
     render(<InDialog />);
     await user.click(await editor());
     await type(user, 'return cloc');
@@ -548,8 +555,25 @@ describe('CodeArea', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('closes only the popup on an Escape right after a keystroke, while the list is looked up again', async () => {
+    const user = setupClockUser();
+    render(<InDialog />);
+    await user.click(await editor());
+    await type(user, 'return clo');
+    await waitFor(() => expect(popup()).toBeTruthy());
+    await settle();
+
+    await user.keyboard('c{Escape}');
+    await waitFor(() => expect(popup()).toBeNull());
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(owned()).toBe('return cloc');
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
   it('takes the highlighted completion on Tab, the way every editor does', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return cloc');
@@ -561,7 +585,7 @@ describe('CodeArea', () => {
   });
 
   it('still takes the highlighted completion on Enter', async () => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return cloc');
@@ -576,7 +600,7 @@ describe('CodeArea', () => {
   // outside the dialog — which is every option in the list. Stopping it short of the document is what
   // leaves the list scrollable, by wheel on a desktop and by drag on a touch screen.
   it.each(['wheel', 'touchmove'])('keeps a %s over the completion list from reaching the scroll lock', async (kind) => {
-    const user = userEvent.setup();
+    const user = setupClockUser();
     render(<Harness />);
     await user.click(await editor());
     await type(user, 'return cloc');
@@ -616,7 +640,7 @@ describe('CodeArea', () => {
         <Harness initial="return nope;" />
       </>,
     );
-    await waitFor(() => expect(fields()).toHaveLength(2));
+    await skipUntil(() => expect(fields()).toHaveLength(2));
     const [sound, flawed] = fields();
     await waitFor(() => expect(flawed.querySelector('.cm-lintRange-error')).toBeTruthy());
     expect(sound.querySelectorAll('[class*="cm-lintRange"]')).toHaveLength(0);
@@ -631,9 +655,30 @@ describe('CodeArea', () => {
     await waitFor(() => expect(marks()).toEqual([]));
   });
 
+  const record = (name: string) => [{ id: name, name }];
+  it.each([
+    ['items', 'return items.Torchz;', 'Torchz'],
+    ['currencies', 'return currencies.Torchz;', 'Torchz'],
+    ['effects', 'return effects.Torchz;', 'Torchz'],
+    ['skills', 'return skills.Torchz;', 'Torchz'],
+    ['locations', 'return locations.Torchz;', 'Torchz'],
+    ['bodies', 'persona.body = "Torchz";', '"Torchz"'],
+    ['equipSlots', 'return persona.items[0].slot === "Torchz";', '"Torchz"'],
+  ] as const)('re-lints when the world’s %s change, with no edit to the code', async (key, code, marked) => {
+    const list = (name: string) => (key === 'locations' ? [name] : record(name));
+    const before = { [key]: list('Torch') };
+    const after = { [key]: list('Torchz') };
+    const { rerender } = render(<Harness initial={code} surface={WORLD_SCRIPT_SURFACE} extra={before} />);
+    const field = await editor();
+    const marks = () => [...field.querySelectorAll('[class*="cm-lintRange-"]')].map(mark => mark.textContent);
+    await waitFor(() => expect(marks()).toEqual([marked]));
+    rerender(<Harness initial={code} surface={WORLD_SCRIPT_SURFACE} extra={after} />);
+    await waitFor(() => expect(marks()).toEqual([]));
+  });
+
   describe('the stat code Variable menu', () => {
     it('drills Stats to a stat’s field and inserts its whole path, then closes', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness statNames={['Health', 'Max Mana']} />);
       await user.click(await editor());
       await type(user, 'return ');
@@ -649,7 +694,7 @@ describe('CodeArea', () => {
     });
 
     it('lists the world’s stats under Stats and the owner’s under Owner in an owned box', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       const owner = { kind: 'entity', entity: { id: 'e', name: 'Ash', persona: false, traits: [], stats: ['Trust'] } } as const;
       render(<Harness statNames={['Health']} extra={{ owner }} />);
       await user.click(await editor());
@@ -663,7 +708,7 @@ describe('CodeArea', () => {
     });
 
     it('has no Owner group in a world stat’s box', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness statNames={['Health']} />);
       await user.click(await editor());
       await user.click(screen.getByLabelText('Variable'));
@@ -672,7 +717,7 @@ describe('CodeArea', () => {
     });
 
     it('has no group for self in a world script’s box, where self is empty', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness statNames={['Health']} surface={WORLD_SCRIPT_SURFACE} />);
       await user.click(await editor());
       await user.click(screen.getByLabelText('Variable'));
@@ -681,7 +726,7 @@ describe('CodeArea', () => {
     });
 
     it('goes back one level from the Back row', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness statNames={['Health']} />);
       await editor();
       await pick(user, 'Stats', 'Health');
@@ -695,7 +740,7 @@ describe('CodeArea', () => {
     });
 
     it('opens at the top level every time', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness statNames={['Health']} />);
       await editor();
       await pick(user, 'Stats', 'Health');
@@ -707,7 +752,7 @@ describe('CodeArea', () => {
     });
 
     it('moves with the arrows, drills and inserts with Enter, and goes back with Backspace and Left', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness statNames={['Health']} />);
       await user.click(await editor());
       await user.click(screen.getByLabelText('Variable'));
@@ -740,7 +785,7 @@ describe('CodeArea', () => {
     });
 
     it('closes on Escape without inserting', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness statNames={['Health']} />);
       await editor();
       await user.click(screen.getByLabelText('Variable'));
@@ -753,18 +798,18 @@ describe('CodeArea', () => {
     });
 
     it('describes a field in its tooltip and keeps the field name as its name', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<TooltipProvider><Harness /></TooltipProvider>);
       await editor();
       await pick(user, 'This Stat');
 
       await user.hover(screen.getByRole('button', { name: 'regen' }));
       const regen = STAT_FIELDS.find((entry) => entry.name === 'regen')!;
-      expect(await screen.findByText(`${regen.info}. Writable.`, { selector: 'div' })).toBeVisible();
+      await waitFor(() => expect(screen.getByText(`${regen.info}. Writable.`, { selector: 'div' })).toBeVisible());
     });
 
     it('shows each field’s type, marks a read-only field, and gives a method its function type', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness names={worldNames()} surface={scriptSurface(WORLD_SCRIPT_SURFACE, 'before')} />);
       await editor();
       const row = (name: string) => screen.getByRole('button', { name });
@@ -784,7 +829,7 @@ describe('CodeArea', () => {
     });
 
     it('adds a cut type to the head of its row’s tooltip, whole', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       const detail = '(nameOrId, description, options) => void';
       const variables = () => [{ kind: 'field' as const, label: 'move', detail, info: 'Moves it.', insert: 'move()' }];
       // jsdom lays nothing out, so the row's type is given the overflow a narrow menu gives it.
@@ -799,15 +844,15 @@ describe('CodeArea', () => {
 
         await user.hover(screen.getByRole('button', { name: 'move' }));
         // The tip keeps its line break, so the match does too.
-        const tip = await screen.findByText(`${detail}\nMoves it.`, { selector: 'div', normalizer: (text) => text });
-        expect(tip).toBeVisible();
+        const tip = () => screen.getByText(`${detail}\nMoves it.`, { selector: 'div', normalizer: (text) => text });
+        await waitFor(() => expect(tip()).toBeVisible());
       } finally {
         spies.forEach((spy) => spy.mockRestore());
       }
     });
 
     it('keeps an empty group, with its one marker row disabled', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness statNames={['Health']} />);
       await editor();
       await pick(user, 'Traits');
@@ -818,7 +863,7 @@ describe('CodeArea', () => {
     });
 
     it('leaves a template’s type-over name selected', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness slots statNames={['Health']} />);
       await editor();
       await pick(user, 'Stats', 'Name', 'value');
@@ -842,7 +887,7 @@ describe('CodeArea', () => {
         [['Persona', 'Traits'], 'Search traits', ['ScarredMira › Wounds', 'KeenMira', 'GrimOld Tom']],
         [['Persona', 'Placeholders'], 'Search placeholders', ['Eye ColorMira', 'HatOld Tom']],
       ])('%j shows a focused search box over its names and their trails', async (path, placeholder, rows) => {
-        const user = userEvent.setup();
+        const user = setupClockUser();
         render(<Harness names={worldNames()} />);
         await editor();
         await pick(user, ...path);
@@ -855,7 +900,7 @@ describe('CodeArea', () => {
       });
 
       it('filters by name and by trail, and says so when nothing matches', async () => {
-        const user = userEvent.setup();
+        const user = setupClockUser();
         render(<Harness names={worldNames()} />);
         await editor();
         await pick(user, 'Entities');
@@ -871,7 +916,7 @@ describe('CodeArea', () => {
       });
 
       it('edits a search with Backspace and Left, and goes back once it is empty', async () => {
-        const user = userEvent.setup();
+        const user = setupClockUser();
         render(<Harness names={worldNames()} />);
         await editor();
         await pick(user, 'Stats');
@@ -895,7 +940,7 @@ describe('CodeArea', () => {
       });
 
       it('drills into the active row with Enter and inserts its field', async () => {
-        const user = userEvent.setup();
+        const user = setupClockUser();
         render(<Harness names={worldNames()} />);
         await user.click(await editor());
         await pick(user, 'Stats');
@@ -907,7 +952,7 @@ describe('CodeArea', () => {
       });
 
       it('moves between the Back row and the search box with the arrows', async () => {
-        const user = userEvent.setup();
+        const user = setupClockUser();
         render(<Harness names={worldNames()} />);
         await editor();
         await pick(user, 'Stats');
@@ -923,7 +968,7 @@ describe('CodeArea', () => {
       });
 
       it('closes on Escape from the search box', async () => {
-        const user = userEvent.setup();
+        const user = setupClockUser();
         render(<Harness names={worldNames()} />);
         await editor();
         await pick(user, 'Stats');
@@ -942,7 +987,7 @@ describe('CodeArea', () => {
       ['before', 'Player', 'tell', 'player.tell("")'],
       ['switch', 'Switched Trait', 'enabled', 'trait.enabled'],
     ] as const)('lists the %s timing’s %s group and inserts its %s field', async (timing, group, field, insert) => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness names={worldNames()} surface={scriptSurface(STAT_CODE_SURFACE, timing)} />);
       await user.click(await editor());
       await pick(user, group, field);
@@ -950,7 +995,7 @@ describe('CodeArea', () => {
     });
 
     it('lists none of them on a surface with no timing', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       render(<Harness names={worldNames()} />);
       await editor();
       await user.click(screen.getByLabelText('Variable'));
@@ -962,7 +1007,7 @@ describe('CodeArea', () => {
 
   describe('on a surface other than stat code', () => {
     it('drills that surface’s own tree in the Variable menu, and none of stat code’s', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       const variables = () => [{
         kind: 'group' as const, label: 'Arguments',
         children: [{ kind: 'field' as const, label: 'name', detail: 'string', info: 'Who.', insert: 'args.name' }],
@@ -979,7 +1024,7 @@ describe('CodeArea', () => {
     });
 
     it('lists a menu given beside stat maps first, with the stat tree after it', async () => {
-      const user = userEvent.setup();
+      const user = setupClockUser();
       const variables = () => [{
         kind: 'group' as const, label: 'Arguments',
         children: [{ kind: 'field' as const, label: 'name', detail: 'string', info: 'Who.', insert: 'args.name' }],

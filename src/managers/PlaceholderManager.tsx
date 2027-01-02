@@ -15,7 +15,7 @@ import { KeywordChips } from '@/components/KeywordChips';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { HintInfo } from '@/components/SettingsRows';
 import PlaceholderField from '@/components/prompt/PlaceholderField';
-import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { usePlaceholderCalls, usePlaceholders } from '@/contexts/placeholderStoreHooks';
 import { Chip } from '@/components/Chip';
 import {
   placeholderWeight, placeholderChances, placeholderChipLine,
@@ -34,7 +34,8 @@ import type { Placeholder, PlaceholderPin, PlaceholderValue } from '@/types';
 import { Tip } from '@/components/ui/tooltip';
 import { PinPopoverButton } from '@/components/editor/PinPopoverButton';
 import { PlaceholderPinsSection } from '@/components/editor/PlaceholderPinsSection';
-import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { useGameDataActionsOptional } from '@/contexts/authoredWorldStore';
+import { usePinWorld } from '@/contexts/usePinWorld';
 import { useRenameField } from '@/lib/useCodeRename';
 import { useEditorMode } from '@/lib/editorMode';
 import { ListDetailFirstRow } from '@/components/ui/list-detail';
@@ -121,7 +122,8 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
   onTabChange: (tab: PlaceholderPanelTab) => void;
 }) => {
   const { t } = useTranslation('editor');
-  const { placeholders, updatePlaceholder } = usePlaceholderStore();
+  const placeholders = usePlaceholders();
+  const { updatePlaceholder } = usePlaceholderCalls();
   const { draft: editing, apply } = useEditingDraft(placeholder, updatePlaceholder);
   const [openValue, setOpenValue] = useState<string | null>(null);
   const [showChances, setShowChances] = useState(false);
@@ -201,7 +203,13 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
 
   // The world behind the editor, when there is one: what a value's pin rows read rivals from. The library's
   // editors mount this with no world, and there the pins still write but no note can name a rival.
-  const world = useGameDataOptional();
+  const pinWorld = usePinWorld();
+  const actions = useGameDataActionsOptional();
+  const world = useMemo(() => pinWorld && actions && {
+    ...pinWorld,
+    updateTrait: actions.updateTrait, updateEntity: actions.updateEntity, updateLocation: actions.updateLocation,
+    updateStat: actions.updateStat, updatePlaceholder: actions.updatePlaceholder, updateOption: actions.updateOption,
+  }, [pinWorld, actions]);
   const { advanced } = useEditorMode();
   /** A Roll span's producer, named the way the palette and the letters name it: `Molly › Eyes` away from
    *  Molly, bare `Eyes` on Molly's own placeholder. */

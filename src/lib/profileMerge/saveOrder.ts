@@ -2,12 +2,13 @@ import type { SaveRecord } from '@/types';
 import { groupSaves, mergeOrder, type SaveMeta, type WorldRef } from '@/lib/saveOrdering';
 
 /**
- * The record to store for an AppData save. A new save lands as an ordinary save, outside the folder's
- * autosave pool; a replaced save keeps the folder copy's autosave flag.
+ * The record to store for an AppData save. A new save keeps its own autosave flag; a replaced save keeps the
+ * folder copy's.
  */
 export function importedSave(record: SaveRecord, held: SaveRecord | null | undefined): SaveRecord {
+  if (!held) return record;
   const { isAutosave: _theirs, ...rest } = record;
-  return held?.isAutosave ? { ...rest, isAutosave: true } : rest;
+  return held.isAutosave ? { ...rest, isAutosave: true } : rest;
 }
 
 /** One folder's new stored save order. */

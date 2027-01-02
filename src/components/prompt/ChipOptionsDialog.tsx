@@ -14,7 +14,7 @@ import { HISTORY_OVERLAY_ATTRIBUTE } from '@/lib/historyField';
 import { splitRunLines, type TextOrigin } from '@/lib/markedText';
 import { resolveTokenRuns } from '@/lib/promptTemplate';
 import {
-  AFFIX_FORBIDDEN, isValidAffix, toggleIsOn, toggleOptionFor, variantRowLabel, type PromptVariantAxis, type PromptVariantRow,
+  toggleIsOn, toggleOptionFor, variantRowLabel, type PromptVariantAxis, type PromptVariantRow,
 } from '@/lib/promptVariables';
 import type { TokenValues } from '@/lib/promptValues';
 import { cn } from '@/lib/utils';
@@ -37,10 +37,7 @@ export function AffixInput({ label, value, disabled, onChange }: {
   disabled: boolean;
   onChange: (v: string) => void;
 }) {
-  // The quote delimits the affix inside the token, so it's the one character that can't appear.
-  // Stripped on entry rather than rejected, so typing never silently does nothing.
-  const commit = (shown: string) =>
-    onChange(shown.split(AFFIX_FORBIDDEN).join('').split(NEWLINE_MARK).join('\n'));
+  const commit = (shown: string) => onChange(shown.split(NEWLINE_MARK).join('\n'));
   return (
     <Input
       aria-label={label}
@@ -157,13 +154,10 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
 
   const setAxis = (axisId: string, optionId: string | null) =>
     update((current) => vocab.setAxis(current, axisId, optionId));
-  const setAffix = (which: 'pre' | 'post', value: string) => {
-    if (!isValidAffix(value)) return;
-    update((live) => {
-      const current = vocab.affixes(live) ?? { pre: '', post: '' };
-      return which === 'pre' ? vocab.setAffixes(live, value, current.post) : vocab.setAffixes(live, current.pre, value);
-    });
-  };
+  const setAffix = (which: 'pre' | 'post', value: string) => update((live) => {
+    const current = vocab.affixes(live) ?? { pre: '', post: '' };
+    return which === 'pre' ? vocab.setAffixes(live, value, current.post) : vocab.setAffixes(live, current.pre, value);
+  });
 
   // Name content sends no stats or traits, so only Only With and the pieces a name keeps stay live.
   const namesOnly = selection.content === 'name';

@@ -1080,6 +1080,17 @@
       "generate": "Generate AI-facing description"
     }
   },
+  "helperPrompt": {
+    "title": "{{label}} Prompt",
+    "savedIn": "Saved in the preset {{name}}",
+    "promptTab": "Prompt",
+    "editPrompt": "Edit Prompt",
+    "empty": "The prompt for this button is empty",
+    "emptySimple": "The prompt for this button is empty. Edit it in Advanced mode.",
+    "imageTagPrompt": "Image Tag Prompt",
+    "imageTagUserMessage": "Image Tag User Message",
+    "savedForAll": "Used with every preset"
+  },
   "attachImages": {
     "label": "Attach images"
   },
@@ -1619,6 +1630,7 @@
       "sceneTags": "Generating Scene Tags…",
       "itemPick": "Generating Item Pick…",
       "inventory": "Generating Inventory Updates…",
+      "itemDescription": "Generating Item Descriptions…",
       "skillUses": "Generating Skill Updates…",
       "response": "Generating Response…"
     },
@@ -1639,7 +1651,10 @@
       "recall": "Open the Recall Message",
       "direction": "Open the Direction Message",
       "actionList": "Open the Since Last Turn Message",
-      "effects": "Open the Effects Message"
+      "effects": "Open the Effects Message",
+      "skills": "Open the Skills Message",
+      "inlinePlan": "Open the Inline Plan Message",
+      "turnPlan": "Open the Turn Plan Message"
     },
     "showChip": {
       "systemTemplate": "Show this chip in the System Prompt",
@@ -1649,7 +1664,10 @@
       "recall": "Show this chip in the Recall Message",
       "direction": "Show this chip in the Direction Message",
       "actionList": "Show this chip in the Since Last Turn Message",
-      "effects": "Show this chip in the Effects Message"
+      "effects": "Show this chip in the Effects Message",
+      "skills": "Show this chip in the Skills Message",
+      "inlinePlan": "Show this chip in the Inline Plan Message",
+      "turnPlan": "Show this chip in the Turn Plan Message"
     },
     "contextJump": {
       "narration": "{{hint}}. Click to open the Narration prompt.",
@@ -1659,6 +1677,7 @@
       "statupdates": "{{hint}}. Click to open the Stat Updates prompt.",
       "itempick": "{{hint}}. Click to open the Item Pick prompt.",
       "inventory": "{{hint}}. Click to open the Inventory Updates prompt.",
+      "itemdescription": "{{hint}}. Click to open the Item Descriptions prompt.",
       "skilluses": "{{hint}}. Click to open the Skill Updates prompt.",
       "location": "{{hint}}. Click to open the Player Move: Action prompt.",
       "movecheck": "{{hint}}. Click to open the Player Move: Check prompt.",
@@ -1679,7 +1698,14 @@
     "systemPromptHint": "Sent first, as one block that sets the AI's rules",
     "noSystemPrompt": "This request had no system prompt.",
     "messages": "Messages",
-    "messagesHint": "The conversation the AI continues"
+    "messagesHint": "The conversation the AI continues",
+    "userMessage": "User Message",
+    "aiMessage": "AI Message",
+    "worldsPrompt": "This world's prompt",
+    "fromPreset": "From the preset {{preset}}",
+    "exampleStory": "Example story",
+    "jsonShape": "JSON Reply Shape",
+    "jsonShapeHint": "Sent as a request setting, not a message"
   },
   "toolRounds": {
     "failure": {
@@ -2467,6 +2493,9 @@
     "entityImages": "Entity images",
     "overwriteExisting": "Overwrite existing",
     "exists": "exists",
+    "autosaveOverLimit": "This world keeps only its newest autosaves. To restore this one, raise \"Autosaves Kept\" in Settings, then open the backup again.",
+    "autosaveOverLimitTurnOn": "This world keeps only its newest autosaves. To restore this one, turn on \"Autosave\" in Settings and raise \"Autosaves Kept\", then open the backup again.",
+    "autosaveOverLimitAtMax": "This world keeps only its newest autosaves.",
     "readFailed": "Failed to read the backup",
     "backupFailed": "Backup failed: {{message}}",
     "restoreFailed": "Restore failed: {{message}}",
@@ -2487,8 +2516,8 @@
     "unreadable_one": "The app can't read {{count, number}} item in your library. The backup leaves it out.",
     "unreadable_other": "The app can't read {{count, number}} items in your library. The backup leaves them out.",
     "saved": "Backup saved. Keep the file somewhere safe.",
-    "savedWithout_one": "Backup saved without {{count, number}} item that the app couldn't read. Keep the file somewhere safe.",
-    "savedWithout_other": "Backup saved without {{count, number}} items that the app couldn't read. Keep the file somewhere safe.",
+    "savedWithout_one": "Backup saved without {{count, number}} item that the app couldn't back up. Keep the file somewhere safe.",
+    "savedWithout_other": "Backup saved without {{count, number}} items that the app couldn't back up. Keep the file somewhere safe.",
     "empty": "This backup is empty, so there's nothing to restore.",
     "selectRestore": "Select what to restore. An item tagged <tag>exists</tag> is already stored. Turn on <strong>Overwrite existing</strong> for its group to replace it.",
     "restored": "Backup restored. Reloading…",
@@ -2503,6 +2532,10 @@
     "offerReplace_other": "{{count, number}} replace yours",
     "offerKept_one": "{{count, number}} kept",
     "offerKept_other": "{{count, number}} kept",
+    "autosavesOver_one": "{{count, number}} autosave won't be merged. Each world keeps only its newest autosaves.",
+    "autosavesOver_other": "{{count, number}} autosaves won't be merged. Each world keeps only its newest autosaves.",
+    "autosavesRaise": "To merge more, select <strong>Not Now</strong>, raise <strong>Autosaves Kept</strong> in Settings, then restart Formamorph.",
+    "autosavesTurnOn": "To merge more, select <strong>Not Now</strong>. In Settings, turn on <strong>Autosave</strong> and raise <strong>Autosaves Kept</strong>, then restart Formamorph.",
     "itemsOf": "{{done, number}} of {{total, number}}",
     "sizeOf": "{{done}} of {{total}}",
     "merged": "{{label}} merged",
@@ -2643,6 +2676,11 @@
     "customPromptsDescription_other": "This world rewrites the prompts below. Text it <added>added</added> to the default prompt is tinted, and text it <removed>removed</removed> is struck through. To use your own, clear <strong>Use this world's prompts</strong> in the world's window."
   },
   "promptEditor": {
+    "optionsReset": {
+      "hint": "Returns these options to their defaults",
+      "title": "Reset {{name}} Options",
+      "confirm": "Reset the {{name}} options to their defaults? This can't be undone."
+    },
     "resetCompare": {
       "resetLabel": "Reset",
       "resetHint": "Returns this text to the default of this release",
@@ -2697,6 +2735,7 @@
       "redo": "Redo",
       "showOnePane": "Show one pane at a time",
       "showSideBySide": "Show edit and preview side by side",
+      "showWholeRequest": "Show Whole Request",
       "editFullScreen": "Edit full screen",
       "edit": "Edit",
       "values": "Values",
@@ -2778,6 +2817,13 @@
       "affixTip": "Included only when {{name}} has a value",
       "rename": "Rename {{label}}"
     },
+    "missingChipNotice": {
+      "replyFormat": "This prompt has no <strong>Reply Format</strong> chip. The AI may answer in a way the game can't read.",
+      "itemEffects": "This prompt has no <strong>Item Effects</strong> chip. The AI may count an item's stat changes twice.",
+      "skillEffects": "This prompt has no <strong>Skill Effects</strong> chip. The AI may count a Skill's stat changes twice.",
+      "skills": "This prompt has no <strong>Skills</strong> chip. The AI won't know which Skills it can report.",
+      "add": "Add {{label}}"
+    },
     "readOnly": {
       "mark": "Read-Only",
       "label": "Read-Only",
@@ -2811,6 +2857,7 @@
     "unreachable": "Couldn't reach your AI server.",
     "serverDown": "Your AI server isn't responding. Try again later.",
     "tokenRefused": "Your AI server didn't accept your “API Token”.",
+    "limited": "Your AI server is limiting requests. Try again later.",
     "fixConnection": "Fix connection →",
     "failed": "Failed to process AI request",
     "extraParamsError": "This endpoint's Extra Parameters have an error. Requests go out without them.",
@@ -2834,8 +2881,6 @@
     "other": "Other",
     "editor": {
       "help": "Help",
-      "descriptionSummary": "Description Summary",
-      "descriptionBridge": "Description Bridge",
       "imageTags": "Image Tags"
     },
     "groups": {
@@ -2919,8 +2964,13 @@
     "comfyStoppedResponding": "ComfyUI stopped responding while generating.",
     "comfyStoppedRespondingStatus": "ComfyUI stopped responding while generating (HTTP {{status}}).",
     "comfyNoCheckpoints": "ComfyUI has no checkpoints installed. Put one in its models/checkpoints folder.",
+    "openai": {
+      "rejectedToken": "Your image server didn't accept your “API Token”.",
+      "limited": "Your image server is limiting requests. Try again later."
+    },
     "novelai": {
-      "rejectedToken": "NovelAI rejected the API token. Generate a fresh persistent token in your NovelAI account settings.",
+      "needsToken": "NovelAI needs a subscription and an “API Token”.",
+      "rejectedToken": "NovelAI didn't accept your “API Token”. Create a new one in your NovelAI account settings.",
       "tooFewAnlas": "NovelAI declined the request because you have too few Anlas. Buy more, or lower the resolution and steps.",
       "busy": "NovelAI is already generating for this account. Wait for that image to finish, then retry.",
       "failed": "NovelAI request failed (HTTP {{status}})"
@@ -3062,9 +3112,8 @@
     "entities": "Entities",
     "dictionaries": "Dictionaries",
     "avatars": "Avatars",
-    "statTemplates": "Stat Templates",
-    "mascotImages": "Mascot Images",
-    "imageNumbered": "Image {{number, number}}",
+    "statTemplates": "Code Templates",
+    "mascots": "Mascots",
     "localModels": "Local Models",
     "settings": "Settings and Sign-In",
     "modelFolder": "Model Folder",
@@ -3072,7 +3121,7 @@
     "extraModelFolder": "Extra Model Folder",
     "searchSubfolders": "Search Subfolders",
     "fileMissing": "Its file is missing",
-    "notStatTemplate": "It isn’t a stat template",
+    "notStatTemplate": "It isn’t a Code Template",
     "noLongerHolds": "The other copy no longer holds it",
     "stoppedAnswering": "The other copy stopped answering ({{reason}})"
   },
@@ -3453,7 +3502,8 @@
     "moveCheckSuggest": "Sent after the narration. Player Move: Narration follows unless the answer is no.",
     "narratedMove": "Sent after Player Move: Check, unless its answer is no. The move applies before the rest of the turn.",
     "locationSuggest": "Sent after Player Move: Check, unless its answer is no. The move is offered, and you choose whether to take it.",
-    "entityLocation": "Sent once with the location request, for every entity that can follow you. This example is {{name}}."
+    "entityLocation": "Sent once with the location request, for every entity that can follow you. This example is {{name}}.",
+    "entityLocationLive": "Sent once with the location request, for every entity that can follow you."
   },
   "crashReport": {
     "stoppedWorking": "Formamorph stopped working."
@@ -3494,6 +3544,9 @@
   },
   "dictionaryTree": {
     "untitled": "Untitled"
+  },
+  "downloadRetry": {
+    "tryingAgain": "The download stopped. Trying again…"
   },
   "fetchCatalogContent": {
     "stalled": "The download stopped. No data arrived for {{seconds, number}} seconds. Try again.",
@@ -3593,20 +3646,22 @@
     "failedDiskFull": "The auto backup of your data failed because the disk is full.",
     "failedNoAccess": "The auto backup of your data failed because the app can't save to the backup folder.",
     "failedDelete": "An old auto backup couldn't be deleted. Your newest backup is safe.",
-    "failedSkipped_one": "The auto backup couldn't read {{count, number}} item and left it out.",
-    "failedSkipped_other": "The auto backup couldn't read {{count, number}} items and left them out."
+    "failedSkipped_one": "The auto backup left out {{count, number}} item that the app couldn't back up.",
+    "failedSkipped_other": "The auto backup left out {{count, number}} items that the app couldn't back up."
   },
   "backup": {
     "notJson": "Not a valid JSON file.",
     "notBackup": "This file is not a Formamorph backup.",
     "damaged": "This backup file is damaged or incomplete.",
-    "nothingRead": "The app can't read any of the items you selected.",
+    "nothingRead": "The app can't back up any of the items you selected.",
     "categories": {
       "worlds": "Worlds",
       "saves": "Saves",
       "entities": "Entities",
       "dictionaries": "Dictionaries",
-      "avatars": "Avatars"
+      "avatars": "Avatars",
+      "statTemplates": "Code Templates",
+      "mascots": "Mascots"
     }
   },
   "imageSource": {
@@ -3685,8 +3740,9 @@
   "blueprintChips": {
     "removedByPasteOne": "Blueprint chips go only in world trait text and in blueprint and copy values. This paste lost one.",
     "removedByPaste": "Blueprint chips go only in world trait text and in blueprint and copy values. This paste lost {{lost, number}}.",
-    "removedByImportOne": "Blueprint chips go only in world trait text and in blueprint and copy values. This import lost one.",
-    "removedByImport": "Blueprint chips go only in world trait text and in blueprint and copy values. This import lost {{lost, number}}."
+    "removedFromNewContentOne": "Formamorph removed one blueprint chip from the new content. Blueprint chips work only in world trait text and in blueprint and copy values.",
+    "removedFromNewContent_one": "Formamorph removed {{count, number}} blueprint chip from the new content. Blueprint chips work only in world trait text and in blueprint and copy values.",
+    "removedFromNewContent_other": "Formamorph removed {{count, number}} blueprint chips from the new content. Blueprint chips work only in world trait text and in blueprint and copy values."
   },
   "localModels": {
     "tiers": {
@@ -3798,7 +3854,14 @@
       "entry": "entry",
       "location": "location",
       "parameter": "parameter",
-      "slot": "slot"
+      "slot": "slot",
+      "worldOption": "World Option",
+      "currency": "Currency",
+      "effect": "Effect",
+      "item": "item",
+      "skill": "Skill",
+      "body": "Body",
+      "equipSlot": "Slot"
     },
     "scoped": {
       "global": {
@@ -3828,6 +3891,36 @@
       "weeks": "{{amount}} per story week"
     },
     "noOwners": "No Owners",
+    "sameName": {
+      "stat_one": "{{count, number}} stat",
+      "stat_other": "{{count, number}} stats",
+      "trait_one": "{{count, number}} trait",
+      "trait_other": "{{count, number}} traits",
+      "placeholder_one": "{{count, number}} placeholder",
+      "placeholder_other": "{{count, number}} placeholders",
+      "entity_one": "{{count, number}} entity",
+      "entity_other": "{{count, number}} entities",
+      "dictionary_one": "{{count, number}} dictionary",
+      "dictionary_other": "{{count, number}} dictionaries",
+      "entry_one": "{{count, number}} entry",
+      "entry_other": "{{count, number}} entries",
+      "location_one": "{{count, number}} location",
+      "location_other": "{{count, number}} locations",
+      "worldOption_one": "{{count, number}} World Option",
+      "worldOption_other": "{{count, number}} World Options",
+      "currency_one": "{{count, number}} currency",
+      "currency_other": "{{count, number}} currencies",
+      "effect_one": "{{count, number}} Effect",
+      "effect_other": "{{count, number}} Effects",
+      "item_one": "{{count, number}} item",
+      "item_other": "{{count, number}} items",
+      "skill_one": "{{count, number}} Skill",
+      "skill_other": "{{count, number}} Skills",
+      "body_one": "{{count, number}} Body",
+      "body_other": "{{count, number}} Bodies",
+      "equipSlot_one": "{{count, number}} Slot",
+      "equipSlot_other": "{{count, number}} Slots"
+    },
     "rows": {
       "type": "Type",
       "range": "Range",
@@ -3850,7 +3943,34 @@
       "present": "Present",
       "stat": "Stat",
       "canPlay": "Can Play",
-      "triggerKeywords": "Trigger Keywords"
+      "triggerKeywords": "Trigger Keywords",
+      "sameName": "Same Name",
+      "default": "Default",
+      "step": "Step",
+      "shownToPlayer": "Shown to Player",
+      "changeableDuringPlay": "Changeable During Play",
+      "items": "Items",
+      "duration": "Duration",
+      "whenAppliedAgain": "When Applied Again",
+      "separateBySource": "Separate by Source",
+      "tags": "Tags",
+      "hidden": "Hidden",
+      "comesFrom": "Comes From",
+      "value": "Value",
+      "slots": "Slots",
+      "bodies": "Bodies",
+      "itemsThatFit": "Items That Fit",
+      "uses": "Uses",
+      "whenEmpty": "When Empty",
+      "state": "State",
+      "stackable": "Stackable",
+      "bound": "Bound",
+      "target": "Target",
+      "cost": "Cost",
+      "cooldown": "Cooldown",
+      "where": "Where",
+      "successChance": "Success Chance",
+      "results": "Results"
     },
     "aiOnly": "AI only",
     "aiAndPlayer": "AI and player",
@@ -3868,7 +3988,70 @@
     "statScoped": "{{name}} ({{kind}})",
     "libraryPersonaNote": "Under a library persona, read the Custom Persona through entities[...]",
     "ownerEmpty": "Empty in a global stat’s script. Writes through it are ignored.",
-    "declaredOnLine": "Declared on line {{line}}"
+    "declaredOnLine": "Declared on line {{line}}",
+    "no": "No",
+    "optionTypes": {
+      "choice": "Choice",
+      "boolean": "On or Off",
+      "number": "Number"
+    },
+    "currencyTypes": {
+      "stat": "Stat",
+      "items": "Items",
+      "name": "Name Only"
+    },
+    "durations": {
+      "instant": "Instant"
+    },
+    "stackModes": {
+      "extend": "Extend",
+      "stack": "Stack",
+      "stackUpTo_one": "Stack, up to {{count, number}} copy",
+      "stackUpTo_other": "Stack, up to {{count, number}} copies"
+    },
+    "sources": {
+      "item": "Item {{name}}",
+      "skill": "Skill {{name}}",
+      "trait": "Trait {{name}}",
+      "traitOf": "Trait {{name}} of {{owner}}",
+      "deletedTraitOf": "Deleted trait of {{owner}}",
+      "effect": "Effect {{name}}",
+      "entity": "Entity {{name}}",
+      "location": "Location {{name}}",
+      "you": "You",
+      "world": "World",
+      "unnamedValue": "Value {{number}}",
+      "withOption": "{{holder}} (World Option {{name}}: {{value}})"
+    },
+    "bodyChange": "Body {{name}}",
+    "noBody": "No Body",
+    "results": {
+      "scaled": "{{result}}, scaled",
+      "removeEffect": "Remove Effect {{name}}",
+      "removeTag": "Remove every Effect tagged “{{tag}}”",
+      "onUser": "On the user: {{result}}"
+    },
+    "slotModes": {
+      "either": "Either of {{names}}",
+      "all": "All of {{names}}"
+    },
+    "whenEmpty": {
+      "becomes": "Becomes {{name}}",
+      "changesState": "Changes State to {{state}}"
+    },
+    "timedChange": "{{when}}: {{change}}",
+    "skillTargets": {
+      "self": "The User",
+      "one": "One Entity",
+      "allies": "All Allies",
+      "enemies": "All Enemies",
+      "everyone": "All Entities Here"
+    },
+    "skillWheres": {
+      "combat": "Combat",
+      "outOfCombat": "Out of Combat"
+    },
+    "slotCapacity": "{{name}} ×{{capacity, number}}"
   },
   "importReport": {
     "outletEntries": "outlet entries",
@@ -5537,6 +5720,8 @@
       "playerAction": "Player Action",
       "narration": "Narration",
       "subject": "Subject",
+      "subjectDetails": "Subject Details",
+      "subjectDescription": "Description",
       "time": "Time",
       "weather": "Weather",
       "inFrame": "In Frame",
@@ -5544,7 +5729,25 @@
       "laterMaterial": "Later Material",
       "moveOptions": "Move Options",
       "moveState": "Move State",
-      "language": "Language"
+      "language": "Language",
+      "replyFormat": "Reply Format",
+      "itemEffects": "Item Effects",
+      "skillEffects": "Skill Effects",
+      "equipmentSlots": "Equipment Slots",
+      "skills": "Skills",
+      "turnPlan": "Turn Plan",
+      "listedActions": "Listed Actions",
+      "heldEffects": "Held Effects",
+      "item": "Item",
+      "recap": "Recap",
+      "lastNarration": "Last Narration",
+      "characterIdentity": "Character Identity",
+      "characterStats": "Character Stats",
+      "characterDiary": "Character Diary",
+      "characterStance": "Character Stance",
+      "directorScene": "Scene",
+      "intentions": "Intentions",
+      "othersPresent": "Others Present"
     },
     "rows": {
       "statDetail": "Stat Detail",
@@ -5566,7 +5769,7 @@
       "parent": "Parent",
       "parentHelp": "Sends the containing location, or nothing at the top level",
       "reachable": "Reachable",
-      "reachableHelp": "Sends the containing location and its neighbors",
+      "reachableHelp": "Sends the places one step away, without the sub-locations",
       "destinations": "Destinations",
       "destinationsHelp_one": "Sends every place the story can move the player to, up to {{count, number}} step away, with the places on the way",
       "destinationsHelp_other": "Sends every place the story can move the player to, up to {{count, number}} steps away, with the places on the way",
@@ -5579,7 +5782,7 @@
       "inSub": "In Sub",
       "inSubHelp": "Sends the entities in the direct sub-locations",
       "reachable": "Reachable",
-      "reachableHelp": "Sends the entities in the containing location and its neighbors",
+      "reachableHelp": "Sends the entities in nearby places, without the sub-locations",
       "known": "Known",
       "knownHelp": "Sends the summaries of entities whose Known In covers this location",
       "inScene": "In Scene",
@@ -5743,15 +5946,26 @@
         "entity": "No entity is named “{{name}}”.",
         "dictionary": "No dictionary is named “{{name}}”.",
         "worldOption": "No World Option is named “{{name}}”.",
-        "opening": "No Opening is named “{{name}}”."
+        "opening": "No Opening is named “{{name}}”.",
+        "dictionaryEntry": "No dictionary entry is named “{{name}}”.",
+        "location": "No location is named “{{name}}”.",
+        "item": "No item is named “{{name}}”.",
+        "currency": "No Currency is named “{{name}}”.",
+        "effect": "No Effect is named “{{name}}”.",
+        "skill": "No Skill is named “{{name}}”.",
+        "body": "No Body is named “{{name}}”.",
+        "equipSlot": "No Equipment Slot is named “{{name}}”."
       },
       "unknownPlaceholder": "Unknown placeholder name “{{name}}”.",
       "unknownPlaceholderUnder": "Unknown placeholder name “{{name}}” under “{{parent}}”.",
       "shadowedChild": "Every placeholder has a {{name}} member, which shadows the placeholder named “{{name}}” under “{{parent}}”. Code can’t read that placeholder.",
       "unknownPersonaPlaceholder": "Unknown persona placeholder name “{{name}}”. A library persona can have it.",
       "ownerNoPlaceholder": "“{{owner}}” has no placeholder named “{{name}}”.",
+      "noOwnerPlaceholder": "No owner has a placeholder named “{{name}}”.",
+      "noOwnerTrait": "No owner has a trait named “{{name}}”.",
+      "dictionaryNoEntry": "“{{dictionary}}” has no entry named “{{name}}”.",
       "unknownLibraryName": {
-        "entity": "Unknown entity name “{{name}}”. A library entity can have it.",
+        "entity": "Unknown entity name “{{name}}”. A library or discovered entity can have it.",
         "dictionary": "Unknown dictionary name “{{name}}”. A library dictionary can have it."
       },
       "ownerNoStat": "“{{owner}}” has no stat named “{{name}}”.",
@@ -6124,6 +6338,7 @@
     "noEffect": "No Effect {{id}}",
     "started": "{{name}} started",
     "ended": "{{name}} ended",
+    "tooWeak": "{{name}} was too weak to apply",
     "change": "{{stat}} {{amount}}",
     "named": "{{name}}: {{change}}"
   },
@@ -6178,6 +6393,7 @@
       "statupdates": "Stat Updates",
       "itempick": "Item Pick",
       "inventory": "Inventory Updates",
+      "itemdescription": "Item Descriptions",
       "skilluses": "Skill Updates",
       "location": "Player Move: Action",
       "movecheck": "Player Move: Check",
@@ -6185,6 +6401,10 @@
       "entitylocation": "Entity Move",
       "summary": "Summaries",
       "milestone": "Milestone Select",
+      "descriptionSummary": "AI-Facing Summary",
+      "playerDescription": "Player-Facing Description",
+      "aiDescription": "AI-Facing Description",
+      "descriptionBridge": "Description Bridge",
       "timepassed": "Clock",
       "timeopening": "Opening",
       "weather": "Weather",
@@ -6203,6 +6423,7 @@
       "statupdates": "Reads what happened and records which stats it changed",
       "itempick": "Names the items and money this turn changed. If none, Inventory Updates isn't sent.",
       "inventory": "Reads what happened and records who gained, lost, moved, used or found an item",
+      "itemdescription": "Writes a one-sentence description for each new item the story adds",
       "skilluses": "Finds the Skills the story used, so their costs and changes happen",
       "location": "Decides whether your action takes you somewhere new",
       "movecheck": "Decides whether the narration took you out of your location. If not, Player Move: Narration isn't sent.",
@@ -6439,7 +6660,9 @@
     "noEffect": "{{label}}: no Effect {{effect}}"
   },
   "traitMoveReaders": {
-    "entityTrait": "{{entity}}'s {{trait}}"
+    "entityTrait": "{{entity}}'s {{trait}}",
+    "image": "{{owner}}'s image {{number}}",
+    "mapImage": "{{map}} image {{number}}"
   },
   "traitRuntime": {
     "switchLog": {
@@ -6699,6 +6922,9 @@
   "useLibraryLinking": {
     "couldNotReadUpdatedImages": "Could not read the updated images.",
     "couldNotReadAvatarLibrary": "Could not read your Avatar library.",
+    "placedOneAvatar": "One Avatar from your library is now part of this world, so other players can see it.",
+    "placedAvatars_one": "{{count, number}} Avatars from your library are now part of this world, so other players can see them.",
+    "placedAvatars_other": "{{count, number}} Avatars from your library are now part of this world, so other players can see them.",
     "updatedOneCopy": "Formamorph updated one linked copy from your library.",
     "updatedCopies_one": "Formamorph updated {{count, number}} linked copies from your library.",
     "updatedCopies_other": "Formamorph updated {{count, number}} linked copies from your library.",
@@ -6749,6 +6975,14 @@
     "placeholderWithOwn": "The “{{name}}” placeholder in this world. It has placeholders of its own.",
     "dictionaryEntry": "The “{{name}}” entry in the “{{dictionary}}” dictionary",
     "locationInWorld": "The “{{name}}” location in this world",
+    "itemInWorld": "The “{{name}}” item in this world",
+    "currencyInWorld": "The “{{name}}” currency in this world",
+    "effectInWorld": "The “{{name}}” Effect in this world",
+    "skillInWorld": "The “{{name}}” Skill in this world",
+    "optionInWorld": "The “{{name}}” World Option in this world",
+    "bodyInWorld": "The “{{name}}” Body in this world",
+    "slotInWorld": "The “{{name}}” slot in this world",
+    "openingInWorld": "The “{{name}}” Opening in this world",
     "slotDeclared": "The “{{name}}” slot declared in this template",
     "declaredHere": "Declared in this code",
     "errorCount_one": "{{count, number}} error",
@@ -7020,7 +7254,10 @@
       "recall": "Recall Message",
       "direction": "Direction Message",
       "actionList": "Since Last Turn Message",
-      "effects": "Effects Message"
+      "effects": "Effects Message",
+      "skills": "Skills Message",
+      "inlinePlan": "Inline Plan Message",
+      "turnPlan": "Turn Plan Message"
     },
     "contextLabels": {
       "condensed": "Memory Recap",
@@ -7029,14 +7266,9 @@
       "pastAction": "Past Action",
       "pastNarration": "Past Narration",
       "action": "Your Action",
-      "modeDirective": "Mode Directive",
       "turnPlan": "Turn Plan",
       "narration": "Narration",
-      "characterBrief": "Character Brief",
-      "diaryBrief": "Diary Brief",
-      "intents": "Intents",
       "sceneCast": "Scene Cast",
-      "replyFormat": "Reply Format",
       "placeholder": "Placeholder",
       "listedActions": "Since Last Turn",
       "heldEffects": "Your Effects",
@@ -7049,14 +7281,9 @@
       "pastAction": "Your action on a recent turn",
       "pastNarration": "The narration that answered it, word for word",
       "action": "Your action, as you typed it",
-      "modeDirective": "The instruction your Thinking mode adds",
       "turnPlan": "The plan this turn was given before it was written",
       "narration": "The narration this turn produced",
-      "characterBrief": "Who this character is, what they remember, and where the scene left them",
-      "diaryBrief": "Who's writing, and the turn they're writing about",
-      "intents": "What each character said they want this turn",
       "sceneCast": "Who's in frame for this picture",
-      "replyFormat": "The reply lines the answer is read from",
       "placeholder": "A world placeholder, as this playthrough reads it",
       "listedActions": "What you did outside the action box since your last turn",
       "heldEffects": "The Effects on your persona right now",

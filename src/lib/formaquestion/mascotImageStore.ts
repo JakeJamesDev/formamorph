@@ -2,12 +2,12 @@
  * The player's Mascot images, as blobs by id in their own IndexedDB database. Not a cache: nothing drops an
  * image but a delete or a clear. The rig in the help settings holds the ids; bundled images never enter it.
  */
-import { cachedConnection, clearStore, promisifyRequest } from '@/lib/idb';
+import { cachedConnection, clearStore, promisifyRequest, transactionDone } from '@/lib/idb';
 import { randomUUID } from '@/lib/uuid';
+import { PLAYER_STORES } from '../../../electron/playerStores.cjs';
 
-const DB_NAME = 'FORMAMORPH_MASCOT_DB';
-// eslint-disable-next-line no-restricted-syntax -- database store names
-const STORE_NAME = 'images';
+const DB_NAME = PLAYER_STORES.mascotImages.db;
+const STORE_NAME = PLAYER_STORES.mascotImages.store;
 const DB_VERSION = 1;
 
 interface MascotImageRecord {
@@ -37,7 +37,10 @@ export async function getMascotImage(id: string): Promise<Blob | null> {
 /** Stores one image under a given id. */
 export async function putMascotImage(id: string, blob: Blob): Promise<void> {
   const record: MascotImageRecord = { id, blob };
-  await promisifyRequest((await objectStore('readwrite')).put(record));
+  const store = await objectStore('readwrite');
+  const done = transactionDone(store.transaction);
+  store.put(record);
+  await done;
 }
 
 /** The id of every stored image. */

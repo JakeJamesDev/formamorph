@@ -1,7 +1,8 @@
 import { i18n } from '@/i18n/instance';
 import { API_BASE_URL } from '@/lib/apiBase';
+import { withDownloadRetry } from '@/lib/downloadRetry';
 import AuthService from '@/services/AuthService';
-import { responseError } from '@/services/responseError';
+import { responseError, type ReasonFields } from '@/services/responseError';
 
 /** A timer this late means the page was frozen or throttled, so it says nothing about the server. */
 const LATE_TIMER_MS = 5_000;
@@ -17,6 +18,11 @@ export function downloadStalledMessage(stallMs: number): string {
   return i18n.t(($) => $.game.fetchCatalogContent.stalled, { seconds: Math.round(stallMs / 1000) });
 }
 
+interface DownloadOptions {
+  signal?: AbortSignal;
+  stallTimeoutMs?: number;
+}
+
 /**
  * Fetch a community listing's stored content, streaming the body so a large download can report progress.
  *
@@ -30,12 +36,48 @@ export function downloadStalledMessage(stallMs: number): string {
  * `opts.signal` lets a caller cancel; `opts.stallTimeoutMs` (default 30s) aborts if the server goes quiet
  * while the page is running — without either, a stalled connection would leave `reader.read()` pending
  * forever with no way out. Time spent hidden or frozen never counts toward the stall.
+ *
+ * A stalled or broken connection gets one automatic retry from the start of the body.
  */
-export async function fetchCatalogContent(
+export function fetchCatalogContent(
   listingId: string,
   onProgress: (fraction: number) => void,
-  opts: { signal?: AbortSignal; stallTimeoutMs?: number } = {},
+  opts: DownloadOptions = {},
 ): Promise<unknown> {
+  return downloadContent(`/worlds/${listingId}/content`, onProgress, {
+    ...opts,
+    fallback: i18n.t(($) => $.game.fetchCatalogContent.downloadFailed),
+    reasonFields: ['message', 'error'],
+  });
+}
+
+/** {@link fetchCatalogContent} for any route that wraps its payload in `data.contentData`. */
+export function downloadContent(
+  path: string,
+  onProgress: (fraction: number) => void,
+  opts: DownloadOptions & { fallback: string; reasonFields?: ReasonFields },
+): Promise<unknown> {
+  return withDownloadRetry(
+    (connectionLost) => downloadOnce(path, onProgress, opts, connectionLost),
+    { signal: opts.signal, onRetry: () => onProgress(-1) },
+  );
+}
+
+async function downloadOnce(
+  path: string,
+  onProgress: (fraction: number) => void,
+  opts: DownloadOptions & { fallback: string; reasonFields?: ReasonFields },
+  connectionLost: () => void,
+): Promise<unknown> {
+  /** Await one network step; only these can lose the connection. */
+  const network = async <T>(step: Promise<T>): Promise<T> => {
+    try {
+      return await step;
+    } catch (error) {
+      connectionLost();
+      throw error;
+    }
+  };
   const stallMs = opts.stallTimeoutMs ?? 30_000;
   const controller = new AbortController();
   const doc = typeof document === 'undefined' ? undefined : document;
@@ -65,13 +107,13 @@ export async function fetchCatalogContent(
   doc?.addEventListener('visibilitychange', onShown);
   doc?.addEventListener('resume', onShown);
   try {
-    const response = await fetch(`${API_BASE_URL}/worlds/${listingId}/content`, {
+    const response = await network(fetch(`${API_BASE_URL}${path}`, {
       headers: AuthService.isAuthenticated() ? { 'Authorization': `Bearer ${AuthService.token}` } : {},
       signal: controller.signal,
-    });
+    }));
     armStall();
 
-    if (!response.ok) throw await responseError(response, i18n.t(($) => $.game.fetchCatalogContent.downloadFailed), ['message', 'error']);
+    if (!response.ok) throw await responseError(response, opts.fallback, opts.reasonFields);
 
     // X-Content-Size counts decompressed bytes, as the reader does. The proxy's gzip drops Content-Length.
     const total = headerSize(response.headers, 'X-Content-Size') || headerSize(response.headers, 'Content-Length');
@@ -83,7 +125,7 @@ export async function fetchCatalogContent(
       let text = '';
       let received = 0;
       for (;;) {
-        const { done, value } = await reader.read();
+        const { done, value } = await network(reader.read());
         if (done) break;
         armStall();
         received += value.length;

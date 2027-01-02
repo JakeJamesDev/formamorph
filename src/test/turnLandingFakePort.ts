@@ -9,6 +9,7 @@ import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES } from '@/lib/entityFollowing';
 import { createPlaythroughStore, emptyPlaythrough, type PlaythroughState, type PlaythroughStore } from '@/lib/playthroughState';
 import { parseTurnContent } from '@/lib/turnDigest';
+import { namesAsStored } from '@/lib/turnParticipants';
 import { asMira, fixtureLandReads } from '@/test/scriptLandingFixture';
 import { storeLandTarget, type LandTarget } from '@/lib/turnPipeline/landTarget';
 import type {
@@ -58,6 +59,8 @@ export interface FakePortOptions {
   inventory?: { kept: InventoryPassOp[]; landed: { state: FakeCodeState; events: ItemScriptEvent[] } | null };
   /** What the turn's Skill Uses did. */
   skillUses?: LandedSkillUses<FakeCodeState>;
+  /** The switch runs the passes fired, and the state they left. Absent, none started. */
+  switchRuns?: (store: PlaythroughStore) => Promise<FakeCodeState>;
   /** A stat re-roll's response, and what runs while it is asked for. */
   statResponse?: StatResponse;
   whileStatsRequested?: () => void;
@@ -175,7 +178,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
   let turn: SandboxTurn | null = TURN_READ;
   let book: ScriptBook | null = null;
   const turnReads: TurnScriptReads = {
-    location: null, scene: null, memories: null, clock: null, options: null,
+    location: null, scene: null, memories: null, clock: null, copiesBefore: null, options: null, weather: null, weatherLanded: false, names: null,
     get turn() { return turn; },
     set turn(value) { turn = record('patchTurnRead', [value], value); },
     get book() { return book; },
@@ -195,6 +198,8 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
       return record('landInventoryPass', args, options.inventory ?? { kept: [], landed: null });
     },
     landSkillUses: (...args) => record('landSkillUses', args, options.skillUses ?? { kept: [], cooldowns: [], landed: null }),
+    // Recorded only when a run started, which is when the landing waits.
+    switchRuns: () => (options.switchRuns ? record('switchRuns', [], options.switchRuns(store)) : null),
     statGates: () => record('statGates', [], gates),
     resolvePH: (text) => text,
     // Not recorded: it changes nothing and the landing reads it at every await.
@@ -238,6 +243,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
           'positionWorld', [now, playerAt], options.positionWorld?.(now, playerAt) ?? positionWorld([], now, playerAt, [], [], () => 0),
         ),
         allEntities: () => [],
+        participants: () => namesAsStored,
       }),
       context,
       port,
@@ -288,7 +294,7 @@ export const landingInput = (commit: TurnCommit, over: Partial<LandingFacts> = {
   signal: new AbortController().signal,
   location: null,
   thresholdStats: { global: [], played: [] },
-  context: { participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 10, newEntityId: () => 'entity-1' },
+  context: { participants: [], cast: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 10, newEntityId: () => 'entity-1' },
   entityMove: { start: EMPTY_BOOK, from: undefined, applied: EMPTY_BOOK },
   prose: '',
   told: [],

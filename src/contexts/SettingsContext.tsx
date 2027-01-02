@@ -11,7 +11,7 @@ import { beginModelReturn, endModelReturn, useModelReturn, type ModelReturnStage
 import type { LocalModelInfo } from '../lib/localModels';
 import { resolveImageEndpoint, type ImageProviderId } from '../lib/imageGen';
 import { useLocalLlmStatus } from '../lib/useLocalLlmStatus';
-import { DEFAULT_TAG_PROMPT } from '../lib/imagePrompt';
+import { DEFAULT_TAG_PROMPT, DEFAULT_TAG_USER_PROMPT } from '../lib/imagePrompt';
 import {
   imageEndpointPresetCodec, makeDefaultStore as makeImageStore, presetStoreFromEnv, DEFAULT_IMAGE_ENDPOINT_VALUES,
   activeValues as imageEndpointActiveValues, setActive as imageSetActive, addPreset as imageAddPreset,
@@ -21,7 +21,7 @@ import {
 } from '../lib/imageEndpointPresets';
 import {
   textEndpointPresetCodec, emptyStore as emptyTextStore, presetStoreFromEnv as textPresetStoreFromEnv,
-  DEFAULT_TEXT_PRESET_ID, DEFAULT_TEXT_ENDPOINT_VALUES, BUILTIN_ENGINE_PRESET_ID, builtinTextPresets, textPresetName, canonicalPresetId, isDemoAI, isFormamorphAiId,
+  DEFAULT_TEXT_PRESET_ID, FALLBACK_TEXT_PRESET_ID, DEFAULT_TEXT_ENDPOINT_VALUES, BUILTIN_ENGINE_PRESET_ID, builtinTextPresets, textPresetName, canonicalPresetId, isDemoAI, isFormamorphAiId,
   activeValues as textActiveValues, isBuiltInActive as isTextBuiltInActive,
   valuesForId as textValuesForId,
   isEngineActive as isTextEngineActive, setActive as textSetActive,
@@ -55,14 +55,16 @@ import {
 } from '../lib/narrationRevealConfig';
 import {
   emptyStore, presetStoreCodec, activeValues, isBuiltInActive, activeStyle, BUILTIN_PRESETS,
-  setActive as setActivePreset, addPreset as addPresetOp, renamePreset as renamePresetOp, deletePreset as deletePresetOp, resetPreset as resetPresetOp, updateValue,
+  setActive as setActivePreset, addDefaultPreset, duplicatePreset as duplicatePresetOp, renamePreset as renamePresetOp, deletePreset as deletePresetOp, resetPreset as resetPresetOp, updateValue,
   activeSamplers, activeReasoning, activeReasoningBudget, activeMaxOutput, activeAttachments, activeVerbatim, activePromptEndpoints,
   updateSamplers, updateReasoning, updateReasoningBudget, updateMaxOutput, updateAttachments, updateVerbatim, updatePromptEndpoints, foldTuningIntoUserPresets,
-  addFullPreset, replacePreset, putDownloadedPreset, EMPTY_OVERVIEW, activeOverview, storedOverview, updateOverview, markEdited, linkPreset,
+  resetPromptOptions as resetPromptOptionsOp, SHIPPED_VERBATIM_TURNS, type ShownOptions,
+  addFullPreset, replacePreset, putDownloadedPreset, activePresetFields, DEFAULT_PRESET_ID, EMPTY_OVERVIEW, activeOverview, updateOverview, markEdited, linkPreset,
   userToolsCodec, saveUserTool, deleteUserTool, activeEnabledTools, setToolEnabled as setToolEnabledOp, dropToolEverywhere,
   builtinToolSwitchesCodec, activeBuiltinId, setBuiltinToolEnabled, dropToolFromBuiltins, type BuiltinToolSwitches,
-  type PromptPresetStore, type PresetDownloadLink, type PresetOverview, type PromptValues, type VerbatimMap, type PromptPreset, type ReasoningMap,
+  type PromptPresetStore, type PresetDownloadLink, type PresetOverview, type PromptValues, type VerbatimMap, type ReasoningMap,
 } from '../lib/promptPresets';
+import { sharedFields, withoutTuning, type PresetFields } from '../lib/presetFields';
 import { buildSharedPreset, type SharedPreset, type ImportedPreset } from '../lib/promptPresetShare';
 import { clampMaxOutput, isMaxOutputKind, shippedMaxOutput } from '../lib/promptMaxOutput';
 import { resolvePinnedPreset } from '../lib/worldPromptPreset';
@@ -203,7 +205,7 @@ function seedTextPresetStore(): TextEndpointPresetStore {
     try { toggleOn = JSON.parse(savedToggle) === true; } catch { toggleOn = true; }
   }
   const id = randomUUID();
-  return { activeId: toggleOn ? id : DEFAULT_TEXT_PRESET_ID, presets: [{ id, name: i18n.t(($) => $.shared.settingsStore.customPresetName), values: stashed }] };
+  return { activeId: toggleOn ? id : FALLBACK_TEXT_PRESET_ID, presets: [{ id, name: i18n.t(($) => $.shared.settingsStore.customPresetName), values: stashed }] };
 }
 
 /** A whole number that `clamp` keeps in its range. */
@@ -309,20 +311,13 @@ function migratePromptTuning() {
   localStorage.setItem(MARK, '1');
 }
 
-/** A shared preset as stored content: missing prompt keys take the defaults, tuning only when included. */
-function importedPresetContent(imported: ImportedPreset, name: string, includeTuning: boolean): Omit<PromptPreset, 'id'> {
+/** A shared preset as stored content: missing prompt keys take the defaults. */
+function importedPresetContent(imported: ImportedPreset, name: string): PresetFields {
   return {
+    ...sharedFields(imported),
     name,
     values: { ...buildStyledValues(PROMPT_TEXT_DEFAULTS, imported.style), ...imported.values },
     style: imported.style,
-    ...(includeTuning && imported.samplers ? { samplers: imported.samplers } : {}),
-    ...(includeTuning && imported.reasoning ? { reasoning: imported.reasoning } : {}),
-    ...(includeTuning && imported.reasoningBudget ? { reasoningBudget: imported.reasoningBudget } : {}),
-    ...(includeTuning && imported.maxOutput ? { maxOutput: imported.maxOutput } : {}),
-    ...(includeTuning && imported.attachments ? { attachments: imported.attachments } : {}),
-    ...(includeTuning && imported.verbatim ? { verbatim: imported.verbatim } : {}),
-    ...(imported.overview ? { overview: imported.overview } : {}),
-    ...(imported.enabledTools ? { enabledTools: imported.enabledTools } : {}),
   };
 }
 
@@ -1006,17 +1001,18 @@ function useProvideSettings() {
   /** `setPresetStore` for an edit to a preset's content, the active one unless `id` names another. A linked
    *  preset the edit changes is marked dirty. */
   const editPresetStore = useCallback((fn: (s: PromptPresetStore) => PromptPresetStore, id?: string) => {
-    setPresetStore((s) => markEdited(s, fn(s), id ?? s.activeId, new Date().toISOString()));
+    setPresetStore((s) => markEdited(s, fn(s), id ?? s.activeId, new Date().toISOString(), BUILTIN_VALUES[DEFAULT_PRESET_ID]));
   }, [setPresetStore]);
 
   const promptValues = useMemo(() => activeValues(effectiveStore, BUILTIN_VALUES), [effectiveStore]);
   const {
-    systemPrompt, narrationUserPrompt, recapUserPrompt, rehydrateUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt, choicesPrompt, statUpdatesPrompt, locationChangePromptText, thinkingPrompt, summaryPrompt,
-    diaryPrompt, directorPrompt, directorUserPrompt, characterPrompt, storyboardPrompt,
+    systemPrompt, narrationUserPrompt, recapUserPrompt, rehydrateUserPrompt, oocDirectivePrompt, actionListPrompt, effectsPrompt, skillsMessagePrompt, inlinePlanPrompt, turnPlanPrompt, choicesPrompt, statUpdatesPrompt, locationChangePromptText, thinkingPrompt, thinkingUserPrompt, summaryPrompt,
+    diaryPrompt, diaryUserPrompt, directorPrompt, directorUserPrompt, characterPrompt, characterUserPrompt, storyboardPrompt, storyboardUserPrompt,
     choicesUserPrompt, statUpdatesUserPrompt, locationChangeUserPrompt, moveCheckPrompt, moveCheckUserPrompt, narratedMovePrompt, narratedMoveUserPrompt, entityLocationPrompt, entityLocationUserPrompt, summaryUserPrompt, nowLinePrompt, timePassedPrompt, timePassedUserPrompt,
     openingTimePrompt, openingTimeUserPrompt, weatherPrompt, weatherUserPrompt, sceneTagsPrompt, sceneTagsUserPrompt, discoverEntityPrompt, discoverEntityUserPrompt,
     inventoryPrompt, inventoryUserPrompt, statPickPrompt, statPickUserPrompt, itemPickPrompt, itemPickUserPrompt,
-    skillUsesPrompt, skillUsesUserPrompt,
+    skillUsesPrompt, skillUsesUserPrompt, itemDescriptionPrompt, itemDescriptionUserPrompt,
+    descriptionSummaryPrompt, playerDescriptionPrompt, aiDescriptionPrompt,
   } = promptValues;
   const setSystemPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'systemPrompt', v));
   const setNarrationUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'narrationUserPrompt', v));
@@ -1025,16 +1021,23 @@ function useProvideSettings() {
   const setOocDirectivePrompt = (v: string) => editPresetStore((s) => updateValue(s, 'oocDirectivePrompt', v));
   const setActionListPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'actionListPrompt', v));
   const setEffectsPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'effectsPrompt', v));
+  const setSkillsMessagePrompt = (v: string) => editPresetStore((s) => updateValue(s, 'skillsMessagePrompt', v));
+  const setInlinePlanPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'inlinePlanPrompt', v));
+  const setTurnPlanPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'turnPlanPrompt', v));
   const setChoicesPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'choicesPrompt', v));
   const setStatUpdatesPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statUpdatesPrompt', v));
   const setLocationChangePromptText = (v: string) => editPresetStore((s) => updateValue(s, 'locationChangePromptText', v));
   const setThinkingPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'thinkingPrompt', v));
+  const setThinkingUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'thinkingUserPrompt', v));
   const setSummaryPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'summaryPrompt', v));
   const setDiaryPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'diaryPrompt', v));
+  const setDiaryUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'diaryUserPrompt', v));
   const setDirectorPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'directorPrompt', v));
   const setDirectorUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'directorUserPrompt', v));
   const setCharacterPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'characterPrompt', v));
+  const setCharacterUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'characterUserPrompt', v));
   const setStoryboardPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'storyboardPrompt', v));
+  const setStoryboardUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'storyboardUserPrompt', v));
   const setChoicesUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'choicesUserPrompt', v));
   const setStatUpdatesUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statUpdatesUserPrompt', v));
   const setStatPickPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'statPickPrompt', v));
@@ -1062,6 +1065,11 @@ function useProvideSettings() {
   const setInventoryUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'inventoryUserPrompt', v));
   const setSkillUsesPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'skillUsesPrompt', v));
   const setSkillUsesUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'skillUsesUserPrompt', v));
+  const setItemDescriptionPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemDescriptionPrompt', v));
+  const setItemDescriptionUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemDescriptionUserPrompt', v));
+  const setDescriptionSummaryPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'descriptionSummaryPrompt', v));
+  const setPlayerDescriptionPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'playerDescriptionPrompt', v));
+  const setAiDescriptionPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'aiDescriptionPrompt', v));
   const setItemPickPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemPickPrompt', v));
   const setItemPickUserPrompt = (v: string) => editPresetStore((s) => updateValue(s, 'itemPickUserPrompt', v));
 
@@ -1205,6 +1213,10 @@ function useProvideSettings() {
     editPresetStore((s) => updateAttachments(s, (prev) => ({ ...prev, [kind]: include })));
   }, [editPresetStore]);
 
+  const resetPromptOptions = useCallback((kind: AIRequestType, shown: ShownOptions) => {
+    editPresetStore((s) => resetPromptOptionsOp(s, kind, shown));
+  }, [editPresetStore]);
+
   // Preset management (Settings → Prompts selector).
   const activePresetId = effectiveStore.activeId;
   const activePresetIsBuiltIn = isBuiltInActive(effectiveStore);
@@ -1227,12 +1239,12 @@ function useProvideSettings() {
     }
     setRawPresetStore((s) => setActivePreset(s, id));
   };
-  const addPreset = (name: string) => {
+  const createPreset = (action: typeof duplicatePresetOp, name: string) => {
     const id = randomUUID();
-    // Built from the effective values, so "save as new" while pinned copies what is actually running.
     setRawPresetStore((s) => {
+      // While pinned, the action reads the preset actually running.
       const from = pinnedPresetId ? { ...s, activeId: pinnedPresetId } : s;
-      const next = addPresetOp(from, id, name, activeValues(from, BUILTIN_VALUES), activeStyle(from), storedOverview(from), activeEnabledTools(from, builtinToolSwitches));
+      const next = action(from, id, name, BUILTIN_VALUES, builtinToolSwitches);
       return pinnedPresetId ? { ...next, activeId: s.activeId } : next;
     });
     if (pinnedPresetId) {
@@ -1241,6 +1253,8 @@ function useProvideSettings() {
     }
     return id;
   };
+  const addPreset = (name: string) => createPreset(addDefaultPreset, name);
+  const duplicatePreset = (name: string) => createPreset(duplicatePresetOp, name);
   // The name is the listing name, so a rename is an edit.
   const renamePreset = (id: string, name: string) => editPresetStore((s) => renamePresetOp(s, id, name), id);
   // Null under a built-in, which has no Overview; the setter no-ops there like the tuning setters.
@@ -1285,7 +1299,11 @@ function useProvideSettings() {
   const activePresetName = BUILTIN_PRESETS.find((b) => b.id === effectiveStore.activeId)?.name
     ?? effectiveStore.presets.find((p) => p.id === effectiveStore.activeId)?.name ?? i18n.t(($) => $.shared.settingsStore.unnamedPreset);
   const exportActivePreset = (appVersion: string): SharedPreset =>
-    buildSharedPreset({ name: activePresetName, style: activeSectionStyle, values: promptValues, samplers: promptSamplers, reasoning: promptReasoningSettings, reasoningBudget: promptReasoningBudget, maxOutput: promptMaxOutput, attachments: promptAttachments, verbatim: verbatimMap, overview: storedOverview(effectiveStore), enabledTools, tools: userTools }, appVersion);
+    buildSharedPreset({
+      ...activePresetFields(effectiveStore, BUILTIN_VALUES, builtinToolSwitches) as ImportedPreset,
+      name: activePresetName,
+      tools: userTools,
+    }, appVersion);
   // Plans against a ref so two imports before a re-render see each other's additions.
   const latestUserTools = useRef(userTools);
   latestUserTools.current = userTools;
@@ -1299,10 +1317,11 @@ function useProvideSettings() {
     return { preset: { ...imported, ...(Object.keys(enabled).length ? { enabledTools: enabled } : {}) }, scriptToolAdded: plan.hasScript };
   }, [setUserTools]);
   const importPreset = (imported: ImportedPreset, opts: { includeTuning: boolean; name: string; overwriteId?: string }): string => {
-    const content = importedPresetContent(mergeImportedTools(imported).preset, opts.name, opts.includeTuning);
-    if (opts.overwriteId) { const target = opts.overwriteId; setPresetStore((s) => replacePreset(s, target, content)); return target; }
+    const content = importedPresetContent(mergeImportedTools(imported).preset, opts.name);
+    const { includeTuning, overwriteId } = opts;
+    if (overwriteId) { setRawPresetStore((s) => replacePreset(s, overwriteId, content, includeTuning)); return overwriteId; }
     const id = randomUUID();
-    setPresetStore((s) => addFullPreset(s, id, content));
+    setPresetStore((s) => addFullPreset(s, id, includeTuning ? content : withoutTuning(content)));
     return id;
   };
   /**
@@ -1316,8 +1335,8 @@ function useProvideSettings() {
       const uploader = link.sourceAuthorName?.trim() ?? '';
       const author = overview.author.trim() ? overview.author : uploader;
       const { preset, scriptToolAdded } = mergeImportedTools(imported);
-      const content: Omit<PromptPreset, 'id'> = {
-        ...importedPresetContent(preset, name, true),
+      const content: PresetFields = {
+        ...importedPresetContent(preset, name),
         ...(imported.overview || author ? { overview: { ...overview, author } } : {}),
         ...link,
       };
@@ -1357,14 +1376,12 @@ function useProvideSettings() {
   const [activeCharacterLimit, setActiveCharacterLimit] = usePersistentState<number>(`${APP_ID}_activeCharacterLimit`, 5, intCodec);
   // How many recent turns each prompt receives verbatim (the digest-banding floor). Only Narration and
   // Thinking consume history today; the rest are stored for when those prompts gain history.
-  // Narration defaults to 4: paired 50-turn floor sweeps (2<3<4>=5, milestone-memory-design.md) put the
-  // dialogue-hold peak there. Explicitly-set values are stored absolutely, so this reaches defaults only.
-  const narrationVerbatimTurns = verbatimMap.narration ?? 4;
-  const thinkingVerbatimTurns = verbatimMap.thinking ?? 1;
-  const choicesVerbatimTurns = verbatimMap.choices ?? 3;
-  const statUpdatesVerbatimTurns = verbatimMap.statUpdates ?? 3;
-  const locationChangeVerbatimTurns = verbatimMap.locationChange ?? 3;
-  const summaryVerbatimTurns = verbatimMap.summary ?? 3;
+  const narrationVerbatimTurns = verbatimMap.narration ?? SHIPPED_VERBATIM_TURNS.narration;
+  const thinkingVerbatimTurns = verbatimMap.thinking ?? SHIPPED_VERBATIM_TURNS.thinking;
+  const choicesVerbatimTurns = verbatimMap.choices ?? SHIPPED_VERBATIM_TURNS.choices;
+  const statUpdatesVerbatimTurns = verbatimMap.statUpdates ?? SHIPPED_VERBATIM_TURNS.statUpdates;
+  const locationChangeVerbatimTurns = verbatimMap.locationChange ?? SHIPPED_VERBATIM_TURNS.locationChange;
+  const summaryVerbatimTurns = verbatimMap.summary ?? SHIPPED_VERBATIM_TURNS.summary;
   const setNarrationVerbatimTurns = (n: number) => editPresetStore((s) => updateVerbatim(s, 'narration', n));
   const setThinkingVerbatimTurns = (n: number) => editPresetStore((s) => updateVerbatim(s, 'thinking', n));
   const setChoicesVerbatimTurns = (n: number) => editPresetStore((s) => updateVerbatim(s, 'choices', n));
@@ -1482,12 +1499,12 @@ function useProvideSettings() {
     }
     setTextPresetStore((s) => textSetActive(s, id));
   };
-  /** Returns to the preset that was active before Formamorph AI; Demo AI when that preset is gone. */
+  /** Returns to the preset that was active before Formamorph AI; the fallback preset when that one is gone. */
   const switchBackFromHostedAi = () => {
     const previous = readHostedDevice().previousPresetId;
     const known = previous !== null && !isFormamorphAiId(previous)
       && (textPresetStore.presets.some((p) => p.id === previous) || builtinTextEndpointPresets.some((p) => p.id === previous));
-    setTextPresetStore((s) => textSetActive(s, known ? previous : DEFAULT_TEXT_PRESET_ID));
+    setTextPresetStore((s) => textSetActive(s, known ? previous : FALLBACK_TEXT_PRESET_ID));
   };
   /** A new preset copied from `source`, with its overrides off. `select` makes it the active preset. */
   const addTextEndpointPresetFrom = (name: string, source: (s: TextEndpointPresetStore) => TextEndpointValues, select: boolean) => {
@@ -1681,6 +1698,7 @@ function useProvideSettings() {
 
   // User-editable prompt that turns a subject's description into booru tags (Settings → Endpoints → Tag Prompt).
   const [imageTagPrompt, setImageTagPrompt] = usePersistentState<string>(`${APP_ID}_imageTagPrompt`, DEFAULT_TAG_PROMPT, stringCodec);
+  const [imageTagUserPrompt, setImageTagUserPrompt] = usePersistentState<string>(`${APP_ID}_imageTagUserPrompt`, DEFAULT_TAG_USER_PROMPT, stringCodec);
 
   const [vramHelperUrl, setVramHelperUrl] = usePersistentState<string>(`${APP_ID}_vramHelperUrl`, 'http://localhost:5179', stringCodec);
 
@@ -2097,6 +2115,12 @@ function useProvideSettings() {
     setActionListPrompt,
     effectsPrompt,
     setEffectsPrompt,
+    skillsMessagePrompt,
+    setSkillsMessagePrompt,
+    inlinePlanPrompt,
+    setInlinePlanPrompt,
+    turnPlanPrompt,
+    setTurnPlanPrompt,
     choicesPrompt,
     setChoicesPrompt,
     statUpdatesPrompt,
@@ -2155,20 +2179,29 @@ function useProvideSettings() {
     setPromptMaxOutputValue,
     promptAttachments,
     setPromptAttachments,
+    resetPromptOptions,
     thinkingPrompt,
     setThinkingPrompt,
+    thinkingUserPrompt,
+    setThinkingUserPrompt,
     summaryPrompt,
     setSummaryPrompt,
     diaryPrompt,
     setDiaryPrompt,
+    diaryUserPrompt,
+    setDiaryUserPrompt,
     directorPrompt,
     setDirectorPrompt,
     directorUserPrompt,
     setDirectorUserPrompt,
     characterPrompt,
     setCharacterPrompt,
+    characterUserPrompt,
+    setCharacterUserPrompt,
     storyboardPrompt,
     setStoryboardPrompt,
+    storyboardUserPrompt,
+    setStoryboardUserPrompt,
     choicesUserPrompt,
     setChoicesUserPrompt,
     statUpdatesUserPrompt,
@@ -2222,6 +2255,16 @@ function useProvideSettings() {
     setSkillUsesPrompt,
     skillUsesUserPrompt,
     setSkillUsesUserPrompt,
+    itemDescriptionPrompt,
+    setItemDescriptionPrompt,
+    itemDescriptionUserPrompt,
+    setItemDescriptionUserPrompt,
+    descriptionSummaryPrompt,
+    setDescriptionSummaryPrompt,
+    playerDescriptionPrompt,
+    setPlayerDescriptionPrompt,
+    aiDescriptionPrompt,
+    setAiDescriptionPrompt,
     itemPickPrompt,
     setItemPickPrompt,
     itemPickUserPrompt,
@@ -2239,6 +2282,7 @@ function useProvideSettings() {
     presetPinnedToWorld: pinnedPresetId !== null,
     selectPreset,
     addPreset,
+    duplicatePreset,
     renamePreset,
     deletePreset,
     resetPreset,
@@ -2308,7 +2352,9 @@ function useProvideSettings() {
     deleteImageEndpointPreset,
     resetImageEndpointPreset,
     imageTagPrompt,
+    imageTagUserPrompt,
     setImageTagPrompt,
+    setImageTagUserPrompt,
     imageFileName,
     setImageFileName,
     vramHelperUrl,

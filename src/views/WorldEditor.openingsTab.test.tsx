@@ -230,6 +230,22 @@ describe('the World Editor Openings tab', () => {
     expect(paneHeading()).toBe('This World');
   });
 
+  // On mobile the open owner's pane is a pushed page, so a lost owner must not leave a blank page.
+  it("shows This World's pushed pane on mobile when the open owner is deleted", async () => {
+    const restore = asMobile();
+    try {
+      const bench = await openOpeningsTab();
+      fireEvent.click(screen.getByRole('button', { name: 'Select Hermit' }));
+      expect(screen.getByRole('button', { name: 'Back to Openings' })).toBeInTheDocument();
+      act(() => { bench.ctx().removeEntity('hermit'); });
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'This World' })).toBeInTheDocument());
+      expect(screen.getByRole('button', { name: 'Back to Openings' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Select Hermit' })).not.toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
   it('keeps rows whose name or opening text matches the search, and shows only matching openings', async () => {
     await openOpeningsTab();
     selectOwner('Harbor Steps');

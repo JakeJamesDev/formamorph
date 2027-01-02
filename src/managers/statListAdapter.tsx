@@ -14,6 +14,47 @@ import StatGroupManager from './StatGroupManager';
 import StatManager, { type StatEditorStore } from './StatManager';
 import StatTree from './StatTree';
 
+/** A search that leaves the open stat out blanks its detail (drift log #2). */
+export function shownStat(id: string | null, stats: readonly Stat[], names: ListSearchNames, search?: ListSearch) {
+  const stat = id ? stats.find((s) => s.id === id) : undefined;
+  return stat && (!search || matchesListSearch(stat.name, search.term, names)) ? stat : undefined;
+}
+
+type StatListOptions = Parameters<typeof statListAdapter>[0];
+
+/** The stat or group panel and its footer, the half of the adapter a panel needs without the list. */
+export function statDetailSide({
+  stats, groups, names, onWriteGroup, search, tab, onTabChange, focusField, store, padded, links, footer,
+}: Pick<StatListOptions,
+  'stats' | 'groups' | 'names' | 'onWriteGroup' | 'search' | 'tab' | 'onTabChange' | 'focusField' | 'store' | 'padded' | 'links' | 'footer'
+>): Pick<ListEditorAdapter, 'detail' | 'footer' | 'fills' | 'holds'> {
+  const shown = (id: string | null) => shownStat(id, stats, names, search);
+  return {
+    detail: (id) => {
+      if (!id) return null;
+      const group = groups.find((g) => g.id === id);
+      const stat = shown(id);
+      const panel = links?.rows.has(id) && (stat ?? group) ? links.detail(id) : group
+        ? <StatGroupManager key={group.id} group={group} write={onWriteGroup} />
+        : stat && (
+          <StatManager
+            key={stat.id}
+            stat={stat}
+            tab={tab}
+            onTabChange={onTabChange}
+            focusField={focusFieldForItem(focusField ?? null, stat.id)}
+            store={store}
+          />
+        );
+      return panel && padded ? <div className="p-4">{panel}</div> : panel;
+    },
+    // The tabbed panel keeps its strip above a body that scrolls itself, where the host gives it no padding.
+    fills: padded ? undefined : (id) => !!shown(id),
+    footer: links || footer ? (id) => (links?.rows.has(id) ? links.footer(id) : footer?.(id)) : undefined,
+    holds: (id) => stats.some((s) => s.id === id) || groups.some((g) => g.id === id),
+  };
+}
+
 /**
  * The stat folder tree, a flat search over its stats and the stat or group panel, as a List Editor adapter. The
  * Stats tab runs it over the world's stats and the entity panel's Stats tab over one entity's, so both draw
@@ -61,6 +102,9 @@ export function statListAdapter({
   collapse?: TreeCollapse;
 }): ListEditorAdapter {
   const treeRows = flattenStatTree(buildStatTree(groups, stats));
+  const side = statDetailSide({
+    stats, groups, names, onWriteGroup, search, tab, onTabChange, focusField, store, padded, links, footer,
+  });
   // A search lists stats only. Order is the tree's to change, so these rows draw no grip.
   const rows = (): ListEditorRow[] => stats.map((s) => {
     const remove = { icon: <X className="h-4 w-4" />, destructive: true, onClick: () => { onRemoveStat(s.id); onSelect(null); } };
@@ -74,12 +118,6 @@ export function statListAdapter({
         actions: [{ icon: <Copy className="h-4 w-4" />, title: i18n.t(($) => $.shared.buttons.duplicate), onClick: () => onDuplicate(s.id) }, { ...remove, title: i18n.t(($) => $.shared.buttons.delete) }],
       };
   });
-
-  // A search that leaves the open stat out blanks its detail (drift log #2).
-  const shown = (id: string | null) => {
-    const stat = id ? stats.find((s) => s.id === id) : undefined;
-    return stat && (!search || matchesListSearch(stat.name, search.term, names)) ? stat : undefined;
-  };
 
   return {
     tree: 'node' in tree ? tree.node : (
@@ -102,30 +140,9 @@ export function statListAdapter({
     rows,
     names,
     noun: 'stats',
-    detail: (id) => {
-      if (!id) return null;
-      const group = groups.find((g) => g.id === id);
-      const stat = shown(id);
-      const panel = links?.rows.has(id) && (stat ?? group) ? links.detail(id) : group
-        ? <StatGroupManager key={group.id} group={group} write={onWriteGroup} />
-        : stat && (
-          <StatManager
-            key={stat.id}
-            stat={stat}
-            tab={tab}
-            onTabChange={onTabChange}
-            focusField={focusFieldForItem(focusField ?? null, stat.id)}
-            store={store}
-          />
-        );
-      return panel && padded ? <div className="p-4">{panel}</div> : panel;
-    },
-    // The tabbed panel keeps its strip above a body that scrolls itself, where the host gives it no padding.
-    fills: padded ? undefined : (id) => !!shown(id),
-    footer: links || footer ? (id) => (links?.rows.has(id) ? links.footer(id) : footer?.(id)) : undefined,
+    ...side,
     add,
     placeholder,
-    holds: (id) => stats.some((s) => s.id === id) || groups.some((g) => g.id === id),
     // The tree draws its own empty hint.
     isEmpty: false,
     emptyHint: null,
