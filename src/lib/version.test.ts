@@ -1654,3 +1654,37 @@ describe('migrateWorld — persona start locations', () => {
     expect(b).toMatchObject({ id: 'b', name: 'B' });
   });
 });
+
+describe('migrateWorld — modifier lists on traits, Items and Effects', () => {
+  const row = { kind: 'stat', statId: 'rage', facet: 'value', amount: 1 };
+
+  it('gives every listless trait, entity trait, Item and Effect the empty list, and keeps carried lists', () => {
+    const world = migrateWorld({
+      version: APP_VERSION,
+      traits: [{ id: 't1', name: 'One' }, { id: 't2', name: 'Two', modifiers: [row] }],
+      entities: [{ id: 'e', name: 'E', traits: [{ id: 't3', name: 'Three' }] }],
+      items: [{ id: 'i1', name: 'Item' }],
+      effects: [{ id: 'x1', name: 'Effect' }],
+    });
+    expect(world.traits?.[0]).toMatchObject({ id: 't1', modifiers: [] });
+    expect(world.traits?.[1]).toMatchObject({ id: 't2', modifiers: [row] });
+    expect(world.entities?.[0]?.traits?.[0]).toMatchObject({ id: 't3', modifiers: [] });
+    expect(world.items?.[0]).toMatchObject({ id: 'i1', modifiers: [] });
+    expect(world.effects?.[0]).toMatchObject({ id: 'x1', modifiers: [] });
+  });
+
+  it('leaves non-record list entries and absent collections alone', () => {
+    const world = migrateWorld({ version: APP_VERSION, traits: [null, 'str', { id: 't', name: 'T' }] });
+    expect(world.traits).toEqual([null, 'str', { id: 't', name: 'T', modifiers: [] }]);
+    expect(migrateWorld({ version: APP_VERSION })).toBeTruthy();
+  });
+
+  it('is idempotent: a second run changes nothing', () => {
+    const once = migrateWorld({
+      version: APP_VERSION,
+      traits: [{ id: 't1', name: 'One' }],
+      entities: [{ id: 'e', name: 'E', traits: [{ id: 't3', name: 'Three' }] }],
+    });
+    expect(migrateWorld(JSON.parse(JSON.stringify(once)))).toEqual(once);
+  });
+});
