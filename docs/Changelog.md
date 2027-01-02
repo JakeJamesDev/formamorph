@@ -41,7 +41,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **👤 User-facing**
   - **Chat Layout:**
     - **Chat now shows the actions you sent with a turn, under your message.** Click the count to read them. A turn sent without text shows the count instead of an empty bubble.
-    - **Chat now lists your actions between turns in Since Last Turn above the action box, as Pages does.** Hide or undo any. With **Thinking** set to **Native**, Send tells the AI the rest, even with an empty box. **Regenerate Narration** returns the list and text.
+    - **Chat now lists your actions between turns in Since Last Turn above the action box, as Pages does.** Hide or undo any. Send tells the AI the rest, even with an empty box. **Regenerate Narration** returns the list and text.
   - **First-Time Setup:**
     - **Emberwatch now fills the screen for new players after the intro.** Play Emberwatch starts the world, and Browse Worlds leaves you on the main menu.
     - **The first step after the intro now shows the Semantic Model download, with a checkbox to turn it off.** The model helps the AI recall earlier events and lore. A story no longer downloads it before you see this. Cancel in Downloads now turns off every setting that uses it.
@@ -89,7 +89,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **One command builds the Windows Steam app.** `npm run steam:build` turns off community features, the Demo AI and self-update, then fails on forbidden content.
     - **The website has Steam terms of use and a Steam privacy policy.** They are at `/steam/terms` and `/steam/privacy`. Each page names its version, and no other page links to them.
   - **Request Anatomy:**
-    - **The World Editor now shows the Anatomy of each custom prompt.** Select **Anatomy** above the prompt to see the whole request, with your world's data and unsaved edits.
+    - **The World Editor now shows the whole request around each custom prompt.** Select **Show Whole Request** above the prompt to see it, with your world's data and unsaved edits.
   - **Prompts:**
     - **A new probe measures what the narration messages do in each Thinking Mode.** `thinking-messages-probe.cli.ts` plays the same turns with and without them. It counts directions, listed actions and Effects that reach the page, and plans the story leaves.
   - **The test gate's run log now records slow tests and new tests over their time budget.** A test counts as new when its file changed and it has under five recorded runs.
